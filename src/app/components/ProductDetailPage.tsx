@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   BookOpen,
   ChevronLeft,
@@ -93,12 +93,6 @@ export function ProductDetailPage({
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "",
   );
-
-  useEffect(() => {
-    setScene(0);
-    setCheckoutOpen(false);
-    setSelectedVariantId(variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "");
-  }, [item.id]);
 
   const selectedVariant = variants.find(variant => variant.id === selectedVariantId);
   const purchaseItem = selectedVariant ? withSelectedVariant(item, selectedVariant) : item;

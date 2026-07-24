@@ -9,7 +9,7 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test:unit && pnpm run test:e2e && pnpm run build",
     "configure:secrets": "powershell -ExecutionPolicy Bypass -File scripts/configure-secrets.ps1",
     "demo:mobile": "vite --host 0.0.0.0 --port 5174",
-    "lint": "eslint . --max-warnings 35",
+    "lint": "eslint . --max-warnings 9",
     "smoke:commerce": "node scripts/smoke-commerce.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",

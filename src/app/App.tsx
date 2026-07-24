@@ -34,6 +34,7 @@ import {
   type MarketTemplateCardData,
 } from "./components/MarketTemplateCard";
 import { mergeCloudProductIds } from "./utils/catalogSync";
+import { createClientId } from "./utils/clientId";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import {
@@ -119,6 +120,28 @@ const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(m
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
 
 type MainTab = "discover" | "create" | "studio" | "market" | "profile";
+type SpeechRecognitionResultEvent = {
+  results?: {
+    [index: number]: {
+      [index: number]: {
+        transcript?: string;
+      };
+    };
+  };
+};
+type BrowserSpeechRecognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+};
+type SpeechRecognitionWindow = Window & {
+  SpeechRecognition?: new () => BrowserSpeechRecognition;
+  webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+};
 type ProfileIdentity = {
   displayName: string;
   email?: string;
@@ -182,6 +205,204 @@ function getCreatorMeta(name: string) {
     avatarImg: CREATOR_IMGS[name] ?? CREATOR_IMGS["Zhang Wei"],
   };
 }
+
+function nextSheetState(state: SheetState): SheetState {
+  return state === "collapsed" ? "half" : state === "half" ? "full" : "half";
+}
+
+function previousSheetState(state: SheetState): SheetState {
+  return state === "full" ? "half" : "collapsed";
+}
+
+type RelatedProductSheetProps = {
+  state: SheetState;
+  setState: (state: SheetState) => void;
+  products: ProductItem[];
+  variant?: "hero" | "compact";
+  onDetail: (product: ProductItem) => void;
+  onCustomize: (product: ProductItem) => void;
+  onQuickBuy: (product: ProductItem) => void;
+};
+
+function RelatedProductSheet({
+  state,
+  setState,
+  products,
+  variant = "compact",
+  onDetail,
+  onCustomize,
+  onQuickBuy,
+}: RelatedProductSheetProps) {
+    const [dragStartY, setDragStartY] = useState<number | null>(null);
+    const [productIndex, setProductIndex] = useState(0);
+    const [productDragStartX, setProductDragStartX] = useState<number | null>(null);
+    const [productTurn, setProductTurn] = useState({ nonce:0, direction:1 as 1 | -1 });
+    const isHero = variant === "hero";
+    const heightMap = isHero
+      ? { collapsed:82, half:352, full:352 }
+      : { collapsed:60, half:154, full:230 };
+    const sheetHeight = heightMap[state];
+    const expanded = state !== "collapsed";
+    const activeProduct = products[Math.min(productIndex, products.length - 1)] ?? products[0];
+    const previewProducts = products
+      .map((product, index) => ({ product, index }))
+      .filter(item => item.index !== productIndex);
+    const hint = state === "collapsed" ? "上滑查看同款" : isHero ? "左右滑动查看更多" : state === "half" ? "继续上滑展开" : "下滑收起隐藏";
+    const openSheetState = isHero ? "half" : nextSheetState(state);
+    const previousSheet = isHero ? "collapsed" : previousSheetState(state);
+    const selectProduct = (nextIndex: number) => {
+      if (products.length < 2) return;
+      if (nextIndex === productIndex) return;
+      const clockwise = nextIndex > productIndex || (productIndex === products.length - 1 && nextIndex === 0);
+      setProductTurn(turn => ({ nonce:turn.nonce + 1, direction:clockwise ? 1 : -1 }));
+      setProductIndex(nextIndex);
+    };
+    const moveProduct = (direction: 1 | -1) => {
+      if (products.length < 2) return;
+      const nextIndex = (productIndex + direction + products.length) % products.length;
+      setProductTurn(turn => ({ nonce:turn.nonce + 1, direction }));
+      setProductIndex(nextIndex);
+    };
+    const onPointerUp = (clientY: number) => {
+      if (dragStartY === null) return;
+      const delta = dragStartY - clientY;
+      if (delta > 24) setState(openSheetState);
+      if (delta < -24) setState(previousSheet);
+      setDragStartY(null);
+    };
+    const onProductPointerUp = (clientX: number) => {
+      if (productDragStartX === null) return;
+      const delta = productDragStartX - clientX;
+      if (delta > 24) moveProduct(1);
+      if (delta < -24) moveProduct(-1);
+      setProductDragStartX(null);
+    };
+
+    return (
+      <div
+        className="absolute bottom-0 left-0 right-0 z-20 overflow-hidden rounded-t-[28px] border-t border-white/45 bg-white/88 text-foreground shadow-[0_-10px_28px_rgba(15,23,42,0.08)] backdrop-blur-2xl transition-all duration-300"
+        data-sheet-state={state}
+        style={{height:sheetHeight}}
+        onPointerDown={e => { e.stopPropagation(); setDragStartY(e.clientY); }}
+        onPointerUp={e => { e.stopPropagation(); onPointerUp(e.clientY); }}
+      >
+        <button onClick={() => setState(state === "collapsed" ? openSheetState : previousSheet)} className="block w-full px-4 pt-2 text-left">
+          <span className="mx-auto mb-2 block h-1.5 w-10 rounded-full bg-slate-300" />
+          <span className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block text-[14px] font-extrabold leading-tight">本场景关联产品</span>
+              <span className="mt-0.5 block text-[10px] font-semibold text-muted-foreground">{hint}</span>
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+              {products.length} 件 {state === "collapsed" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </span>
+          </span>
+        </button>
+
+        <div className={`px-4 pt-3 transition-opacity duration-200 ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+          {isHero ? (
+            <div
+              className="relative h-[252px]"
+              style={{perspective:"900px"}}
+              onPointerDown={e => { e.stopPropagation(); setProductDragStartX(e.clientX); }}
+              onPointerUp={e => { e.stopPropagation(); onProductPointerUp(e.clientX); }}
+            >
+              <div className="absolute right-0 top-8 h-[168px] w-[122px]">
+                {previewProducts.map(({product, index}, order) => (
+                  <button
+                    key={`preview-${product.id}-${productTurn.nonce}`}
+                    onClick={() => selectProduct(index)}
+                    className="product-preview-card absolute overflow-hidden rounded-[18px] bg-white shadow-lg ring-1 ring-slate-200/80 transition-transform duration-300"
+                    style={{
+                      width:112,
+                      height:150,
+                      right: order * 12,
+                      top: order * 10,
+                      zIndex: 5 - order,
+                      transform:`rotate(${order === 0 ? 4 : -3}deg) scale(${order === 0 ? 1 : 0.93})`,
+                      opacity: order === 0 ? 0.96 : 0.82,
+                      animationDelay:`${order * 42}ms`,
+                    }}
+                    aria-label={`切换到${product.title}`}
+                  >
+                    <img src={product.img} alt={product.title} className="h-full w-full object-cover" />
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-8 text-left text-[10px] font-extrabold text-white">
+                      {product.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div
+                key={`active-${activeProduct.id}-${productTurn.nonce}`}
+                className={`product-turn-card relative z-10 w-[256px] overflow-hidden rounded-[22px] bg-white shadow-sm ring-1 ring-slate-200/80 ${productTurn.direction === 1 ? "product-turn-next" : "product-turn-prev"}`}
+              >
+                <button onClick={() => onDetail(activeProduct)} className="block w-full text-left">
+                  <img src={activeProduct.img} alt={activeProduct.title} className="h-[170px] w-full object-cover" />
+                  <span className="block px-3 py-2">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[14px] font-extrabold">{activeProduct.title}</span>
+                        <span className="mt-0.5 block truncate text-[10px] font-semibold text-muted-foreground">{activeProduct.material} · {activeProduct.type} · {activeProduct.size}</span>
+                      </span>
+                      <span className="text-[15px] font-extrabold text-teal-600">{activeProduct.price}</span>
+                    </span>
+                  </span>
+                </button>
+                <div className="grid grid-cols-2 gap-1.5 px-3 pb-2.5">
+                  <button onClick={() => onQuickBuy(activeProduct)} className="min-h-9 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700">购买</button>
+                  <button onClick={() => onCustomize(activeProduct)} className="min-h-9 rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{background:AG}}>定制同款</button>
+                </div>
+              </div>
+
+              {products.length > 1 && (
+                <div className="absolute bottom-0 left-0 flex items-center gap-1.5">
+                  <button onClick={() => moveProduct(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform active:scale-95" aria-label="上一个关联产品">
+                    <ChevronLeft size={14} />
+                  </button>
+                  <div className="flex gap-1.5">
+                    {products.map((product, index) => (
+                      <button
+                        key={`dot-${product.id}`}
+                        onClick={() => selectProduct(index)}
+                        className="flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-95"
+                        aria-label={`查看第${index + 1}个产品`}
+                        aria-current={index === productIndex ? "true" : undefined}
+                      >
+                        <span className={`h-1.5 rounded-full transition-all ${index === productIndex ? "w-5 bg-teal-500" : "w-1.5 bg-slate-300"}`} />
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={() => moveProduct(1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform active:scale-95" aria-label="下一个关联产品">
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {products.map(product => (
+                <div key={`${variant}-${product.id}`} className="flex gap-2 rounded-[14px] bg-slate-50 p-2 ring-1 ring-slate-200/70">
+                  <button onClick={() => onDetail(product)} className="flex flex-1 gap-2 text-left">
+                    <img src={product.img} alt={product.title} className="h-14 w-14 flex-shrink-0 rounded-[10px] object-cover" />
+                    <span className="block min-w-0 flex-1">
+                      <span className="block truncate text-[12px] font-extrabold">{product.title}</span>
+                      <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{product.material}</span>
+                      <span className="mt-1 block text-[14px] font-extrabold text-slate-950">{product.price}</span>
+                    </span>
+                  </button>
+                  <div className="flex w-[86px] flex-col gap-1.5">
+                    <button onClick={() => onDetail(product)} className="rounded-full bg-white py-1.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">看同款</button>
+                    <button onClick={() => onCustomize(product)} className="rounded-full py-1.5 text-[10px] font-bold text-white" style={{background:AG}}>定制同款</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
 function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDetail }: { products: ProductItem[]; onNavigate: (t: MainTab) => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCreatorDetail: (item: ShareItem) => void }) {
   const [search, setSearch] = useState("");
@@ -339,9 +560,6 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDe
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
   useEffect(() => {
-    if (hasFlowOverlay) setGestureStart(null);
-  }, [hasFlowOverlay]);
-  useEffect(() => {
     const video = storyVideoRef.current;
     if (!video) return;
     if (isCurrentPaused || pageHidden || hasFlowOverlay) {
@@ -411,8 +629,6 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDe
     setSearchOpen(false);
   };
   const formatCount = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : String(n);
-  const nextSheetState = (state: SheetState): SheetState => state === "collapsed" ? "half" : state === "half" ? "full" : "half";
-  const previousSheetState = (state: SheetState): SheetState => state === "full" ? "half" : "collapsed";
   const commentSamples = [
     { name:"Yuki", text:"这个礼物场景很有氛围，戒指和项链放在一起比单品图更好理解。", likes:18 },
     { name:"Chen", text:"想看这条项链的上身长度，感觉配毛衣会很好看。", likes:9 },
@@ -426,178 +642,6 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDe
       [commentOpen.id]: [...(comments[commentOpen.id] ?? []), text],
     }));
     setCommentDraft("");
-  };
-
-  const RelatedProductSheet = ({ state, setState, products, variant = "compact" }: { state: SheetState; setState: (state: SheetState) => void; products: ProductItem[]; variant?: "hero" | "compact" }) => {
-    const [dragStartY, setDragStartY] = useState<number | null>(null);
-    const [productIndex, setProductIndex] = useState(0);
-    const [productDragStartX, setProductDragStartX] = useState<number | null>(null);
-    const [productTurn, setProductTurn] = useState({ nonce:0, direction:1 as 1 | -1 });
-    const isHero = variant === "hero";
-    const heightMap = isHero
-      ? { collapsed:82, half:352, full:352 }
-      : { collapsed:60, half:154, full:230 };
-    const sheetHeight = heightMap[state];
-    const expanded = state !== "collapsed";
-    const activeProduct = products[Math.min(productIndex, products.length - 1)] ?? products[0];
-    const previewProducts = products
-      .map((product, index) => ({ product, index }))
-      .filter(item => item.index !== productIndex);
-    const hint = state === "collapsed" ? "上滑查看同款" : isHero ? "左右滑动查看更多" : state === "half" ? "继续上滑展开" : "下滑收起隐藏";
-    const openSheetState = isHero ? "half" : nextSheetState(state);
-    const previousSheet = isHero ? "collapsed" : previousSheetState(state);
-    const selectProduct = (nextIndex: number) => {
-      if (products.length < 2) return;
-      if (nextIndex === productIndex) return;
-      const clockwise = nextIndex > productIndex || (productIndex === products.length - 1 && nextIndex === 0);
-      setProductTurn(turn => ({ nonce:turn.nonce + 1, direction:clockwise ? 1 : -1 }));
-      setProductIndex(nextIndex);
-    };
-    const moveProduct = (direction: 1 | -1) => {
-      if (products.length < 2) return;
-      const nextIndex = (productIndex + direction + products.length) % products.length;
-      setProductTurn(turn => ({ nonce:turn.nonce + 1, direction }));
-      setProductIndex(nextIndex);
-    };
-    const onPointerUp = (clientY: number) => {
-      if (dragStartY === null) return;
-      const delta = dragStartY - clientY;
-      if (delta > 24) setState(openSheetState);
-      if (delta < -24) setState(previousSheet);
-      setDragStartY(null);
-    };
-    const onProductPointerUp = (clientX: number) => {
-      if (productDragStartX === null) return;
-      const delta = productDragStartX - clientX;
-      if (delta > 24) moveProduct(1);
-      if (delta < -24) moveProduct(-1);
-      setProductDragStartX(null);
-    };
-
-    return (
-      <div
-        className="absolute bottom-0 left-0 right-0 z-20 overflow-hidden rounded-t-[28px] border-t border-white/45 bg-white/88 text-foreground shadow-[0_-10px_28px_rgba(15,23,42,0.08)] backdrop-blur-2xl transition-all duration-300"
-        data-sheet-state={state}
-        style={{height:sheetHeight}}
-        onPointerDown={e => { e.stopPropagation(); setDragStartY(e.clientY); }}
-        onPointerUp={e => { e.stopPropagation(); onPointerUp(e.clientY); }}
-      >
-        <button onClick={() => setState(state === "collapsed" ? openSheetState : previousSheet)} className="block w-full px-4 pt-2 text-left">
-          <span className="mx-auto mb-2 block h-1.5 w-10 rounded-full bg-slate-300" />
-          <span className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block text-[14px] font-extrabold leading-tight">本场景关联产品</span>
-              <span className="mt-0.5 block text-[10px] font-semibold text-muted-foreground">{hint}</span>
-            </span>
-            <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
-              {products.length} 件 {state === "collapsed" ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-            </span>
-          </span>
-        </button>
-
-        <div className={`px-4 pt-3 transition-opacity duration-200 ${expanded ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-          {isHero ? (
-            <div
-              className="relative h-[252px]"
-              style={{perspective:"900px"}}
-              onPointerDown={e => { e.stopPropagation(); setProductDragStartX(e.clientX); }}
-              onPointerUp={e => { e.stopPropagation(); onProductPointerUp(e.clientX); }}
-            >
-              <div className="absolute right-0 top-8 h-[168px] w-[122px]">
-                {previewProducts.map(({product, index}, order) => (
-                  <button
-                    key={`preview-${product.id}-${productTurn.nonce}`}
-                    onClick={() => selectProduct(index)}
-                    className="product-preview-card absolute overflow-hidden rounded-[18px] bg-white shadow-lg ring-1 ring-slate-200/80 transition-transform duration-300"
-                    style={{
-                      width:112,
-                      height:150,
-                      right: order * 12,
-                      top: order * 10,
-                      zIndex: 5 - order,
-                      transform:`rotate(${order === 0 ? 4 : -3}deg) scale(${order === 0 ? 1 : 0.93})`,
-                      opacity: order === 0 ? 0.96 : 0.82,
-                      animationDelay:`${order * 42}ms`,
-                    }}
-                    aria-label={`切换到${product.title}`}
-                  >
-                    <img src={product.img} alt={product.title} className="h-full w-full object-cover" />
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-8 text-left text-[10px] font-extrabold text-white">
-                      {product.title}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div
-                key={`active-${activeProduct.id}-${productTurn.nonce}`}
-                className={`product-turn-card relative z-10 w-[256px] overflow-hidden rounded-[22px] bg-white shadow-sm ring-1 ring-slate-200/80 ${productTurn.direction === 1 ? "product-turn-next" : "product-turn-prev"}`}
-              >
-                <button onClick={() => onDetail(activeProduct)} className="block w-full text-left">
-                  <img src={activeProduct.img} alt={activeProduct.title} className="h-[170px] w-full object-cover" />
-                  <span className="block px-3 py-2">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block truncate text-[14px] font-extrabold">{activeProduct.title}</span>
-                        <span className="mt-0.5 block truncate text-[10px] font-semibold text-muted-foreground">{activeProduct.material} · {activeProduct.type} · {activeProduct.size}</span>
-                      </span>
-                      <span className="text-[15px] font-extrabold text-teal-600">{activeProduct.price}</span>
-                    </span>
-                  </span>
-                </button>
-                <div className="grid grid-cols-2 gap-1.5 px-3 pb-2.5">
-                  <button onClick={() => setQuickBuyItem(activeProduct)} className="min-h-9 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700">购买</button>
-                  <button onClick={() => onCustomize(activeProduct)} className="min-h-9 rounded-full px-3 py-1.5 text-[11px] font-bold text-white" style={{background:AG}}>定制同款</button>
-                </div>
-              </div>
-
-              {products.length > 1 && (
-                <div className="absolute bottom-0 left-0 flex items-center gap-1.5">
-                  <button onClick={() => moveProduct(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform active:scale-95" aria-label="上一个关联产品">
-                    <ChevronLeft size={14} />
-                  </button>
-                  <div className="flex gap-1.5">
-                    {products.map((product, index) => (
-                      <button
-                        key={`dot-${product.id}`}
-                        onClick={() => selectProduct(index)}
-                        className="flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-95"
-                        aria-label={`查看第${index + 1}个产品`}
-                        aria-current={index === productIndex ? "true" : undefined}
-                      >
-                        <span className={`h-1.5 rounded-full transition-all ${index === productIndex ? "w-5 bg-teal-500" : "w-1.5 bg-slate-300"}`} />
-                      </button>
-                    ))}
-                  </div>
-                  <button onClick={() => moveProduct(1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-transform active:scale-95" aria-label="下一个关联产品">
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {products.map(product => (
-                <div key={`${variant}-${product.id}`} className="flex gap-2 rounded-[14px] bg-slate-50 p-2 ring-1 ring-slate-200/70">
-                  <button onClick={() => onDetail(product)} className="flex flex-1 gap-2 text-left">
-                    <img src={product.img} alt={product.title} className="h-14 w-14 flex-shrink-0 rounded-[10px] object-cover" />
-                    <span className="block min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-extrabold">{product.title}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{product.material}</span>
-                      <span className="mt-1 block text-[14px] font-extrabold text-slate-950">{product.price}</span>
-                    </span>
-                  </button>
-                  <div className="flex w-[86px] flex-col gap-1.5">
-                    <button onClick={() => onDetail(product)} className="rounded-full bg-white py-1.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">看同款</button>
-                    <button onClick={() => onCustomize(product)} className="rounded-full py-1.5 text-[10px] font-bold text-white" style={{background:AG}}>定制同款</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -792,7 +836,15 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDe
                 <p className="mt-1.5 max-w-[260px] text-[12px] leading-5 text-white/82 line-clamp-2">{currentStory.desc}</p>
               </div>
 
-              <RelatedProductSheet state={heroSheetState} setState={setHeroSheetState} products={currentProducts} variant="hero" />
+              <RelatedProductSheet
+                state={heroSheetState}
+                setState={setHeroSheetState}
+                products={currentProducts}
+                variant="hero"
+                onDetail={onDetail}
+                onCustomize={onCustomize}
+                onQuickBuy={setQuickBuyItem}
+              />
             </div>
           </section>
         )}
@@ -1648,7 +1700,8 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
   };
 
   const handleVoiceInput = () => {
-    const SpeechRecognitionCtor = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+    const speechWindow = window as SpeechRecognitionWindow;
+    const SpeechRecognitionCtor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     if (!SpeechRecognitionCtor) {
       setVoiceError("当前浏览器暂不支持语音识别，请使用文字输入");
       return;
@@ -1660,7 +1713,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
     recognition.interimResults = false;
     setVoiceListening(true);
     setVoiceError("");
-    recognition.onresult = (event: any) => {
+    recognition.onresult = event => {
       const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
       if (transcript) {
         setPrompt(prev => `${prev}${prev ? " " : ""}${transcript}`.slice(0, 240));
@@ -1720,7 +1773,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
       ? `基于你刚才的方案“${quoteContent}”，请按以下要求修改：${submittedPrompt}`
       : submittedPrompt;
     const userItem: AiConversationItem = {
-      id: `user-${Date.now()}`,
+      id: createClientId("user"),
       role: "user",
       content: submittedPrompt,
       quote: quoteContent || undefined,
@@ -1754,7 +1807,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
       setAiConversation(previous => [
         ...previous,
         {
-          id: `assistant-${Date.now()}`,
+          id: createClientId("assistant"),
           role: "assistant",
           content: assistantContent,
           choices: guideChoicesFor(guide),
@@ -1789,7 +1842,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
       setAiConversation(previous => [
         ...previous,
         {
-          id: `candidate-${Date.now()}`,
+          id: createClientId("candidate"),
           role: "assistant",
           content: "我先把我们刚才确认的方向做成了一张视觉草案。它不是最终答案——你可以直接告诉我哪里像你、哪里还不够像你。",
           imageUrl: result.imageUrl,
@@ -1816,7 +1869,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
     setAiConversation(previous => [
       ...previous,
       {
-        id:`concept-choice-${Date.now()}`,
+        id:createClientId("concept-choice"),
         role:"user",
         content:`我选择「${concept.title}」方向，请先做一版视觉草案。`,
       } satisfies AiConversationItem,
@@ -1840,7 +1893,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
       setAiConversation(previous => [
         ...previous,
         {
-          id:`candidate-${Date.now()}`,
+          id:createClientId("candidate"),
           role:"assistant",
           content:`这是「${concept.title}」方向的第一张视觉草案。我重点落实了${concept.designMoves.slice(0, 2).join("、")}；你可以继续告诉我哪里需要更像你。`,
           imageUrl:result.imageUrl,
@@ -1864,7 +1917,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
     const currentVersion: CreateDesignVersion = generatedDesign
       ? {
           ...generatedDesign,
-          id: `version-${Date.now()}`,
+          id: createClientId("version"),
           createdAt: Date.now(),
           label: "上一版设计",
         }
@@ -1872,7 +1925,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
           imageUrl: selectedTemplate.img,
           generationId: `template:${selectedTemplate.id}`,
           mode: "demo",
-          id: `version-${Date.now()}`,
+          id: createClientId("version"),
           createdAt: Date.now(),
           label: "初始模板",
         };
@@ -2401,6 +2454,10 @@ function DisplayPage({
   const modelUploadRef = useRef<HTMLInputElement>(null);
   const sceneUploadRef = useRef<HTMLInputElement>(null);
   const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectHero = (index: number) => {
+    setHero(index);
+    setDisplayAngle("front");
+  };
 
   const systemModels = [
     ...TRY_ON_MODEL_OPTIONS,
@@ -2624,10 +2681,6 @@ function DisplayPage({
       ?? PRODUCTS.find(product => product.type === work.type),
   }));
 
-  useEffect(() => {
-    setDisplayAngle("front");
-  }, [primaryWork?.id]);
-
   const toggleWorkSelection = (work: DisplayWork) => {
     const currentIds = selectedWorkIds.length > 0
       ? selectedWorkIds
@@ -2646,7 +2699,7 @@ function DisplayPage({
       clearGeneratedPreviews(currentIds);
       setSelectedWorkIds(nextIds);
       const nextHeroIndex = activeList.findIndex(item => item.id === nextIds[0]);
-      if (nextHeroIndex >= 0) setHero(nextHeroIndex);
+      if (nextHeroIndex >= 0) selectHero(nextHeroIndex);
       setSceneError("");
       return;
     }
@@ -2655,7 +2708,7 @@ function DisplayPage({
     if (referenceWork && !areDisplayProductsCompatible(referenceWork.type, work.type)) {
       clearGeneratedPreviews([...currentIds, work.id]);
       setSelectedWorkIds([work.id]);
-      if (nextIndex >= 0) setHero(nextIndex);
+      if (nextIndex >= 0) selectHero(nextIndex);
       setSceneError(`已切换为${getDisplayModeLabel(work.type)}，${getDisplaySubjectLabel(getDisplaySubjectKind(work.type))}只关联适配品类`);
       return;
     }
@@ -2671,7 +2724,7 @@ function DisplayPage({
       : [...currentIds, work.id];
     clearGeneratedPreviews([...currentIds, work.id]);
     setSelectedWorkIds(Array.from(new Set(nextIds)));
-    if (nextIndex >= 0) setHero(nextIndex);
+    if (nextIndex >= 0) selectHero(nextIndex);
     setSceneError("");
   };
 
@@ -3097,7 +3150,7 @@ function DisplayPage({
               key={id}
               onClick={() => {
                 setTab(id as DisplayTab);
-                setHero(0);
+                selectHero(0);
                 setSelectedWorkIds([]);
                 setSceneError("");
               }}
@@ -3156,11 +3209,20 @@ function DisplayPage({
       {matchedProductsOpen && primaryWork && (
         <div
           className="absolute inset-0 z-[70] flex items-end bg-slate-950/35 backdrop-blur-[2px]"
-          onClick={() => setMatchedProductsOpen(false)}
+          role="button"
+          tabIndex={0}
+          aria-label="关闭当前展示商品"
+          onClick={event => {
+            if (event.target === event.currentTarget) setMatchedProductsOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === "Escape" || (event.target === event.currentTarget && (event.key === "Enter" || event.key === " "))) {
+              setMatchedProductsOpen(false);
+            }
+          }}
         >
           <div
             className="w-full rounded-t-[28px] bg-white px-5 pb-6 pt-3 shadow-[0_-18px_50px_rgba(15,23,42,0.18)]"
-            onClick={event => event.stopPropagation()}
           >
             <div className="mx-auto h-1 w-10 rounded-full bg-slate-200" />
             <div className="mt-4 flex items-center justify-between">
@@ -3231,11 +3293,20 @@ function DisplayPage({
       {previewPickerOpen && primaryWork && (
         <div
           className="absolute inset-0 z-[60] flex items-end bg-slate-950/35 backdrop-blur-[2px]"
-          onClick={() => setPreviewPickerOpen(false)}
+          role="button"
+          tabIndex={0}
+          aria-label={`关闭${subjectLabel}选择`}
+          onClick={event => {
+            if (event.target === event.currentTarget) setPreviewPickerOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key === "Escape" || (event.target === event.currentTarget && (event.key === "Enter" || event.key === " "))) {
+              setPreviewPickerOpen(false);
+            }
+          }}
         >
           <div
             className="max-h-[68%] w-full overflow-y-auto rounded-t-[28px] bg-white px-5 pb-6 pt-3 shadow-[0_-18px_50px_rgba(15,23,42,0.18)]"
-            onClick={event => event.stopPropagation()}
           >
             <div className="mx-auto h-1 w-10 rounded-full bg-slate-200" />
             <div className="mt-4 flex items-start justify-between gap-4">
@@ -5100,6 +5171,9 @@ export default function App() {
   const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
   const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => readInitialCatalog(PRODUCTS));
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const selectedCreateTemplate = createTemplate
+    ? catalogProducts.find(product => product.id === createTemplate.id) ?? createTemplate
+    : null;
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasCloudIdentity = Boolean(authSession) || presentationDemo;
   const cartIds = [...new Set(cartLines.map(line => line.productId))];
@@ -5145,7 +5219,7 @@ export default function App() {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [cloudModeEnabled, presentationDemo]);
 
   useEffect(() => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) return;
@@ -5159,7 +5233,7 @@ export default function App() {
         ]);
       })
       .catch(() => undefined);
-  }, [authReady, authSession?.user.id]);
+  }, [authReady, authSession?.user.id, cloudModeEnabled, hasCloudIdentity]);
 
   const refreshMerchantStore = useCallback(async () => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) {
@@ -5171,9 +5245,9 @@ export default function App() {
     } catch {
       setMerchantStore(null);
     }
-  }, [authReady, authSession?.user.id]);
+  }, [authReady, cloudModeEnabled, hasCloudIdentity]);
 
-  useEffect(() => { void refreshMerchantStore(); }, [refreshMerchantStore]);
+  useEffect(() => { void refreshMerchantStore(); }, [authSession?.user.id, refreshMerchantStore]);
 
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true);
@@ -5191,13 +5265,7 @@ export default function App() {
   useEffect(() => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) return;
     void loadCatalog();
-  }, [authReady, authSession?.user.id, loadCatalog]);
-
-  useEffect(() => {
-    setCreateTemplate(current => current
-      ? catalogProducts.find(product => product.id === current.id) ?? current
-      : current);
-  }, [catalogProducts]);
+  }, [authReady, authSession?.user.id, cloudModeEnabled, hasCloudIdentity, loadCatalog]);
 
   useEffect(() => {
     if (!cloudModeEnabled || !authReady || !hasCloudIdentity || catalogLoading) return;
@@ -5233,7 +5301,7 @@ export default function App() {
       });
 
     return () => { active = false; };
-  }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, showNotice]);
+  }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, cloudModeEnabled, hasCloudIdentity, showNotice]);
 
   useEffect(() => {
     if (!cloudModeEnabled || !authReady || !hasCloudIdentity || catalogLoading) return;
@@ -5254,7 +5322,7 @@ export default function App() {
       });
 
     return () => { active = false; };
-  }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, showNotice]);
+  }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, cloudModeEnabled, hasCloudIdentity, showNotice]);
 
   const currentUser = authSession?.user;
   const profileIdentity: ProfileIdentity = {
@@ -5518,6 +5586,7 @@ export default function App() {
         {route?.view === "productDetail" && (
           <Suspense fallback={<AsyncPageFallback label="正在载入商品详情" />}>
             <ProductDetailPage
+              key={route.data.id}
               item={route.data}
               customizable={getMarketMeta(route.data).resource === "支持定制"}
               creationCount={Math.max(getMarketMeta(route.data).customCount, route.data.remixes)}
@@ -5613,7 +5682,7 @@ export default function App() {
                 />
               )}
               {tab === "create" && (
-                <TemplateFirstCreatePage onComplete={completeCreation} template={createTemplate} products={catalogProducts} />
+                <TemplateFirstCreatePage onComplete={completeCreation} template={selectedCreateTemplate} products={catalogProducts} />
               )}
               {tab === "studio"  && (
                 <DisplayPage

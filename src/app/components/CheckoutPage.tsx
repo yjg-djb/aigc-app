@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, ChevronLeft, CircleCheckBig, ShieldCheck, Truck } from "lucide-react";
 import type { ApiAddress, ProductVariant } from "../services/api";
 import type { DisplayOrder } from "../utils/commerce";
@@ -39,19 +39,17 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   const [paymentMethod, setPaymentMethod] = useState<"wechat" | "alipay">("wechat");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!addressId || !addresses.some(address => address.id === addressId)) {
-      setAddressId(addresses.find(address => address.is_default)?.id ?? addresses[0]?.id ?? null);
-    }
-  }, [addressId, addresses]);
+  const [orderId] = useState(() => `#${Date.now().toString().slice(-10)}`);
+  const selectedAddressId = addressId && addresses.some(address => address.id === addressId)
+    ? addressId
+    : addresses.find(address => address.is_default)?.id ?? addresses[0]?.id ?? null;
 
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity ?? 1), 0);
   const productTotal = items.reduce((sum, item) => sum + (Number(item.price.replace(/[^\d.]/g, "")) || 0) * (item.quantity ?? 1), 0);
   const displayProductTotal = `¥${productTotal.toLocaleString("zh-CN")}`;
   const orderTitle = items.length > 1 ? `${primary.title} 等 ${totalQuantity} 件` : totalQuantity > 1 ? `${primary.title} · ${totalQuantity} 件` : primary.title;
   const order: DisplayOrder = {
-    id: `#${Date.now().toString().slice(-10)}`,
+    id: orderId,
     title: orderTitle,
     status: "待支付",
     step: 0,
@@ -82,9 +80,9 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   };
 
   const submitOrder = async () => {
-    if (!acceptedTerms || submitting || !addressId) return;
+    if (!acceptedTerms || submitting || !selectedAddressId) return;
     setSubmitting(true);
-    const completed = await onDone(order, addressId, paymentMethod);
+    const completed = await onDone(order, selectedAddressId, paymentMethod);
     if (!completed) setSubmitting(false);
   };
 
@@ -128,7 +126,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
           </div>
         </section>
 
-        <CheckoutAddressPicker addresses={addresses} selectedId={addressId} onSelect={setAddressId} onCreate={onCreateAddress} />
+        <CheckoutAddressPicker addresses={addresses} selectedId={selectedAddressId} onSelect={setAddressId} onCreate={onCreateAddress} />
 
         <section className="mb-3 rounded-[24px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
           <div className="mb-3 flex items-center gap-2">
@@ -172,9 +170,9 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
           <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[7px] ring-1 ${acceptedTerms ? "bg-teal-500 text-white ring-teal-500" : "bg-white text-transparent ring-slate-300"}`}><Check size={12} strokeWidth={3} /></span>
           <span>我已确认定制规格、制作周期与售后说明</span>
         </button>
-        <button onClick={submitOrder} disabled={!acceptedTerms || submitting || !addressId} className="flex h-12 w-full items-center justify-center gap-2 rounded-[18px] text-[14px] font-extrabold text-white shadow-[0_14px_28px_rgba(14,165,233,0.22)] transition-opacity disabled:cursor-not-allowed disabled:opacity-45" style={{background:ACTION_GRADIENT}}>
+        <button onClick={submitOrder} disabled={!acceptedTerms || submitting || !selectedAddressId} className="flex h-12 w-full items-center justify-center gap-2 rounded-[18px] text-[14px] font-extrabold text-white shadow-[0_14px_28px_rgba(14,165,233,0.22)] transition-opacity disabled:cursor-not-allowed disabled:opacity-45" style={{background:ACTION_GRADIENT}}>
           <CircleCheckBig size={16} />
-          {submitting ? "正在创建订单..." : !addressId ? "请先添加收货地址" : "提交订单"}
+          {submitting ? "正在创建订单..." : !selectedAddressId ? "请先添加收货地址" : "提交订单"}
         </button>
       </div>
     </div>
