@@ -25,8 +25,7 @@ import { PRODUCT_ASSETS, PRODUCTS, type ProductItem } from "../domain/catalog";
 import type { CreatedProductPayload } from "../domain/creation";
 import { readStored, removeStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
 import { createClientId } from "../utils/clientId";
-
-const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
+import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
 type SpeechRecognitionResultEvent = {
   results?: {

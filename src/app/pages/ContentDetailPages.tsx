@@ -11,9 +11,7 @@ import {
 import { PRODUCTS, type ProductItem } from "../domain/catalog";
 import type { CreatedProductPayload } from "../domain/creation";
 import { getCreatorMeta, type ShareItem } from "../domain/content";
-
-const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
-const SOFT_BORDER = "1px solid rgba(10,10,10,0.09)";
+import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
 
 // ── Content Detail ───────────────────────────────────────────────────────────
 export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustomize }: { item: ShareItem; onBack: () => void; onProduct: (item: ProductItem) => void; onContent: (item: ShareItem) => void; onCustomize: (item: ProductItem) => void }) {

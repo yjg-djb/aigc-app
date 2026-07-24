@@ -3,8 +3,7 @@ import { Check, ChevronLeft, CircleCheckBig, ShieldCheck, Truck } from "lucide-r
 import type { ApiAddress, ProductVariant } from "../services/api";
 import type { DisplayOrder } from "../utils/commerce";
 import { CheckoutAddressPicker } from "./CheckoutAddressPicker";
-
-const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
+import { ACTION_GRADIENT } from "../styles/tokens";
 
 export type CheckoutProductItem = {
   id: number;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -18,6 +18,7 @@ import {
   type MerchantStore,
   type OrderFulfillmentStatus,
 } from "../services/api";
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
@@ -79,7 +80,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
     }
   }, [status]);
 
-  useEffect(() => { void load(); }, [load]);
+  useAsyncLoad(load);
 
   const shownOrders = useMemo(() => {
     const normalized = query.trim().toLowerCase();

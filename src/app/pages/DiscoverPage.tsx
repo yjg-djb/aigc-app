@@ -12,7 +12,6 @@ import {
   Image as ImageIcon,
   Images,
   MessageSquare,
-  Music2,
   Pause,
   Play,
   Plus,
@@ -27,9 +26,7 @@ import { TRY_ON_SHARE_STORIES } from "../data/tryOnAssets";
 import { PRODUCTS, productById, type ProductItem } from "../domain/catalog";
 import { getCreatorMeta, type ShareItem } from "../domain/content";
 import type { MainTab } from "../navigation/routes";
-
-const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
-const SOFT_BORDER = "1px solid rgba(10,10,10,0.09)";
+import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
 
 type SheetState = "collapsed" | "half" | "full";
 
@@ -248,7 +245,6 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
   const [heroSheetState, setHeroSheetState] = useState<SheetState>("collapsed");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [pausedStoryIds, setPausedStoryIds] = useState<Set<string>>(new Set());
-  const [musicOn, setMusicOn] = useState(false);
   const [pageHidden, setPageHidden] = useState(() => typeof document !== "undefined" && document.hidden);
   const [gestureStart, setGestureStart] = useState<{ x: number; y: number } | null>(null);
   const gestureMovedRef = useRef(false);
@@ -512,7 +508,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                     ref={storyVideoRef}
                     src={currentStory.videoUrl}
                     poster={currentStory.cover}
-                    muted={!musicOn}
+                    muted
                     loop
                     playsInline
                     preload="metadata"
@@ -616,22 +612,6 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                 >
                   <Share2 size={25} className="text-white" />
                   分享
-                </button>
-                <button
-                  onClick={() => setMusicOn(value => !value)}
-                  className={`relative mt-0.5 flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 bg-black/45 shadow-lg transition-transform active:scale-95 ${musicOn ? "border-cyan-300" : "border-white/85"}`}
-                  aria-label={musicOn ? "关闭背景音乐" : "播放背景音乐"}
-                  aria-pressed={musicOn}
-                >
-                  <img
-                    src={currentStory.cover}
-                    alt=""
-                    className="h-full w-full animate-spin object-cover opacity-80"
-                    style={{animationDuration:"8s"}}
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/18">
-                    <Music2 size={15} className="text-white" />
-                  </span>
                 </button>
               </div>
 

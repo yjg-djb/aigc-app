@@ -25,6 +25,7 @@ import {
 import type { MainTab } from "../navigation/routes";
 import type { DisplayOrder } from "../utils/commerce";
 import { ORDER_STEPS } from "../order";
+import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
 export type ProfileIdentity = {
   displayName: string;
@@ -32,8 +33,6 @@ export type ProfileIdentity = {
   avatarUrl: string;
   isDemo: boolean;
 };
-
-const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
 // ── Profile ───────────────────────────────────────────────────────────────────
 type WorkStatus = "创作中"|"已生成场景"|"待发布"|"已发布"|"已购买";

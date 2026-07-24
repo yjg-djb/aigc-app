@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Ban, CheckCircle2, ChevronLeft, CircleDollarSign, Clock3, Loader2, PackageCheck, RefreshCw, Search, ShieldCheck, Truck } from "lucide-react";
 import {
   listAdminOrders,
@@ -7,6 +7,7 @@ import {
   type AdminOrderStatus,
   type ApiOrder,
 } from "../services/api";
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",
@@ -64,7 +65,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
     }
   }, [status]);
 
-  useEffect(() => { void load(); }, [load]);
+  useAsyncLoad(load);
 
   const shownOrders = useMemo(() => {
     const normalized = query.trim().toLowerCase();

@@ -38,6 +38,8 @@ import { mergeCloudProductIds } from "./utils/catalogSync";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import { type AppRoute, type MainTab } from "./navigation/routes";
+import { useAsyncLoad } from "./hooks/useAsyncLoad";
+import { ACTION_GRADIENT as AG } from "./styles/tokens";
 import {
   PRODUCTS,
   productById,
@@ -79,8 +81,6 @@ import {
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
-
-const AG  = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
 const ORDERS: DisplayOrder[] = [
   { id:"#2026-0342", title:"猫爪银戒 · 12号", status:"制作中", step:3, date:"2026-07-05", delivery:"预计 2026-07-19 到达", price:"¥680", material:"925银", size:"12号", tracking:"SF1234567890", itemIds:[1], img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=200&h=200&fit=crop&auto=format" },
@@ -230,7 +230,7 @@ export default function App() {
     }
   }, [authReady, cloudModeEnabled, hasCloudIdentity]);
 
-  useEffect(() => { void refreshMerchantStore(); }, [authSession?.user.id, refreshMerchantStore]);
+  useAsyncLoad(refreshMerchantStore, true, authSession?.user.id);
 
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true);
@@ -245,10 +245,11 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) return;
-    void loadCatalog();
-  }, [authReady, authSession?.user.id, cloudModeEnabled, hasCloudIdentity, loadCatalog]);
+  useAsyncLoad(
+    loadCatalog,
+    authReady && (!cloudModeEnabled || hasCloudIdentity),
+    authSession?.user.id,
+  );
 
   useEffect(() => {
     if (!cloudModeEnabled || !authReady || !hasCloudIdentity || catalogLoading) return;

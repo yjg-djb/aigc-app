@@ -1,8 +1,7 @@
 import { Check, ChevronLeft, MessageSquare, Package, RefreshCw, Share2, Sparkles, Truck } from "lucide-react";
 import { ORDER_STEPS } from "../order";
 import type { DisplayOrder } from "../utils/commerce";
-
-const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
+import { ACTION_GRADIENT } from "../styles/tokens";
 
 export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain }: {
   order: DisplayOrder;

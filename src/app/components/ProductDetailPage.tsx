@@ -26,8 +26,7 @@ import {
 } from "lucide-react";
 import type { ProductVariant } from "../services/api";
 import { ProductTemplateDetailIntro } from "./ProductTemplateDetailIntro";
-
-const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
+import { ACTION_GRADIENT } from "../styles/tokens";
 
 export type ProductDetailItem = {
   id: number;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronLeft, Clock3, Loader2, Store, XCircle } from "lucide-react";
 import {
   getStoreApplication,
@@ -6,6 +6,7 @@ import {
   type StoreApplication,
   type StoreApplicationInput,
 } from "../services/api";
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const CATEGORIES = ["珠宝饰品", "服装鞋帽", "户外运动", "汽车用品", "电子配件", "箱包皮具", "礼物定制", "家居生活"];
 const EMPTY_FORM: StoreApplicationInput = {
@@ -63,7 +64,7 @@ export function StoreApplicationPage({ onBack, onStoreChanged }: { onBack: () =>
     }
   }, [onStoreChanged]);
 
-  useEffect(() => { void load(); }, [load]);
+  useAsyncLoad(load);
 
   const update = <K extends keyof StoreApplicationInput>(key: K, value: StoreApplicationInput[K]) => {
     setForm(current => ({ ...current, [key]: value }));

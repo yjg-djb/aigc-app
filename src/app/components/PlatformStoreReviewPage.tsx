@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { CheckCircle2, ChevronLeft, Clock3, Loader2, ShieldCheck, Store, XCircle } from "lucide-react";
 import { listStoreApplications, reviewStoreApplication, type StoreApplication, type StoreApplicationStatus } from "../services/api";
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const STATUS_LABELS: Record<StoreApplicationStatus, string> = { draft:"草稿", pending:"待审核", active:"已通过", rejected:"已驳回", disabled:"已停用" };
 
@@ -31,7 +32,7 @@ export function PlatformStoreReviewPage({ onBack }: { onBack: () => void }) {
     }
   }, [status]);
 
-  useEffect(() => { void load(); }, [load]);
+  useAsyncLoad(load);
 
   const review = async (decision: "approve" | "reject") => {
     if (!selected || busy) return;

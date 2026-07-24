@@ -30,6 +30,7 @@ import {
 } from "../domain/catalog";
 import { CREATOR_IMGS } from "../domain/content";
 import type { MainTab } from "../navigation/routes";
+import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
 const PlatformStoreReviewPage = lazy(() => import("../components/PlatformStoreReviewPage").then(module => ({ default:module.PlatformStoreReviewPage })));
 const PlatformProductReviewPage = lazy(() => import("../components/PlatformProductReviewPage").then(module => ({ default:module.PlatformProductReviewPage })));
@@ -37,8 +38,6 @@ const PlatformOrderManagementPage = lazy(() => import("../components/PlatformOrd
 const StoreApplicationPage = lazy(() => import("../components/StoreApplicationPage").then(module => ({ default:module.StoreApplicationPage })));
 const StoreProductManagerPage = lazy(() => import("../components/StoreProductManagerPage").then(module => ({ default:module.StoreProductManagerPage })));
 const MerchantOrderManagementPage = lazy(() => import("../components/MerchantOrderManagementPage").then(module => ({ default:module.MerchantOrderManagementPage })));
-
-const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
 type MarketResourceType = "全部" | "支持定制" | "直接购买";
 type MarketPrimaryFilter = "全部" | "可定制" | "热门创作" | "新品" | "品牌模板";

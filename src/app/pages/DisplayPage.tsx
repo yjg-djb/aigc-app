@@ -44,9 +44,7 @@ import {
   getNextDisplayAngle,
   type DisplayViewAngle,
 } from "../utils/displayRotation";
-
-const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
-const SOFT_BORDER = "1px solid rgba(10,10,10,0.09)";
+import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
 
 type DisplayWork = { id: number; title: string; type: string; tag: string; desc: string; img: string; product?: ProductItem };
 

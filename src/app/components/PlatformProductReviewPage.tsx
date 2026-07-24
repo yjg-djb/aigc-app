@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { CheckCircle2, ChevronLeft, Clock3, Image as ImageIcon, Loader2, PackageCheck, ShieldCheck, Store, XCircle } from "lucide-react";
 import {
   listProductReviews,
@@ -6,6 +6,7 @@ import {
   type MarketApiProduct,
   type ProductReviewStatus,
 } from "../services/api";
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const STATUS_LABELS: Record<ProductReviewStatus, string> = {
   pending_review: "待审核",
@@ -46,7 +47,7 @@ export function PlatformProductReviewPage({ onBack, onChanged }: { onBack: () =>
     }
   }, [status]);
 
-  useEffect(() => { void load(); }, [load]);
+  useAsyncLoad(load);
 
   const review = async (decision: "approve" | "reject") => {
     if (!selected || busy) return;

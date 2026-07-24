@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Archive,
   Boxes,
@@ -28,6 +28,7 @@ import {
   type ProductVariant,
   type ProductVariantInput,
 } from "../services/api";
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -205,7 +206,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     }
   }, []);
 
-  useEffect(() => { void loadOwnProducts(); }, [loadOwnProducts]);
+  useAsyncLoad(loadOwnProducts);
 
   const shownProducts = useMemo(
     () => filter === "all" ? products : products.filter(product => (product.status || "draft") === filter),
