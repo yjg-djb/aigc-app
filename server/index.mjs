@@ -8,7 +8,6 @@ import {
   AI_TEXT_TIMEOUT_MS,
   ASSET_BUCKET,
   configured,
-  DEMO_USER_ID,
   DOUBAO_API_KEY,
   DOUBAO_IMAGE_ENDPOINT,
   DOUBAO_IMAGE_MODEL,
@@ -16,188 +15,27 @@ import {
   DOUBAO_IMAGE_WATERMARK,
   DOUBAO_RESPONSES_ENDPOINT,
   DOUBAO_TEXT_MODEL,
-  fashionProductsSeedPath,
   generatedDir,
   IMAGE_AI_PROVIDER,
-  localDbPath,
   OPENAI_API_KEY,
   OPENAI_IMAGE_MODEL,
   OPENAI_IMAGE_QUALITY,
   PORT,
-  PRESENTATION_DEMO_ENABLED,
   PRODUCT_ASSET_BUCKET,
-  RETIRED_PRODUCT_SKUS,
   rootDir,
-  seedProductsPath,
   selectedImageModel,
   SUPABASE_SECRET_KEY,
   SUPABASE_URL,
 } from "./config.mjs";
-
-async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > maxBytes) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
-    chunks.push(chunk);
-  }
-  if (!chunks.length) return {};
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-}
-
-function send(res, status, payload) {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "Access-Control-Allow-Origin": process.env.APP_ORIGIN || "http://localhost:5173",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Zdy-Presentation-Demo",
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-  });
-  res.end(JSON.stringify(payload));
-}
-
-async function readLocalDb() {
-  await mkdir(path.dirname(localDbPath), { recursive: true });
-  const coreSeedProducts = existsSync(seedProductsPath) ? JSON.parse(await readFile(seedProductsPath, "utf8")) : [];
-  const fashionSeedProducts = existsSync(fashionProductsSeedPath)
-    ? JSON.parse(await readFile(fashionProductsSeedPath, "utf8")).map((product, index) => ({
-        id:`30000000-0000-4000-8000-${String(index + 53).padStart(12, "0")}`,
-        resource_type:"product",
-        gallery:[],
-        currency:"CNY",
-        customizable:true,
-        customization_schema:{ fields:["颜色", "材质", "结构", "图案", "尺码"] },
-        status:"active",
-        ...product,
-      }))
-    : [];
-  const mergeSeedProducts = products => {
-    const catalog = new Map(
-      products
-        .filter(product => !RETIRED_PRODUCT_SKUS.has(product.sku))
-        .map(product => [product.sku || product.id, product]),
-    );
-    fashionSeedProducts.forEach(product => catalog.set(product.sku, product));
-    return [...catalog.values()];
-  };
-  const seedProducts = mergeSeedProducts(coreSeedProducts);
-  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
-  const db = JSON.parse(await readFile(localDbPath, "utf8"));
-  db.products = mergeSeedProducts(Array.isArray(db.products) && db.products.length ? db.products : seedProducts);
-  return { stores: [], products: [], productVariants: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
-}
-
-async function writeLocalDb(db) {
-  await mkdir(path.dirname(localDbPath), { recursive: true });
-  await writeFile(localDbPath, JSON.stringify(db, null, 2), "utf8");
-}
-
-async function writeLocalRecord(collection, record) {
-  const db = await readLocalDb();
-  db[collection] = [record, ...(db[collection] || [])].slice(0, 500);
-  await writeLocalDb(db);
-  return record;
-}
-
-async function writeLocalProducts(records) {
-  const db = await readLocalDb();
-  const products = [...(db.products || [])];
-  for (const record of records) {
-    const index = products.findIndex(item => (record.sku && item.sku === record.sku) || item.id === record.id);
-    if (index >= 0) products[index] = { ...products[index], ...record };
-    else products.unshift(record);
-  }
-  db.products = products.slice(0, 1000);
-  await writeLocalDb(db);
-  return records;
-}
-
-async function supabaseRequest(table, { method = "GET", query = "", body, prefer } = {}) {
-  if (!configured.database) return null;
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query}`, {
-    method,
-    headers: {
-      apikey: SUPABASE_SECRET_KEY,
-      Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
-      "Content-Type": "application/json",
-      Prefer: prefer || (method === "POST" ? "return=representation" : "count=exact"),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null);
-    const error = new Error(payload?.message || payload?.details || `数据库请求失败 (${response.status})`);
-    error.statusCode = response.status;
-    throw error;
-  }
-  if (response.status === 204) return [];
-  const responseText = await response.text();
-  if (!responseText.trim()) return [];
-  return JSON.parse(responseText);
-}
-
-async function requestUser(req) {
-  const authorization = req.headers.authorization || "";
-  if (configured.database && authorization.startsWith("Bearer ")) {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: SUPABASE_SECRET_KEY, Authorization: authorization },
-    });
-    if (response.ok) return response.json();
-  }
-  if (
-    configured.database
-    && PRESENTATION_DEMO_ENABLED
-    && DEMO_USER_ID
-    && req.headers["x-zdy-presentation-demo"] === "1"
-  ) return { id:DEMO_USER_ID, app_metadata:{ presentation_demo:true } };
-  if (!configured.database && process.env.NODE_ENV !== "production") {
-    return { id:"local-demo-user", app_metadata:{ role:"admin" } };
-  }
-  throw Object.assign(new Error("请先登录"), { statusCode: 401 });
-}
-
-async function requestUserId(req) {
-  return (await requestUser(req)).id;
-}
-
-async function requirePlatformAdmin(req) {
-  const user = await requestUser(req);
-  if (user?.app_metadata?.role !== "admin") {
-    throw Object.assign(new Error("当前账号没有平台审核权限"), { statusCode: 403 });
-  }
-  return user;
-}
-
-async function findManagedStore(user) {
-  if (configured.database) {
-    const rows = await supabaseRequest("stores", {
-      query: `?select=id,name,slug,store_type,logo_url,description,status&owner_id=eq.${encodeURIComponent(user.id)}&status=eq.active&order=created_at.asc&limit=1`,
-    });
-    return rows?.[0] || null;
-  }
-  if (process.env.NODE_ENV !== "production") {
-    return {
-      id: "local-demo-store",
-      name: "本地演示店铺",
-      slug: "local-demo-store",
-      store_type: "merchant",
-      logo_url: null,
-      description: "仅用于本地开发验证",
-      status: "active",
-    };
-  }
-  return null;
-}
-
-async function requireStoreManager(req) {
-  const user = await requestUser(req);
-  const store = await findManagedStore(user);
-  if (!store) {
-    throw Object.assign(new Error("请先开通店铺并通过平台审核后再管理商品"), { statusCode: 403 });
-  }
-  return { user, store };
-}
+import { requestUserId, requirePlatformAdmin, requireStoreManager } from "./auth.mjs";
+import { normalizeQuantity, pathId, readJsonBody, send } from "./http.mjs";
+import {
+  persistRecord,
+  readLocalDb,
+  supabaseRequest,
+  writeLocalDb,
+  writeLocalProducts,
+} from "./repositories/data.mjs";
 
 function normalizeStoreApplication(input = {}) {
   const name = String(input.name || "").trim();
@@ -243,18 +81,6 @@ function normalizeStoreApplication(input = {}) {
 
 function makeStoreSlug() {
   return `store-${crypto.randomBytes(6).toString("hex")}`;
-}
-
-function pathId(pathname, prefix) {
-  return decodeURIComponent(pathname.slice(prefix.length)).replace(/^\/+/, "");
-}
-
-function normalizeQuantity(value) {
-  const quantity = Number(value || 1);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-    throw Object.assign(new Error("商品数量必须在 1 到 99 之间"), { statusCode: 400 });
-  }
-  return quantity;
 }
 
 async function resolvePurchasableSelection(productId, variantId, quantity) {
@@ -442,14 +268,6 @@ async function assertManagedProduct(productId, storeId) {
     if (product) return product;
   }
   throw Object.assign(new Error("商品不存在或不属于当前店铺"), { statusCode: 404 });
-}
-
-async function persistRecord(table, localCollection, record) {
-  if (configured.database) {
-    const rows = await supabaseRequest(table, { method: "POST", body: record });
-    return rows?.[0] ?? record;
-  }
-  return writeLocalRecord(localCollection, record);
 }
 
 async function assertProjectOwner(projectId, userId) {
