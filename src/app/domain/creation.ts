@@ -1,0 +1,44 @@
+import type { ProductItem } from "./catalog";
+
+export type CreatedProductPayload = {
+  item: ProductItem;
+  generationId?: string;
+  aiMode?: "live" | "demo";
+  attrs: {
+    style?: string;
+    material?: string;
+    color?: string;
+    accent?: string;
+    size?: string;
+    position?: string;
+    engraving?: string;
+    view?: string;
+    prompt?: string;
+    reference?: string;
+  };
+};
+
+function hasReadableText(value: unknown): boolean {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text.length > 0 && !/^[?\uFFFD\s]+$/.test(text) && !text.includes("????");
+}
+
+function hasUsableImageSource(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const source = value.trim();
+  return source.startsWith("/")
+    || source.startsWith("https://")
+    || source.startsWith("http://")
+    || source.startsWith("data:image/");
+}
+
+export function isValidCreationPayload(value: unknown): value is CreatedProductPayload {
+  const item = (value as CreatedProductPayload | null)?.item;
+  return Boolean(
+    item
+    && item.id !== undefined
+    && hasReadableText(item.title)
+    && hasReadableText(item.type)
+    && hasUsableImageSource(item.img),
+  );
+}

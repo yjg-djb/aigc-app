@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Edit3, Heart, Image as ImageIcon, Lightbulb, MessageSquare, Mic, Palette, RefreshCw, Sparkles, Upload, Wand2, X } from "lucide-react";
 import type { AiDesignConcept } from "../services/api";
+import { readStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
 
 export type AiConversationBrief = {
   theme: string;
@@ -89,28 +90,19 @@ export function AiDesignConversation({
   ];
   const [designerIdentity, setDesignerIdentity] = useState<{ name: string; avatar: string }>(() => {
     const fallback = {name:"AI设计师", avatar:designerAvatars[0]};
-    try {
-      const stored = window.localStorage.getItem("atelier.aiDesignerIdentity");
-      if (!stored) return fallback;
-      const parsed = JSON.parse(stored) as Partial<typeof fallback>;
-      return {
-        name: typeof parsed.name === "string" ? parsed.name : fallback.name,
-        avatar: typeof parsed.avatar === "string" ? parsed.avatar : fallback.avatar,
-      };
-    } catch {
-      return fallback;
-    }
+    const stored = readStored<Partial<typeof fallback> | null>(STORAGE_KEYS.aiDesignerIdentity, null);
+    if (!stored || typeof stored !== "object") return fallback;
+    return {
+      name: typeof stored.name === "string" ? stored.name : fallback.name,
+      avatar: typeof stored.avatar === "string" ? stored.avatar : fallback.avatar,
+    };
   });
   const [identityOpen, setIdentityOpen] = useState(false);
 
   const persistDesignerIdentity = () => {
     const next = {...designerIdentity, name:designerIdentity.name.trim() || "AI设计师"};
     setDesignerIdentity(next);
-    try {
-      window.localStorage.setItem("atelier.aiDesignerIdentity", JSON.stringify(next));
-    } catch {
-      // Keep the customized identity for this session if browser storage is unavailable.
-    }
+    writeStored(STORAGE_KEYS.aiDesignerIdentity, next);
     setIdentityOpen(false);
   };
 

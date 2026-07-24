@@ -24,7 +24,6 @@ import {
   type AiDesignConcept,
   type MarketApiProduct,
   type MerchantStore,
-  type ProductVariant,
 } from "./services/api";
 import { AiDesignConversation, type AiConversationItem } from "./components/AiDesignConversation";
 import { AuthGate } from "./components/AuthGate";
@@ -38,9 +37,34 @@ import { mergeCloudProductIds } from "./utils/catalogSync";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import {
+  fallbackImageForType,
+  PRODUCT_ASSETS,
+  PRODUCTS,
+  productById,
+  withSelectedVariant,
+  type MarketCatalogMeta,
+  type ProductItem,
+} from "./domain/catalog";
+import { cartLineKey, type CartLineState } from "./domain/cart";
+import {
+  isValidCreationPayload,
+  type CreatedProductPayload,
+} from "./domain/creation";
+import {
+  readInitialCartLines,
+  readInitialCatalog,
+  readInitialOrders,
+  readValidCreations,
+} from "./persistence/appLocalState";
+import {
+  readStored,
+  removeStored,
+  STORAGE_KEYS,
+  writeStored,
+} from "./persistence/localStorage";
+import {
   TRY_ON_CREATION_TEMPLATES,
   TRY_ON_MODEL_OPTIONS,
-  TRY_ON_PRODUCT_CATALOG,
   TRY_ON_SHARE_STORIES,
   TRY_ON_STANDARD_WORK_IDS,
   TRY_ON_STANDARD_WORKS,
@@ -101,23 +125,6 @@ type ProfileIdentity = {
   avatarUrl: string;
   isDemo: boolean;
 };
-type CreatedProductPayload = {
-  item: ProductItem;
-  generationId?: string;
-  aiMode?: "live" | "demo";
-  attrs: {
-    style?: string;
-    material?: string;
-    color?: string;
-    accent?: string;
-    size?: string;
-    position?: string;
-    engraving?: string;
-    view?: string;
-    prompt?: string;
-    reference?: string;
-  };
-};
 type AppRoute =
   | { view: "productDetail"; data: ProductItem }
   | { view: "createdProduct"; data: CreatedProductPayload }
@@ -129,153 +136,11 @@ type AppRoute =
 const AG  = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 const SOFT_BORDER = "1px solid rgba(10,10,10,0.09)";
 
-function readStored<T>(key: string, fallback: T): T {
-  try {
-    const value = window.localStorage.getItem(key);
-    return value ? JSON.parse(value) as T : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function hasReadableCreationText(value: unknown): boolean {
-  const text = typeof value === "string" ? value.trim() : "";
-  return text.length > 0 && !/^[?\uFFFD\s]+$/.test(text) && !text.includes("????");
-}
-
-function hasUsableImageSource(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const source = value.trim();
-  return source.startsWith("/") || source.startsWith("https://") || source.startsWith("http://") || source.startsWith("data:image/");
-}
-
-function isValidCreationPayload(value: unknown): value is CreatedProductPayload {
-  const item = (value as CreatedProductPayload | null)?.item;
-  return Boolean(
-    item
-    && item.id !== undefined
-    && hasReadableCreationText(item.title)
-    && hasReadableCreationText(item.type)
-    && hasUsableImageSource(item.img),
-  );
-}
-
-const PRODUCT_ASSETS = {
-  fashionAccessories: [
-    "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
-    "/product-assets/fashion-accessories/fashion-accessories-2.jpg",
-    "/product-assets/fashion-accessories/fashion-accessories-3.jpg",
-    "/product-assets/fashion-accessories/fashion-accessories-4.jpg",
-    "/product-assets/fashion-accessories/fashion-accessories-5.jpg",
-  ],
-  apparel: [
-    "/product-assets/fashion-collection/tee-arc-white.png",
-    "/product-assets/fashion-collection/longsleeve-lilac.png",
-    "/product-assets/fashion-collection/pajamas-deep-sea.png",
-    "/product-assets/fashion-collection/trousers-terracotta.png",
-    "/product-assets/fashion-collection/skirt-star-sand.png",
-  ],
-  carAccessories: [
-    "/product-assets/car-accessories/car-accessories-1.jpg",
-    "/product-assets/car-accessories/car-accessories-2.jpg",
-    "/product-assets/car-accessories/car-accessories-3.jpg",
-    "/product-assets/car-accessories/car-accessories-4.jpg",
-    "/product-assets/car-accessories/car-accessories-5.jpg",
-  ],
-  electronics: [
-    "/product-assets/electronics/electronics-1.jpg",
-    "/product-assets/electronics/electronics-2.jpg",
-    "/product-assets/electronics/electronics-3.jpg",
-    "/product-assets/electronics/electronics-4.jpg",
-    "/product-assets/electronics/electronics-5.jpg",
-  ],
-  bags: [
-    "/product-assets/bags/bags-1.jpg",
-    "/product-assets/bags/bags-2.jpg",
-    "/product-assets/bags/bags-3.jpg",
-    "/product-assets/bags/bags-4.jpg",
-    "/product-assets/bags/bags-5.jpg",
-  ],
-  ski: [
-    "/product-assets/fashion-collection/ski-lava-ridge.png",
-    "/product-assets/fashion-collection/ski-polar-glacier.png",
-    "/product-assets/fashion-collection/hat-fold-beanie.png",
-    "/product-assets/fashion-collection/shoes-night-boot.png",
-    "/try-on/models/model-female-braids.png",
-  ],
-};
-
-function fallbackImageForType(type: unknown): string {
-  const label = typeof type === "string" ? type : "";
-  if (label.includes("帽")) return "/product-assets/fashion-collection/hat-fold-beanie.png";
-  if (label.includes("鞋")) return "/product-assets/fashion-collection/shoes-luminous-sneaker.png";
-  if (label.includes("睡衣")) return "/product-assets/fashion-collection/pajamas-moon-grey.png";
-  if (label.includes("裙")) return "/product-assets/fashion-collection/skirt-star-sand.png";
-  if (label.includes("裤")) return "/product-assets/fashion-collection/trousers-terracotta.png";
-  if (label.includes("T恤")) return "/product-assets/fashion-collection/tee-arc-white.png";
-  if (label.includes("长袖")) return "/product-assets/fashion-collection/longsleeve-lilac.png";
-  if (label.includes("滑雪服") || label.includes("滑雪")) return PRODUCT_ASSETS.ski[0];
-  if (label.includes("服装")) return PRODUCT_ASSETS.apparel[0];
-  if (label.includes("箱包") || label.includes("包")) return PRODUCT_ASSETS.bags[0];
-  if (label.includes("汽车") || label.includes("车")) return PRODUCT_ASSETS.carAccessories[0];
-  if (label.includes("电子") || label.includes("手机") || label.includes("耳机")) return PRODUCT_ASSETS.electronics[0];
-  return PRODUCT_ASSETS.fashionAccessories[0];
-}
-
-// ── mock data ─────────────────────────────────────────────────────────────────
-const LEGACY_PRODUCTS = [
-  { id:1, title:"猫爪银戒", type:"戒指", creator:"Zhang Wei", lvl:"Lv.4", canProduce:true, custom:95, price:"¥680", remixes:234, rating:4.9, reviews:128, material:"925银", size:"12号", tag:"畅销", story:"源于对爱猫的思念，每一个猫爪都是一份珍贵的纪念。细腻的雕刻工艺将猫咪特有的圆润爪印完美呈现在戒面上。", img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=600&h=700&fit=crop&auto=format" },
-  { id:2, title:"星月项链", type:"项链", creator:"Li Ming", lvl:"Lv.3", canProduce:true, custom:80, price:"¥1,280", remixes:89, rating:4.8, reviews:76, material:"18K金", size:"45cm", tag:"新品", story:"将夜空中最亮的两颗星凝固成永恒的饰品，陪伴每个深夜的思念。", img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=600&h=700&fit=crop&auto=format" },
-  { id:3, title:"流云手链", type:"手链", creator:"Wang Fang", lvl:"Lv.2", canProduce:false, custom:60, price:"¥420", remixes:45, rating:4.6, reviews:32, material:"925银", size:"17cm", tag:"", story:"如云彩般流动的线条，轻盈而优雅，适合日常佩戴。", img:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=600&h=700&fit=crop&auto=format" },
-  { id:4, title:"极简耳饰套装", type:"耳饰", creator:"Chen Xiao", lvl:"Lv.5", canProduce:true, custom:100, price:"¥560", remixes:312, rating:4.9, reviews:201, material:"925银", size:"1.2cm", tag:"热门", story:"极致简约的几何造型，配合镜面工艺，让光影在耳畔流动。", img:"https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=600&h=700&fit=crop&auto=format" },
-  { id:5, title:"纯银吊坠", type:"吊坠", creator:"Liu Yang", lvl:"Lv.3", canProduce:true, custom:70, price:"¥380", remixes:67, rating:4.7, reviews:54, material:"925银", size:"2.5cm", tag:"", story:"简约的几何造型，配合镜面工艺，光影流动之间尽显精致。", img:"https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=600&h=700&fit=crop&auto=format" },
-  { id:6, title:"玫瑰金对戒", type:"对戒", creator:"Ma Lin", lvl:"Lv.4", canProduce:true, custom:90, price:"¥1,980", remixes:156, rating:5.0, reviews:89, material:"18K玫瑰金", size:"12/14号", tag:"精选", story:"为两个相爱的人定制的专属印记，内圈可刻下你们的纪念日。", img:"https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=600&h=700&fit=crop&auto=format" },
-  { id:10, title:"曜石丝巾扣", type:"服装配饰", creator:"Aurora Atelier", lvl:"Lv.4", canProduce:true, custom:86, price:"¥299", remixes:76, rating:4.7, reviews:28, material:"合金镀银", size:"通用", tag:"新品", story:"适合丝巾、包带和外套领口的轻量配饰，可定制姓名缩写和金属色。", img:PRODUCT_ASSETS.fashionAccessories[0] },
-  { id:11, title:"珍珠链条腰饰", type:"服装配饰", creator:"Wang Fang", lvl:"Lv.3", canProduce:true, custom:82, price:"¥368", remixes:91, rating:4.8, reviews:35, material:"仿珍珠 / 合金", size:"可调节", tag:"热门", story:"用于连衣裙、衬衫和西装外套的可拆卸腰饰，适合做场景穿搭展示。", img:PRODUCT_ASSETS.fashionAccessories[1] },
-  { id:12, title:"几何胸针套件", type:"服装配饰", creator:"Chen Xiao", lvl:"Lv.5", canProduce:true, custom:90, price:"¥259", remixes:118, rating:4.9, reviews:47, material:"珐琅 / 镜面金属", size:"3件套", tag:"精选", story:"适合通勤外套和礼物包装的几何胸针，可替换图案、颜色和刻字。", img:PRODUCT_ASSETS.fashionAccessories[2] },
-  { id:13, title:"流苏挂饰扣", type:"服装配饰", creator:"Liu Yang", lvl:"Lv.3", canProduce:true, custom:78, price:"¥189", remixes:64, rating:4.6, reviews:21, material:"织带 / 金属扣", size:"12cm", tag:"", story:"可挂在包、钥匙和服装拉链上的小型定制元素，适合发布场景图。", img:PRODUCT_ASSETS.fashionAccessories[3] },
-  { id:14, title:"织带个性肩带", type:"服装配饰", creator:"Aurora Atelier", lvl:"Lv.4", canProduce:true, custom:84, price:"¥329", remixes:83, rating:4.7, reviews:32, material:"尼龙织带", size:"可调节", tag:"商家模板", story:"可替换字母、徽章和配色的肩带模板，适合和箱包类产品联动。", img:PRODUCT_ASSETS.fashionAccessories[4] },
-  { id:20, title:"星环车载香氛", type:"汽车配饰", creator:"Drift Auto Lab", lvl:"Lv.4", canProduce:true, custom:89, price:"¥199", remixes:112, rating:4.8, reviews:44, material:"铝合金 / 香氛芯", size:"通用", tag:"新品", story:"适合中控台或出风口的车载配饰，可定制图案、颜色和香型标签。", img:PRODUCT_ASSETS.carAccessories[0] },
-  { id:21, title:"皮革钥匙扣", type:"汽车配饰", creator:"Drift Auto Lab", lvl:"Lv.3", canProduce:true, custom:84, price:"¥129", remixes:86, rating:4.7, reviews:31, material:"植鞣皮 / 金属扣", size:"9cm", tag:"礼物推荐", story:"适合车钥匙、包挂和礼物场景，可压印车牌缩写、名字或纪念日。", img:PRODUCT_ASSETS.carAccessories[1] },
-  { id:22, title:"座椅徽章挂件", type:"汽车配饰", creator:"Ma Lin Studio", lvl:"Lv.4", canProduce:true, custom:81, price:"¥159", remixes:71, rating:4.6, reviews:22, material:"织带 / 合金", size:"可调节", tag:"商家模板", story:"用于座椅、后视镜或露营车内饰的挂件模板，适合做品牌和队伍标识。", img:PRODUCT_ASSETS.carAccessories[2] },
-  { id:23, title:"中控收纳饰件", type:"汽车配饰", creator:"Drift Auto Lab", lvl:"Lv.4", canProduce:true, custom:79, price:"¥239", remixes:65, rating:4.5, reviews:19, material:"硅胶 / ABS", size:"车型适配", tag:"", story:"可根据车型生成尺寸建议，加入防滑纹理、颜色和名字标签。", img:PRODUCT_ASSETS.carAccessories[3] },
-  { id:24, title:"方向盘装饰套", type:"汽车配饰", creator:"Aurora Atelier", lvl:"Lv.3", canProduce:true, custom:77, price:"¥269", remixes:54, rating:4.6, reviews:18, material:"皮革 / 缝线", size:"通用", tag:"热门", story:"适合汽车内饰风格统一，支持缝线色、徽章和手感纹理定制。", img:PRODUCT_ASSETS.carAccessories[4] },
-  { id:25, title:"透明磁吸手机壳", type:"电子饰品", creator:"Circuit Case", lvl:"Lv.4", canProduce:true, custom:92, price:"¥169", remixes:184, rating:4.9, reviews:73, material:"TPU / 磁吸环", size:"多机型", tag:"热门", story:"支持照片、名字、渐变图案和磁吸环颜色定制，是电子饰品演示主模板。", img:PRODUCT_ASSETS.electronics[0] },
-  { id:26, title:"星轨耳机保护套", type:"电子饰品", creator:"Circuit Case", lvl:"Lv.3", canProduce:true, custom:85, price:"¥139", remixes:98, rating:4.7, reviews:36, material:"硅胶 / 金属扣", size:"AirPods", tag:"新品", story:"适合做情侣款和礼物款，外壳图案、吊扣和名字标签均可配置。", img:PRODUCT_ASSETS.electronics[1] },
-  { id:27, title:"极简手表表带", type:"电子饰品", creator:"Aurora Atelier", lvl:"Lv.4", canProduce:true, custom:83, price:"¥229", remixes:77, rating:4.7, reviews:29, material:"硅胶 / 皮革", size:"38-45mm", tag:"精选", story:"可根据穿搭场景定制表带色、孔位、纹理和内侧刻字。", img:PRODUCT_ASSETS.electronics[2] },
-  { id:28, title:"金属数据线扣", type:"电子饰品", creator:"Liu Yang Studio", lvl:"Lv.3", canProduce:true, custom:74, price:"¥59", remixes:51, rating:4.5, reviews:17, material:"铝合金", size:"通用", tag:"", story:"适合作为桌面套装配件，也可单独购买并刻名字缩写。", img:PRODUCT_ASSETS.electronics[3] },
-  { id:29, title:"桌面充电底座", type:"电子饰品", creator:"Circuit Case", lvl:"Lv.4", canProduce:true, custom:88, price:"¥299", remixes:121, rating:4.8, reviews:42, material:"ABS / 金属支架", size:"通用", tag:"商家模板", story:"可定制底座颜色、标识和桌面主题，用于展示智能配件组合。", img:PRODUCT_ASSETS.electronics[4] },
-  { id:30, title:"云朵托特包", type:"箱包", creator:"Bag Atelier", lvl:"Lv.4", canProduce:true, custom:89, price:"¥399", remixes:146, rating:4.8, reviews:58, material:"帆布 / 皮革边", size:"中号", tag:"新品", story:"适合通勤和礼物场景，可定制刺绣文字、包牌和肩带图案。", img:PRODUCT_ASSETS.bags[0] },
-  { id:31, title:"城市通勤斜挎包", type:"箱包", creator:"Bag Atelier", lvl:"Lv.4", canProduce:true, custom:86, price:"¥529", remixes:118, rating:4.7, reviews:46, material:"尼龙 / 皮革", size:"小号", tag:"热门", story:"可调整包身主色、拉链色、肩带图案和个性化挂饰。", img:PRODUCT_ASSETS.bags[1] },
-  { id:32, title:"旅行收纳包", type:"箱包", creator:"Northline Lab", lvl:"Lv.3", canProduce:true, custom:80, price:"¥259", remixes:87, rating:4.6, reviews:24, material:"防泼水织物", size:"套装", tag:"商家模板", story:"适合旅行、露营和运动装备收纳，支持名字、编号和分区图标定制。", img:PRODUCT_ASSETS.bags[2] },
-  { id:33, title:"机能腰包", type:"箱包", creator:"Northline Lab", lvl:"Lv.4", canProduce:true, custom:84, price:"¥329", remixes:93, rating:4.7, reviews:33, material:"耐磨尼龙", size:"可调节", tag:"户外", story:"适合滑雪、徒步和城市骑行场景，可与服装模板联动配色。", img:PRODUCT_ASSETS.bags[3] },
-  { id:34, title:"礼物手提袋", type:"箱包", creator:"Aurora Atelier", lvl:"Lv.3", canProduce:true, custom:78, price:"¥129", remixes:69, rating:4.6, reviews:20, material:"纸革 / 织带", size:"多尺寸", tag:"礼物推荐", story:"用于礼盒展示和品牌包装，可生成节日插画、姓名和祝福语。", img:PRODUCT_ASSETS.bags[4] },
-];
-
-const PRODUCTS = [
-  ...TRY_ON_PRODUCT_CATALOG,
-  ...LEGACY_PRODUCTS,
-];
-
-function productById(id: number): ProductItem {
-  return PRODUCTS.find(product => product.id === id) ?? PRODUCTS[0];
-}
-
 const ORDERS: DisplayOrder[] = [
   { id:"#2026-0342", title:"猫爪银戒 · 12号", status:"制作中", step:3, date:"2026-07-05", delivery:"预计 2026-07-19 到达", price:"¥680", material:"925银", size:"12号", tracking:"SF1234567890", itemIds:[1], img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=200&h=200&fit=crop&auto=format" },
   { id:"#2026-0287", title:"星月项链 · 45cm", status:"已发货", step:5, date:"2026-06-28", delivery:"预计 2026-07-13 到达", price:"¥1,280", material:"18K金", size:"45cm", tracking:"SF0987654321", itemIds:[2], img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=200&h=200&fit=crop&auto=format" },
   { id:"#2026-0201", title:"极简耳饰套装", status:"已完成", step:6, date:"2026-06-16", delivery:"2026-06-29 已签收", price:"¥560", material:"925银", size:"1.2cm", tracking:"SF1122334455", itemIds:[4], img:"https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=200&h=200&fit=crop&auto=format" },
 ];
-
-function readInitialOrders() {
-  const stored = readStored<typeof ORDERS>("atelier.orders", []);
-  const demoIds = new Set([
-    "#2024-0342", "#2024-0287", "#2024-0201",
-    ...ORDERS.map(order => order.id),
-  ]);
-  const userOrders = stored.filter(order => !demoIds.has(order.id));
-  return [...userOrders, ...ORDERS];
-}
 
 const CREATORS = [
   { id:1, name:"Zhang Wei",  lvl:"Lv.4", works:34, fans:"2.1k", initials:"ZW", bg:"#DBEAFE" },
@@ -285,61 +150,6 @@ const CREATORS = [
   { id:5, name:"Northline Lab", lvl:"Lv.5", works:72, fans:"6.2k", initials:"NL", bg:"#E0F2FE" },
   { id:6, name:"Snowline Gear", lvl:"Lv.4", works:39, fans:"3.4k", initials:"SG", bg:"#ECFDF5" },
 ];
-
-type MarketCatalogMeta = {
-  resource: Exclude<MarketResourceType, "全部">;
-  category: Exclude<MarketCategory, "全部">;
-  source: string;
-  sourceType: MarketStoreType;
-  label: string;
-  customCount: number;
-};
-type ProductItem = (typeof PRODUCTS)[number] & {
-  remoteId?: string;
-  marketMeta?: MarketCatalogMeta;
-  variants?: ProductVariant[];
-  selectedVariant?: ProductVariant;
-  cartLineId?: string;
-  remoteCartId?: string;
-  quantity?: number;
-  cartIssue?: "variant_unavailable" | "stock_shortage";
-};
-
-type CartLineState = {
-  key: string;
-  productId: number;
-  variantId?: string;
-  quantity: number;
-  remoteCartId?: string;
-};
-
-function cartLineKey(productId: number, variantId?: string | null) {
-  return `${productId}:${variantId || "base"}`;
-}
-
-function initialCartLines(): CartLineState[] {
-  const stored = readStored<CartLineState[]>("atelier.cartLines", []);
-  const validStored = stored.filter(line => line && typeof line.productId === "number" && Number.isInteger(line.quantity) && line.quantity > 0);
-  if (validStored.length) return validStored.map(line => ({ ...line, key:cartLineKey(line.productId, line.variantId), quantity:Math.min(line.quantity, 99) }));
-  const legacyIds = readStored<number[]>("atelier.cart", [1, 8, 30, 20]);
-  const legacyVariants = readStored<Record<number, string>>("atelier.cartVariants", {});
-  return legacyIds.map(productId => ({
-    key: cartLineKey(productId, legacyVariants[productId]),
-    productId,
-    variantId: legacyVariants[productId],
-    quantity: 1,
-  }));
-}
-
-function withSelectedVariant(item: ProductItem, variant: ProductVariant): ProductItem {
-  const attributes = Object.values(variant.attributes || {}).filter(Boolean).join(" / ");
-  return {
-    ...item,
-    selectedVariant: variant,
-    price: `¥${Number(variant.price).toLocaleString("zh-CN")}`,
-    size: attributes || variant.name,
-  };
-}
 type DisplayWork = { id: number; title: string; type: string; tag: string; desc: string; img: string; product?: ProductItem };
 type ShareKind = "product" | "scene" | "video";
 type SheetState = "collapsed" | "half" | "full";
@@ -1648,7 +1458,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
   const baseTemplates = baseTemplateCandidates.filter(templateItem => !retiredTemplateTitles.has(templateItem.title));
 
   const templates = incomingTemplate ? [incomingTemplate, ...baseTemplates] : baseTemplates;
-  const [savedDraft] = useState<CreateDraft | null>(() => incomingTemplate ? null : readStored<CreateDraft | null>("atelier.createDraft", null));
+  const [savedDraft] = useState<CreateDraft | null>(() => incomingTemplate ? null : readStored<CreateDraft | null>(STORAGE_KEYS.createDraft, null));
   const defaultTemplate = incomingTemplate ?? templates.find(item => item.id === savedDraft?.templateId) ?? baseTemplates[0];
   const draftMatchesTemplate = savedDraft?.templateId === defaultTemplate.id;
   const [designMode] = useState<"custom"|"free">(savedDraft?.designMode ?? "custom");
@@ -1704,9 +1514,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
         selectedConceptId,
         designVersions,
       };
-      try {
-        window.localStorage.setItem("atelier.createDraft", JSON.stringify(draft));
-      } catch {
+      if (!writeStored(STORAGE_KEYS.createDraft, draft)) {
         setGenerationError("草稿自动保存失败，请检查浏览器存储权限");
       }
     }, 250);
@@ -2146,7 +1954,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
       setTemplatePickerOpen(true);
       return;
     }
-    window.localStorage.removeItem("atelier.createDraft");
+    removeStored(STORAGE_KEYS.createDraft);
     onComplete(payload);
   };
 
@@ -4180,12 +3988,6 @@ function apiProductToItem(product: MarketApiProduct): ProductItem {
   };
 }
 
-function initialCatalog(): ProductItem[] {
-  const cached = readStored<ProductItem[]>("atelier.marketCatalog", []);
-  const cachedRemoteProducts = cached.filter(product => Boolean(product.remoteId));
-  return cachedRemoteProducts.length ? cachedRemoteProducts : ([...PRODUCTS] as ProductItem[]);
-}
-
 function StoreTypePill({ type }: { type: MarketStoreType }) {
   void type;
   return <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">店铺</span>;
@@ -5287,18 +5089,16 @@ export default function App() {
   } = useNavigationStack<AppRoute>();
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
   const [profileInitialSection, setProfileInitialSection] = useState(0);
-  const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(readStored<number[]>("atelier.saved", [1, 4, 6])));
-  const [cartLines, setCartLines] = useState<CartLineState[]>(initialCartLines);
-  const [createdProducts, setCreatedProducts] = useState<CreatedProductPayload[]>(() =>
-    readStored<CreatedProductPayload[]>("atelier.creations", []).filter(isValidCreationPayload),
-  );
-  const [orders, setOrders] = useState<DisplayOrder[]>(() => readInitialOrders());
+  const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(readStored<number[]>(STORAGE_KEYS.savedProductIds, [1, 4, 6])));
+  const [cartLines, setCartLines] = useState<CartLineState[]>(readInitialCartLines);
+  const [createdProducts, setCreatedProducts] = useState<CreatedProductPayload[]>(readValidCreations);
+  const [orders, setOrders] = useState<DisplayOrder[]>(() => readInitialOrders(ORDERS));
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [authReady, setAuthReady] = useState(presentationDemo || !cloudModeEnabled);
   const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
-  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(initialCatalog);
+  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => readInitialCatalog(PRODUCTS));
   const [catalogLoading, setCatalogLoading] = useState(true);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasCloudIdentity = Boolean(authSession) || presentationDemo;
@@ -5310,13 +5110,13 @@ export default function App() {
     noticeTimer.current = setTimeout(() => setNotice(null), 1800);
   }, []);
 
-  useEffect(() => { window.localStorage.setItem("atelier.saved", JSON.stringify([...savedIds])); }, [savedIds]);
+  useEffect(() => { writeStored(STORAGE_KEYS.savedProductIds, [...savedIds]); }, [savedIds]);
   useEffect(() => {
-    window.localStorage.setItem("atelier.cartLines", JSON.stringify(cartLines));
-    window.localStorage.setItem("atelier.cart", JSON.stringify([...new Set(cartLines.map(line => line.productId))]));
+    writeStored(STORAGE_KEYS.cartLines, cartLines);
+    writeStored(STORAGE_KEYS.legacyCartProductIds, [...new Set(cartLines.map(line => line.productId))]);
   }, [cartLines]);
-  useEffect(() => { window.localStorage.setItem("atelier.creations", JSON.stringify(createdProducts)); }, [createdProducts]);
-  useEffect(() => { window.localStorage.setItem("atelier.orders", JSON.stringify(orders)); }, [orders]);
+  useEffect(() => { writeStored(STORAGE_KEYS.creations, createdProducts); }, [createdProducts]);
+  useEffect(() => { writeStored(STORAGE_KEYS.orders, orders); }, [orders]);
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }, []);
@@ -5380,7 +5180,7 @@ export default function App() {
     try {
       const remoteProducts = (await listProducts()).map(apiProductToItem);
       setCatalogProducts(remoteProducts);
-      window.localStorage.setItem("atelier.marketCatalog", JSON.stringify(remoteProducts));
+      writeStored(STORAGE_KEYS.marketCatalog, remoteProducts);
     } catch {
       setCatalogProducts(current => current.length ? current : ([...PRODUCTS] as ProductItem[]));
     } finally {
