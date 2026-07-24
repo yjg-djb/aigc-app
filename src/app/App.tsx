@@ -72,15 +72,15 @@ import {
 } from "./services/supabase";
 import {
   Search, Sparkles, Heart, Home, Wand2, Box, ShoppingBag, ShoppingCart, User,
-  ChevronRight, ChevronLeft, ArrowRight, CheckCircle2, AlertTriangle,
+  ChevronRight, ChevronLeft, CheckCircle2, AlertTriangle,
   ChevronDown, ChevronUp,
-  RotateCw, ZoomIn, Settings, Download, Share2, Filter, X,
-  Package, PackageCheck, Flame, Crown, ShieldCheck, Sliders, Palette,
-  Cpu, Maximize2, Star, MessageSquare, Clock, Camera, Upload, Mic,
+  RotateCw, Settings, Download, Share2, X,
+  Package, PackageCheck, Crown, ShieldCheck, Sliders,
+  Star, MessageSquare, Clock, Upload,
   Zap, Layers, Award, TrendingUp, Truck, BarChart2, RefreshCw,
-  Plus, Edit3, BookOpen, Gift, Info, Check, Image as ImageIcon,
-  Gem, Ruler, PenLine, Paintbrush, CircleCheckBig, Pause, Play, Video,
-  Images, Eye, MapPin, Music2, Store, Undo2, ClipboardList
+  Plus, Check, Image as ImageIcon,
+  Gem, CircleCheckBig, Pause, Play, Video,
+  Images, Eye, Music2, Store, Undo2, ClipboardList
 } from "lucide-react";
 
 const PlatformStoreReviewPage = lazy(() => import("./components/PlatformStoreReviewPage").then(module => ({ default:module.PlatformStoreReviewPage })));
@@ -283,12 +283,6 @@ function readInitialOrders() {
   return [...userOrders, ...ORDERS];
 }
 
-const DESIGN_OPTIONS = [
-  { id:1, label:"方案 A", style:"极简线条", material:"925银", price:"¥680–¥820", score:98, desc:"流畅的弧线设计，猫爪印细节清晰，内圈可刻字。适合日常佩戴，极简而不失精致。", img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=400&h=400&fit=crop&auto=format" },
-  { id:2, label:"方案 B", style:"浮雕细节", material:"18K金", price:"¥1,680–¥2,100", score:91, desc:"深浮雕工艺，猫爪立体感强，配合金色光泽，高级感十足，适合特殊场合。", img:"https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=400&h=400&fit=crop&auto=format" },
-  { id:3, label:"方案 C", style:"几何抽象", material:"925银", price:"¥520–¥640", score:84, desc:"将猫爪抽象成几何图案，现代感强，个性十足，适合追求独特风格的用户。", img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400&h=400&fit=crop&auto=format" },
-];
-
 const PROD_CHECKS = [
   { label:"结构稳定性", score:96, ok:true, note:"主体壁厚 1.8mm，结构强度优秀" },
   { label:"材料适配度", score:99, ok:true, note:"925银完全适合该造型工艺" },
@@ -297,15 +291,6 @@ const PROD_CHECKS = [
   { label:"佩戴舒适度", score:92, ok:true, note:"内圈圆滑处理，无尖锐边缘" },
   { label:"连接处强度", score:61, ok:false, note:"猫耳连接处宽 0.7mm，建议加粗至 1.2mm" },
 ];
-
-// ── helpers ───────────────────────────────────────────────────────────────────
-function Badge({ label, variant }: { label: string; variant: "green"|"blue"|"amber"|"gray" }) {
-  const cls = variant === "green" ? "bg-emerald-100 text-emerald-700"
-    : variant === "blue"  ? "bg-blue-100 text-blue-700"
-    : variant === "amber" ? "bg-amber-100 text-amber-700"
-    : "bg-gray-100 text-gray-600";
-  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}`}>{label}</span>;
-}
 
 function ScoreBar({ score, ok }: { score: number; ok: boolean }) {
   return (
@@ -318,15 +303,6 @@ function ScoreBar({ score, ok }: { score: number; ok: boolean }) {
     </div>
   );
 }
-
-// ── Discover ──────────────────────────────────────────────────────────────────
-const TEMPLATES = [
-  { id:1, label:"生日礼物戒指", emoji:"🎂", hint:"送给重要的人", color:"#EEF2FF", accent:"#6366F1" },
-  { id:2, label:"情侣对戒",     emoji:"💍", hint:"刻下你们的名字", color:"#FFF1F2", accent:"#F43F5E" },
-  { id:3, label:"宠物纪念款",   emoji:"🐾", hint:"永远记住它", color:"#F0FDF4", accent:"#22C55E" },
-  { id:4, label:"名字定制吊坠", emoji:"✨", hint:"专属你的符号", color:"#FFFBEB", accent:"#F59E0B" },
-  { id:5, label:"毕业纪念章",   emoji:"🎓", hint:"人生里程碑", color:"#EFF6FF", accent:"#3B82F6" },
-];
 
 const CREATORS = [
   { id:1, name:"Zhang Wei",  lvl:"Lv.4", works:34, fans:"2.1k", initials:"ZW", bg:"#DBEAFE" },
@@ -355,7 +331,6 @@ type ProductItem = (typeof PRODUCTS)[number] & {
   quantity?: number;
   cartIssue?: "variant_unavailable" | "stock_shortage";
 };
-type CheckoutPayload = { items: ProductItem[]; source?: string };
 
 type CartLineState = {
   key: string;
@@ -394,7 +369,6 @@ function withSelectedVariant(item: ProductItem, variant: ProductVariant): Produc
 }
 type DisplayWork = { id: number; title: string; type: string; tag: string; desc: string; img: string; product?: ProductItem };
 type ShareKind = "product" | "scene" | "video";
-type ContentFilter = "all" | ShareKind;
 type SheetState = "collapsed" | "half" | "full";
 type ShareItem = {
   id: string;
@@ -415,7 +389,7 @@ type ShareItem = {
   duration?: string;
   location?: string;
   videoUrl?: string;
-  relatedProductIds?: number[];
+  relatedProductIds?: readonly number[];
 };
 
 function getCreatorMeta(name: string) {
@@ -426,12 +400,10 @@ function getCreatorMeta(name: string) {
   };
 }
 
-function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDetail, onCreatorDetail, savedIds, onToggleSave }: { products: ProductItem[]; onNavigate: (t: MainTab) => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onContentDetail: (item: ShareItem) => void; onCreatorDetail: (item: ShareItem) => void; savedIds: Set<number>; onToggleSave: (id: number) => void }) {
+function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDetail }: { products: ProductItem[]; onNavigate: (t: MainTab) => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCreatorDetail: (item: ShareItem) => void }) {
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [cat, setCat] = useState(0);
   const [feed, setFeed] = useState<"recommend"|"following">("recommend");
-  const [contentFilter, setContentFilter] = useState<ContentFilter>("all");
   const [followed, setFollowed] = useState<Set<number>>(new Set([1, 3]));
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set(["scene-gift", "video-tryon"]));
   const [savedStoryIds, setSavedStoryIds] = useState<Set<string>>(new Set(["video-snow-kit"]));
@@ -451,36 +423,23 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDe
   const gestureMovedRef = useRef(false);
   const wheelLockRef = useRef(0);
   const storyVideoRef = useRef<HTMLVideoElement>(null);
-  const cats = ["全部","戒指","项链","手链","耳饰","吊坠","对戒","服装","裤子","半身裙","滑雪服","滑雪裤","滑雪头盔","滑雪板","服装配饰","汽车配饰","电子饰品","箱包"];
-  const contentTabs: { id: ContentFilter; label: string }[] = [
-    { id:"all", label:"全部" },
-    { id:"product", label:"产品" },
-    { id:"scene", label:"场景" },
-    { id:"video", label:"视频" },
-  ];
-  const toggleFollow = (id: number) => setFollowed(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const toggleLike = (id: string) => setLikedIds(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const toggleStorySave = (id: string) => setSavedStoryIds(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-
-  const productShares: ShareItem[] = products.map((product, idx) => {
-    const creator = getCreatorMeta(product.creator);
-    return {
-      id:`product-${product.id}`,
-      kind:"product",
-      product,
-      title:product.title,
-      desc:product.story,
-      creator:product.creator,
-      creatorId:creator.id,
-      avatarImg:creator.avatarImg,
-      cover:product.img,
-      tag:["设计作品","今日上新","场景灵感","精选单品","同款改造","纪念礼物"][idx] ?? "设计作品",
-      category:product.type,
-      price:product.price,
-      likes:product.remixes + 120,
-      comments:product.reviews,
-      height:[216,236,208,228,214,238][idx] ?? 220,
-    };
+  const toggleFollow = (id: number) => setFollowed(current => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const toggleLike = (id: string) => setLikedIds(current => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const toggleStorySave = (id: string) => setSavedStoryIds(current => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
   });
 
   const standardTryOnShares: ShareItem[] = TRY_ON_SHARE_STORIES.flatMap(story => {
@@ -520,37 +479,6 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDe
       price:product.price,
     };
   });
-
-  const allShares = [...sceneShares, ...videoShares, ...productShares];
-  const matchShare = (item: ShareItem) => {
-    if (cat !== 0 && item.product.type !== cats[cat]) return false;
-    if (contentFilter !== "all" && item.kind !== contentFilter) return false;
-    if (feed === "following" && !followed.has(item.creatorId)) return false;
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return [item.title, item.desc, item.creator, item.tag, item.category, item.product.title].some(v => String(v).toLowerCase().includes(q));
-  };
-
-  const filteredPosts = allShares.filter(matchShare);
-  const showProductModules = contentFilter === "all" || contentFilter === "product";
-  const showSceneModules = contentFilter === "all" || contentFilter === "scene" || contentFilter === "video";
-  const sceneInspirations = [...videoShares, ...sceneShares]
-    .filter(item => contentFilter === "all" || item.kind === contentFilter)
-    .filter(item => feed === "recommend" || followed.has(item.creatorId))
-    .slice(0, 5);
-  const standardTryOnProductIds = new Set(TRY_ON_SHARE_STORIES.map(story => story.productId));
-  const featuredPosts = [
-    ...productShares.filter(item => standardTryOnProductIds.has(item.product.id)),
-    ...productShares.filter(item => !standardTryOnProductIds.has(item.product.id)),
-  ].filter(matchShare).slice(0, 4);
-  const communityShares = [...sceneShares, ...videoShares]
-    .filter(matchShare)
-    .slice(0, 4);
-  const storyCreators = CREATORS.map(c => ({
-    ...c,
-    product: productShares.find(p => p.creatorId === c.id)?.product ?? products[0] ?? PRODUCTS[0],
-    avatarImg: getCreatorMeta(c.name).avatarImg,
-  }));
 
   const spotlightProducts: ProductItem[] = [63]
     .map(id => products.find(product => product.id === id) ?? PRODUCTS.find(product => product.id === id))
@@ -643,7 +571,8 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDe
     if (gestureMovedRef.current) return;
     setPausedStoryIds(ids => {
       const next = new Set(ids);
-      next.has(currentStory.id) ? next.delete(currentStory.id) : next.add(currentStory.id);
+      if (next.has(currentStory.id)) next.delete(currentStory.id);
+      else next.add(currentStory.id);
       return next;
     });
   };
@@ -691,24 +620,16 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDe
     wheelLockRef.current = now;
     gestureMovedRef.current = true;
     window.setTimeout(() => { gestureMovedRef.current = false; }, 120);
-    deltaY > 0 ? goNextStory() : goPreviousStory();
+    if (deltaY > 0) goNextStory();
+    else goPreviousStory();
   };
-
-  const openPublish = () => setPublishOpen(true);
   const resetFilters = () => {
     setSearch("");
     setSearchOpen(false);
-    setCat(0);
-    setContentFilter("all");
   };
-  const kindLabel = (kind: ShareKind) => kind === "product" ? "产品" : kind === "scene" ? "场景" : "视频";
   const formatCount = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : String(n);
   const nextSheetState = (state: SheetState): SheetState => state === "collapsed" ? "half" : state === "half" ? "full" : "half";
   const previousSheetState = (state: SheetState): SheetState => state === "full" ? "half" : "collapsed";
-  const openShare = (item: ShareItem) => {
-    if (item.kind === "product") onDetail(item.product);
-    else setShareOpen(item);
-  };
   const commentSamples = [
     { name:"Yuki", text:"这个礼物场景很有氛围，戒指和项链放在一起比单品图更好理解。", likes:18 },
     { name:"Chen", text:"想看这条项链的上身长度，感觉配毛衣会很好看。", likes:9 },
@@ -896,142 +817,6 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDe
     );
   };
 
-  const ProductCard = ({ item }: { item: ShareItem }) => {
-    const product = item.product;
-    const isSaved = savedIds.has(product.id);
-    return (
-      <article className="bg-card overflow-hidden shadow-sm" style={{borderRadius:16,border:SOFT_BORDER}}>
-        <div className="relative h-[158px]">
-          <button onClick={() => onDetail(product)} className="w-full h-full block text-left">
-            <img src={item.cover} alt={item.title} className="w-full h-full object-cover" />
-          </button>
-          <span className="absolute left-2 top-2 rounded-full bg-white/92 px-2 py-0.5 text-[9px] font-bold text-foreground shadow-sm">{item.tag}</span>
-          <button onClick={() => onToggleSave(product.id)}
-            className="absolute right-2 top-2 w-7 h-7 bg-white/92 rounded-full flex items-center justify-center shadow-sm"
-            aria-label={isSaved ? "取消收藏" : "收藏"}>
-            <Heart size={12} className={isSaved ? "fill-red-500 text-red-500" : "text-gray-500"} />
-          </button>
-        </div>
-        <div className="p-2.5">
-          <button onClick={() => onDetail(product)} className="block w-full text-left">
-            <h3 className="font-extrabold text-[13px] leading-snug line-clamp-1">{item.title}</h3>
-          </button>
-          <div className="mt-1.5 flex items-center justify-between gap-2">
-            <button onClick={() => toggleFollow(item.creatorId)} className="flex min-w-0 items-center gap-1.5">
-              <img src={item.avatarImg} alt={item.creator} className="w-5 h-5 rounded-full object-cover border border-border" />
-              <span className="truncate text-[10px] font-semibold text-muted-foreground">{item.creator}</span>
-            </button>
-            <span className="text-[12px] font-extrabold text-teal-600">{item.price}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 mt-2.5">
-            <button onClick={() => onCustomize(product)}
-              className="py-2 rounded-[11px] text-[11px] font-bold text-white flex items-center justify-center gap-1"
-              style={{background:AG}}>
-              <Sparkles size={10} /> 定制同款
-            </button>
-            <button onClick={() => setQuickBuyItem(product)}
-              className="py-2 rounded-[11px] text-[11px] font-bold bg-muted text-foreground flex items-center justify-center gap-1">
-              <ShoppingBag size={10} /> 购买
-            </button>
-          </div>
-        </div>
-      </article>
-    );
-  };
-
-  const SceneCard = ({ item }: { item: ShareItem }) => {
-    const product = item.product;
-    return (
-      <article className="bg-card overflow-hidden shadow-sm" style={{borderRadius:18,border:SOFT_BORDER}}>
-        <button onClick={() => openShare(item)} className="relative block h-[188px] w-full text-left">
-          <img src={item.cover} alt={item.title} className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/64 via-black/10 to-transparent" />
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-white/94 px-2.5 py-1 text-[9px] font-bold text-foreground">{item.tag}</span>
-          {item.location && (
-            <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-full bg-black/36 px-2 py-1 text-[9px] font-bold text-white backdrop-blur-sm">
-              <MapPin size={9} /> {item.location}
-            </span>
-          )}
-        </button>
-        <div className="p-2.5">
-          <button onClick={() => openShare(item)} className="block w-full text-left">
-            <h3 className="font-extrabold text-[13px] leading-snug">{item.title}</h3>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground line-clamp-2">{item.desc}</p>
-          </button>
-          <button onClick={() => onDetail(product)} className="mt-2 flex w-full items-center gap-2 rounded-[12px] bg-muted/55 p-1.5 text-left">
-            <img src={product.img} alt={product.title} className="w-8 h-8 rounded-[9px] object-cover" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[10px] font-bold">{product.title}</p>
-              <p className="text-[9px] text-muted-foreground">关联同款 · {product.price}</p>
-            </div>
-            <Eye size={12} className="text-muted-foreground" />
-          </button>
-          <div className="mt-2 flex items-center justify-between">
-            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${likedIds.has(item.id) ? "text-red-500" : "text-muted-foreground"}`}>
-              <Heart size={12} className={likedIds.has(item.id) ? "fill-red-500" : ""} /> {likedIds.has(item.id) ? item.likes + 1 : item.likes}
-            </button>
-            <button onClick={() => toggleFollow(item.creatorId)} className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
-              <img src={item.avatarImg} alt={item.creator} className="w-5 h-5 rounded-full object-cover" />
-              {item.creator}
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 mt-2.5">
-            <button onClick={() => onCustomize(product)}
-              className="py-2 rounded-[11px] text-[11px] font-bold text-white flex items-center justify-center gap-1"
-              style={{background:AG}}>
-              <Sparkles size={10} /> 定制同款
-            </button>
-            <button onClick={() => onDetail(product)}
-              className="py-2 rounded-[11px] text-[11px] font-bold bg-muted text-foreground flex items-center justify-center gap-1">
-              <Eye size={10} /> 看同款
-            </button>
-          </div>
-        </div>
-      </article>
-    );
-  };
-
-  const VideoCard = ({ item }: { item: ShareItem }) => {
-    const product = item.product;
-    const [sheetState, setSheetState] = useState<SheetState>("collapsed");
-    return (
-      <article className="bg-[#101827] text-white overflow-hidden shadow-sm" style={{borderRadius:18,border:"1px solid rgba(255,255,255,0.08)"}}>
-        <div className="relative h-[264px] overflow-hidden">
-          <button onClick={() => openShare(item)} className="relative block h-full w-full text-left">
-            <img src={item.cover} alt={item.title} className="w-full h-full object-cover opacity-90" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/10 to-transparent" />
-            <span className="absolute left-2.5 top-2.5 rounded-full bg-white/94 px-2.5 py-1 text-[9px] font-bold text-foreground">{item.tag}</span>
-            <span className="absolute right-2.5 top-2.5 rounded-full bg-black/46 px-2 py-1 text-[9px] font-bold text-white backdrop-blur-sm">{item.duration}</span>
-            <span className="absolute left-1/2 top-[42%] flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 shadow-sm">
-              <Play size={18} fill="#0F172A" className="ml-0.5 text-slate-900" />
-            </span>
-          </button>
-          <RelatedProductSheet state={sheetState} setState={setSheetState} products={[product]} />
-        </div>
-        <div className="p-2.5">
-          <button onClick={() => openShare(item)} className="block w-full text-left">
-            <h3 className="font-extrabold text-[13px] leading-snug">{item.title}</h3>
-            <p className="mt-1 text-[11px] leading-relaxed text-white/68 line-clamp-2">{item.desc}</p>
-          </button>
-          <div className="mt-2 flex items-center justify-between">
-            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${likedIds.has(item.id) ? "text-red-300" : "text-white/62"}`}>
-              <Heart size={12} className={likedIds.has(item.id) ? "fill-red-300" : ""} /> {formatCount(likedIds.has(item.id) ? item.likes + 1 : item.likes)}
-            </button>
-            <button onClick={() => setSheetState(nextSheetState(sheetState))} className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/78">
-              上滑查看同款
-            </button>
-          </div>
-        </div>
-      </article>
-    );
-  };
-
-  const renderShareCard = (item: ShareItem) => {
-    if (item.kind === "product") return <ProductCard item={item} />;
-    if (item.kind === "scene") return <SceneCard item={item} />;
-    return <VideoCard item={item} />;
-  };
-
   return (
     <div className="premium-discover flex h-full flex-col overflow-hidden bg-background">
       <div className="min-h-0 flex-1 overflow-hidden bg-slate-950">
@@ -1122,7 +907,6 @@ function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onContentDe
                   <div className="pointer-events-auto mt-4 flex items-center gap-2.5 rounded-full bg-white/18 px-3.5 py-2.5 text-white shadow-sm ring-1 ring-white/22 backdrop-blur-2xl">
                     <Search size={15} className="flex-shrink-0 text-white/80" />
                     <input
-                      autoFocus
                       value={search}
                       onChange={e => { setSearch(e.target.value); setCurrentIndex(0); setHeroSheetState("collapsed"); }}
                       placeholder="搜索作品、主题、创作者"
@@ -1894,7 +1678,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
   const [savedDraft] = useState<CreateDraft | null>(() => incomingTemplate ? null : readStored<CreateDraft | null>("atelier.createDraft", null));
   const defaultTemplate = incomingTemplate ?? templates.find(item => item.id === savedDraft?.templateId) ?? baseTemplates[0];
   const draftMatchesTemplate = savedDraft?.templateId === defaultTemplate.id;
-  const [designMode, setDesignMode] = useState<"custom"|"free">(savedDraft?.designMode ?? "custom");
+  const [designMode] = useState<"custom"|"free">(savedDraft?.designMode ?? "custom");
   const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(defaultTemplate);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateTab, setTemplateTab] = useState<CreativeTemplate["category"]>("recommended");
@@ -2195,7 +1979,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
           choices: guideChoicesFor(guide),
           brief: guide.brief,
           concepts: guide.status === "ready_to_generate" && !quoteImageUrl ? guide.concepts : undefined,
-        },
+        } satisfies AiConversationItem,
       ].slice(-14));
 
       if (guide.status === "needs_clarification") {
@@ -2231,7 +2015,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
           generationId: result.generationId,
           mode: result.mode,
           brief: guide.brief,
-        },
+        } satisfies AiConversationItem,
       ].slice(-14));
       setAiStage("idle");
       setGenerating(false);
@@ -2254,7 +2038,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
         id:`concept-choice-${Date.now()}`,
         role:"user",
         content:`我选择「${concept.title}」方向，请先做一版视觉草案。`,
-      },
+      } satisfies AiConversationItem,
     ].slice(-14));
     setAiHistory(previous => [
       ...previous,
@@ -2282,7 +2066,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
           generationId:result.generationId,
           mode:result.mode,
           brief:candidateBrief,
-        },
+        } satisfies AiConversationItem,
       ].slice(-14));
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "视觉草案生成失败，请稍后重试");
@@ -2294,7 +2078,7 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
   };
 
   const handleApplyCandidate = (item: AiConversationItem) => {
-    if (!item.imageUrl || !item.generationId || !item.mode) return;
+    if (!selectedTemplate || !item.imageUrl || !item.generationId || !item.mode) return;
 
     const currentVersion: CreateDesignVersion = generatedDesign
       ? {
@@ -2786,1299 +2570,6 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
               </button>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CreatePage({ onDone, template }: { onDone: (mode: string) => void; template?: ProductItem | null }) {
-  const initialProduct = template ? (TYPE_TO_PROD[template.type] ?? "ring") : "ring";
-  const [designMode, setDesignMode] = useState<"custom"|"free">("custom");
-  const [selectedProduct, setSelectedProduct] = useState(initialProduct);
-  const [viewMode, setViewMode] = useState<"front"|"side"|"detail"|"tryon">("front");
-  const [selectedTags, setSelectedTags] = useState<string[]>(["宠物纪念"]);
-  const [prompt, setPrompt] = useState("");
-  const [material, setMaterial] = useState("");
-  const [tone, setTone] = useState("");
-  const [size, setSize] = useState("");
-  const [engraving, setEngraving] = useState("");
-  const [attrsOpen, setAttrsOpen] = useState(false);
-  const [applied, setApplied] = useState(false);
-  const [generating, setGenerating] = useState(false);
-
-  const products = [
-    {
-      id:"ring", label:"戒指", name:"星爪纪念戒", material:"925银 / 可选18K金",
-      desc:"把重要符号放进戒面，细节精致，适合日常佩戴与纪念送礼。",
-      img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=900&h=700&fit=crop&auto=format",
-      materials:["925银","18K金","铂金"], sizes:["10号","12号","14号","自定义"],
-      colors:[["银白","#D8DEE9"],["玫瑰金","#E8B4A2"],["香槟金","#D9B46E"],["黑银","#4B5563"]],
-    },
-    {
-      id:"necklace", label:"项链", name:"星月故事项链", material:"925银镀金 / 40-50cm",
-      desc:"用吊坠承接故事，适合礼物、情侣暗号和名字缩写。",
-      img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=900&h=700&fit=crop&auto=format",
-      materials:["925银镀金","18K金","珍珠母贝"], sizes:["40cm","45cm","50cm","可调节"],
-      colors:[["月光银","#E5E7EB"],["暖金","#D5A253"],["贝母白","#F7F3EA"],["夜蓝","#27364A"]],
-    },
-    {
-      id:"bracelet", label:"手链", name:"流云轻叠手链", material:"925银 / 扣合或弹力",
-      desc:"强调手腕活动的舒适度，线条轻盈，适合叠戴。",
-      img:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=900&h=700&fit=crop&auto=format",
-      materials:["925银","银镀金","天然石"], sizes:["15cm","16cm","17cm","18cm"],
-      colors:[["银白","#DDE3EA"],["雾蓝","#A9C7D8"],["浅金","#DFC27B"],["烟灰","#6B7280"]],
-    },
-    {
-      id:"earring", label:"耳饰", name:"极简光面耳饰", material:"925银 / 针式或夹式",
-      desc:"控制重量和重心，保留高级光泽，让脸侧线条更干净。",
-      img:"https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=900&h=700&fit=crop&auto=format",
-      materials:["925银","银镀铑","18K金"], sizes:["迷你","标准","加长","夹式"],
-      colors:[["镜面银","#CED6E0"],["奶油金","#E7C77B"],["玫瑰金","#E9B8AA"],["墨黑","#111827"]],
-    },
-    {
-      id:"pendant", label:"吊坠", name:"私语符号吊坠", material:"925银 / 可搭链",
-      desc:"把名字、图案或纪念日变成随身符号，造型自由度更高。",
-      img:"https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=900&h=700&fit=crop&auto=format",
-      materials:["925银","钛钢","18K金"], sizes:["小号","中号","大号","自定义"],
-      colors:[["银白","#D9E1E8"],["古金","#B88A44"],["冰蓝","#A8D8EA"],["乌银","#384152"]],
-    },
-  ];
-
-  const current = products.find(p => p.id === selectedProduct) ?? products[0];
-  const activeMaterial = current.materials.includes(material) ? material : current.materials[0];
-  const activeTone = current.colors.find(([label]) => label === tone) ?? current.colors[0];
-  const activeSize = current.sizes.includes(size) ? size : current.sizes[0];
-  const viewLabels = [["front","正面"],["side","侧面"],["detail","细节"],["tryon","佩戴效果"]] as const;
-  const quickTags = ["宠物纪念","生日礼物","情侣暗号","名字刻字"];
-  const aiBrief = prompt.trim() || `希望这枚${current.label}有${selectedTags.join("、") || "纪念"}的感觉，适合日常佩戴，也能作为礼物。`;
-
-  const toggleTag = (tag: string) => {
-    setSelectedTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag].slice(-4));
-    setApplied(false);
-  };
-
-  const handleGenerate = () => {
-    setGenerating(true);
-    window.setTimeout(() => onDone("product"), 650);
-  };
-
-  if (generating) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center bg-[#F7F8FB] px-8 text-center">
-        <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[28px] text-white shadow-xl" style={{background:AG}}>
-          <Sparkles size={34} className="animate-pulse" />
-        </div>
-        <h2 className="text-[23px] font-extrabold">AI 正在生成初版</h2>
-        <p className="mt-2 text-[13px] leading-6 text-muted-foreground">正在把产品预览、属性和创意方向合成设计方案。</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative h-full overflow-hidden bg-[#F7F8FB]">
-      <div className="flex h-full flex-col px-4 pt-3 pb-2">
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <section className="flex h-[450px] flex-shrink-0 flex-col rounded-[26px] bg-white p-3 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
-            <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="text-[19px] font-extrabold">产品创作</h2>
-              <div className="grid w-[176px] grid-cols-2 rounded-full bg-[#F5F7FA] p-1 ring-1 ring-slate-200">
-                {[
-                  ["custom","产品定制"],
-                  ["free","自由创作"],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    onClick={() => setDesignMode(id as "custom"|"free")}
-                    className={`rounded-full py-2 text-[12px] font-extrabold transition-all ${
-                      designMode === id ? "text-white shadow-sm" : "text-slate-500"
-                    }`}
-                    style={designMode === id ? {background:AG} : undefined}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-[22px] bg-slate-100">
-              <img src={current.img} alt={current.name} className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/76 via-slate-950/14 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4">
-                <h3 className="text-[27px] font-extrabold leading-tight tracking-[0] text-white">{designMode === "free" ? "自由创作草图" : current.name}</h3>
-                <p className="mt-1 text-[13px] font-medium text-white/84">{current.material}</p>
-                <p className="mt-1.5 line-clamp-2 text-[12px] leading-5 text-white/88">{current.desc}</p>
-              </div>
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-4 overflow-hidden rounded-[17px] border border-slate-200 bg-[#F8FAFC]">
-              {viewLabels.map(([id, label], index) => (
-                <button
-                  key={id}
-                  onClick={() => setViewMode(id)}
-                  className={`h-10 text-[12px] font-extrabold ${index ? "border-l border-slate-200" : ""} ${
-                    viewMode === id ? "bg-cyan-50 text-[#0891B2]" : "text-slate-500"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={() => setAttrsOpen(true)}
-              className="mt-2.5 flex h-[44px] items-center justify-between rounded-[17px] border border-slate-200 bg-[#FBFCFE] px-4 text-left"
-            >
-              <span className="flex items-center gap-2 text-[15px] font-extrabold text-slate-800">
-                <Sliders size={18} className="text-[#0891B2]" />
-                属性设置
-              </span>
-              <span className="flex items-center gap-1 text-[12px] font-medium text-slate-500">
-                材质、颜色、尺寸等
-                <ChevronRight size={17} />
-              </span>
-            </button>
-          </section>
-
-          <section className="min-h-0 flex-1 rounded-[26px] bg-white p-3 shadow-[0_18px_48px_rgba(15,23,42,0.07)]">
-            <div className="mb-1.5 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-[15px] text-white shadow-md" style={{background:AG}}>
-                <Wand2 size={21} />
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-[19px] font-extrabold">AI 辅助设计</h2>
-                <p className="truncate text-[12px] text-slate-600">这枚{current.label}想表达什么情感或意义？</p>
-              </div>
-            </div>
-
-            <div className="mb-1.5 grid grid-cols-4 gap-1.5">
-              {quickTags.map((tag, index) => (
-                <button
-                  key={tag}
-                  onClick={() => toggleTag(tag)}
-                  className={`h-8 rounded-full border text-[10px] font-extrabold transition-all ${
-                    selectedTags.includes(tag) ? "border-cyan-200 bg-cyan-50 text-[#0891B2]" : "border-slate-200 bg-white text-slate-600"
-                  }`}
-                >
-                  {index === 0 ? "爪 " : index === 1 ? "礼 " : index === 2 ? "心 " : "A+ "}
-                  {tag}
-                </button>
-              ))}
-            </div>
-
-            <div className="mb-1.5 rounded-[18px] border border-slate-200 bg-[#F8FAFC] px-3 py-2">
-              <textarea
-                value={prompt}
-                onChange={e => { setPrompt(e.target.value.slice(0, 120)); setApplied(false); }}
-                placeholder={`输入你的想法，例如：想做一枚适合纪念的${current.label}`}
-                className="h-[42px] w-full resize-none bg-transparent text-[12px] leading-5 outline-none placeholder:text-slate-400"
-              />
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span>{prompt.length}/120</span>
-                <Sparkles size={18} className="text-[#0EA5E9]" />
-              </div>
-            </div>
-
-            <div className="mb-2 rounded-[18px] border border-cyan-100 bg-gradient-to-br from-cyan-50 to-white px-3 py-2">
-              <div className="mb-1 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[14px] font-extrabold text-slate-900">
-                  <CircleCheckBig size={16} className="text-emerald-500" />
-                  AI 理解结果
-                </span>
-                {applied && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">已应用</span>}
-              </div>
-              <p className="line-clamp-2 text-[12px] leading-[18px] text-slate-650">{aiBrief}</p>
-            </div>
-
-            <div className="grid grid-cols-[0.85fr_1fr_1.25fr] gap-2">
-              <button
-                onClick={() => setPrompt(prev => prev ? `${prev} 再轻盈一点。`.slice(0, 120) : `希望这枚${current.label}更轻盈，适合每天佩戴。`)}
-                className="h-10 rounded-[16px] border border-slate-200 bg-[#F8FAFC] text-[12px] font-extrabold text-slate-600"
-              >
-                继续优化
-              </button>
-              <button
-                onClick={() => { setApplied(true); setViewMode("detail"); }}
-                className="h-10 rounded-[16px] border border-cyan-100 bg-cyan-50 text-[12px] font-extrabold text-[#0891B2]"
-              >
-                应用到产品
-              </button>
-              <button
-                onClick={handleGenerate}
-                className="flex h-10 items-center justify-center gap-1.5 rounded-[16px] text-[13px] font-extrabold text-white shadow-[0_12px_26px_rgba(14,165,233,0.2)]"
-                style={{background:AG}}
-              >
-                <Sparkles size={15} />
-                生成初版
-              </button>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      {attrsOpen && (
-        <div className="absolute inset-0 z-30 flex items-end bg-slate-950/24 backdrop-blur-[2px]">
-          <button className="absolute inset-0 cursor-default" onClick={() => setAttrsOpen(false)} aria-label="关闭属性设置" />
-          <div className="relative w-full rounded-t-[30px] bg-white px-5 pb-5 pt-3 shadow-[0_-18px_52px_rgba(15,23,42,0.18)]">
-            <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200" />
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-[20px] font-extrabold">属性设置</h3>
-                <p className="mt-0.5 text-[12px] text-slate-500">{current.name} · {activeMaterial} · {activeSize}</p>
-              </div>
-              <button onClick={() => setAttrsOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600">
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <p className="mb-2 text-[12px] font-extrabold text-slate-700">材质</p>
-                <div className="flex flex-wrap gap-2">
-                  {current.materials.map(item => (
-                    <button key={item} onClick={() => setMaterial(item)}
-                      className={`rounded-full border px-3.5 py-2 text-[12px] font-bold ${activeMaterial === item ? "border-cyan-100 bg-cyan-50 text-[#0891B2]" : "border-slate-200 bg-[#F8FAFC] text-slate-600"}`}>
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-2 text-[12px] font-extrabold text-slate-700">颜色</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {current.colors.map(([label, color]) => (
-                    <button key={label} onClick={() => setTone(label)}
-                      className={`rounded-[18px] border p-2 text-left ${activeTone[0] === label ? "border-cyan-200 bg-cyan-50" : "border-slate-200 bg-[#F8FAFC]"}`}>
-                      <span className="mb-1.5 block h-7 w-7 rounded-full border border-white shadow-inner" style={{background:color}} />
-                      <span className="text-[11px] font-bold text-slate-700">{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-[1fr_1.05fr] gap-3">
-                <div>
-                  <p className="mb-2 text-[12px] font-extrabold text-slate-700">尺寸</p>
-                  <div className="flex flex-wrap gap-2">
-                    {current.sizes.map(item => (
-                      <button key={item} onClick={() => setSize(item)}
-                        className={`rounded-full border px-3 py-2 text-[12px] font-bold ${activeSize === item ? "border-cyan-100 bg-cyan-50 text-[#0891B2]" : "border-slate-200 bg-[#F8FAFC] text-slate-600"}`}>
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="mb-2 text-[12px] font-extrabold text-slate-700">刻字</p>
-                  <div className="rounded-[18px] border border-slate-200 bg-[#F8FAFC] px-3 py-2.5">
-                    <input
-                      value={engraving}
-                      onChange={e => setEngraving(e.target.value.slice(0, 16))}
-                      placeholder="名字 / 日期 / 暗号"
-                      className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400"
-                    />
-                    <p className="mt-1 text-[10px] text-slate-400">{engraving.length}/16</p>
-                  </div>
-                </div>
-              </div>
-
-              <button onClick={() => setAttrsOpen(false)} className="h-12 w-full rounded-[17px] text-[14px] font-extrabold text-white" style={{background:AG}}>
-                应用属性
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ExpandedCreatePage({ onDone, template }: { onDone: (mode: string) => void; template?: ProductItem | null }) {
-  const initialProduct = template ? (TYPE_TO_PROD[template.type] ?? "ring") : "ring";
-  const [selectedProduct, setSelectedProduct] = useState(initialProduct);
-  const [viewMode, setViewMode] = useState<"front"|"side"|"detail"|"tryon">("front");
-  const [selectedTags, setSelectedTags] = useState<string[]>(template ? ["保留轮廓", "礼物感"] : ["节日礼物", "日常佩戴"]);
-  const [prompt, setPrompt] = useState(template ? `基于「${template.title}」继续优化，想保留它的情绪和识别度。` : "");
-  const [applied, setApplied] = useState(false);
-  const [material, setMaterial] = useState("");
-  const [tone, setTone] = useState("");
-  const [size, setSize] = useState("");
-  const [engraving, setEngraving] = useState("");
-  const [generating, setGenerating] = useState(false);
-
-  const productChoices = [
-    {
-      id:"ring", label:"戒指", name:"星爪纪念戒", material:"925银 / 可选18K金", price:"¥680起",
-      desc:"把重要符号压进戒面，细节足够精致，日常佩戴也不夸张。",
-      img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=720&h=820&fit=crop&auto=format",
-      materials:["925银","18K金","铂金"], sizes:["10号","12号","14号","自定义"],
-      colors:[["银白","#D8DEE9"],["玫瑰金","#E8B4A2"],["香槟金","#D9B46E"],["黑银","#4B5563"]],
-      prompt:"适合纪念、刻字和轻量符号定制。"
-    },
-    {
-      id:"necklace", label:"项链", name:"星月故事项链", material:"925银镀金 / 40-50cm", price:"¥880起",
-      desc:"用一枚吊坠承接故事，适合礼物、情侣暗号和名字缩写。",
-      img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=720&h=820&fit=crop&auto=format",
-      materials:["925银镀金","18K金","珍珠母贝"], sizes:["40cm","45cm","50cm","可调节"],
-      colors:[["月光银","#E5E7EB"],["暖金","#D5A253"],["贝母白","#F7F3EA"],["夜蓝","#27364A"]],
-      prompt:"适合把抽象主题做成可佩戴的视觉焦点。"
-    },
-    {
-      id:"bracelet", label:"手链", name:"流云轻叠手链", material:"925银 / 弹力或扣合", price:"¥520起",
-      desc:"强调手腕活动时的舒适度，让线条轻盈但有存在感。",
-      img:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=720&h=820&fit=crop&auto=format",
-      materials:["925银","银镀金","天然石"], sizes:["15cm","16cm","17cm","18cm"],
-      colors:[["银白","#DDE3EA"],["雾蓝","#A9C7D8"],["浅金","#DFC27B"],["烟灰","#6B7280"]],
-      prompt:"适合叠戴、日常穿搭和柔和线条主题。"
-    },
-    {
-      id:"earring", label:"耳饰", name:"极简光面耳饰", material:"925银 / 针式或夹式", price:"¥460起",
-      desc:"控制重量和重心，保留高级光泽，让脸侧线条更干净。",
-      img:"https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=720&h=820&fit=crop&auto=format",
-      materials:["925银","银镀铑","18K金"], sizes:["迷你","标准","加长","夹式"],
-      colors:[["镜面银","#CED6E0"],["奶油金","#E7C77B"],["玫瑰金","#E9B8AA"],["墨黑","#111827"]],
-      prompt:"适合通勤、晚宴和低调但精致的造型。"
-    },
-    {
-      id:"pendant", label:"吊坠", name:"私语符号吊坠", material:"925银 / 可搭链", price:"¥390起",
-      desc:"让名字、图案或纪念日变成随身符号，造型自由度更高。",
-      img:"https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=720&h=820&fit=crop&auto=format",
-      materials:["925银","钛钢","18K金"], sizes:["小号","中号","大号","自定义"],
-      colors:[["银白","#D9E1E8"],["古金","#B88A44"],["冰蓝","#A8D8EA"],["乌银","#384152"]],
-      prompt:"适合把文字、图案和纪念符号做成主视觉。"
-    },
-  ];
-
-  const current = productChoices.find(p => p.id === selectedProduct) ?? productChoices[0];
-  const activeMaterial = current.materials.includes(material) ? material : current.materials[0];
-  const activeTone = current.colors.find(([label]) => label === tone) ?? current.colors[0];
-  const activeSize = current.sizes.includes(size) ? size : current.sizes[0];
-  const viewLabels = [
-    ["front","正面"],["side","侧面"],["detail","细节"],["tryon","佩戴效果"],
-  ] as const;
-  const inspirationTags = ["宠物纪念","生日礼物","情侣暗号","名字刻字","星月元素","雪场穿搭","通勤极简","复古礼盒"];
-  const aiTheme = selectedTags.length ? selectedTags.join("、") : "温柔纪念";
-  const aiBrief = prompt.trim() || `希望这件${current.label}有${aiTheme}的感觉，适合日常佩戴，也能作为礼物。`;
-
-  const toggleTag = (tag: string) => {
-    setSelectedTags(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag].slice(-4));
-    setApplied(false);
-  };
-
-  const handleGenerate = () => {
-    setGenerating(true);
-    window.setTimeout(() => onDone("product"), 850);
-  };
-
-  if (generating) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center bg-[#F7F8FB] px-8 text-center">
-        <div className="w-24 h-24 rounded-[32px] flex items-center justify-center mb-6 shadow-xl" style={{background:AG}}>
-          <Sparkles size={38} className="text-white animate-pulse" />
-        </div>
-        <h2 className="text-[24px] font-extrabold mb-2">AI 正在生成初版设计</h2>
-        <p className="text-[13px] leading-6 text-muted-foreground max-w-[280px]">
-          正在把你的创意方向、产品结构和材质选择合成可预览方案。
-        </p>
-        <div className="mt-8 w-52 h-2 rounded-full bg-white overflow-hidden shadow-inner">
-          <div className="h-full w-2/3 rounded-full animate-pulse" style={{background:AG}} />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
-      <div className="flex-shrink-0 px-5 pt-11 pb-3">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <p className="text-[12px] font-bold text-[#0EA5E9] mb-1">AI 个性化定制</p>
-            <h1 className="text-[26px] font-extrabold tracking-[0]">和 AI 一起创作</h1>
-          </div>
-          <button className="w-11 h-11 rounded-full bg-white shadow-md flex items-center justify-center text-slate-700">
-            <Upload size={19} />
-          </button>
-        </div>
-
-        <section className="rounded-[28px] bg-white p-4 shadow-[0_18px_48px_rgba(15,23,42,0.08)] border border-white">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="text-[18px] font-extrabold">产品创作</h2>
-              <p className="text-[12px] text-muted-foreground mt-0.5">先确认产品视觉，再让 AI 帮你细化</p>
-            </div>
-            <span className="text-[11px] font-bold text-[#0891B2] bg-cyan-50 px-3 py-1.5 rounded-full">{current.price}</span>
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-3 -mx-1 px-1">
-            {productChoices.map(p => (
-              <button
-                key={p.id}
-                onClick={() => { setSelectedProduct(p.id); setViewMode("front"); setApplied(false); }}
-                className={`flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-[18px] border text-[12px] font-bold transition-all ${
-                  selectedProduct === p.id ? "text-white border-transparent shadow-md" : "bg-[#F8FAFC] text-slate-600 border-slate-200"
-                }`}
-                style={selectedProduct === p.id ? {background:AG} : undefined}
-              >
-                <ProductIcon type={p.id} size={30} />
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative h-[310px] rounded-[24px] overflow-hidden bg-slate-100">
-            <img src={current.img} alt={current.name} className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/72 via-slate-950/16 to-white/0" />
-            <div className="absolute left-4 top-4 flex gap-2">
-              <span className="px-3 py-1.5 rounded-full bg-white/82 backdrop-blur-xl text-[11px] font-extrabold text-slate-800">当前预览</span>
-              <span className="px-3 py-1.5 rounded-full bg-white/22 backdrop-blur-xl text-[11px] font-bold text-white">{viewLabels.find(v => v[0] === viewMode)?.[1]}</span>
-            </div>
-            <div className="absolute left-4 right-4 bottom-4">
-              <h3 className="text-white text-[26px] font-extrabold tracking-[0] leading-tight">{current.name}</h3>
-              <p className="text-white/84 text-[12px] mt-1">{current.material}</p>
-              <p className="text-white/92 text-[13px] leading-5 mt-2 max-w-[300px]">{current.desc}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2 mt-3">
-            {viewLabels.map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => setViewMode(id)}
-                className={`py-2.5 rounded-[15px] text-[11px] font-extrabold border transition-all ${
-                  viewMode === id ? "text-[#0891B2] bg-cyan-50 border-cyan-100" : "text-slate-500 bg-[#F8FAFC] border-slate-200"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {template && (
-            <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-[#F8FAFC] p-3">
-              <ImageIcon size={16} className="text-[#0EA5E9]" />
-              <p className="text-[12px] text-slate-600">已带入参考作品「{template.title}」，AI 会保留它的核心气质。</p>
-            </div>
-          )}
-        </section>
-
-        <section className="mt-4 rounded-[28px] bg-white p-4 shadow-[0_16px_44px_rgba(15,23,42,0.07)] border border-white">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-10 h-10 rounded-[16px] flex items-center justify-center text-white" style={{background:AG}}>
-              <Wand2 size={19} />
-            </div>
-            <div>
-              <h2 className="text-[18px] font-extrabold">AI 辅助设计</h2>
-              <p className="text-[12px] text-muted-foreground">用一句话、几个标签，把想法说清楚</p>
-            </div>
-          </div>
-
-          <div className="rounded-[22px] bg-gradient-to-br from-cyan-50 to-emerald-50 p-3.5 border border-cyan-100">
-            <div className="flex gap-3">
-              <div className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center text-white shadow-md" style={{background:AG}}>
-                <Sparkles size={17} />
-              </div>
-              <div>
-                <p className="text-[13px] font-bold text-slate-900">你希望这件{current.label}表达什么故事？</p>
-                <p className="text-[12px] leading-5 text-slate-600 mt-1">可以描述佩戴场景、送礼对象、纪念符号，AI 会把它整理成可落地的设计方向。</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide py-3 -mx-1 px-1">
-            {inspirationTags.map(tag => (
-              <button
-                key={tag}
-                onClick={() => toggleTag(tag)}
-                className={`flex-shrink-0 px-3.5 py-2 rounded-full text-[12px] font-bold border ${
-                  selectedTags.includes(tag) ? "text-white border-transparent shadow-sm" : "bg-[#F8FAFC] text-slate-600 border-slate-200"
-                }`}
-                style={selectedTags.includes(tag) ? {background:AG} : undefined}
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-[22px] bg-[#F8FAFC] border border-slate-200 overflow-hidden">
-            <textarea
-              value={prompt}
-              onChange={e => { setPrompt(e.target.value); setApplied(false); }}
-              placeholder={`例如：想做一枚适合冬天送礼的${current.label}，有星星和名字缩写，戴起来轻巧。`}
-              className="w-full h-24 resize-none bg-transparent px-4 py-3 text-[13px] leading-5 outline-none placeholder:text-slate-400"
-            />
-            <div className="px-4 pb-3 flex justify-between items-center">
-              <span className="text-[11px] text-muted-foreground">{prompt.trim().length || aiBrief.length} 字方向</span>
-              <button className="text-[12px] font-extrabold text-[#0891B2]">语音输入</button>
-            </div>
-          </div>
-
-          <div className="mt-3 rounded-[24px] border border-cyan-100 bg-white p-3.5 shadow-[0_12px_30px_rgba(14,165,233,0.09)]">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <CircleCheckBig size={17} className="text-emerald-500" />
-                <h3 className="text-[15px] font-extrabold">AI 理解结果</h3>
-              </div>
-              {applied && <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">已应用</span>}
-            </div>
-            <div className="space-y-2">
-              {[
-                ["创作方向", aiBrief],
-                ["风格关键词", `${aiTheme}，${activeTone[0]}色调，轻奢但不过度装饰`],
-                ["产品建议", `${current.prompt} 建议使用${activeMaterial}，尺寸先按${activeSize}预览。`],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-[16px] bg-[#F8FAFC] px-3 py-2.5">
-                  <p className="text-[10px] font-bold text-slate-400 mb-1">{label}</p>
-                  <p className="text-[12px] leading-5 text-slate-700">{value}</p>
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-3">
-              <button
-                onClick={() => setPrompt(prev => prev ? `${prev} 希望再轻盈一点，佩戴更舒服。` : `希望这件${current.label}更轻盈，适合每天佩戴。`)}
-                className="py-2.5 rounded-[15px] bg-[#F1F5F9] text-[12px] font-extrabold text-slate-600"
-              >
-                继续优化
-              </button>
-              <button
-                onClick={() => { setApplied(true); setViewMode("detail"); }}
-                className="py-2.5 rounded-[15px] bg-cyan-50 text-[12px] font-extrabold text-[#0891B2]"
-              >
-                应用到产品
-              </button>
-              <button
-                onClick={handleGenerate}
-                className="py-2.5 rounded-[15px] text-white text-[12px] font-extrabold"
-                style={{background:AG}}
-              >
-                生成初版
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section className="mt-4 rounded-[28px] bg-white p-4 shadow-[0_14px_40px_rgba(15,23,42,0.06)] border border-white">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="text-[18px] font-extrabold">产品属性</h2>
-              <p className="text-[12px] text-muted-foreground mt-0.5">围绕当前{current.label}做轻量调整</p>
-            </div>
-            <ProductIcon type={current.id} size={44} />
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <p className="text-[12px] font-extrabold text-slate-700 mb-2">材质</p>
-              <div className="flex flex-wrap gap-2">
-                {current.materials.map(item => (
-                  <button
-                    key={item}
-                    onClick={() => setMaterial(item)}
-                    className={`px-3.5 py-2 rounded-full text-[12px] font-bold border ${
-                      activeMaterial === item ? "text-[#0891B2] bg-cyan-50 border-cyan-100" : "text-slate-600 bg-[#F8FAFC] border-slate-200"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-[12px] font-extrabold text-slate-700 mb-2">颜色</p>
-              <div className="grid grid-cols-4 gap-2">
-                {current.colors.map(([label, color]) => (
-                  <button
-                    key={label}
-                    onClick={() => setTone(label)}
-                    className={`rounded-[18px] p-2.5 border text-left ${
-                      activeTone[0] === label ? "border-cyan-200 bg-cyan-50" : "border-slate-200 bg-[#F8FAFC]"
-                    }`}
-                  >
-                    <span className="block w-7 h-7 rounded-full shadow-inner border border-white mb-2" style={{background:color}} />
-                    <span className="text-[11px] font-bold text-slate-700">{label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-[1fr_1.15fr] gap-3">
-              <div>
-                <p className="text-[12px] font-extrabold text-slate-700 mb-2">尺寸</p>
-                <div className="flex flex-wrap gap-2">
-                  {current.sizes.map(item => (
-                    <button
-                      key={item}
-                      onClick={() => setSize(item)}
-                      className={`px-3 py-2 rounded-full text-[12px] font-bold border ${
-                        activeSize === item ? "text-[#0891B2] bg-cyan-50 border-cyan-100" : "text-slate-600 bg-[#F8FAFC] border-slate-200"
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="text-[12px] font-extrabold text-slate-700 mb-2">刻字</p>
-                <div className="rounded-[18px] bg-[#F8FAFC] border border-slate-200 px-3 py-2.5">
-                  <input
-                    value={engraving}
-                    onChange={e => setEngraving(e.target.value)}
-                    maxLength={16}
-                    placeholder="名字 / 日期 / 暗号"
-                    className="w-full bg-transparent outline-none text-[13px] placeholder:text-slate-400"
-                  />
-                  <p className="text-[10px] text-slate-400 mt-1">{engraving.length}/16</p>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={handleGenerate}
-              className="w-full py-3.5 rounded-[18px] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-[0_12px_28px_rgba(14,165,233,0.22)]"
-              style={{background:AG}}
-            >
-              <Sparkles size={16} />
-              生成初版设计
-            </button>
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function LegacyCreatePage({ onDone, template }: { onDone: (mode: string) => void; template?: ProductItem | null }) {
-  const isTemplate = !!template;
-  const initProd   = isTemplate ? (TYPE_TO_PROD[template!.type] ?? "ring") : "ring";
-
-  const [mode, setMode]           = useState<"product"|"free">("product");
-  const [selProd, setSelProd]     = useState(initProd);
-  const [inputText, setInputText] = useState("");
-  const [freeText, setFreeText]   = useState("");
-  const [chips, setChips]         = useState<string[]>([]);
-  const [phase, setPhase]         = useState<"idle"|"result">("idle");
-  const [switching, setSwitching] = useState<string|null>(null);
-  const [generating, setGenerating] = useState(false);
-
-  const PRODS = [
-    { id:"ring",     label:"戒指",  sub:"925银 / 18K金",   badge:"新手推荐",  bv:"emerald" as const,
-      c1:"#3B82F6", c2:"#8B5CF6", bg:"#EFF6FF", available:true,
-      img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=400&h=400&fit=crop&auto=format",
-      hint:"告诉 AI 你的想法，它会基于戒指的尺寸和工艺约束生成设计。" },
-    { id:"necklace", label:"项链",  sub:"40–60cm 可调节",  badge:"热门",      bv:"orange"  as const,
-      c1:"#8B5CF6", c2:"#C084FC", bg:"#F5F3FF", available:true,
-      img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400&h=400&fit=crop&auto=format",
-      hint:"项链长度和吊坠重量都有限制，AI 会确保设计在工艺范围内。" },
-    { id:"bracelet", label:"手链",  sub:"金属 / 编织工艺", badge:"中等难度",  bv:"blue"    as const,
-      c1:"#06B6D4", c2:"#0284C7", bg:"#ECFEFF", available:true,
-      img:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=400&h=400&fit=crop&auto=format",
-      hint:"手链结构需要考虑闭合方式和佩戴舒适度，AI 会综合判断。" },
-    { id:"earring",  label:"耳饰",  sub:"针式 / 夹式",     badge:"精细结构",  bv:"amber"   as const,
-      c1:"#F97316", c2:"#EF4444", bg:"#FFF7ED", available:true,
-      img:"https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=400&h=400&fit=crop&auto=format",
-      hint:"耳饰重心很重要，AI 会评估结构平衡性确保佩戴安全。" },
-    { id:"pendant",  label:"吊坠",  sub:"可配链出售",      badge:"纪念款常用",bv:"emerald" as const,
-      c1:"#10B981", c2:"#059669", bg:"#ECFDF5", available:true,
-      img:"https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=400&h=400&fit=crop&auto=format",
-      hint:"吊坠造型自由度高，适合复杂主题，AI 会优化连接方式。" },
-    { id:"figure",   label:"摆件",  sub:"3D打印 · 树脂",  badge:"即将开放",  bv:"gray"    as const,
-      c1:"#64748B", c2:"#475569", bg:"#F1F5F9", available:false,
-      img:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=400&fit=crop&auto=format",
-      hint:"摆件支持复杂造型，即将开放 3D 打印定制能力。" },
-  ];
-
-  const CHIPS  = isTemplate
-    ? ["改名字/刻字","改材质","改图案","改风格","改成情侣款","上传照片","改成礼物款"]
-    : ["宠物纪念","情侣礼物","星空主题","名字刻字","上传参考图"];
-  const STEPS  = ["产品","想法","风格","材质","生成"];
-  const sel    = PRODS.find(p => p.id === selProd) ?? PRODS[0];
-  const hasInput = inputText.length > 5 || chips.length > 0;
-  const stepIdx  = phase === "result" ? 2 : hasInput ? 1 : 0;
-  const targetProd = switching ? PRODS.find(p => p.id === switching) : null;
-
-  const statusRows: [string, string, string][] = [
-    ["定制进度", phase==="result" ? "AI 已理解方向" : "待开始", phase==="result" ? "#6366F1" : "#9CA3AF"],
-    ["材质",     isTemplate ? (template?.material ?? "待选择") : "待选择", isTemplate ? "#6366F1" : "#9CA3AF"],
-  ];
-
-  const aiResultRows: [string, string][] = isTemplate
-    ? [
-        ["产品",     sel.label],
-        ["主题",     chips.length > 0 ? chips.join("、") : "猫咪纪念"],
-        ["风格",     "极简温柔"],
-        ["元素",     "猫咪轮廓、Lucky 名字、小月亮"],
-        ["材质建议", template?.material ?? "925银"],
-        ["制作工艺", "浮雕 + 激光刻字"],
-      ]
-    : [
-        ["产品",     sel.label],
-        ["主题",     chips.length > 0 ? chips.join("、") : "猫咪纪念"],
-        ["风格",     "极简温柔"],
-        ["元素",     "猫咪轮廓、Lucky 名字、小月亮"],
-        ["材质建议", "925银"],
-        ["制作工艺", "浮雕 + 激光刻字"],
-      ];
-
-  const keepRows: string[] = template
-    ? [`${template.type}基础结构`, "极简整体风格", "主题图案元素"]
-    : [];
-  const changeRows: string[] = chips.length > 0
-    ? chips.map(c => c.replace("改","").trim())
-    : ["名字 → Lucky", "刻字日期 → 2024.05.18", "材质 → 925银"];
-
-  const freeActions = [
-    { label:"上传参考图", Icon:Camera,        cls:"text-blue-500",   bg:"#EFF6FF" },
-    { label:"选择风格",   Icon:Palette,       cls:"text-violet-500", bg:"#F5F3FF" },
-    { label:"添加素材",   Icon:Layers,        cls:"text-cyan-500",   bg:"#ECFEFF" },
-    { label:"语音描述",   Icon:MessageSquare, cls:"text-amber-500",  bg:"#FFFBEB" },
-  ];
-
-  const badgeCls = (v: "emerald"|"orange"|"blue"|"amber"|"gray") =>
-    v==="emerald" ? "bg-emerald-100 text-emerald-700" :
-    v==="orange"  ? "bg-orange-100 text-orange-700"   :
-    v==="blue"    ? "bg-blue-100 text-blue-700"        :
-    v==="amber"   ? "bg-amber-100 text-amber-700"      :
-                    "bg-gray-100 text-gray-400";
-
-  const handleProdClick = (id: string) => {
-    const p = PRODS.find(x => x.id === id);
-    if (!p || !p.available || id === selProd) return;
-    if (hasInput || phase === "result") {
-      setSwitching(id);
-    } else {
-      setSelProd(id);
-    }
-  };
-
-  const toggleChip = (c: string) => {
-    setChips(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
-  };
-
-  const ctaLabel = phase === "result" ? "生成设计方案 →" : hasInput ? "AI 整理设计方向 →" : "告诉 AI 你的想法";
-  const ctaActive = hasInput || phase === "result";
-  const freeActive = freeText.trim().length > 8;
-
-  const handleCTA = () => {
-    if (phase === "idle" && !hasInput) return;
-    if (phase === "idle" && hasInput) { setPhase("result"); return; }
-    if (phase === "result") {
-      setGenerating(true);
-      setTimeout(() => { setGenerating(false); onDone("product"); }, 2200);
-    }
-  };
-
-  if (generating) return (
-    <div className="h-full flex flex-col items-center justify-center bg-background px-8">
-      {isTemplate && template && (
-        <div className="flex items-center gap-2 mb-8 px-4 py-2.5 rounded-2xl border border-border bg-card shadow-sm">
-          <img src={template.img} alt={template.title} className="w-10 h-10 rounded-xl object-cover" />
-          <div>
-            <p className="text-[11px] text-muted-foreground">基于原作</p>
-            <p className="text-[13px] font-bold">{template.title}</p>
-          </div>
-          <ArrowRight size={14} className="text-muted-foreground mx-1" />
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{background:AG}}>
-            <Sparkles size={16} className="text-white" />
-          </div>
-        </div>
-      )}
-      <div className="relative w-24 h-24 mb-8">
-        <div className="absolute inset-0 rounded-full animate-ping opacity-15" style={{background:AG}}/>
-        <div className="absolute inset-2 rounded-full animate-ping opacity-10" style={{background:AG,animationDelay:"0.3s"}}/>
-        <div className="w-24 h-24 rounded-full flex items-center justify-center" style={{background:AG}}>
-          <Sparkles size={36} className="text-white"/>
-        </div>
-      </div>
-      <h2 className="font-extrabold text-[20px] text-center mb-2">
-        {isTemplate ? "AI 正在生成你的专属版本" : "AI 正在生成设计方案"}
-      </h2>
-      <p className="text-[13px] text-muted-foreground text-center leading-relaxed mb-8">
-        {isTemplate
-          ? <>正在基于 <span className="font-semibold text-foreground">{template?.title}</span> 模板，结合你的想法生成个性化设计…</>
-          : <>正在理解你的想法，为 <span className="font-semibold text-foreground">{sel.label}</span> 生成专属设计方案…</>
-        }
-      </p>
-      <div className="flex gap-2">
-        {[0,1,2].map(i => (
-          <div key={i} className="w-2 h-2 rounded-full animate-bounce" style={{background:AG,animationDelay:`${i*0.18}s`}}/>
-        ))}
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden relative">
-
-      {/* sticky header */}
-      <div className="flex-shrink-0 bg-background/94 backdrop-blur-2xl border-b border-border">
-        <div className="px-5 pt-12 pb-1">
-          {isTemplate && template ? (
-            <>
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <RefreshCw size={12} className="text-blue-500" />
-                <p className="text-[11px] font-semibold text-blue-500">定制同款</p>
-              </div>
-              <h1 className="text-[19px] font-extrabold leading-tight" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>
-                基于「{template.title}」定制同款
-              </h1>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                基于 {template.creator} 的作品 · AI 将为你生成专属版本
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="text-[22px] font-extrabold" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>创作</h1>
-              <p className="text-[11px] text-muted-foreground mt-0.5">和 AI 一起设计一个可以生产的个性化产品</p>
-            </>
-          )}
-        </div>
-        {!isTemplate && (
-          <div className="px-5 pb-2.5 pt-2">
-            <div className="flex gap-1 bg-muted/80 rounded-[11px] p-[3px]">
-              {(["product","free"] as const).map((m, i) => (
-                <button key={m} onClick={() => setMode(m)}
-                  className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[9px] transition-all ${mode===m?"bg-card text-foreground shadow-sm":"text-muted-foreground"}`}>
-                  {i===0 ? "产品定制" : "自由创作"}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* scrollable body */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide">
-
-        {/* ═══ PRODUCT MODE ═══ */}
-        {mode==="product" && (
-          <div>
-
-            {/* 0 — Source template mini-card (template mode only) */}
-            {isTemplate && template && (
-              <div className="mx-5 mt-4 rounded-[18px] border border-blue-100 overflow-hidden shadow-sm"
-                style={{background:"linear-gradient(135deg,#EEF2FF 0%,#F0FDF4 100%)"}}>
-                <div className="flex items-center gap-3 px-4 py-3">
-                  <img src={template.img} alt={template.title}
-                    className="w-14 h-14 rounded-[14px] object-cover flex-shrink-0 border border-white/60 shadow-sm" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 mb-0.5">
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">原作模板</span>
-                      <span className="text-[9px] text-muted-foreground">{template.creator}</span>
-                    </div>
-                    <p className="font-extrabold text-[14px] leading-snug truncate">{template.title}</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[10px] text-muted-foreground">{template.material}</span>
-                      <span className="text-muted-foreground">·</span>
-                      <span className="text-[10px] font-bold" style={{background:AG,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{template.price}</span>
-                      <span className="text-muted-foreground">·</span>
-                      <span className="text-[10px] text-blue-600 font-semibold">可定制 {template.custom}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 1 — Product preview card */}
-            <div className="mx-5 mt-4 rounded-[24px] overflow-hidden relative"
-              style={{
-                background: `linear-gradient(145deg, ${sel.bg} 0%, #FFFFFF 100%)`,
-                border: "1.5px solid rgba(8,12,26,0.07)",
-                boxShadow: "0 4px 28px rgba(59,130,246,0.08)",
-              }}>
-
-              {/* Status badge */}
-              <div className="absolute top-4 right-4 z-10">
-                <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${phase==="result" ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700"}`}>
-                  {phase==="result" ? "AI 已理解" : "可定制"}
-                </span>
-              </div>
-
-              {/* Main content */}
-              <div className="flex items-start gap-5 px-6 pt-6 pb-4">
-                <div className="relative flex-shrink-0">
-                  <div className="absolute inset-[-14px] rounded-full blur-3xl opacity-25 pointer-events-none"
-                    style={{background:`linear-gradient(135deg,${sel.c1},${sel.c2})`}}/>
-                  <div className="relative w-[90px] h-[90px] rounded-[20px] overflow-hidden shadow-md border border-white/60">
-                    <img src={sel.img} alt={sel.label} className="w-full h-full object-cover" />
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0 pt-1">
-                  <p className="text-[24px] font-extrabold text-foreground leading-tight">{sel.label}</p>
-                  <p className="text-[11px] text-muted-foreground mb-3">{sel.sub}</p>
-                  <div className="space-y-1.5">
-                    {statusRows.map(([k,v,color]) => (
-                      <div key={k} className="flex items-center gap-3">
-                        <span className="text-[10px] text-muted-foreground w-12 flex-shrink-0">{k}</span>
-                        <span className="text-[11px] font-semibold" style={{color}}>{v}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* AI hint */}
-              <div className="px-6 pb-4">
-                <div className="flex items-start gap-2">
-                  <Sparkles size={11} className="flex-shrink-0 mt-[3px]" style={{color:sel.c1}}/>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">{sel.hint}</p>
-                </div>
-              </div>
-
-              {/* Progress strip */}
-              <div className="h-[3px] w-full" style={{background:"rgba(8,12,26,0.06)"}}>
-                <div className="h-full rounded-r-full transition-all duration-700"
-                  style={{
-                    width: phase==="result" ? "60%" : hasInput ? "40%" : "20%",
-                    background: `linear-gradient(90deg,${sel.c1},${sel.c2})`,
-                  }}/>
-              </div>
-            </div>
-
-            {/* 2 — Product selector (horizontal scroll) */}
-            <div className="mt-4 pl-5">
-              <p className="text-[11px] font-semibold text-muted-foreground mb-2 pr-5">切换产品</p>
-              <div className="flex gap-2.5 overflow-x-auto scrollbar-hide pb-2 pr-5">
-                {PRODS.map(p => {
-                  const isSel = selProd === p.id;
-                  return (
-                    <button key={p.id} onClick={() => handleProdClick(p.id)} disabled={!p.available}
-                      className="flex-shrink-0 flex flex-col items-center gap-1.5 py-3 px-3.5 transition-all relative"
-                      style={{
-                        borderRadius: 18,
-                        minWidth: 72,
-                        ...(isSel
-                          ? { background:`linear-gradient(#E6FAF7,#E6FAF7) padding-box, ${AG} border-box`, border:"2px solid transparent" }
-                          : { background:"#FFFFFF", border:"1.5px solid rgba(8,12,26,0.08)" }),
-                      }}>
-                      {!p.available && (
-                        <div className="absolute inset-0 rounded-[17px] bg-white/72 z-10 flex items-center justify-center">
-                          <span className="text-[7px] text-gray-400 font-bold text-center leading-tight px-1">即将开放</span>
-                        </div>
-                      )}
-                      {isSel && (
-                        <div className="absolute -top-1.5 -right-1.5 w-[18px] h-[18px] rounded-full flex items-center justify-center z-10" style={{background:AG}}>
-                          <Check size={9} className="text-white" strokeWidth={3}/>
-                        </div>
-                      )}
-                      <div className="w-10 h-10 rounded-xl overflow-hidden border border-white/60 shadow-sm">
-                        <img src={p.img} alt={p.label} className="w-full h-full object-cover" />
-                      </div>
-                      <p className={`text-[11px] font-bold ${isSel ? "text-blue-700" : "text-foreground"}`}>{p.label}</p>
-                      <span className={`text-[8px] font-semibold px-1.5 py-0.5 rounded-full leading-none ${badgeCls(p.bv)}`}>{p.badge}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3 — Lightweight step progress */}
-            <div className="px-5 mt-3 mb-1">
-              <div className="flex items-center">
-                {STEPS.map((s, i) => (
-                  <div key={s} className="flex items-center">
-                    <span className={`text-[10px] font-semibold transition-colors ${i===stepIdx?"text-blue-600":i<stepIdx?"text-emerald-500":"text-muted-foreground"}`}>
-                      {(i < stepIdx ? "✓ " : "") + s}
-                    </span>
-                    {i < STEPS.length-1 && <ChevronRight size={9} className="text-muted-foreground opacity-40 mx-0.5"/>}
-                  </div>
-                ))}
-                <span className="ml-auto text-[10px] text-muted-foreground font-medium">{stepIdx+1}/{STEPS.length}</span>
-              </div>
-            </div>
-
-            {/* 4 — AI Assistant card (idle phase) */}
-            {phase==="idle" && (
-              <div className="mx-5 mt-3 rounded-[20px] overflow-hidden"
-                style={{background:"#FFFFFF", border:"1.5px solid rgba(8,12,26,0.08)", boxShadow:"0 2px 12px rgba(8,12,26,0.04)"}}>
-
-                {/* Header */}
-                <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-border">
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0" style={{background:AG}}>
-                    <Sparkles size={13} className="text-white"/>
-                  </div>
-                  <span className="text-[13px] font-extrabold flex-1">AI 设计助手</span>
-                  <span className="text-[9px] font-bold px-2 py-[3px] rounded-full bg-emerald-100 text-emerald-600">在线</span>
-                </div>
-
-                {/* Prompt */}
-                <div className="px-4 pt-3 pb-2.5">
-                  <p className="text-[12px] text-muted-foreground leading-relaxed">
-                    {isTemplate && template
-                      ? <>我已为你导入 <span className="font-semibold text-foreground">「{template.title}」</span>。你想保留它的整体风格，还是修改成你的专属版本？</>
-                      : "你想让这个产品表达什么？可以是一只宠物、一个名字、一段关系、一个纪念日，或者一种风格。"}
-                  </p>
-                </div>
-
-                {/* Quick chips */}
-                <div className="flex flex-wrap gap-2 px-4 pb-3">
-                  {CHIPS.map(c => (
-                    <button key={c} onClick={() => toggleChip(c)}
-                      className={`text-[11px] font-semibold px-3 py-1.5 rounded-full transition-all border ${chips.includes(c) ? "border-transparent text-white" : "border-border bg-muted/60 text-muted-foreground"}`}
-                      style={chips.includes(c) ? {background:AG} : {}}>
-                      {c}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Input area */}
-                <div className="mx-4 mb-4 rounded-[14px] border border-border bg-muted/20 overflow-hidden">
-                  <textarea
-                    value={inputText}
-                    onChange={e => setInputText(e.target.value.slice(0,300))}
-                    placeholder={isTemplate
-                      ? `例如：保留${template?.title ?? ""}的造型，但改成我的猫 Lucky，并刻上 2024.05.18`
-                      : `例如：我想做一个纪念猫咪 Lucky 的极简银${sel.label}`}
-                    rows={3}
-                    className="w-full px-3.5 pt-3 pb-1.5 text-[13px] bg-transparent outline-none resize-none placeholder:text-muted-foreground"
-                  />
-                  <div className="flex items-center justify-between px-3.5 py-2 border-t border-border">
-                    <span className="text-[10px] text-muted-foreground">{inputText.length}/300</span>
-                    <div className="flex items-center gap-2">
-                      <button className="w-7 h-7 rounded-full bg-muted flex items-center justify-center">
-                        <Camera size={13} className="text-muted-foreground"/>
-                      </button>
-                      <button className="w-7 h-7 rounded-full bg-muted flex items-center justify-center">
-                        <MessageSquare size={13} className="text-muted-foreground"/>
-                      </button>
-                      {hasInput && (
-                        <button onClick={handleCTA}
-                          className="h-7 px-3 rounded-full text-[11px] font-bold text-white flex items-center gap-1"
-                          style={{background:AG}}>
-                          <ArrowRight size={11}/> 发送
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 5 — AI Result cards (result phase) */}
-            {phase==="result" && (
-              <div className="mx-5 mt-3 space-y-3">
-
-                {/* Understanding card */}
-                <div className="rounded-[20px] overflow-hidden"
-                  style={{background:"#FFFFFF", border:"1.5px solid rgba(8,12,26,0.08)", boxShadow:"0 2px 12px rgba(8,12,26,0.04)"}}>
-                  <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-border">
-                    <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{background:AG}}>
-                      <Check size={13} className="text-white" strokeWidth={2.5}/>
-                    </div>
-                    <span className="text-[13px] font-extrabold">
-                      {isTemplate ? "我理解你的修改方向" : "我理解你的设计方向"}
-                    </span>
-                  </div>
-
-                  {/* Template mode: keep / change two-column */}
-                  {isTemplate ? (
-                    <div className="px-4 pt-3 pb-2 grid grid-cols-2 gap-3">
-                      <div className="bg-emerald-50 rounded-[14px] p-3">
-                        <p className="text-[10px] font-bold text-emerald-600 mb-2">我将为你保留</p>
-                        {keepRows.map(t => (
-                          <div key={t} className="flex items-start gap-1.5 mb-1.5">
-                            <Check size={10} className="text-emerald-500 flex-shrink-0 mt-0.5" strokeWidth={2.5}/>
-                            <span className="text-[11px] text-emerald-800 leading-snug">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="bg-blue-50 rounded-[14px] p-3">
-                        <p className="text-[10px] font-bold text-blue-600 mb-2">我将为你修改</p>
-                        {changeRows.map(t => (
-                          <div key={t} className="flex items-start gap-1.5 mb-1.5">
-                            <Sparkles size={9} className="text-blue-500 flex-shrink-0 mt-0.5"/>
-                            <span className="text-[11px] text-blue-800 leading-snug">{t}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="px-4 pt-4 pb-2 space-y-2.5">
-                      {aiResultRows.map(([k,v]) => (
-                        <div key={k} className="flex items-start gap-3">
-                          <span className="text-[10px] text-muted-foreground w-14 flex-shrink-0 pt-0.5">{k}</span>
-                          <span className="text-[12px] font-semibold text-foreground leading-snug">{v}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="flex gap-2 px-4 pb-4 pt-2">
-                    <button onClick={handleCTA}
-                      className="flex-1 py-2.5 rounded-[12px] text-white font-bold text-[13px] flex items-center justify-center gap-1.5"
-                      style={{background:AG}}>
-                      <Sparkles size={13}/>
-                      {isTemplate ? "生成我的版本" : "生成设计方案"}
-                    </button>
-                    <button onClick={() => setPhase("idle")}
-                      className="px-4 py-2.5 rounded-[12px] border border-border text-[13px] font-semibold text-muted-foreground">
-                      继续修改
-                    </button>
-                  </div>
-                </div>
-
-                {/* AI production-limit warning */}
-                <div className="rounded-[20px] overflow-hidden"
-                  style={{background:"#FFFBEB", border:"1.5px solid rgba(251,191,36,0.3)"}}>
-                  <div className="flex items-start gap-3 px-4 py-4">
-                    <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5"/>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-bold text-amber-800 mb-1">AI 工艺建议</p>
-                      <p className="text-[11px] text-amber-700 leading-relaxed">
-                        戒指尺寸较小，过细的猫毛纹理可能无法清晰生产。建议改成猫咪轮廓 + 局部浮雕，效果更稳定。
-                      </p>
-                      <div className="flex gap-2 mt-3 flex-wrap">
-                        {(["接受建议","继续保留","让 AI 优化"] as const).map((l, i) => (
-                          <button key={l}
-                            className={`text-[10px] font-bold px-2.5 py-1.5 rounded-full leading-none ${i===0?"bg-amber-500 text-white":i===2?"text-white":"border border-amber-300 text-amber-700"}`}
-                            style={i===2?{background:AG}:{}}>
-                            {l}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="h-32"/>
-          </div>
-        )}
-
-        {/* ═══ FREE MODE ═══ */}
-        {mode==="free" && (
-          <div className="px-5 pt-4 pb-4">
-            <div className="flex items-start gap-2 bg-[#F5F0FF] border border-violet-100 rounded-[14px] p-3.5 mb-5">
-              <Sparkles size={14} className="text-violet-500 flex-shrink-0 mt-0.5"/>
-              <p className="text-[12px] text-violet-700 leading-relaxed">
-                <span className="font-bold">自由创作模式：</span>先描述你的灵感，AI 会生成概念方案，再引导你选择可落地的产品类型。
-              </p>
-            </div>
-            <div className="bg-card rounded-2xl border border-border shadow-sm p-4 mb-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Sparkles size={13} className="text-violet-500"/>
-                <span className="text-[13px] font-semibold">灵感描述</span>
-              </div>
-              <textarea
-                value={freeText}
-                onChange={e => setFreeText(e.target.value.slice(0,320))}
-                placeholder="描述任何想法——可以是一种感觉、一段故事、一张照片的意境。AI 会为你转化为专属产品方案…"
-                rows={5}
-                className="w-full text-[13px] bg-transparent outline-none resize-none placeholder:text-muted-foreground"
-              />
-              <div className="flex items-center justify-between pt-2 border-t border-border">
-                <span className="text-[10px] text-muted-foreground">{freeText.length}/320</span>
-                <span className={`text-[10px] font-semibold ${freeActive ? "text-emerald-600" : "text-muted-foreground"}`}>
-                  {freeActive ? "可以生成" : "至少输入 9 个字"}
-                </span>
-              </div>
-              <div className="flex gap-1.5 pt-2 flex-wrap">
-                {["纪念宠物","异地恋","儿时记忆","旅行纪念"].map(t => (
-                  <button key={t} onClick={() => setFreeText(v => v ? `${v}，${t}` : t)}
-                    className="text-[10px] bg-muted text-muted-foreground px-2 py-0.5 rounded-lg transition-transform active:scale-95">
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 mb-5">
-              {freeActions.map(({ label, Icon, cls, bg }) => (
-                <button key={label} className="p-4 bg-card rounded-2xl border border-border text-left shadow-sm">
-                  <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-2" style={{background:bg}}>
-                    <Icon size={16} className={cls}/>
-                  </div>
-                  <span className="text-[13px] font-semibold block">{label}</span>
-                </button>
-              ))}
-            </div>
-            <button
-              disabled={!freeActive}
-              onClick={() => { setGenerating(true); setTimeout(() => { setGenerating(false); onDone("free"); }, 2200); }}
-              className={`w-full py-[15px] rounded-2xl text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-all ${freeActive ? "active:scale-[0.99]" : "opacity-45 cursor-not-allowed"}`}
-              style={freeActive ? {background:AG} : {background:"#CBD5E1"}}>
-              <Sparkles size={15}/> 开始 AI 创作
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Product switch modal */}
-      {switching && targetProd && (
-        <div className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.42)"}}>
-          <div className="w-full bg-card rounded-t-[28px] px-5 pt-6 pb-8"
-            style={{boxShadow:"0 -8px 40px rgba(8,12,26,0.18)"}}>
-
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-[42px] h-[42px] rounded-[11px] overflow-hidden border border-border shadow-sm">
-                <img src={sel.img} alt={sel.label} className="w-full h-full object-cover" />
-              </div>
-              <ArrowRight size={16} className="text-muted-foreground"/>
-              <div className="w-[42px] h-[42px] rounded-[11px] overflow-hidden border border-border shadow-sm">
-                <img src={targetProd.img} alt={targetProd.label} className="w-full h-full object-cover" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-extrabold">更换为{targetProd.label}</p>
-                <p className="text-[11px] text-muted-foreground">AI 可以保留主题并重新适配结构</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 mb-5">
-              <div className="bg-emerald-50 rounded-[14px] p-3.5">
-                <p className="text-[10px] font-bold text-emerald-600 mb-2.5">保留内容</p>
-                {["猫咪 Lucky","极简风格","名字刻字"].map(t => (
-                  <div key={t} className="flex items-center gap-1.5 mb-1">
-                    <div className="w-1 h-1 rounded-full bg-emerald-500 flex-shrink-0"/>
-                    <span className="text-[11px] text-emerald-800">{t}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="bg-amber-50 rounded-[14px] p-3.5">
-                <p className="text-[10px] font-bold text-amber-600 mb-2.5">需要调整</p>
-                {["产品结构","连接方式","尺寸比例"].map(t => (
-                  <div key={t} className="flex items-center gap-1.5 mb-1">
-                    <div className="w-1 h-1 rounded-full bg-amber-500 flex-shrink-0"/>
-                    <span className="text-[11px] text-amber-800">{t}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              <button
-                onClick={() => { setSelProd(switching); setSwitching(null); setPhase("idle"); }}
-                className="w-full py-3.5 rounded-[16px] text-white font-bold text-[14px] flex items-center justify-center gap-2"
-                style={{background:AG}}>
-                <Sparkles size={14}/> AI 自动适配
-              </button>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => { setSelProd(switching); setSwitching(null); setPhase("idle"); setInputText(""); setChips([]); }}
-                  className="flex-1 py-3 rounded-[14px] border border-border text-[13px] font-semibold text-muted-foreground">
-                  重新开始
-                </button>
-                <button
-                  onClick={() => setSwitching(null)}
-                  className="flex-1 py-3 rounded-[14px] border border-border bg-card text-[13px] font-semibold text-foreground">
-                  取消
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Fixed bottom CTA */}
-      {mode==="product" && !switching && (
-        <div className="flex-shrink-0 px-5 pb-5 pt-3 bg-card/95 backdrop-blur-2xl border-t border-border">
-          <button onClick={handleCTA} disabled={!ctaActive}
-            className={`w-full py-[15px] rounded-[18px] font-bold text-[15px] flex items-center justify-center gap-2 transition-all duration-300 ${ctaActive ? "active:scale-[0.99]" : "cursor-not-allowed"}`}
-            style={ctaActive
-              ? {background:AG, color:"#fff", boxShadow:"0 4px 24px rgba(59,130,246,0.28)"}
-              : {background:"#EAECF4", color:"#9CA3AF"}}>
-            {phase==="result" ? <><Sparkles size={16}/> {ctaLabel}</> : ctaLabel}
-          </button>
         </div>
       )}
     </div>
@@ -5104,7 +3595,6 @@ function DisplayPage({
               {sceneError && (
                 <button
                   onClick={() => setSceneError("")}
-                  role="status"
                   aria-live="polite"
                   className="absolute inset-x-4 bottom-20 rounded-full bg-rose-600/90 px-4 py-2.5 text-[11px] font-extrabold text-white backdrop-blur-xl"
                 >
@@ -5427,255 +3917,6 @@ function DisplayPage({
   );
 }
 
-function LegacyDisplayPage() {
-  const [sceneTab, setSceneTab]   = useState(0);
-  const [material, setMaterial]   = useState("silver");
-  const [saving, setSaving]       = useState(false);
-  const [liked, setLiked]         = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [orderReady, setOrderReady] = useState(false);
-
-  const SCENE_TABS = ["佩戴效果","搭配推荐","细节特写","材质对比","礼物场景"];
-
-  const SCENE_IMAGES = [
-    [
-      { url:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=800&h=900&fit=crop&auto=format", caption:"上手效果 · 日常佩戴", sub:"佩戴效果" },
-      { url:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=800&h=500&fit=crop&auto=format", caption:"细节近景" },
-    ],
-    [
-      { url:"https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&h=900&fit=crop&auto=format", caption:"极简穿搭", sub:"搭配推荐" },
-      { url:"https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&h=500&fit=crop&auto=format", caption:"日系风格搭配" },
-    ],
-    [
-      { url:"https://images.unsplash.com/photo-1573408301185-9519f94345cd?w=800&h=900&fit=crop&auto=format", caption:"猫爪雕刻细节", sub:"细节特写" },
-      { url:"https://images.unsplash.com/photo-1598560917505-59a3ad559071?w=800&h=500&fit=crop&auto=format", caption:"925银光泽质感" },
-    ],
-    [
-      { url:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&h=900&fit=crop&auto=format", caption:"925银 vs 18K金", sub:"材质对比" },
-      { url:"https://images.unsplash.com/photo-1602173574767-37ac01994b2a?w=800&h=500&fit=crop&auto=format", caption:"玫瑰金效果" },
-    ],
-    [
-      { url:"https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800&h=900&fit=crop&auto=format", caption:"礼盒包装效果", sub:"礼物场景" },
-      { url:"https://images.unsplash.com/photo-1512909006721-3d6018887383?w=800&h=500&fit=crop&auto=format", caption:"纪念日礼物场景" },
-    ],
-  ];
-
-  const MATERIALS = [
-    { id:"silver", label:"925银",  hex:"#B8B8C0" },
-    { id:"gold",   label:"18K金",  hex:"#D4A843" },
-    { id:"rose",   label:"玫瑰金", hex:"#C9897B" },
-  ];
-
-  const GALLERY_CARDS = [
-    { label:"上手效果",   tag:"社交分享",   img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=300&h=300&fit=crop&auto=format" },
-    { label:"细节特写",   tag:"商品详情",   img:"https://images.unsplash.com/photo-1573408301185-9519f94345cd?w=300&h=300&fit=crop&auto=format" },
-    { label:"极简穿搭",   tag:"发布封面",   img:"https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=300&h=300&fit=crop&auto=format" },
-    { label:"礼盒场景",   tag:"礼物推荐",   img:"https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=300&h=300&fit=crop&auto=format" },
-  ];
-
-  const currentImages = SCENE_IMAGES[sceneTab] ?? SCENE_IMAGES[0];
-  const mainImg = currentImages[0];
-  const secImg  = currentImages[1];
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
-
-      {/* ── header ── */}
-      <div className="flex-shrink-0 bg-[#F5F4FA]/96 backdrop-blur-2xl border-b border-border px-5 pt-12 pb-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-[22px] font-extrabold leading-tight" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>AI 展示台</h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">查看你的产品在真实场景中的效果</p>
-          </div>
-          <div className="flex gap-1.5">
-            <button className="w-9 h-9 rounded-full bg-card border border-border shadow-sm flex items-center justify-center">
-              <Share2 size={14} className="text-muted-foreground"/>
-            </button>
-            <button className="w-9 h-9 rounded-full bg-card border border-border shadow-sm flex items-center justify-center">
-              <Download size={14} className="text-muted-foreground"/>
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 mt-2">
-          <span className="text-[13px] font-bold text-foreground">猫爪银戒 · 极简版</span>
-          <span className="text-muted-foreground text-[11px]">·</span>
-          <span className="text-[11px] text-muted-foreground">925银 · 12号</span>
-        </div>
-      </div>
-
-      {/* ── scrollable body ── */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide pb-36">
-
-        {/* ── Main hero image ── */}
-        <div className="px-4 pt-4">
-          <div className="relative overflow-hidden"
-            style={{borderRadius:28, height:300, boxShadow:"0 12px 40px rgba(8,12,26,0.18)"}}>
-            <img
-              src={mainImg.url}
-              alt={mainImg.caption}
-              className="w-full h-full object-cover transition-all duration-500"
-            />
-            {/* gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-
-            {/* top-left scene label */}
-            <div className="absolute top-4 left-4">
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full text-white backdrop-blur-sm"
-                style={{background:"rgba(255,255,255,0.18)",border:"1px solid rgba(255,255,255,0.35)"}}>
-                {SCENE_TABS[sceneTab]}
-              </span>
-            </div>
-
-            {/* top-right action buttons */}
-            <div className="absolute top-4 right-4 flex gap-1.5">
-              <button className="w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm">
-                <Download size={13} className="text-foreground"/>
-              </button>
-              <button onClick={() => setLiked(l => !l)}
-                className="w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm">
-                <Heart size={13} className={liked ? "fill-red-500 text-red-500" : "text-gray-500"}/>
-              </button>
-            </div>
-
-            {/* bottom caption */}
-            <div className="absolute bottom-4 left-4 right-4">
-              <p className="text-white font-bold text-[15px] leading-tight drop-shadow-sm">{mainImg.caption}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Scene tab pills ── */}
-        <div className="px-4 mt-4">
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-            {SCENE_TABS.map((t, i) => (
-              <button key={t} onClick={() => setSceneTab(i)}
-                className="flex-shrink-0 px-3.5 py-2 rounded-full text-[12px] font-semibold transition-all"
-                style={sceneTab===i
-                  ? {background:`linear-gradient(#E6FAF7,#E6FAF7) padding-box, ${AG} border-box`, border:"1.5px solid transparent", color:"#0F766E"}
-                  : {background:"#FFFFFF", border:"1.5px solid rgba(8,12,26,0.09)", color:"#6B7280"}}>
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Quick action pills ── */}
-        <div className="px-4 mt-3">
-          <div className="flex gap-2 flex-wrap">
-            {[
-              { label:"生成更多场景", icon:Sparkles, primary:true },
-              { label:"上传照片试戴", icon:Camera,   primary:false },
-              { label:"换一种搭配",   icon:RefreshCw,primary:false },
-            ].map(({ label, icon: Icon, primary }) => (
-              <button key={label}
-                onClick={label==="上传照片试戴" ? () => setUploading(u => !u) : undefined}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-semibold transition-all active:scale-95"
-                style={primary
-                  ? {background:AG, color:"#fff"}
-                  : {background:"#fff", border:"1.5px solid rgba(8,12,26,0.1)", color:"#374151"}}>
-                <Icon size={11}/> {label}
-              </button>
-            ))}
-          </div>
-          {uploading && (
-            <div className="mt-3 p-3.5 rounded-[16px] flex items-start gap-3"
-              style={{background:"linear-gradient(135deg,#F5F3FF,#EEF4FF)", border:"1.5px solid rgba(139,92,246,0.15)"}}>
-              <Camera size={14} className="text-violet-500 flex-shrink-0 mt-0.5"/>
-              <div className="flex-1">
-                <p className="text-[12px] font-bold text-violet-800">上传照片生成专属试戴图</p>
-                <p className="text-[11px] text-violet-600 mt-0.5 leading-relaxed">上传手部 / 颈部照片，AI 生成专属佩戴效果</p>
-                <div className="flex gap-2 mt-2.5">
-                  <button className="text-[11px] font-bold px-3 py-1.5 rounded-full text-white" style={{background:AG}}>选择照片</button>
-                  <button onClick={() => setUploading(false)} className="text-[11px] font-semibold text-muted-foreground px-3 py-1.5 rounded-full border border-border">取消</button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── Secondary image ── */}
-        {secImg && (
-          <div className="px-4 mt-4">
-            <div className="relative overflow-hidden" style={{borderRadius:20, height:148}}>
-              <img src={secImg.url} alt={secImg.caption} className="w-full h-full object-cover transition-all duration-500"/>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent"/>
-              <span className="absolute bottom-3 left-3.5 text-[11px] font-bold text-white/90">{secImg.caption}</span>
-              <button className="absolute top-3 right-3 w-7 h-7 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm">
-                <Download size={11} className="text-foreground"/>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ── Material switcher ── */}
-        <div className="px-4 mt-5">
-          <p className="text-[12px] font-bold text-foreground mb-2.5">材质效果预览</p>
-          <div className="flex gap-2">
-            {MATERIALS.map(m => (
-              <button key={m.id} onClick={() => setMaterial(m.id)}
-                className="flex items-center gap-2 px-3.5 py-2.5 rounded-[14px] transition-all"
-                style={material===m.id
-                  ? {background:`linear-gradient(#E6FAF7,#E6FAF7) padding-box, ${AG} border-box`, border:"1.5px solid transparent"}
-                  : {background:"#FFFFFF", border:"1.5px solid rgba(8,12,26,0.09)"}}>
-                <span className="w-3.5 h-3.5 rounded-full flex-shrink-0 border-2 border-white shadow-sm" style={{background:m.hex}}/>
-                <span className={`text-[12px] font-semibold ${material===m.id?"text-blue-700":"text-foreground"}`}>{m.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Gallery grid ── */}
-        <div className="px-4 mt-5 mb-2">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[13px] font-extrabold">全部展示图</p>
-            <span className="text-[10px] text-muted-foreground">4 张 · 点击下载</span>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {GALLERY_CARDS.map(card => (
-              <div key={card.label} className="rounded-[20px] overflow-hidden bg-card shadow-sm"
-                style={{border:"1px solid rgba(12,14,26,0.06)"}}>
-                <div className="relative" style={{height:130}}>
-                  <img src={card.img} alt={card.label} className="w-full h-full object-cover"/>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"/>
-                  <button className="absolute top-2 right-2 w-6 h-6 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm">
-                    <Download size={10} className="text-foreground"/>
-                  </button>
-                  <div className="absolute bottom-2 left-2.5">
-                    <span className="text-[9px] font-bold text-white/80 bg-black/30 backdrop-blur-sm px-1.5 py-0.5 rounded-full">{card.tag}</span>
-                  </div>
-                </div>
-                <div className="px-3 py-2.5">
-                  <p className="text-[12px] font-bold text-foreground">{card.label}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── fixed bottom CTA ── */}
-      <div className="flex-shrink-0 px-5 pt-3 pb-6 bg-card/96 backdrop-blur-2xl border-t border-border">
-        <button
-          onClick={() => { setSaving(true); setTimeout(() => setSaving(false), 1200); }}
-          className="w-full py-[15px] rounded-[18px] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
-          style={{background:AG, boxShadow:"0 4px 20px rgba(59,130,246,0.28)"}}>
-          {saving
-            ? <><div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"/> 保存中…</>
-            : <><Download size={15}/> 保存展示图 · 发布作品</>}
-        </button>
-        <button onClick={() => setOrderReady(true)}
-          className={`w-full py-3 mt-1.5 text-[13px] font-semibold text-center flex items-center justify-center gap-1.5 transition-colors ${orderReady ? "text-emerald-600" : "text-muted-foreground"}`}>
-          {orderReady ? <CircleCheckBig size={13}/> : <Package size={13}/>}
-          {orderReady ? "已创建生产单" : "确认制作下单"}
-        </button>
-        {orderReady && (
-          <p className="text-center text-[10px] text-muted-foreground">可在“我的订单”中查看生产进度</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 // ── Content Detail ───────────────────────────────────────────────────────────
 function CreatorDetailView({ item, onBack, onProduct, onContent, onCustomize }: { item: ShareItem; onBack: () => void; onProduct: (item: ProductItem) => void; onContent: (item: ShareItem) => void; onCustomize: (item: ProductItem) => void }) {
   const creator = getCreatorMeta(item.creator);
@@ -5986,228 +4227,6 @@ function CreatedProductView({ payload, onBack, onBuy, onStudio, onAddToCart, inC
   );
 }
 
-// ── Marketplace ───────────────────────────────────────────────────────────────
-const MARKET_CREATORS = [
-  { id:1, name:"Chen Xiao", lvl:"Lv.5", works:47, sales:2341, fans:"6.2k", avgPrice:"¥680", topTag:"极简风", initials:"CX", bg:"#D1FAE5", img:"https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop&auto=format" },
-  { id:2, name:"Zhang Wei", lvl:"Lv.4", works:23, sales:1289, fans:"2.1k", avgPrice:"¥1,200", topTag:"纪念款", initials:"ZW", bg:"#DBEAFE", img:"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&h=80&fit=crop&auto=format" },
-  { id:3, name:"Ma Lin",    lvl:"Lv.4", works:31, sales:987,  fans:"1.8k", avgPrice:"¥980",  topTag:"情侣款", initials:"ML", bg:"#FCE7F3", img:"https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&h=80&fit=crop&auto=format" },
-  { id:4, name:"Liu Yang",  lvl:"Lv.3", works:18, sales:543,  fans:"990",  avgPrice:"¥420",  topTag:"几何系", initials:"LY", bg:"#EDE9FE", img:"https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=80&h=80&fit=crop&auto=format" },
-];
-
-// Per-product market metadata (augments PRODUCTS)
-const MARKET_META: Record<number, { mode: "buy"|"audit"|"inspo"; customCount: number }> = {
-  1: { mode:"buy",   customCount:234 },
-  2: { mode:"buy",   customCount:89  },
-  3: { mode:"audit", customCount:45  },
-  4: { mode:"buy",   customCount:312 },
-  5: { mode:"inspo", customCount:67  },
-  6: { mode:"buy",   customCount:156 },
-};
-
-const MKT_MKTG: Record<number, string> = { 1:"热门", 2:"新品", 3:"精选", 4:"礼物推荐", 5:"AI精选", 6:"限量" };
-
-function MktCard({ p, onDetail, onCustomize, savedIds, onToggleSave }: { p: typeof PRODUCTS[0]; onDetail: () => void; onCustomize: (item: typeof PRODUCTS[0]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void }) {
-  const meta    = MARKET_META[p.id] ?? { mode:"buy", customCount:0 };
-  const isAudit = meta.mode === "audit";
-  const mktgTag = MKT_MKTG[p.id] ?? p.tag ?? "精选";
-  const tagColor = mktgTag==="热门"?"#EF4444":mktgTag==="新品"?"#10B981":mktgTag==="礼物推荐"?"#F97316":mktgTag==="限量"?"#8B5CF6":AG;
-
-  return (
-    <div className="bg-card overflow-hidden shadow-sm" style={{borderRadius:24, border:"1px solid rgba(12,14,26,0.06)"}}>
-      {/* image area */}
-      <div className="relative w-full" style={{height:190}}>
-        <button className="w-full h-full block" onClick={onDetail}>
-          <img src={p.img} alt={p.title} className="w-full h-full object-cover" />
-          {/* gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
-          {/* marketing tag top-left */}
-          <span className="absolute top-2.5 left-2.5 text-[9px] font-bold px-2 py-0.5 rounded-full text-white"
-            style={{background:tagColor}}>
-            {mktgTag}
-          </span>
-          {/* price bottom-left */}
-          <div className="absolute bottom-3 left-3 flex items-baseline gap-0.5">
-            <span className="text-white font-extrabold text-[16px] leading-none">{p.price}</span>
-            <span className="text-white/70 text-[10px] leading-none">起</span>
-          </div>
-        </button>
-        {/* save button */}
-        <button onClick={e => { e.stopPropagation(); onToggleSave(p.id); }}
-          className="absolute top-2.5 right-2.5 w-7 h-7 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm transition-transform active:scale-90">
-          <Heart size={11} className={savedIds.has(p.id) ? "fill-red-500 text-red-500" : "text-gray-400"} />
-        </button>
-      </div>
-
-      {/* info area */}
-      <div className="px-3 pt-2.5 pb-3">
-        <button className="w-full text-left mb-2" onClick={onDetail}>
-          <p className="text-[10px] text-muted-foreground mb-0.5">{p.type} · {p.material}</p>
-          <p className="font-bold text-[14px] leading-snug">{p.title}</p>
-        </button>
-
-        {/* creator */}
-        <div className="flex items-center gap-1.5 mb-1.5">
-          <div className="w-4 h-4 rounded-full bg-gradient-to-br from-blue-200 to-violet-200 flex items-center justify-center flex-shrink-0">
-            <span className="text-[7px] font-bold text-violet-700">{p.creator.slice(0,1)}</span>
-          </div>
-          <span className="text-[11px] text-muted-foreground flex-1 truncate">{p.creator}</span>
-          <Crown size={9} className="text-amber-500 flex-shrink-0" />
-          <span className="text-[10px] text-amber-600 font-bold">{p.lvl}</span>
-        </div>
-
-        {/* light heat indicator */}
-        {meta.customCount > 0 && (
-          <p className="text-[10px] text-muted-foreground mb-2.5">{meta.customCount} 人定制过</p>
-        )}
-
-        {/* CTAs */}
-        <div className="space-y-1.5">
-          <button
-            disabled={isAudit}
-            className="w-full text-[12px] font-bold py-2.5 rounded-[14px] text-white transition-all active:opacity-80 disabled:opacity-50"
-            style={{background:AG}}>
-            {isAudit ? "即将开放" : "购买"}
-          </button>
-          <button onClick={() => onCustomize(p)}
-            className="w-full text-[12px] font-semibold py-2 rounded-[14px] text-foreground flex items-center justify-center gap-1 transition-all active:scale-95"
-            style={{border:"1.5px solid rgba(12,14,26,0.1)"}}>
-            <Sparkles size={10} className="text-violet-500"/> 定制同款
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MarketplacePage({ onDetail, onNavigate, onCustomize, savedIds, onToggleSave }: { onDetail: (item: typeof PRODUCTS[0]) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: typeof PRODUCTS[0]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void }) {
-  const [cat, setCat] = useState(0);
-  const [search, setSearch] = useState("");
-  const [followed, setFollowed] = useState<Set<number>>(new Set());
-  const cats = ["全部","戒指","项链","手链","礼物推荐","热门设计","创作者"];
-
-  const toggleFollow = (id: number) => setFollowed(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-
-  const filteredProducts = (() => {
-    if (cat === 0) return PRODUCTS;
-    if (cat === 1) return PRODUCTS.filter(p => p.type === "戒指" || p.type === "对戒");
-    if (cat === 2) return PRODUCTS.filter(p => p.type === "项链");
-    if (cat === 3) return PRODUCTS.filter(p => p.type === "手链");
-    if (cat === 4) return PRODUCTS.filter(p => p.tag === "畅销" || MKT_MKTG[p.id] === "礼物推荐");
-    if (cat === 5) return PRODUCTS.filter(p => p.tag === "热门" || MKT_MKTG[p.id] === "热门");
-    return [];
-  })();
-
-  const showCreators = cat === 6;
-
-  return (
-    <div className="h-full overflow-y-auto scrollbar-hide">
-      {/* sticky header */}
-      <div className="sticky top-0 z-20 bg-[#F5F4FA]/96 backdrop-blur-2xl px-5 pt-12 pb-3 border-b border-border">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <h1 className="text-[24px] font-extrabold leading-tight tracking-tight" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>商品市场</h1>
-            <p className="text-[12px] text-muted-foreground mt-0.5">购买原创设计，或定制你的专属版本</p>
-          </div>
-          <button className="w-9 h-9 rounded-full bg-card border border-border shadow-sm flex items-center justify-center">
-            <Filter size={15} strokeWidth={1.8} />
-          </button>
-        </div>
-
-        {/* search */}
-        <div className="flex items-center gap-2 bg-card rounded-[14px] px-3.5 py-2.5 mb-3 shadow-sm"
-          style={{border:"1.5px solid rgba(12,14,26,0.08)"}}>
-          <Search size={13} className="text-muted-foreground flex-shrink-0" />
-          <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="搜索产品、风格、创作者..."
-            className="flex-1 text-[13px] bg-transparent outline-none placeholder:text-muted-foreground/60" />
-        </div>
-
-        {/* filter tabs */}
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-5 px-5">
-          {cats.map((c, i) => (
-            <button key={c} onClick={() => setCat(i)}
-              className="flex-shrink-0 px-4 py-1.5 rounded-full text-[12px] font-semibold transition-all"
-              style={cat===i
-                ? {background:AG, color:"#fff", border:"1.5px solid transparent"}
-                : {background:"#fff", color:"#6B7280", border:"1.5px solid rgba(8,12,26,0.1)"}}>
-              {c}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="px-5 pt-4 pb-10">
-
-        {/* product grid */}
-        {!showCreators && (
-          <>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] text-muted-foreground">{filteredProducts.length} 件商品</span>
-              <button className="flex items-center gap-1 text-[11px] text-muted-foreground bg-card rounded-[10px] px-2.5 py-1.5"
-                style={{border:"1px solid rgba(12,14,26,0.08)"}}>
-                <Sliders size={10}/> 排序
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {filteredProducts.map(p => (
-                <MktCard key={p.id} p={p} onDetail={() => onDetail(p)} onCustomize={onCustomize} savedIds={savedIds} onToggleSave={onToggleSave} />
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* creators tab */}
-        {showCreators && (
-          <div className="space-y-3">
-            {MARKET_CREATORS.map(c => (
-              <div key={c.id} className="bg-card overflow-hidden shadow-sm"
-                style={{borderRadius:22, border:"1px solid rgba(12,14,26,0.06)"}}>
-                {/* banner */}
-                <div className="relative h-14 overflow-hidden">
-                  <div className="absolute inset-0 opacity-15" style={{background:AG}} />
-                  <div className="absolute inset-0" style={{background:"linear-gradient(135deg,rgba(59,130,246,0.08),rgba(139,92,246,0.08))"}} />
-                </div>
-                <div className="px-4 pb-4 -mt-7">
-                  <div className="flex items-end gap-3 mb-3">
-                    <div className="w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 shadow-md" style={{border:"2.5px solid white"}}>
-                      <img src={c.img} alt={c.name} className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 pb-1 min-w-0">
-                      <p className="font-bold text-[15px] leading-snug truncate">{c.name}</p>
-                      <div className="flex items-center gap-1 flex-wrap">
-                        <Crown size={10} className="text-amber-500 flex-shrink-0" />
-                        <span className="text-[11px] text-amber-600 font-bold">AI Designer {c.lvl}</span>
-                        <span className="text-border mx-0.5">·</span>
-                        <span className="text-[11px] text-muted-foreground">{c.topTag}</span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => toggleFollow(c.id)}
-                      className="flex-shrink-0 text-[12px] font-bold px-4 py-2 rounded-xl transition-all"
-                      style={followed.has(c.id)
-                        ? {background:"#F3F4F6", color:"#9CA3AF"}
-                        : {background:AG, color:"#fff"}}>
-                      {followed.has(c.id) ? "已关注" : "关注"}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {([["作品", String(c.works)],["销量", String(c.sales)],["粉丝", c.fans],["均价", c.avgPrice]] as [string,string][]).map(([label, val]) => (
-                      <div key={label} className="text-center py-2 rounded-[12px]" style={{background:"rgba(12,14,26,0.03)"}}>
-                        <p className="text-[13px] font-bold text-foreground">{val}</p>
-                        <p className="text-[9px] text-muted-foreground">{label}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 // ── Profile ───────────────────────────────────────────────────────────────────
 type WorkStatus = "创作中"|"已生成场景"|"待发布"|"已发布"|"已购买";
 
@@ -6219,8 +4238,6 @@ const MY_WORKS: (typeof PRODUCTS[0] & { status: WorkStatus })[] = [
   { ...PRODUCTS[4], status:"待发布"     },
   { ...PRODUCTS[5], status:"已生成场景" },
 ];
-
-const SAVED_WORKS = [PRODUCTS[0], PRODUCTS[3], PRODUCTS[5]];
 
 const MESSAGES = [
   { cat:"订单", icon:"📦", title:"猫爪银戒已进入制作阶段", sub:"制作方已确认，预计 7 个工作日完成", time:"刚刚", unread:true },
@@ -6249,36 +4266,6 @@ function WorkStatusBadge({ status }: { status: WorkStatus }) {
     "已购买":    "bg-violet-100 text-violet-700",
   };
   return <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${cfg[status]}`}>{status}</span>;
-}
-
-function WorkActions({ status }: { status: WorkStatus }) {
-  if (status === "创作中") return (
-    <button className="w-full mt-2 py-1.5 rounded-xl border border-border text-[10px] font-bold text-muted-foreground flex items-center justify-center gap-1">
-      <Edit3 size={9}/> 继续创作
-    </button>
-  );
-  if (status === "已生成场景") return (
-    <div className="flex gap-1 mt-2">
-      <button className="flex-1 py-1.5 rounded-xl text-[10px] font-bold text-white" style={{background:AG}}>分享</button>
-      <button className="flex-1 py-1.5 rounded-xl border border-border text-[10px] font-bold text-muted-foreground">查看场景</button>
-    </div>
-  );
-  if (status === "待发布") return (
-    <button className="w-full mt-2 py-1.5 rounded-xl bg-amber-50 text-[10px] font-bold text-amber-600">
-      完善作品
-    </button>
-  );
-  if (status === "已发布") return (
-    <button className="w-full mt-2 py-1.5 rounded-xl border border-border text-[10px] font-bold text-muted-foreground flex items-center justify-center gap-1">
-      <Eye size={9}/> 查看作品
-    </button>
-  );
-  if (status === "已购买") return (
-    <button className="w-full mt-2 py-1.5 rounded-xl border border-border text-[10px] font-bold text-muted-foreground flex items-center justify-center gap-1">
-      <Package size={9}/> 查看订单
-    </button>
-  );
-  return null;
 }
 
 type MarketResourceType = "全部" | "支持定制" | "直接购买";
@@ -6847,7 +4834,8 @@ function ResourceMarketplacePage({ products, catalogLoading, merchantStore, canR
 
   const toggleStore = (id: number) => setFollowedStores(s => {
     const next = new Set(s);
-    next.has(id) ? next.delete(id) : next.add(id);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
     return next;
   });
   const addToCart = onAddToCart;
@@ -7639,7 +5627,7 @@ export default function App() {
   const [tab, setTab] = useState<MainTab>("discover");
   const [subView, setSubView] = useState<SubView>(null);
   const [subData, setSubData] = useState<any>(null);
-  const [subHistory, setSubHistory] = useState<SubEntry[]>([]);
+  const [, setSubHistory] = useState<SubEntry[]>([]);
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
   const [profileInitialSection, setProfileInitialSection] = useState(0);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(readStored<number[]>("atelier.saved", [1, 4, 6])));
@@ -7888,7 +5876,8 @@ export default function App() {
     const product = findProduct(id);
     setSavedIds(s => {
       const n = new Set(s);
-      removing ? n.delete(id) : n.add(id);
+      if (removing) n.delete(id);
+      else n.add(id);
       return n;
     });
     if (!product?.remoteId || !cloudModeEnabled || !hasCloudIdentity) {
@@ -7901,7 +5890,8 @@ export default function App() {
     } catch {
       setSavedIds(current => {
         const next = new Set(current);
-        removing ? next.add(id) : next.delete(id);
+        if (removing) next.add(id);
+        else next.delete(id);
         return next;
       });
       showNotice("收藏同步失败，操作已撤销，请稍后重试");
@@ -8051,12 +6041,12 @@ export default function App() {
       const product = catalogProducts.find(item => item.id === line.productId);
       const variant = product?.variants?.find(item => item.id === line.variantId);
       const selected = product && variant ? withSelectedVariant(product, variant) : product;
-      const cartIssue = line.variantId && !variant
+      const cartIssue: ProductItem["cartIssue"] = line.variantId && !variant
         ? "variant_unavailable"
         : variant && line.quantity > variant.stock ? "stock_shortage" : undefined;
       return selected ? { ...selected, cartLineId:line.key, remoteCartId:line.remoteCartId, quantity:line.quantity, cartIssue } : undefined;
     })
-    .filter((item): item is ProductItem => Boolean(item));
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   if (cloudModeEnabled && !presentationDemo && !authReady) {
     return (
@@ -8210,10 +6200,7 @@ export default function App() {
                   onNavigate={goTab}
                   onDetail={item => push("productDetail", item)}
                   onCustomize={goCustomize}
-                  onContentDetail={item => push("contentDetail", item)}
                   onCreatorDetail={item => push("creatorDetail", item)}
-                  savedIds={savedIds}
-                  onToggleSave={toggleSave}
                 />
               )}
               {tab === "create" && (

@@ -7,6 +7,8 @@ dist/
 .tmp/
 outputs/
 coverage/
+playwright-report/
+test-results/
 .vite/
 
 *.log
