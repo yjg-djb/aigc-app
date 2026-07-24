@@ -1,64 +1,38 @@
 import http from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
-
-const serverDir = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.resolve(serverDir, "..");
-
-function loadEnvFile() {
-  const envPath = path.join(rootDir, ".env.local");
-  if (!existsSync(envPath)) return;
-  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
-    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/i);
-    if (!match || match[1].startsWith("#")) continue;
-    let value = match[2];
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
-    if (!(match[1] in process.env)) process.env[match[1]] = value;
-  }
-}
-
-loadEnvFile();
-
-const PORT = Number(process.env.API_PORT || 8787);
-const DOUBAO_API_KEY = process.env.DOUBAO_API_KEY || "";
-const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
-const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
-const AI_TEXT_TIMEOUT_MS = Number(process.env.AI_TEXT_TIMEOUT_MS || 45000);
-const AI_IMAGE_TIMEOUT_MS = Number(process.env.AI_IMAGE_TIMEOUT_MS || 120000);
-const DOUBAO_IMAGE_ENDPOINT = process.env.DOUBAO_IMAGE_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/images/generations";
-const DOUBAO_IMAGE_MODEL = process.env.DOUBAO_IMAGE_MODEL || "doubao-seedream-5-0-pro-260628";
-const DOUBAO_IMAGE_SIZE = process.env.DOUBAO_IMAGE_SIZE || "2K";
-const DOUBAO_IMAGE_WATERMARK = String(process.env.DOUBAO_IMAGE_WATERMARK || "false").toLowerCase() === "true";
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
-const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
-const OPENAI_IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low";
-const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_KEY ? "doubao" : "openai")).toLowerCase();
-const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const ASSET_BUCKET = process.env.AI_ASSET_BUCKET || "ai-assets";
-const PRODUCT_ASSET_BUCKET = process.env.PRODUCT_ASSET_BUCKET || "product-assets";
-const DEMO_USER_ID = process.env.DEMO_USER_ID || "";
-const PRESENTATION_DEMO_ENABLED = process.env.ENABLE_PRESENTATION_DEMO === "true" && process.env.NODE_ENV !== "production";
-const localDbPath = process.env.LOCAL_DB_PATH
-  ? path.resolve(rootDir, process.env.LOCAL_DB_PATH)
-  : path.join(serverDir, "data", "local-db.json");
-const seedProductsPath = path.join(serverDir, "data", "products.seed.json");
-const fashionProductsSeedPath = path.join(serverDir, "data", "fashion-products.seed.json");
-const generatedDir = path.join(rootDir, "public", "generated");
-const RETIRED_PRODUCT_SKUS = new Set(["APPAREL-JACKET-001", "SKI-SUIT-001", "SKI-BOARD-001"]);
-
-const configured = {
-  doubao: Boolean(DOUBAO_API_KEY),
-  language: Boolean(DOUBAO_API_KEY),
-  openai: Boolean(OPENAI_API_KEY),
-  image: IMAGE_AI_PROVIDER === "doubao" ? Boolean(DOUBAO_API_KEY) : Boolean(OPENAI_API_KEY),
-  database: Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY),
-};
-
-const selectedImageModel = IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL;
+import {
+  AI_IMAGE_TIMEOUT_MS,
+  AI_TEXT_TIMEOUT_MS,
+  ASSET_BUCKET,
+  configured,
+  DEMO_USER_ID,
+  DOUBAO_API_KEY,
+  DOUBAO_IMAGE_ENDPOINT,
+  DOUBAO_IMAGE_MODEL,
+  DOUBAO_IMAGE_SIZE,
+  DOUBAO_IMAGE_WATERMARK,
+  DOUBAO_RESPONSES_ENDPOINT,
+  DOUBAO_TEXT_MODEL,
+  fashionProductsSeedPath,
+  generatedDir,
+  IMAGE_AI_PROVIDER,
+  localDbPath,
+  OPENAI_API_KEY,
+  OPENAI_IMAGE_MODEL,
+  OPENAI_IMAGE_QUALITY,
+  PORT,
+  PRESENTATION_DEMO_ENABLED,
+  PRODUCT_ASSET_BUCKET,
+  RETIRED_PRODUCT_SKUS,
+  rootDir,
+  seedProductsPath,
+  selectedImageModel,
+  SUPABASE_SECRET_KEY,
+  SUPABASE_URL,
+} from "./config.mjs";
 
 async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
   const chunks = [];
