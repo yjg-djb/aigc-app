@@ -1,0 +1,51 @@
+# AI 个性化定制平台
+
+移动端演示应用，覆盖场景内容、AI 创作、数字化展示、商品市场、购物车、订单与个人中心。
+
+## 本地运行
+
+```bash
+pnpm install
+pnpm run api
+pnpm run dev
+```
+
+- 前端：`http://localhost:5173`
+- API：`http://127.0.0.1:8787`
+- 未配置外部服务时，AI 使用演示结果，数据写入 `server/data/local-db.json`，核心交互仍可运行。
+
+## 配置 OpenAI 与 Supabase
+
+1. 复制 `.env.example` 为 `.env.local`，真实密钥不得提交到代码仓库。
+2. 填写服务端环境变量：
+   - `OPENAI_API_KEY`：OpenAI 项目 API Key。
+   - `SUPABASE_URL`：Supabase 项目 URL。
+   - `SUPABASE_SECRET_KEY`：仅服务端使用的 Secret/Service Role Key，禁止使用 `VITE_` 前缀。
+   - `DEMO_USER_ID`：未接入登录 UI 前，可填写一个真实的 `auth.users` 用户 UUID。
+3. 重启 API 服务。
+
+也可以运行 `pnpm run configure:secrets`，在本机交互式生成 `.env.local`。
+
+## 数据库
+
+迁移文件位于 `supabase/migrations`。线上项目已包含商品、店铺、创作、AI 任务、购物车、订单、通知与展示场景等表，并启用 RLS。
+
+数据库类型文件：`src/app/types/database.ts`。
+
+## 已预留能力
+
+- OpenAI 产品图与场景图生成。
+- Supabase 商品目录、店铺、创作项目、收藏、购物车、地址、订单和通知。
+- 用户可提交开店申请，由平台管理员在独立审核入口中通过或驳回；审核通过后才开放本店商品管理。
+- 已开通店铺的商家可管理本店商品：单条上架、批量导入、编辑、上下架、归档，以及颜色/尺寸规格、规格 SKU、价格与库存。
+- 市场统一展示为“店铺”和“商品”，商品只区分“支持定制”与“直接购买”。
+- 前端登录接入点：通过 `setApiAccessTokenProvider` 向 API 请求注入 Supabase access token。
+- 外部服务不可用时的本地演示降级。
+
+## 上线前仍需完成
+
+- 接入 Supabase Auth 登录、注册、登出和会话恢复。
+- 配置真实 OpenAI 与 Supabase 服务端密钥。
+- 接入支付创建、回调验签、退款和对账。
+- 将生产素材迁移到 Supabase Storage/CDN。
+- 配置生产域名、HTTPS、日志监控、限流、备份和密钥托管。

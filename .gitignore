@@ -1,0 +1,19 @@
+.env
+.env.local
+.env.*.local
+
+node_modules/
+dist/
+.tmp/
+outputs/
+coverage/
+.vite/
+
+*.log
+.codex-*
+
+# Local staging clone used for GitHub upload.
+aigc-app/
+
+server/data/local-db.json
+public/generated/
