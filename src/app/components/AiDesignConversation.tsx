@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Edit3, Heart, Image as ImageIcon, Lightbulb, MessageSquare, Mic, Palette, RefreshCw, Sparkles, Upload, Wand2, X } from "lucide-react";
-import type { AiDesignConcept } from "../services/api";
+import type {
+  AiDesignConcept,
+  DesignPipelineStage,
+  ManufacturingValidation,
+  TemplateMatchResult,
+} from "../domain/productDesign";
 import { readStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
 
 export type AiConversationBrief = {
@@ -24,6 +29,8 @@ export type AiConversationItem = {
   choices?: string[];
   brief?: AiConversationBrief;
   concepts?: AiDesignConcept[];
+  templateMatch?: TemplateMatchResult;
+  manufacturingValidation?: ManufacturingValidation;
 };
 
 type Props = {
@@ -42,6 +49,7 @@ type Props = {
   generating: boolean;
   appliedItemId: string;
   selectedConceptId: string;
+  pipelineStages: DesignPipelineStage[];
   onPromptChange: (value: string) => void;
   onSubmit: () => void;
   onChoose: (choice: string) => void;
@@ -70,6 +78,7 @@ export function AiDesignConversation({
   generating,
   appliedItemId,
   selectedConceptId,
+  pipelineStages,
   onPromptChange,
   onSubmit,
   onChoose,
@@ -123,6 +132,14 @@ export function AiDesignConversation({
     container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   }, [items, generating]);
 
+  const activePipelineStage = pipelineStages.find(stage => stage.status === "active");
+  const blockedPipelineStage = pipelineStages.find(stage => stage.status === "blocked");
+  const completedStageCount = pipelineStages.filter(stage => stage.status === "completed").length;
+  const pipelineSummary = blockedPipelineStage
+    ? `${blockedPipelineStage.label}需要处理`
+    : activePipelineStage?.detail
+      || (completedStageCount === pipelineStages.length ? "设计与制造复核已完成" : "模板与制造能力已连接");
+
   return (
     <section className="relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_18px_48px_rgba(15,23,42,0.07)]">
       <div className="flex h-full min-h-0 flex-col">
@@ -138,6 +155,36 @@ export function AiDesignConversation({
             <span className="truncate text-[11px] font-extrabold text-slate-900">{designerIdentity.name}</span>
             <Edit3 size={11} className="flex-shrink-0 text-slate-400" />
           </button>
+        </div>
+        <div
+          data-testid="ai-design-pipeline"
+          role="status"
+          aria-live="polite"
+          className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[9px] font-extrabold text-slate-700">
+              {activePipelineStage?.label || blockedPipelineStage?.label || "AI 设计团队"}
+            </p>
+            <p className="truncate text-[8px] font-semibold text-slate-400">{pipelineSummary}</p>
+          </div>
+          <div className="flex flex-shrink-0 items-center gap-1" aria-label={`已完成 ${completedStageCount} 个设计阶段`}>
+            {pipelineStages.map((stage, index) => (
+              <span
+                key={stage.id}
+                title={`${index + 1}. ${stage.label}：${stage.detail}`}
+                className={`h-1.5 rounded-full transition-all ${
+                  stage.status === "active"
+                    ? "w-4 bg-cyan-500"
+                    : stage.status === "completed"
+                      ? "w-1.5 bg-emerald-500"
+                      : stage.status === "blocked"
+                        ? "w-4 bg-amber-500"
+                        : "w-1.5 bg-slate-200"
+                }`}
+              />
+            ))}
+          </div>
         </div>
         <div ref={conversationRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-3">
           {items.length === 0 ? (
@@ -233,6 +280,19 @@ export function AiDesignConversation({
                           )}
                         </div>
                       )}
+                      {item.templateMatch && (
+                        <div className={`mt-2 rounded-[13px] px-2.5 py-2 ring-1 ${item.templateMatch.unsupported.length ? "bg-amber-50 ring-amber-200" : "bg-emerald-50 ring-emerald-200"}`}>
+                          <p className="text-[8px] font-extrabold text-slate-700">模板与制造边界</p>
+                          <p className="mt-1 text-[8px] font-semibold leading-3 text-emerald-700">
+                            可实现：{item.templateMatch.supported.join("、")}
+                          </p>
+                          {item.templateMatch.unsupported.length > 0 && (
+                            <p className="mt-1 text-[8px] font-semibold leading-3 text-amber-700">
+                              不可直接实现：{item.templateMatch.unsupported.join("、")}
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {item.concepts && item.concepts.length > 0 && !item.imageUrl && (
                         <div className="mt-3">
                           <div className="flex items-end justify-between gap-3">
@@ -271,6 +331,20 @@ export function AiDesignConversation({
                                       配色：{concept.palette.slice(0, 4).join(" · ")}
                                     </p>
                                   )}
+                                  <div className="mt-2 flex flex-wrap gap-1">
+                                    {concept.processSuggestions.slice(0, 3).map(process => (
+                                      <span key={process} className={`rounded-full px-2 py-1 text-[8px] font-extrabold ${selected ? "bg-emerald-400/18 text-emerald-100" : "bg-emerald-50 text-emerald-700"}`}>
+                                        {process}
+                                      </span>
+                                    ))}
+                                    <span className={`rounded-full px-2 py-1 text-[8px] font-extrabold ${
+                                      concept.feasibility.producible
+                                        ? selected ? "bg-cyan-300 text-slate-950" : "bg-cyan-50 text-cyan-700"
+                                        : "bg-amber-100 text-amber-700"
+                                    }`}>
+                                      {concept.feasibility.producible ? "可生产预检通过" : "需调整工艺"}
+                                    </span>
+                                  </div>
                                   <div className={`mt-2 border-t pt-2 ${selected ? "border-white/12" : "border-slate-200"}`}>
                                     {concept.designMoves.slice(0, 2).map(move => (
                                       <p key={move} className={`mt-1 flex items-start gap-1.5 text-[8px] font-semibold leading-3 first:mt-0 ${selected ? "text-white/70" : "text-slate-500"}`}>
@@ -286,11 +360,38 @@ export function AiDesignConversation({
                         </div>
                       )}
                       {item.imageUrl && (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.brief?.theme ? `${item.brief.theme}视觉草案` : "AI 个性化产品视觉草案"}
-                          className="mt-2.5 h-40 w-full rounded-[16px] object-cover ring-1 ring-slate-200"
-                        />
+                        <>
+                          <img
+                            src={item.imageUrl}
+                            alt={item.brief?.theme ? `${item.brief.theme}视觉草案` : "AI 个性化产品视觉草案"}
+                            className="mt-2.5 h-40 w-full rounded-[16px] object-cover ring-1 ring-slate-200"
+                          />
+                          {item.manufacturingValidation && (
+                            <div className={`mt-2 rounded-[13px] px-2.5 py-2 ring-1 ${
+                              item.manufacturingValidation.producible
+                                ? "bg-emerald-50 ring-emerald-200"
+                                : "bg-amber-50 ring-amber-200"
+                            }`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="flex items-center gap-1 text-[9px] font-extrabold text-slate-800">
+                                  <Check size={11} />
+                                  制造复核
+                                </p>
+                                <span className={`text-[8px] font-extrabold ${item.manufacturingValidation.producible ? "text-emerald-700" : "text-amber-700"}`}>
+                                  {item.manufacturingValidation.producible ? "可进入打样" : "暂不可生产"}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-[8px] font-semibold leading-3 text-slate-500">
+                                {item.manufacturingValidation.passedChecks.slice(0, 3).join(" · ")}
+                              </p>
+                              {item.manufacturingValidation.requiredActions.length > 0 && (
+                                <p className="mt-1 text-[8px] font-semibold leading-3 text-amber-700">
+                                  量产前：{item.manufacturingValidation.requiredActions.join("、")}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </>
                       )}
                       {item.choices && item.choices.length > 0 && (
                         <div className="mt-2.5">
@@ -339,7 +440,7 @@ export function AiDesignConversation({
                   <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-slate-950 text-white">
                     <RefreshCw size={13} className="animate-spin" />
                   </span>
-                  AI 正在把你的表达翻译成可设计的产品语言...
+                  {activePipelineStage?.detail || "AI 设计团队正在协同处理..."}
                 </div>
               )}
             </div>

@@ -1,9 +1,13 @@
 import type { ProductItem } from "./catalog";
+import type { ManufacturingValidation } from "./productDesign";
 
 export type CreatedProductPayload = {
   item: ProductItem;
   generationId?: string;
   aiMode?: "live" | "demo";
+  designSessionId?: string;
+  strategyId?: string;
+  manufacturingValidation?: ManufacturingValidation;
   attrs: {
     style?: string;
     material?: string;

@@ -36,10 +36,10 @@ export async function readLocalDb() {
     return [...catalog.values()];
   };
   const seedProducts = mergeSeedProducts(coreSeedProducts);
-  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
+  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
   const db = JSON.parse(await readFile(localDbPath, "utf8"));
   db.products = mergeSeedProducts(Array.isArray(db.products) && db.products.length ? db.products : seedProducts);
-  return { stores: [], products: [], productVariants: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
+  return { stores: [], products: [], productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
 }
 
 export async function writeLocalDb(db) {
@@ -50,6 +50,17 @@ export async function writeLocalDb(db) {
 export async function writeLocalRecord(collection, record) {
   const db = await readLocalDb();
   db[collection] = [record, ...(db[collection] || [])].slice(0, 500);
+  await writeLocalDb(db);
+  return record;
+}
+
+export async function upsertLocalRecord(collection, record) {
+  const db = await readLocalDb();
+  const records = [...(db[collection] || [])];
+  const index = records.findIndex(item => item.id === record.id);
+  if (index >= 0) records[index] = { ...records[index], ...record };
+  else records.unshift(record);
+  db[collection] = records.slice(0, 500);
   await writeLocalDb(db);
   return record;
 }
@@ -97,4 +108,17 @@ export async function persistRecord(table, localCollection, record) {
     return rows?.[0] ?? record;
   }
   return writeLocalRecord(localCollection, record);
+}
+
+export async function upsertRecord(table, localCollection, record) {
+  if (configured.database) {
+    const rows = await supabaseRequest(table, {
+      method: "POST",
+      query: "?on_conflict=id",
+      body: record,
+      prefer: "resolution=merge-duplicates,return=representation",
+    });
+    return rows?.[0] ?? record;
+  }
+  return upsertLocalRecord(localCollection, record);
 }

@@ -26,6 +26,21 @@ import {
 } from "../config.mjs";
 import { persistRecord, supabaseRequest } from "../repositories/data.mjs";
 
+const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
+const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const configuredMediaHosts = String(process.env.MEDIA_FETCH_ALLOWED_HOSTS || "")
+  .split(",")
+  .map(host => host.trim().toLowerCase())
+  .filter(Boolean);
+const allowedMediaHosts = new Set(["images.unsplash.com", ...configuredMediaHosts]);
+if (SUPABASE_URL) {
+  try {
+    allowedMediaHosts.add(new URL(SUPABASE_URL).hostname.toLowerCase());
+  } catch {
+    // Invalid Supabase configuration is reported by the caller that needs it.
+  }
+}
+
 async function assertProjectOwner(projectId, userId) {
   if (!projectId || !configured.database) return;
   const rows = await supabaseRequest("creation_projects", {
@@ -36,17 +51,66 @@ async function assertProjectOwner(projectId, userId) {
   }
 }
 
+function assertSafeImageType(type) {
+  const normalized = String(type || "").split(";")[0].trim().toLowerCase();
+  if (!SAFE_IMAGE_TYPES.has(normalized)) {
+    throw Object.assign(new Error("参考图片仅支持 JPG、PNG 或 WebP"), { statusCode: 415 });
+  }
+  return normalized;
+}
+
+function safeRemoteImageUrl(input) {
+  try {
+    const url = new URL(String(input || ""));
+    return url.protocol === "https:" && allowedMediaHosts.has(url.hostname.toLowerCase())
+      ? url
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function readLimitedImageResponse(response) {
+  const type = assertSafeImageType(response.headers.get("content-type"));
+  const declaredSize = Number(response.headers.get("content-length") || 0);
+  if (declaredSize > MAX_REFERENCE_IMAGE_BYTES) {
+    throw Object.assign(new Error("参考图片不能超过 10MB"), { statusCode: 413 });
+  }
+  if (!response.body) throw new Error("参考图片响应为空");
+
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of response.body) {
+    total += chunk.length;
+    if (total > MAX_REFERENCE_IMAGE_BYTES) {
+      throw Object.assign(new Error("参考图片不能超过 10MB"), { statusCode: 413 });
+    }
+    chunks.push(Buffer.from(chunk));
+  }
+  return { bytes: Buffer.concat(chunks), type };
+}
+
 async function resolveImage(input) {
   if (!input) return null;
   if (input.startsWith("data:")) {
     const match = input.match(/^data:([^;]+);base64,(.+)$/s);
     if (!match) throw new Error("参考图片格式无效");
-    return { bytes: Buffer.from(match[2], "base64"), type: match[1], name: "reference.png" };
+    const type = assertSafeImageType(match[1]);
+    const bytes = Buffer.from(match[2], "base64");
+    if (bytes.length > MAX_REFERENCE_IMAGE_BYTES) {
+      throw Object.assign(new Error("参考图片不能超过 10MB"), { statusCode: 413 });
+    }
+    return { bytes, type, name: "reference.png" };
   }
   if (/^https?:\/\//i.test(input)) {
-    const response = await fetch(input);
+    const url = safeRemoteImageUrl(input);
+    if (!url) {
+      throw Object.assign(new Error("参考图片来源不在可信媒体域中"), { statusCode: 400 });
+    }
+    const response = await fetch(url, { redirect: "error" });
     if (!response.ok) throw new Error("无法读取模板图片");
-    return { bytes: Buffer.from(await response.arrayBuffer()), type: response.headers.get("content-type") || "image/jpeg", name: "template.jpg" };
+    const image = await readLimitedImageResponse(response);
+    return { ...image, name: "template.jpg" };
   }
   const localPath = path.resolve(rootDir, "public", input.replace(/^\/+/, ""));
   const publicRoot = path.resolve(rootDir, "public");
@@ -58,8 +122,24 @@ function attributeText(attributes = {}) {
   return Object.entries(attributes).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join("; ");
 }
 
+function constraintText(constraints = {}) {
+  const list = value => (Array.isArray(value) ? value : [])
+    .map(item => typeof item === "string" ? item : item?.label || item?.value)
+    .filter(Boolean)
+    .join(", ");
+  const rules = constraints.manufacturingRules || {};
+  const profile = constraints.manufacturingProfile || {};
+  return [
+    `fixed attributes that must remain unchanged: ${list(constraints.fixedAttributes)}`,
+    `editable attributes only: ${list(constraints.editableAttributes)}`,
+    `allowed manufacturing processes: ${list(rules.allowedProcesses)}`,
+    `forbidden changes: ${list(rules.forbiddenChanges)}`,
+    `merchant limitations: ${list(profile.limitations)}`,
+  ].filter(item => !item.endsWith(": ")).join("; ");
+}
+
 function productPrompt(input) {
-  return `Create a premium, photorealistic product design based on the supplied template. Preserve the product category and functional structure. Product: ${input.title}; category: ${input.productType}; designer request: ${input.prompt || "refine the original design"}; selected attributes: ${attributeText(input.attributes)}. Clean studio lighting, true materials, centered product, high-end customization presentation, no text, no logo, no watermark.`;
+  return `Create a premium, photorealistic product design based on the supplied template. Preserve the product category and functional structure. Product: ${input.title}; category: ${input.productType}; designer request: ${input.prompt || "refine the original design"}; selected attributes: ${attributeText(input.attributes)}; hard design constraints: ${constraintText(input.constraints)}. Clean studio lighting, true materials, centered product, high-end customization presentation, no text, no logo, no watermark.`;
 }
 
 function scenePrompt(input) {
@@ -188,7 +268,7 @@ function guideFallback(input = {}) {
   };
 }
 
-function extractResponseText(payload) {
+export function extractResponseText(payload) {
   if (typeof payload?.output_text === "string") return payload.output_text;
   const chunks = [];
   for (const item of payload?.output || []) {
@@ -200,12 +280,48 @@ function extractResponseText(payload) {
   return chunks.join("\n").trim();
 }
 
-function parseJsonObject(text) {
+export function parseJsonObject(text) {
   const normalized = String(text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
   const start = normalized.indexOf("{");
   const end = normalized.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("AI 未返回结构化引导结果");
   return JSON.parse(normalized.slice(start, end + 1));
+}
+
+export async function callStructuredLanguageModel({
+  instruction,
+  sourceImageUrl,
+  maxOutputTokens = 2800,
+  temperature = 0.35,
+}) {
+  if (!configured.language) return null;
+  const content = [];
+  const safeSourceImageUrl = safeRemoteImageUrl(sourceImageUrl);
+  if (safeSourceImageUrl) {
+    content.push({ type: "input_image", image_url: safeSourceImageUrl.toString() });
+  }
+  content.push({ type: "input_text", text: instruction });
+  const response = await fetch(DOUBAO_RESPONSES_ENDPOINT, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${DOUBAO_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: DOUBAO_TEXT_MODEL,
+      input: [{ role: "user", content }],
+      thinking: { type: "disabled" },
+      max_output_tokens: maxOutputTokens,
+      temperature,
+      store: false,
+    }),
+    signal: AbortSignal.timeout(AI_TEXT_TIMEOUT_MS),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.error?.message || payload?.message || `Doubao language task failed (${response.status})`);
+  }
+  return {
+    result: parseJsonObject(extractResponseText(payload)),
+    responseId: payload?.id || undefined,
+  };
 }
 
 function stringList(value) {
@@ -293,26 +409,14 @@ JSON 格式：
 已选属性：${attributeText(input.attributes)}
 历史对话：${history || "无"}
 用户本轮输入：${String(input.prompt || "").trim() || "无"}`;
-  const content = [];
-  if (/^https:\/\//i.test(input.sourceImageUrl || "")) content.push({ type: "input_image", image_url: input.sourceImageUrl });
-  content.push({ type: "input_text", text: instruction });
-  const response = await fetch(DOUBAO_RESPONSES_ENDPOINT, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${DOUBAO_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: DOUBAO_TEXT_MODEL,
-      input: [{ role: "user", content }],
-      thinking: { type: "disabled" },
-      max_output_tokens: 2800,
-      temperature: 0.45,
-      store: false,
-    }),
-    signal: AbortSignal.timeout(AI_TEXT_TIMEOUT_MS),
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload?.error?.message || payload?.message || `Doubao guide failed (${response.status})`);
   try {
-    return normalizeGuideResult(parseJsonObject(extractResponseText(payload)), input, payload?.id);
+    const response = await callStructuredLanguageModel({
+      instruction,
+      sourceImageUrl: input.sourceImageUrl,
+      maxOutputTokens: 2800,
+      temperature: 0.45,
+    });
+    return normalizeGuideResult(response?.result, input, response?.responseId);
   } catch (error) {
     console.warn(`[atelier-api] guide response fallback: ${error instanceof Error ? error.message : "invalid structured response"}`);
     return guideFallback(input);

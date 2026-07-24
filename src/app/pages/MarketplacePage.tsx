@@ -271,6 +271,7 @@ export function apiProductToItem(product: MarketApiProduct): ProductItem {
   return {
     id: Number.isFinite(legacyId) && legacyId > 0 ? legacyId : stableCatalogId(product.id),
     remoteId: product.id,
+    remoteStoreId: product.store_id ?? undefined,
     title: product.name,
     type: product.category,
     creator: product.metadata?.source || "平台商家",

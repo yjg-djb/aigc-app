@@ -28,6 +28,7 @@ export type ProductItem = {
   story: string;
   img: string;
   remoteId?: string;
+  remoteStoreId?: string;
   marketMeta?: MarketCatalogMeta;
   variants?: ProductVariant[];
   selectedVariant?: ProductVariant;

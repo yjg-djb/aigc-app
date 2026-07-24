@@ -27,6 +27,30 @@ const fulfillmentFunctions = [
   "transition_store_fulfillment",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
+const productTemplateFields = [
+  "base_model",
+  "fixed_attributes",
+  "editable_attributes",
+  "manufacturing_rules",
+] as const satisfies ReadonlyArray<keyof Tables<"product_templates">>;
+
+const manufacturingProfileFields = [
+  "shop_id",
+  "equipment",
+  "materials",
+  "process",
+  "limitations",
+] as const satisfies ReadonlyArray<keyof Tables<"manufacturing_profiles">>;
+
+const designSessionFields = [
+  "user_id",
+  "template_id",
+  "input",
+  "ai_strategy",
+  "final_design",
+  "manufacturing_validation",
+] as const satisfies ReadonlyArray<keyof Tables<"design_sessions">>;
+
 describe("database contract", () => {
   it("tracks the multistore fulfillment migration in generated client types", () => {
     const migration = readFileSync(
@@ -41,5 +65,21 @@ describe("database contract", () => {
     expect(fulfillmentFields).toContain("store_id");
     expect(orderItemFulfillmentFields).toContain("fulfillment_id");
     expect(fulfillmentFunctions).toContain("transition_store_fulfillment");
+  });
+
+  it("tracks the product design intelligence migration in client types", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260724164155_product_design_intelligence.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create table if not exists public.product_templates");
+    expect(migration).toContain("alter table public.design_sessions enable row level security");
+    expect(productTemplateFields).toContain("manufacturing_rules");
+    expect(manufacturingProfileFields).toContain("limitations");
+    expect(designSessionFields).toContain("manufacturing_validation");
   });
 });

@@ -5,6 +5,7 @@ import {
   CircleCheckBig,
   Eye,
   Image as ImageIcon,
+  Info,
   Layers,
   Plus,
   Sliders,
@@ -13,16 +14,30 @@ import {
   X,
 } from "lucide-react";
 import {
-  generateProductDesign,
-  guideProductDesign,
+  analyzeProductDesignIntent,
+  createProductDesignSession,
+  generateConstrainedProductDesign,
+  generateProductDesignStrategies,
   type AiDesignConcept,
   type AiGuideMessage,
   type AiGuideResponse,
+  type ManufacturingProfile,
+  type ManufacturingValidation,
+  type ProductTemplateIntelligence,
+  type TemplateMatchResult,
 } from "../services/api";
 import { AiDesignConversation, type AiConversationItem } from "../components/AiDesignConversation";
 import { TRY_ON_CREATION_TEMPLATES } from "../data/tryOnAssets";
 import { PRODUCT_ASSETS, PRODUCTS, type ProductItem } from "../domain/catalog";
 import type { CreatedProductPayload } from "../domain/creation";
+import {
+  DESIGN_PIPELINE_STAGES,
+  deriveManufacturingProfile,
+  deriveTemplateIntelligence,
+  matchIntentToTemplate,
+  updatePipelineStage,
+  type DesignPipelineStage,
+} from "../domain/productDesign";
 import { readStored, removeStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
@@ -153,6 +168,8 @@ type CreativeTemplate = {
   source: string;
   sourceType: string;
   img: string;
+  productId?: string;
+  storeId?: string;
   prompt: string;
   tags: string[];
   attrs: {
@@ -165,6 +182,25 @@ type CreativeTemplate = {
     engraveLabel?: string;
   };
 };
+
+function previewTemplateIntelligence(
+  template: CreativeTemplate,
+): ProductTemplateIntelligence {
+  return deriveTemplateIntelligence({
+    templateKey: template.id,
+    title: template.title,
+    productType: template.productType,
+    materials: template.attrs.materials,
+    sizes: template.attrs.sizes,
+    colors: [
+      ...(template.attrs.colors ?? []).map(([label]) => label),
+      ...(template.attrs.mainColors ?? []).map(([label]) => label),
+      ...(template.attrs.accentColors ?? []).map(([label]) => label),
+    ],
+    positions: template.attrs.positions,
+    source: "catalog",
+  });
+}
 
 type CreateDraft = {
   templateId?: string;
@@ -219,6 +255,8 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     source: template.creator,
     sourceType: "已选模板",
     img: template.img,
+    productId: template.remoteId,
+    storeId: template.remoteStoreId,
     prompt: template.type === "滑雪板"
       ? "你想让这块滑雪板适合什么雪道和风格？"
       : template.type === "滑雪头盔"
@@ -512,6 +550,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const templates = incomingTemplate ? [incomingTemplate, ...baseTemplates] : baseTemplates;
   const [savedDraft] = useState<CreateDraft | null>(() => incomingTemplate ? null : readStored<CreateDraft | null>(STORAGE_KEYS.createDraft, null));
   const defaultTemplate = incomingTemplate ?? templates.find(item => item.id === savedDraft?.templateId) ?? baseTemplates[0];
+  const defaultTemplateIntelligence = previewTemplateIntelligence(defaultTemplate);
   const draftMatchesTemplate = savedDraft?.templateId === defaultTemplate.id;
   const [designMode] = useState<"custom"|"free">(savedDraft?.designMode ?? "custom");
   const [selectedTemplate, setSelectedTemplate] = useState<CreativeTemplate | null>(defaultTemplate);
@@ -529,6 +568,13 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const [generationError, setGenerationError] = useState("");
   const [generatedDesign, setGeneratedDesign] = useState<CreateDesignResult | null>(draftMatchesTemplate ? savedDraft?.generatedDesign ?? null : null);
   const [aiGuide, setAiGuide] = useState<AiGuideResponse | null>(null);
+  const [designSessionId, setDesignSessionId] = useState("");
+  const [templateIntelligence, setTemplateIntelligence] = useState<ProductTemplateIntelligence>(defaultTemplateIntelligence);
+  const [manufacturingProfile, setManufacturingProfile] = useState<ManufacturingProfile>(() => deriveManufacturingProfile(defaultTemplateIntelligence));
+  const [templateMatch, setTemplateMatch] = useState<TemplateMatchResult | null>(null);
+  const [manufacturingValidation, setManufacturingValidation] = useState<ManufacturingValidation | null>(null);
+  const [pipelineStages, setPipelineStages] = useState<DesignPipelineStage[]>(() => DESIGN_PIPELINE_STAGES.map(stage => ({...stage})));
+  const [templateInfoOpen, setTemplateInfoOpen] = useState(false);
   const [aiHistory, setAiHistory] = useState<AiGuideMessage[]>([]);
   const [aiConversation, setAiConversation] = useState<AiConversationItem[]>(draftMatchesTemplate ? savedDraft?.aiConversation ?? [] : []);
   const [quotedAiItem, setQuotedAiItem] = useState<AiConversationItem | null>(null);
@@ -630,18 +676,25 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     : "产品设计师";
   const placeholder = selectedTemplate
     ? selectedTemplate.kind === "gear"
-      ? "像和设计师聊天一样说：为什么想做它、希望它给人什么感觉……"
+      ? "描述目标风格、使用场景或想保留的个人标识……"
       : selectedTemplate.kind === "clothing"
       ? isSkiPantsTemplate
-        ? "告诉我这条滑雪裤属于怎样的人，或想记录怎样的一次滑行……"
-        : "告诉我你想穿着它去哪里，以及希望自己看起来是什么感觉……"
-      : "告诉我这件产品背后的故事、为谁而做，或希望它代表什么……"
+        ? "描述滑行场景、风格、配色或个人编号……"
+        : "描述穿着场景、目标风格、配色与个性元素……"
+      : "描述产品风格、情绪、用途与希望加入的细节……"
     : designMode === "free"
       ? "先说一个故事、一种感觉或一个想留住的瞬间"
       : "选择模板后，我们一起把你的想法变成产品";
-  const aiGuideStatus = aiGuide?.mode === "live" ? "正在与你共创" : aiGuide ? "演示共创" : "先理解你，再做设计";
+  const aiGuideStatus = manufacturingValidation?.producible
+    ? "制造复核通过"
+    : aiGuide?.mode === "live"
+      ? "模板与店铺能力已匹配"
+      : aiGuide
+        ? "约束演示模式"
+        : "模板与制造能力已连接";
+  const activePipelineStage = pipelineStages.find(stage => stage.status === "active");
   const aiGuideQuestion = aiGuide?.nextQuestion || aiGuide?.reply || (selectedTemplate
-    ? `我会以${aiDesignerRole}的方式和你一起完成它。先告诉我：你为什么想做「${selectedTemplate.title}」，或者希望它让人感受到什么？`
+    ? `已读取「${selectedTemplate.title}」的产品边界。告诉我你想要的风格或感受，我会先分析模板和制造能力，再给出三个可生产方向。`
     : aiQuestion);
   const aiGuideLines = selectedTemplate?.kind === "clothing"
     ? [
@@ -678,6 +731,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   };
 
   const selectTemplate = (item: CreativeTemplate) => {
+    const intelligence = previewTemplateIntelligence(item);
     setSelectedTemplate(item);
     setMaterial(item.attrs.materials?.[0] ?? "");
     setSize(item.attrs.sizes?.[0] ?? "");
@@ -687,6 +741,12 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     setViewMode("front");
     setGeneratedDesign(null);
     setAiGuide(null);
+    setDesignSessionId("");
+    setTemplateIntelligence(intelligence);
+    setManufacturingProfile(deriveManufacturingProfile(intelligence));
+    setTemplateMatch(null);
+    setManufacturingValidation(null);
+    setPipelineStages(DESIGN_PIPELINE_STAGES.map(stage => ({...stage})));
     setAiHistory([]);
     setAiConversation([]);
     setQuotedAiItem(null);
@@ -755,6 +815,19 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     view: currentViewLabel,
   });
 
+  const buildDesignRequest = (requestPrompt: string) => ({
+    templateId: selectedTemplate!.id,
+    title: selectedTemplate!.title,
+    productType: selectedTemplate!.productType,
+    source: selectedTemplate!.source,
+    sourceImageUrl: selectedTemplate!.img,
+    referenceImage: referencePreview || undefined,
+    prompt: requestPrompt,
+    attributes: buildDesignAttributes(),
+    productId: selectedTemplate!.productId,
+    storeId: selectedTemplate!.storeId,
+  });
+
   const handleGenerate = async (promptOverride?: string) => {
     const payload = buildCompletedPayload();
     if (!payload) {
@@ -767,8 +840,10 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       return;
     }
     const quoteContent = quotedAiItem?.content.trim() ?? "";
-    const quoteImageUrl = quotedAiItem?.imageUrl;
-    if (!quoteImageUrl) setSelectedConceptId("");
+    if (quotedAiItem?.imageUrl) {
+      setGenerationError("请先描述修改目标，AI 会重新给出三个满足生产约束的方向");
+    }
+    setSelectedConceptId("");
     const requestPrompt = quoteContent
       ? `基于你刚才的方案“${quoteContent}”，请按以下要求修改：${submittedPrompt}`
       : submittedPrompt;
@@ -783,20 +858,56 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     setQuotedAiItem(null);
     setGenerating(true);
     setAiStage("understanding");
+    setPipelineStages(current => updatePipelineStage(current, "template_analysis", "正在读取固定结构与可编辑范围"));
     setGenerationError("");
     try {
       const attributes = buildDesignAttributes();
-      const guide = await guideProductDesign({
-        templateId: selectedTemplate!.id,
-        title: selectedTemplate!.title,
-        productType: selectedTemplate!.productType,
-        source: selectedTemplate!.source,
-        sourceImageUrl: selectedTemplate!.img,
-        referenceImage: quoteImageUrl || referencePreview || undefined,
+      let activeSessionId = designSessionId;
+      if (!activeSessionId) {
+        const session = await createProductDesignSession(buildDesignRequest(requestPrompt));
+        activeSessionId = session.sessionId;
+        setDesignSessionId(session.sessionId);
+        setTemplateIntelligence(session.template);
+        setManufacturingProfile(session.manufacturingProfile);
+      }
+
+      setPipelineStages(current => updatePipelineStage(current, "intent_analysis", "正在提取风格、情绪、配色和使用场景"));
+      const intentResponse = await analyzeProductDesignIntent(activeSessionId, {
         prompt: requestPrompt,
         attributes,
         history: aiHistory,
       });
+      const clientMatch = matchIntentToTemplate(
+        intentResponse.intent,
+        intentResponse.template,
+      );
+      setTemplateMatch(clientMatch);
+      setPipelineStages(current => updatePipelineStage(current, "template_matching", "已读取模板边界，正在核对店铺材料与工艺"));
+      setPipelineStages(current => updatePipelineStage(current, "strategy_generation", "正在形成三个彼此不同的可制造方案"));
+      const strategyResponse = await generateProductDesignStrategies(activeSessionId);
+      setTemplateIntelligence(strategyResponse.template);
+      setManufacturingProfile(strategyResponse.manufacturingProfile);
+      setTemplateMatch(strategyResponse.templateMatch);
+      const guide: AiGuideResponse = {
+        mode: strategyResponse.mode,
+        status: "ready_to_generate",
+        reply: strategyResponse.templateMatch.unsupported.length
+          ? `可实现：${strategyResponse.templateMatch.supported.join("、")}。不可直接实现：${strategyResponse.templateMatch.unsupported.join("、")}，已转换为模板范围内的替代方向。`
+          : `已完成模板与制造能力匹配，下面三个方向都保留产品固定结构，并使用当前可用工艺。`,
+        nextQuestion: "",
+        missingFields: [],
+        brief: {
+          theme: intentResponse.intent.summary,
+          style: intentResponse.intent.style,
+          colors: intentResponse.intent.colors,
+          personalization: intentResponse.intent.requestedChanges,
+          useCase: intentResponse.intent.usage,
+          constraints: strategyResponse.templateMatch.appliedConstraints,
+          designElements: strategyResponse.strategies[0]?.designMoves,
+        },
+        concepts: strategyResponse.strategies,
+        generationPrompt: "",
+      };
       setAiGuide(guide);
       const assistantContent = [guide.reply, guide.nextQuestion].filter(Boolean).join(" ") || "我已经理解你的方向，可以继续细化或生成候选效果。";
       setAiHistory(previous => [
@@ -812,45 +923,15 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
           content: assistantContent,
           choices: guideChoicesFor(guide),
           brief: guide.brief,
-          concepts: guide.status === "ready_to_generate" && !quoteImageUrl ? guide.concepts : undefined,
+          concepts: guide.concepts,
+          templateMatch: strategyResponse.templateMatch,
         } satisfies AiConversationItem,
       ].slice(-14));
-
-      if (guide.status === "needs_clarification") {
-        setAiStage("idle");
-        setGenerating(false);
-        return;
-      }
-
-      if (!quoteImageUrl) {
-        setAiStage("idle");
-        setGenerating(false);
-        return;
-      }
-
-      setAiStage("generating");
-      const result = await generateProductDesign({
-        templateId: selectedTemplate!.id,
-        title: selectedTemplate!.title,
-        productType: selectedTemplate!.productType,
-        source: selectedTemplate!.source,
-        sourceImageUrl: selectedTemplate!.img,
-        referenceImage: quoteImageUrl || referencePreview || undefined,
-        prompt: guide.generationPrompt || requestPrompt,
-        attributes,
-      });
-      setAiConversation(previous => [
-        ...previous,
-        {
-          id: createClientId("candidate"),
-          role: "assistant",
-          content: "我先把我们刚才确认的方向做成了一张视觉草案。它不是最终答案——你可以直接告诉我哪里像你、哪里还不够像你。",
-          imageUrl: result.imageUrl,
-          generationId: result.generationId,
-          mode: result.mode,
-          brief: guide.brief,
-        } satisfies AiConversationItem,
-      ].slice(-14));
+      setPipelineStages(current => current.map(stage => (
+        stage.id === "strategy_generation"
+          ? {...stage, status:"completed", detail:"三个方案均已完成规则预检"}
+          : stage
+      )));
       setAiStage("idle");
       setGenerating(false);
     } catch (error) {
@@ -862,9 +943,14 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
 
   const handleSelectConcept = async (concept: AiDesignConcept) => {
     if (!selectedTemplate || generating) return;
+    if (!designSessionId) {
+      setGenerationError("设计会话已失效，请重新生成方案");
+      return;
+    }
     setSelectedConceptId(concept.id);
     setGenerating(true);
     setAiStage("generating");
+    setPipelineStages(current => updatePipelineStage(current, "visual_generation", `正在生成「${concept.title}」商品效果`));
     setGenerationError("");
     setAiConversation(previous => [
       ...previous,
@@ -879,32 +965,44 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       {role:"user", content:`选择设计方向：${concept.title}。${concept.summary}`},
     ].slice(-10) as AiGuideMessage[]);
     try {
-      const result = await generateProductDesign({
-        templateId:selectedTemplate.id,
-        title:selectedTemplate.title,
-        productType:selectedTemplate.productType,
-        source:selectedTemplate.source,
-        sourceImageUrl:selectedTemplate.img,
-        referenceImage:referencePreview || undefined,
-        prompt:concept.generationPrompt,
-        attributes:buildDesignAttributes(),
-      });
+      const result = await generateConstrainedProductDesign(
+        designSessionId,
+        concept.id,
+        referencePreview || undefined,
+      );
+      setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在复核材料、工艺与固定结构"));
+      setManufacturingValidation(result.manufacturingValidation);
       const candidateBrief = aiGuide ? {...aiGuide.brief, designElements:concept.designMoves} : undefined;
       setAiConversation(previous => [
         ...previous,
         {
           id:createClientId("candidate"),
           role:"assistant",
-          content:`这是「${concept.title}」方向的第一张视觉草案。我重点落实了${concept.designMoves.slice(0, 2).join("、")}；你可以继续告诉我哪里需要更像你。`,
+          content:result.manufacturingValidation.producible
+            ? `这是「${concept.title}」方向的第一张商品效果。已完成制造规则复核，重点落实了${concept.designMoves.slice(0, 2).join("、")}。`
+            : `这是「${concept.title}」方向的视觉草案，但制造复核仍发现风险，暂不建议直接进入生产。`,
           imageUrl:result.imageUrl,
           generationId:result.generationId,
           mode:result.mode,
           brief:candidateBrief,
+          manufacturingValidation:result.manufacturingValidation,
         } satisfies AiConversationItem,
       ].slice(-14));
+      setPipelineStages(current => current.map(stage => (
+        stage.id === "manufacturing_validation"
+          ? {
+              ...stage,
+              status:result.manufacturingValidation.producible ? "completed" : "blocked",
+              detail:result.manufacturingValidation.producible ? "已通过制造规则复核" : "存在待处理的生产风险",
+            }
+          : stage
+      )));
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "视觉草案生成失败，请稍后重试");
       setSelectedConceptId("");
+      setPipelineStages(current => current.map(stage => (
+        stage.status === "active" ? {...stage, status:"blocked"} : stage
+      )));
     } finally {
       setAiStage("idle");
       setGenerating(false);
@@ -987,6 +1085,9 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       item,
       generationId: generatedDesign?.generationId,
       aiMode: generatedDesign?.mode,
+      designSessionId: designSessionId || undefined,
+      strategyId: selectedConcept?.id,
+      manufacturingValidation: manufacturingValidation ?? undefined,
       attrs: {
         material: activeMaterial,
         color: activeTone?.[0],
@@ -1002,6 +1103,14 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   };
 
   const handleCompleteCreate = () => {
+    if (!generatedDesign) {
+      setGenerationError("请先选择一个可制造方案并生成商品效果");
+      return;
+    }
+    if (!manufacturingValidation?.producible) {
+      setGenerationError("当前设计尚未通过制造复核，暂不能进入展示和生产流程");
+      return;
+    }
     const payload = buildCompletedPayload();
     if (!payload) {
       setTemplatePickerOpen(true);
@@ -1060,10 +1169,10 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                         </span>
                       </div>
                       <p className="text-[15px] font-extrabold">
-                        {aiStage === "understanding" ? "正在理解你真正想表达的内容" : "正在把想法变成视觉草案"}
+                        {activePipelineStage?.label || (aiStage === "understanding" ? "正在理解设计需求" : "正在生成商品效果")}
                       </p>
                       <p className="mt-1 text-[11px] text-white/72">
-                        {aiStage === "understanding" ? "先理解故事、感受和使用场景，再讨论设计语言" : "正在结合你的故事、偏好与产品结构形成第一版"}
+                        {activePipelineStage?.detail || (aiStage === "understanding" ? "正在建立模板与制造约束" : "正在把已选方案转换为真实产品视觉")}
                       </p>
                     </div>
                   )}
@@ -1075,6 +1184,16 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                     data-tooltip="切换模板"
                   >
                     <Layers size={14} />
+                  </button>
+                  <button
+                    onClick={() => setTemplateInfoOpen(true)}
+                    className="compact-icon-action compact-icon-tooltip-down-right absolute left-12 top-3 z-20 flex h-8 items-center justify-center gap-1 rounded-full bg-white/88 px-2.5 text-[9px] font-extrabold text-slate-700 shadow-sm backdrop-blur-md transition-transform active:scale-95"
+                    aria-label="查看产品模板边界与生产能力"
+                    title="模板边界"
+                    data-tooltip="模板边界"
+                  >
+                    <Info size={13} className="text-cyan-700" />
+                    模板
                   </button>
                   <div className="absolute right-3 top-3 z-20 flex items-center">
                     <button
@@ -1141,6 +1260,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
             generating={generating}
             appliedItemId={appliedConversationId}
             selectedConceptId={selectedConceptId}
+            pipelineStages={pipelineStages}
             onPromptChange={setPrompt}
             onSubmit={() => void handleGenerate()}
             onChoose={choice => void handleGenerate(choice)}
@@ -1219,6 +1339,96 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {templateInfoOpen && selectedTemplate && (
+        <div className="absolute inset-0 z-50 flex items-end bg-slate-950/24 backdrop-blur-[2px]">
+          <button
+            className="absolute inset-0 cursor-default"
+            onClick={() => setTemplateInfoOpen(false)}
+            aria-label="关闭模板信息"
+          />
+          <div className="relative max-h-[72%] w-full overflow-y-auto rounded-t-[30px] bg-white px-4 pb-5 pt-3 shadow-[0_-18px_52px_rgba(15,23,42,0.18)] scrollbar-hide">
+            <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-200" />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-cyan-700">Product Template</p>
+                <h3 className="mt-1 text-[18px] font-extrabold text-slate-950">{templateIntelligence.title}</h3>
+                <p className="mt-1 text-[10px] font-semibold text-slate-400">
+                  {templateIntelligence.baseModel} · {manufacturingProfile.source === "merchant" ? "商家制造档案" : "平台默认工艺档案"}
+                </p>
+              </div>
+              <button
+                onClick={() => setTemplateInfoOpen(false)}
+                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"
+                aria-label="关闭"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="mt-4 grid gap-2.5">
+              <div className="rounded-[18px] bg-slate-950 p-3 text-white">
+                <p className="text-[10px] font-extrabold text-cyan-200">固定结构 · AI 不可修改</p>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  {templateIntelligence.fixedAttributes.map(attribute => (
+                    <div key={attribute.key} className="rounded-[11px] bg-white/8 px-2.5 py-2">
+                      <p className="text-[9px] font-extrabold text-white">{attribute.label}</p>
+                      {attribute.value && <p className="mt-0.5 text-[8px] leading-3 text-white/60">{attribute.value}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[18px] bg-cyan-50/70 p-3 ring-1 ring-cyan-100">
+                <p className="text-[10px] font-extrabold text-slate-900">支持定制</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {templateIntelligence.editableAttributes.map(attribute => (
+                    <span key={attribute.key} className="rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold text-slate-700 ring-1 ring-cyan-100">
+                      {attribute.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[18px] bg-slate-50 p-3 ring-1 ring-slate-200">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-extrabold text-slate-900">当前可用生产能力</p>
+                  <span className="text-[8px] font-bold text-slate-400">
+                    {manufacturingProfile.source === "merchant" ? "已读取店铺" : "待店铺最终确认"}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {manufacturingProfile.process.map(process => (
+                    <span key={process} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold text-emerald-700 ring-1 ring-emerald-100">
+                      <Check size={10} />
+                      {process}
+                    </span>
+                  ))}
+                </div>
+                {manufacturingProfile.limitations.length > 0 && (
+                  <p className="mt-2 text-[8px] font-semibold leading-4 text-slate-500">
+                    不支持：{manufacturingProfile.limitations.slice(0, 4).join("、")}
+                  </p>
+                )}
+              </div>
+
+              {templateMatch && (
+                <div className={`rounded-[18px] p-3 ring-1 ${templateMatch.unsupported.length ? "bg-amber-50 ring-amber-200" : "bg-emerald-50 ring-emerald-200"}`}>
+                  <p className="text-[10px] font-extrabold text-slate-900">本轮需求匹配</p>
+                  <p className="mt-1.5 text-[9px] font-semibold leading-4 text-slate-600">
+                    可实现：{templateMatch.supported.join("、")}
+                  </p>
+                  {templateMatch.unsupported.length > 0 && (
+                    <p className="mt-1 text-[9px] font-semibold leading-4 text-amber-700">
+                      不可直接实现：{templateMatch.unsupported.join("、")}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

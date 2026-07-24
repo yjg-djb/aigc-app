@@ -6,6 +6,7 @@ const serverDir = path.dirname(fileURLToPath(import.meta.url));
 export const rootDir = path.resolve(serverDir, "..");
 
 function loadEnvFile() {
+  if (process.env.SKIP_LOCAL_ENV_FILE === "true") return;
   const envPath = path.join(rootDir, ".env.local");
   if (!existsSync(envPath)) return;
 

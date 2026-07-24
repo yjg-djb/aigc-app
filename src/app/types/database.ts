@@ -202,6 +202,85 @@ export type Database = {
           },
         ]
       }
+      design_sessions: {
+        Row: {
+          ai_strategy: Json
+          completed_at: string | null
+          created_at: string
+          current_stage: string
+          design_intent: Json
+          final_design: Json
+          id: string
+          input: Json
+          manufacturing_profile_id: string | null
+          manufacturing_validation: Json
+          status: string
+          template_id: string | null
+          template_match: Json
+          template_snapshot: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_strategy?: Json
+          completed_at?: string | null
+          created_at?: string
+          current_stage?: string
+          design_intent?: Json
+          final_design?: Json
+          id?: string
+          input?: Json
+          manufacturing_profile_id?: string | null
+          manufacturing_validation?: Json
+          status?: string
+          template_id?: string | null
+          template_match?: Json
+          template_snapshot?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_strategy?: Json
+          completed_at?: string | null
+          created_at?: string
+          current_stage?: string
+          design_intent?: Json
+          final_design?: Json
+          id?: string
+          input?: Json
+          manufacturing_profile_id?: string | null
+          manufacturing_validation?: Json
+          status?: string
+          template_id?: string | null
+          template_match?: Json
+          template_snapshot?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "design_sessions_manufacturing_profile_id_fkey"
+            columns: ["manufacturing_profile_id"]
+            isOneToOne: false
+            referencedRelation: "manufacturing_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_sessions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "product_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       display_scenes: {
         Row: {
           created_at: string
@@ -348,6 +427,50 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manufacturing_profiles: {
+        Row: {
+          created_at: string
+          equipment: Json
+          id: string
+          limitations: Json
+          materials: Json
+          process: Json
+          shop_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          equipment?: Json
+          id?: string
+          limitations?: Json
+          materials?: Json
+          process?: Json
+          shop_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          equipment?: Json
+          id?: string
+          limitations?: Json
+          materials?: Json
+          process?: Json
+          shop_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manufacturing_profiles_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -768,6 +891,72 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_templates: {
+        Row: {
+          base_model: string
+          category: string
+          created_at: string
+          editable_attributes: Json
+          fixed_attributes: Json
+          id: string
+          manufacturing_rules: Json
+          product_id: string | null
+          status: string
+          store_id: string | null
+          template_key: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          base_model: string
+          category: string
+          created_at?: string
+          editable_attributes?: Json
+          fixed_attributes?: Json
+          id?: string
+          manufacturing_rules?: Json
+          product_id?: string | null
+          status?: string
+          store_id?: string | null
+          template_key: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          base_model?: string
+          category?: string
+          created_at?: string
+          editable_attributes?: Json
+          fixed_attributes?: Json
+          id?: string
+          manufacturing_rules?: Json
+          product_id?: string | null
+          status?: string
+          store_id?: string | null
+          template_key?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_templates_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_templates_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]

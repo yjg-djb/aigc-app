@@ -1,4 +1,32 @@
 import type { Tables } from "../types/database";
+import {
+  analyzeIntentFallback,
+  createFallbackDesignConcepts,
+  deriveManufacturingProfile,
+  deriveTemplateIntelligence,
+  matchIntentToTemplate,
+} from "../domain/productDesign";
+import type {
+  AiDesignBrief,
+  AiDesignConcept,
+  AiGuideMessage,
+  DesignIntent,
+  ManufacturingProfile,
+  ManufacturingValidation,
+  ProductTemplateIntelligence,
+  TemplateMatchResult,
+} from "../domain/productDesign";
+
+export type {
+  AiDesignBrief,
+  AiDesignConcept,
+  AiGuideMessage,
+  DesignIntent,
+  ManufacturingProfile,
+  ManufacturingValidation,
+  ProductTemplateIntelligence,
+  TemplateMatchResult,
+} from "../domain/productDesign";
 
 export type AiMode = "live" | "demo";
 
@@ -111,28 +139,6 @@ export type StoreApplicationInput = {
   accept_agreement: boolean;
 };
 
-export type AiGuideMessage = { role: "user" | "assistant"; content: string };
-
-export type AiDesignBrief = {
-  theme: string;
-  style: string;
-  colors: string[];
-  personalization: string[];
-  useCase: string;
-  constraints: string[];
-  designElements?: string[];
-};
-
-export type AiDesignConcept = {
-  id: string;
-  title: string;
-  summary: string;
-  keywords: string[];
-  palette: string[];
-  designMoves: string[];
-  generationPrompt: string;
-};
-
 export type AiGuideResponse = {
   mode: AiMode;
   status: "needs_clarification" | "ready_to_generate";
@@ -154,9 +160,39 @@ export type GenerateProductInput = {
   referenceImage?: string;
   prompt: string;
   attributes: Record<string, string | undefined>;
+  productId?: string;
+  storeId?: string;
 };
 
 type GuideProductInput = GenerateProductInput & { history: AiGuideMessage[] };
+
+export type DesignSessionContext = {
+  sessionId: string;
+  currentStage: string;
+  status: "active" | "completed" | "failed" | "abandoned";
+  template: ProductTemplateIntelligence;
+  manufacturingProfile: ManufacturingProfile;
+  persistence?: "database" | "fallback";
+};
+
+export type DesignIntentResponse = DesignSessionContext & {
+  mode: AiMode;
+  intent: DesignIntent;
+  needsClarification: boolean;
+  nextQuestion: string;
+};
+
+export type DesignStrategyResponse = DesignSessionContext & {
+  mode: AiMode;
+  templateMatch: TemplateMatchResult;
+  strategies: AiDesignConcept[];
+};
+
+export type ConstrainedDesignResult = GeneratedAsset & {
+  sessionId: string;
+  strategy: AiDesignConcept;
+  manufacturingValidation: ManufacturingValidation;
+};
 
 type GenerateSceneInput = {
   title: string;
@@ -332,6 +368,173 @@ export async function generateProductDesign(input: GenerateProductInput): Promis
   }
 }
 
+type FallbackDesignSession = DesignSessionContext & {
+  input: GenerateProductInput;
+  intent?: DesignIntent;
+  templateMatch?: TemplateMatchResult;
+  strategies?: AiDesignConcept[];
+};
+
+const fallbackDesignSessions = new Map<string, FallbackDesignSession>();
+
+function fallbackTemplateFor(input: GenerateProductInput) {
+  return deriveTemplateIntelligence({
+    templateKey: input.templateId,
+    title: input.title,
+    productType: input.productType,
+    materials: [input.attributes.material],
+    sizes: [input.attributes.size],
+    colors: [input.attributes.color, input.attributes.accent],
+    positions: [input.attributes.position],
+    source: "catalog",
+  });
+}
+
+export async function createProductDesignSession(
+  input: GenerateProductInput,
+): Promise<DesignSessionContext> {
+  try {
+    const response = await apiRequest<DesignSessionContext>("/api/ai/design/sessions", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    fallbackDesignSessions.set(response.sessionId, { ...response, input });
+    return response;
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    const template = fallbackTemplateFor(input);
+    const manufacturingProfile = deriveManufacturingProfile(template);
+    const response: DesignSessionContext = {
+      sessionId: `demo-session-${Date.now()}`,
+      currentStage: "template_analysis",
+      status: "active",
+      template,
+      manufacturingProfile,
+      persistence: "fallback",
+    };
+    fallbackDesignSessions.set(response.sessionId, { ...response, input });
+    return response;
+  }
+}
+
+export async function analyzeProductDesignIntent(
+  sessionId: string,
+  input: { prompt: string; attributes: Record<string, string | undefined>; history: AiGuideMessage[] },
+): Promise<DesignIntentResponse> {
+  try {
+    const response = await apiRequest<DesignIntentResponse>(
+      `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/intent`,
+      { method: "POST", body: JSON.stringify(input) },
+    );
+    const fallbackSession = fallbackDesignSessions.get(sessionId);
+    if (fallbackSession) {
+      fallbackDesignSessions.set(sessionId, {
+        ...fallbackSession,
+        ...response,
+        intent: response.intent,
+      });
+    }
+    return response;
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    const session = fallbackDesignSessions.get(sessionId);
+    if (!session) throw new Error("设计会话已失效，请重新提交需求");
+    const combinedPrompt = [
+      ...input.history.filter(item => item.role === "user").map(item => item.content),
+      input.prompt,
+    ].join(" ");
+    const intent = analyzeIntentFallback(combinedPrompt);
+    const response: DesignIntentResponse = {
+      ...session,
+      currentStage: "template_matching",
+      mode: "demo",
+      intent,
+      needsClarification: false,
+      nextQuestion: "",
+    };
+    fallbackDesignSessions.set(sessionId, { ...session, ...response, intent });
+    return response;
+  }
+}
+
+export async function generateProductDesignStrategies(
+  sessionId: string,
+): Promise<DesignStrategyResponse> {
+  try {
+    const response = await apiRequest<DesignStrategyResponse>(
+      `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/strategies`,
+      { method: "POST", body: "{}" },
+    );
+    const fallbackSession = fallbackDesignSessions.get(sessionId);
+    if (fallbackSession) {
+      fallbackDesignSessions.set(sessionId, {
+        ...fallbackSession,
+        ...response,
+        templateMatch: response.templateMatch,
+        strategies: response.strategies,
+      });
+    }
+    return response;
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    const session = fallbackDesignSessions.get(sessionId);
+    if (!session?.intent) throw new Error("请先完成需求理解阶段");
+    const templateMatch = matchIntentToTemplate(session.intent, session.template);
+    const strategies = createFallbackDesignConcepts(
+      session.intent,
+      session.template,
+      session.manufacturingProfile,
+    );
+    const response: DesignStrategyResponse = {
+      ...session,
+      currentStage: "strategy_generation",
+      mode: "demo",
+      templateMatch,
+      strategies,
+    };
+    fallbackDesignSessions.set(sessionId, {
+      ...session,
+      ...response,
+      templateMatch,
+      strategies,
+    });
+    return response;
+  }
+}
+
+export async function generateConstrainedProductDesign(
+  sessionId: string,
+  strategyId: string,
+  referenceImage?: string,
+): Promise<ConstrainedDesignResult> {
+  try {
+    return await apiRequest<ConstrainedDesignResult>(
+      `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/generate`,
+      {
+        method: "POST",
+        body: JSON.stringify({ strategyId, referenceImage }),
+      },
+    );
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    const session = fallbackDesignSessions.get(sessionId);
+    const strategy = session?.strategies?.find(item => item.id === strategyId);
+    if (!session || !strategy) throw new Error("设计方案已失效，请重新生成");
+    if (!strategy.feasibility.producible) {
+      throw new Error("该方案尚未通过制造约束检查");
+    }
+    return {
+      generationId: `demo-${Date.now()}`,
+      imageUrl: referenceImage || session.input.sourceImageUrl,
+      mode: "demo",
+      status: "completed",
+      sessionId,
+      strategy,
+      manufacturingValidation: strategy.feasibility,
+    };
+  }
+}
+
 export async function guideProductDesign(input: GuideProductInput): Promise<AiGuideResponse> {
   try {
     return await apiRequest<AiGuideResponse>("/api/ai/orchestrate", {
@@ -339,90 +542,32 @@ export async function guideProductDesign(input: GuideProductInput): Promise<AiGu
       body: JSON.stringify({ task: "guide", input }),
     });
   } catch {
-    const userIdeas = [
+    const combinedPrompt = [
       ...input.history.filter(item => item.role === "user").map(item => item.content),
       input.prompt,
-    ].map(item => item.trim()).filter(Boolean);
-    const combinedPrompt = userIdeas.join(" ");
-    const colors = ["黑白", "白蓝", "冰蓝", "银色", "金色", "玫瑰金", "红色", "绿色", "大地色", "低饱和", "高对比"]
-      .filter(color => combinedPrompt.includes(color));
-    const personalizations = ["名字", "缩写", "日期", "编号", "照片", "宠物", "故事", "纪念符号"]
-      .filter(detail => combinedPrompt.includes(detail.replace("符号", "")));
-    const useCase = /送|礼物/.test(combinedPrompt)
-      ? "送给重要的人"
-      : /纪念|故事|经历/.test(combinedPrompt)
-        ? "纪念一段重要经历"
-        : /滑雪|运动|户外/.test(combinedPrompt)
-          ? "运动与户外使用"
-          : /日常|通勤|每天/.test(combinedPrompt)
-            ? "日常使用"
-            : "";
-    const styleMatches = ["极简", "复古", "机能", "温柔", "克制", "大胆", "有力量", "轻松", "有趣", "高级", "街头"]
-      .filter(style => combinedPrompt.includes(style));
-    const style = styleMatches.join("、");
-    const designElements = /服装|滑雪服|滑雪裤/.test(input.productType)
-      ? ["用廓形与比例表达人物气质", "以结构分割建立专属配色节奏", "把个人符号藏入袖口、领口或局部工艺"]
-      : /戒指|项链|手链|耳饰|珠宝/.test(input.productType)
-        ? ["用主石或核心轮廓承载故事象征", "通过金属表面与层次控制佩戴气质", "把专属信息转化为克制的结构细节"]
-        : ["用整体图形语言建立远距离辨识度", "让个性化视觉顺应产品结构与功能区", "以材质对比和局部细节形成设计记忆点"];
-    const conceptSeeds = /服装|滑雪服|滑雪裤/.test(input.productType)
-      ? [
-          { title:"结构签名", summary:"用不对称廓形与结构分割表达克制的力量感。", keywords:["立体剪裁","不对称分割","克制力量"], palette:colors.length ? colors : ["雪白","炭黑"], moves:["建立不对称斜向分割", "用压胶线强化身体动势", "以微收侧缝改善穿着比例"] },
-          { title:"故事暗纹", summary:"把重要经历变成近看才发现的面料纹理与工艺细节。", keywords:["叙事纹样","同色层次","低调纪念"], palette:colors.length ? colors : ["雾白","岩灰","深墨黑"], moves:["将故事转译为抽象暗纹", "用同色异材质建立层次", "把纪念符号藏入内衬或袖口"] },
-          { title:"功能图腾", summary:"让功能结构、识别色与个人符号组成完整的运动视觉系统。", keywords:["机能模块","动态识别","个人图腾"], palette:colors.length ? colors : ["炭黑","冰蓝","反光银"], moves:["围绕功能区组织模块化色块", "用反光细节建立动态识别", "把专属符号发展为连续视觉系统"] },
-        ]
-      : /戒指|项链|手链|耳饰|珠宝/.test(input.productType)
-        ? [
-            { title:"隐喻轮廓", summary:"把故事提炼成一眼可识别、但不直白的核心造型。", keywords:["抽象象征","雕塑轮廓","克制留白"], palette:colors.length ? colors : ["月光银","暖金"], moves:["以核心轮廓承载故事隐喻", "用负空间形成视觉记忆", "控制佩戴比例保持日常舒适"] },
-            { title:"材质叙事", summary:"通过金属、宝石或表面肌理的关系表达情绪变化。", keywords:["材质对话","细腻层次","情绪光泽"], palette:colors.length ? colors : ["雾银","香槟金","夜蓝"], moves:["用两种表面工艺形成明暗对话", "以局部宝石色承载情绪重点", "让触感细节参与故事表达"] },
-            { title:"私密印记", summary:"把名字、日期或共同记忆藏进结构，成为只有佩戴者知道的细节。", keywords:["隐藏信息","结构刻印","私人纪念"], palette:colors.length ? colors : ["黑银","玫瑰金"], moves:["将文字转译为结构节奏", "把日期藏入内圈或背面", "以可触摸细节强化私人连接"] },
-          ]
-        : [
-            { title:"结构识别", summary:"用整体造型和结构比例建立第一眼辨识度。", keywords:["独特轮廓","结构秩序","精密感"], palette:colors.length ? colors : ["雾白","炭黑"], moves:["重组主次结构比例", "用连续线条统一外观", "在操作区域保留清晰层级"] },
-            { title:"材质对比", summary:"通过软硬、哑光与光泽的材料关系形成高级个性。", keywords:["CMF设计","触感层次","高级克制"], palette:colors.length ? colors : ["岩灰","银色","深黑"], moves:["建立主辅材质对比", "用表面工艺划分功能层级", "控制高光区域形成视觉焦点"] },
-            { title:"个人系统", summary:"把专属符号发展成贯穿产品的完整识别系统。", keywords:["专属符号","视觉系统","细节记忆"], palette:colors.length ? colors : ["深墨黑","冰蓝","亮银"], moves:["将个人符号模块化", "沿产品结构重复视觉节奏", "在关键交互点设置记忆细节"] },
-          ];
-    const concepts: AiDesignConcept[] = conceptSeeds.map((concept, index) => ({
-      id:`direction-${index + 1}`,
-      title:concept.title,
-      summary:concept.summary,
-      keywords:concept.keywords,
-      palette:concept.palette,
-      designMoves:concept.moves,
-      generationPrompt:`以“${concept.title}”为设计方向，将用户关于“${combinedPrompt}”的想法转化为${input.title}。${concept.moves.join("；")}。保留真实功能与产品结构，形成完整、鲜明、可生产的专业设计语言，避免简单换色和贴图。`,
-    }));
-    const hasFeeling = Boolean(style || colors.length);
-    const hasMeaning = Boolean(useCase || personalizations.length || combinedPrompt.length >= 28);
-    const detailReady = userIdeas.length >= 2 || (hasFeeling && hasMeaning);
-    const missingField = !useCase ? "use_case" : !hasFeeling ? "style" : "personalization";
-    const lastIdea = userIdeas[userIdeas.length - 1] || "你的想法";
-    const ideaSummary = lastIdea.length > 42 ? `${lastIdea.slice(0, 42)}…` : lastIdea;
-    const nextQuestion = missingField === "use_case"
-      ? "这件产品主要为谁而做，或者你希望在什么时刻使用它？"
-      : missingField === "style"
-        ? "如果把它当成一种气质，你希望它更温柔克制、轻松有趣，还是大胆有力量？"
-        : "有没有一个名字、日期或只有你明白的符号，值得藏进设计里？";
+    ].map(item => item.trim()).filter(Boolean).join(" ");
+    const intent = analyzeIntentFallback(combinedPrompt);
+    const template = fallbackTemplateFor(input);
+    const profile = deriveManufacturingProfile(template);
+    const templateMatch = matchIntentToTemplate(intent, template);
+    const concepts = createFallbackDesignConcepts(intent, template, profile);
     return {
       mode: "demo",
-      status: detailReady ? "ready_to_generate" : "needs_clarification",
-      reply: detailReady
-        ? `我理解了：你想把“${ideaSummary}”变成一件真正属于你的「${input.title}」。我会保留它的实用结构，把故事和气质放进看得见的细节里。`
-        : `我听见你最在意的是“${ideaSummary}”。先不急着谈专业参数，我们把它为什么重要说清楚，设计才会更像你。`,
-      nextQuestion: detailReady ? "" : nextQuestion,
-      missingFields: detailReady ? [] : [missingField],
+      status: "ready_to_generate",
+      reply: `已将“${intent.summary}”转换为模板边界内的三个可制造方向。`,
+      nextQuestion: "",
+      missingFields: [],
       brief: {
-        theme: ideaSummary,
-        style: style || (detailReady ? "克制、耐看、有个人辨识度" : ""),
-        colors,
-        personalization: personalizations,
-        useCase,
-        constraints: ["保留产品基础功能", "个性化细节需要可生产"],
-        designElements,
+        theme: intent.summary,
+        style: intent.style,
+        colors: intent.colors,
+        personalization: intent.requestedChanges,
+        useCase: intent.usage,
+        constraints: templateMatch.appliedConstraints,
+        designElements: concepts[0]?.designMoves,
       },
-      concepts: detailReady ? concepts : [],
-      generationPrompt: detailReady
-        ? `将用户关于“${combinedPrompt}”的想法转化为${input.title}的个性化产品设计。保留产品品类、基础结构与真实使用功能；把情感含义转译为配色、材质、纹样和可生产细节；视觉克制、材质真实、主体完整、精品定制质感。`
-        : "",
+      concepts,
+      generationPrompt: concepts[0]?.generationPrompt ?? "",
     };
   }
 }
