@@ -1,0 +1,96 @@
+import {
+  createClient,
+  type AuthChangeEvent,
+  type Session,
+  type User,
+} from "@supabase/supabase-js";
+import type { Database } from "../types/database";
+import { setApiAccessTokenProvider } from "./api";
+
+export type AuthSession = Session;
+export type AuthUser = User;
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
+
+export const supabase = isSupabaseConfigured
+  ? createClient<Database>(supabaseUrl!, supabasePublishableKey!, {
+      auth: {
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        persistSession: true,
+      },
+    })
+  : null;
+
+function requireSupabase() {
+  if (!supabase) {
+    throw new Error("Supabase 尚未配置，请先填写公开项目地址和 Publishable Key");
+  }
+  return supabase;
+}
+
+export function initializeSupabaseAuth() {
+  setApiAccessTokenProvider(async () => {
+    if (!supabase) return null;
+    const { data, error } = await supabase.auth.getSession();
+    if (error) return null;
+    return data.session?.access_token ?? null;
+  });
+}
+
+export async function getCurrentSession(): Promise<Session | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  return data.session;
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  return data.user;
+}
+
+export async function signInWithPassword(email: string, password: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export async function signUpWithPassword(email: string, password: string, displayName?: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signUp({
+    email,
+    password,
+    options: displayName ? { data: { display_name: displayName } } : undefined,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function signOut() {
+  const client = requireSupabase();
+  const { error } = await client.auth.signOut();
+  if (error) throw error;
+}
+
+export async function sendPasswordResetEmail(email: string) {
+  const client = requireSupabase();
+  const { error } = await client.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin,
+  });
+  if (error) throw error;
+}
+
+export function onAuthStateChange(
+  callback: (event: AuthChangeEvent, session: Session | null) => void,
+) {
+  const client = requireSupabase();
+  const { data } = client.auth.onAuthStateChange(callback);
+  return () => data.subscription.unsubscribe();
+}
