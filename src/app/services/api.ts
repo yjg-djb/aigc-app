@@ -1,3 +1,5 @@
+import type { Tables } from "../types/database";
+
 export type AiMode = "live" | "demo";
 
 export type GeneratedAsset = {
@@ -202,24 +204,10 @@ export type ApiOrderItem = {
   inventory_restored_at?: string | null;
 };
 export type OrderFulfillmentStatus = "pending_payment" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "refunded";
-export type ApiOrderFulfillment = {
-  id: string;
-  order_id: string;
-  store_id: string;
-  store_name: string;
+type ApiOrderFulfillmentRow = Omit<Tables<"order_fulfillments">, "status"> & {
   status: OrderFulfillmentStatus;
-  subtotal: number;
-  tracking_carrier?: string | null;
-  tracking_no?: string | null;
-  merchant_note?: string | null;
-  processing_at?: string | null;
-  shipped_at?: string | null;
-  completed_at?: string | null;
-  cancelled_at?: string | null;
-  refunded_at?: string | null;
-  status_updated_by?: string | null;
-  created_at: string;
-  updated_at?: string;
+};
+export type ApiOrderFulfillment = ApiOrderFulfillmentRow & {
   order_items?: ApiOrderItem[];
   orders?: {
     id: string;

@@ -397,7 +397,10 @@ export type Database = {
         Row: {
           created_at: string
           customization: Json
+          fulfillment_id: string | null
           id: string
+          inventory_restore_reason: string | null
+          inventory_restored_at: string | null
           line_total: number
           order_id: string
           product_id: string | null
@@ -405,13 +408,17 @@ export type Database = {
           product_name: string
           quantity: number
           sku: string | null
+          store_id: string | null
           unit_price: number
           variant_id: string | null
         }
         Insert: {
           created_at?: string
           customization?: Json
+          fulfillment_id?: string | null
           id?: string
+          inventory_restore_reason?: string | null
+          inventory_restored_at?: string | null
           line_total: number
           order_id: string
           product_id?: string | null
@@ -419,13 +426,17 @@ export type Database = {
           product_name: string
           quantity: number
           sku?: string | null
+          store_id?: string | null
           unit_price: number
           variant_id?: string | null
         }
         Update: {
           created_at?: string
           customization?: Json
+          fulfillment_id?: string | null
           id?: string
+          inventory_restore_reason?: string | null
+          inventory_restored_at?: string | null
           line_total?: number
           order_id?: string
           product_id?: string | null
@@ -433,10 +444,18 @@ export type Database = {
           product_name?: string
           quantity?: number
           sku?: string | null
+          store_id?: string | null
           unit_price?: number
           variant_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "order_items_fulfillment_id_fkey"
+            columns: ["fulfillment_id"]
+            isOneToOne: false
+            referencedRelation: "order_fulfillments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "order_items_order_id_fkey"
             columns: ["order_id"]
@@ -452,10 +471,99 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "order_items_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "order_items_variant_id_fkey"
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_fulfillments: {
+        Row: {
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string
+          id: string
+          merchant_note: string
+          order_id: string
+          processing_at: string | null
+          refunded_at: string | null
+          shipped_at: string | null
+          status: string
+          status_updated_by: string | null
+          store_id: string
+          store_name: string
+          subtotal: number
+          tracking_carrier: string | null
+          tracking_no: string | null
+          updated_at: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          merchant_note?: string
+          order_id: string
+          processing_at?: string | null
+          refunded_at?: string | null
+          shipped_at?: string | null
+          status?: string
+          status_updated_by?: string | null
+          store_id: string
+          store_name: string
+          subtotal?: number
+          tracking_carrier?: string | null
+          tracking_no?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          merchant_note?: string
+          order_id?: string
+          processing_at?: string | null
+          refunded_at?: string | null
+          shipped_at?: string | null
+          status?: string
+          status_updated_by?: string | null
+          store_id?: string
+          store_name?: string
+          subtotal?: number
+          tracking_carrier?: string | null
+          tracking_no?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_fulfillments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_fulfillments_status_updated_by_fkey"
+            columns: ["status_updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_fulfillments_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -858,6 +966,36 @@ export type Database = {
           p_items: Json
           p_note?: string
           p_user_id?: string
+        }
+        Returns: string
+      }
+      restore_order_inventory: {
+        Args: {
+          p_order_id: string
+          p_reason: string
+        }
+        Returns: number
+      }
+      transition_order: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_note?: string
+          p_order_id: string
+          p_tracking_carrier?: string
+          p_tracking_no?: string
+        }
+        Returns: string
+      }
+      transition_store_fulfillment: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_fulfillment_id: string
+          p_note?: string
+          p_store_id: string
+          p_tracking_carrier?: string
+          p_tracking_no?: string
         }
         Returns: string
       }
