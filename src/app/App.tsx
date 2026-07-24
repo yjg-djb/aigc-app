@@ -36,6 +36,7 @@ import {
 } from "./components/MarketTemplateCard";
 import { mergeCloudProductIds } from "./utils/catalogSync";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
+import { useNavigationStack } from "./navigation/useNavigationStack";
 import {
   TRY_ON_CREATION_TEMPLATES,
   TRY_ON_MODEL_OPTIONS,
@@ -72,12 +73,12 @@ import {
 } from "./services/supabase";
 import {
   Search, Sparkles, Heart, Home, Wand2, Box, ShoppingBag, ShoppingCart, User,
-  ChevronRight, ChevronLeft, CheckCircle2, AlertTriangle,
+  ChevronRight, ChevronLeft, CheckCircle2,
   ChevronDown, ChevronUp,
   RotateCw, Settings, Download, Share2, X,
   Package, PackageCheck, Crown, ShieldCheck, Sliders,
-  Star, MessageSquare, Clock, Upload,
-  Zap, Layers, Award, TrendingUp, Truck, BarChart2, RefreshCw,
+  Star, MessageSquare, Upload,
+  Layers, Award, TrendingUp, Truck, RefreshCw,
   Plus, Check, Image as ImageIcon,
   Gem, CircleCheckBig, Pause, Play, Video,
   Images, Eye, Music2, Store, Undo2, ClipboardList
@@ -94,8 +95,6 @@ const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(m
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
 
 type MainTab = "discover" | "create" | "studio" | "market" | "profile";
-type SubView = null | "aiResults" | "productionCheck" | "productDetail" | "createdProduct" | "orderDetail" | "contentDetail" | "creatorDetail" | "checkout";
-type SubEntry = { view: Exclude<SubView, null>; data: any };
 type ProfileIdentity = {
   displayName: string;
   email?: string;
@@ -119,21 +118,16 @@ type CreatedProductPayload = {
     reference?: string;
   };
 };
-type DesignSelection = {
-  id: number;
-  label: string;
-  style: string;
-  material: string;
-  price: string;
-  score: number;
-  desc: string;
-  img: string;
-};
+type AppRoute =
+  | { view: "productDetail"; data: ProductItem }
+  | { view: "createdProduct"; data: CreatedProductPayload }
+  | { view: "orderDetail"; data: DisplayOrder }
+  | { view: "contentDetail"; data: ShareItem }
+  | { view: "creatorDetail"; data: ShareItem }
+  | { view: "checkout"; data: { items: ProductItem[]; source?: string } };
 
 const AG  = "linear-gradient(135deg,#090909 0%,#242424 100%)";
-const AGS = "linear-gradient(135deg,#FFFFFF 0%,#F2F2F2 100%)";
 const SOFT_BORDER = "1px solid rgba(10,10,10,0.09)";
-const SOFT_SHADOW = "0 10px 28px rgba(0,0,0,0.07)";
 
 function readStored<T>(key: string, fallback: T): T {
   try {
@@ -281,27 +275,6 @@ function readInitialOrders() {
   ]);
   const userOrders = stored.filter(order => !demoIds.has(order.id));
   return [...userOrders, ...ORDERS];
-}
-
-const PROD_CHECKS = [
-  { label:"结构稳定性", score:96, ok:true, note:"主体壁厚 1.8mm，结构强度优秀" },
-  { label:"材料适配度", score:99, ok:true, note:"925银完全适合该造型工艺" },
-  { label:"尺寸合理性", score:88, ok:true, note:"戒圈周长标准，舒适度良好" },
-  { label:"3D 打印可行性", score:95, ok:true, note:"支持蜡模精铸工艺" },
-  { label:"佩戴舒适度", score:92, ok:true, note:"内圈圆滑处理，无尖锐边缘" },
-  { label:"连接处强度", score:61, ok:false, note:"猫耳连接处宽 0.7mm，建议加粗至 1.2mm" },
-];
-
-function ScoreBar({ score, ok }: { score: number; ok: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-all ${ok ? "" : "bg-amber-400"}`}
-          style={{ width: `${score}%`, ...(ok ? { background: AG } : {}) }} />
-      </div>
-      <span className={`text-[11px] font-bold w-7 text-right ${ok ? "text-blue-600" : "text-amber-600"}`}>{score}</span>
-    </div>
-  );
 }
 
 const CREATORS = [
@@ -2572,326 +2545,6 @@ function TemplateFirstCreatePage({ onComplete, template, products }: { onComplet
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// ── AI Results ────────────────────────────────────────────────────────────────
-function AIResultsView({ payload, onBack, onSelect }: { payload: CreatedProductPayload; onBack: () => void; onSelect: (selection: DesignSelection) => void }) {
-  const [chosen, setChosen] = useState<number|null>(null);
-  const [tab, setTab] = useState<number|null>(null);
-  const isOutdoor = ["服装", "滑雪服", "滑雪板"].includes(payload.item.type);
-  const isJewelry = ["戒指", "项链", "手链", "耳饰", "吊坠"].includes(payload.item.type);
-  const relatedImages = PRODUCTS
-    .filter(product => product.id !== payload.item.id && (
-      isOutdoor
-        ? ["服装", "滑雪服", "滑雪板"].includes(product.type)
-        : isJewelry
-          ? ["戒指", "项链", "手链", "耳饰", "吊坠"].includes(product.type)
-          : product.type === payload.item.type
-    ))
-    .map(product => product.img);
-  const styles = isOutdoor
-    ? ["雪场主视觉", "高对比拼色", "极简机能"]
-    : isJewelry
-      ? ["极简纪念", "立体细节", "几何抽象"]
-      : ["品牌极简", "个性图案", "礼物版本"];
-  const descriptions = isOutdoor
-    ? [
-        "保留现有版型和运动性能，用清晰主色建立雪场识别度，适合动态拍摄。",
-        "使用更醒目的拼色与编号系统，强化团队感和远距离辨识度。",
-        "减少装饰元素，以材质、结构线和小面积标识呈现机能感。",
-      ]
-    : isJewelry
-      ? [
-          "保留当前轮廓，用轻量线条和专属符号表达纪念意义，适合日常佩戴。",
-          "强化主石或主题元素的立体层次，让细节在近距离更有辨识度。",
-          "将主题转化成几何语言，整体更现代，也方便继续加入名字或日期。",
-        ]
-      : [
-          "保留产品结构，用更克制的配色和标识建立专属版本。",
-          "增加主题图案与名字信息，让作品更具个人辨识度。",
-          "围绕送礼场景调整配色与文字，兼顾展示效果和使用体验。",
-        ];
-  const options: DesignSelection[] = styles.map((style, index) => ({
-    id: index + 1,
-    label: `方案 ${String.fromCharCode(65 + index)}`,
-    style,
-    material: payload.attrs.material || payload.item.material,
-    price: payload.item.price,
-    score: [96, 92, 88][index],
-    desc: descriptions[index],
-    img: index === 0 ? payload.item.img : (relatedImages[index - 1] ?? payload.item.img),
-  }));
-  const chosenOption = options.find(d => d.id === chosen);
-  const decisionStats = [
-    ["3", "可选方案"],
-    ["96%", "最高匹配"],
-    ["7-14天", "制作周期"],
-  ];
-  const compactDetails = (option: DesignSelection) => isOutdoor
-    ? [["材质", option.material], ["风格", option.style], ["可调整", "配色 / 图案"]]
-    : isJewelry
-      ? [["材质", option.material], ["预算", option.price], ["刻字", "支持"]]
-      : [["材质", option.material], ["风格", option.style], ["文字", "支持"]];
-  const expandedDetails = (option: DesignSelection) => isOutdoor
-    ? [["基础模板", payload.item.title], ["建议风格", option.style], ["可调整内容", "配色 / 图案 / 标识"], ["预计价格", option.price], ["预计周期", "10–18 个工作日"]]
-    : [["基础模板", payload.item.title], ["建议风格", option.style], ["材质", option.material], ["预计价格", option.price], ["预计周期", "7–14 个工作日"]];
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
-      <div className="px-5 pt-12 pb-3 border-b border-border flex-shrink-0 bg-[#F6F7FB]/92 backdrop-blur-2xl">
-        <button onClick={onBack} className="flex items-center gap-1 text-[13px] text-muted-foreground font-medium mb-2">
-          <ChevronLeft size={15} /> 重新生成
-        </button>
-        <h1 className="text-[22px] font-extrabold" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>AI 设计方案</h1>
-        <p className="text-[12px] text-muted-foreground mt-0.5">已为你生成 3 个专属设计方案，选择最满意的继续</p>
-      </div>
-
-      <div className="flex-1 overflow-y-auto scrollbar-hide px-5 pt-4 pb-24">
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          {decisionStats.map(([value, label]) => (
-            <div key={label} className="rounded-[12px] bg-card px-3 py-2 text-center shadow-sm" style={{border:SOFT_BORDER}}>
-              <p className="text-[15px] font-extrabold leading-none" style={{background:AG,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{value}</p>
-              <p className="text-[9px] text-muted-foreground mt-1">{label}</p>
-            </div>
-          ))}
-        </div>
-        <div className="rounded-[14px] px-4 py-3 mb-4" style={{background:AGS,border:"1px solid rgba(20,184,166,0.18)"}}>
-          <div className="flex items-start gap-2">
-            <Sparkles size={14} className="text-teal-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-[12px] font-bold text-foreground">推荐先看方案 A</p>
-              <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">它与当前模板和你的创作方向最匹配，也保留了继续调整的空间。</p>
-            </div>
-          </div>
-        </div>
-        <div className="space-y-4">
-          {options.map(d => (
-            <div key={d.id} onClick={() => setChosen(d.id)} role="button" tabIndex={0} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setChosen(d.id); }}
-              className={`w-full text-left rounded-[14px] border-2 overflow-hidden transition-all cursor-pointer ${chosen===d.id?"border-teal-500 shadow-lg":"border-border shadow-sm"} bg-card`}
-              style={chosen===d.id ? {boxShadow:SOFT_SHADOW} : undefined}>
-              <div className="relative h-52 bg-gray-100">
-                <img src={d.img} alt={d.label} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <div className="absolute top-3 left-3 flex gap-2">
-                  <span className="text-[12px] font-bold text-white bg-black/40 backdrop-blur-sm px-3 py-1 rounded-full">{d.label}</span>
-                  <span className="text-[12px] font-bold text-white bg-black/40 backdrop-blur-sm px-3 py-1 rounded-full">{d.style}</span>
-                </div>
-                <div className="absolute bottom-3 left-3 right-3">
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <p className="text-[11px] text-white/70 font-medium">{d.material}</p>
-                      <p className="text-[18px] font-extrabold text-white leading-tight">{d.price}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] text-white/70">方案匹配</p>
-                      <p className={`text-[22px] font-extrabold leading-tight ${d.score>=95?"text-emerald-400":d.score>=85?"text-blue-300":"text-amber-400"}`}>{d.score}
-                        <span className="text-[12px]">%</span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                {chosen===d.id && (
-                  <div className="absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center" style={{background:AG}}>
-                    <Check size={13} className="text-white" />
-                  </div>
-                )}
-              </div>
-              <div className="p-4">
-                <p className="text-[13px] text-muted-foreground leading-relaxed">{d.desc}</p>
-                <div className="grid grid-cols-3 gap-2 mt-3">
-                  {compactDetails(d).map(([k,v]) => (
-                    <div key={k} className="rounded-[10px] bg-muted/50 px-2 py-1.5">
-                      <p className="text-[9px] text-muted-foreground">{k}</p>
-                      <p className="text-[10px] font-bold text-foreground truncate">{v}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2 mt-3">
-                  <button onClick={e => {e.stopPropagation(); setTab(tab===d.id?null:d.id);}}
-                    className="text-[11px] font-semibold text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl flex items-center gap-1">
-                    查看详情 {tab===d.id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                  </button>
-                </div>
-                {tab===d.id && (
-                  <div className="mt-3 pt-3 border-t border-border space-y-1.5">
-                    {expandedDetails(d).map(([k,v]) => (
-                      <div key={k} className="flex justify-between text-[12px]">
-                        <span className="text-muted-foreground">{k}</span>
-                        <span className="font-semibold">{v}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* sticky bottom CTA */}
-      <div className="flex-shrink-0 px-5 pb-6 pt-3 bg-card border-t border-border">
-        <button disabled={!chosenOption} onClick={() => chosenOption && onSelect(chosenOption)}
-          className={`w-full py-4 rounded-[18px] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-all ${!chosen?"opacity-40 cursor-not-allowed":"active:scale-[0.99]"}`}
-          style={{background:AG}}>
-          <Sparkles size={15} /> 使用{chosenOption?.label ?? "方案"}生成作品
-        </button>
-        <p className="text-center text-[11px] text-muted-foreground mt-2">确认后可查看作品信息、购买或加入购物车</p>
-      </div>
-    </div>
-  );
-}
-
-// ── Production Check ──────────────────────────────────────────────────────────
-function ProductionCheckView({ onBack, onContinue }: { onBack: () => void; onContinue: () => void }) {
-  const [optimized, setOptimized] = useState(false);
-  const [optimizing, setOptimizing] = useState(false);
-  const [manualOpen, setManualOpen] = useState(false);
-
-  const checks = optimized
-    ? PROD_CHECKS.map(c => c.ok ? c : { ...c, score:95, ok:true, note:"已自动优化：连接处加厚至 1.2mm，结构稳定性提升" })
-    : PROD_CHECKS;
-
-  const overall = Math.round(checks.reduce((a,c) => a+c.score, 0) / checks.length);
-
-  const handleOptimize = () => {
-    setOptimizing(true);
-    setTimeout(() => { setOptimizing(false); setOptimized(true); setManualOpen(false); }, 1500);
-  };
-
-  return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
-      <div className="px-5 pt-12 pb-3 border-b border-border flex-shrink-0 bg-[#F6F7FB]/92 backdrop-blur-2xl">
-        <button onClick={onBack} className="flex items-center gap-1 text-[13px] text-muted-foreground font-medium mb-2">
-          <ChevronLeft size={15} /> 返回方案选择
-        </button>
-        <h1 className="text-[22px] font-extrabold" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>AI 品质检测</h1>
-        <p className="text-[12px] text-muted-foreground mt-0.5">猫爪银戒 · 方案 A · 极简线条</p>
-      </div>
-
-      <div className="flex-1 overflow-y-auto scrollbar-hide px-5 pt-4 pb-24">
-        {/* overall score */}
-        <div className="rounded-2xl p-5 text-white text-center mb-4" style={{background:AG}}>
-          <p className="text-[13px] font-semibold opacity-80 mb-1">AI 品质综合评分</p>
-          <p className="text-[52px] font-extrabold leading-none mb-1">{overall}<span className="text-[22px]"> 分</span></p>
-          <p className="text-[12px] opacity-75">{overall>=90?"设计优秀，可直接定制":overall>=75?"设计良好，建议优化后定制":"存在建议，可一键优化"}</p>
-        </div>
-
-        {/* dimension checks */}
-        <div className="bg-card rounded-2xl border border-border p-4 mb-4">
-          <h3 className="font-bold text-[14px] mb-4 flex items-center gap-2"><BarChart2 size={15} className="text-blue-500" />设计品质检测</h3>
-          <div className="space-y-4">
-            {checks.map((c,i) => (
-              <div key={i}>
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    {c.ok ? <CheckCircle2 size={13} className="text-emerald-500" /> : <AlertTriangle size={13} className="text-amber-500" />}
-                    <span className="text-[13px] font-semibold">{c.label}</span>
-                  </div>
-                  <span className={`text-[11px] font-bold ${c.ok?"text-emerald-600":"text-amber-600"}`}>{c.score} 分</span>
-                </div>
-                <ScoreBar score={c.score} ok={c.ok} />
-                <p className="text-[11px] text-muted-foreground mt-1">{c.note}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* warnings */}
-        {!optimized && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4">
-            <div className="flex items-start gap-2 mb-3">
-              <AlertTriangle size={15} className="text-amber-500 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold text-[13px] text-amber-800">发现 1 个品质建议</p>
-                <p className="text-[12px] text-amber-700 mt-0.5 leading-relaxed">猫耳连接处细节可进一步优化，建议将连接处加粗至 1.2mm，提升整体精致感与耐用性。</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={handleOptimize} disabled={optimizing}
-                className={`flex-1 py-2.5 rounded-xl text-white font-bold text-[13px] flex items-center justify-center gap-1.5 ${optimizing?"opacity-70":""}`}
-                style={{background:AG}}>
-                {optimizing ? <><div className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />优化中…</> : <><Zap size={13} />一键优化</>}
-              </button>
-              <button onClick={() => setManualOpen(v => !v)}
-                className="flex-1 py-2.5 rounded-xl border border-amber-300 text-amber-700 font-bold text-[13px]">
-                {manualOpen ? "收起调整" : "手动调整"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {manualOpen && !optimized && (
-          <div className="bg-card border border-border rounded-2xl p-4 mb-4 shadow-sm">
-            <div className="flex items-center gap-2 mb-3">
-              <Sliders size={14} className="text-teal-600" />
-              <p className="font-bold text-[13px]">细节调整</p>
-            </div>
-            <div className="space-y-3">
-              {[
-                ["连接处厚度", "0.7mm", "1.2mm"],
-                ["浮雕深度", "0.35mm", "0.45mm"],
-                ["边缘圆角", "轻微", "更圆润"],
-              ].map(([label, before, after]) => (
-                <div key={label} className="rounded-[12px] bg-muted/40 px-3 py-2.5">
-                  <div className="flex justify-between text-[11px] mb-1.5">
-                    <span className="font-semibold">{label}</span>
-                    <span className="text-emerald-600 font-bold">{before} → {after}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-white overflow-hidden">
-                    <div className="h-full rounded-full" style={{width:"76%",background:AG}} />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button onClick={handleOptimize}
-              className="w-full mt-3 py-2.5 rounded-xl text-white font-bold text-[13px] flex items-center justify-center gap-1.5"
-              style={{background:AG}}>
-              <CheckCircle2 size={13} /> 应用这些调整
-            </button>
-          </div>
-        )}
-
-        {optimized && (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-4">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={15} className="text-emerald-500" />
-              <p className="font-bold text-[13px] text-emerald-800">已完成优化，方案已就绪</p>
-            </div>
-          </div>
-        )}
-
-        {/* cost & timeline */}
-        <div className="bg-card rounded-2xl border border-border p-4 mb-4">
-          <h3 className="font-bold text-[14px] mb-3 flex items-center gap-2"><Clock size={14} className="text-blue-500" />制作费用与周期</h3>
-          <div className="space-y-2">
-            {[["材料费（925银 4g）","¥ 120"],["工艺费（蜡模精铸）","¥ 280"],["表面处理","¥ 80"],["包装 + 快递","¥ 35"]].map(([l,v]) => (
-              <div key={l} className="flex justify-between text-[13px]">
-                <span className="text-muted-foreground">{l}</span>
-                <span className="font-semibold">{v}</span>
-              </div>
-            ))}
-            <div className="flex justify-between text-[14px] font-bold pt-2.5 border-t border-border">
-              <span>预计总成本</span>
-              <span style={{background:AG,WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>¥ 515</span>
-            </div>
-            <div className="flex justify-between text-[13px]">
-              <span className="text-muted-foreground">预计制作周期</span>
-              <span className="font-semibold text-blue-600">7–14 个工作日</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex-shrink-0 px-5 pb-6 pt-3 bg-card border-t border-border">
-        <button onClick={onContinue}
-          className="w-full py-4 rounded-2xl text-white font-bold text-[14px] flex items-center justify-center gap-2"
-          style={{background:AG}}>
-          <Box size={15} /> 进入 AI 展示台
-        </button>
-        <p className="text-center text-[11px] text-muted-foreground mt-2">可在工作室进一步调整尺寸、材质和细节</p>
-      </div>
     </div>
   );
 }
@@ -5625,9 +5278,13 @@ export default function App() {
   const presentationDemo = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1";
   const cloudModeEnabled = isSupabaseConfigured;
   const [tab, setTab] = useState<MainTab>("discover");
-  const [subView, setSubView] = useState<SubView>(null);
-  const [subData, setSubData] = useState<any>(null);
-  const [, setSubHistory] = useState<SubEntry[]>([]);
+  const {
+    route,
+    push: pushRoute,
+    replace: replaceRoute,
+    pop: popRoute,
+    clear: clearRoute,
+  } = useNavigationStack<AppRoute>();
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
   const [profileInitialSection, setProfileInitialSection] = useState(0);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(readStored<number[]>("atelier.saved", [1, 4, 6])));
@@ -5828,48 +5485,22 @@ export default function App() {
   const goTab = (t: MainTab) => {
     if (t === "profile") setProfileInitialSection(0);
     setTab(t);
-    setSubView(null);
-    setSubData(null);
-    setSubHistory([]);
+    clearRoute();
     if (t !== "create") setCreateTemplate(null);
   };
   const goProfileOrders = () => {
     setProfileInitialSection(1);
     setTab("profile");
-    setSubView(null);
-    setSubData(null);
-    setSubHistory([]);
-  };
-  const push = (v: Exclude<SubView,null>, data?: any) => {
-    if (subView) setSubHistory(history => [...history, { view:subView, data:subData }]);
-    setSubView(v);
-    setSubData(data ?? null);
-  };
-  const replaceSub = (v: Exclude<SubView,null>, data?: any) => {
-    setSubView(v);
-    setSubData(data ?? null);
-  };
-  const pop = () => {
-    setSubHistory(history => {
-      const previous = history[history.length - 1];
-      if (previous) {
-        setSubView(previous.view);
-        setSubData(previous.data);
-        return history.slice(0, -1);
-      }
-      setSubView(null);
-      setSubData(null);
-      return [];
-    });
+    clearRoute();
   };
   const goCustomize = (item: ProductItem) => {
     setCreateTemplate(item);
     setTab("create");
-    setSubView(null);
-    setSubData(null);
-    setSubHistory([]);
+    clearRoute();
   };
-  const goCheckout = (items: ProductItem[], source?: string) => push("checkout", { items, source });
+  const goCheckout = (items: ProductItem[], source?: string) => {
+    pushRoute({ view: "checkout", data: { items, source } });
+  };
   const findProduct = (id: number) => catalogProducts.find(product => product.id === id);
   const toggleSave = async (id: number) => {
     const removing = savedIds.has(id);
@@ -5901,7 +5532,7 @@ export default function App() {
     const variant = item.selectedVariant;
     if (item.variants?.length && !variant) {
       showNotice("请先选择颜色、尺码等商品规格");
-      push("productDetail", item);
+      pushRoute({ view: "productDetail", data: item });
       return;
     }
     if (variant && variant.stock <= 0) {
@@ -5968,7 +5599,7 @@ export default function App() {
     setCreatedProducts(items => [payload, ...items.filter(item => item.item.id !== payload.item.id)]);
     saveCreation(payload).catch(() => undefined);
     showNotice("作品已保存到我的创作");
-    push("createdProduct", payload);
+    pushRoute({ view: "createdProduct", data: payload });
   };
   const createCheckoutAddress = async (input: Omit<ApiAddress, "id">) => {
     const created = await createAddress(input);
@@ -6021,7 +5652,7 @@ export default function App() {
         const purchasedKeys = new Set(items.map(item => item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id)));
         setCartLines(lines => lines.filter(line => !purchasedKeys.has(line.key)));
         showNotice("订单已提交并同步，当前状态为待支付");
-        replaceSub("orderDetail", syncedOrder);
+        replaceRoute({ view: "orderDetail", data: syncedOrder });
         return true;
       } catch (caught) {
         showNotice(caught instanceof Error ? caught.message : "订单提交失败，请稍后重试");
@@ -6033,7 +5664,7 @@ export default function App() {
     const purchasedKeys = new Set(items.map(item => item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id)));
     setCartLines(lines => lines.filter(line => !purchasedKeys.has(line.key)));
     showNotice("已创建本机演示订单");
-    replaceSub("orderDetail", order);
+    replaceRoute({ view: "orderDetail", data: order });
     return true;
   };
   const cartItems = cartLines
@@ -6084,37 +5715,15 @@ export default function App() {
         )}
 
         {/* sub-views render over main content, full screen */}
-        {subView === "aiResults" && subData && (
-          <AIResultsView
-            payload={subData}
-            onBack={pop}
-            onSelect={selection => completeCreation({
-              item: {
-                ...subData.item,
-                material: selection.material,
-                price: selection.price,
-                story: selection.desc,
-                tag: "AI定制",
-              },
-              attrs: {
-                ...subData.attrs,
-                style: `${selection.label} · ${selection.style}`,
-              },
-            })}
-          />
-        )}
-        {subView === "productionCheck" && (
-          <ProductionCheckView onBack={pop} onContinue={() => goTab("studio")} />
-        )}
-        {subView === "productDetail" && subData && (
+        {route?.view === "productDetail" && (
           <Suspense fallback={<AsyncPageFallback label="正在载入商品详情" />}>
             <ProductDetailPage
-              item={subData}
-              customizable={getMarketMeta(subData).resource === "支持定制"}
-              creationCount={Math.max(getMarketMeta(subData).customCount, subData.remixes)}
-              source={getMarketMeta(subData).source}
-              creatorImage={CREATOR_IMGS[subData.creator] ?? CREATOR_IMGS["Zhang Wei"]}
-              onBack={pop}
+              item={route.data}
+              customizable={getMarketMeta(route.data).resource === "支持定制"}
+              creationCount={Math.max(getMarketMeta(route.data).customCount, route.data.remixes)}
+              source={getMarketMeta(route.data).source}
+              creatorImage={CREATOR_IMGS[route.data.creator] ?? CREATOR_IMGS["Zhang Wei"]}
+              onBack={popRoute}
               onCustomize={item => goCustomize(item as ProductItem)}
               onAddToCart={item => addToCart(item as ProductItem)}
               onCheckout={items => goCheckout(items as ProductItem[], "product")}
@@ -6123,43 +5732,43 @@ export default function App() {
             />
           </Suspense>
         )}
-        {subView === "createdProduct" && subData && (
+        {route?.view === "createdProduct" && (
           <CreatedProductView
-            payload={subData}
+            payload={route.data}
             onBack={() => goTab("create")}
             onBuy={item => goCheckout([item], "created")}
             onStudio={() => goTab("studio")}
             onAddToCart={addToCart}
-            inCart={cartIds.includes(subData.item.id)}
+            inCart={cartIds.includes(route.data.item.id)}
           />
         )}
-        {subView === "contentDetail" && subData && (
+        {route?.view === "contentDetail" && (
           <ContentDetailView
-            item={subData}
-            onBack={pop}
-            onProduct={item => push("productDetail", item)}
+            item={route.data}
+            onBack={popRoute}
+            onProduct={item => pushRoute({ view: "productDetail", data: item })}
             onCustomize={goCustomize}
             onBuy={item => goCheckout([item], "content")}
           />
         )}
-        {subView === "creatorDetail" && subData && (
+        {route?.view === "creatorDetail" && (
           <CreatorDetailView
-            item={subData}
-            onBack={pop}
-            onProduct={item => push("productDetail", item)}
-            onContent={item => push("contentDetail", item)}
+            item={route.data}
+            onBack={popRoute}
+            onProduct={item => pushRoute({ view: "productDetail", data: item })}
+            onContent={item => pushRoute({ view: "contentDetail", data: item })}
             onCustomize={goCustomize}
           />
         )}
-        {subView === "orderDetail" && subData && (
+        {route?.view === "orderDetail" && (
           <Suspense fallback={<AsyncPageFallback label="正在载入订单详情" />}>
             <OrderDetailPage
-              order={subData}
+              order={route.data}
               onBack={goProfileOrders}
               onSupport={() => showNotice("在线客服已接入，请描述你的问题")}
               onShare={() => showNotice("订单分享链接已准备")}
               onBuyAgain={() => {
-                const currentOrder = subData as DisplayOrder;
+                const currentOrder = route.data;
                 const lineItems = (currentOrder.lines ?? []).flatMap(line => {
                   const product = line.productId ? catalogProducts.find(item => item.id === line.productId) : undefined;
                   if (!product) return [];
@@ -6177,14 +5786,14 @@ export default function App() {
             />
           </Suspense>
         )}
-        {subView === "checkout" && subData && (
+        {route?.view === "checkout" && (
           <Suspense fallback={<AsyncPageFallback label="正在载入结算页面" />}>
             <CheckoutPage
-              payload={subData}
+              payload={route.data}
               fallbackItem={PRODUCTS[0]}
               addresses={addresses}
-              onBack={pop}
-              onDone={(order, addressId, paymentMethod) => completeCheckout(order, subData.items ?? [], addressId, paymentMethod)}
+              onBack={popRoute}
+              onDone={(order, addressId, paymentMethod) => completeCheckout(order, route.data.items, addressId, paymentMethod)}
               onCustomize={item => goCustomize(item as ProductItem)}
               onCreateAddress={createCheckoutAddress}
             />
@@ -6192,15 +5801,15 @@ export default function App() {
         )}
 
         {/* Keep the current tab mounted behind detail views so return restores its exact state. */}
-        <div className={`${subView === null ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
+        <div className={`${route === null ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
             <div className="flex-1 overflow-hidden relative">
               {tab === "discover" && (
                 <DiscoverPage
                   products={catalogProducts}
                   onNavigate={goTab}
-                  onDetail={item => push("productDetail", item)}
+                  onDetail={item => pushRoute({ view: "productDetail", data: item })}
                   onCustomize={goCustomize}
-                  onCreatorDetail={item => push("creatorDetail", item)}
+                  onCreatorDetail={item => pushRoute({ view: "creatorDetail", data: item })}
                 />
               )}
               {tab === "create" && (
@@ -6224,7 +5833,7 @@ export default function App() {
                   canReviewStores={authSession?.user.app_metadata?.role === "admin"}
                   onStoreChanged={refreshMerchantStore}
                   onRefreshCatalog={loadCatalog}
-                  onDetail={item => push("productDetail", item)}
+                  onDetail={item => pushRoute({ view: "productDetail", data: item })}
                   onNavigate={goTab}
                   onCustomize={goCustomize}
                   onCheckout={items => goCheckout(items, "market")}
@@ -6243,7 +5852,7 @@ export default function App() {
                   createdProducts={createdProducts}
                   products={catalogProducts}
                   initialSection={profileInitialSection}
-                  onOrder={order => push("orderDetail", order)}
+                  onOrder={order => pushRoute({ view: "orderDetail", data: order })}
                   onCustomize={goCustomize}
                   onNavigate={goTab}
                   savedIds={savedIds}
