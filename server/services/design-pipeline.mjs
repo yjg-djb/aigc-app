@@ -19,6 +19,9 @@ import {
   hydrateFinalDesign,
   hydrateGeneratedAsset,
 } from "./asset-storage.mjs";
+import {
+  auditGenerationSafety,
+} from "./generation-safety.mjs";
 
 const ephemeralSessions = new Map();
 let warnedAboutMissingSchema = false;
@@ -481,6 +484,16 @@ export async function analyzeDesignIntent(sessionId, input, userId) {
   if (prompt.length > 2_000) {
     throw Object.assign(new Error("设计需求不能超过 2000 个字符"), { statusCode: 400 });
   }
+  await auditGenerationSafety({
+    prompt,
+    history: input.history,
+    productType: session.input.productType,
+  }, {
+    requestId: session.id,
+    userId,
+    requestType: "design_intent",
+    stage: "intent",
+  });
   const template = sessionTemplate(session);
   const fallback = fallbackIntent(prompt);
   let intent = fallback;

@@ -1,5 +1,6 @@
 import http from "node:http";
 import {
+  AI_CONTENT_SAFETY_MODE,
   configured,
   DOUBAO_TEXT_MODEL,
   IMAGE_AI_PROVIDER,
@@ -23,7 +24,7 @@ async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (req.method === "GET" && url.pathname === "/api/health") {
-    return send(res, 200, { ok: true, configured, languageProvider: "doubao", languageModel: DOUBAO_TEXT_MODEL, imageProvider: IMAGE_AI_PROVIDER, imageModel: selectedImageModel });
+    return send(res, 200, { ok: true, configured, languageProvider: "doubao", languageModel: DOUBAO_TEXT_MODEL, imageProvider: IMAGE_AI_PROVIDER, imageModel: selectedImageModel, contentSafetyMode: AI_CONTENT_SAFETY_MODE });
   }
   for (const routeHandler of routeHandlers) {
     const result = await routeHandler(req, res, url);

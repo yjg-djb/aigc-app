@@ -85,7 +85,7 @@ export async function handleAiRoutes(req, res, url) {
     const userId = await requestUserId(req);
     const body = await readJsonBody(req);
     const input = body?.input || {};
-    if (body?.task === "guide") return send(res, 200, await guideProductDesign(input));
+    if (body?.task === "guide") return send(res, 200, await guideProductDesign(input, userId));
     if (body?.task === "product-generation") return send(res, 202, await generateAsset(input, "product", userId));
     if (body?.task === "display-generation") return send(res, 200, await generateAsset(input, "scene", userId));
     throw Object.assign(new Error("不支持的 AI 任务类型"), { statusCode: 400 });

@@ -58,6 +58,17 @@ const generationAdmissionFields = [
   "created_at",
 ] as const satisfies ReadonlyArray<keyof Tables<"ai_generation_admissions">>;
 
+const contentSafetyFields = [
+  "request_id",
+  "request_type",
+  "stage",
+  "decision",
+  "policy_version",
+  "categories",
+  "rule_ids",
+  "input_fingerprint",
+] as const satisfies ReadonlyArray<keyof Tables<"ai_content_safety_events">>;
+
 const generationCostFields = [
   "generation_id",
   "attempt_count",
@@ -225,5 +236,24 @@ describe("database contract", () => {
     expect(generationAdmissionFields).toContain("request_kind");
     expect(generationCostFields).toContain("estimated_cost_micros");
     expect(generationAdmissionFunctions).toContain("admit_retry_ai_generation_job");
+  });
+
+  it("keeps content safety audit events private and privacy-minimized", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725064802_add_ai_content_safety_audit.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create table if not exists public.ai_content_safety_events");
+    expect(migration).toContain("alter table public.ai_content_safety_events enable row level security");
+    expect(migration).toContain("revoke all on public.ai_content_safety_events from public, anon, authenticated");
+    expect(migration).toContain("grant all privileges on public.ai_content_safety_events to service_role");
+    expect(migration).toContain("input_fingerprint");
+    expect(migration).not.toMatch(/\bprompt\s+text\b/);
+    expect(contentSafetyFields).toContain("rule_ids");
+    expect(contentSafetyFields).toContain("input_fingerprint");
   });
 });

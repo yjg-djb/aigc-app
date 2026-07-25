@@ -64,6 +64,14 @@ export const AI_MIN_GENERATION_INTERVAL_MS = boundedInteger(
   0,
   60000,
 );
+const configuredContentSafetyMode = String(
+  process.env.AI_CONTENT_SAFETY_MODE || "enforce",
+).toLowerCase();
+export const AI_CONTENT_SAFETY_MODE = ["enforce", "monitor"].includes(
+  configuredContentSafetyMode,
+)
+  ? configuredContentSafetyMode
+  : "enforce";
 export const AI_JOB_STALE_MS = Math.max(
   AI_IMAGE_TIMEOUT_MS + 30000,
   Number(process.env.AI_JOB_STALE_MS || 300000),

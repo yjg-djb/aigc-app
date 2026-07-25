@@ -51,6 +51,9 @@ import {
   markGenerationProviderInvoked,
   startGenerationCostEvent,
 } from "./generation-costs.mjs";
+import {
+  auditGenerationSafety,
+} from "./generation-safety.mjs";
 
 const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -447,7 +450,13 @@ function normalizeGuideResult(result, input, responseId) {
   };
 }
 
-export async function guideProductDesign(input = {}) {
+export async function guideProductDesign(input = {}, userId = null) {
+  await auditGenerationSafety(input, {
+    requestId: crypto.randomUUID(),
+    userId,
+    requestType: "design_guide",
+    stage: "intent",
+  });
   if (!configured.language) return guideFallback(input);
   const designer = designerProfile(input.productType);
   const history = Array.isArray(input.history)
@@ -867,6 +876,12 @@ async function processClaimedProductGeneration(input, userId, id, costEvent) {
 
 export async function enqueueProductGeneration(input, userId, options = {}) {
   const id = options.generationId || crypto.randomUUID();
+  await auditGenerationSafety(input, {
+    requestId: id,
+    userId,
+    requestType: "product_generation",
+    stage: "preflight",
+  });
   await admitQueuedGenerationJob({
     id,
     user_id: userId,
@@ -901,6 +916,12 @@ export async function processQueuedGenerationAsset(job) {
       statusCode: 422,
     });
   }
+  await auditGenerationSafety(job.input, {
+    requestId: job.id,
+    userId: job.user_id,
+    requestType: "product_worker",
+    stage: "worker",
+  });
   const costEvent = await startGenerationCostEvent(job);
   try {
     const result = await processClaimedProductGeneration(
@@ -946,6 +967,12 @@ export async function generateAsset(input, kind, userId, options = {}) {
   }
 
   const id = options.generationId || crypto.randomUUID();
+  await auditGenerationSafety(input, {
+    requestId: id,
+    userId,
+    requestType: "scene_generation",
+    stage: "preflight",
+  });
   const preparedInput = await prepareGenerationInput(input, kind, id, userId);
   const generated = await executeImageGeneration(preparedInput, kind, userId, id);
   const storedImageUrl = generated.storedAsset.storedImageUrl
@@ -995,6 +1022,12 @@ export async function retryGenerationAsset(generationId, userId) {
       statusCode: 409,
     });
   }
+  await auditGenerationSafety(job.input, {
+    requestId: generationId,
+    userId,
+    requestType: "product_retry",
+    stage: "retry",
+  });
   const queued = await admitRetryGenerationJob(generationId, userId);
   return publicGenerationJob(queued);
 }

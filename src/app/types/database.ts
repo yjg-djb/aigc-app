@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_content_safety_events: {
+        Row: {
+          categories: string[]
+          created_at: string
+          decision: string
+          enforcement_mode: string
+          id: string
+          input_fingerprint: string
+          metadata: Json
+          policy_version: string
+          request_id: string
+          request_type: string
+          rule_ids: string[]
+          stage: string
+          user_id: string | null
+        }
+        Insert: {
+          categories?: string[]
+          created_at?: string
+          decision: string
+          enforcement_mode: string
+          id?: string
+          input_fingerprint: string
+          metadata?: Json
+          policy_version: string
+          request_id: string
+          request_type: string
+          rule_ids?: string[]
+          stage: string
+          user_id?: string | null
+        }
+        Update: {
+          categories?: string[]
+          created_at?: string
+          decision?: string
+          enforcement_mode?: string
+          id?: string
+          input_fingerprint?: string
+          metadata?: Json
+          policy_version?: string
+          request_id?: string
+          request_type?: string
+          rule_ids?: string[]
+          stage?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_content_safety_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_generation_admissions: {
         Row: {
           created_at: string
