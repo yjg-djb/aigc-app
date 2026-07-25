@@ -336,4 +336,36 @@ describe("database contract", () => {
     expect(workerHeartbeatFields).toContain("heartbeat_at");
     expect(operationsFunctions).toContain("get_ai_operations_snapshot");
   });
+
+  it("keeps legacy Data API grants explicit and least-privileged", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725101053_harden_legacy_data_api_privileges.sql",
+      ),
+      "utf8",
+    )
+      .replace(/--.*$/gm, "")
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+
+    expect(migration).toContain(
+      "alter default privileges for role postgres in schema public revoke all privileges on tables from anon, authenticated",
+    );
+    expect(migration).toContain(
+      "revoke all privileges on all tables in schema public from anon, authenticated",
+    );
+    expect(migration).toContain(
+      "grant select, insert, update, delete on table public.profiles, public.creation_projects, public.display_scenes, public.favorites, public.cart_items, public.addresses to authenticated",
+    );
+    expect(migration).toContain(
+      "grant select on table public.generation_jobs, public.creation_assets, public.orders, public.order_items, public.order_fulfillments, public.payments, public.design_sessions to authenticated",
+    );
+    expect(migration).toContain(
+      "foreach forbidden_privilege in array array['truncate', 'references', 'trigger']",
+    );
+    expect(migration).not.toMatch(
+      /grant\s+(all|truncate|references|trigger)[\s\S]*\sto\s+(anon|authenticated)/,
+    );
+  });
 });
