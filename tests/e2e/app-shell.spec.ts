@@ -141,6 +141,11 @@ test("creation workspace keeps merchant manufacturing boundaries out of the cons
 
   await expect(page.getByTestId("create-hero")).toBeVisible();
   await expect(page.getByTestId("ai-design-pipeline")).toBeVisible();
+  await page.getByRole("button", { name: "切换模板" }).click();
+  await expect(page.getByTestId("creative-template-picker")).toBeVisible();
+  await page.getByRole("button", { name: "店铺", exact: true }).click();
+  await page.getByRole("button", { name: /星月故事项链/ }).click();
+  await expect(page.getByRole("img", { name: "星月故事项链" })).toBeVisible();
   await expect(page.getByRole("button", { name: "查看产品模板边界与生产能力" })).toHaveCount(0);
   await expect(page.getByText("固定结构 · AI 不可修改")).toHaveCount(0);
   await expect(page.getByText("当前可用生产能力")).toHaveCount(0);
