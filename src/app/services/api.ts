@@ -334,6 +334,11 @@ export type AppliedDesignResult = DesignSessionContext & {
   manufacturingValidation: ManufacturingValidation;
 };
 
+export type ResetAppliedDesignResult = DesignSessionContext & {
+  finalDesign: DesignSessionDetail["finalDesign"];
+  manufacturingValidation: null;
+};
+
 export type DesignSessionDetail = DesignSessionContext & {
   intent: DesignIntent;
   templateMatch: TemplateMatchResult;
@@ -814,6 +819,18 @@ export async function applyProductDesignCandidate(
     {
       method: "POST",
       body: JSON.stringify({ generationId }),
+    },
+  );
+}
+
+export async function resetProductDesignCandidate(
+  sessionId: string,
+): Promise<ResetAppliedDesignResult> {
+  return apiRequest<ResetAppliedDesignResult>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/reset`,
+    {
+      method: "POST",
+      body: "{}",
     },
   );
 }

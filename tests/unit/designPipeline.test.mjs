@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { designVersionHistory } from "../../server/services/design-pipeline.mjs";
+import {
+  designVersionHistory,
+  resetAppliedDesignState,
+} from "../../server/services/design-pipeline.mjs";
 
 describe("design pipeline persistence", () => {
   it("upgrades a legacy final design into a resumable version history", () => {
@@ -31,5 +34,56 @@ describe("design pipeline persistence", () => {
       ...version,
       versions: [version],
     })).toEqual([version]);
+  });
+
+  it("unapplies the current version without deleting candidate history", () => {
+    const reset = resetAppliedDesignState({
+      id: "session-1",
+      status: "completed",
+      current_stage: "completed",
+      completed_at: "2026-07-25T00:00:00.000Z",
+      manufacturing_validation: { producible: true },
+      final_design: {
+        generationId: "generation-1",
+        imageUrl: "https://example.com/design.jpg",
+        appliedGenerationId: "generation-1",
+        appliedAt: "2026-07-25T00:00:00.000Z",
+        versions: [
+          {
+            generationId: "generation-1",
+            imageUrl: "https://example.com/design.jpg",
+            applicationStatus: "applied",
+          },
+          {
+            generationId: "generation-2",
+            imageUrl: "https://example.com/design-2.jpg",
+            applicationStatus: "candidate",
+          },
+        ],
+      },
+    }, "2026-07-25T01:00:00.000Z");
+
+    expect(reset).toMatchObject({
+      id: "session-1",
+      status: "active",
+      current_stage: "strategy_generation",
+      completed_at: null,
+      manufacturing_validation: null,
+      final_design: {
+        appliedGenerationId: null,
+        appliedAt: null,
+        resetAt: "2026-07-25T01:00:00.000Z",
+      },
+    });
+    expect(reset.final_design.versions).toEqual([
+      expect.objectContaining({
+        generationId: "generation-1",
+        applicationStatus: "candidate",
+      }),
+      expect.objectContaining({
+        generationId: "generation-2",
+        applicationStatus: "candidate",
+      }),
+    ]);
   });
 });

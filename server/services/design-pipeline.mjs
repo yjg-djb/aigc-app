@@ -330,6 +330,28 @@ export function designVersionHistory(finalDesign = {}) {
   }];
 }
 
+export function resetAppliedDesignState(session, resetAt = new Date().toISOString()) {
+  const versions = designVersionHistory(session.final_design).map(version => ({
+    ...version,
+    applicationStatus: version.applicationStatus === "applied"
+      ? "candidate"
+      : version.applicationStatus,
+  }));
+  return {
+    ...session,
+    final_design: {
+      versions,
+      appliedGenerationId: null,
+      appliedAt: null,
+      resetAt,
+    },
+    manufacturing_validation: null,
+    current_stage: "strategy_generation",
+    status: "active",
+    completed_at: null,
+  };
+}
+
 function appendDesignVersion(finalDesign, version) {
   return [
     ...designVersionHistory(finalDesign).filter(item => item.generationId !== version.generationId),
@@ -1258,6 +1280,16 @@ export async function applyDesignCandidate(sessionId, input, userId) {
     ...publicContext(saved),
     finalDesign,
     manufacturingValidation: saved.manufacturing_validation,
+  };
+}
+
+export async function resetAppliedDesignCandidate(sessionId, userId) {
+  const session = await loadSession(sessionId, userId);
+  const saved = await saveSession(resetAppliedDesignState(session));
+  return {
+    ...publicContext(saved),
+    finalDesign: await hydrateFinalDesign(saved.final_design),
+    manufacturingValidation: null,
   };
 }
 

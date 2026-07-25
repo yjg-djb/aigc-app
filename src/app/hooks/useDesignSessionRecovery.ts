@@ -9,6 +9,7 @@ import {
   type TemplateMatchResult,
 } from "../domain/productDesign";
 import { getProductDesignSession } from "../services/api";
+import { resolveAppliedCreateDesign } from "../orchestration/createDesignVersionControl";
 import { createClientId } from "../utils/clientId";
 
 type DesignResult = {
@@ -204,21 +205,14 @@ export function useDesignSessionRecovery({
           && detail.finalDesign.generationId
           && detail.finalDesign.imageUrl
         ) {
-          const completedGenerationId = detail.finalDesign.generationId;
-          const completedImageUrl = detail.finalDesign.imageUrl;
-          setManufacturingValidation(detail.manufacturingValidation);
+          const appliedDesign = resolveAppliedCreateDesign(detail);
+          setManufacturingValidation(
+            appliedDesign?.manufacturingValidation ?? null,
+          );
           setFailedGenerationId("");
           setFailedStrategyId("");
           setPipelineStages(completedPipeline);
-          setGeneratedDesign(current => (
-            current?.generationId === completedGenerationId
-              ? {...current, imageUrl:completedImageUrl}
-              : {
-                  generationId: completedGenerationId,
-                  imageUrl: completedImageUrl,
-                  mode: detail.finalDesign.mode ?? "demo",
-                }
-          ));
+          setGeneratedDesign(appliedDesign?.design ?? null);
         }
       } catch (error) {
         if (!cancelled) {

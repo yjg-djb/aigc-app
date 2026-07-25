@@ -10,7 +10,6 @@ import {
   Undo2,
 } from "lucide-react";
 import {
-  applyProductDesignCandidate,
   getProductDesignContext,
   type AiDesignConcept,
   type AiGuideMessage,
@@ -52,6 +51,12 @@ import {
   executeCreateDesignGenerationCancellation,
 } from "../orchestration/createDesignGenerationLifecycle";
 import { runCreateDesignStrategyPipeline } from "../orchestration/createDesignStrategyPipeline";
+import {
+  applyCreateDesignCandidateVersion,
+  undoCreateDesignVersion,
+  type CreateDesignResult,
+  type CreateDesignVersion,
+} from "../orchestration/createDesignVersionControl";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
@@ -104,18 +109,6 @@ type CreateDraft = {
   activeGenerationId?: string;
   manufacturingValidation?: ManufacturingValidation | null;
   pipelineStages?: DesignPipelineStage[];
-};
-
-type CreateDesignResult = {
-  imageUrl: string;
-  generationId: string;
-  mode: "live" | "demo";
-};
-
-type CreateDesignVersion = CreateDesignResult & {
-  id: string;
-  createdAt: number;
-  label: string;
 };
 
 export function CreatePage({
@@ -570,7 +563,6 @@ export function CreatePage({
     result: CompletedConstrainedDesignResult,
   ) => {
     setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在确认最终方案是否可以继续打样"));
-    setManufacturingValidation(result.manufacturingValidation);
     const candidateBrief = aiGuide
       ? {...aiGuide.brief, designElements:concept.designMoves}
       : undefined;
@@ -783,32 +775,24 @@ export function CreatePage({
 
     setGenerationError("");
     try {
-      const applied = await applyProductDesignCandidate(designSessionId, item.generationId);
-      const currentVersion: CreateDesignVersion = generatedDesign
-        ? {
-            ...generatedDesign,
-            id: createClientId("version"),
-            createdAt: Date.now(),
-            label: "上一版设计",
-          }
-        : {
-            imageUrl: selectedTemplate.img,
-            generationId: `template:${selectedTemplate.id}`,
-            mode: "demo",
-            id: createClientId("version"),
-            createdAt: Date.now(),
-            label: "初始模板",
-          };
-
-      setDesignVersions((previous) => [...previous.slice(-7), currentVersion]);
-      setGeneratedDesign({
-        imageUrl: applied.finalDesign.imageUrl,
-        generationId: applied.finalDesign.generationId,
-        mode: applied.finalDesign.mode,
+      const applied = await applyCreateDesignCandidateVersion({
+        sessionId: designSessionId,
+        generationId: item.generationId,
+        conversationId: item.id,
+        currentDesign: generatedDesign,
+        template: {
+          id: selectedTemplate.id,
+          imageUrl: selectedTemplate.img,
+        },
       });
+      setDesignVersions(previous => [
+        ...previous.slice(-7),
+        applied.previousVersion,
+      ]);
+      setGeneratedDesign(applied.design);
       setManufacturingValidation(applied.manufacturingValidation);
-      setAppliedConversationId(item.id);
-      setDraftNotice("方案已应用并保存，可随时回退");
+      setAppliedConversationId(applied.appliedConversationId);
+      setDraftNotice(applied.notice);
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "应用设计版本失败，请稍后重试");
     }
@@ -819,37 +803,20 @@ export function CreatePage({
     if (!previous) return;
 
     setGenerationError("");
-    if (!previous.generationId.startsWith("template:")) {
-      if (!designSessionId) {
-        setGenerationError("设计会话已失效，无法同步回退版本");
-        return;
-      }
-
-      try {
-        const applied = await applyProductDesignCandidate(designSessionId, previous.generationId);
-        const previousConversation = aiConversation.find(
-          item => item.generationId === applied.finalDesign.generationId,
-        );
-
-        setDesignVersions((versions) => versions.slice(0, -1));
-        setGeneratedDesign({
-          imageUrl: applied.finalDesign.imageUrl,
-          generationId: applied.finalDesign.generationId,
-          mode: applied.finalDesign.mode,
-        });
-        setManufacturingValidation(applied.manufacturingValidation);
-        setAppliedConversationId(previousConversation?.id ?? "");
-        setDraftNotice("已回到上一版，服务端应用版本已同步");
-      } catch (error) {
-        setGenerationError(error instanceof Error ? error.message : "回退设计版本失败，请稍后重试");
-      }
-      return;
+    try {
+      const undone = await undoCreateDesignVersion({
+        sessionId: designSessionId || undefined,
+        previousVersion: previous,
+        conversationItems: aiConversation,
+      });
+      setDesignVersions(versions => versions.slice(0, -1));
+      setGeneratedDesign(undone.design);
+      setManufacturingValidation(undone.manufacturingValidation);
+      setAppliedConversationId(undone.appliedConversationId);
+      setDraftNotice(undone.notice);
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : "回退设计版本失败，请稍后重试");
     }
-
-    setDesignVersions((versions) => versions.slice(0, -1));
-    setGeneratedDesign(null);
-    setAppliedConversationId("");
-    setDraftNotice("已回到初始模板");
   };
 
   const buildCompletedPayload = (): CreatedProductPayload | null => {

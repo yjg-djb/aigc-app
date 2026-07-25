@@ -401,6 +401,23 @@ test("failed AI generation can be retried before the applied work is persisted",
       });
       return;
     }
+    if (pathname.endsWith("/reset")) {
+      appliedGenerationId = "";
+      await route.fulfill({
+        json: {
+          ...context,
+          currentStage: "strategy_generation",
+          status: "active",
+          finalDesign: {
+            versions: [],
+            appliedGenerationId: null,
+            appliedAt: null,
+          },
+          manufacturingValidation: null,
+        },
+      });
+      return;
+    }
     await route.fulfill({ status:201, json:context });
   });
   await page.route("**/api/creations", async route => {
@@ -430,6 +447,15 @@ test("failed AI generation can be retried before the applied work is persisted",
   await page.getByRole("button", { name:"重试生成" }).click();
   await page.getByRole("button", { name:"应用到产品" }).click();
 
+  await expect(page.getByRole("button", { name:"已应用" })).toBeVisible();
+  expect(appliedGenerationId).toBe(generationId);
+
+  await page.getByRole("button", { name:"回到上一版" }).click();
+  await expect(page.getByRole("button", { name:"回到上一版" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name:"应用到产品" })).toBeVisible();
+  expect(appliedGenerationId).toBe("");
+
+  await page.getByRole("button", { name:"应用到产品" }).click();
   await expect(page.getByRole("button", { name:"已应用" })).toBeVisible();
   expect(appliedGenerationId).toBe(generationId);
 

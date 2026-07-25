@@ -23,6 +23,7 @@ import {
   getDesignSession,
   previewDesignContext,
   retryDesignCandidate,
+  resetAppliedDesignCandidate,
 } from "../services/design-pipeline.mjs";
 
 export async function handleAiRoutes(req, res, url) {
@@ -107,7 +108,7 @@ export async function handleAiRoutes(req, res, url) {
   }
 
   const sessionRoute = url.pathname.match(
-    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|retry|cancel|apply)$/,
+    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|retry|cancel|apply|reset)$/,
   );
   if (req.method === "POST" && sessionRoute) {
     const userId = await requestUserId(req);
@@ -125,6 +126,9 @@ export async function handleAiRoutes(req, res, url) {
     }
     if (action === "apply") {
       return send(res, 200, await applyDesignCandidate(sessionId, input, userId));
+    }
+    if (action === "reset") {
+      return send(res, 200, await resetAppliedDesignCandidate(sessionId, userId));
     }
     if (action === "retry") {
       return send(res, 202, await retryDesignCandidate(sessionId, input, userId));
