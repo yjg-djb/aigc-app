@@ -24,9 +24,8 @@ export function send(res, status, payload) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "Access-Control-Allow-Origin": process.env.APP_ORIGIN || "http://localhost:5173",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Request-Id, X-Zdy-Presentation-Demo",
-    "Access-Control-Expose-Headers": "X-Request-Id",
+    "Access-Control-Expose-Headers": "X-Request-Id, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   });
   res.end(JSON.stringify(payload));

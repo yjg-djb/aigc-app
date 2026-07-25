@@ -76,6 +76,36 @@ export const AI_FAILURE_ALERT_COUNT = boundedInteger(
   1,
   10000,
 );
+export const API_RATE_LIMIT_WINDOW_MS = boundedInteger(
+  process.env.API_RATE_LIMIT_WINDOW_MS,
+  60000,
+  1000,
+  60 * 60 * 1000,
+);
+export const API_RATE_LIMIT_MAX = boundedInteger(
+  process.env.API_RATE_LIMIT_MAX,
+  180,
+  10,
+  10000,
+);
+export const API_WRITE_RATE_LIMIT_MAX = boundedInteger(
+  process.env.API_WRITE_RATE_LIMIT_MAX,
+  60,
+  1,
+  API_RATE_LIMIT_MAX,
+);
+export const API_RATE_LIMIT_MAX_KEYS = boundedInteger(
+  process.env.API_RATE_LIMIT_MAX_KEYS,
+  10000,
+  100,
+  100000,
+);
+export const TRUST_PROXY_HOPS = boundedInteger(
+  process.env.TRUST_PROXY_HOPS,
+  0,
+  0,
+  5,
+);
 export const AI_WORKER_RUNTIME_NAME = String(
   process.env.AI_WORKER_RUNTIME_NAME || "ai-generation-worker",
 ).trim().slice(0, 100) || "ai-generation-worker";
