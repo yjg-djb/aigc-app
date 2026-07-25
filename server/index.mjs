@@ -16,6 +16,16 @@ import { handleOrderRoutes } from "./routes/orders.mjs";
 import {
   getAiOperationsHealth,
 } from "./services/operations.mjs";
+import {
+  apiLogger,
+  elapsedMilliseconds,
+  normalizeHttpError,
+  requestPath,
+  resolveRequestId,
+  runWithLogContext,
+  serializeError,
+  shouldIncludeErrorStack,
+} from "./observability.mjs";
 
 const routeHandlers = [
   handleOperationsRoutes,
@@ -41,7 +51,12 @@ async function handle(req, res) {
         reasons:health.reasons,
       });
     } catch (error) {
-      console.error("[atelier-api] worker health snapshot failed:", error);
+      apiLogger.error("worker_health_snapshot_failed", {
+        request_id: req.requestId,
+        error: serializeError(error, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
       return send(res, 503, {
         ok:false,
         status:"monitoring_unavailable",
@@ -57,21 +72,71 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-  handle(req, res).catch(error => {
-    console.error(error);
-    send(res, error.statusCode || 500, {
-      message: error.publicMessage || error.message || "服务处理失败",
-      ...(error.generationId ? { generationId: error.generationId } : {}),
-      ...(error.retryable ? { retryable: true } : {}),
-      ...(error.code ? { code: error.code } : {}),
-      ...(error.retryAfterSeconds
-        ? { retryAfterSeconds: error.retryAfterSeconds }
-        : {}),
+  const requestId = resolveRequestId(req.headers["x-request-id"]);
+  const startedAt = process.hrtime.bigint();
+  const path = requestPath(req.url);
+  let failureLogged = false;
+  req.requestId = requestId;
+  res.setHeader("X-Request-Id", requestId);
+
+  res.once("finish", () => {
+    if (failureLogged) return;
+    const statusCode = res.statusCode;
+    const level = statusCode >= 500
+      ? "error"
+      : statusCode >= 400
+        ? "warn"
+        : "info";
+    apiLogger[level]("http_request_completed", {
+      request_id: requestId,
+      method: req.method,
+      path,
+      status_code: statusCode,
+      duration_ms: elapsedMilliseconds(startedAt),
+    });
+  });
+
+  runWithLogContext({ request_id: requestId }, () => {
+    handle(req, res).catch(error => {
+      const failure = normalizeHttpError(error);
+      failureLogged = true;
+      apiLogger[failure.statusCode >= 500 ? "error" : "warn"](
+        "http_request_failed",
+        {
+          method: req.method,
+          path,
+          status_code: failure.statusCode,
+          duration_ms: elapsedMilliseconds(startedAt),
+          error: serializeError(error, {
+            includeStack: failure.statusCode >= 500
+              && shouldIncludeErrorStack(),
+          }),
+        },
+      );
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
+      send(res, failure.statusCode, {
+        message: failure.message,
+        requestId,
+        ...(failure.generationId ? { generationId: failure.generationId } : {}),
+        ...(failure.retryable ? { retryable: true } : {}),
+        ...(failure.code ? { code: failure.code } : {}),
+        ...(failure.retryAfterSeconds
+          ? { retryAfterSeconds: failure.retryAfterSeconds }
+          : {}),
+      });
     });
   });
 });
 
 server.listen(PORT, "127.0.0.1", () => {
-  console.log(`[atelier-api] http://127.0.0.1:${PORT}`);
-  console.log(`[atelier-api] image provider: ${IMAGE_AI_PROVIDER} (${configured.image ? "live" : "demo"}); database: ${configured.database ? "Supabase" : "local JSON"}`);
+  apiLogger.info("server_started", {
+    host: "127.0.0.1",
+    port: PORT,
+    image_provider: IMAGE_AI_PROVIDER,
+    image_mode: configured.image ? "live" : "demo",
+    database_mode: configured.database ? "supabase" : "local_json",
+  });
 });

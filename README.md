@@ -38,6 +38,13 @@ pnpm run verify:worker-health
 
 数据库类型文件：`src/app/types/database.ts`。
 
+## 日志与请求追踪
+
+- API 与 Worker 只输出单行 JSON 日志；`info` 使用 stdout，`warn/error` 使用 stderr。
+- 每个 API 响应都带 `X-Request-Id`。失败响应还会在 JSON 中返回 `requestId`，可用于客服反馈和服务端日志定位。
+- HTTP 日志只记录请求方法、无查询参数的路径、状态码和耗时；不会记录 Authorization、Cookie、请求体、提示词、图片或 base64。
+- 预期的 4xx 不记录堆栈；生产环境的 5xx 默认也不输出堆栈。只有日志接收端已经限制访问时，才可显式设置 `LOG_INCLUDE_STACK=true`。
+
 ## 已预留能力
 
 - OpenAI 产品图与场景图生成。
@@ -54,4 +61,4 @@ pnpm run verify:worker-health
 - 配置真实 OpenAI 与 Supabase 服务端密钥。
 - 接入支付创建、回调验签、退款和对账。
 - 将生产素材迁移到 Supabase Storage/CDN。
-- 配置生产域名、HTTPS、日志监控、限流、备份和密钥托管。
+- 配置生产域名、HTTPS、集中日志/错误监控、限流、备份和密钥托管。

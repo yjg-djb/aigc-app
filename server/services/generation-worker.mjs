@@ -13,6 +13,11 @@ import {
   processDesignGenerationJob,
   reconcileRecoveredDesignGeneration,
 } from "./design-pipeline.mjs";
+import {
+  serializeError,
+  shouldIncludeErrorStack,
+  workerLogger,
+} from "../observability.mjs";
 
 export async function recoverStaleDesignGenerationJobs(now = Date.now()) {
   const recovered = await recoverStaleGenerationJobs(
@@ -20,10 +25,12 @@ export async function recoverStaleDesignGenerationJobs(now = Date.now()) {
   );
   for (const job of recovered) {
     await reconcileRecoveredDesignGeneration(job).catch(error => {
-      console.error(
-        `[atelier-worker] failed to reconcile recovered job ${job.id}:`,
-        error,
-      );
+      workerLogger.error("recovered_job_reconciliation_failed", {
+        generation_id: job.id,
+        error: serializeError(error, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
     });
   }
   return recovered;

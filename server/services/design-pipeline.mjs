@@ -22,6 +22,10 @@ import {
 import {
   auditGenerationSafety,
 } from "./generation-safety.mjs";
+import {
+  apiLogger,
+  serializeError,
+} from "../observability.mjs";
 
 const ephemeralSessions = new Map();
 let warnedAboutMissingSchema = false;
@@ -46,7 +50,9 @@ function isMissingDesignSchema(error) {
 function warnMissingSchemaOnce() {
   if (warnedAboutMissingSchema) return;
   warnedAboutMissingSchema = true;
-  console.warn("[atelier-api] product design migration is not applied; sessions are temporarily kept in process memory");
+  apiLogger.warn("design_schema_fallback_enabled", {
+    storage_mode: "process_memory",
+  });
 }
 
 function allowDevelopmentSchemaFallback(error) {
@@ -521,7 +527,9 @@ export async function analyzeDesignIntent(sessionId, input, userId) {
       intent = normalizeIntent(response?.result, fallback);
       mode = "live";
     } catch (error) {
-      console.warn(`[atelier-api] intent analyzer fallback: ${error instanceof Error ? error.message : "invalid response"}`);
+      apiLogger.warn("design_intent_analyzer_fallback", {
+        error: serializeError(error),
+      });
     }
   }
 
@@ -798,7 +806,9 @@ export async function createDesignStrategies(sessionId, userId) {
         normalizeStrategy(proposed[index], fallback, template, profile, index));
       mode = "live";
     } catch (error) {
-      console.warn(`[atelier-api] strategy agent fallback: ${error instanceof Error ? error.message : "invalid response"}`);
+      apiLogger.warn("design_strategy_agent_fallback", {
+        error: serializeError(error),
+      });
     }
   }
 
@@ -865,7 +875,9 @@ async function validateGeneratedCandidate(strategy, template, profile) {
       });
       validation = normalizeValidation(response?.result, validation);
     } catch (error) {
-      console.warn(`[atelier-api] manufacturing validator fallback: ${error instanceof Error ? error.message : "invalid response"}`);
+      apiLogger.warn("manufacturing_validator_fallback", {
+        error: serializeError(error),
+      });
     }
   }
   return validation;

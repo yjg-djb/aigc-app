@@ -501,6 +501,7 @@ export class ApiRequestError extends Error {
   retryable: boolean;
   code?: string;
   retryAfterSeconds?: number;
+  requestId?: string;
 
   constructor(
     message: string,
@@ -510,6 +511,7 @@ export class ApiRequestError extends Error {
       retryable?: boolean;
       code?: string;
       retryAfterSeconds?: number;
+      requestId?: string;
     },
   ) {
     super(message);
@@ -519,6 +521,7 @@ export class ApiRequestError extends Error {
     this.retryable = Boolean(options?.retryable);
     this.code = options?.code;
     this.retryAfterSeconds = options?.retryAfterSeconds;
+    this.requestId = options?.requestId;
   }
 }
 
@@ -543,6 +546,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
         retryable: payload?.retryable,
         code: payload?.code,
         retryAfterSeconds: payload?.retryAfterSeconds,
+        requestId: payload?.requestId || response.headers.get("x-request-id") || undefined,
       },
     );
   }

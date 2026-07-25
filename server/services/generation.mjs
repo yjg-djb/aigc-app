@@ -55,6 +55,12 @@ import {
 import {
   auditGenerationSafety,
 } from "./generation-safety.mjs";
+import {
+  apiLogger,
+  serializeError,
+  shouldIncludeErrorStack,
+  workerLogger,
+} from "../observability.mjs";
 
 const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -498,7 +504,9 @@ JSON 格式：
     });
     return normalizeGuideResult(response?.result, input, response?.responseId);
   } catch (error) {
-    console.warn(`[atelier-api] guide response fallback: ${error instanceof Error ? error.message : "invalid structured response"}`);
+    apiLogger.warn("generation_guide_fallback", {
+      error: serializeError(error),
+    });
     return guideFallback(input);
   }
 }
@@ -867,10 +875,12 @@ async function processClaimedGeneration(input, kind, userId, id, costEvent) {
         title: input.title || null,
         created_at: new Date().toISOString(),
       }).catch(error => {
-        console.error(
-          `[atelier-worker] failed to persist display scene ${id}:`,
-          error,
-        );
+        workerLogger.error("display_scene_persistence_failed", {
+          generation_id: id,
+          error: serializeError(error, {
+            includeStack: shouldIncludeErrorStack(),
+          }),
+        });
       });
     }
     return result;
@@ -968,10 +978,13 @@ export async function processQueuedGenerationAsset(job) {
       result.status === "cancelled" ? "cancelled" : "completed",
       { providerRequestId: result.providerRequestId },
     ).catch(error => {
-      console.error(
-        `[atelier-worker] failed to finalize cost event ${costEvent.id}:`,
-        error,
-      );
+      workerLogger.error("generation_cost_finalization_failed", {
+        generation_id: job.id,
+        cost_event_id: costEvent.id,
+        error: serializeError(error, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
     });
     return result;
   } catch (error) {
@@ -985,10 +998,13 @@ export async function processQueuedGenerationAsset(job) {
         errorCode: error?.code || error?.name,
       },
     ).catch(auditError => {
-      console.error(
-        `[atelier-worker] failed to finalize cost event ${costEvent.id}:`,
-        auditError,
-      );
+      workerLogger.error("generation_cost_finalization_failed", {
+        generation_id: job.id,
+        cost_event_id: costEvent.id,
+        error: serializeError(auditError, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
     });
     throw error;
   }

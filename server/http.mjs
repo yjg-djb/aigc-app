@@ -7,7 +7,17 @@ export async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
     chunks.push(chunk);
   }
   if (!chunks.length) return {};
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw Object.assign(new Error("请求内容不是有效的 JSON"), {
+        statusCode: 400,
+        code: "INVALID_JSON",
+      });
+    }
+    throw error;
+  }
 }
 
 export function send(res, status, payload) {
@@ -15,7 +25,8 @@ export function send(res, status, payload) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": process.env.APP_ORIGIN || "http://localhost:5173",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Zdy-Presentation-Demo",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Request-Id, X-Zdy-Presentation-Demo",
+    "Access-Control-Expose-Headers": "X-Request-Id",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   });
   res.end(JSON.stringify(payload));

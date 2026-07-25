@@ -97,6 +97,7 @@ export async function supabaseRequest(table, { method = "GET", query = "", body,
     error.code = payload?.code;
     error.details = payload?.details;
     error.hint = payload?.hint;
+    error.expose = false;
     throw error;
   }
   if (response.status === 204) return [];
