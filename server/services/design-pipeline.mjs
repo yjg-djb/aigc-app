@@ -377,6 +377,16 @@ export async function createDesignSession(input, userId) {
   return { ...publicContext(saved), persistence: configured.database && template.source === "database" ? "database" : "fallback" };
 }
 
+export async function previewDesignContext(input) {
+  const template = await resolveTemplate(input);
+  const manufacturingProfile = await resolveManufacturingProfile(template);
+  return {
+    template,
+    manufacturingProfile,
+    persistence: configured.database && template.source === "database" ? "database" : "fallback",
+  };
+}
+
 function fallbackIntent(prompt) {
   const normalized = String(prompt || "").trim();
   const styles = ["未来科技", "赛博", "极简", "机能", "复古", "街头", "自然", "浪漫"]
@@ -792,24 +802,55 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     throw Object.assign(new Error("该方案尚未通过制造约束检查，不能进入生图"), { statusCode: 422 });
   }
 
-  await saveSession({ ...session, current_stage: "visual_generation" });
-  const asset = await generateAsset({
-    designSessionId: session.id,
-    templateId: template.templateKey,
-    title: template.title,
-    productType: template.category,
-    source: session.input.source,
-    sourceImageUrl: session.input.sourceImageUrl,
-    referenceImage: input.referenceImage || undefined,
-    prompt: strategy.generationPrompt,
-    attributes: session.input.attributes,
-    constraints: {
-      fixedAttributes: template.fixedAttributes,
-      editableAttributes: template.editableAttributes,
-      manufacturingRules: template.manufacturingRules,
-      manufacturingProfile: profile,
-    },
-  }, "product", userId);
+  const activeSession = await saveSession({
+    ...session,
+    current_stage: "visual_generation",
+    status: "active",
+    final_design: {},
+    manufacturing_validation: {},
+    completed_at: null,
+  });
+  let asset;
+  try {
+    asset = await generateAsset({
+      designSessionId: session.id,
+      templateId: template.templateKey,
+      title: template.title,
+      productType: template.category,
+      source: session.input.source,
+      sourceImageUrl: session.input.sourceImageUrl,
+      referenceImage: input.referenceImage || undefined,
+      prompt: strategy.generationPrompt,
+      attributes: session.input.attributes,
+      constraints: {
+        fixedAttributes: template.fixedAttributes,
+        editableAttributes: template.editableAttributes,
+        manufacturingRules: template.manufacturingRules,
+        manufacturingProfile: profile,
+      },
+    }, "product", userId);
+  } catch (error) {
+    await saveSession({
+      ...activeSession,
+      final_design: {
+        status: "failed",
+        strategyId: strategy.id,
+        strategyTitle: strategy.title,
+      },
+      manufacturing_validation: {
+        producible: false,
+        confidence: "low",
+        passedChecks: [],
+        risks: ["商品效果图尚未成功生成，不能进入生产复核"],
+        requiredActions: ["保留当前设计方案并重试效果图生成"],
+        source: "system",
+      },
+      current_stage: "visual_generation",
+      status: "failed",
+      completed_at: new Date().toISOString(),
+    });
+    throw error;
+  }
 
   let validation = validateStrategy(
     strategy.designMoves,
@@ -841,7 +882,7 @@ export async function generateDesignCandidate(sessionId, input, userId) {
 
   const now = new Date().toISOString();
   const saved = await saveSession({
-    ...session,
+    ...activeSession,
     final_design: {
       ...asset,
       strategyId: strategy.id,

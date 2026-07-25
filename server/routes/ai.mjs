@@ -7,9 +7,15 @@ import {
   createDesignStrategies,
   generateDesignCandidate,
   getDesignSession,
+  previewDesignContext,
 } from "../services/design-pipeline.mjs";
 
 export async function handleAiRoutes(req, res, url) {
+  if (req.method === "POST" && url.pathname === "/api/ai/design/context") {
+    await requestUserId(req);
+    return send(res, 200, await previewDesignContext(await readJsonBody(req)));
+  }
+
   if (req.method === "POST" && url.pathname === "/api/ai/design/sessions") {
     const userId = await requestUserId(req);
     return send(res, 201, await createDesignSession(await readJsonBody(req), userId));

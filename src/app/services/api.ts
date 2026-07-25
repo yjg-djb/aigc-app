@@ -240,6 +240,11 @@ export type DesignSessionContext = {
   persistence?: "database" | "fallback";
 };
 
+export type DesignContextPreview = Pick<
+  DesignSessionContext,
+  "template" | "manufacturingProfile" | "persistence"
+>;
+
 export type DesignIntentResponse = DesignSessionContext & {
   mode: AiMode;
   intent: DesignIntent;
@@ -479,6 +484,25 @@ export async function createProductDesignSession(
     };
     fallbackDesignSessions.set(response.sessionId, { ...response, input });
     return response;
+  }
+}
+
+export async function getProductDesignContext(
+  input: GenerateProductInput,
+): Promise<DesignContextPreview> {
+  try {
+    return await apiRequest<DesignContextPreview>("/api/ai/design/context", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    const template = fallbackTemplateFor(input);
+    return {
+      template,
+      manufacturingProfile: deriveManufacturingProfile(template),
+      persistence: "fallback",
+    };
   }
 }
 

@@ -18,6 +18,7 @@ import {
   createProductDesignSession,
   generateConstrainedProductDesign,
   generateProductDesignStrategies,
+  getProductDesignContext,
   type AiDesignConcept,
   type AiGuideMessage,
   type AiGuideResponse,
@@ -575,6 +576,8 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const [manufacturingValidation, setManufacturingValidation] = useState<ManufacturingValidation | null>(null);
   const [pipelineStages, setPipelineStages] = useState<DesignPipelineStage[]>(() => DESIGN_PIPELINE_STAGES.map(stage => ({...stage})));
   const [templateInfoOpen, setTemplateInfoOpen] = useState(false);
+  const [templateContextLoading, setTemplateContextLoading] = useState(true);
+  const [templateContextError, setTemplateContextError] = useState("");
   const [aiHistory, setAiHistory] = useState<AiGuideMessage[]>([]);
   const [aiConversation, setAiConversation] = useState<AiConversationItem[]>(draftMatchesTemplate ? savedDraft?.aiConversation ?? [] : []);
   const [quotedAiItem, setQuotedAiItem] = useState<AiConversationItem | null>(null);
@@ -659,6 +662,9 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const activeTone = colorOptions.find(([label]) => label === tone) ?? colorOptions[0];
   const activeAccent = selectedTemplate?.attrs.accentColors?.find(([label]) => label === accentTone) ?? selectedTemplate?.attrs.accentColors?.[0];
   const activePosition = positionOptions.includes(position) ? position : positionOptions[0];
+  const availableManufacturingProcesses = manufacturingProfile.source === "merchant"
+    ? manufacturingProfile.process.filter(process => templateIntelligence.manufacturingRules.allowedProcesses.includes(process))
+    : manufacturingProfile.process;
   const aiQuestion = selectedTemplate?.prompt ?? (designMode === "free" ? "先描述想法，AI 会推荐可定制模板。" : "请选择一个产品模板后开始定制。");
   const isSkiPantsTemplate = Boolean(selectedTemplate && (selectedTemplate.productType.includes("滑雪裤") || selectedTemplate.title.includes("滑雪裤")));
   const aiDesignerRole = selectedTemplate
@@ -744,6 +750,8 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     setDesignSessionId("");
     setTemplateIntelligence(intelligence);
     setManufacturingProfile(deriveManufacturingProfile(intelligence));
+    setTemplateContextLoading(true);
+    setTemplateContextError("");
     setTemplateMatch(null);
     setManufacturingValidation(null);
     setPipelineStages(DESIGN_PIPELINE_STAGES.map(stage => ({...stage})));
@@ -827,6 +835,40 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     productId: selectedTemplate!.productId,
     storeId: selectedTemplate!.storeId,
   });
+
+  useEffect(() => {
+    if (!selectedTemplate) return;
+    let current = true;
+    void getProductDesignContext({
+      templateId: selectedTemplate.id,
+      title: selectedTemplate.title,
+      productType: selectedTemplate.productType,
+      source: selectedTemplate.source,
+      sourceImageUrl: selectedTemplate.img,
+      prompt: "",
+      attributes: {
+        material: selectedTemplate.attrs.materials?.[0],
+        color: selectedTemplate.attrs.colors?.[0]?.[0] ?? selectedTemplate.attrs.mainColors?.[0]?.[0],
+        accent: selectedTemplate.attrs.accentColors?.[0]?.[0],
+        size: selectedTemplate.attrs.sizes?.[0],
+        position: selectedTemplate.attrs.positions?.[0],
+      },
+      productId: selectedTemplate.productId,
+      storeId: selectedTemplate.storeId,
+    }).then(context => {
+      if (!current) return;
+      setTemplateIntelligence(context.template);
+      setManufacturingProfile(context.manufacturingProfile);
+    }).catch(() => {
+      if (!current) return;
+      setTemplateContextError("实时制造档案读取失败，当前仅展示模板预览");
+    }).finally(() => {
+      if (current) setTemplateContextLoading(false);
+    });
+    return () => {
+      current = false;
+    };
+  }, [selectedTemplate]);
 
   const handleGenerate = async (promptOverride?: string) => {
     const payload = buildCompletedPayload();
@@ -1001,7 +1043,9 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       setGenerationError(error instanceof Error ? error.message : "视觉草案生成失败，请稍后重试");
       setSelectedConceptId("");
       setPipelineStages(current => current.map(stage => (
-        stage.status === "active" ? {...stage, status:"blocked"} : stage
+        stage.status === "active"
+          ? {...stage, status:"blocked", detail:"效果图生成失败，已保留方案，可重试生成"}
+          : stage
       )));
     } finally {
       setAiStage("idle");
@@ -1358,7 +1402,9 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-cyan-700">Product Template</p>
                 <h3 className="mt-1 text-[18px] font-extrabold text-slate-950">{templateIntelligence.title}</h3>
                 <p className="mt-1 text-[10px] font-semibold text-slate-400">
-                  {templateIntelligence.baseModel} · {manufacturingProfile.source === "merchant"
+                  {templateIntelligence.baseModel} · {templateContextLoading
+                    ? "正在读取店铺制造档案"
+                    : manufacturingProfile.source === "merchant"
                     ? "商家制造档案"
                     : manufacturingProfile.source === "missing"
                       ? "店铺制造档案待启用"
@@ -1402,7 +1448,9 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-extrabold text-slate-900">当前可用生产能力</p>
                   <span className="text-[8px] font-bold text-slate-400">
-                    {manufacturingProfile.source === "merchant"
+                    {templateContextLoading
+                      ? "读取中"
+                      : manufacturingProfile.source === "merchant"
                       ? "已读取店铺"
                       : manufacturingProfile.source === "missing"
                         ? "不可进入生图"
@@ -1410,7 +1458,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {manufacturingProfile.process.map(process => (
+                  {!templateContextLoading && availableManufacturingProcesses.map(process => (
                     <span key={process} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold text-emerald-700 ring-1 ring-emerald-100">
                       <Check size={10} />
                       {process}
@@ -1425,6 +1473,11 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 {manufacturingProfile.source === "missing" && (
                   <p className="mt-2 rounded-[10px] bg-amber-50 px-2.5 py-2 text-[8px] font-bold leading-4 text-amber-700 ring-1 ring-amber-100">
                     店铺需先确认并启用真实设备、材料、工艺和生产限制，方案才可进入效果图生成。
+                  </p>
+                )}
+                {templateContextError && (
+                  <p className="mt-2 rounded-[10px] bg-amber-50 px-2.5 py-2 text-[8px] font-bold leading-4 text-amber-700 ring-1 ring-amber-100">
+                    {templateContextError}
                   </p>
                 )}
               </div>

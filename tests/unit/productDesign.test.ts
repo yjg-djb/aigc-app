@@ -133,6 +133,9 @@ describe("product design intelligence", () => {
     const updated = updatePipelineStage(stages, "strategy_generation", "生成三套方向");
 
     expect(updated.find(stage => stage.id === "template_analysis")?.status).toBe("completed");
+    expect(updated.find(stage => stage.id === "template_analysis")?.detail).toBe("已读取产品结构与可编辑范围");
+    expect(updated.find(stage => stage.id === "intent_analysis")?.detail).toBe("已提取风格、情绪与使用场景");
+    expect(updated.find(stage => stage.id === "template_matching")?.detail).toBe("已核对店铺材料与制造能力");
     expect(updated.find(stage => stage.id === "strategy_generation")).toMatchObject({
       status: "active",
       detail: "生成三套方向",

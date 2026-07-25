@@ -115,6 +115,15 @@ export const DESIGN_PIPELINE_STAGES: DesignPipelineStage[] = [
   { id: "manufacturing_validation", label: "生产复核", detail: "输出可生产结论与风险", status: "pending" },
 ];
 
+const DESIGN_PIPELINE_COMPLETED_DETAILS: Record<DesignPipelineStageId, string> = {
+  template_analysis: "已读取产品结构与可编辑范围",
+  intent_analysis: "已提取风格、情绪与使用场景",
+  template_matching: "已核对店铺材料与制造能力",
+  strategy_generation: "已形成三个可制造方向",
+  visual_generation: "已生成所选方案的商品效果",
+  manufacturing_validation: "已输出可生产结论与风险",
+};
+
 type TemplateSeed = {
   templateKey: string;
   title: string;
@@ -507,6 +516,10 @@ export function updatePipelineStage(
   return stages.map((stage, index) => ({
     ...stage,
     status: index < activeIndex ? "completed" : index === activeIndex ? "active" : "pending",
-    detail: stage.id === activeId && detail ? detail : stage.detail,
+    detail: index < activeIndex
+      ? DESIGN_PIPELINE_COMPLETED_DETAILS[stage.id]
+      : stage.id === activeId && detail
+        ? detail
+        : stage.detail,
   }));
 }
