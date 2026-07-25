@@ -32,6 +32,18 @@ export const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT |
 export const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
 export const AI_TEXT_TIMEOUT_MS = Number(process.env.AI_TEXT_TIMEOUT_MS || 45000);
 export const AI_IMAGE_TIMEOUT_MS = Number(process.env.AI_IMAGE_TIMEOUT_MS || 120000);
+export const AI_WORKER_POLL_MS = Math.min(
+  30000,
+  Math.max(250, Number(process.env.AI_WORKER_POLL_MS || 1500)),
+);
+export const AI_WORKER_RECOVERY_MS = Math.min(
+  300000,
+  Math.max(5000, Number(process.env.AI_WORKER_RECOVERY_MS || 30000)),
+);
+export const AI_JOB_STALE_MS = Math.max(
+  AI_IMAGE_TIMEOUT_MS + 30000,
+  Number(process.env.AI_JOB_STALE_MS || 300000),
+);
 export const DOUBAO_IMAGE_ENDPOINT = process.env.DOUBAO_IMAGE_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/images/generations";
 export const DOUBAO_IMAGE_MODEL = process.env.DOUBAO_IMAGE_MODEL || "doubao-seedream-5-0-pro-260628";
 export const DOUBAO_IMAGE_SIZE = process.env.DOUBAO_IMAGE_SIZE || "2K";

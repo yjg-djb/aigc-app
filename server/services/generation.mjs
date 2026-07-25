@@ -36,14 +36,15 @@ import {
   storeGeneratedImage,
 } from "./asset-storage.mjs";
 import {
-  claimFailedGenerationJob,
+  cancelRequestedGenerationJob,
   completeGenerationJob,
   createQueuedGenerationJob,
   failGenerationJob,
   getGenerationJob,
   isRetryableGenerationFailure,
   publicGenerationJob,
-  startQueuedGenerationJob,
+  requeueFailedGenerationJob,
+  updateQueuedGenerationJob,
 } from "./generation-jobs.mjs";
 
 const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -754,6 +755,16 @@ async function processClaimedProductGeneration(input, userId, id) {
     );
     const storedImageUrl = generated.storedAsset.storedImageUrl
       || canonicalAssetReference(generated.storedAsset.imageUrl);
+    const latest = await getGenerationJob(id, userId);
+    if (latest?.status === "cancel_requested") {
+      await cancelRequestedGenerationJob(id, userId);
+      return {
+        generationId: id,
+        status: "cancelled",
+        mode: generated.mode,
+        provider: generated.provider,
+      };
+    }
     await completeGenerationJob(id, userId, {
       mode: generated.mode,
       model: generated.model,
@@ -773,37 +784,72 @@ async function processClaimedProductGeneration(input, userId, id) {
       status: "completed",
     };
   } catch (error) {
+    const latest = await getGenerationJob(id, userId).catch(() => null);
+    if (latest?.status === "cancel_requested") {
+      await cancelRequestedGenerationJob(id, userId).catch(() => undefined);
+      return {
+        generationId: id,
+        status: "cancelled",
+        mode: latest.mode,
+      };
+    }
+    if (latest?.status === "cancelled") {
+      return {
+        generationId: id,
+        status: "cancelled",
+        mode: latest.mode,
+      };
+    }
     await failGenerationJob(id, userId, error).catch(() => undefined);
     throw attachGenerationFailure(error, id);
   }
 }
 
-export async function generateAsset(input, kind, userId, options = {}) {
+export async function enqueueProductGeneration(input, userId, options = {}) {
   const id = options.generationId || crypto.randomUUID();
-  if (kind === "product") {
-    await createQueuedGenerationJob({
-      id,
-      user_id: userId,
-      project_id: input.projectId || input.project_id || null,
-      mode: configured.image ? "live" : "demo",
-      model: IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL,
-      prompt: productPrompt(input),
-      input: redactedGenerationInput(input, kind),
-      created_at: new Date().toISOString(),
+  await createQueuedGenerationJob({
+    id,
+    user_id: userId,
+    project_id: input.projectId || input.project_id || null,
+    mode: configured.image ? "live" : "demo",
+    model: IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL,
+    prompt: productPrompt(input),
+    input: redactedGenerationInput(input, "product"),
+    created_at: new Date().toISOString(),
+  });
+  try {
+    const prepared = await prepareGenerationInput(input, "product", id, userId);
+    const queued = await updateQueuedGenerationJob(id, userId, {
+      input: prepared,
+      prompt: productPrompt(prepared),
     });
-    try {
-      const prepared = await prepareGenerationInput(input, kind, id, userId);
-      await startQueuedGenerationJob(id, userId, {
-        input: prepared,
-        prompt: productPrompt(prepared),
-      });
-      return await processClaimedProductGeneration(prepared, userId, id);
-    } catch (error) {
-      await failGenerationJob(id, userId, error).catch(() => undefined);
-      throw attachGenerationFailure(error, id);
-    }
+    return publicGenerationJob(queued);
+  } catch (error) {
+    await failGenerationJob(id, userId, error).catch(() => undefined);
+    throw attachGenerationFailure(error, id);
+  }
+}
+
+export async function processQueuedGenerationAsset(job) {
+  if (!job || job.status !== "processing" || !job.user_id) {
+    throw Object.assign(new Error("生成任务尚未被 Worker 认领"), {
+      statusCode: 409,
+    });
+  }
+  if (job.input?.generationKind !== "product") {
+    throw Object.assign(new Error("Worker 收到不支持的生成任务类型"), {
+      statusCode: 422,
+    });
+  }
+  return processClaimedProductGeneration(job.input, job.user_id, job.id);
+}
+
+export async function generateAsset(input, kind, userId, options = {}) {
+  if (kind === "product") {
+    return enqueueProductGeneration(input, userId, options);
   }
 
+  const id = options.generationId || crypto.randomUUID();
   const preparedInput = await prepareGenerationInput(input, kind, id, userId);
   const generated = await executeImageGeneration(preparedInput, kind, userId, id);
   const storedImageUrl = generated.storedAsset.storedImageUrl
@@ -837,7 +883,7 @@ export async function generateAsset(input, kind, userId, options = {}) {
   };
 }
 
-export async function retryGenerationAsset(generationId, userId, options = {}) {
+export async function retryGenerationAsset(generationId, userId) {
   const job = await getGenerationJob(generationId, userId);
   if (!job) {
     throw Object.assign(new Error("生成任务不存在或无权访问"), {
@@ -853,14 +899,8 @@ export async function retryGenerationAsset(generationId, userId, options = {}) {
       statusCode: 409,
     });
   }
-  await claimFailedGenerationJob(generationId, userId);
-  try {
-    await options.onClaimed?.();
-    return await processClaimedProductGeneration(job.input, userId, generationId);
-  } catch (error) {
-    await failGenerationJob(generationId, userId, error).catch(() => undefined);
-    throw attachGenerationFailure(error, generationId);
-  }
+  const queued = await requeueFailedGenerationJob(generationId, userId);
+  return publicGenerationJob(queued);
 }
 
 export async function getGenerationAssetStatus(generationId, userId) {

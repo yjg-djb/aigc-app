@@ -58,6 +58,10 @@ describe("generation task exposure", () => {
       errorMessage: "图像服务暂时未完成，请重试",
       retryable: true,
       createdAt: "2026-07-25T00:00:00.000Z",
+      updatedAt: "2026-07-25T00:00:00.000Z",
+      startedAt: undefined,
+      cancelRequestedAt: undefined,
+      attemptCount: 0,
       completedAt: "2026-07-25T00:01:00.000Z",
     });
     expect(publicJob).not.toHaveProperty("input");

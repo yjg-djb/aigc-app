@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "api": "node server/index.mjs",
+    "worker": "node server/worker.mjs",
+    "worker:once": "node server/worker.mjs --once",
     "build": "vite build",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test:unit && pnpm run test:e2e && pnpm run build",
     "configure:secrets": "powershell -ExecutionPolicy Bypass -File scripts/configure-secrets.ps1",

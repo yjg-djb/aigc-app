@@ -48,6 +48,7 @@ type Props = {
   voiceListening: boolean;
   generating: boolean;
   canRetryGeneration: boolean;
+  canCancelGeneration: boolean;
   appliedItemId: string;
   selectedConceptId: string;
   pipelineStages: DesignPipelineStage[];
@@ -59,6 +60,7 @@ type Props = {
   onApply: (item: AiConversationItem) => void;
   onSelectConcept: (concept: AiDesignConcept) => void;
   onRetryGeneration: () => void;
+  onCancelGeneration: () => void;
   onReferenceUpload: (file?: File) => void;
   onClearReference: () => void;
   onVoiceInput: () => void;
@@ -79,6 +81,7 @@ export function AiDesignConversation({
   voiceListening,
   generating,
   canRetryGeneration,
+  canCancelGeneration,
   appliedItemId,
   selectedConceptId,
   pipelineStages,
@@ -90,6 +93,7 @@ export function AiDesignConversation({
   onApply,
   onSelectConcept,
   onRetryGeneration,
+  onCancelGeneration,
   onReferenceUpload,
   onClearReference,
   onVoiceInput,
@@ -444,7 +448,19 @@ export function AiDesignConversation({
                   <span className="flex h-7 w-7 items-center justify-center rounded-[10px] bg-slate-950 text-white">
                     <RefreshCw size={13} className="animate-spin" />
                   </span>
-                  {activePipelineStage?.detail || "AI 设计团队正在协同处理..."}
+                  <span className="min-w-0 flex-1">
+                    {activePipelineStage?.detail || "AI 设计团队正在协同处理..."}
+                  </span>
+                  {canCancelGeneration && (
+                    <button
+                      type="button"
+                      onClick={onCancelGeneration}
+                      className="flex h-7 flex-shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2.5 text-[9px] font-extrabold text-slate-600 hover:bg-slate-200"
+                    >
+                      <X size={10} />
+                      取消生成
+                    </button>
+                  )}
                 </div>
               )}
             </div>

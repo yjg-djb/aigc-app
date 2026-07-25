@@ -373,6 +373,8 @@ export type Database = {
       }
       generation_jobs: {
         Row: {
+          attempt_count: number
+          cancel_requested_at: string | null
           completed_at: string | null
           created_at: string
           error_message: string | null
@@ -384,9 +386,13 @@ export type Database = {
           project_id: string | null
           prompt: string
           status: string
+          started_at: string | null
+          updated_at: string
           user_id: string | null
         }
         Insert: {
+          attempt_count?: number
+          cancel_requested_at?: string | null
           completed_at?: string | null
           created_at?: string
           error_message?: string | null
@@ -398,9 +404,13 @@ export type Database = {
           project_id?: string | null
           prompt: string
           status?: string
+          started_at?: string | null
+          updated_at?: string
           user_id?: string | null
         }
         Update: {
+          attempt_count?: number
+          cancel_requested_at?: string | null
           completed_at?: string | null
           created_at?: string
           error_message?: string | null
@@ -412,6 +422,8 @@ export type Database = {
           project_id?: string | null
           prompt?: string
           status?: string
+          started_at?: string | null
+          updated_at?: string
           user_id?: string | null
         }
         Relationships: [

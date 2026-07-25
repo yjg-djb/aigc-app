@@ -19,13 +19,25 @@ try {
     getGenerationAssetStatus,
   } = await import("../server/services/generation.mjs");
   const {
-    claimFailedGenerationJob,
+    claimNextQueuedGenerationJob,
     completeGenerationJob,
     createQueuedGenerationJob,
     failGenerationJob,
     publicGenerationJob,
+    requeueFailedGenerationJob,
+    requestGenerationCancellation,
     startQueuedGenerationJob,
   } = await import("../server/services/generation-jobs.mjs");
+  const {
+    processNextGenerationJob,
+  } = await import("../server/services/generation-worker.mjs");
+  const {
+    analyzeDesignIntent,
+    createDesignSession,
+    createDesignStrategies,
+    generateDesignCandidate,
+    getDesignSession,
+  } = await import("../server/services/design-pipeline.mjs");
   const { readLocalDb } = await import("../server/repositories/data.mjs");
   const generationId = crypto.randomUUID();
   const input = { generationKind:"product", sourceImageUrl:"/try-on/products/technical-shell-black.png" };
@@ -53,10 +65,11 @@ try {
     throw new Error("失败任务没有进入可重试状态");
   }
 
-  await claimFailedGenerationJob(
+  await requeueFailedGenerationJob(
     generationId,
     "local-demo-user",
   );
+  await startQueuedGenerationJob(generationId, "local-demo-user");
   await completeGenerationJob(generationId, "local-demo-user", {
     mode:"demo",
     model:"demo-fallback",
@@ -69,20 +82,91 @@ try {
     asset.generationId,
     "local-demo-user",
   );
-  let unauthorizedGenerationId = "";
+  const completedByWorker = await generateAsset({
+    title:"后台任务验证",
+    productType:"外套",
+    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    attributes:{},
+  }, "product", "local-demo-user");
+  if (completedByWorker.status !== "queued") {
+    throw new Error("商品生成没有先进入队列");
+  }
+  const workerResult = await processNextGenerationJob();
+  const workerStatus = await getGenerationAssetStatus(
+    completedByWorker.generationId,
+    "local-demo-user",
+  );
+
+  const cancelledAsset = await generateAsset({
+    title:"取消任务验证",
+    productType:"外套",
+    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    attributes:{},
+  }, "product", "local-demo-user");
+  await requestGenerationCancellation(
+    cancelledAsset.generationId,
+    "local-demo-user",
+  );
+  const cancelledStatus = await getGenerationAssetStatus(
+    cancelledAsset.generationId,
+    "local-demo-user",
+  );
+
+  const unauthorizedAsset = await generateAsset({
+    title:"越权素材验证",
+    productType:"外套",
+    sourceImageUrl:"storage://ai-assets/other-user/products/private.png",
+    attributes:{},
+  }, "product", "local-demo-user");
+  const claimedUnauthorized = await claimNextQueuedGenerationJob();
+  if (claimedUnauthorized?.id !== unauthorizedAsset.generationId) {
+    throw new Error("越权验证任务没有被 Worker 认领");
+  }
   try {
-    await generateAsset({
-      title:"越权素材验证",
-      productType:"外套",
-      sourceImageUrl:"storage://ai-assets/other-user/products/private.png",
-      attributes:{},
-    }, "product", "local-demo-user");
+    const { processQueuedGenerationAsset } = await import(
+      "../server/services/generation.mjs"
+    );
+    await processQueuedGenerationAsset(claimedUnauthorized);
   } catch (error) {
     if (error.statusCode !== 403) throw error;
-    unauthorizedGenerationId = error.generationId || "";
   }
   const unauthorized = await getGenerationAssetStatus(
-    unauthorizedGenerationId,
+    unauthorizedAsset.generationId,
+    "local-demo-user",
+  );
+
+  const designSession = await createDesignSession({
+    templateId:"worker-smoke-template",
+    title:"Worker 队列滑雪服",
+    productType:"滑雪服",
+    source:"smoke",
+    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    attributes:{ color:"炭黑" },
+  }, "local-demo-user");
+  await analyzeDesignIntent(
+    designSession.sessionId,
+    { prompt:"未来科技感，保持版型，只调整配色与局部图案" },
+    "local-demo-user",
+  );
+  const strategyResult = await createDesignStrategies(
+    designSession.sessionId,
+    "local-demo-user",
+  );
+  const selectedStrategy = strategyResult.strategies.find(
+    item => item.feasibility?.producible,
+  );
+  if (!selectedStrategy) throw new Error("设计管线没有生成可制造方案");
+  const queuedDesign = await generateDesignCandidate(
+    designSession.sessionId,
+    { strategyId:selectedStrategy.id },
+    "local-demo-user",
+  );
+  if (queuedDesign.status !== "queued") {
+    throw new Error("设计候选没有通过 API 阶段进入队列");
+  }
+  await processNextGenerationJob();
+  const completedDesign = await getDesignSession(
+    designSession.sessionId,
     "local-demo-user",
   );
   const db = await readLocalDb();
@@ -92,9 +176,14 @@ try {
     status.status !== "completed"
     || job?.status !== "completed"
     || job?.input?.generationKind !== "product"
+    || workerResult?.status !== "completed"
+    || workerStatus.status !== "completed"
+    || cancelledStatus.status !== "cancelled"
     || unauthorized.status !== "failed"
     || unauthorized.retryable
-    || db.generations.length !== 2
+    || completedDesign.finalDesign.status !== "completed"
+    || completedDesign.generationJob !== null
+    || db.generations.length !== 5
   ) {
     throw new Error("生成任务状态没有完整持久化");
   }
@@ -105,8 +194,11 @@ try {
     status: status.status,
     mode: status.mode,
     storedImage: job.image_url,
+    workerStatus: workerStatus.status,
+    cancelledStatus: cancelledStatus.status,
     unauthorizedStatus: unauthorized.status,
     unauthorizedRetryable: unauthorized.retryable,
+    designStatus: completedDesign.finalDesign.status,
     jobCount: db.generations.length,
   }, null, 2));
 } finally {

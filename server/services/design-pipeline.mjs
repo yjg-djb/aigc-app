@@ -7,10 +7,14 @@ import {
 } from "../repositories/data.mjs";
 import {
   callStructuredLanguageModel,
-  generateAsset,
+  enqueueProductGeneration,
   getGenerationAssetStatus,
+  processQueuedGenerationAsset,
   retryGenerationAsset,
 } from "./generation.mjs";
+import {
+  requestGenerationCancellation,
+} from "./generation-jobs.mjs";
 import {
   hydrateFinalDesign,
   hydrateGeneratedAsset,
@@ -338,7 +342,6 @@ async function saveSession(session) {
 
 async function loadSession(sessionId, userId) {
   const cached = ephemeralSessions.get(sessionId);
-  if (cached?.user_id === userId) return cached;
   if (configured.database) {
     try {
       const rows = await supabaseRequest("design_sessions", {
@@ -360,6 +363,7 @@ async function loadSession(sessionId, userId) {
       return local;
     }
   }
+  if (cached?.user_id === userId) return cached;
   throw Object.assign(new Error("设计会话不存在或无权访问"), { statusCode: 404 });
 }
 
@@ -940,6 +944,27 @@ async function failDesignCandidate(activeSession, strategy, error) {
   });
 }
 
+async function cancelDesignCandidateSession(activeSession, strategy, generationId) {
+  return saveSession({
+    ...activeSession,
+    final_design: {
+      ...activeSession.final_design,
+      status: "cancelled",
+      activeGenerationId: null,
+      failedGenerationId: null,
+      pendingStrategyId: strategy?.id || activeSession.final_design?.pendingStrategyId || null,
+      pendingStrategyTitle: strategy?.title || activeSession.final_design?.pendingStrategyTitle || null,
+      retryable: false,
+      cancelledGenerationId: generationId,
+      cancelledAt: new Date().toISOString(),
+    },
+    manufacturing_validation: {},
+    current_stage: "visual_generation",
+    status: "active",
+    completed_at: null,
+  });
+}
+
 export async function generateDesignCandidate(sessionId, input, userId) {
   const session = await loadSession(sessionId, userId);
   const template = sessionTemplate(session);
@@ -967,8 +992,9 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     completed_at: null,
   });
   try {
-    const asset = await generateAsset({
+    const job = await enqueueProductGeneration({
       designSessionId: session.id,
+      strategyId: strategy.id,
       templateId: template.templateKey,
       title: template.title,
       productType: template.category,
@@ -983,8 +1009,12 @@ export async function generateDesignCandidate(sessionId, input, userId) {
         manufacturingRules: template.manufacturingRules,
         manufacturingProfile: profile,
       },
-    }, "product", userId, { generationId });
-    return completeDesignCandidate(activeSession, template, profile, strategy, asset);
+    }, userId, { generationId });
+    return {
+      ...job,
+      sessionId: activeSession.id,
+      strategy,
+    };
   } catch (error) {
     await failDesignCandidate(activeSession, strategy, error);
     throw error;
@@ -1013,33 +1043,139 @@ export async function retryDesignCandidate(sessionId, input, userId) {
       statusCode: 409,
     });
   }
-  const template = sessionTemplate(session);
-  const profile = sessionManufacturingProfile(session);
-  let activeSession = null;
+  const activeSession = await saveSession({
+    ...session,
+    current_stage: "visual_generation",
+    status: "active",
+    final_design: {
+      ...session.final_design,
+      status: "generating",
+      activeGenerationId: generationId,
+      retryable: false,
+    },
+    completed_at: null,
+  });
   try {
-    const asset = await retryGenerationAsset(generationId, userId, {
-      onClaimed: async () => {
-        activeSession = await saveSession({
-          ...session,
-          current_stage: "visual_generation",
-          status: "active",
-          final_design: {
-            ...session.final_design,
-            status: "generating",
-            activeGenerationId: generationId,
-            retryable: false,
-          },
-          completed_at: null,
-        });
-      },
-    });
-    return completeDesignCandidate(activeSession, template, profile, strategy, asset);
+    const job = await retryGenerationAsset(generationId, userId);
+    return {
+      ...job,
+      sessionId: activeSession.id,
+      strategy,
+    };
   } catch (error) {
-    if (activeSession) {
-      await failDesignCandidate(activeSession, strategy, error);
-    }
+    await failDesignCandidate(activeSession, strategy, error);
     throw error;
   }
+}
+
+export async function cancelDesignCandidate(sessionId, userId) {
+  const session = await loadSession(sessionId, userId);
+  const generationId = session.final_design?.activeGenerationId;
+  if (!generationId || !["generating", "cancelling"].includes(session.final_design?.status)) {
+    throw Object.assign(new Error("当前没有可取消的设计生成任务"), {
+      statusCode: 409,
+    });
+  }
+  const strategy = session.ai_strategy.find(
+    item => item.id === session.final_design?.pendingStrategyId,
+  );
+  const job = await requestGenerationCancellation(generationId, userId);
+  if (job.status === "cancelled") {
+    const saved = await cancelDesignCandidateSession(
+      session,
+      strategy,
+      generationId,
+    );
+    return {
+      ...publicContext(saved),
+      finalDesign: saved.final_design,
+      generationJob: await getGenerationAssetStatus(generationId, userId),
+    };
+  }
+  const saved = await saveSession({
+    ...session,
+    final_design: {
+      ...session.final_design,
+      status: "cancelling",
+      retryable: false,
+    },
+  });
+  return {
+    ...publicContext(saved),
+    finalDesign: saved.final_design,
+    generationJob: await getGenerationAssetStatus(generationId, userId),
+  };
+}
+
+export async function processDesignGenerationJob(job) {
+  const sessionId = String(job?.input?.designSessionId || "").trim();
+  if (!sessionId) return null;
+  const session = await loadSession(sessionId, job.user_id);
+  const strategyId = job.input?.strategyId
+    || session.final_design?.pendingStrategyId;
+  const strategy = session.ai_strategy.find(item => item.id === strategyId);
+  if (!strategy) {
+    throw Object.assign(new Error("生成任务关联的设计方案已失效"), {
+      statusCode: 409,
+    });
+  }
+  if (session.final_design?.activeGenerationId !== job.id) {
+    throw Object.assign(new Error("生成任务已不属于当前活动设计版本"), {
+      statusCode: 409,
+    });
+  }
+  const template = sessionTemplate(session);
+  const profile = sessionManufacturingProfile(session);
+  try {
+    const asset = await processQueuedGenerationAsset(job);
+    if (asset.status === "cancelled") {
+      const saved = await cancelDesignCandidateSession(
+        session,
+        strategy,
+        job.id,
+      );
+      return {
+        sessionId: saved.id,
+        generationId: job.id,
+        status: "cancelled",
+      };
+    }
+    return completeDesignCandidate(session, template, profile, strategy, asset);
+  } catch (error) {
+    const failure = error instanceof Error
+      ? error
+      : new Error("商品效果图生成失败");
+    failure.generationId = failure.generationId || job.id;
+    await failDesignCandidate(session, strategy, failure);
+    throw failure;
+  }
+}
+
+export async function reconcileRecoveredDesignGeneration(job) {
+  const sessionId = String(job?.input?.designSessionId || "").trim();
+  if (!sessionId) return null;
+  const session = await loadSession(sessionId, job.user_id);
+  if (session.final_design?.activeGenerationId !== job.id) return null;
+  const strategy = session.ai_strategy.find(
+    item => item.id === (
+      job.input?.strategyId || session.final_design?.pendingStrategyId
+    ),
+  );
+  if (job.status === "cancelled") {
+    return cancelDesignCandidateSession(session, strategy, job.id);
+  }
+  const error = Object.assign(
+    new Error(job.error_message || "生成任务处理超时"),
+    {
+      generationId: job.id,
+      retryable: job.input?.retryable !== false,
+      statusCode: 504,
+    },
+  );
+  return failDesignCandidate(session, strategy || {
+    id: session.final_design?.pendingStrategyId,
+    title: session.final_design?.pendingStrategyTitle,
+  }, error);
 }
 
 export async function applyDesignCandidate(sessionId, input, userId) {

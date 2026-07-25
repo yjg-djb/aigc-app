@@ -90,6 +90,9 @@ test("failed AI generation can be retried before the applied work is persisted",
   };
   let appliedGenerationId = "";
   let savedCreationPayload: Record<string, unknown> | null = null;
+  let generationPhase: "idle" | "failed" | "processing" | "completed" = "idle";
+  let retryPolls = 0;
+  const generationId = "22222222-2222-4222-8222-222222222222";
 
   await page.route("**/api/ai/design/context", route => route.fulfill({
     json: { template, manufacturingProfile, persistence:"database" },
@@ -97,6 +100,13 @@ test("failed AI generation can be retried before the applied work is persisted",
   await page.route("**/api/ai/design/sessions**", async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (route.request().method() === "GET") {
+      if (generationPhase === "processing") {
+        retryPolls += 1;
+        if (retryPolls > 1) generationPhase = "completed";
+      }
+      const failed = generationPhase === "failed";
+      const active = generationPhase === "processing";
+      const completed = generationPhase === "completed";
       await route.fulfill({
         json: {
           ...context,
@@ -106,10 +116,51 @@ test("failed AI generation can be retried before the applied work is persisted",
             unsupported: [],
             appliedConstraints: [],
           },
-          strategies: [],
-          finalDesign: {},
-          generationJob: null,
-          manufacturingValidation: {},
+          strategies: generationPhase === "idle" ? [] : [concept],
+          finalDesign: failed
+            ? {
+                status:"failed",
+                failedGenerationId:generationId,
+                pendingStrategyId:concept.id,
+                retryable:true,
+              }
+            : active
+              ? {
+                  status:"generating",
+                  activeGenerationId:generationId,
+                  pendingStrategyId:concept.id,
+                }
+              : completed
+                ? {
+                    status:"completed",
+                    generationId,
+                    imageUrl:"/try-on/products/jewelry/front.png",
+                    mode:"demo",
+                    strategyId:concept.id,
+                    strategyTitle:concept.title,
+                  }
+                : {},
+          generationJob: failed
+            ? {
+                generationId,
+                status:"failed",
+                mode:"demo",
+                model:"demo-fallback",
+                retryable:true,
+                errorMessage:"图像服务暂时超时",
+                createdAt:new Date().toISOString(),
+              }
+            : active
+              ? {
+                  generationId,
+                  status:"processing",
+                  mode:"demo",
+                  model:"demo-fallback",
+                  retryable:false,
+                  createdAt:new Date().toISOString(),
+                }
+              : null,
+          manufacturingValidation: completed ? validation : {},
         },
       });
       return;
@@ -152,26 +203,36 @@ test("failed AI generation can be retried before the applied work is persisted",
       return;
     }
     if (pathname.endsWith("/generate")) {
+      generationPhase = "failed";
       await route.fulfill({
-        status: 503,
+        status: 202,
         json: {
-          message: "图像服务暂时超时",
-          generationId: "22222222-2222-4222-8222-222222222222",
-          retryable: true,
+          generationId,
+          status:"queued",
+          mode:"demo",
+          model:"demo-fallback",
+          retryable:false,
+          createdAt:new Date().toISOString(),
+          sessionId:context.sessionId,
+          strategy:concept,
         },
       });
       return;
     }
     if (pathname.endsWith("/retry")) {
+      generationPhase = "processing";
+      retryPolls = 0;
       await route.fulfill({
+        status:202,
         json: {
-          generationId: "22222222-2222-4222-8222-222222222222",
-          imageUrl: "/try-on/products/jewelry/front.png",
-          mode: "demo",
-          status: "completed",
-          sessionId: context.sessionId,
-          strategy: concept,
-          manufacturingValidation: validation,
+          generationId,
+          status:"queued",
+          mode:"demo",
+          model:"demo-fallback",
+          retryable:false,
+          createdAt:new Date().toISOString(),
+          sessionId:context.sessionId,
+          strategy:concept,
         },
       });
       return;
@@ -226,7 +287,7 @@ test("failed AI generation can be retried before the applied work is persisted",
   await page.getByRole("button", { name:"应用到产品" }).click();
 
   await expect(page.getByRole("button", { name:"已应用" })).toBeVisible();
-  expect(appliedGenerationId).toBe("22222222-2222-4222-8222-222222222222");
+  expect(appliedGenerationId).toBe(generationId);
 
   await page.getByRole("button", { name:"完成创作" }).click();
   await expect(page.getByRole("heading", { name:"产品信息" })).toBeVisible();

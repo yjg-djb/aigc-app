@@ -163,4 +163,21 @@ describe("database contract", () => {
     expect(referenceMigration).toContain("update public.design_sessions");
     expect(referenceMigration).toContain("update public.creation_projects");
   });
+
+  it("tracks resumable generation worker state in the database", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725053526_harden_generation_job_queue.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("attempt_count integer");
+    expect(migration).toContain("cancel_requested_at timestamptz");
+    expect(migration).toContain("generation_jobs_status_check");
+    expect(migration).toContain("generation_jobs_queue_created_idx");
+    expect(migration).toContain("'cancel_requested'");
+    expect(migration).toContain("'cancelled'");
+  });
 });

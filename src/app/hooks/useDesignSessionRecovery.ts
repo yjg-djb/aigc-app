@@ -27,6 +27,7 @@ type RecoverySetters = {
   setPipelineStages: Dispatch<SetStateAction<DesignPipelineStage[]>>;
   setFailedGenerationId: Dispatch<SetStateAction<string>>;
   setFailedStrategyId: Dispatch<SetStateAction<string>>;
+  setActiveGenerationId: Dispatch<SetStateAction<string>>;
   setGenerationError: Dispatch<SetStateAction<string>>;
   setManufacturingValidation: Dispatch<SetStateAction<ManufacturingValidation | null>>;
   setGeneratedDesign: Dispatch<SetStateAction<DesignResult | null>>;
@@ -34,6 +35,7 @@ type RecoverySetters = {
 
 type RecoveryOptions = RecoverySetters & {
   designSessionId: string;
+  watchGenerationId: string;
 };
 
 function completedPipeline(current: DesignPipelineStage[]) {
@@ -52,6 +54,7 @@ function completedPipeline(current: DesignPipelineStage[]) {
 
 export function useDesignSessionRecovery({
   designSessionId,
+  watchGenerationId,
   setTemplateIntelligence,
   setManufacturingProfile,
   setTemplateMatch,
@@ -61,6 +64,7 @@ export function useDesignSessionRecovery({
   setPipelineStages,
   setFailedGenerationId,
   setFailedStrategyId,
+  setActiveGenerationId,
   setGenerationError,
   setManufacturingValidation,
   setGeneratedDesign,
@@ -127,17 +131,25 @@ export function useDesignSessionRecovery({
 
         if (
           detail.finalDesign.status === "generating"
+          || detail.finalDesign.status === "cancelling"
           || detail.generationJob?.status === "queued"
           || detail.generationJob?.status === "processing"
+          || detail.generationJob?.status === "cancel_requested"
         ) {
+          const activeId = detail.finalDesign.activeGenerationId
+            || detail.generationJob?.generationId
+            || watchGenerationId;
+          if (activeId) setActiveGenerationId(activeId);
           setGenerating(true);
           setAiStage("generating");
           setPipelineStages(current => updatePipelineStage(
             current,
             "visual_generation",
             detail.generationJob?.status === "queued"
-              ? "生成任务已排队"
-              : "生成任务处理中，刷新页面也不会丢失",
+              ? "生成任务已排队，可安全离开后返回"
+              : detail.generationJob?.status === "cancel_requested"
+                ? "已请求取消，当前模型调用结束后停止保存"
+                : "生成任务处理中，刷新页面也不会丢失",
           ));
           pollTimer = window.setTimeout(syncSession, 1800);
           return;
@@ -145,6 +157,21 @@ export function useDesignSessionRecovery({
 
         setGenerating(false);
         setAiStage("idle");
+        setActiveGenerationId("");
+        if (
+          detail.finalDesign.status === "cancelled"
+          || detail.generationJob?.status === "cancelled"
+        ) {
+          setFailedGenerationId("");
+          setFailedStrategyId("");
+          setGenerationError("已取消本次效果图生成，设计方案仍然保留");
+          setPipelineStages(current => current.map(stage => (
+            stage.id === "visual_generation"
+              ? {...stage, status:"pending", detail:"已取消，可重新选择方案生成"}
+              : stage
+          )));
+          return;
+        }
         if (detail.finalDesign.status === "failed") {
           const failedId = detail.finalDesign.failedGenerationId
             || detail.generationJob?.generationId
@@ -186,7 +213,11 @@ export function useDesignSessionRecovery({
           setGeneratedDesign(current => (
             current?.generationId === completedGenerationId
               ? {...current, imageUrl:completedImageUrl}
-              : current
+              : {
+                  generationId: completedGenerationId,
+                  imageUrl: completedImageUrl,
+                  mode: detail.finalDesign.mode ?? "demo",
+                }
           ));
         }
       } catch (error) {
@@ -196,6 +227,9 @@ export function useDesignSessionRecovery({
               ? error.message
               : "设计任务恢复失败，请稍后重试",
           );
+          if (watchGenerationId) {
+            pollTimer = window.setTimeout(syncSession, 2500);
+          }
         }
       }
     };
@@ -207,10 +241,12 @@ export function useDesignSessionRecovery({
     };
   }, [
     designSessionId,
+    watchGenerationId,
     setAiConversation,
     setAiStage,
     setFailedGenerationId,
     setFailedStrategyId,
+    setActiveGenerationId,
     setGeneratedDesign,
     setGenerating,
     setGenerationError,

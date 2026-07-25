@@ -17,6 +17,7 @@ import {
   analyzeProductDesignIntent,
   applyProductDesignCandidate,
   ApiRequestError,
+  cancelConstrainedProductDesign,
   createProductDesignSession,
   generateConstrainedProductDesign,
   generateProductDesignStrategies,
@@ -25,7 +26,7 @@ import {
   type AiDesignConcept,
   type AiGuideMessage,
   type AiGuideResponse,
-  type ConstrainedDesignResult,
+  type CompletedConstrainedDesignResult,
   type ManufacturingProfile,
   type ManufacturingValidation,
   type ProductTemplateIntelligence,
@@ -229,6 +230,7 @@ type CreateDraft = {
   designSessionId?: string;
   failedGenerationId?: string;
   failedStrategyId?: string;
+  activeGenerationId?: string;
   manufacturingValidation?: ManufacturingValidation | null;
   pipelineStages?: DesignPipelineStage[];
 };
@@ -586,6 +588,9 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const [failedStrategyId, setFailedStrategyId] = useState(
     draftMatchesTemplate ? savedDraft?.failedStrategyId ?? "" : "",
   );
+  const [activeGenerationId, setActiveGenerationId] = useState(
+    draftMatchesTemplate ? savedDraft?.activeGenerationId ?? "" : "",
+  );
   const [templateIntelligence, setTemplateIntelligence] = useState<ProductTemplateIntelligence>(defaultTemplateIntelligence);
   const [manufacturingProfile, setManufacturingProfile] = useState<ManufacturingProfile>(() => deriveManufacturingProfile(defaultTemplateIntelligence));
   const [templateMatch, setTemplateMatch] = useState<TemplateMatchResult | null>(null);
@@ -617,6 +622,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
 
   useDesignSessionRecovery({
     designSessionId,
+    watchGenerationId: activeGenerationId,
     setTemplateIntelligence,
     setManufacturingProfile,
     setTemplateMatch,
@@ -626,6 +632,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     setPipelineStages,
     setFailedGenerationId,
     setFailedStrategyId,
+    setActiveGenerationId,
     setGenerationError,
     setManufacturingValidation,
     setGeneratedDesign,
@@ -655,6 +662,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
         designSessionId,
         failedGenerationId,
         failedStrategyId,
+        activeGenerationId,
         manufacturingValidation,
         pipelineStages,
       };
@@ -663,7 +671,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, failedGenerationId, failedStrategyId, manufacturingValidation, pipelineStages]);
+  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, failedGenerationId, failedStrategyId, activeGenerationId, manufacturingValidation, pipelineStages]);
 
   useEffect(() => {
     if (!draftNotice) return;
@@ -1028,7 +1036,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
 
   const presentGeneratedCandidate = (
     concept: AiDesignConcept,
-    result: ConstrainedDesignResult,
+    result: CompletedConstrainedDesignResult,
   ) => {
     setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在复核材料、工艺与固定结构"));
     setManufacturingValidation(result.manufacturingValidation);
@@ -1074,6 +1082,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     )));
     setFailedGenerationId("");
     setFailedStrategyId("");
+    setActiveGenerationId("");
   };
 
   const handleSelectConcept = async (concept: AiDesignConcept) => {
@@ -1089,6 +1098,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     setGenerationError("");
     setFailedGenerationId("");
     setFailedStrategyId("");
+    setActiveGenerationId("");
     setAiConversation(previous => [
       ...previous,
       {
@@ -1101,13 +1111,24 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       ...previous,
       {role:"user", content:`选择设计方向：${concept.title}。${concept.summary}`},
     ].slice(-10) as AiGuideMessage[]);
+    let queued = false;
     try {
       const result = await generateConstrainedProductDesign(
         designSessionId,
         concept.id,
         referencePreview || undefined,
       );
-      presentGeneratedCandidate(concept, result);
+      if (result.status === "completed") {
+        presentGeneratedCandidate(concept, result);
+      } else {
+        queued = true;
+        setActiveGenerationId(result.generationId);
+        setPipelineStages(current => updatePipelineStage(
+          current,
+          "visual_generation",
+          `「${concept.title}」已进入设计队列，可安全离开后返回`,
+        ));
+      }
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "视觉草案生成失败，请稍后重试");
       if (error instanceof ApiRequestError && error.retryable && error.generationId) {
@@ -1122,8 +1143,10 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
           : stage
       )));
     } finally {
-      setAiStage("idle");
-      setGenerating(false);
+      if (!queued) {
+        setAiStage("idle");
+        setGenerating(false);
+      }
     }
   };
 
@@ -1145,12 +1168,25 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       "visual_generation",
       `正在安全重试「${concept.title}」商品效果`,
     ));
+    let queued = false;
     try {
       const result = await retryConstrainedProductDesign(
         designSessionId,
         failedGenerationId,
       );
-      presentGeneratedCandidate(concept, result);
+      if (result.status === "completed") {
+        presentGeneratedCandidate(concept, result);
+      } else {
+        queued = true;
+        setActiveGenerationId(result.generationId);
+        setFailedGenerationId("");
+        setFailedStrategyId("");
+        setPipelineStages(current => updatePipelineStage(
+          current,
+          "visual_generation",
+          `「${concept.title}」已重新排队，正在等待设计 Worker`,
+        ));
+      }
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "生成任务重试失败，请稍后再试");
       if (error instanceof ApiRequestError && error.generationId) {
@@ -1162,8 +1198,43 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
           : stage
       )));
     } finally {
-      setAiStage("idle");
-      setGenerating(false);
+      if (!queued) {
+        setAiStage("idle");
+        setGenerating(false);
+      }
+    }
+  };
+
+  const handleCancelGeneration = async () => {
+    if (!designSessionId || !activeGenerationId) return;
+    setGenerationError("");
+    setPipelineStages(current => updatePipelineStage(
+      current,
+      "visual_generation",
+      "正在安全取消当前生成任务",
+    ));
+    try {
+      const result = await cancelConstrainedProductDesign(designSessionId);
+      if (result.generationJob.status === "cancelled") {
+        setActiveGenerationId("");
+        setGenerating(false);
+        setAiStage("idle");
+        setSelectedConceptId("");
+        setGenerationError("已取消本次效果图生成，设计方案仍然保留");
+        setPipelineStages(current => current.map(stage => (
+          stage.id === "visual_generation"
+            ? {...stage, status:"pending", detail:"已取消，可重新选择方案生成"}
+            : stage
+        )));
+      } else {
+        setPipelineStages(current => updatePipelineStage(
+          current,
+          "visual_generation",
+          "已发送取消请求，当前模型调用结束后将停止保存结果",
+        ));
+      }
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : "取消生成失败，请稍后重试");
     }
   };
 
@@ -1454,6 +1525,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
             voiceListening={voiceListening}
             generating={generating}
             canRetryGeneration={Boolean(failedGenerationId)}
+            canCancelGeneration={Boolean(activeGenerationId)}
             appliedItemId={appliedConversationId}
             selectedConceptId={selectedConceptId}
             pipelineStages={pipelineStages}
@@ -1468,6 +1540,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
             onApply={item => void handleApplyCandidate(item)}
             onSelectConcept={concept => void handleSelectConcept(concept)}
             onRetryGeneration={() => void handleRetryGeneration()}
+            onCancelGeneration={() => void handleCancelGeneration()}
             onReferenceUpload={handleReferenceUpload}
             onClearReference={() => {
               setReferenceName("");

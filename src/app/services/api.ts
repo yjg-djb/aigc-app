@@ -43,7 +43,7 @@ export type GeneratedAsset = {
 
 export type GenerationJobStatus = {
   generationId: string;
-  status: "queued" | "processing" | "completed" | "failed" | "cancelled";
+  status: "queued" | "processing" | "completed" | "failed" | "cancel_requested" | "cancelled";
   mode: AiMode;
   model: string;
   imageUrl?: string | null;
@@ -51,6 +51,10 @@ export type GenerationJobStatus = {
   errorMessage?: string | null;
   retryable: boolean;
   createdAt: string;
+  updatedAt?: string;
+  startedAt?: string | null;
+  cancelRequestedAt?: string | null;
+  attemptCount?: number;
   completedAt?: string | null;
 };
 
@@ -275,7 +279,7 @@ export type DesignStrategyResponse = DesignSessionContext & {
   strategies: AiDesignConcept[];
 };
 
-export type ConstrainedDesignResult = GeneratedAsset & {
+export type CompletedConstrainedDesignResult = GeneratedAsset & {
   sessionId: string;
   strategy: AiDesignConcept;
   manufacturingValidation: ManufacturingValidation;
@@ -289,6 +293,19 @@ export type ConstrainedDesignResult = GeneratedAsset & {
     createdAt: string;
   };
 };
+
+export type QueuedDesignResult = Pick<
+  GenerationJobStatus,
+  "generationId" | "status" | "mode" | "model" | "createdAt" | "retryable"
+> & {
+  status: "queued";
+  sessionId: string;
+  strategy: AiDesignConcept;
+};
+
+export type ConstrainedDesignResult =
+  | CompletedConstrainedDesignResult
+  | QueuedDesignResult;
 
 export type AppliedDesignResult = DesignSessionContext & {
   finalDesign: GeneratedAsset & {
@@ -305,7 +322,7 @@ export type DesignSessionDetail = DesignSessionContext & {
   templateMatch: TemplateMatchResult;
   strategies: AiDesignConcept[];
   finalDesign: Omit<Partial<GeneratedAsset>, "status"> & {
-    status?: "generating" | "completed" | "failed";
+    status?: "generating" | "cancelling" | "cancelled" | "completed" | "failed";
     activeGenerationId?: string | null;
     failedGenerationId?: string | null;
     strategyId?: string;
@@ -737,6 +754,22 @@ export function retryConstrainedProductDesign(
     {
       method: "POST",
       body: JSON.stringify({ generationId }),
+    },
+  );
+}
+
+export function cancelConstrainedProductDesign(
+  sessionId: string,
+): Promise<{
+  sessionId: string;
+  finalDesign: DesignSessionDetail["finalDesign"];
+  generationJob: GenerationJobStatus;
+}> {
+  return apiRequest(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/cancel`,
+    {
+      method: "POST",
+      body: "{}",
     },
   );
 }

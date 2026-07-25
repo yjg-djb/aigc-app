@@ -8,6 +8,7 @@ import {
 import {
   analyzeDesignIntent,
   applyDesignCandidate,
+  cancelDesignCandidate,
   createDesignSession,
   createDesignStrategies,
   generateDesignCandidate,
@@ -28,12 +29,15 @@ export async function handleAiRoutes(req, res, url) {
   }
 
   const sessionRoute = url.pathname.match(
-    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|retry|apply)$/,
+    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|retry|cancel|apply)$/,
   );
   if (req.method === "POST" && sessionRoute) {
     const userId = await requestUserId(req);
     const sessionId = decodeURIComponent(sessionRoute[1]);
     const action = sessionRoute[2];
+    if (action === "cancel") {
+      return send(res, 200, await cancelDesignCandidate(sessionId, userId));
+    }
     const input = await readJsonBody(req);
     if (action === "intent") {
       return send(res, 200, await analyzeDesignIntent(sessionId, input, userId));
@@ -45,9 +49,9 @@ export async function handleAiRoutes(req, res, url) {
       return send(res, 200, await applyDesignCandidate(sessionId, input, userId));
     }
     if (action === "retry") {
-      return send(res, 200, await retryDesignCandidate(sessionId, input, userId));
+      return send(res, 202, await retryDesignCandidate(sessionId, input, userId));
     }
-    return send(res, 200, await generateDesignCandidate(sessionId, input, userId));
+    return send(res, 202, await generateDesignCandidate(sessionId, input, userId));
   }
 
   const sessionDetailRoute = url.pathname.match(
@@ -82,13 +86,13 @@ export async function handleAiRoutes(req, res, url) {
     const body = await readJsonBody(req);
     const input = body?.input || {};
     if (body?.task === "guide") return send(res, 200, await guideProductDesign(input));
-    if (body?.task === "product-generation") return send(res, 200, await generateAsset(input, "product", userId));
+    if (body?.task === "product-generation") return send(res, 202, await generateAsset(input, "product", userId));
     if (body?.task === "display-generation") return send(res, 200, await generateAsset(input, "scene", userId));
     throw Object.assign(new Error("不支持的 AI 任务类型"), { statusCode: 400 });
   }
   if (req.method === "POST" && url.pathname === "/api/ai/generations") {
     const userId = await requestUserId(req);
-    return send(res, 200, await generateAsset(await readJsonBody(req), "product", userId));
+    return send(res, 202, await generateAsset(await readJsonBody(req), "product", userId));
   }
   if (req.method === "POST" && url.pathname === "/api/ai/scenes") {
     const userId = await requestUserId(req);
