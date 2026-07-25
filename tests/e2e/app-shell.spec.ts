@@ -17,6 +17,59 @@ test("demo app renders and the five primary tabs remain navigable", async ({ pag
   expect(runtimeErrors).toEqual([]);
 });
 
+test("display three-view generation runs through queued jobs", async ({ page }) => {
+  const runtimeErrors: string[] = [];
+  const generationIds: string[] = [];
+  page.on("pageerror", error => runtimeErrors.push(error.message));
+
+  await page.route("**/api/ai/orchestrate", async route => {
+    const input = route.request().postDataJSON();
+    expect(input.task).toBe("display-generation");
+    const generationId = `scene-e2e-${generationIds.length + 1}`;
+    generationIds.push(generationId);
+    await route.fulfill({
+      status: 202,
+      json: {
+        generationId,
+        status: "queued",
+        mode: "live",
+        model: "e2e-image-model",
+        retryable: false,
+        createdAt: new Date().toISOString(),
+      },
+    });
+  });
+  await page.route("**/api/ai/generations/*", async route => {
+    const generationId = new URL(route.request().url()).pathname.split("/").pop();
+    await route.fulfill({
+      json: {
+        generationId,
+        status: "completed",
+        mode: "live",
+        model: "e2e-image-model",
+        imageUrl: "/try-on/products/technical-shell-black.png",
+        retryable: false,
+        createdAt: new Date().toISOString(),
+        completedAt: new Date().toISOString(),
+      },
+    });
+  });
+
+  await page.goto("/?demo=1");
+  await page.getByRole("button", { name: "展示", exact: true }).click();
+  const generateAction = page.getByTestId("display-generate-action");
+  await generateAction.click();
+
+  await expect(generateAction).toHaveAttribute("aria-label", /取消当前生成/);
+  await expect(generateAction).toHaveAttribute("aria-label", /^生成/);
+  await expect(page.getByTestId("display-generation-status")).toHaveAttribute(
+    "data-tooltip",
+    /已生成/,
+  );
+  expect(generationIds).toHaveLength(3);
+  expect(runtimeErrors).toEqual([]);
+});
+
 test("creation workspace exposes template boundaries without changing its main layout", async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));

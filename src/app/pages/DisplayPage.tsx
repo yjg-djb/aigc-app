@@ -13,7 +13,12 @@ import {
   User,
   X,
 } from "lucide-react";
-import { generateDisplayScene } from "../services/api";
+import {
+  cancelGeneration,
+  generateDisplayScene,
+  getGenerationStatus,
+  type GenerationJobStatus,
+} from "../services/api";
 import {
   TRY_ON_MODEL_OPTIONS,
   TRY_ON_STANDARD_WORK_IDS,
@@ -47,6 +52,17 @@ import {
 import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
 
 type DisplayWork = { id: number; title: string; type: string; tag: string; desc: string; img: string; product?: ProductItem };
+type CompletedDisplayGeneration = GenerationJobStatus & {
+  status: "completed";
+  imageUrl: string;
+};
+
+const DISPLAY_GENERATION_POLL_MS = 1250;
+const DISPLAY_GENERATION_MAX_POLLS = 240;
+
+function waitForDisplayPoll() {
+  return new Promise(resolve => setTimeout(resolve, DISPLAY_GENERATION_POLL_MS));
+}
 
 export function DisplayPage({
   createdProducts,
@@ -92,6 +108,9 @@ export function DisplayPage({
   const modelUploadRef = useRef<HTMLInputElement>(null);
   const sceneUploadRef = useRef<HTMLInputElement>(null);
   const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeSceneGenerationIds = useRef(new Set<string>());
+  const cancellationSentGenerationIds = useRef(new Set<string>());
+  const sceneCancellationRequested = useRef(false);
   const selectHero = (index: number) => {
     setHero(index);
     setDisplayAngle("front");
@@ -481,6 +500,44 @@ export function DisplayPage({
     }
   };
 
+  const waitForDisplayGeneration = async (
+    initialJob: GenerationJobStatus,
+  ): Promise<CompletedDisplayGeneration> => {
+    let job = initialJob;
+    activeSceneGenerationIds.current.add(job.generationId);
+    try {
+      for (let poll = 0; poll < DISPLAY_GENERATION_MAX_POLLS; poll += 1) {
+        if (
+          sceneCancellationRequested.current
+          && ["queued", "processing"].includes(job.status)
+          && !cancellationSentGenerationIds.current.has(job.generationId)
+        ) {
+          cancellationSentGenerationIds.current.add(job.generationId);
+          job = await cancelGeneration(job.generationId);
+        }
+        if (job.status === "completed") {
+          if (!job.imageUrl) throw new Error("AI 已完成任务，但没有返回可用图片");
+          return job as CompletedDisplayGeneration;
+        }
+        if (job.status === "failed") {
+          throw new Error(job.errorMessage || "AI 场景生成失败，请稍后重试");
+        }
+        if (job.status === "cancelled") {
+          throw new Error("已取消当前生成任务");
+        }
+        await waitForDisplayPoll();
+        job = await getGenerationStatus(job.generationId);
+      }
+      throw new Error("AI 任务仍在后台处理中，请稍后重试");
+    } finally {
+      activeSceneGenerationIds.current.delete(initialJob.generationId);
+    }
+  };
+
+  const queueDisplayScene = async (
+    input: Parameters<typeof generateDisplayScene>[0],
+  ) => waitForDisplayGeneration(await generateDisplayScene(input));
+
   const requestDisplayAngleScene = async (angle: DisplayViewAngle, referenceImage: string) => {
     if (!primaryWork) throw new Error("当前没有可生成的作品");
     const titles = previewWorks.map(work => work.title).join("、");
@@ -491,7 +548,7 @@ export function DisplayPage({
       subjectName:previewContextLabel,
       scene:effectiveScenePreset,
     });
-    const result = await generateDisplayScene({
+    const result = await queueDisplayScene({
       title:`${titles} · ${getDisplayAngleLabel(angle)}视图`,
       productType:types,
       sourceImageUrl:primaryWork.img,
@@ -507,13 +564,15 @@ export function DisplayPage({
 
   const handleGenerateScene = async () => {
     if (!primaryWork || sceneGenerating) return;
+    sceneCancellationRequested.current = false;
+    cancellationSentGenerationIds.current.clear();
     setSceneGenerating(true);
     setSceneGeneratingAngles(["front"]);
     setSceneError("");
     try {
       const titles = previewWorks.map(work => work.title).join("、");
       const types = previewWorks.map(work => work.type).join("、");
-      const result = await generateDisplayScene({
+      const result = await queueDisplayScene({
         title: titles,
         productType: types,
         sourceImageUrl: primaryWork.img,
@@ -543,27 +602,28 @@ export function DisplayPage({
       setDisplayAngle("front");
 
       const supplementalAngles: DisplayViewAngle[] = ["side", "back"];
-      setSceneGeneratingAngles(supplementalAngles);
-      const angleResults = await Promise.allSettled(
-        supplementalAngles.map(async angle => ({
-          angle,
-          imageUrl:await requestDisplayAngleScene(angle, result.imageUrl),
-        })),
-      );
       const generatedAngles: Partial<Record<DisplayViewAngle, string>> = {};
       const failedAngles: string[] = [];
-      angleResults.forEach((outcome, index) => {
-        if (outcome.status === "fulfilled") {
-          generatedAngles[outcome.value.angle] = outcome.value.imageUrl;
-        } else {
-          failedAngles.push(getDisplayAngleLabel(supplementalAngles[index]));
+      for (const angle of supplementalAngles) {
+        if (sceneCancellationRequested.current) break;
+        setSceneGeneratingAngles([angle]);
+        try {
+          generatedAngles[angle] = await requestDisplayAngleScene(
+            angle,
+            result.imageUrl,
+          );
+        } catch {
+          if (sceneCancellationRequested.current) break;
+          failedAngles.push(getDisplayAngleLabel(angle));
         }
-      });
+      }
       setSceneAngleOverrides(current => ({
         ...current,
         [primaryWork.id]:generatedAngles,
       }));
-      if (failedAngles.length) {
+      if (sceneCancellationRequested.current) {
+        setSceneError("已取消后续视角生成，已完成的视图仍可继续使用");
+      } else if (failedAngles.length) {
         setSceneError(`正面已完成，${failedAngles.join("、")}生成失败；点击缺失角度可单独重试`);
       }
     } catch (error) {
@@ -571,7 +631,21 @@ export function DisplayPage({
     } finally {
       setSceneGenerating(false);
       setSceneGeneratingAngles([]);
+      sceneCancellationRequested.current = false;
+      cancellationSentGenerationIds.current.clear();
     }
+  };
+
+  const handleCancelSceneGeneration = async () => {
+    if (!sceneGenerating) return;
+    sceneCancellationRequested.current = true;
+    setSceneError("正在取消当前生成任务，已完成的视图会保留");
+    const generationIds = [...activeSceneGenerationIds.current];
+    await Promise.allSettled(generationIds.map(async generationId => {
+      if (cancellationSentGenerationIds.current.has(generationId)) return;
+      cancellationSentGenerationIds.current.add(generationId);
+      await cancelGeneration(generationId);
+    }));
   };
 
   const handleSelectDisplayAngle = async (angle: DisplayViewAngle) => {
@@ -705,14 +779,16 @@ export function DisplayPage({
 
               <div className="absolute bottom-3 right-3 z-20 flex items-center">
                 <button
-                  onClick={handleGenerateScene}
-                  disabled={sceneGenerating}
-                  className="compact-icon-action compact-icon-tooltip-up-left flex h-9 w-9 items-center justify-center rounded-full bg-slate-950 text-white shadow-[0_8px_24px_rgba(15,23,42,0.28)] disabled:cursor-wait disabled:opacity-70"
-                  aria-label={`生成${displayModeLabel}`}
-                  title={sceneGenerating ? "生成中" : hasGeneratedPreview ? "重新生成" : isVirtualTryOn ? "开始试穿" : "生成效果"}
-                  data-tooltip={sceneGenerating ? "生成中" : hasGeneratedPreview ? "重新生成" : isVirtualTryOn ? "开始试穿" : "生成效果"}
+                  data-testid="display-generate-action"
+                  onClick={() => sceneGenerating
+                    ? void handleCancelSceneGeneration()
+                    : void handleGenerateScene()}
+                  className="compact-icon-action compact-icon-tooltip-up-left flex h-9 w-9 items-center justify-center rounded-full bg-slate-950 text-white shadow-[0_8px_24px_rgba(15,23,42,0.28)]"
+                  aria-label={sceneGenerating ? "取消当前生成" : `生成${displayModeLabel}`}
+                  title={sceneGenerating ? "取消生成" : hasGeneratedPreview ? "重新生成三视图（共使用 3 次额度）" : isVirtualTryOn ? "开始试穿并生成三视图（共使用 3 次额度）" : "生成三视图（共使用 3 次额度）"}
+                  data-tooltip={sceneGenerating ? "取消生成" : hasGeneratedPreview ? "重新生成 · 三视图共 3 次额度" : isVirtualTryOn ? "开始试穿 · 三视图共 3 次额度" : "生成效果 · 三视图共 3 次额度"}
                 >
-                  {sceneGenerating ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                  {sceneGenerating ? <X size={15} /> : <Sparkles size={15} />}
                 </button>
               </div>
 
@@ -740,8 +816,8 @@ export function DisplayPage({
                   {sceneGeneratingAngles.length > 1
                     ? "AI 正在生成侧面与背面视图"
                     : sceneGeneratingAngles[0] && sceneGeneratingAngles[0] !== "front"
-                      ? `AI 正在生成${getDisplayAngleLabel(sceneGeneratingAngles[0])}视图`
-                    : isVirtualTryOn ? "AI 正在完成虚拟试衣" : `AI 正在生成${displayModeLabel}`}
+                      ? `AI 正在生成${getDisplayAngleLabel(sceneGeneratingAngles[0])}视图 · 三视图分别计额度`
+                    : isVirtualTryOn ? "AI 正在生成正面试穿 · 完整三视图共使用 3 次额度" : `AI 正在生成${displayModeLabel} · 完整三视图共使用 3 次额度`}
                 </div>
               )}
               {sceneError && (

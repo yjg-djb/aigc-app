@@ -835,11 +835,23 @@ export async function guideProductDesign(input: GuideProductInput): Promise<AiGu
   }
 }
 
-export async function generateDisplayScene(input: GenerateSceneInput): Promise<GeneratedAsset> {
-  return apiRequest<GeneratedAsset>("/api/ai/orchestrate", {
+export async function generateDisplayScene(input: GenerateSceneInput): Promise<GenerationJobStatus> {
+  return apiRequest<GenerationJobStatus>("/api/ai/orchestrate", {
     method: "POST",
     body: JSON.stringify({ task: "display-generation", input }),
   });
+}
+
+export function cancelGeneration(
+  generationId: string,
+): Promise<GenerationJobStatus> {
+  return apiRequest<GenerationJobStatus>(
+    `/api/ai/generations/${encodeURIComponent(generationId)}/cancel`,
+    {
+      method: "POST",
+      body: "{}",
+    },
+  );
 }
 
 export async function saveCreation<T>(payload: T): Promise<T> {

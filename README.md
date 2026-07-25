@@ -7,11 +7,13 @@
 ```bash
 pnpm install
 pnpm run api
+pnpm run worker
 pnpm run dev
 ```
 
 - 前端：`http://localhost:5173`
 - API：`http://127.0.0.1:8787`
+- 图像生成 Worker：独立运行 `pnpm run worker`；商品效果、虚拟试穿和三视图任务都由它处理。
 - 未配置外部服务时，AI 使用演示结果，数据写入 `server/data/local-db.json`，核心交互仍可运行。
 
 ## 配置 OpenAI 与 Supabase

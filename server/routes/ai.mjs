@@ -1,6 +1,7 @@
 import { requestUserId } from "../auth.mjs";
 import { readJsonBody, send } from "../http.mjs";
 import {
+  cancelGenerationAsset,
   generateAsset,
   getGenerationAssetStatus,
   guideProductDesign,
@@ -81,13 +82,28 @@ export async function handleAiRoutes(req, res, url) {
     );
   }
 
+  const generationCancelRoute = url.pathname.match(
+    /^\/api\/ai\/generations\/([^/]+)\/cancel$/,
+  );
+  if (req.method === "POST" && generationCancelRoute) {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await cancelGenerationAsset(
+        decodeURIComponent(generationCancelRoute[1]),
+        userId,
+      ),
+    );
+  }
+
   if (req.method === "POST" && url.pathname === "/api/ai/orchestrate") {
     const userId = await requestUserId(req);
     const body = await readJsonBody(req);
     const input = body?.input || {};
     if (body?.task === "guide") return send(res, 200, await guideProductDesign(input, userId));
     if (body?.task === "product-generation") return send(res, 202, await generateAsset(input, "product", userId));
-    if (body?.task === "display-generation") return send(res, 200, await generateAsset(input, "scene", userId));
+    if (body?.task === "display-generation") return send(res, 202, await generateAsset(input, "scene", userId));
     throw Object.assign(new Error("不支持的 AI 任务类型"), { statusCode: 400 });
   }
   if (req.method === "POST" && url.pathname === "/api/ai/generations") {
@@ -96,7 +112,7 @@ export async function handleAiRoutes(req, res, url) {
   }
   if (req.method === "POST" && url.pathname === "/api/ai/scenes") {
     const userId = await requestUserId(req);
-    return send(res, 200, await generateAsset(await readJsonBody(req), "scene", userId));
+    return send(res, 202, await generateAsset(await readJsonBody(req), "scene", userId));
   }
   return false;
 }

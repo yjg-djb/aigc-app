@@ -44,6 +44,7 @@ import {
   getGenerationJob,
   isRetryableGenerationFailure,
   publicGenerationJob,
+  requestGenerationCancellation,
   updateQueuedGenerationJob,
 } from "./generation-jobs.mjs";
 import {
@@ -811,11 +812,11 @@ function withInternalProviderRequestId(result, providerRequestId) {
   return result;
 }
 
-async function processClaimedProductGeneration(input, userId, id, costEvent) {
+async function processClaimedGeneration(input, kind, userId, id, costEvent) {
   try {
     const generated = await executeImageGeneration(
       input,
-      "product",
+      kind,
       userId,
       id,
       {
@@ -841,7 +842,7 @@ async function processClaimedProductGeneration(input, userId, id, costEvent) {
       input,
       image_url: storedImageUrl,
     });
-    return withInternalProviderRequestId({
+    const result = withInternalProviderRequestId({
       generationId: id,
       imageUrl: generated.storedAsset.imageUrl,
       imageExpiresAt: generated.storedAsset.imageExpiresAt,
@@ -852,6 +853,27 @@ async function processClaimedProductGeneration(input, userId, id, costEvent) {
       provider: generated.provider,
       status: "completed",
     }, generated.providerRequestId);
+    if (kind === "scene") {
+      await persistRecord("display_scenes", "scenes", {
+        id,
+        user_id: userId,
+        project_id: generated.projectId,
+        status: "completed",
+        mode: generated.mode,
+        model: generated.model,
+        prompt: generated.prompt,
+        image_url: storedImageUrl,
+        input,
+        title: input.title || null,
+        created_at: new Date().toISOString(),
+      }).catch(error => {
+        console.error(
+          `[atelier-worker] failed to persist display scene ${id}:`,
+          error,
+        );
+      });
+    }
+    return result;
   } catch (error) {
     const latest = await getGenerationJob(id, userId).catch(() => null);
     if (latest?.status === "cancel_requested") {
@@ -874,29 +896,30 @@ async function processClaimedProductGeneration(input, userId, id, costEvent) {
   }
 }
 
-export async function enqueueProductGeneration(input, userId, options = {}) {
+async function enqueueGenerationAsset(input, kind, userId, options = {}) {
   const id = options.generationId || crypto.randomUUID();
   await auditGenerationSafety(input, {
     requestId: id,
     userId,
-    requestType: "product_generation",
+    requestType: `${kind}_generation`,
     stage: "preflight",
   });
+  const prompt = kind === "scene" ? scenePrompt(input) : productPrompt(input);
   await admitQueuedGenerationJob({
     id,
     user_id: userId,
     project_id: input.projectId || input.project_id || null,
     mode: configured.image ? "live" : "demo",
     model: IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL,
-    prompt: productPrompt(input),
-    input: redactedGenerationInput(input, "product"),
+    prompt,
+    input: redactedGenerationInput(input, kind),
     created_at: new Date().toISOString(),
   });
   try {
-    const prepared = await prepareGenerationInput(input, "product", id, userId);
+    const prepared = await prepareGenerationInput(input, kind, id, userId);
     const queued = await updateQueuedGenerationJob(id, userId, {
       input: prepared,
-      prompt: productPrompt(prepared),
+      prompt: kind === "scene" ? scenePrompt(prepared) : productPrompt(prepared),
     });
     return publicGenerationJob(queued);
   } catch (error) {
@@ -905,13 +928,22 @@ export async function enqueueProductGeneration(input, userId, options = {}) {
   }
 }
 
+export function enqueueProductGeneration(input, userId, options = {}) {
+  return enqueueGenerationAsset(input, "product", userId, options);
+}
+
+export function enqueueSceneGeneration(input, userId, options = {}) {
+  return enqueueGenerationAsset(input, "scene", userId, options);
+}
+
 export async function processQueuedGenerationAsset(job) {
   if (!job || job.status !== "processing" || !job.user_id) {
     throw Object.assign(new Error("生成任务尚未被 Worker 认领"), {
       statusCode: 409,
     });
   }
-  if (job.input?.generationKind !== "product") {
+  const kind = job.input?.generationKind;
+  if (!["product", "scene"].includes(kind)) {
     throw Object.assign(new Error("Worker 收到不支持的生成任务类型"), {
       statusCode: 422,
     });
@@ -919,13 +951,14 @@ export async function processQueuedGenerationAsset(job) {
   await auditGenerationSafety(job.input, {
     requestId: job.id,
     userId: job.user_id,
-    requestType: "product_worker",
+    requestType: `${kind}_worker`,
     stage: "worker",
   });
   const costEvent = await startGenerationCostEvent(job);
   try {
-    const result = await processClaimedProductGeneration(
+    const result = await processClaimedGeneration(
       job.input,
+      kind,
       job.user_id,
       job.id,
       costEvent,
@@ -962,48 +995,12 @@ export async function processQueuedGenerationAsset(job) {
 }
 
 export async function generateAsset(input, kind, userId, options = {}) {
-  if (kind === "product") {
-    return enqueueProductGeneration(input, userId, options);
+  if (!["product", "scene"].includes(kind)) {
+    throw Object.assign(new Error("不支持的生成任务类型"), {
+      statusCode: 400,
+    });
   }
-
-  const id = options.generationId || crypto.randomUUID();
-  await auditGenerationSafety(input, {
-    requestId: id,
-    userId,
-    requestType: "scene_generation",
-    stage: "preflight",
-  });
-  const preparedInput = await prepareGenerationInput(input, kind, id, userId);
-  const generated = await executeImageGeneration(preparedInput, kind, userId, id);
-  const storedImageUrl = generated.storedAsset.storedImageUrl
-    || canonicalAssetReference(generated.storedAsset.imageUrl);
-  const baseRecord = {
-    id,
-    user_id: userId,
-    project_id: generated.projectId,
-    status: "completed",
-    mode: generated.mode,
-    model: generated.model,
-    prompt: generated.prompt,
-    image_url: storedImageUrl,
-    input: preparedInput,
-    created_at: new Date().toISOString(),
-  };
-  await persistRecord("display_scenes", "scenes", {
-    ...baseRecord,
-    title: preparedInput.title || null,
-  });
-  return {
-    generationId: id,
-    imageUrl: generated.storedAsset.imageUrl,
-    imageExpiresAt: generated.storedAsset.imageExpiresAt,
-    storedImageUrl,
-    storageBucket: generated.storedAsset.storageBucket,
-    storagePath: generated.storedAsset.storagePath,
-    mode: generated.mode,
-    provider: generated.provider,
-    status: "completed",
-  };
+  return enqueueGenerationAsset(input, kind, userId, options);
 }
 
 export async function retryGenerationAsset(generationId, userId) {
@@ -1047,4 +1044,9 @@ export async function getGenerationAssetStatus(generationId, userId) {
     imageUrl: hydrated.imageUrl,
     imageExpiresAt: hydrated.imageExpiresAt,
   };
+}
+
+export async function cancelGenerationAsset(generationId, userId) {
+  const job = await requestGenerationCancellation(generationId, userId);
+  return publicGenerationJob(job);
 }

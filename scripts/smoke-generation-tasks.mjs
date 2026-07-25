@@ -100,6 +100,22 @@ try {
     "local-demo-user",
   );
 
+  const queuedScene = await generateAsset({
+    title:"Worker 场景任务验证",
+    productType:"滑雪服",
+    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    productImageUrls:["/try-on/products/technical-shell-black.png"],
+    prompt:"保持产品结构，生成正面雪场穿着展示",
+  }, "scene", "local-demo-user");
+  if (queuedScene.status !== "queued") {
+    throw new Error("场景生成没有先进入队列");
+  }
+  await processNextGenerationJob();
+  const sceneStatus = await getGenerationAssetStatus(
+    queuedScene.generationId,
+    "local-demo-user",
+  );
+
   const cancelledAsset = await generateAsset({
     title:"取消任务验证",
     productType:"外套",
@@ -193,15 +209,19 @@ try {
     || job?.input?.generationKind !== "product"
     || workerResult?.status !== "completed"
     || workerStatus.status !== "completed"
+    || sceneStatus.status !== "completed"
     || cancelledStatus.status !== "cancelled"
     || unauthorized.status !== "failed"
     || unauthorized.retryable
     || completedDesign.finalDesign.status !== "completed"
     || completedDesign.generationJob !== null
-    || db.generations.length !== 5
-    || db.generationAdmissions.length !== 4
-    || db.generationCostEvents.length !== 3
-    || db.generationSafetyEvents.length !== 9
+    || db.generations.length !== 6
+    || db.generationAdmissions.length !== 5
+    || db.generationCostEvents.length !== 4
+    || db.generationSafetyEvents.length !== 11
+    || db.scenes.length !== 1
+    || db.scenes[0]?.id !== queuedScene.generationId
+    || db.scenes[0]?.input?.generationKind !== "scene"
     || blockedSafetyCode !== "AI_CONTENT_BLOCKED"
     || db.generationSafetyEvents.filter(
       event => event.decision === "block",
@@ -218,7 +238,7 @@ try {
     )
     || db.generationCostEvents.filter(
       event => event.status === "completed",
-    ).length !== 2
+    ).length !== 3
     || db.generationCostEvents.filter(
       event => event.status === "failed",
     ).length !== 1
@@ -233,6 +253,7 @@ try {
     mode: status.mode,
     storedImage: job.image_url,
     workerStatus: workerStatus.status,
+    sceneStatus: sceneStatus.status,
     cancelledStatus: cancelledStatus.status,
     unauthorizedStatus: unauthorized.status,
     unauthorizedRetryable: unauthorized.retryable,
