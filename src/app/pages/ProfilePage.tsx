@@ -3,10 +3,7 @@ import {
   Sparkles,
   Heart,
   ChevronRight,
-  Settings,
-  X,
   Crown,
-  MessageSquare,
   Award,
   TrendingUp,
   Truck,
@@ -26,19 +23,9 @@ import type { MainTab } from "../navigation/routes";
 import type { DisplayOrder } from "../utils/commerce";
 import { ORDER_STEPS } from "../order";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
-import {
-  ACCOUNT_ROLE_LABELS,
-  type AccountRole,
-} from "../domain/authSecurity";
-import { selectProfileWorks } from "../domain/profile";
-
-export type ProfileIdentity = {
-  displayName: string;
-  email?: string;
-  avatarUrl: string;
-  isDemo: boolean;
-  role: AccountRole;
-};
+import { selectProfileWorks, type ProfileIdentity } from "../domain/profile";
+import { ProfileIdentityHeader } from "../components/ProfileIdentityHeader";
+import { ProfileSettingsSheet } from "../components/ProfileSettingsSheet";
 
 // ── Profile ───────────────────────────────────────────────────────────────────
 type WorkStatus = "创作中"|"已生成场景"|"待发布"|"已发布"|"已购买";
@@ -70,6 +57,20 @@ const CREATOR_SALES = [
   { title:"玫瑰金对戒",buyer:"Wang Fang", price:"¥1,980", type:"购买", date:"3天前", img:productById(6).img },
 ];
 
+type ProfilePageProps = {
+  orders: DisplayOrder[];
+  createdProducts: CreatedProductPayload[];
+  products: ProductItem[];
+  initialSection: number;
+  onOrder: (order: DisplayOrder) => void;
+  onCustomize: (item: ProductItem) => void;
+  onNavigate: (tab: MainTab) => void;
+  savedIds: Set<number>;
+  onToggleSave: (id: number) => void;
+  identity: ProfileIdentity;
+  onSignOut: () => void;
+};
+
 function WorkStatusBadge({ status }: { status: WorkStatus }) {
   const cfg: Record<WorkStatus, string> = {
     "创作中":    "bg-gray-100 text-gray-500",
@@ -81,13 +82,22 @@ function WorkStatusBadge({ status }: { status: WorkStatus }) {
   return <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${cfg[status]}`}>{status}</span>;
 }
 
-export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, identity, onSignOut }: { orders: DisplayOrder[]; createdProducts: CreatedProductPayload[]; products: ProductItem[]; initialSection: number; onOrder: (order: DisplayOrder) => void; onCustomize: (item: ProductItem) => void; onNavigate: (tab: MainTab) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; identity: ProfileIdentity; onSignOut: () => void }) {
+export function ProfilePage({
+  orders,
+  createdProducts,
+  products,
+  initialSection,
+  onOrder,
+  onCustomize,
+  onNavigate,
+  savedIds,
+  onToggleSave,
+  identity,
+  onSignOut,
+}: ProfilePageProps) {
   const [section, setSection] = useState(initialSection);
   const [msgCat, setMsgCat]   = useState("全部");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [notificationEnabled, setNotificationEnabled] = useState(true);
-  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
-  const [publicByDefault, setPublicByDefault] = useState(false);
   const sections = ["作品","订单","收藏","通知"];
   const msgCats  = ["全部","订单","创作建议","作品","互动","通知","客服"];
 
@@ -100,14 +110,6 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
 
   const filteredMsgs = msgCat === "全部" ? MESSAGES : MESSAGES.filter(m => m.cat === msgCat);
   const unreadCount  = MESSAGES.filter(m => m.unread).length;
-  const roleLabel = ACCOUNT_ROLE_LABELS[identity.role];
-  const roleDescription: Record<AccountRole, string> = {
-    demo: "仅使用演示数据，不代表真实账号权限",
-    unknown: "店铺权限接口暂时不可用，系统没有把当前账号误判为消费者",
-    consumer: "可创作和购买，不具备店铺或平台审核权限",
-    merchant: "可管理自己的店铺，不具备平台审核权限",
-    admin: "具备平台审核权限，登录必须完成双重验证",
-  };
   const generatedProfileWorks: (typeof PRODUCTS[0] & { status: WorkStatus })[] = createdProducts.filter(isValidCreationPayload).map(payload => ({
     ...payload.item,
     status:"创作中",
@@ -121,56 +123,16 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
   return (
     <div className="premium-profile relative h-full overflow-y-auto scrollbar-hide">
 
-      {/* ── Hero ── */}
-      <div className="relative overflow-hidden px-5 pb-4 pt-8">
-        <div className="absolute inset-0 opacity-[0.04]" style={{background:AG}} />
-        <div className="relative mb-4 flex items-center gap-3">
-          <div className="relative flex-shrink-0">
-            <div className="h-14 w-14 overflow-hidden rounded-[18px] border-2 border-white shadow-md">
-              <img src={identity.avatarUrl} alt={identity.displayName} className="w-full h-full object-cover" />
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center shadow-sm" style={{background:AG}}>
-              <Sparkles size={9} className="text-white" />
-            </div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="truncate text-[18px] font-extrabold leading-tight text-slate-950" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{identity.displayName}</h2>
-            <div className="mt-1 flex min-w-0 items-center gap-2">
-              <p className="min-w-0 truncate text-[11px] font-medium text-slate-500">{identity.email ?? "本地演示账号"}</p>
-              <span data-testid="profile-role-badge" className="flex-shrink-0 rounded-full bg-slate-950 px-2 py-0.5 text-[9px] font-extrabold text-white">
-                {roleLabel}
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-shrink-0 items-center gap-2">
-            <button
-              onClick={() => { setSection(3); setMsgCat("互动"); }}
-              className="relative flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card shadow-sm transition-transform active:scale-95"
-              aria-label="互动消息"
-            >
-              <MessageSquare size={15} />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-950 px-1 text-[8px] font-extrabold text-white ring-2 ring-background">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-            <button onClick={() => setSettingsOpen(true)} className="w-8 h-8 rounded-full bg-card border border-border shadow-sm flex items-center justify-center" aria-label="设置">
-              <Settings size={15} />
-            </button>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-3 overflow-hidden rounded-[18px] bg-card shadow-sm ring-1 ring-slate-100 divide-x divide-slate-100">
-          {([[String(profileWorks.length),"作品",0],[String(orders.length),"订单",1],[String(savedIds.size),"收藏",2]] as [string,string,number][]).map(([v,l,target]) => (
-            <button key={l} onClick={() => setSection(target)} className="py-3 text-center transition-colors active:bg-slate-50">
-              <p className="font-extrabold text-[18px] leading-none">{v}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">{l}</p>
-            </button>
-          ))}
-        </div>
-      </div>
+      <ProfileIdentityHeader
+        identity={identity}
+        unreadCount={unreadCount}
+        workCount={profileWorks.length}
+        orderCount={orders.length}
+        savedCount={savedIds.size}
+        onOpenMessages={() => { setSection(3); setMsgCat("互动"); }}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onSelectStat={setSection}
+      />
 
       {/* ── Tabs ── */}
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl px-5 pb-2 border-b border-border">
@@ -417,64 +379,12 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
 
       </div>
 
-      {settingsOpen && (
-        <div className="absolute inset-0 z-40 flex items-end bg-slate-950/18 backdrop-blur-[2px]">
-          <button className="absolute inset-0 cursor-default" onClick={() => setSettingsOpen(false)} aria-label="关闭设置" />
-          <section className="relative w-full rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)]">
-            <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200" />
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h3 className="text-[18px] font-extrabold text-slate-950">偏好设置</h3>
-                <p className="mt-0.5 text-[11px] text-slate-500">设置会自动保存在当前设备</p>
-              </div>
-              <button onClick={() => setSettingsOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="完成设置">
-                <X size={14} />
-              </button>
-            </div>
-            <div className="mb-3 flex items-center gap-3 rounded-[16px] bg-slate-50 px-3.5 py-3">
-              <img src={identity.avatarUrl} alt="" className="h-10 w-10 rounded-[13px] object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-extrabold text-slate-900">{identity.displayName}</p>
-                <p className="mt-0.5 truncate text-[10px] text-slate-500">{identity.email ?? "配置 Supabase 公开密钥后启用真实账号"}</p>
-              </div>
-              {!identity.isDemo && (
-                <button
-                  onClick={() => { setSettingsOpen(false); onSignOut(); }}
-                  className="h-8 rounded-[10px] border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700"
-                >
-                  退出
-                </button>
-              )}
-            </div>
-            <div data-testid="account-role-summary" className="mb-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[12px] font-extrabold text-slate-800">当前身份</span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold text-slate-700">
-                  {roleLabel}
-                </span>
-              </div>
-              <p className="mt-1.5 text-[10px] leading-5 text-slate-500">{roleDescription[identity.role]}</p>
-            </div>
-            <div className="space-y-2">
-              {[
-                ["消息提醒", "订单、互动和创作进度", notificationEnabled, () => setNotificationEnabled(value => !value)],
-                ["自动保存创作", "编辑时持续保存草稿", autoSaveEnabled, () => setAutoSaveEnabled(value => !value)],
-                ["作品默认公开", "发布时允许社区浏览", publicByDefault, () => setPublicByDefault(value => !value)],
-              ].map(([label, desc, enabled, toggle]) => (
-                <button key={String(label)} onClick={toggle as () => void} aria-pressed={Boolean(enabled)} className="flex w-full items-center justify-between rounded-[16px] bg-slate-50 px-3.5 py-3 text-left">
-                  <span>
-                    <span className="block text-[13px] font-extrabold text-slate-800">{String(label)}</span>
-                    <span className="mt-0.5 block text-[10px] text-slate-500">{String(desc)}</span>
-                  </span>
-                  <span className={`relative h-6 w-10 rounded-full transition-colors ${enabled ? "bg-teal-500" : "bg-slate-300"}`}>
-                    <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${enabled ? "translate-x-5" : "translate-x-1"}`} />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
-      )}
+      <ProfileSettingsSheet
+        open={settingsOpen}
+        identity={identity}
+        onClose={() => setSettingsOpen(false)}
+        onSignOut={onSignOut}
+      />
     </div>
   );
 }

@@ -32,7 +32,8 @@ import {
   getMarketMeta,
   ResourceMarketplacePage,
 } from "./pages/MarketplacePage";
-import { MESSAGES, ProfilePage, type ProfileIdentity } from "./pages/ProfilePage";
+import { MESSAGES, ProfilePage } from "./pages/ProfilePage";
+import type { ProfileIdentity } from "./domain/profile";
 import { AuthGate } from "./components/AuthGate";
 import { MfaGate } from "./components/MfaGate";
 import { PasswordRecoveryGate } from "./components/PasswordRecoveryGate";

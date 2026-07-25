@@ -1,3 +1,13 @@
+import type { AccountRole } from "./authSecurity";
+
+export type ProfileIdentity = {
+  displayName: string;
+  email?: string;
+  avatarUrl: string;
+  isDemo: boolean;
+  role: AccountRole;
+};
+
 export function selectProfileWorks<T extends { id: number }>({
   accountWorks,
   demoWorks,
