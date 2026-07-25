@@ -10,13 +10,10 @@ import {
   Undo2,
 } from "lucide-react";
 import {
-  analyzeProductDesignIntent,
   applyProductDesignCandidate,
   ApiRequestError,
   cancelConstrainedProductDesign,
-  createProductDesignSession,
   generateConstrainedProductDesign,
-  generateProductDesignStrategies,
   getProductDesignContext,
   retryConstrainedProductDesign,
   type AiDesignConcept,
@@ -41,7 +38,6 @@ import type { CreatedProductPayload } from "../domain/creation";
 import {
   DESIGN_PIPELINE_STAGES,
   deriveManufacturingProfile,
-  matchIntentToTemplate,
   updatePipelineStage,
   type DesignPipelineStage,
 } from "../domain/productDesign";
@@ -55,6 +51,7 @@ import {
   useCreateDraftPersistence,
 } from "../hooks/useCreateDraftPersistence";
 import { useDesignSessionRecovery } from "../hooks/useDesignSessionRecovery";
+import { runCreateDesignStrategyPipeline } from "../orchestration/createDesignStrategyPipeline";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
@@ -506,54 +503,37 @@ export function CreatePage({
     setGenerationError("");
     try {
       const attributes = buildDesignAttributes();
-      let activeSessionId = designSessionId;
-      if (!activeSessionId) {
-        const session = await createProductDesignSession(buildDesignRequest(requestPrompt));
-        activeSessionId = session.sessionId;
-        setDesignSessionId(session.sessionId);
-        setTemplateIntelligence(session.template);
-        setManufacturingProfile(session.manufacturingProfile);
-      }
-
-      setPipelineStages(current => updatePipelineStage(current, "intent_analysis", "正在提取风格、情绪、配色和使用场景"));
-      const intentResponse = await analyzeProductDesignIntent(activeSessionId, {
+      const {
+        strategyResponse,
+        guide,
+        assistantContent,
+      } = await runCreateDesignStrategyPipeline({
+        sessionId: designSessionId || undefined,
+        sessionInput: buildDesignRequest(requestPrompt),
         prompt: requestPrompt,
         attributes,
         history: aiHistory,
+        onSessionCreated: session => {
+          setDesignSessionId(session.sessionId);
+          setTemplateIntelligence(session.template);
+          setManufacturingProfile(session.manufacturingProfile);
+        },
+        onStageChange: stage => {
+          const detail = {
+            intent_analysis: "正在提取风格、情绪、配色和使用场景",
+            template_matching: "正在校验设计方案的可实现性",
+            strategy_generation: "正在形成三个彼此不同的设计方向",
+          }[stage];
+          setPipelineStages(current => updatePipelineStage(current, stage, detail));
+        },
+        onIntentAnalyzed: (_response, templateMatch) => {
+          setTemplateMatch(templateMatch);
+        },
       });
-      const clientMatch = matchIntentToTemplate(
-        intentResponse.intent,
-        intentResponse.template,
-      );
-      setTemplateMatch(clientMatch);
-      setPipelineStages(current => updatePipelineStage(current, "template_matching", "正在校验设计方案的可实现性"));
-      setPipelineStages(current => updatePipelineStage(current, "strategy_generation", "正在形成三个彼此不同的设计方向"));
-      const strategyResponse = await generateProductDesignStrategies(activeSessionId);
       setTemplateIntelligence(strategyResponse.template);
       setManufacturingProfile(strategyResponse.manufacturingProfile);
       setTemplateMatch(strategyResponse.templateMatch);
-      const guide: AiGuideResponse = {
-        mode: strategyResponse.mode,
-        status: "ready_to_generate",
-        reply: strategyResponse.templateMatch.unsupported.length
-          ? "我已根据当前商品可以实现的范围优化了你的想法，并整理出三个接近原意的设计方向。"
-          : "我已完成设计适配，下面是三个可以继续深化的方向。",
-        nextQuestion: "",
-        missingFields: [],
-        brief: {
-          theme: intentResponse.intent.summary,
-          style: intentResponse.intent.style,
-          colors: intentResponse.intent.colors,
-          personalization: intentResponse.intent.requestedChanges,
-          useCase: intentResponse.intent.usage,
-          constraints: strategyResponse.templateMatch.appliedConstraints,
-          designElements: strategyResponse.strategies[0]?.designMoves,
-        },
-        concepts: strategyResponse.strategies,
-        generationPrompt: "",
-      };
       setAiGuide(guide);
-      const assistantContent = [guide.reply, guide.nextQuestion].filter(Boolean).join(" ") || "我已经理解你的方向，可以继续细化或生成候选效果。";
       setAiHistory(previous => [
         ...previous,
         { role: "user", content: requestPrompt },
