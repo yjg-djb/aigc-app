@@ -2,25 +2,57 @@ import crypto from "node:crypto";
 import { requestUserId } from "../auth.mjs";
 import { configured } from "../config.mjs";
 import { normalizeQuantity, pathId, readJsonBody, send } from "../http.mjs";
-import { persistRecord, readLocalDb, supabaseRequest, writeLocalDb } from "../repositories/data.mjs";
+import { persistRecord, readLocalDb, supabaseRequest, upsertRecord, writeLocalDb } from "../repositories/data.mjs";
 import { resolvePurchasableSelection } from "../services/catalog.mjs";
+import { getAppliedDesignEvidence } from "../services/design-pipeline.mjs";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function handleLibraryRoutes(req, res, url) {
   if (url.pathname === "/api/creations" && req.method === "POST") {
     const userId = await requestUserId(req);
     const { payload } = await readJsonBody(req);
     const now = new Date().toISOString();
+    const sessionId = String(payload?.designSessionId || "");
+    const evidence = sessionId
+      ? await getAppliedDesignEvidence(sessionId, userId)
+      : null;
+    const authoritativePayload = evidence
+      ? {
+          ...payload,
+          generationId: evidence.design.generationId,
+          designSessionId: evidence.session.id,
+          strategyId: evidence.design.strategyId,
+          manufacturingValidation: evidence.manufacturingValidation,
+          item: {
+            ...(payload?.item || {}),
+            img: evidence.design.imageUrl,
+          },
+        }
+      : payload;
+    const productId = evidence?.session?.input?.productId
+      || authoritativePayload?.item?.remoteId
+      || authoritativePayload?.productId
+      || null;
     const record = {
-      id: crypto.randomUUID(),
+      id: UUID_PATTERN.test(sessionId) ? sessionId : crypto.randomUUID(),
       user_id: userId,
-      product_id: payload?.productId || payload?.product_id || null,
-      title: payload?.title || null,
-      payload: payload || {},
-      status: "draft",
+      product_id: UUID_PATTERN.test(String(productId || "")) ? productId : null,
+      title: authoritativePayload?.item?.title || authoritativePayload?.title || null,
+      payload: authoritativePayload || {},
+      status: evidence ? "completed" : "draft",
       created_at: now,
       updated_at: now,
     };
-    return send(res, 201, await persistRecord("creation_projects", "creations", record));
+    return send(
+      res,
+      evidence
+        ? 200
+        : 201,
+      evidence
+        ? await upsertRecord("creation_projects", "creations", record)
+        : await persistRecord("creation_projects", "creations", record),
+    );
   }
   if (url.pathname === "/api/creations" && req.method === "GET") {
     const userId = await requestUserId(req);

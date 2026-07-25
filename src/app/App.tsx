@@ -447,11 +447,12 @@ export default function App() {
       showNotice(caught instanceof Error ? caught.message : "数量更新失败，已恢复原数量");
     }
   };
-  const completeCreation = (payload: CreatedProductPayload) => {
-    setCreatedProducts(items => [payload, ...items.filter(item => item.item.id !== payload.item.id)]);
-    saveCreation(payload).catch(() => undefined);
+  const completeCreation = async (payload: CreatedProductPayload) => {
+    const savedPayload = await saveCreation(payload);
+    const completedPayload = isValidCreationPayload(savedPayload) ? savedPayload : payload;
+    setCreatedProducts(items => [completedPayload, ...items.filter(item => item.item.id !== completedPayload.item.id)]);
     showNotice("作品已保存到我的创作");
-    pushRoute({ view: "createdProduct", data: payload });
+    pushRoute({ view: "createdProduct", data: completedPayload });
   };
   const createCheckoutAddress = async (input: Omit<ApiAddress, "id">) => {
     const created = await createAddress(input);

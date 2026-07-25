@@ -3,6 +3,7 @@ import { readJsonBody, send } from "../http.mjs";
 import { generateAsset, guideProductDesign } from "../services/generation.mjs";
 import {
   analyzeDesignIntent,
+  applyDesignCandidate,
   createDesignSession,
   createDesignStrategies,
   generateDesignCandidate,
@@ -22,7 +23,7 @@ export async function handleAiRoutes(req, res, url) {
   }
 
   const sessionRoute = url.pathname.match(
-    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate)$/,
+    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|apply)$/,
   );
   if (req.method === "POST" && sessionRoute) {
     const userId = await requestUserId(req);
@@ -34,6 +35,9 @@ export async function handleAiRoutes(req, res, url) {
     }
     if (action === "strategies") {
       return send(res, 200, await createDesignStrategies(sessionId, userId));
+    }
+    if (action === "apply") {
+      return send(res, 200, await applyDesignCandidate(sessionId, input, userId));
     }
     return send(res, 200, await generateDesignCandidate(sessionId, input, userId));
   }

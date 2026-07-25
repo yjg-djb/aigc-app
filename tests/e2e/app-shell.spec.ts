@@ -37,6 +37,174 @@ test("creation workspace exposes template boundaries without changing its main l
   expect(runtimeErrors).toEqual([]);
 });
 
+test("applied AI design version is persisted before the completed work opens", async ({ page }) => {
+  const template = {
+    templateKey: "e2e-template",
+    title: "E2E 产品模板",
+    category: "饰品",
+    baseModel: "标准饰品结构",
+    fixedAttributes: [{ key:"structure", label:"核心结构", value:"保持现有结构" }],
+    editableAttributes: [{ key:"color", label:"颜色", options:["银色","冰蓝"] }],
+    manufacturingRules: {
+      allowedProcesses: ["激光刻字"],
+      forbiddenChanges: ["改变核心结构"],
+      requiredMaterials: ["合金"],
+      qualityChecks: ["边缘无锐角"],
+    },
+    source: "database",
+  };
+  const manufacturingProfile = {
+    equipment: ["激光刻字机"],
+    materials: ["合金"],
+    process: ["激光刻字"],
+    limitations: ["不可改变核心结构"],
+    source: "merchant",
+  };
+  const context = {
+    sessionId: "11111111-1111-4111-8111-111111111111",
+    currentStage: "template_analysis",
+    status: "active",
+    template,
+    manufacturingProfile,
+    persistence: "database",
+  };
+  const validation = {
+    producible: true,
+    confidence: "high",
+    passedChecks: ["保留核心结构", "已匹配激光刻字"],
+    risks: [],
+    requiredActions: ["量产前打样确认"],
+    source: "rules",
+  };
+  const concept = {
+    id: "direction-1",
+    title: "可制造未来方向",
+    summary: "在固定结构内调整银色与冰蓝视觉。",
+    keywords: ["未来", "冰蓝"],
+    palette: ["银色", "冰蓝"],
+    designMoves: ["增加冰蓝局部视觉"],
+    materialSuggestions: ["合金"],
+    processSuggestions: ["激光刻字"],
+    generationPrompt: "保持结构，增加冰蓝局部视觉",
+    feasibility: validation,
+  };
+  let appliedGenerationId = "";
+  let savedCreationPayload: Record<string, unknown> | null = null;
+
+  await page.route("**/api/ai/design/context", route => route.fulfill({
+    json: { template, manufacturingProfile, persistence:"database" },
+  }));
+  await page.route("**/api/ai/design/sessions**", async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith("/intent")) {
+      await route.fulfill({
+        json: {
+          ...context,
+          currentStage: "template_matching",
+          mode: "demo",
+          intent: {
+            style: "未来科技",
+            colors: ["银色", "冰蓝"],
+            emotion: "高级克制",
+            usage: "日常佩戴",
+            keywords: ["未来", "冰蓝"],
+            requestedChanges: ["调整颜色"],
+            summary: "未来科技感银色与冰蓝饰品",
+          },
+          needsClarification: false,
+          nextQuestion: "",
+        },
+      });
+      return;
+    }
+    if (pathname.endsWith("/strategies")) {
+      await route.fulfill({
+        json: {
+          ...context,
+          currentStage: "strategy_generation",
+          mode: "demo",
+          templateMatch: {
+            supported: ["调整颜色"],
+            unsupported: [],
+            appliedConstraints: ["保持核心结构"],
+          },
+          strategies: [concept],
+        },
+      });
+      return;
+    }
+    if (pathname.endsWith("/generate")) {
+      await route.fulfill({
+        json: {
+          generationId: "22222222-2222-4222-8222-222222222222",
+          imageUrl: "/try-on/products/jewelry/front.png",
+          mode: "demo",
+          status: "completed",
+          sessionId: context.sessionId,
+          strategy: concept,
+          manufacturingValidation: validation,
+        },
+      });
+      return;
+    }
+    if (pathname.endsWith("/apply")) {
+      const input = route.request().postDataJSON();
+      appliedGenerationId = input.generationId;
+      await route.fulfill({
+        json: {
+          ...context,
+          currentStage: "completed",
+          status: "completed",
+          finalDesign: {
+            generationId: input.generationId,
+            imageUrl: "/try-on/products/jewelry/front.png",
+            mode: "demo",
+            status: "completed",
+            strategyId: concept.id,
+            strategyTitle: concept.title,
+            appliedGenerationId: input.generationId,
+            appliedAt: new Date().toISOString(),
+          },
+          manufacturingValidation: validation,
+        },
+      });
+      return;
+    }
+    await route.fulfill({ status:201, json:context });
+  });
+  await page.route("**/api/creations", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json:{ items:[] } });
+      return;
+    }
+    savedCreationPayload = route.request().postDataJSON().payload;
+    await route.fulfill({
+      json: {
+        id: context.sessionId,
+        status: "completed",
+        payload: savedCreationPayload,
+      },
+    });
+  });
+
+  await page.goto("/?demo=1");
+  await page.getByRole("button", { name:"创作", exact:true }).click();
+  await page.getByRole("textbox", { name:"描述创作想法" }).fill("未来科技感，银色和冰蓝");
+  await page.getByRole("button", { name:"发送给 AI" }).click();
+  await page.getByRole("button", { name:/A 可制造未来方向/ }).click();
+  await page.getByRole("button", { name:"应用到产品" }).click();
+
+  await expect(page.getByRole("button", { name:"已应用" })).toBeVisible();
+  expect(appliedGenerationId).toBe("22222222-2222-4222-8222-222222222222");
+
+  await page.getByRole("button", { name:"完成创作" }).click();
+  await expect(page.getByRole("heading", { name:"产品信息" })).toBeVisible();
+  expect(savedCreationPayload).toMatchObject({
+    designSessionId: context.sessionId,
+    generationId: appliedGenerationId,
+  });
+});
+
 test("merchant can keep manufacturing capabilities as draft before activating them", async ({ page }) => {
   await page.route("**/api/merchant/store", route => route.fulfill({
     json: {

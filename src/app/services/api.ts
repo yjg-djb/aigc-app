@@ -262,6 +262,25 @@ export type ConstrainedDesignResult = GeneratedAsset & {
   sessionId: string;
   strategy: AiDesignConcept;
   manufacturingValidation: ManufacturingValidation;
+  designVersion?: {
+    generationId: string;
+    imageUrl: string;
+    strategyId: string;
+    strategyTitle: string;
+    manufacturingValidation: ManufacturingValidation;
+    applicationStatus: "candidate" | "applied" | "superseded";
+    createdAt: string;
+  };
+};
+
+export type AppliedDesignResult = DesignSessionContext & {
+  finalDesign: GeneratedAsset & {
+    strategyId: string;
+    strategyTitle: string;
+    appliedGenerationId: string;
+    appliedAt: string;
+  };
+  manufacturingValidation: ManufacturingValidation;
 };
 
 type GenerateSceneInput = {
@@ -624,6 +643,19 @@ export async function generateConstrainedProductDesign(
   }
 }
 
+export async function applyProductDesignCandidate(
+  sessionId: string,
+  generationId: string,
+): Promise<AppliedDesignResult> {
+  return apiRequest<AppliedDesignResult>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/apply`,
+    {
+      method: "POST",
+      body: JSON.stringify({ generationId }),
+    },
+  );
+}
+
 export async function guideProductDesign(input: GuideProductInput): Promise<AiGuideResponse> {
   try {
     return await apiRequest<AiGuideResponse>("/api/ai/orchestrate", {
@@ -668,8 +700,12 @@ export async function generateDisplayScene(input: GenerateSceneInput): Promise<G
   });
 }
 
-export async function saveCreation(payload: unknown): Promise<void> {
-  await apiRequest("/api/creations", { method: "POST", body: JSON.stringify({ payload }) });
+export async function saveCreation<T>(payload: T): Promise<T> {
+  const saved = await apiRequest<{ payload?: T }>("/api/creations", {
+    method: "POST",
+    body: JSON.stringify({ payload }),
+  });
+  return saved.payload ?? payload;
 }
 
 export async function listCreations<T>(): Promise<T[]> {

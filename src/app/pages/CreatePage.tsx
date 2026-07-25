@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   analyzeProductDesignIntent,
+  applyProductDesignCandidate,
   createProductDesignSession,
   generateConstrainedProductDesign,
   generateProductDesignStrategies,
@@ -221,6 +222,9 @@ type CreateDraft = {
   appliedConversationId?: string;
   selectedConceptId?: string;
   designVersions?: CreateDesignVersion[];
+  designSessionId?: string;
+  manufacturingValidation?: ManufacturingValidation | null;
+  pipelineStages?: DesignPipelineStage[];
 };
 
 type CreateDesignResult = {
@@ -235,7 +239,7 @@ type CreateDesignVersion = CreateDesignResult & {
   label: string;
 };
 
-export function CreatePage({ onComplete, template, products }: { onComplete: (payload: CreatedProductPayload) => void; template?: ProductItem | null; products: ProductItem[] }) {
+export function CreatePage({ onComplete, template, products }: { onComplete: (payload: CreatedProductPayload) => void | Promise<void>; template?: ProductItem | null; products: ProductItem[] }) {
   const incomingVariantAttributes = template?.selectedVariant?.attributes ?? {};
   const incomingAttributeValue = (pattern: RegExp) => Object.entries(incomingVariantAttributes)
     .find(([key]) => pattern.test(key))?.[1];
@@ -569,12 +573,18 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const [generationError, setGenerationError] = useState("");
   const [generatedDesign, setGeneratedDesign] = useState<CreateDesignResult | null>(draftMatchesTemplate ? savedDraft?.generatedDesign ?? null : null);
   const [aiGuide, setAiGuide] = useState<AiGuideResponse | null>(null);
-  const [designSessionId, setDesignSessionId] = useState("");
+  const [designSessionId, setDesignSessionId] = useState(draftMatchesTemplate ? savedDraft?.designSessionId ?? "" : "");
   const [templateIntelligence, setTemplateIntelligence] = useState<ProductTemplateIntelligence>(defaultTemplateIntelligence);
   const [manufacturingProfile, setManufacturingProfile] = useState<ManufacturingProfile>(() => deriveManufacturingProfile(defaultTemplateIntelligence));
   const [templateMatch, setTemplateMatch] = useState<TemplateMatchResult | null>(null);
-  const [manufacturingValidation, setManufacturingValidation] = useState<ManufacturingValidation | null>(null);
-  const [pipelineStages, setPipelineStages] = useState<DesignPipelineStage[]>(() => DESIGN_PIPELINE_STAGES.map(stage => ({...stage})));
+  const [manufacturingValidation, setManufacturingValidation] = useState<ManufacturingValidation | null>(
+    draftMatchesTemplate ? savedDraft?.manufacturingValidation ?? null : null,
+  );
+  const [pipelineStages, setPipelineStages] = useState<DesignPipelineStage[]>(
+    () => draftMatchesTemplate && savedDraft?.pipelineStages?.length === DESIGN_PIPELINE_STAGES.length
+      ? savedDraft.pipelineStages
+      : DESIGN_PIPELINE_STAGES.map(stage => ({...stage})),
+  );
   const [templateInfoOpen, setTemplateInfoOpen] = useState(false);
   const [templateContextLoading, setTemplateContextLoading] = useState(true);
   const [templateContextError, setTemplateContextError] = useState("");
@@ -614,13 +624,16 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
         appliedConversationId,
         selectedConceptId,
         designVersions,
+        designSessionId,
+        manufacturingValidation,
+        pipelineStages,
       };
       if (!writeStored(STORAGE_KEYS.createDraft, draft)) {
         setGenerationError("草稿自动保存失败，请检查浏览器存储权限");
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions]);
+  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, manufacturingValidation, pipelineStages]);
 
   useEffect(() => {
     if (!draftNotice) return;
@@ -1053,49 +1066,82 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     }
   };
 
-  const handleApplyCandidate = (item: AiConversationItem) => {
+  const handleApplyCandidate = async (item: AiConversationItem) => {
     if (!selectedTemplate || !item.imageUrl || !item.generationId || !item.mode) return;
+    if (!designSessionId) {
+      setGenerationError("设计会话已失效，请重新生成方案");
+      return;
+    }
 
-    const currentVersion: CreateDesignVersion = generatedDesign
-      ? {
-          ...generatedDesign,
-          id: createClientId("version"),
-          createdAt: Date.now(),
-          label: "上一版设计",
-        }
-      : {
-          imageUrl: selectedTemplate.img,
-          generationId: `template:${selectedTemplate.id}`,
-          mode: "demo",
-          id: createClientId("version"),
-          createdAt: Date.now(),
-          label: "初始模板",
-        };
-
-    setDesignVersions((previous) => [...previous.slice(-7), currentVersion]);
-    setGeneratedDesign({ imageUrl: item.imageUrl, generationId: item.generationId, mode: item.mode });
-    setAppliedConversationId(item.id);
     setGenerationError("");
-    setDraftNotice("方案已应用，可随时回退");
+    try {
+      const applied = await applyProductDesignCandidate(designSessionId, item.generationId);
+      const currentVersion: CreateDesignVersion = generatedDesign
+        ? {
+            ...generatedDesign,
+            id: createClientId("version"),
+            createdAt: Date.now(),
+            label: "上一版设计",
+          }
+        : {
+            imageUrl: selectedTemplate.img,
+            generationId: `template:${selectedTemplate.id}`,
+            mode: "demo",
+            id: createClientId("version"),
+            createdAt: Date.now(),
+            label: "初始模板",
+          };
+
+      setDesignVersions((previous) => [...previous.slice(-7), currentVersion]);
+      setGeneratedDesign({
+        imageUrl: applied.finalDesign.imageUrl,
+        generationId: applied.finalDesign.generationId,
+        mode: applied.finalDesign.mode,
+      });
+      setManufacturingValidation(applied.manufacturingValidation);
+      setAppliedConversationId(item.id);
+      setDraftNotice("方案已应用并保存，可随时回退");
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : "应用设计版本失败，请稍后重试");
+    }
   };
 
-  const handleUndoDesign = () => {
+  const handleUndoDesign = async () => {
     const previous = designVersions[designVersions.length - 1];
     if (!previous) return;
 
-    setDesignVersions((versions) => versions.slice(0, -1));
-    setGeneratedDesign(
-      previous.generationId.startsWith("template:")
-        ? null
-        : {
-            imageUrl: previous.imageUrl,
-            generationId: previous.generationId,
-            mode: previous.mode,
-          },
-    );
-    setAppliedConversationId("");
     setGenerationError("");
-    setDraftNotice("已回到上一版");
+    if (!previous.generationId.startsWith("template:")) {
+      if (!designSessionId) {
+        setGenerationError("设计会话已失效，无法同步回退版本");
+        return;
+      }
+
+      try {
+        const applied = await applyProductDesignCandidate(designSessionId, previous.generationId);
+        const previousConversation = aiConversation.find(
+          item => item.generationId === applied.finalDesign.generationId,
+        );
+
+        setDesignVersions((versions) => versions.slice(0, -1));
+        setGeneratedDesign({
+          imageUrl: applied.finalDesign.imageUrl,
+          generationId: applied.finalDesign.generationId,
+          mode: applied.finalDesign.mode,
+        });
+        setManufacturingValidation(applied.manufacturingValidation);
+        setAppliedConversationId(previousConversation?.id ?? "");
+        setDraftNotice("已回到上一版，服务端应用版本已同步");
+      } catch (error) {
+        setGenerationError(error instanceof Error ? error.message : "回退设计版本失败，请稍后重试");
+      }
+      return;
+    }
+
+    setDesignVersions((versions) => versions.slice(0, -1));
+    setGeneratedDesign(null);
+    setAppliedConversationId("");
+    setDraftNotice("已回到初始模板");
   };
 
   const buildCompletedPayload = (): CreatedProductPayload | null => {
@@ -1146,7 +1192,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     };
   };
 
-  const handleCompleteCreate = () => {
+  const handleCompleteCreate = async () => {
     if (!generatedDesign) {
       setGenerationError("请先选择一个可制造方案并生成商品效果");
       return;
@@ -1160,8 +1206,12 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       setTemplatePickerOpen(true);
       return;
     }
-    removeStored(STORAGE_KEYS.createDraft);
-    onComplete(payload);
+    try {
+      await onComplete(payload);
+      removeStored(STORAGE_KEYS.createDraft);
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : "作品保存失败，请稍后重试");
+    }
   };
 
   return (
@@ -1241,7 +1291,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                   </button>
                   <div className="absolute right-3 top-3 z-20 flex items-center">
                     <button
-                      onClick={handleCompleteCreate}
+                      onClick={() => void handleCompleteCreate()}
                       className="compact-icon-action compact-icon-tooltip-down-left flex h-8 w-8 items-center justify-center rounded-full text-white shadow-[0_12px_24px_rgba(20,184,166,0.28)] ring-1 ring-white/35 backdrop-blur-md transition-transform active:scale-95"
                       style={{background:AG}}
                       aria-label="完成创作"
@@ -1273,7 +1323,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 {designVersions.length > 0 && (
                   <button
                     type="button"
-                    onClick={handleUndoDesign}
+                    onClick={() => void handleUndoDesign()}
                     aria-label="回到上一版"
                     title="回到上一版"
                     className="compact-icon-action compact-icon-tooltip-up-right flex h-8 w-8 items-center justify-center rounded-full bg-white/92 text-slate-800 shadow-sm backdrop-blur-md transition-transform active:scale-95"
@@ -1313,7 +1363,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
               setGenerationError("");
             }}
             onClearQuote={() => setQuotedAiItem(null)}
-            onApply={handleApplyCandidate}
+            onApply={item => void handleApplyCandidate(item)}
             onSelectConcept={concept => void handleSelectConcept(concept)}
             onReferenceUpload={handleReferenceUpload}
             onClearReference={() => {

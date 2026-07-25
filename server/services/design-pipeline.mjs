@@ -293,6 +293,31 @@ function sessionManufacturingProfile(session) {
   return session.template_snapshot?.manufacturingProfile || {};
 }
 
+export function designVersionHistory(finalDesign = {}) {
+  const versions = Array.isArray(finalDesign?.versions)
+    ? finalDesign.versions.filter(version => version?.generationId && version?.imageUrl)
+    : [];
+  if (versions.length || !finalDesign?.generationId || !finalDesign?.imageUrl) return versions;
+  return [{
+    generationId: finalDesign.generationId,
+    imageUrl: finalDesign.imageUrl,
+    mode: finalDesign.mode,
+    provider: finalDesign.provider,
+    strategyId: finalDesign.strategyId,
+    strategyTitle: finalDesign.strategyTitle,
+    manufacturingValidation: finalDesign.manufacturingValidation,
+    applicationStatus: finalDesign.appliedGenerationId === finalDesign.generationId ? "applied" : "candidate",
+    createdAt: finalDesign.createdAt || finalDesign.completedAt,
+  }];
+}
+
+function appendDesignVersion(finalDesign, version) {
+  return [
+    ...designVersionHistory(finalDesign).filter(item => item.generationId !== version.generationId),
+    version,
+  ].slice(-12);
+}
+
 async function saveSession(session) {
   const next = { ...session, updated_at: new Date().toISOString() };
   ephemeralSessions.set(next.id, next);
@@ -806,8 +831,12 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     ...session,
     current_stage: "visual_generation",
     status: "active",
-    final_design: {},
-    manufacturing_validation: {},
+    final_design: {
+      ...session.final_design,
+      status: "generating",
+      pendingStrategyId: strategy.id,
+      pendingStrategyTitle: strategy.title,
+    },
     completed_at: null,
   });
   let asset;
@@ -833,9 +862,10 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     await saveSession({
       ...activeSession,
       final_design: {
+        ...activeSession.final_design,
         status: "failed",
-        strategyId: strategy.id,
-        strategyTitle: strategy.title,
+        pendingStrategyId: strategy.id,
+        pendingStrategyTitle: strategy.title,
       },
       manufacturing_validation: {
         producible: false,
@@ -881,12 +911,25 @@ export async function generateDesignCandidate(sessionId, input, userId) {
   }
 
   const now = new Date().toISOString();
+  const designVersion = {
+    ...asset,
+    strategyId: strategy.id,
+    strategyTitle: strategy.title,
+    manufacturingValidation: validation,
+    applicationStatus: "candidate",
+    createdAt: now,
+  };
+  const versions = appendDesignVersion(activeSession.final_design, designVersion);
   const saved = await saveSession({
     ...activeSession,
     final_design: {
       ...asset,
       strategyId: strategy.id,
       strategyTitle: strategy.title,
+      manufacturingValidation: validation,
+      versions,
+      appliedGenerationId: activeSession.final_design?.appliedGenerationId || null,
+      appliedAt: activeSession.final_design?.appliedAt || null,
     },
     manufacturing_validation: validation,
     current_stage: "completed",
@@ -897,6 +940,80 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     ...asset,
     sessionId: saved.id,
     strategy,
+    manufacturingValidation: validation,
+    designVersion,
+  };
+}
+
+export async function applyDesignCandidate(sessionId, input, userId) {
+  const session = await loadSession(sessionId, userId);
+  const generationId = String(input?.generationId || "").trim();
+  if (!generationId) {
+    throw Object.assign(new Error("请选择要应用的设计版本"), { statusCode: 400 });
+  }
+  const versions = designVersionHistory(session.final_design);
+  const selected = versions.find(version => version.generationId === generationId);
+  if (!selected) {
+    throw Object.assign(new Error("设计版本不存在或不属于当前会话"), { statusCode: 404 });
+  }
+  const validation = selected.manufacturingValidation || (
+    session.final_design?.generationId === generationId
+      ? session.manufacturing_validation
+      : null
+  );
+  if (!validation?.producible) {
+    throw Object.assign(new Error("该设计版本尚未通过制造复核，不能应用到产品"), { statusCode: 422 });
+  }
+
+  const appliedAt = new Date().toISOString();
+  const appliedVersions = versions.map(version => ({
+    ...version,
+    applicationStatus: version.generationId === generationId
+      ? "applied"
+      : version.applicationStatus === "applied"
+        ? "superseded"
+        : version.applicationStatus,
+    ...(version.generationId === generationId ? { appliedAt } : {}),
+  }));
+  const selectedDesign = Object.fromEntries(
+    Object.entries(selected).filter(([key]) => (
+      key !== "applicationStatus" && key !== "manufacturingValidation"
+    )),
+  );
+  const saved = await saveSession({
+    ...session,
+    final_design: {
+      ...selectedDesign,
+      status: "completed",
+      manufacturingValidation: validation,
+      versions: appliedVersions,
+      appliedGenerationId: generationId,
+      appliedAt,
+    },
+    manufacturing_validation: validation,
+    current_stage: "completed",
+    status: "completed",
+    completed_at: appliedAt,
+  });
+  return {
+    ...publicContext(saved),
+    finalDesign: saved.final_design,
+    manufacturingValidation: saved.manufacturing_validation,
+  };
+}
+
+export async function getAppliedDesignEvidence(sessionId, userId) {
+  const session = await loadSession(sessionId, userId);
+  const generationId = session.final_design?.appliedGenerationId;
+  const selected = designVersionHistory(session.final_design)
+    .find(version => version.generationId === generationId);
+  const validation = selected?.manufacturingValidation || session.manufacturing_validation;
+  if (!selected || !validation?.producible) {
+    throw Object.assign(new Error("请先应用一个已通过制造复核的设计版本"), { statusCode: 409 });
+  }
+  return {
+    session,
+    design: selected,
     manufacturingValidation: validation,
   };
 }
