@@ -162,6 +162,7 @@ export default function App() {
     clear: clearRoute,
   } = useNavigationStack<AppRoute>();
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
+  const [createTemplateIsExplicit, setCreateTemplateIsExplicit] = useState(false);
   const [profileInitialSection, setProfileInitialSection] = useState(0);
   const [activeDataScope, setActiveDataScope] = useState<StorageScope | null>(initialDataScope);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(
@@ -507,6 +508,7 @@ export default function App() {
     if (t === "profile") setProfileInitialSection(0);
     setTab(t);
     clearRoute();
+    setCreateTemplateIsExplicit(false);
     if (t !== "create") setCreateTemplate(null);
   };
   const goProfileOrders = () => {
@@ -516,6 +518,7 @@ export default function App() {
   };
   const goCustomize = (item: ProductItem) => {
     setCreateTemplate(item);
+    setCreateTemplateIsExplicit(true);
     setTab("create");
     clearRoute();
   };
@@ -870,6 +873,7 @@ export default function App() {
                   template={selectedCreateTemplate}
                   products={catalogProducts}
                   storageScope={activeDataScope}
+                  restoreDraft={!createTemplateIsExplicit}
                 />
               )}
               {tab === "studio"  && (

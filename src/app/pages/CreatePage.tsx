@@ -46,12 +46,14 @@ import {
   type DesignPipelineStage,
 } from "../domain/productDesign";
 import {
-  readScopedStored,
   removeScopedStored,
   STORAGE_KEYS,
-  writeScopedStored,
   type StorageScope,
 } from "../persistence/localStorage";
+import {
+  readInitialCreateDraft,
+  useCreateDraftPersistence,
+} from "../hooks/useCreateDraftPersistence";
 import { useDesignSessionRecovery } from "../hooks/useDesignSessionRecovery";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
@@ -124,25 +126,22 @@ export function CreatePage({
   template,
   products,
   storageScope,
+  restoreDraft = true,
 }: {
   onComplete: (payload: CreatedProductPayload) => void | Promise<void>;
   template?: ProductItem | null;
   products: ProductItem[];
   storageScope: StorageScope;
+  restoreDraft?: boolean;
 }) {
   const { incomingTemplate, baseTemplates, templates } = buildCreativeTemplateCatalog(template);
 
   const [savedDraft] = useState<CreateDraft | null>(() => (
-    incomingTemplate
-      ? null
-      : readScopedStored<CreateDraft | null>(
-          STORAGE_KEYS.createDraft,
-          storageScope,
-          null,
-          { allowLegacyFallback: storageScope === "demo" || storageScope === "local" },
-        )
+    readInitialCreateDraft<CreateDraft>(storageScope, restoreDraft)
   ));
-  const defaultTemplate = incomingTemplate ?? templates.find(item => item.id === savedDraft?.templateId) ?? baseTemplates[0];
+  const defaultTemplate = templates.find(item => item.id === savedDraft?.templateId)
+    ?? incomingTemplate
+    ?? baseTemplates[0];
   const defaultTemplateIntelligence = previewTemplateIntelligence(defaultTemplate);
   const draftMatchesTemplate = savedDraft?.templateId === defaultTemplate.id;
   const [designMode] = useState<"custom"|"free">(savedDraft?.designMode ?? "custom");
@@ -196,6 +195,42 @@ export function CreatePage({
   const [position, setPosition] = useState(draftMatchesTemplate ? savedDraft?.position ?? defaultTemplate.attrs.positions?.[0] ?? "" : defaultTemplate.attrs.positions?.[0] ?? "");
   const [engraving, setEngraving] = useState(draftMatchesTemplate ? savedDraft?.engraving ?? "" : "");
 
+  useCreateDraftPersistence<CreateDraft>({
+    storageScope,
+    draft: selectedTemplate ? {
+      templateId: selectedTemplate.id,
+      designMode,
+      selectedTags: [],
+      prompt,
+      referenceName,
+      material,
+      size,
+      tone,
+      accentTone,
+      position,
+      engraving,
+      generatedDesign,
+      aiConversation,
+      appliedConversationId,
+      selectedConceptId,
+      designVersions,
+      designSessionId,
+      failedGenerationId,
+      failedStrategyId,
+      activeGenerationId,
+      manufacturingValidation,
+      pipelineStages,
+    } : null,
+    hasUnsavedWork: Boolean(
+      prompt.trim()
+      || generatedDesign
+      || aiConversation.length
+      || engraving.trim()
+      || referenceName,
+    ),
+    onSaveError: setGenerationError,
+  });
+
   useDesignSessionRecovery({
     designSessionId,
     watchGenerationId: activeGenerationId,
@@ -215,56 +250,10 @@ export function CreatePage({
   });
 
   useEffect(() => {
-    if (!selectedTemplate) return;
-    const timer = window.setTimeout(() => {
-      const draft: CreateDraft = {
-        templateId: selectedTemplate.id,
-        designMode,
-        selectedTags: [],
-        prompt,
-        referenceName,
-        material,
-        size,
-        tone,
-        accentTone,
-        position,
-        engraving,
-        updatedAt: Date.now(),
-        generatedDesign,
-        aiConversation,
-        appliedConversationId,
-        selectedConceptId,
-        designVersions,
-        designSessionId,
-        failedGenerationId,
-        failedStrategyId,
-        activeGenerationId,
-        manufacturingValidation,
-        pipelineStages,
-      };
-      if (!writeScopedStored(STORAGE_KEYS.createDraft, storageScope, draft)) {
-        setGenerationError("草稿自动保存失败，请检查浏览器存储权限");
-      }
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, failedGenerationId, failedStrategyId, activeGenerationId, manufacturingValidation, pipelineStages, storageScope]);
-
-  useEffect(() => {
     if (!draftNotice) return;
     const timer = window.setTimeout(() => setDraftNotice(""), 3200);
     return () => window.clearTimeout(timer);
   }, [draftNotice]);
-
-  useEffect(() => {
-    const hasWork = Boolean(prompt.trim() || generatedDesign || aiConversation.length || engraving.trim() || referenceName);
-    if (!hasWork) return;
-    const preventAccidentalExit = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", preventAccidentalExit);
-    return () => window.removeEventListener("beforeunload", preventAccidentalExit);
-  }, [prompt, generatedDesign, aiConversation.length, engraving, referenceName]);
 
   const viewLabels = [["front", "正面"], ["side", "侧面"], ["detail", "细节"], ["tryon", "佩戴"]] as const;
   const currentViewIndex = Math.max(0, viewLabels.findIndex(([id]) => id === viewMode));

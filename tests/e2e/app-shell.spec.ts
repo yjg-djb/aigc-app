@@ -159,6 +159,22 @@ test("creation workspace keeps merchant manufacturing boundaries out of the cons
   await expect(page.getByRole("button", { name: "查看产品模板边界与生产能力" })).toHaveCount(0);
   await expect(page.getByText("固定结构 · AI 不可修改")).toHaveCount(0);
   await expect(page.getByText("当前可用生产能力")).toHaveCount(0);
+
+  await page.waitForTimeout(300);
+  const savedDraft = await page.evaluate(() => (
+    JSON.parse(localStorage.getItem("atelier.v2.demo.createDraft") ?? "null")
+  ));
+  expect(savedDraft).toMatchObject({
+    templateId: "necklace-moon",
+    material: "18K金",
+    engraving: "E2E",
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "创作", exact: true }).click();
+  await expect(page.getByRole("img", { name: "星月故事项链" })).toBeVisible();
+  await page.getByRole("button", { name: "产品属性" }).click();
+  await expect(page.getByRole("button", { name: "18K金", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByPlaceholder("名字 / 日期 / 暗号")).toHaveValue("E2E");
   expect(runtimeErrors).toEqual([]);
 });
 
