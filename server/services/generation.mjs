@@ -36,16 +36,21 @@ import {
   storeGeneratedImage,
 } from "./asset-storage.mjs";
 import {
+  admitQueuedGenerationJob,
+  admitRetryGenerationJob,
   cancelRequestedGenerationJob,
   completeGenerationJob,
-  createQueuedGenerationJob,
   failGenerationJob,
   getGenerationJob,
   isRetryableGenerationFailure,
   publicGenerationJob,
-  requeueFailedGenerationJob,
   updateQueuedGenerationJob,
 } from "./generation-jobs.mjs";
+import {
+  finishGenerationCostEvent,
+  markGenerationProviderInvoked,
+  startGenerationCostEvent,
+} from "./generation-costs.mjs";
 
 const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -502,23 +507,39 @@ async function callOpenAIImage({ prompt, images }) {
       method: "POST",
       headers: { Authorization: `Bearer ${OPENAI_API_KEY}` },
       body: form,
+      signal: AbortSignal.timeout(AI_IMAGE_TIMEOUT_MS),
     });
   } else {
     response = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
       headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: OPENAI_IMAGE_MODEL, prompt, size: "1024x1536", quality: OPENAI_IMAGE_QUALITY }),
+      signal: AbortSignal.timeout(AI_IMAGE_TIMEOUT_MS),
     });
   }
   const payload = await response.json();
-  if (!response.ok) throw new Error(payload?.error?.message || `AI 生成失败 (${response.status})`);
+  const requestId = response.headers.get("x-request-id") || payload?.id || null;
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(payload?.error?.message || `AI 生成失败 (${response.status})`),
+      {
+        statusCode: response.status,
+        providerRequestId: requestId,
+      },
+    );
+  }
   const b64 = payload?.data?.[0]?.b64_json;
-  if (!b64) throw new Error("AI 未返回图片");
+  if (!b64) {
+    throw Object.assign(new Error("AI 未返回图片"), {
+      providerRequestId: requestId,
+    });
+  }
   return {
     bytes: Buffer.from(b64, "base64"),
     contentType: "image/png",
     model: OPENAI_IMAGE_MODEL,
     provider: "openai",
+    requestId,
   };
 }
 
@@ -556,29 +577,55 @@ async function callDoubaoImage({ prompt, images }) {
     payload = null;
   }
   if (!response.ok) {
-    throw new Error(payload?.error?.message || payload?.message || `Doubao image generation failed (${response.status})`);
+    throw Object.assign(
+      new Error(payload?.error?.message || payload?.message || `Doubao image generation failed (${response.status})`),
+      {
+        statusCode: response.status,
+        providerRequestId: response.headers.get("x-request-id")
+          || payload?.request_id
+          || payload?.id
+          || null,
+      },
+    );
   }
 
   const item = payload?.data?.[0];
+  const requestId = response.headers.get("x-request-id")
+    || payload?.request_id
+    || payload?.id
+    || null;
   if (item?.b64_json) {
     return {
       bytes: Buffer.from(item.b64_json, "base64"),
       contentType: "image/jpeg",
       model: payload?.model || DOUBAO_IMAGE_MODEL,
       provider: "doubao",
+      requestId,
     };
   }
   if (!item?.url || !/^https:\/\//i.test(item.url)) {
-    throw new Error("Doubao image generation returned no usable image URL");
+    throw Object.assign(
+      new Error("Doubao image generation returned no usable image URL"),
+      { providerRequestId: requestId },
+    );
   }
 
   const imageResponse = await fetch(item.url);
-  if (!imageResponse.ok) throw new Error(`Unable to download generated image (${imageResponse.status})`);
+  if (!imageResponse.ok) {
+    throw Object.assign(
+      new Error(`Unable to download generated image (${imageResponse.status})`),
+      {
+        statusCode: imageResponse.status,
+        providerRequestId: requestId,
+      },
+    );
+  }
   return {
     bytes: Buffer.from(await imageResponse.arrayBuffer()),
     contentType: imageResponse.headers.get("content-type") || "image/jpeg",
     model: payload?.model || DOUBAO_IMAGE_MODEL,
     provider: "doubao",
+    requestId,
   };
 }
 
@@ -694,7 +741,7 @@ async function prepareGenerationInput(input, kind, generationId, userId) {
   return prepared;
 }
 
-async function executeImageGeneration(input, kind, userId, id) {
+async function executeImageGeneration(input, kind, userId, id, options = {}) {
   const projectId = input.projectId || input.project_id || null;
   await assertProjectOwner(projectId, userId);
   const images = [];
@@ -708,6 +755,7 @@ async function executeImageGeneration(input, kind, userId, id) {
     if (resolved) images.push(resolved);
   }
   const prompt = kind === "scene" ? scenePrompt(input) : productPrompt(input);
+  if (configured.image) await options.onProviderCall?.();
   const generated = await callImageModel({ prompt, images });
   const mode = generated ? "live" : "demo";
   const storedAsset = generated
@@ -730,6 +778,7 @@ async function executeImageGeneration(input, kind, userId, id) {
     mode,
     model: generated?.model || "demo-fallback",
     provider: generated?.provider || "demo",
+    providerRequestId: generated?.requestId || null,
     storedAsset,
   };
 }
@@ -745,25 +794,36 @@ function attachGenerationFailure(error, generationId) {
   return failure;
 }
 
-async function processClaimedProductGeneration(input, userId, id) {
+function withInternalProviderRequestId(result, providerRequestId) {
+  Object.defineProperty(result, "providerRequestId", {
+    value: providerRequestId,
+    enumerable: false,
+  });
+  return result;
+}
+
+async function processClaimedProductGeneration(input, userId, id, costEvent) {
   try {
     const generated = await executeImageGeneration(
       input,
       "product",
       userId,
       id,
+      {
+        onProviderCall: () => markGenerationProviderInvoked(costEvent),
+      },
     );
     const storedImageUrl = generated.storedAsset.storedImageUrl
       || canonicalAssetReference(generated.storedAsset.imageUrl);
     const latest = await getGenerationJob(id, userId);
     if (latest?.status === "cancel_requested") {
       await cancelRequestedGenerationJob(id, userId);
-      return {
+      return withInternalProviderRequestId({
         generationId: id,
         status: "cancelled",
         mode: generated.mode,
         provider: generated.provider,
-      };
+      }, generated.providerRequestId);
     }
     await completeGenerationJob(id, userId, {
       mode: generated.mode,
@@ -772,7 +832,7 @@ async function processClaimedProductGeneration(input, userId, id) {
       input,
       image_url: storedImageUrl,
     });
-    return {
+    return withInternalProviderRequestId({
       generationId: id,
       imageUrl: generated.storedAsset.imageUrl,
       imageExpiresAt: generated.storedAsset.imageExpiresAt,
@@ -782,7 +842,7 @@ async function processClaimedProductGeneration(input, userId, id) {
       mode: generated.mode,
       provider: generated.provider,
       status: "completed",
-    };
+    }, generated.providerRequestId);
   } catch (error) {
     const latest = await getGenerationJob(id, userId).catch(() => null);
     if (latest?.status === "cancel_requested") {
@@ -807,7 +867,7 @@ async function processClaimedProductGeneration(input, userId, id) {
 
 export async function enqueueProductGeneration(input, userId, options = {}) {
   const id = options.generationId || crypto.randomUUID();
-  await createQueuedGenerationJob({
+  await admitQueuedGenerationJob({
     id,
     user_id: userId,
     project_id: input.projectId || input.project_id || null,
@@ -841,7 +901,43 @@ export async function processQueuedGenerationAsset(job) {
       statusCode: 422,
     });
   }
-  return processClaimedProductGeneration(job.input, job.user_id, job.id);
+  const costEvent = await startGenerationCostEvent(job);
+  try {
+    const result = await processClaimedProductGeneration(
+      job.input,
+      job.user_id,
+      job.id,
+      costEvent,
+    );
+    await finishGenerationCostEvent(
+      costEvent,
+      result.status === "cancelled" ? "cancelled" : "completed",
+      { providerRequestId: result.providerRequestId },
+    ).catch(error => {
+      console.error(
+        `[atelier-worker] failed to finalize cost event ${costEvent.id}:`,
+        error,
+      );
+    });
+    return result;
+  } catch (error) {
+    const timedOut = error?.name === "TimeoutError"
+      || [408, 504].includes(Number(error?.statusCode));
+    await finishGenerationCostEvent(
+      costEvent,
+      timedOut ? "timeout" : "failed",
+      {
+        providerRequestId: error?.providerRequestId,
+        errorCode: error?.code || error?.name,
+      },
+    ).catch(auditError => {
+      console.error(
+        `[atelier-worker] failed to finalize cost event ${costEvent.id}:`,
+        auditError,
+      );
+    });
+    throw error;
+  }
 }
 
 export async function generateAsset(input, kind, userId, options = {}) {
@@ -899,7 +995,7 @@ export async function retryGenerationAsset(generationId, userId) {
       statusCode: 409,
     });
   }
-  const queued = await requeueFailedGenerationJob(generationId, userId);
+  const queued = await admitRetryGenerationJob(generationId, userId);
   return publicGenerationJob(queued);
 }
 

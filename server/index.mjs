@@ -39,6 +39,10 @@ const server = http.createServer((req, res) => {
       message: error.publicMessage || error.message || "服务处理失败",
       ...(error.generationId ? { generationId: error.generationId } : {}),
       ...(error.retryable ? { retryable: true } : {}),
+      ...(error.code ? { code: error.code } : {}),
+      ...(error.retryAfterSeconds
+        ? { retryAfterSeconds: error.retryAfterSeconds }
+        : {}),
     });
   });
 });

@@ -1,8 +1,13 @@
+import crypto from "node:crypto";
 import {
+  AI_DAILY_GENERATION_LIMIT,
+  AI_MAX_ACTIVE_GENERATIONS,
+  AI_MIN_GENERATION_INTERVAL_MS,
   configured,
 } from "../config.mjs";
 import {
   readLocalDb,
+  supabaseRpc,
   supabaseRequest,
   upsertRecord,
   writeLocalDb,
@@ -10,6 +15,76 @@ import {
 
 const ACTIVE_STATUSES = new Set(["queued", "processing", "cancel_requested"]);
 const CANCELLABLE_STATUSES = new Set(["queued", "processing"]);
+const ADMISSION_ERROR_MESSAGES = {
+  AI_DAILY_QUOTA_EXCEEDED: "今天的 AI 生成额度已用完，请明天再试",
+  AI_ACTIVE_LIMIT_EXCEEDED: "已有生成任务正在处理中，请等待完成后再试",
+  AI_REQUEST_TOO_FAST: "操作过快，请稍后再试",
+  AI_RETRY_NOT_ALLOWED: "当前生成任务不能重试",
+};
+let localAdmissionQueue = Promise.resolve();
+
+function serializeLocalAdmission(task) {
+  const run = localAdmissionQueue.then(task, task);
+  localAdmissionQueue = run.catch(() => undefined);
+  return run;
+}
+
+function createAdmissionError(code, details) {
+  const retryAfterSeconds = code === "AI_REQUEST_TOO_FAST"
+    ? Math.max(
+        1,
+        Number(details)
+          || Math.ceil(AI_MIN_GENERATION_INTERVAL_MS / 1000),
+      )
+    : undefined;
+  return Object.assign(
+    new Error(ADMISSION_ERROR_MESSAGES[code] || "AI 生成请求暂时无法受理"),
+    {
+      statusCode: code === "AI_RETRY_NOT_ALLOWED" ? 409 : 429,
+      code,
+      publicMessage: ADMISSION_ERROR_MESSAGES[code],
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
+    },
+  );
+}
+
+export function normalizeGenerationAdmissionError(error) {
+  const code = Object.hasOwn(ADMISSION_ERROR_MESSAGES, error?.message)
+    ? error.message
+    : error?.code;
+  if (!Object.hasOwn(ADMISSION_ERROR_MESSAGES, code)) return error;
+  return createAdmissionError(code, error?.details);
+}
+
+function assertLocalAdmission(db, userId, now) {
+  const utcDayStart = new Date(now);
+  utcDayStart.setUTCHours(0, 0, 0, 0);
+  const admissions = (db.generationAdmissions || [])
+    .filter(item => item.user_id === userId);
+  if (
+    admissions.filter(item => new Date(item.created_at) >= utcDayStart).length
+    >= AI_DAILY_GENERATION_LIMIT
+  ) {
+    throw createAdmissionError("AI_DAILY_QUOTA_EXCEEDED");
+  }
+  const activeCount = (db.generations || []).filter(
+    item => item.user_id === userId && ACTIVE_STATUSES.has(item.status),
+  ).length;
+  if (activeCount >= AI_MAX_ACTIVE_GENERATIONS) {
+    throw createAdmissionError("AI_ACTIVE_LIMIT_EXCEEDED");
+  }
+  const latestTimestamp = admissions.reduce(
+    (latest, item) => Math.max(latest, new Date(item.created_at).getTime()),
+    0,
+  );
+  const retryAfterMs = latestTimestamp + AI_MIN_GENERATION_INTERVAL_MS - now.getTime();
+  if (retryAfterMs > 0) {
+    throw createAdmissionError(
+      "AI_REQUEST_TOO_FAST",
+      Math.ceil(retryAfterMs / 1000),
+    );
+  }
+}
 
 export function isRetryableGenerationFailure(error) {
   const statusCode = Number(error?.statusCode || 0);
@@ -69,6 +144,60 @@ export async function createQueuedGenerationJob(record) {
     attempt_count: Number(record.attempt_count || 0),
     updated_at: new Date().toISOString(),
     completed_at: null,
+  });
+}
+
+export async function admitQueuedGenerationJob(record) {
+  if (configured.database) {
+    try {
+      const rows = await supabaseRpc("admit_new_ai_generation_job", {
+        p_job: record,
+        p_daily_limit: AI_DAILY_GENERATION_LIMIT,
+        p_active_limit: AI_MAX_ACTIVE_GENERATIONS,
+        p_min_interval_ms: AI_MIN_GENERATION_INTERVAL_MS,
+      });
+      if (!rows?.[0]) {
+        throw Object.assign(new Error("AI 生成任务未能入队"), {
+          statusCode: 500,
+        });
+      }
+      return rows[0];
+    } catch (error) {
+      throw normalizeGenerationAdmissionError(error);
+    }
+  }
+
+  return serializeLocalAdmission(async () => {
+    const db = await readLocalDb();
+    const now = new Date();
+    assertLocalAdmission(db, record.user_id, now);
+    const job = {
+      ...record,
+      status: "queued",
+      image_url: null,
+      error_message: null,
+      started_at: null,
+      cancel_requested_at: null,
+      attempt_count: Number(record.attempt_count || 0),
+      updated_at: now.toISOString(),
+      completed_at: null,
+    };
+    db.generations = [
+      job,
+      ...(db.generations || []).filter(item => item.id !== job.id),
+    ].slice(0, 500);
+    db.generationAdmissions = [
+      {
+        id: crypto.randomUUID(),
+        generation_id: job.id,
+        user_id: job.user_id,
+        request_kind: "new",
+        created_at: now.toISOString(),
+      },
+      ...(db.generationAdmissions || []),
+    ].slice(0, 1000);
+    await writeLocalDb(db);
+    return job;
   });
 }
 
@@ -148,6 +277,68 @@ export async function requeueFailedGenerationJob(jobId, userId) {
       retryable: false,
     },
     completed_at: null,
+  });
+}
+
+export async function admitRetryGenerationJob(jobId, userId) {
+  if (configured.database) {
+    try {
+      const rows = await supabaseRpc("admit_retry_ai_generation_job", {
+        p_generation_id: jobId,
+        p_user_id: userId,
+        p_daily_limit: AI_DAILY_GENERATION_LIMIT,
+        p_active_limit: AI_MAX_ACTIVE_GENERATIONS,
+        p_min_interval_ms: AI_MIN_GENERATION_INTERVAL_MS,
+      });
+      if (!rows?.[0]) throw createAdmissionError("AI_RETRY_NOT_ALLOWED");
+      return rows[0];
+    } catch (error) {
+      throw normalizeGenerationAdmissionError(error);
+    }
+  }
+
+  return serializeLocalAdmission(async () => {
+    const db = await readLocalDb();
+    const index = db.generations.findIndex(
+      item => item.id === jobId && item.user_id === userId,
+    );
+    const job = db.generations[index];
+    if (
+      !job
+      || job.status !== "failed"
+      || job.input?.generationKind !== "product"
+      || job.input?.retryable === false
+    ) {
+      throw createAdmissionError("AI_RETRY_NOT_ALLOWED");
+    }
+    const now = new Date();
+    assertLocalAdmission(db, userId, now);
+    const queued = {
+      ...job,
+      status: "queued",
+      error_message: null,
+      started_at: null,
+      cancel_requested_at: null,
+      input: {
+        ...job.input,
+        retryable: false,
+      },
+      updated_at: now.toISOString(),
+      completed_at: null,
+    };
+    db.generations[index] = queued;
+    db.generationAdmissions = [
+      {
+        id: crypto.randomUUID(),
+        generation_id: jobId,
+        user_id: userId,
+        request_kind: "retry",
+        created_at: now.toISOString(),
+      },
+      ...(db.generationAdmissions || []),
+    ].slice(0, 1000);
+    await writeLocalDb(db);
+    return queued;
   });
 }
 

@@ -7,6 +7,7 @@ import {
 import {
   isGenerationRetryable,
   isRetryableGenerationFailure,
+  normalizeGenerationAdmissionError,
   publicGenerationJob,
 } from "../../server/services/generation-jobs.mjs";
 
@@ -66,5 +67,22 @@ describe("generation task exposure", () => {
     });
     expect(publicJob).not.toHaveProperty("input");
     expect(publicJob).not.toHaveProperty("prompt");
+  });
+
+  it("maps database admission failures to safe client errors", () => {
+    const throttled = normalizeGenerationAdmissionError({
+      message: "AI_REQUEST_TOO_FAST",
+      details: "2",
+    });
+    expect(throttled.statusCode).toBe(429);
+    expect(throttled.code).toBe("AI_REQUEST_TOO_FAST");
+    expect(throttled.retryAfterSeconds).toBe(2);
+    expect(throttled.message).toBe("操作过快，请稍后再试");
+
+    const conflict = normalizeGenerationAdmissionError({
+      message: "AI_RETRY_NOT_ALLOWED",
+    });
+    expect(conflict.statusCode).toBe(409);
+    expect(conflict.code).toBe("AI_RETRY_NOT_ALLOWED");
   });
 });

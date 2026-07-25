@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_generation_admissions: {
+        Row: {
+          created_at: string
+          generation_id: string
+          id: string
+          request_kind: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          generation_id: string
+          id?: string
+          request_kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          generation_id?: string
+          id?: string
+          request_kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_generation_admissions_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "generation_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_generation_admissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       addresses: {
         Row: {
           city: string
@@ -364,6 +403,75 @@ export type Database = {
           },
           {
             foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      generation_cost_events: {
+        Row: {
+          attempt_count: number
+          completed_at: string | null
+          currency: string
+          estimated_cost_micros: number
+          generation_id: string
+          id: string
+          metadata: Json
+          model: string
+          provider: string
+          provider_invoked: boolean
+          provider_request_id: string | null
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          attempt_count: number
+          completed_at?: string | null
+          currency?: string
+          estimated_cost_micros?: number
+          generation_id: string
+          id?: string
+          metadata?: Json
+          model: string
+          provider: string
+          provider_invoked?: boolean
+          provider_request_id?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempt_count?: number
+          completed_at?: string | null
+          currency?: string
+          estimated_cost_micros?: number
+          generation_id?: string
+          id?: string
+          metadata?: Json
+          model?: string
+          provider?: string
+          provider_invoked?: boolean
+          provider_request_id?: string | null
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "generation_cost_events_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "generation_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "generation_cost_events_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -1161,6 +1269,59 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admit_new_ai_generation_job: {
+        Args: {
+          p_active_limit: number
+          p_daily_limit: number
+          p_job: Json
+          p_min_interval_ms: number
+        }
+        Returns: {
+          attempt_count: number
+          cancel_requested_at: string | null
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          image_url: string | null
+          input: Json
+          mode: string
+          model: string
+          project_id: string | null
+          prompt: string
+          started_at: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }[]
+      }
+      admit_retry_ai_generation_job: {
+        Args: {
+          p_active_limit: number
+          p_daily_limit: number
+          p_generation_id: string
+          p_min_interval_ms: number
+          p_user_id: string
+        }
+        Returns: {
+          attempt_count: number
+          cancel_requested_at: string | null
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          image_url: string | null
+          input: Json
+          mode: string
+          model: string
+          project_id: string | null
+          prompt: string
+          started_at: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }[]
+      }
       create_order: {
         Args: {
           p_address_id?: string

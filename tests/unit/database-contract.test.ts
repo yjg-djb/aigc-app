@@ -51,6 +51,27 @@ const designSessionFields = [
   "manufacturing_validation",
 ] as const satisfies ReadonlyArray<keyof Tables<"design_sessions">>;
 
+const generationAdmissionFields = [
+  "generation_id",
+  "user_id",
+  "request_kind",
+  "created_at",
+] as const satisfies ReadonlyArray<keyof Tables<"ai_generation_admissions">>;
+
+const generationCostFields = [
+  "generation_id",
+  "attempt_count",
+  "provider_invoked",
+  "provider_request_id",
+  "estimated_cost_micros",
+  "status",
+] as const satisfies ReadonlyArray<keyof Tables<"generation_cost_events">>;
+
+const generationAdmissionFunctions = [
+  "admit_new_ai_generation_job",
+  "admit_retry_ai_generation_job",
+] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
+
 describe("database contract", () => {
   it("tracks the multistore fulfillment migration in generated client types", () => {
     const migration = readFileSync(
@@ -179,5 +200,30 @@ describe("database contract", () => {
     expect(migration).toContain("generation_jobs_queue_created_idx");
     expect(migration).toContain("'cancel_requested'");
     expect(migration).toContain("'cancelled'");
+  });
+
+  it("atomically admits AI jobs and keeps server-only cost events", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725063033_add_ai_generation_admission_and_cost_audit.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create table if not exists public.ai_generation_admissions");
+    expect(migration).toContain("create table if not exists public.generation_cost_events");
+    expect(migration).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(migration).toContain("security invoker");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("AI_DAILY_QUOTA_EXCEEDED");
+    expect(migration).toContain("AI_ACTIVE_LIMIT_EXCEEDED");
+    expect(migration).toContain("AI_REQUEST_TOO_FAST");
+    expect(migration).toContain("alter table public.ai_generation_admissions enable row level security");
+    expect(migration).toContain("alter table public.generation_cost_events enable row level security");
+    expect(migration).toContain("from public, anon, authenticated");
+    expect(generationAdmissionFields).toContain("request_kind");
+    expect(generationCostFields).toContain("estimated_cost_micros");
+    expect(generationAdmissionFunctions).toContain("admit_retry_ai_generation_job");
   });
 });

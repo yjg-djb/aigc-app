@@ -36,10 +36,10 @@ export async function readLocalDb() {
     return [...catalog.values()];
   };
   const seedProducts = mergeSeedProducts(coreSeedProducts);
-  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
+  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], creations: [], generations: [], generationAdmissions: [], generationCostEvents: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
   const db = JSON.parse(await readFile(localDbPath, "utf8"));
   db.products = mergeSeedProducts(Array.isArray(db.products) && db.products.length ? db.products : seedProducts);
-  return { stores: [], products: [], productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], creations: [], generations: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
+  return { stores: [], products: [], productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], creations: [], generations: [], generationAdmissions: [], generationCostEvents: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
 }
 
 export async function writeLocalDb(db) {
@@ -94,12 +94,23 @@ export async function supabaseRequest(table, { method = "GET", query = "", body,
     const payload = await response.json().catch(() => null);
     const error = new Error(payload?.message || payload?.details || `数据库请求失败 (${response.status})`);
     error.statusCode = response.status;
+    error.code = payload?.code;
+    error.details = payload?.details;
+    error.hint = payload?.hint;
     throw error;
   }
   if (response.status === 204) return [];
   const responseText = await response.text();
   if (!responseText.trim()) return [];
   return JSON.parse(responseText);
+}
+
+export function supabaseRpc(functionName, body) {
+  return supabaseRequest(`rpc/${functionName}`, {
+    method: "POST",
+    body,
+    prefer: "return=representation",
+  });
 }
 
 export async function persistRecord(table, localCollection, record) {

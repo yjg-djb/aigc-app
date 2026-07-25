@@ -26,6 +26,12 @@ function loadEnvFile() {
 
 loadEnvFile();
 
+function boundedInteger(value, fallback, minimum, maximum) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(maximum, Math.max(minimum, Math.round(parsed)));
+}
+
 export const PORT = Number(process.env.API_PORT || 8787);
 export const DOUBAO_API_KEY = process.env.DOUBAO_API_KEY || "";
 export const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
@@ -40,6 +46,24 @@ export const AI_WORKER_RECOVERY_MS = Math.min(
   300000,
   Math.max(5000, Number(process.env.AI_WORKER_RECOVERY_MS || 30000)),
 );
+export const AI_DAILY_GENERATION_LIMIT = boundedInteger(
+  process.env.AI_DAILY_GENERATION_LIMIT,
+  20,
+  1,
+  1000,
+);
+export const AI_MAX_ACTIVE_GENERATIONS = boundedInteger(
+  process.env.AI_MAX_ACTIVE_GENERATIONS,
+  1,
+  1,
+  10,
+);
+export const AI_MIN_GENERATION_INTERVAL_MS = boundedInteger(
+  process.env.AI_MIN_GENERATION_INTERVAL_MS,
+  3000,
+  0,
+  60000,
+);
 export const AI_JOB_STALE_MS = Math.max(
   AI_IMAGE_TIMEOUT_MS + 30000,
   Number(process.env.AI_JOB_STALE_MS || 300000),
@@ -52,6 +76,24 @@ export const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
 export const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
 export const OPENAI_IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low";
 export const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_KEY ? "doubao" : "openai")).toLowerCase();
+export const DOUBAO_IMAGE_ESTIMATED_COST_MICROS = boundedInteger(
+  process.env.DOUBAO_IMAGE_ESTIMATED_COST_MICROS,
+  0,
+  0,
+  Number.MAX_SAFE_INTEGER,
+);
+export const OPENAI_IMAGE_ESTIMATED_COST_MICROS = boundedInteger(
+  process.env.OPENAI_IMAGE_ESTIMATED_COST_MICROS,
+  0,
+  0,
+  Number.MAX_SAFE_INTEGER,
+);
+const configuredCostCurrency = String(
+  process.env.AI_COST_CURRENCY || "USD",
+).toUpperCase();
+export const AI_COST_CURRENCY = /^[A-Z]{3}$/.test(configuredCostCurrency)
+  ? configuredCostCurrency
+  : "USD";
 export const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 export const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 export const ASSET_BUCKET = process.env.AI_ASSET_BUCKET || "ai-assets";
@@ -82,3 +124,7 @@ export const configured = {
 export const selectedImageModel = IMAGE_AI_PROVIDER === "doubao"
   ? DOUBAO_IMAGE_MODEL
   : OPENAI_IMAGE_MODEL;
+
+export const selectedImageEstimatedCostMicros = IMAGE_AI_PROVIDER === "doubao"
+  ? DOUBAO_IMAGE_ESTIMATED_COST_MICROS
+  : OPENAI_IMAGE_ESTIMATED_COST_MICROS;

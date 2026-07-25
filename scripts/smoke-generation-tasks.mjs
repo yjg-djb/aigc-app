@@ -12,6 +12,9 @@ process.env.SUPABASE_SECRET_KEY = "";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "";
 process.env.DOUBAO_API_KEY = "";
 process.env.OPENAI_API_KEY = "";
+process.env.AI_DAILY_GENERATION_LIMIT = "100";
+process.env.AI_MAX_ACTIVE_GENERATIONS = "20";
+process.env.AI_MIN_GENERATION_INTERVAL_MS = "0";
 
 try {
   const {
@@ -184,6 +187,17 @@ try {
     || completedDesign.finalDesign.status !== "completed"
     || completedDesign.generationJob !== null
     || db.generations.length !== 5
+    || db.generationAdmissions.length !== 4
+    || db.generationCostEvents.length !== 3
+    || db.generationCostEvents.some(
+      event => event.provider_invoked || event.estimated_cost_micros !== 0,
+    )
+    || db.generationCostEvents.filter(
+      event => event.status === "completed",
+    ).length !== 2
+    || db.generationCostEvents.filter(
+      event => event.status === "failed",
+    ).length !== 1
   ) {
     throw new Error("生成任务状态没有完整持久化");
   }
@@ -200,6 +214,8 @@ try {
     unauthorizedRetryable: unauthorized.retryable,
     designStatus: completedDesign.finalDesign.status,
     jobCount: db.generations.length,
+    admissionCount: db.generationAdmissions.length,
+    costEventCount: db.generationCostEvents.length,
   }, null, 2));
 } finally {
   await rm(testDir, { recursive: true, force: true });

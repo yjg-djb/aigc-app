@@ -483,17 +483,26 @@ export class ApiRequestError extends Error {
   statusCode: number;
   generationId?: string;
   retryable: boolean;
+  code?: string;
+  retryAfterSeconds?: number;
 
   constructor(
     message: string,
     statusCode: number,
-    options?: { generationId?: string; retryable?: boolean },
+    options?: {
+      generationId?: string;
+      retryable?: boolean;
+      code?: string;
+      retryAfterSeconds?: number;
+    },
   ) {
     super(message);
     this.name = "ApiRequestError";
     this.statusCode = statusCode;
     this.generationId = options?.generationId;
     this.retryable = Boolean(options?.retryable);
+    this.code = options?.code;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
   }
 }
 
@@ -516,6 +525,8 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
       {
         generationId: payload?.generationId,
         retryable: payload?.retryable,
+        code: payload?.code,
+        retryAfterSeconds: payload?.retryAfterSeconds,
       },
     );
   }
