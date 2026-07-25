@@ -164,6 +164,7 @@ describe("request security", () => {
   it("exempts only preflight and deployment health probes", () => {
     expect(isRateLimitExempt({ method: "OPTIONS" }, "/api/orders")).toBe(true);
     expect(isRateLimitExempt({ method: "GET" }, "/api/health")).toBe(true);
+    expect(isRateLimitExempt({ method: "GET" }, "/api/health/ready")).toBe(true);
     expect(isRateLimitExempt({ method: "GET" }, "/api/health/worker")).toBe(true);
     expect(isRateLimitExempt({ method: "GET" }, "/api/orders")).toBe(false);
   });
@@ -199,6 +200,9 @@ describe("request security", () => {
       const allowedResponse = await fetch(`${apiBase}/api/health`, {
         headers: { Origin: "https://app.example.test" },
       });
+      const readinessResponse = await fetch(`${apiBase}/api/health/ready`, {
+        headers: { Origin: "https://app.example.test" },
+      });
       const deniedResponse = await fetch(`${apiBase}/api/health`, {
         headers: { Origin: "https://evil.example.test" },
       });
@@ -214,6 +218,12 @@ describe("request security", () => {
       expect(allowedResponse.status).toBe(200);
       expect(allowedResponse.headers.get("access-control-allow-origin"))
         .toBe("https://app.example.test");
+      expect(readinessResponse.status).toBe(200);
+      await expect(readinessResponse.json()).resolves.toMatchObject({
+        ok: true,
+        status: "ready",
+        inFlightRequests: 0,
+      });
       expect(deniedResponse.status).toBe(403);
       expect(deniedResponse.headers.get("access-control-allow-origin"))
         .toBeNull();

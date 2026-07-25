@@ -4,6 +4,7 @@ import {
   API_RATE_LIMIT_MAX,
   API_RATE_LIMIT_MAX_KEYS,
   API_RATE_LIMIT_WINDOW_MS,
+  API_SHUTDOWN_TIMEOUT_MS,
   API_WRITE_RATE_LIMIT_MAX,
   configured,
   DOUBAO_TEXT_MODEL,
@@ -38,6 +39,10 @@ import {
   isRateLimitExempt,
   resolveAllowedOrigins,
 } from "./request-security.mjs";
+import {
+  createApiLifecycle,
+  isRuntimeProbe,
+} from "./runtime-lifecycle.mjs";
 
 const routeHandlers = [
   handleOperationsRoutes,
@@ -47,11 +52,30 @@ const routeHandlers = [
   handleCatalogRoutes,
 ];
 
-async function handle(req, res) {
+async function handle(req, res, lifecycle) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (req.method === "GET" && url.pathname === "/api/health") {
-    return send(res, 200, { ok: true, configured, languageProvider: "doubao", languageModel: DOUBAO_TEXT_MODEL, imageProvider: IMAGE_AI_PROVIDER, imageModel: selectedImageModel, contentSafetyMode: AI_CONTENT_SAFETY_MODE, workerProbe: "/api/health/worker" });
+    return send(res, 200, {
+      ok: true,
+      status: "alive",
+      configured,
+      languageProvider: "doubao",
+      languageModel: DOUBAO_TEXT_MODEL,
+      imageProvider: IMAGE_AI_PROVIDER,
+      imageModel: selectedImageModel,
+      contentSafetyMode: AI_CONTENT_SAFETY_MODE,
+      readinessProbe: "/api/health/ready",
+      workerProbe: "/api/health/worker",
+    });
+  }
+  if (req.method === "GET" && url.pathname === "/api/health/ready") {
+    const runtime = lifecycle.snapshot();
+    return send(res, runtime.ready ? 200 : 503, {
+      ok: runtime.ready,
+      status: runtime.status,
+      inFlightRequests: runtime.inFlightRequests,
+    });
   }
   if (req.method === "GET" && url.pathname === "/api/health/worker") {
     try {
@@ -103,6 +127,7 @@ function startServer(allowedOrigins) {
     maxWriteRequests: API_WRITE_RATE_LIMIT_MAX,
     maxKeys: API_RATE_LIMIT_MAX_KEYS,
   });
+  let lifecycle;
   const server = http.createServer((req, res) => {
     const requestId = resolveRequestId(req.headers["x-request-id"]);
     const startedAt = process.hrtime.bigint();
@@ -110,6 +135,7 @@ function startServer(allowedOrigins) {
     let failureLogged = false;
     req.requestId = requestId;
     res.setHeader("X-Request-Id", requestId);
+    lifecycle.trackResponse(res, { probe: isRuntimeProbe(path) });
 
     res.once("finish", () => {
       if (failureLogged) return;
@@ -132,10 +158,19 @@ function startServer(allowedOrigins) {
       Promise.resolve()
         .then(() => {
           applyCorsPolicy(req, res, allowedOrigins);
+          if (lifecycle.isStopping() && !isRuntimeProbe(path)) {
+            res.setHeader("Connection", "close");
+            throw Object.assign(new Error("服务正在安全重启，请稍后重试"), {
+              statusCode: 503,
+              code: "SERVER_SHUTTING_DOWN",
+              retryable: true,
+              retryAfterSeconds: 1,
+            });
+          }
           if (!isRateLimitExempt(req, path)) {
             enforceRateLimit(req, res, rateLimiter, TRUST_PROXY_HOPS);
           }
-          return handle(req, res);
+          return handle(req, res, lifecycle);
         })
         .catch(error => {
           const failure = normalizeHttpError(error);
@@ -172,8 +207,14 @@ function startServer(allowedOrigins) {
         });
     });
   });
+  lifecycle = createApiLifecycle({
+    server,
+    logger: apiLogger,
+    shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
+  });
 
   server.listen(PORT, "127.0.0.1", () => {
+    lifecycle.markReady();
     apiLogger.info("server_started", {
       host: "127.0.0.1",
       port: PORT,
@@ -182,11 +223,30 @@ function startServer(allowedOrigins) {
       rate_limit_window_ms: API_RATE_LIMIT_WINDOW_MS,
       rate_limit_max: API_RATE_LIMIT_MAX,
       write_rate_limit_max: API_WRITE_RATE_LIMIT_MAX,
+      shutdown_timeout_ms: API_SHUTDOWN_TIMEOUT_MS,
       image_provider: IMAGE_AI_PROVIDER,
       image_mode: configured.image ? "live" : "demo",
       database_mode: configured.database ? "supabase" : "local_json",
     });
   });
+
+  const stop = signal => {
+    void lifecycle.shutdown(signal)
+      .then(result => {
+        if (result.forced) process.exitCode = 1;
+      })
+      .catch(error => {
+        process.exitCode = 1;
+        apiLogger.error("server_shutdown_unhandled", {
+          signal,
+          error: serializeError(error, {
+            includeStack: shouldIncludeErrorStack(),
+          }),
+        });
+      });
+  };
+  process.once("SIGINT", () => stop("SIGINT"));
+  process.once("SIGTERM", () => stop("SIGTERM"));
 }
 
 const allowedOrigins = loadAllowedOrigins();

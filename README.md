@@ -52,6 +52,12 @@ pnpm run verify:worker-health
 - 默认 `TRUST_PROXY_HOPS=0`，不会相信客户端伪造的 `X-Forwarded-For`。只有确认部署平台的反向代理拓扑后才设置实际跳数。
 - 当前限流器按单个 API 进程工作并限制最多 10000 个客户端桶；多实例生产部署仍必须在网关、边缘平台或共享存储层配置全局限流。
 
+## API 生命周期
+
+- `/api/health` 是存活探针，只表示 API 进程仍能响应；`/api/health/ready` 是就绪探针，只有进程可以继续接收业务请求时才返回 `200/ready`。Worker 与队列状态继续由 `/api/health/worker` 独立检查。
+- API 收到 `SIGTERM` 或 `SIGINT` 后会先把就绪状态切换为 `503/stopping`，再停止接收新连接并等待在途请求完成。等待超过 `API_SHUTDOWN_TIMEOUT_MS`（默认 30 秒）时才强制关闭连接并以非零状态退出。
+- 生产部署应把存活探针与就绪探针分别接入平台，并确保平台终止宽限期大于 `API_SHUTDOWN_TIMEOUT_MS`；仓库内逻辑不能替代平台进程托管。
+
 ## 已预留能力
 
 - OpenAI 产品图与场景图生成。

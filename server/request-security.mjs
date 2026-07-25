@@ -7,6 +7,7 @@ const DEFAULT_DEVELOPMENT_ORIGINS = [
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
 const RATE_LIMIT_EXEMPT_PATHS = new Set([
   "/api/health",
+  "/api/health/ready",
   "/api/health/worker",
 ]);
 

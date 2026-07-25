@@ -106,6 +106,12 @@ export const TRUST_PROXY_HOPS = boundedInteger(
   0,
   5,
 );
+export const API_SHUTDOWN_TIMEOUT_MS = boundedInteger(
+  process.env.API_SHUTDOWN_TIMEOUT_MS,
+  30000,
+  1000,
+  120000,
+);
 export const AI_WORKER_RUNTIME_NAME = String(
   process.env.AI_WORKER_RUNTIME_NAME || "ai-generation-worker",
 ).trim().slice(0, 100) || "ai-generation-worker";
