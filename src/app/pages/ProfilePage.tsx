@@ -26,12 +26,18 @@ import type { MainTab } from "../navigation/routes";
 import type { DisplayOrder } from "../utils/commerce";
 import { ORDER_STEPS } from "../order";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
+import {
+  ACCOUNT_ROLE_LABELS,
+  type AccountRole,
+} from "../domain/authSecurity";
+import { selectProfileWorks } from "../domain/profile";
 
 export type ProfileIdentity = {
   displayName: string;
   email?: string;
   avatarUrl: string;
   isDemo: boolean;
+  role: AccountRole;
 };
 
 // ── Profile ───────────────────────────────────────────────────────────────────
@@ -94,14 +100,23 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
 
   const filteredMsgs = msgCat === "全部" ? MESSAGES : MESSAGES.filter(m => m.cat === msgCat);
   const unreadCount  = MESSAGES.filter(m => m.unread).length;
+  const roleLabel = ACCOUNT_ROLE_LABELS[identity.role];
+  const roleDescription: Record<AccountRole, string> = {
+    demo: "仅使用演示数据，不代表真实账号权限",
+    unknown: "店铺权限接口暂时不可用，系统没有把当前账号误判为消费者",
+    consumer: "可创作和购买，不具备店铺或平台审核权限",
+    merchant: "可管理自己的店铺，不具备平台审核权限",
+    admin: "具备平台审核权限，登录必须完成双重验证",
+  };
   const generatedProfileWorks: (typeof PRODUCTS[0] & { status: WorkStatus })[] = createdProducts.filter(isValidCreationPayload).map(payload => ({
     ...payload.item,
     status:"创作中",
   }));
-  const profileWorks = [
-    ...generatedProfileWorks,
-    ...MY_WORKS.filter(work => !generatedProfileWorks.some(generated => generated.id === work.id)),
-  ];
+  const profileWorks = selectProfileWorks({
+    accountWorks: generatedProfileWorks,
+    demoWorks: MY_WORKS,
+    includeDemoSeed: identity.isDemo,
+  });
 
   return (
     <div className="premium-profile relative h-full overflow-y-auto scrollbar-hide">
@@ -120,7 +135,12 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
           </div>
           <div className="flex-1 min-w-0">
             <h2 className="truncate text-[18px] font-extrabold leading-tight text-slate-950" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{identity.displayName}</h2>
-            <p className="mt-1 truncate text-[11px] font-medium text-slate-500">{identity.email ?? "本地演示账号"}</p>
+            <div className="mt-1 flex min-w-0 items-center gap-2">
+              <p className="min-w-0 truncate text-[11px] font-medium text-slate-500">{identity.email ?? "本地演示账号"}</p>
+              <span data-testid="profile-role-badge" className="flex-shrink-0 rounded-full bg-slate-950 px-2 py-0.5 text-[9px] font-extrabold text-white">
+                {roleLabel}
+              </span>
+            </div>
           </div>
           <div className="flex flex-shrink-0 items-center gap-2">
             <button
@@ -425,6 +445,15 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
                   退出
                 </button>
               )}
+            </div>
+            <div data-testid="account-role-summary" className="mb-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[12px] font-extrabold text-slate-800">当前身份</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold text-slate-700">
+                  {roleLabel}
+                </span>
+              </div>
+              <p className="mt-1.5 text-[10px] leading-5 text-slate-500">{roleDescription[identity.role]}</p>
             </div>
             <div className="space-y-2">
               {[

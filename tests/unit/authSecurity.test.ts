@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isPlatformAdmin,
+  resolveAccountRole,
   resolveMfaRequirement,
 } from "../../src/app/domain/authSecurity";
 
@@ -41,5 +42,38 @@ describe("auth security gate", () => {
     expect(isPlatformAdmin({ role: "admin" })).toBe(true);
     expect(isPlatformAdmin({ role: "merchant" })).toBe(false);
     expect(isPlatformAdmin(undefined)).toBe(false);
+  });
+
+  it("derives mutually exclusive demo, consumer, merchant, and admin identities", () => {
+    expect(resolveAccountRole({
+      demo: true,
+      appMetadata: { role: "admin" },
+      hasActiveStore: true,
+      storeStatus: "unavailable",
+    })).toBe("demo");
+    expect(resolveAccountRole({
+      demo: false,
+      appMetadata: {},
+      hasActiveStore: false,
+      storeStatus: "unavailable",
+    })).toBe("unknown");
+    expect(resolveAccountRole({
+      demo: false,
+      appMetadata: {},
+      hasActiveStore: false,
+      storeStatus: "ready",
+    })).toBe("consumer");
+    expect(resolveAccountRole({
+      demo: false,
+      appMetadata: {},
+      hasActiveStore: true,
+      storeStatus: "ready",
+    })).toBe("merchant");
+    expect(resolveAccountRole({
+      demo: false,
+      appMetadata: { role: "admin" },
+      hasActiveStore: true,
+      storeStatus: "unavailable",
+    })).toBe("admin");
   });
 });

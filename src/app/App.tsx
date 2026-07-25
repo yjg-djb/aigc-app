@@ -81,6 +81,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { isPresentationDemoMode } from "./utils/runtimeMode";
+import {
+  resolveAccountRole,
+  type StoreIdentityStatus,
+} from "./domain/authSecurity";
 
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
@@ -186,6 +190,7 @@ export default function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [authSecurityReadyForUserId, setAuthSecurityReadyForUserId] = useState<string | null>(null);
   const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
+  const [storeIdentityStatus, setStoreIdentityStatus] = useState<StoreIdentityStatus>("loading");
   const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => (
     readInitialCatalog(
       presentationDemo || !cloudModeEnabled ? PRODUCTS : [],
@@ -244,6 +249,7 @@ export default function App() {
     if (!nextIdentityId) setPasswordRecovery(false);
     setAddresses([]);
     setMerchantStore(null);
+    setStoreIdentityStatus("loading");
     clearRoute();
     setTab("discover");
     setProfileInitialSection(0);
@@ -338,12 +344,16 @@ export default function App() {
   const refreshMerchantStore = useCallback(async () => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) {
       setMerchantStore(null);
+      setStoreIdentityStatus("loading");
       return;
     }
+    setStoreIdentityStatus("loading");
     try {
       setMerchantStore(await getMerchantStore());
+      setStoreIdentityStatus("ready");
     } catch {
       setMerchantStore(null);
+      setStoreIdentityStatus("unavailable");
     }
   }, [authReady, cloudModeEnabled, hasCloudIdentity]);
 
@@ -460,6 +470,7 @@ export default function App() {
   ]);
 
   const currentUser = authSession?.user;
+  const isDemoIdentity = presentationDemo || !cloudModeEnabled;
   const profileIdentity: ProfileIdentity = {
     displayName: String(
       currentUser?.user_metadata?.display_name
@@ -472,7 +483,13 @@ export default function App() {
       currentUser?.user_metadata?.avatar_url
       ?? "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&h=120&fit=crop&auto=format",
     ),
-    isDemo: presentationDemo || !cloudModeEnabled,
+    isDemo: isDemoIdentity,
+    role: resolveAccountRole({
+      demo: isDemoIdentity,
+      appMetadata: currentUser?.app_metadata,
+      hasActiveStore: merchantStore?.status === "active",
+      storeStatus: storeIdentityStatus,
+    }),
   };
 
   const handleSignOut = async () => {
