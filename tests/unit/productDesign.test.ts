@@ -105,6 +105,29 @@ describe("product design intelligence", () => {
     expect(validation.requiredActions).toContain("请店铺先维护并启用制造能力档案");
   });
 
+  it("checks merchant material and production limitations before generation", () => {
+    const template = skiTemplate();
+    const validation = validateStrategyFallback(
+      ["改变整体版型并增加金属装甲"],
+      ["数码印花"],
+      template,
+      {
+        equipment: ["数码印花机"],
+        materials: ["三层防水布"],
+        process: ["数码印花"],
+        limitations: ["不可改变整体版型"],
+        source: "merchant",
+      },
+      ["金属板材"],
+    );
+
+    expect(validation.producible).toBe(false);
+    expect(validation.risks).toEqual(expect.arrayContaining([
+      "店铺材料档案未声明支持：金属板材",
+      "设计动作触碰店铺生产限制：改变整体版型并增加金属装甲",
+    ]));
+  });
+
   it("advances the visible pipeline without losing later stages", () => {
     const stages = DESIGN_PIPELINE_STAGES.map(stage => ({ ...stage }));
     const updated = updatePipelineStage(stages, "strategy_generation", "生成三套方向");

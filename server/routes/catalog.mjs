@@ -18,6 +18,12 @@ import {
   getManufacturingProfile,
   saveManufacturingProfile,
 } from "../services/manufacturing-profiles.mjs";
+import {
+  deactivateProductTemplate,
+  getProductTemplate,
+  reconcileProductTemplatesForProfile,
+  saveProductTemplate,
+} from "../services/product-templates.mjs";
 
 export async function handleCatalogRoutes(req, res, url) {
   if (url.pathname === "/api/store-application" && req.method === "GET") {
@@ -221,10 +227,14 @@ export async function handleCatalogRoutes(req, res, url) {
   }
   if (url.pathname === "/api/merchant/manufacturing-profile" && req.method === "PUT") {
     const { store } = await requireStoreManager(req);
+    const profile = await saveManufacturingProfile(await readJsonBody(req), store.id);
     return send(
       res,
       200,
-      { profile: await saveManufacturingProfile(await readJsonBody(req), store.id) },
+      {
+        profile,
+        templatesDeactivated: await reconcileProductTemplatesForProfile(store.id, profile),
+      },
     );
   }
   if (url.pathname === "/api/merchant/products" && req.method === "GET") {
@@ -233,6 +243,23 @@ export async function handleCatalogRoutes(req, res, url) {
       ? await supabaseRequest("products", { query: `?select=*&store_id=eq.${encodeURIComponent(store.id)}&order=updated_at.desc` })
       : (await readLocalDb()).products.filter(item => item.store_id === store.id);
     return send(res, 200, { items: items || [] });
+  }
+  const merchantTemplateRoute = url.pathname.match(/^\/api\/merchant\/products\/([^/]+)\/template$/);
+  if (merchantTemplateRoute && (req.method === "GET" || req.method === "PUT")) {
+    const { store } = await requireStoreManager(req);
+    const productId = decodeURIComponent(merchantTemplateRoute[1]);
+    const product = await assertManagedProduct(productId, store.id);
+    if (req.method === "GET") {
+      return send(res, 200, {
+        product,
+        template: await getProductTemplate(productId, store.id),
+        manufacturingProfile: await getManufacturingProfile(store.id),
+      });
+    }
+    return send(res, 200, {
+      product,
+      template: await saveProductTemplate(await readJsonBody(req), product, store.id),
+    });
   }
   const merchantVariantRoute = url.pathname.match(/^\/api\/merchant\/products\/([^/]+)\/variants(?:\/([^/]+))?$/);
   if (merchantVariantRoute) {
@@ -328,6 +355,13 @@ export async function handleCatalogRoutes(req, res, url) {
       patch.reviewed_at = null;
       patch.reviewed_by = null;
       patch.review_reason = null;
+    }
+    if (patch.status && patch.status !== "active") {
+      await deactivateProductTemplate(
+        productId,
+        store.id,
+        patch.status === "archived" ? "archived" : "draft",
+      );
     }
     if (configured.database) {
       const rows = await supabaseRequest("products", {

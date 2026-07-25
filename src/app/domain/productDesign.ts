@@ -340,18 +340,44 @@ export function validateStrategyFallback(
   processSuggestions: string[],
   template: ProductTemplateIntelligence,
   profile: ManufacturingProfile,
+  materialSuggestions: string[] = [],
 ): ManufacturingValidation {
   const unsupportedProcesses = processSuggestions.filter(process => !profile.process.includes(process));
+  const unsupportedMaterials = materialSuggestions.filter(material => !profile.materials.includes(material));
+  const matchesRestrictedMove = (move: string, rule: string) => {
+    if (/保留|不改变|不取消|不破坏|避开/.test(move)) return false;
+    if (!/改变|取消|破坏|移除|删除|重构|改造|替换|扩大|缩小|拆除|增加|新增|使用/.test(move)) {
+      return false;
+    }
+    const simplify = (value: string) => value
+      .replace(/不可|不得|禁止|不能|改变|取消|破坏|移除|删除|重构|改造|替换|扩大|缩小|拆除|增加|新增|使用|整体|核心/g, "")
+      .trim();
+    const normalizedMove = simplify(move);
+    const normalizedRule = simplify(rule);
+    return Boolean(
+      normalizedMove
+      && normalizedRule
+      && (
+        normalizedMove.includes(normalizedRule)
+        || normalizedRule.includes(normalizedMove)
+      )
+    );
+  };
   const forbiddenMoves = designMoves.filter(move =>
     template.manufacturingRules.forbiddenChanges.some(rule =>
-      move.includes(rule.replace(/改变|取消/, "")),
+      matchesRestrictedMove(move, rule),
     ),
   );
-  const risks = [
+  const profileForbiddenMoves = designMoves.filter(move =>
+    profile.limitations.some(rule => matchesRestrictedMove(move, rule)),
+  );
+  const risks = unique([
     ...(profile.source === "missing" ? ["店铺尚未启用制造能力档案，无法确认量产可行性"] : []),
     ...unsupportedProcesses.map(process => `店铺工艺档案未声明支持：${process}`),
+    ...unsupportedMaterials.map(material => `店铺材料档案未声明支持：${material}`),
     ...forbiddenMoves.map(move => `设计动作触碰固定边界：${move}`),
-  ];
+    ...profileForbiddenMoves.map(move => `设计动作触碰店铺生产限制：${move}`),
+  ]);
 
   return {
     producible: risks.length === 0,
@@ -447,6 +473,7 @@ export function createFallbackDesignConcepts(
       seed.processes,
       template,
       profile,
+      materialSuggestions,
     );
     return {
       id: `direction-${index + 1}`,

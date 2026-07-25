@@ -97,4 +97,19 @@ describe("database contract", () => {
     expect(migration).toContain("status = 'active'");
     expect(migration).toContain("managed_store.owner_id = (select auth.uid())");
   });
+
+  it("enforces one current merchant template per store product", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725011400_enforce_one_template_per_store_product.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create unique index if not exists product_templates_store_product_unique_idx");
+    expect(migration).toContain("on public.product_templates(store_id, product_id)");
+    expect(migration).toContain("where store_id is not null");
+    expect(migration).toContain("and product_id is not null");
+  });
 });

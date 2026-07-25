@@ -9,6 +9,7 @@ import {
   Package,
   Pencil,
   Plus,
+  Sparkles,
   Store,
   Trash2,
   Upload,
@@ -33,6 +34,7 @@ import {
   type ProductVariantInput,
 } from "../services/api";
 import { useAsyncLoad } from "../hooks/useAsyncLoad";
+import { ProductTemplateEditor } from "./ProductTemplateEditor";
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -97,7 +99,7 @@ function listText(value?: string[]) {
 function splitList(value: string) {
   return Array.from(new Set(
     value
-      .split(/[\n,，]/)
+      .split(/[\n,，、]/)
       .map(item => item.trim())
       .filter(Boolean),
   ));
@@ -218,7 +220,7 @@ function productPublishIssues(product: MarketApiProduct) {
 }
 
 export function StoreProductManagerPage({ store, onBack, onChanged }: { store: MerchantStore; onBack: () => void; onChanged: () => Promise<void> }) {
-  const [mode, setMode] = useState<"list" | "form" | "import" | "variants" | "capabilities">("list");
+  const [mode, setMode] = useState<"list" | "form" | "import" | "variants" | "capabilities" | "template">("list");
   const [products, setProducts] = useState<MarketApiProduct[]>([]);
   const [filter, setFilter] = useState<"all" | "active" | "pending_review" | "rejected" | "draft" | "archived">("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
@@ -238,6 +240,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [manufacturingProfile, setManufacturingProfile] = useState<MerchantManufacturingProfile | null>(null);
   const [manufacturingProfileForm, setManufacturingProfileForm] = useState<ManufacturingProfileForm>(EMPTY_MANUFACTURING_PROFILE_FORM);
   const [manufacturingProfileLoading, setManufacturingProfileLoading] = useState(false);
+  const [templateProduct, setTemplateProduct] = useState<MarketApiProduct | null>(null);
 
   const loadOwnProducts = useCallback(async () => {
     setLoading(true);
@@ -358,23 +361,33 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     setBusy(true);
     setNotice("");
     try {
-      const profile = await saveMerchantManufacturingProfile({
+      const result = await saveMerchantManufacturingProfile({
         equipment: splitList(manufacturingProfileForm.equipment),
         materials: splitList(manufacturingProfileForm.materials),
         process: splitList(manufacturingProfileForm.process),
         limitations: splitList(manufacturingProfileForm.limitations),
         status,
       });
+      const { profile } = result;
       setManufacturingProfile(profile);
       setManufacturingProfileForm(manufacturingProfileToForm(profile));
-      setNotice(status === "active"
+      const deactivationNotice = result.templatesDeactivated
+        ? `；${result.templatesDeactivated} 个不再匹配的商品模板已退回草稿`
+        : "";
+      setNotice((status === "active"
         ? "制造能力档案已启用，AI 创作会读取这套真实约束"
-        : "制造能力档案已保存为草稿，不会用于生产判断");
+        : "制造能力档案已保存为草稿，不会用于生产判断") + deactivationNotice);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "制造能力档案保存失败");
     } finally {
       setBusy(false);
     }
+  };
+
+  const openProductTemplate = (product: MarketApiProduct) => {
+    setTemplateProduct(product);
+    setMode("template");
+    setNotice("");
   };
 
   const startEdit = (product: MarketApiProduct) => {
@@ -519,14 +532,22 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
         <button onClick={mode === "list" ? onBack : () => setMode("list")} className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={mode === "list" ? "返回市场" : "返回商品列表"}><ChevronLeft size={18} /></button>
         <div className="min-w-0 px-3 text-center">
           <h1 className="truncate text-[18px] font-extrabold text-slate-950">
-            {mode === "variants" ? "规格与库存" : mode === "capabilities" ? "制造能力档案" : "店铺商品管理"}
+            {mode === "variants"
+              ? "规格与库存"
+              : mode === "capabilities"
+                ? "制造能力档案"
+                : mode === "template"
+                  ? "AI 商品模板"
+                  : "店铺商品管理"}
           </h1>
           <p className="truncate text-[10px] text-slate-400">
             {mode === "variants" && variantProduct
               ? variantProduct.name
               : mode === "capabilities"
                 ? "AI 只会使用已确认并启用的生产约束"
-                : `${store.name} · 已开通店铺`}
+                : mode === "template" && templateProduct
+                  ? `${templateProduct.name} · 产品设计边界`
+                  : `${store.name} · 已开通店铺`}
           </p>
         </div>
         <div className="h-10 w-10" />
@@ -582,9 +603,10 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
                           {product.status === "rejected" && product.review_reason && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-rose-600">驳回原因：{product.review_reason}</p>}
                         </div>
                       </div>
-                      <div className="mt-3 grid grid-cols-4 gap-2">
+                      <div className="mt-3 grid grid-cols-5 gap-2">
                         <button onClick={() => startEdit(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100"><Pencil size={12} />编辑</button>
                         <button onClick={() => startVariants(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-cyan-50 text-[10px] font-extrabold text-cyan-700 ring-1 ring-cyan-100"><Boxes size={12} />规格</button>
+                        <button onClick={() => void openProductTemplate(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-violet-50 text-[10px] font-extrabold text-violet-700 ring-1 ring-violet-100"><Sparkles size={12} />模板</button>
                         {product.status === "active" ? (
                           <button disabled={busy} onClick={() => void changeStatus(product, "draft")} className="h-9 rounded-[12px] bg-amber-50 text-[10px] font-extrabold text-amber-700 disabled:opacity-40">下架</button>
                         ) : product.status === "pending_review" ? (
@@ -690,6 +712,13 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
               </section>
             </>
           )
+        )}
+
+        {mode === "template" && templateProduct && (
+          <ProductTemplateEditor
+            product={templateProduct}
+            onOpenManufacturingProfile={() => void openManufacturingProfile()}
+          />
         )}
 
         {mode === "variants" && variantProduct && (

@@ -510,18 +510,53 @@ function matchTemplate(intent, template) {
   };
 }
 
-function validateStrategy(designMoves, processes, template, profile, source = "rules") {
+function matchesRestrictedMove(move, rule) {
+  const moveText = String(move || "");
+  if (/保留|不改变|不取消|不破坏|避开/.test(moveText)) return false;
+  if (!/改变|取消|破坏|移除|删除|重构|改造|替换|扩大|缩小|拆除|增加|新增|使用/.test(moveText)) {
+    return false;
+  }
+  const simplify = value => String(value || "")
+    .replace(/不可|不得|禁止|不能|改变|取消|破坏|移除|删除|重构|改造|替换|扩大|缩小|拆除|增加|新增|使用|整体|核心/g, "")
+    .trim();
+  const normalizedMove = simplify(moveText);
+  const normalizedRule = simplify(rule);
+  return Boolean(
+    normalizedMove
+    && normalizedRule
+    && (
+      normalizedMove.includes(normalizedRule)
+      || normalizedRule.includes(normalizedMove)
+    )
+  );
+}
+
+function validateStrategy(
+  designMoves,
+  processes,
+  template,
+  profile,
+  materialSuggestions = [],
+  source = "rules",
+) {
   const unsupportedProcesses = processes.filter(process => !profile.process.includes(process));
+  const unsupportedMaterials = materialSuggestions
+    .filter(material => !profile.materials.includes(material));
   const forbiddenMoves = designMoves.filter(move =>
     template.manufacturingRules.forbiddenChanges.some(rule =>
-      move.includes(rule.replace(/改变|取消/, "")),
+      matchesRestrictedMove(move, rule),
     ),
   );
-  const risks = [
+  const profileForbiddenMoves = designMoves.filter(move =>
+    profile.limitations.some(rule => matchesRestrictedMove(move, rule)),
+  );
+  const risks = uniqueStrings([
     ...(profile.source === "missing" ? ["店铺尚未启用制造能力档案，无法确认量产可行性"] : []),
     ...unsupportedProcesses.map(process => `店铺工艺档案未声明支持：${process}`),
+    ...unsupportedMaterials.map(material => `店铺材料档案未声明支持：${material}`),
     ...forbiddenMoves.map(move => `设计动作触碰固定边界：${move}`),
-  ];
+    ...profileForbiddenMoves.map(move => `设计动作触碰店铺生产限制：${move}`),
+  ]);
   return {
     producible: risks.length === 0,
     confidence: profile.source === "missing"
@@ -608,6 +643,7 @@ function fallbackStrategies(intent, template, profile) {
       seed.processSuggestions,
       template,
       profile,
+      materialSuggestions,
     );
     return {
       id: `direction-${index + 1}`,
@@ -652,6 +688,7 @@ function normalizeStrategy(value, fallback, template, profile, index) {
       normalized.processSuggestions,
       template,
       profile,
+      normalized.materialSuggestions,
     ),
   };
 }
@@ -779,6 +816,7 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     strategy.processSuggestions,
     template,
     profile,
+    strategy.materialSuggestions,
   );
   if (configured.language) {
     const instruction = `你是制造可行性复核 Agent。只根据产品模板、店铺制造能力和已选设计方案复核量产可行性。不得因为视觉好看而忽略结构、材料或工艺限制。

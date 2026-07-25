@@ -125,6 +125,52 @@ export type MerchantManufacturingProfileInput = Pick<
   status: "draft" | "active";
 };
 
+export type MerchantTemplateAttribute = {
+  key: string;
+  label: string;
+  value?: string;
+  options?: string[];
+};
+
+export type MerchantProductTemplate = {
+  id: string;
+  store_id: string;
+  product_id: string;
+  template_key: string;
+  title: string;
+  category: string;
+  base_model: string;
+  fixed_attributes: MerchantTemplateAttribute[];
+  editable_attributes: MerchantTemplateAttribute[];
+  manufacturing_rules: {
+    allowed_processes: string[];
+    required_materials: string[];
+    forbidden_changes: string[];
+    quality_checks: string[];
+  };
+  version: number;
+  status: "draft" | "active" | "archived";
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type MerchantProductTemplateInput = Pick<
+  MerchantProductTemplate,
+  | "title"
+  | "base_model"
+  | "fixed_attributes"
+  | "editable_attributes"
+  | "manufacturing_rules"
+> & {
+  status: "draft" | "active";
+};
+
+export type MerchantProductTemplateContext = {
+  product: MarketApiProduct;
+  template: MerchantProductTemplate | null;
+  manufacturingProfile: MerchantManufacturingProfile | null;
+};
+
 export type StoreApplicationStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
 export type StoreApplication = Omit<MerchantStore, "status"> & {
   owner_id?: string | null;
@@ -626,13 +672,42 @@ export async function getMerchantManufacturingProfile(): Promise<MerchantManufac
 
 export async function saveMerchantManufacturingProfile(
   input: MerchantManufacturingProfileInput,
-): Promise<MerchantManufacturingProfile> {
-  return (
-    await apiRequest<{ profile: MerchantManufacturingProfile }>(
-      "/api/merchant/manufacturing-profile",
-      { method: "PUT", body: JSON.stringify(input) },
-    )
-  ).profile;
+): Promise<{
+  profile: MerchantManufacturingProfile;
+  templatesDeactivated: number;
+}> {
+  const response = await apiRequest<{
+    profile: MerchantManufacturingProfile;
+    templatesDeactivated?: number;
+  }>(
+    "/api/merchant/manufacturing-profile",
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+  return {
+    profile: response.profile,
+    templatesDeactivated: Number(response.templatesDeactivated || 0),
+  };
+}
+
+export async function getMerchantProductTemplate(
+  productId: string,
+): Promise<MerchantProductTemplateContext> {
+  return apiRequest<MerchantProductTemplateContext>(
+    `/api/merchant/products/${encodeURIComponent(productId)}/template`,
+  );
+}
+
+export async function saveMerchantProductTemplate(
+  productId: string,
+  input: MerchantProductTemplateInput,
+): Promise<{
+  product: MarketApiProduct;
+  template: MerchantProductTemplate;
+}> {
+  return apiRequest(
+    `/api/merchant/products/${encodeURIComponent(productId)}/template`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
 }
 
 export async function getStoreApplication(): Promise<StoreApplication | null> {
