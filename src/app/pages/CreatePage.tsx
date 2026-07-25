@@ -16,13 +16,16 @@ import {
 import {
   analyzeProductDesignIntent,
   applyProductDesignCandidate,
+  ApiRequestError,
   createProductDesignSession,
   generateConstrainedProductDesign,
   generateProductDesignStrategies,
   getProductDesignContext,
+  retryConstrainedProductDesign,
   type AiDesignConcept,
   type AiGuideMessage,
   type AiGuideResponse,
+  type ConstrainedDesignResult,
   type ManufacturingProfile,
   type ManufacturingValidation,
   type ProductTemplateIntelligence,
@@ -41,6 +44,7 @@ import {
   type DesignPipelineStage,
 } from "../domain/productDesign";
 import { readStored, removeStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
+import { useDesignSessionRecovery } from "../hooks/useDesignSessionRecovery";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
@@ -223,6 +227,8 @@ type CreateDraft = {
   selectedConceptId?: string;
   designVersions?: CreateDesignVersion[];
   designSessionId?: string;
+  failedGenerationId?: string;
+  failedStrategyId?: string;
   manufacturingValidation?: ManufacturingValidation | null;
   pipelineStages?: DesignPipelineStage[];
 };
@@ -574,6 +580,12 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const [generatedDesign, setGeneratedDesign] = useState<CreateDesignResult | null>(draftMatchesTemplate ? savedDraft?.generatedDesign ?? null : null);
   const [aiGuide, setAiGuide] = useState<AiGuideResponse | null>(null);
   const [designSessionId, setDesignSessionId] = useState(draftMatchesTemplate ? savedDraft?.designSessionId ?? "" : "");
+  const [failedGenerationId, setFailedGenerationId] = useState(
+    draftMatchesTemplate ? savedDraft?.failedGenerationId ?? "" : "",
+  );
+  const [failedStrategyId, setFailedStrategyId] = useState(
+    draftMatchesTemplate ? savedDraft?.failedStrategyId ?? "" : "",
+  );
   const [templateIntelligence, setTemplateIntelligence] = useState<ProductTemplateIntelligence>(defaultTemplateIntelligence);
   const [manufacturingProfile, setManufacturingProfile] = useState<ManufacturingProfile>(() => deriveManufacturingProfile(defaultTemplateIntelligence));
   const [templateMatch, setTemplateMatch] = useState<TemplateMatchResult | null>(null);
@@ -603,6 +615,22 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const [position, setPosition] = useState(draftMatchesTemplate ? savedDraft?.position ?? defaultTemplate.attrs.positions?.[0] ?? "" : defaultTemplate.attrs.positions?.[0] ?? "");
   const [engraving, setEngraving] = useState(draftMatchesTemplate ? savedDraft?.engraving ?? "" : "");
 
+  useDesignSessionRecovery({
+    designSessionId,
+    setTemplateIntelligence,
+    setManufacturingProfile,
+    setTemplateMatch,
+    setAiConversation,
+    setGenerating,
+    setAiStage,
+    setPipelineStages,
+    setFailedGenerationId,
+    setFailedStrategyId,
+    setGenerationError,
+    setManufacturingValidation,
+    setGeneratedDesign,
+  });
+
   useEffect(() => {
     if (!selectedTemplate) return;
     const timer = window.setTimeout(() => {
@@ -625,6 +653,8 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
         selectedConceptId,
         designVersions,
         designSessionId,
+        failedGenerationId,
+        failedStrategyId,
         manufacturingValidation,
         pipelineStages,
       };
@@ -633,7 +663,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, manufacturingValidation, pipelineStages]);
+  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, failedGenerationId, failedStrategyId, manufacturingValidation, pipelineStages]);
 
   useEffect(() => {
     if (!draftNotice) return;
@@ -996,6 +1026,56 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     }
   };
 
+  const presentGeneratedCandidate = (
+    concept: AiDesignConcept,
+    result: ConstrainedDesignResult,
+  ) => {
+    setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在复核材料、工艺与固定结构"));
+    setManufacturingValidation(result.manufacturingValidation);
+    const candidateBrief = aiGuide
+      ? {...aiGuide.brief, designElements:concept.designMoves}
+      : undefined;
+    setAiConversation(previous => {
+      if (previous.some(item => item.generationId === result.generationId)) {
+        return previous.map(item => (
+          item.generationId === result.generationId
+            ? {
+                ...item,
+                imageUrl: result.imageUrl,
+                manufacturingValidation: result.manufacturingValidation,
+              }
+            : item
+        ));
+      }
+      return [
+        ...previous,
+        {
+          id:createClientId("candidate"),
+          role:"assistant",
+          content:result.manufacturingValidation.producible
+            ? `这是「${concept.title}」方向的商品效果。已完成制造规则复核，重点落实了${concept.designMoves.slice(0, 2).join("、")}。`
+            : `这是「${concept.title}」方向的视觉草案，但制造复核仍发现风险，暂不建议直接进入生产。`,
+          imageUrl:result.imageUrl,
+          generationId:result.generationId,
+          mode:result.mode,
+          brief:candidateBrief,
+          manufacturingValidation:result.manufacturingValidation,
+        } satisfies AiConversationItem,
+      ].slice(-14);
+    });
+    setPipelineStages(current => current.map(stage => (
+      stage.id === "manufacturing_validation"
+        ? {
+            ...stage,
+            status:result.manufacturingValidation.producible ? "completed" : "blocked",
+            detail:result.manufacturingValidation.producible ? "已通过制造规则复核" : "存在待处理的生产风险",
+          }
+        : stage
+    )));
+    setFailedGenerationId("");
+    setFailedStrategyId("");
+  };
+
   const handleSelectConcept = async (concept: AiDesignConcept) => {
     if (!selectedTemplate || generating) return;
     if (!designSessionId) {
@@ -1007,6 +1087,8 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     setAiStage("generating");
     setPipelineStages(current => updatePipelineStage(current, "visual_generation", `正在生成「${concept.title}」商品效果`));
     setGenerationError("");
+    setFailedGenerationId("");
+    setFailedStrategyId("");
     setAiConversation(previous => [
       ...previous,
       {
@@ -1025,39 +1107,58 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
         concept.id,
         referencePreview || undefined,
       );
-      setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在复核材料、工艺与固定结构"));
-      setManufacturingValidation(result.manufacturingValidation);
-      const candidateBrief = aiGuide ? {...aiGuide.brief, designElements:concept.designMoves} : undefined;
-      setAiConversation(previous => [
-        ...previous,
-        {
-          id:createClientId("candidate"),
-          role:"assistant",
-          content:result.manufacturingValidation.producible
-            ? `这是「${concept.title}」方向的第一张商品效果。已完成制造规则复核，重点落实了${concept.designMoves.slice(0, 2).join("、")}。`
-            : `这是「${concept.title}」方向的视觉草案，但制造复核仍发现风险，暂不建议直接进入生产。`,
-          imageUrl:result.imageUrl,
-          generationId:result.generationId,
-          mode:result.mode,
-          brief:candidateBrief,
-          manufacturingValidation:result.manufacturingValidation,
-        } satisfies AiConversationItem,
-      ].slice(-14));
-      setPipelineStages(current => current.map(stage => (
-        stage.id === "manufacturing_validation"
-          ? {
-              ...stage,
-              status:result.manufacturingValidation.producible ? "completed" : "blocked",
-              detail:result.manufacturingValidation.producible ? "已通过制造规则复核" : "存在待处理的生产风险",
-            }
-          : stage
-      )));
+      presentGeneratedCandidate(concept, result);
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "视觉草案生成失败，请稍后重试");
-      setSelectedConceptId("");
+      if (error instanceof ApiRequestError && error.retryable && error.generationId) {
+        setFailedGenerationId(error.generationId);
+        setFailedStrategyId(concept.id);
+      } else {
+        setSelectedConceptId("");
+      }
       setPipelineStages(current => current.map(stage => (
         stage.status === "active"
           ? {...stage, status:"blocked", detail:"效果图生成失败，已保留方案，可重试生成"}
+          : stage
+      )));
+    } finally {
+      setAiStage("idle");
+      setGenerating(false);
+    }
+  };
+
+  const handleRetryGeneration = async () => {
+    if (!designSessionId || !failedGenerationId || generating) return;
+    const concept = aiConversation
+      .flatMap(item => item.concepts ?? [])
+      .find(item => item.id === failedStrategyId);
+    if (!concept) {
+      setGenerationError("原设计方案已失效，请重新生成三个设计方向");
+      return;
+    }
+
+    setGenerating(true);
+    setAiStage("generating");
+    setGenerationError("");
+    setPipelineStages(current => updatePipelineStage(
+      current,
+      "visual_generation",
+      `正在安全重试「${concept.title}」商品效果`,
+    ));
+    try {
+      const result = await retryConstrainedProductDesign(
+        designSessionId,
+        failedGenerationId,
+      );
+      presentGeneratedCandidate(concept, result);
+    } catch (error) {
+      setGenerationError(error instanceof Error ? error.message : "生成任务重试失败，请稍后再试");
+      if (error instanceof ApiRequestError && error.generationId) {
+        setFailedGenerationId(error.generationId);
+      }
+      setPipelineStages(current => current.map(stage => (
+        stage.id === "visual_generation"
+          ? {...stage, status:"blocked", detail:"重试未完成，任务记录已保留"}
           : stage
       )));
     } finally {
@@ -1352,6 +1453,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
             error={referenceError || voiceError || generationError}
             voiceListening={voiceListening}
             generating={generating}
+            canRetryGeneration={Boolean(failedGenerationId)}
             appliedItemId={appliedConversationId}
             selectedConceptId={selectedConceptId}
             pipelineStages={pipelineStages}
@@ -1365,6 +1467,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
             onClearQuote={() => setQuotedAiItem(null)}
             onApply={item => void handleApplyCandidate(item)}
             onSelectConcept={concept => void handleSelectConcept(concept)}
+            onRetryGeneration={() => void handleRetryGeneration()}
             onReferenceUpload={handleReferenceUpload}
             onClearReference={() => {
               setReferenceName("");

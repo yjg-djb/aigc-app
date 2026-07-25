@@ -5,7 +5,6 @@ import crypto from "node:crypto";
 import {
   AI_IMAGE_TIMEOUT_MS,
   AI_TEXT_TIMEOUT_MS,
-  ASSET_BUCKET,
   configured,
   DOUBAO_API_KEY,
   DOUBAO_IMAGE_ENDPOINT,
@@ -24,7 +23,28 @@ import {
   SUPABASE_SECRET_KEY,
   SUPABASE_URL,
 } from "../config.mjs";
-import { persistRecord, supabaseRequest } from "../repositories/data.mjs";
+import {
+  persistRecord,
+  readLocalDb,
+  supabaseRequest,
+} from "../repositories/data.mjs";
+import {
+  canonicalAssetReference,
+  downloadPrivateAsset,
+  hydrateGeneratedAsset,
+  parsePrivateAssetReference,
+  storeGeneratedImage,
+} from "./asset-storage.mjs";
+import {
+  claimFailedGenerationJob,
+  completeGenerationJob,
+  createQueuedGenerationJob,
+  failGenerationJob,
+  getGenerationJob,
+  isRetryableGenerationFailure,
+  publicGenerationJob,
+  startQueuedGenerationJob,
+} from "./generation-jobs.mjs";
 
 const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -90,8 +110,43 @@ async function readLimitedImageResponse(response) {
   return { bytes: Buffer.concat(chunks), type };
 }
 
-async function resolveImage(input) {
+async function assertPrivateAssetOwner(reference, userId) {
+  const parsed = parsePrivateAssetReference(reference);
+  if (!parsed) return;
+  if (parsed.path.startsWith(`${userId}/`)) return;
+
+  const canonical = canonicalAssetReference(reference);
+  if (configured.database) {
+    const encodedUserId = encodeURIComponent(userId);
+    const encodedReference = encodeURIComponent(canonical);
+    const [jobs, scenes] = await Promise.all([
+      supabaseRequest("generation_jobs", {
+        query: `?select=id&user_id=eq.${encodedUserId}&image_url=eq.${encodedReference}&limit=1`,
+      }),
+      supabaseRequest("display_scenes", {
+        query: `?select=id&user_id=eq.${encodedUserId}&image_url=eq.${encodedReference}&limit=1`,
+      }),
+    ]);
+    if (jobs?.length || scenes?.length) return;
+  } else {
+    const db = await readLocalDb();
+    const owned = [...db.generations, ...db.scenes].some(
+      item => item.user_id === userId
+        && canonicalAssetReference(item.image_url) === canonical,
+    );
+    if (owned) return;
+  }
+  throw Object.assign(new Error("私有设计素材不存在或无权使用"), {
+    statusCode: 403,
+  });
+}
+
+async function resolveImage(input, userId) {
   if (!input) return null;
+  if (parsePrivateAssetReference(input)) {
+    await assertPrivateAssetOwner(input, userId);
+    return downloadPrivateAsset(input);
+  }
   if (input.startsWith("data:")) {
     const match = input.match(/^data:([^;]+);base64,(.+)$/s);
     if (!match) throw new Error("参考图片格式无效");
@@ -116,6 +171,15 @@ async function resolveImage(input) {
   const publicRoot = path.resolve(rootDir, "public");
   if (!localPath.startsWith(publicRoot) || !existsSync(localPath)) throw new Error("模板图片不存在");
   return { bytes: await readFile(localPath), type: localPath.endsWith(".png") ? "image/png" : "image/jpeg", name: path.basename(localPath) };
+}
+
+async function resolveOptionalImage(input, userId) {
+  try {
+    return await resolveImage(input, userId);
+  } catch (error) {
+    if (error?.statusCode === 403) throw error;
+    return null;
+  }
 }
 
 function attributeText(attributes = {}) {
@@ -530,28 +594,6 @@ function imageFileInfo(contentType = "image/png") {
   return { extension: "png", contentType: "image/png" };
 }
 
-async function storeGeneratedImage(bytes, folder, id, generatedContentType) {
-  const file = imageFileInfo(generatedContentType);
-  const objectPath = `${folder}/${id}.${file.extension}`;
-  if (configured.database) {
-    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${ASSET_BUCKET}/${objectPath}`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_SECRET_KEY,
-        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
-        "Content-Type": file.contentType,
-        "x-upsert": "true",
-      },
-      body: bytes,
-    });
-    if (!response.ok) throw new Error(`素材上传失败 (${response.status})`);
-    return `${SUPABASE_URL}/storage/v1/object/public/${ASSET_BUCKET}/${objectPath}`;
-  }
-  await mkdir(generatedDir, { recursive: true });
-  await writeFile(path.join(generatedDir, `${id}.${file.extension}`), bytes);
-  return `/generated/${id}.${file.extension}`;
-}
-
 function validateUploadedImage(bytes, contentType) {
   const isJpeg = contentType === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   const isPng = contentType === "image/png" && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -618,41 +660,222 @@ export async function storeProductImage({ dataBase64, contentType }, storeId) {
   return { path:`generated/${localName}`, url:`/generated/${localName}` };
 }
 
-export async function generateAsset(input, kind, userId) {
-  const id = crypto.randomUUID();
+function redactedGenerationInput(input, kind) {
+  const referenceImage = String(input.referenceImage || "");
+  return {
+    ...input,
+    generationKind: kind,
+    referenceImage: referenceImage.startsWith("data:")
+      ? null
+      : canonicalAssetReference(referenceImage),
+    referenceImagePending: referenceImage.startsWith("data:"),
+    sourceImageUrl: canonicalAssetReference(input.sourceImageUrl),
+    productImageUrls: Array.isArray(input.productImageUrls)
+      ? input.productImageUrls.map(canonicalAssetReference)
+      : input.productImageUrls,
+  };
+}
+
+async function prepareGenerationInput(input, kind, generationId, userId) {
+  const prepared = redactedGenerationInput(input, kind);
+  if (String(input.referenceImage || "").startsWith("data:")) {
+    const reference = await resolveImage(input.referenceImage, userId);
+    const storedReference = await storeGeneratedImage(
+      reference.bytes,
+      "references",
+      `${generationId}-reference`,
+      reference.type,
+      userId,
+    );
+    prepared.referenceImage = storedReference.storedImageUrl;
+    prepared.referenceImagePending = false;
+  }
+  return prepared;
+}
+
+async function executeImageGeneration(input, kind, userId, id) {
   const projectId = input.projectId || input.project_id || null;
   await assertProjectOwner(projectId, userId);
   const images = [];
-  const reference = await resolveImage(input.referenceImage).catch(() => null);
+  const reference = await resolveOptionalImage(input.referenceImage, userId);
   if (reference) images.push(reference);
   const productImageUrls = kind === "scene" && Array.isArray(input.productImageUrls) && input.productImageUrls.length
     ? input.productImageUrls.slice(0, 4)
     : [input.sourceImageUrl];
   for (const imageUrl of productImageUrls) {
-    const resolved = await resolveImage(imageUrl).catch(() => null);
+    const resolved = await resolveOptionalImage(imageUrl, userId);
     if (resolved) images.push(resolved);
   }
   const prompt = kind === "scene" ? scenePrompt(input) : productPrompt(input);
   const generated = await callImageModel({ prompt, images });
   const mode = generated ? "live" : "demo";
-  const imageUrl = generated
-    ? await storeGeneratedImage(generated.bytes, kind === "scene" ? "scenes" : "products", id, generated.contentType)
-    : (input.referenceImage || input.sourceImageUrl);
+  const storedAsset = generated
+    ? await storeGeneratedImage(
+        generated.bytes,
+        kind === "scene" ? "scenes" : "products",
+        id,
+        generated.contentType,
+        userId,
+      )
+    : await hydrateGeneratedAsset({
+        imageUrl: canonicalAssetReference(
+          input.referenceImage || input.sourceImageUrl,
+        ),
+      });
+  return {
+    id,
+    projectId,
+    prompt,
+    mode,
+    model: generated?.model || "demo-fallback",
+    provider: generated?.provider || "demo",
+    storedAsset,
+  };
+}
+
+function attachGenerationFailure(error, generationId) {
+  const failure = error instanceof Error ? error : new Error("图片生成失败");
+  failure.generationId = generationId;
+  failure.retryable = isRetryableGenerationFailure(failure);
+  failure.publicMessage = failure.retryable
+    ? "图片生成服务暂时不可用，请稍后重试"
+    : failure.message;
+  if (failure.retryable && !failure.statusCode) failure.statusCode = 503;
+  return failure;
+}
+
+async function processClaimedProductGeneration(input, userId, id) {
+  try {
+    const generated = await executeImageGeneration(
+      input,
+      "product",
+      userId,
+      id,
+    );
+    const storedImageUrl = generated.storedAsset.storedImageUrl
+      || canonicalAssetReference(generated.storedAsset.imageUrl);
+    await completeGenerationJob(id, userId, {
+      mode: generated.mode,
+      model: generated.model,
+      prompt: generated.prompt,
+      input,
+      image_url: storedImageUrl,
+    });
+    return {
+      generationId: id,
+      imageUrl: generated.storedAsset.imageUrl,
+      imageExpiresAt: generated.storedAsset.imageExpiresAt,
+      storedImageUrl,
+      storageBucket: generated.storedAsset.storageBucket,
+      storagePath: generated.storedAsset.storagePath,
+      mode: generated.mode,
+      provider: generated.provider,
+      status: "completed",
+    };
+  } catch (error) {
+    await failGenerationJob(id, userId, error).catch(() => undefined);
+    throw attachGenerationFailure(error, id);
+  }
+}
+
+export async function generateAsset(input, kind, userId, options = {}) {
+  const id = options.generationId || crypto.randomUUID();
+  if (kind === "product") {
+    await createQueuedGenerationJob({
+      id,
+      user_id: userId,
+      project_id: input.projectId || input.project_id || null,
+      mode: configured.image ? "live" : "demo",
+      model: IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL,
+      prompt: productPrompt(input),
+      input: redactedGenerationInput(input, kind),
+      created_at: new Date().toISOString(),
+    });
+    try {
+      const prepared = await prepareGenerationInput(input, kind, id, userId);
+      await startQueuedGenerationJob(id, userId, {
+        input: prepared,
+        prompt: productPrompt(prepared),
+      });
+      return await processClaimedProductGeneration(prepared, userId, id);
+    } catch (error) {
+      await failGenerationJob(id, userId, error).catch(() => undefined);
+      throw attachGenerationFailure(error, id);
+    }
+  }
+
+  const preparedInput = await prepareGenerationInput(input, kind, id, userId);
+  const generated = await executeImageGeneration(preparedInput, kind, userId, id);
+  const storedImageUrl = generated.storedAsset.storedImageUrl
+    || canonicalAssetReference(generated.storedAsset.imageUrl);
   const baseRecord = {
     id,
     user_id: userId,
-    project_id: projectId,
+    project_id: generated.projectId,
     status: "completed",
-    mode,
-    model: generated?.model || "demo-fallback",
-    prompt,
-    image_url: imageUrl,
-    input: input,
+    mode: generated.mode,
+    model: generated.model,
+    prompt: generated.prompt,
+    image_url: storedImageUrl,
+    input: preparedInput,
     created_at: new Date().toISOString(),
   };
-  const record = kind === "scene"
-    ? { ...baseRecord, title: input.title || null }
-    : { ...baseRecord, completed_at: new Date().toISOString() };
-  await persistRecord(kind === "scene" ? "display_scenes" : "generation_jobs", kind === "scene" ? "scenes" : "generations", record);
-  return { generationId: id, imageUrl, mode, provider: generated?.provider || "demo", status: "completed" };
+  await persistRecord("display_scenes", "scenes", {
+    ...baseRecord,
+    title: preparedInput.title || null,
+  });
+  return {
+    generationId: id,
+    imageUrl: generated.storedAsset.imageUrl,
+    imageExpiresAt: generated.storedAsset.imageExpiresAt,
+    storedImageUrl,
+    storageBucket: generated.storedAsset.storageBucket,
+    storagePath: generated.storedAsset.storagePath,
+    mode: generated.mode,
+    provider: generated.provider,
+    status: "completed",
+  };
+}
+
+export async function retryGenerationAsset(generationId, userId, options = {}) {
+  const job = await getGenerationJob(generationId, userId);
+  if (!job) {
+    throw Object.assign(new Error("生成任务不存在或无权访问"), {
+      statusCode: 404,
+    });
+  }
+  if (
+    job.status !== "failed"
+    || job.input?.generationKind !== "product"
+    || job.input?.retryable === false
+  ) {
+    throw Object.assign(new Error("当前生成任务不能重试"), {
+      statusCode: 409,
+    });
+  }
+  await claimFailedGenerationJob(generationId, userId);
+  try {
+    await options.onClaimed?.();
+    return await processClaimedProductGeneration(job.input, userId, generationId);
+  } catch (error) {
+    await failGenerationJob(generationId, userId, error).catch(() => undefined);
+    throw attachGenerationFailure(error, generationId);
+  }
+}
+
+export async function getGenerationAssetStatus(generationId, userId) {
+  const job = await getGenerationJob(generationId, userId);
+  if (!job) {
+    throw Object.assign(new Error("生成任务不存在或无权访问"), {
+      statusCode: 404,
+    });
+  }
+  const result = publicGenerationJob(job);
+  if (!result.imageUrl) return result;
+  const hydrated = await hydrateGeneratedAsset({ imageUrl: result.imageUrl });
+  return {
+    ...result,
+    imageUrl: hydrated.imageUrl,
+    imageExpiresAt: hydrated.imageExpiresAt,
+  };
 }

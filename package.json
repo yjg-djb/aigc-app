@@ -11,11 +11,13 @@
     "demo:mobile": "vite --host 0.0.0.0 --port 5174",
     "lint": "eslint . --max-warnings 0",
     "smoke:commerce": "node scripts/smoke-commerce.mjs",
+    "smoke:generation": "node scripts/smoke-generation-tasks.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify:image-provider": "node scripts/verify-image-provider.mjs",
+    "verify:private-assets": "node scripts/verify-private-ai-assets.mjs",
     "dev": "vite"
   },
   "dependencies": {

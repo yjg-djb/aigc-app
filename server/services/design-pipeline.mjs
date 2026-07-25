@@ -8,7 +8,13 @@ import {
 import {
   callStructuredLanguageModel,
   generateAsset,
+  getGenerationAssetStatus,
+  retryGenerationAsset,
 } from "./generation.mjs";
+import {
+  hydrateFinalDesign,
+  hydrateGeneratedAsset,
+} from "./asset-storage.mjs";
 
 const ephemeralSessions = new Map();
 let warnedAboutMissingSchema = false;
@@ -817,71 +823,7 @@ function normalizeValidation(value, fallback) {
   };
 }
 
-export async function generateDesignCandidate(sessionId, input, userId) {
-  const session = await loadSession(sessionId, userId);
-  const template = sessionTemplate(session);
-  const profile = sessionManufacturingProfile(session);
-  const strategy = session.ai_strategy.find(item => item.id === input.strategyId);
-  if (!strategy) throw Object.assign(new Error("请选择有效的设计方案"), { statusCode: 400 });
-  if (!strategy.feasibility?.producible) {
-    throw Object.assign(new Error("该方案尚未通过制造约束检查，不能进入生图"), { statusCode: 422 });
-  }
-
-  const activeSession = await saveSession({
-    ...session,
-    current_stage: "visual_generation",
-    status: "active",
-    final_design: {
-      ...session.final_design,
-      status: "generating",
-      pendingStrategyId: strategy.id,
-      pendingStrategyTitle: strategy.title,
-    },
-    completed_at: null,
-  });
-  let asset;
-  try {
-    asset = await generateAsset({
-      designSessionId: session.id,
-      templateId: template.templateKey,
-      title: template.title,
-      productType: template.category,
-      source: session.input.source,
-      sourceImageUrl: session.input.sourceImageUrl,
-      referenceImage: input.referenceImage || undefined,
-      prompt: strategy.generationPrompt,
-      attributes: session.input.attributes,
-      constraints: {
-        fixedAttributes: template.fixedAttributes,
-        editableAttributes: template.editableAttributes,
-        manufacturingRules: template.manufacturingRules,
-        manufacturingProfile: profile,
-      },
-    }, "product", userId);
-  } catch (error) {
-    await saveSession({
-      ...activeSession,
-      final_design: {
-        ...activeSession.final_design,
-        status: "failed",
-        pendingStrategyId: strategy.id,
-        pendingStrategyTitle: strategy.title,
-      },
-      manufacturing_validation: {
-        producible: false,
-        confidence: "low",
-        passedChecks: [],
-        risks: ["商品效果图尚未成功生成，不能进入生产复核"],
-        requiredActions: ["保留当前设计方案并重试效果图生成"],
-        source: "system",
-      },
-      current_stage: "visual_generation",
-      status: "failed",
-      completed_at: new Date().toISOString(),
-    });
-    throw error;
-  }
-
+async function validateGeneratedCandidate(strategy, template, profile) {
   let validation = validateStrategy(
     strategy.designMoves,
     strategy.processSuggestions,
@@ -909,10 +851,26 @@ export async function generateDesignCandidate(sessionId, input, userId) {
       console.warn(`[atelier-api] manufacturing validator fallback: ${error instanceof Error ? error.message : "invalid response"}`);
     }
   }
+  return validation;
+}
+
+async function completeDesignCandidate(
+  activeSession,
+  template,
+  profile,
+  strategy,
+  asset,
+) {
+  const validation = await validateGeneratedCandidate(strategy, template, profile);
 
   const now = new Date().toISOString();
-  const designVersion = {
+  const persistedAsset = {
     ...asset,
+    imageUrl: asset.storedImageUrl || asset.imageUrl,
+    imageExpiresAt: null,
+  };
+  const designVersion = {
+    ...persistedAsset,
     strategyId: strategy.id,
     strategyTitle: strategy.title,
     manufacturingValidation: validation,
@@ -923,11 +881,14 @@ export async function generateDesignCandidate(sessionId, input, userId) {
   const saved = await saveSession({
     ...activeSession,
     final_design: {
-      ...asset,
+      ...persistedAsset,
       strategyId: strategy.id,
       strategyTitle: strategy.title,
       manufacturingValidation: validation,
       versions,
+      status: "completed",
+      activeGenerationId: null,
+      failedGenerationId: null,
       appliedGenerationId: activeSession.final_design?.appliedGenerationId || null,
       appliedAt: activeSession.final_design?.appliedAt || null,
     },
@@ -936,13 +897,149 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     status: validation.producible ? "completed" : "failed",
     completed_at: now,
   });
+  const hydratedAsset = await hydrateGeneratedAsset(persistedAsset);
   return {
-    ...asset,
+    ...hydratedAsset,
     sessionId: saved.id,
     strategy,
     manufacturingValidation: validation,
-    designVersion,
+    designVersion: {
+      ...designVersion,
+      imageUrl: hydratedAsset.imageUrl,
+      imageExpiresAt: hydratedAsset.imageExpiresAt,
+    },
   };
+}
+
+async function failDesignCandidate(activeSession, strategy, error) {
+  const failedGenerationId = error?.generationId
+    || activeSession.final_design?.activeGenerationId
+    || null;
+  return saveSession({
+    ...activeSession,
+    final_design: {
+      ...activeSession.final_design,
+      status: "failed",
+      activeGenerationId: null,
+      failedGenerationId,
+      pendingStrategyId: strategy.id,
+      pendingStrategyTitle: strategy.title,
+      retryable: Boolean(failedGenerationId && error?.retryable),
+    },
+    manufacturing_validation: {
+      producible: false,
+      confidence: "low",
+      passedChecks: [],
+      risks: ["商品效果图尚未成功生成，不能进入生产复核"],
+      requiredActions: ["保留当前设计方案并重试效果图生成"],
+      source: "system",
+    },
+    current_stage: "visual_generation",
+    status: "failed",
+    completed_at: new Date().toISOString(),
+  });
+}
+
+export async function generateDesignCandidate(sessionId, input, userId) {
+  const session = await loadSession(sessionId, userId);
+  const template = sessionTemplate(session);
+  const profile = sessionManufacturingProfile(session);
+  const strategy = session.ai_strategy.find(item => item.id === input.strategyId);
+  if (!strategy) throw Object.assign(new Error("请选择有效的设计方案"), { statusCode: 400 });
+  if (!strategy.feasibility?.producible) {
+    throw Object.assign(new Error("该方案尚未通过制造约束检查，不能进入生图"), { statusCode: 422 });
+  }
+
+  const generationId = crypto.randomUUID();
+  const activeSession = await saveSession({
+    ...session,
+    current_stage: "visual_generation",
+    status: "active",
+    final_design: {
+      ...session.final_design,
+      status: "generating",
+      activeGenerationId: generationId,
+      failedGenerationId: null,
+      pendingStrategyId: strategy.id,
+      pendingStrategyTitle: strategy.title,
+      retryable: false,
+    },
+    completed_at: null,
+  });
+  try {
+    const asset = await generateAsset({
+      designSessionId: session.id,
+      templateId: template.templateKey,
+      title: template.title,
+      productType: template.category,
+      source: session.input.source,
+      sourceImageUrl: session.input.sourceImageUrl,
+      referenceImage: input.referenceImage || undefined,
+      prompt: strategy.generationPrompt,
+      attributes: session.input.attributes,
+      constraints: {
+        fixedAttributes: template.fixedAttributes,
+        editableAttributes: template.editableAttributes,
+        manufacturingRules: template.manufacturingRules,
+        manufacturingProfile: profile,
+      },
+    }, "product", userId, { generationId });
+    return completeDesignCandidate(activeSession, template, profile, strategy, asset);
+  } catch (error) {
+    await failDesignCandidate(activeSession, strategy, error);
+    throw error;
+  }
+}
+
+export async function retryDesignCandidate(sessionId, input, userId) {
+  const session = await loadSession(sessionId, userId);
+  const generationId = String(
+    input?.generationId || session.final_design?.failedGenerationId || "",
+  ).trim();
+  if (
+    !generationId
+    || session.final_design?.failedGenerationId !== generationId
+    || session.final_design?.status !== "failed"
+  ) {
+    throw Object.assign(new Error("当前没有可重试的设计生成任务"), {
+      statusCode: 409,
+    });
+  }
+  const strategy = session.ai_strategy.find(
+    item => item.id === session.final_design?.pendingStrategyId,
+  );
+  if (!strategy) {
+    throw Object.assign(new Error("原设计方案已失效，请重新选择方案"), {
+      statusCode: 409,
+    });
+  }
+  const template = sessionTemplate(session);
+  const profile = sessionManufacturingProfile(session);
+  let activeSession = null;
+  try {
+    const asset = await retryGenerationAsset(generationId, userId, {
+      onClaimed: async () => {
+        activeSession = await saveSession({
+          ...session,
+          current_stage: "visual_generation",
+          status: "active",
+          final_design: {
+            ...session.final_design,
+            status: "generating",
+            activeGenerationId: generationId,
+            retryable: false,
+          },
+          completed_at: null,
+        });
+      },
+    });
+    return completeDesignCandidate(activeSession, template, profile, strategy, asset);
+  } catch (error) {
+    if (activeSession) {
+      await failDesignCandidate(activeSession, strategy, error);
+    }
+    throw error;
+  }
 }
 
 export async function applyDesignCandidate(sessionId, input, userId) {
@@ -995,9 +1092,10 @@ export async function applyDesignCandidate(sessionId, input, userId) {
     status: "completed",
     completed_at: appliedAt,
   });
+  const finalDesign = await hydrateFinalDesign(saved.final_design);
   return {
     ...publicContext(saved),
-    finalDesign: saved.final_design,
+    finalDesign,
     manufacturingValidation: saved.manufacturing_validation,
   };
 }
@@ -1020,12 +1118,22 @@ export async function getAppliedDesignEvidence(sessionId, userId) {
 
 export async function getDesignSession(sessionId, userId) {
   const session = await loadSession(sessionId, userId);
+  const generationId = session.final_design?.activeGenerationId
+    || session.final_design?.failedGenerationId
+    || null;
+  const generationJob = generationId
+    ? await getGenerationAssetStatus(generationId, userId).catch(error => {
+        if (error?.statusCode === 404) return null;
+        throw error;
+      })
+    : null;
   return {
     ...publicContext(session),
     intent: session.design_intent,
     templateMatch: session.template_match,
     strategies: session.ai_strategy,
-    finalDesign: session.final_design,
+    finalDesign: await hydrateFinalDesign(session.final_design),
+    generationJob,
     manufacturingValidation: session.manufacturing_validation,
   };
 }

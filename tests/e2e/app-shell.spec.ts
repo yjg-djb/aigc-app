@@ -37,7 +37,7 @@ test("creation workspace exposes template boundaries without changing its main l
   expect(runtimeErrors).toEqual([]);
 });
 
-test("applied AI design version is persisted before the completed work opens", async ({ page }) => {
+test("failed AI generation can be retried before the applied work is persisted", async ({ page }) => {
   const template = {
     templateKey: "e2e-template",
     title: "E2E 产品模板",
@@ -96,6 +96,24 @@ test("applied AI design version is persisted before the completed work opens", a
   }));
   await page.route("**/api/ai/design/sessions**", async route => {
     const pathname = new URL(route.request().url()).pathname;
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        json: {
+          ...context,
+          intent: {},
+          templateMatch: {
+            supported: [],
+            unsupported: [],
+            appliedConstraints: [],
+          },
+          strategies: [],
+          finalDesign: {},
+          generationJob: null,
+          manufacturingValidation: {},
+        },
+      });
+      return;
+    }
     if (pathname.endsWith("/intent")) {
       await route.fulfill({
         json: {
@@ -134,6 +152,17 @@ test("applied AI design version is persisted before the completed work opens", a
       return;
     }
     if (pathname.endsWith("/generate")) {
+      await route.fulfill({
+        status: 503,
+        json: {
+          message: "图像服务暂时超时",
+          generationId: "22222222-2222-4222-8222-222222222222",
+          retryable: true,
+        },
+      });
+      return;
+    }
+    if (pathname.endsWith("/retry")) {
       await route.fulfill({
         json: {
           generationId: "22222222-2222-4222-8222-222222222222",
@@ -192,6 +221,8 @@ test("applied AI design version is persisted before the completed work opens", a
   await page.getByRole("textbox", { name:"描述创作想法" }).fill("未来科技感，银色和冰蓝");
   await page.getByRole("button", { name:"发送给 AI" }).click();
   await page.getByRole("button", { name:/A 可制造未来方向/ }).click();
+  await expect(page.getByRole("button", { name:"重试生成" })).toBeVisible();
+  await page.getByRole("button", { name:"重试生成" }).click();
   await page.getByRole("button", { name:"应用到产品" }).click();
 
   await expect(page.getByRole("button", { name:"已应用" })).toBeVisible();

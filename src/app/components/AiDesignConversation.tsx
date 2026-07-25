@@ -47,6 +47,7 @@ type Props = {
   error: string;
   voiceListening: boolean;
   generating: boolean;
+  canRetryGeneration: boolean;
   appliedItemId: string;
   selectedConceptId: string;
   pipelineStages: DesignPipelineStage[];
@@ -57,6 +58,7 @@ type Props = {
   onClearQuote: () => void;
   onApply: (item: AiConversationItem) => void;
   onSelectConcept: (concept: AiDesignConcept) => void;
+  onRetryGeneration: () => void;
   onReferenceUpload: (file?: File) => void;
   onClearReference: () => void;
   onVoiceInput: () => void;
@@ -76,6 +78,7 @@ export function AiDesignConversation({
   error,
   voiceListening,
   generating,
+  canRetryGeneration,
   appliedItemId,
   selectedConceptId,
   pipelineStages,
@@ -86,6 +89,7 @@ export function AiDesignConversation({
   onClearQuote,
   onApply,
   onSelectConcept,
+  onRetryGeneration,
   onReferenceUpload,
   onClearReference,
   onVoiceInput,
@@ -465,7 +469,22 @@ export function AiDesignConversation({
               </button>
             </div>
           )}
-          {error && <p className="mb-1 text-[10px] font-bold text-rose-500">{error}</p>}
+          {error && (
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <p className="min-w-0 text-[10px] font-bold text-rose-500">{error}</p>
+              {canRetryGeneration && (
+                <button
+                  type="button"
+                  onClick={onRetryGeneration}
+                  disabled={generating}
+                  className="flex h-6 flex-shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 text-[9px] font-extrabold text-rose-600 disabled:opacity-50"
+                >
+                  <RefreshCw size={10} className={generating ? "animate-spin" : ""} />
+                  重试生成
+                </button>
+              )}
+            </div>
+          )}
           <div className="rounded-[18px] bg-slate-50/90 px-2.5 pb-2 pt-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-slate-200 transition-all focus-within:bg-white focus-within:ring-2 focus-within:ring-cyan-200">
             <textarea
               value={prompt}

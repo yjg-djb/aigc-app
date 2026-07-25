@@ -35,7 +35,11 @@ async function handle(req, res) {
 const server = http.createServer((req, res) => {
   handle(req, res).catch(error => {
     console.error(error);
-    send(res, error.statusCode || 500, { message: error.message || "服务处理失败" });
+    send(res, error.statusCode || 500, {
+      message: error.publicMessage || error.message || "服务处理失败",
+      ...(error.generationId ? { generationId: error.generationId } : {}),
+      ...(error.retryable ? { retryable: true } : {}),
+    });
   });
 });
 

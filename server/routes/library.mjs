@@ -5,6 +5,11 @@ import { normalizeQuantity, pathId, readJsonBody, send } from "../http.mjs";
 import { persistRecord, readLocalDb, supabaseRequest, upsertRecord, writeLocalDb } from "../repositories/data.mjs";
 import { resolvePurchasableSelection } from "../services/catalog.mjs";
 import { getAppliedDesignEvidence } from "../services/design-pipeline.mjs";
+import {
+  canonicalAssetReference,
+  hydrateCreationRecord,
+  parsePrivateAssetReference,
+} from "../services/asset-storage.mjs";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -26,7 +31,7 @@ export async function handleLibraryRoutes(req, res, url) {
           manufacturingValidation: evidence.manufacturingValidation,
           item: {
             ...(payload?.item || {}),
-            img: evidence.design.imageUrl,
+            img: canonicalAssetReference(evidence.design.imageUrl),
           },
         }
       : payload;
@@ -44,22 +49,38 @@ export async function handleLibraryRoutes(req, res, url) {
       created_at: now,
       updated_at: now,
     };
-    return send(
-      res,
-      evidence
-        ? 200
-        : 201,
-      evidence
-        ? await upsertRecord("creation_projects", "creations", record)
-        : await persistRecord("creation_projects", "creations", record),
-    );
+    const saved = evidence
+      ? await upsertRecord("creation_projects", "creations", record)
+      : await persistRecord("creation_projects", "creations", record);
+    if (evidence && UUID_PATTERN.test(String(evidence.design.generationId || ""))) {
+      const assetReference = canonicalAssetReference(evidence.design.imageUrl);
+      const privateAsset = parsePrivateAssetReference(assetReference);
+      await upsertRecord("creation_assets", "creationAssets", {
+        id: evidence.design.generationId,
+        project_id: saved.id,
+        asset_type: "product",
+        url: assetReference,
+        metadata: {
+          designSessionId: evidence.session.id,
+          generationId: evidence.design.generationId,
+          strategyId: evidence.design.strategyId,
+          private: Boolean(privateAsset),
+          bucket: privateAsset?.bucket || null,
+          path: privateAsset?.path || null,
+        },
+        created_at: evidence.design.createdAt || now,
+      });
+    }
+    return send(res, evidence ? 200 : 201, await hydrateCreationRecord(saved));
   }
   if (url.pathname === "/api/creations" && req.method === "GET") {
     const userId = await requestUserId(req);
     const items = configured.database
       ? await supabaseRequest("creation_projects", { query: `?select=*&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=50` })
       : (await readLocalDb()).creations.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
+    return send(res, 200, {
+      items: await Promise.all((items || []).map(hydrateCreationRecord)),
+    });
   }
   if (url.pathname === "/api/favorites" && req.method === "GET") {
     const userId = await requestUserId(req);

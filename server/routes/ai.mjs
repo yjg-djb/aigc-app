@@ -1,6 +1,10 @@
 import { requestUserId } from "../auth.mjs";
 import { readJsonBody, send } from "../http.mjs";
-import { generateAsset, guideProductDesign } from "../services/generation.mjs";
+import {
+  generateAsset,
+  getGenerationAssetStatus,
+  guideProductDesign,
+} from "../services/generation.mjs";
 import {
   analyzeDesignIntent,
   applyDesignCandidate,
@@ -9,6 +13,7 @@ import {
   generateDesignCandidate,
   getDesignSession,
   previewDesignContext,
+  retryDesignCandidate,
 } from "../services/design-pipeline.mjs";
 
 export async function handleAiRoutes(req, res, url) {
@@ -23,7 +28,7 @@ export async function handleAiRoutes(req, res, url) {
   }
 
   const sessionRoute = url.pathname.match(
-    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|apply)$/,
+    /^\/api\/ai\/design\/sessions\/([^/]+)\/(intent|strategies|generate|retry|apply)$/,
   );
   if (req.method === "POST" && sessionRoute) {
     const userId = await requestUserId(req);
@@ -39,6 +44,9 @@ export async function handleAiRoutes(req, res, url) {
     if (action === "apply") {
       return send(res, 200, await applyDesignCandidate(sessionId, input, userId));
     }
+    if (action === "retry") {
+      return send(res, 200, await retryDesignCandidate(sessionId, input, userId));
+    }
     return send(res, 200, await generateDesignCandidate(sessionId, input, userId));
   }
 
@@ -51,6 +59,21 @@ export async function handleAiRoutes(req, res, url) {
       res,
       200,
       await getDesignSession(decodeURIComponent(sessionDetailRoute[1]), userId),
+    );
+  }
+
+  const generationDetailRoute = url.pathname.match(
+    /^\/api\/ai\/generations\/([^/]+)$/,
+  );
+  if (req.method === "GET" && generationDetailRoute) {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await getGenerationAssetStatus(
+        decodeURIComponent(generationDetailRoute[1]),
+        userId,
+      ),
     );
   }
 

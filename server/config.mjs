@@ -43,6 +43,11 @@ export const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_K
 export const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 export const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 export const ASSET_BUCKET = process.env.AI_ASSET_BUCKET || "ai-assets";
+const configuredAssetTtl = Number(process.env.AI_ASSET_SIGNED_URL_TTL_SECONDS || 3600);
+export const AI_ASSET_SIGNED_URL_TTL_SECONDS = Math.min(
+  86400,
+  Math.max(60, Number.isFinite(configuredAssetTtl) ? configuredAssetTtl : 3600),
+);
 export const PRODUCT_ASSET_BUCKET = process.env.PRODUCT_ASSET_BUCKET || "product-assets";
 export const DEMO_USER_ID = process.env.DEMO_USER_ID || "";
 export const PRESENTATION_DEMO_ENABLED = process.env.ENABLE_PRESENTATION_DEMO === "true" && process.env.NODE_ENV !== "production";

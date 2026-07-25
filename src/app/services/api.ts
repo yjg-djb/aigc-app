@@ -33,8 +33,25 @@ export type AiMode = "live" | "demo";
 export type GeneratedAsset = {
   generationId: string;
   imageUrl: string;
+  imageExpiresAt?: string | null;
+  storedImageUrl?: string;
+  storageBucket?: string | null;
+  storagePath?: string | null;
   mode: AiMode;
   status: "completed";
+};
+
+export type GenerationJobStatus = {
+  generationId: string;
+  status: "queued" | "processing" | "completed" | "failed" | "cancelled";
+  mode: AiMode;
+  model: string;
+  imageUrl?: string | null;
+  imageExpiresAt?: string | null;
+  errorMessage?: string | null;
+  retryable: boolean;
+  createdAt: string;
+  completedAt?: string | null;
 };
 
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived";
@@ -283,6 +300,32 @@ export type AppliedDesignResult = DesignSessionContext & {
   manufacturingValidation: ManufacturingValidation;
 };
 
+export type DesignSessionDetail = DesignSessionContext & {
+  intent: DesignIntent;
+  templateMatch: TemplateMatchResult;
+  strategies: AiDesignConcept[];
+  finalDesign: Omit<Partial<GeneratedAsset>, "status"> & {
+    status?: "generating" | "completed" | "failed";
+    activeGenerationId?: string | null;
+    failedGenerationId?: string | null;
+    strategyId?: string;
+    strategyTitle?: string;
+    pendingStrategyId?: string;
+    pendingStrategyTitle?: string;
+    appliedGenerationId?: string | null;
+    retryable?: boolean;
+    versions?: Array<GeneratedAsset & {
+      strategyId: string;
+      strategyTitle: string;
+      manufacturingValidation: ManufacturingValidation;
+      applicationStatus: "candidate" | "applied" | "superseded";
+      createdAt: string;
+    }>;
+  };
+  generationJob?: GenerationJobStatus | null;
+  manufacturingValidation: ManufacturingValidation;
+};
+
 type GenerateSceneInput = {
   title: string;
   productType: string;
@@ -419,6 +462,24 @@ export function setApiAccessTokenProvider(provider: (() => string | null | Promi
   accessTokenProvider = provider;
 }
 
+export class ApiRequestError extends Error {
+  statusCode: number;
+  generationId?: string;
+  retryable: boolean;
+
+  constructor(
+    message: string,
+    statusCode: number,
+    options?: { generationId?: string; retryable?: boolean },
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.statusCode = statusCode;
+    this.generationId = options?.generationId;
+    this.retryable = Boolean(options?.retryable);
+  }
+}
+
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const accessToken = await accessTokenProvider?.();
   const response = await fetch(`${apiBaseUrl}${path}`, {
@@ -432,7 +493,14 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload?.message || "服务暂时不可用，请稍后重试");
+    throw new ApiRequestError(
+      payload?.message || "服务暂时不可用，请稍后重试",
+      response.status,
+      {
+        generationId: payload?.generationId,
+        retryable: payload?.retryable,
+      },
+    );
   }
   return payload as T;
 }
@@ -624,6 +692,7 @@ export async function generateConstrainedProductDesign(
       },
     );
   } catch (error) {
+    if (error instanceof ApiRequestError && error.generationId) throw error;
     if (!presentationDemoRequest) throw error;
     const session = fallbackDesignSessions.get(sessionId);
     const strategy = session?.strategies?.find(item => item.id === strategyId);
@@ -641,6 +710,35 @@ export async function generateConstrainedProductDesign(
       manufacturingValidation: strategy.feasibility,
     };
   }
+}
+
+export function getProductDesignSession(
+  sessionId: string,
+): Promise<DesignSessionDetail> {
+  return apiRequest<DesignSessionDetail>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}`,
+  );
+}
+
+export function getGenerationStatus(
+  generationId: string,
+): Promise<GenerationJobStatus> {
+  return apiRequest<GenerationJobStatus>(
+    `/api/ai/generations/${encodeURIComponent(generationId)}`,
+  );
+}
+
+export function retryConstrainedProductDesign(
+  sessionId: string,
+  generationId: string,
+): Promise<ConstrainedDesignResult> {
+  return apiRequest<ConstrainedDesignResult>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/retry`,
+    {
+      method: "POST",
+      body: JSON.stringify({ generationId }),
+    },
+  );
 }
 
 export async function applyProductDesignCandidate(

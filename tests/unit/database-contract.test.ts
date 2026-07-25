@@ -135,4 +135,32 @@ describe("database contract", () => {
       /'[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'/i,
     );
   });
+
+  it("keeps AI working assets private and server-managed", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725032011_harden_ai_assets_private.sql",
+      ),
+      "utf8",
+    );
+    const referenceMigration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725032349_normalize_ai_asset_references.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("public = false");
+    expect(migration).toContain("file_size_limit = 10485760");
+    expect(migration).toContain('drop policy if exists "users upload generated assets"');
+    expect(migration).toContain('drop policy if exists "users update own generated assets"');
+    expect(migration).toContain('drop policy if exists "users delete own generated assets"');
+    expect(migration).not.toContain("create policy");
+    expect(referenceMigration).toContain("'storage://ai-assets/'");
+    expect(referenceMigration).toContain("update public.generation_jobs");
+    expect(referenceMigration).toContain("update public.design_sessions");
+    expect(referenceMigration).toContain("update public.creation_projects");
+  });
 });
