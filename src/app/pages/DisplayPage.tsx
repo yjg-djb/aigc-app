@@ -113,6 +113,13 @@ export function DisplayPage({
   const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeDisplaySessionId = useRef("");
   const sceneCancellationRequested = useRef(false);
+  const sceneGenerationLock = useRef<{
+    token: number;
+    source: "manual" | "recovery";
+  } | null>(null);
+  const manualSceneGenerationActive = () => (
+    sceneGenerationLock.current?.source === "manual"
+  );
   const displayFlowToken = useRef(0);
   const recoveredWorkKeys = useRef(new Set<string>());
   const resumeDisplaySession = useRef<(workId: number) => Promise<void>>(
@@ -579,7 +586,10 @@ export function DisplayPage({
     let session = initialSession;
     const failedAngles: string[] = [];
     for (const angle of ["front", "side", "back"] as DisplayViewAngle[]) {
-      if (sceneCancellationRequested.current) break;
+      if (
+        sceneCancellationRequested.current
+        || flowToken !== displayFlowToken.current
+      ) break;
       if (flowToken === displayFlowToken.current) {
         setSceneGeneratingAngles([angle]);
       }
@@ -596,6 +606,7 @@ export function DisplayPage({
           ({ session, job } = await waitForSessionAngle(session, angle));
         }
         const result = await waitForDisplayGeneration(job);
+        if (flowToken !== displayFlowToken.current) break;
         applyCompletedDisplayAngle(workId, angle, result);
         if (angle === "front" && flowToken === displayFlowToken.current) {
           setDisplayAngle("front");
@@ -612,9 +623,10 @@ export function DisplayPage({
   };
 
   const handleGenerateScene = async () => {
-    if (!primaryWork || sceneGenerating) return;
+    if (!primaryWork || manualSceneGenerationActive()) return;
     const flowToken = displayFlowToken.current + 1;
     displayFlowToken.current = flowToken;
+    sceneGenerationLock.current = { token:flowToken, source:"manual" };
     sceneCancellationRequested.current = false;
     setSceneGenerating(true);
     setSceneGeneratingAngles(["front"]);
@@ -665,6 +677,9 @@ export function DisplayPage({
         setSceneGenerating(false);
         setSceneGeneratingAngles([]);
       }
+      if (sceneGenerationLock.current?.token === flowToken) {
+        sceneGenerationLock.current = null;
+      }
       sceneCancellationRequested.current = false;
     }
   };
@@ -686,7 +701,7 @@ export function DisplayPage({
   };
 
   const handleSelectDisplayAngle = async (angle: DisplayViewAngle) => {
-    if (!primaryWork || sceneGenerating) return;
+    if (!primaryWork || sceneGenerationLock.current) return;
     if (angle === "front") {
       setDisplayAngle("front");
       setSceneError("");
@@ -703,6 +718,9 @@ export function DisplayPage({
       return;
     }
 
+    const flowToken = displayFlowToken.current + 1;
+    displayFlowToken.current = flowToken;
+    sceneGenerationLock.current = { token:flowToken, source:"manual" };
     setSceneGenerating(true);
     setSceneGeneratingAngles([angle]);
     setSceneError("");
@@ -721,6 +739,9 @@ export function DisplayPage({
     } catch (error) {
       setSceneError(error instanceof Error ? error.message : `${getDisplayAngleLabel(angle)}视图生成失败，请稍后重试`);
     } finally {
+      if (sceneGenerationLock.current?.token === flowToken) {
+        sceneGenerationLock.current = null;
+      }
       setSceneGenerating(false);
       setSceneGeneratingAngles([]);
     }
@@ -728,6 +749,7 @@ export function DisplayPage({
 
   useEffect(() => {
     resumeDisplaySession.current = async workId => {
+      if (manualSceneGenerationActive()) return;
       const flowToken = displayFlowToken.current + 1;
       displayFlowToken.current = flowToken;
       const session = await getLatestDisplayGenerationSession(String(workId));
@@ -759,6 +781,8 @@ export function DisplayPage({
         );
         return;
       }
+      if (manualSceneGenerationActive()) return;
+      sceneGenerationLock.current = { token:flowToken, source:"recovery" };
       sceneCancellationRequested.current = false;
       setSceneGenerating(true);
       setSceneError("");
@@ -776,6 +800,9 @@ export function DisplayPage({
           error instanceof Error ? error.message : "恢复展示任务失败",
         );
       } finally {
+        if (sceneGenerationLock.current?.token === flowToken) {
+          sceneGenerationLock.current = null;
+        }
         if (flowToken === displayFlowToken.current) {
           setSceneGenerating(false);
           setSceneGeneratingAngles([]);

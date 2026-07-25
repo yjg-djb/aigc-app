@@ -2,10 +2,26 @@ import type { DisplayOrder } from "../utils/commerce";
 import { cartLineKey, type CartLineState } from "../domain/cart";
 import type { ProductItem } from "../domain/catalog";
 import { isValidCreationPayload, type CreatedProductPayload } from "../domain/creation";
-import { readStored, STORAGE_KEYS } from "./localStorage";
+import {
+  readScopedStored,
+  STORAGE_KEYS,
+  type StorageScope,
+} from "./localStorage";
 
-export function readInitialCartLines(): CartLineState[] {
-  const stored = readStored<CartLineState[]>(STORAGE_KEYS.cartLines, []);
+type InitialStateOptions = {
+  scope: StorageScope;
+  includeDemoSeed?: boolean;
+  allowLegacyFallback?: boolean;
+};
+
+function readScoped<T>(key: string, fallback: T, options: InitialStateOptions): T {
+  return readScopedStored(key, options.scope, fallback, {
+    allowLegacyFallback: options.allowLegacyFallback,
+  });
+}
+
+export function readInitialCartLines(options: InitialStateOptions): CartLineState[] {
+  const stored = readScoped<CartLineState[]>(STORAGE_KEYS.cartLines, [], options);
   const validStored = stored.filter(line => (
     line
     && typeof line.productId === "number"
@@ -20,8 +36,16 @@ export function readInitialCartLines(): CartLineState[] {
     }));
   }
 
-  const legacyIds = readStored<number[]>(STORAGE_KEYS.legacyCartProductIds, [1, 8, 30, 20]);
-  const legacyVariants = readStored<Record<number, string>>(STORAGE_KEYS.legacyCartVariants, {});
+  const legacyIds = readScoped<number[]>(
+    STORAGE_KEYS.legacyCartProductIds,
+    options.includeDemoSeed ? [1, 8, 30, 20] : [],
+    options,
+  );
+  const legacyVariants = readScoped<Record<number, string>>(
+    STORAGE_KEYS.legacyCartVariants,
+    {},
+    options,
+  );
   return legacyIds.map(productId => ({
     key: cartLineKey(productId, legacyVariants[productId]),
     productId,
@@ -30,8 +54,13 @@ export function readInitialCartLines(): CartLineState[] {
   }));
 }
 
-export function readInitialOrders(demoOrders: DisplayOrder[]): DisplayOrder[] {
-  const stored = readStored<DisplayOrder[]>(STORAGE_KEYS.orders, []);
+export function readInitialOrders(
+  demoOrders: DisplayOrder[],
+  options: InitialStateOptions,
+): DisplayOrder[] {
+  const stored = readScoped<DisplayOrder[]>(STORAGE_KEYS.orders, [], options);
+  if (!options.includeDemoSeed) return stored;
+
   const demoIds = new Set([
     "#2024-0342",
     "#2024-0287",
@@ -42,13 +71,16 @@ export function readInitialOrders(demoOrders: DisplayOrder[]): DisplayOrder[] {
   return [...userOrders, ...demoOrders];
 }
 
-export function readInitialCatalog(fallbackCatalog: ProductItem[]): ProductItem[] {
-  const cached = readStored<ProductItem[]>(STORAGE_KEYS.marketCatalog, []);
+export function readInitialCatalog(
+  fallbackCatalog: ProductItem[],
+  options: InitialStateOptions,
+): ProductItem[] {
+  const cached = readScoped<ProductItem[]>(STORAGE_KEYS.marketCatalog, [], options);
   const cachedRemoteProducts = cached.filter(product => Boolean(product.remoteId));
   return cachedRemoteProducts.length ? cachedRemoteProducts : [...fallbackCatalog];
 }
 
-export function readValidCreations(): CreatedProductPayload[] {
-  return readStored<CreatedProductPayload[]>(STORAGE_KEYS.creations, [])
+export function readValidCreations(options: InitialStateOptions): CreatedProductPayload[] {
+  return readScoped<CreatedProductPayload[]>(STORAGE_KEYS.creations, [], options)
     .filter(isValidCreationPayload);
 }

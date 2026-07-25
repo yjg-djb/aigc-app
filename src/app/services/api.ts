@@ -16,6 +16,7 @@ import type {
   ProductTemplateIntelligence,
   TemplateMatchResult,
 } from "../domain/productDesign";
+import { isPresentationDemoMode } from "../utils/runtimeMode";
 
 export type {
   AiDesignBrief,
@@ -482,8 +483,7 @@ export type ApiNotification = {
 let accessTokenProvider: (() => string | null | Promise<string | null>) | null = null;
 
 const configuredApiBaseUrl = String(import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
-const presentationDemoRequest = typeof window !== "undefined"
-  && new URLSearchParams(window.location.search).get("demo") === "1";
+const presentationDemoRequest = isPresentationDemoMode();
 const localStaticPreviewApiBaseUrl = typeof window !== "undefined"
   && ["localhost", "127.0.0.1"].includes(window.location.hostname)
   && window.location.port === "5173"
@@ -556,8 +556,8 @@ export async function generateProductDesign(input: GenerateProductInput): Promis
       body: JSON.stringify({ task: "product-generation", input }),
     });
   } catch (error) {
-    // Keep the demo usable while production credentials are being configured.
-    if (input.sourceImageUrl) {
+    // Keep only the explicit local presentation demo usable while providers are unavailable.
+    if (presentationDemoRequest && input.sourceImageUrl) {
       return {
         generationId: `demo-${Date.now()}`,
         imageUrl: input.referenceImage || input.sourceImageUrl,
@@ -820,7 +820,8 @@ export async function guideProductDesign(input: GuideProductInput): Promise<AiGu
       method: "POST",
       body: JSON.stringify({ task: "guide", input }),
     });
-  } catch {
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
     const combinedPrompt = [
       ...input.history.filter(item => item.role === "user").map(item => item.content),
       input.prompt,

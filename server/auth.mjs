@@ -17,6 +17,7 @@ export async function requestUser(req) {
   }
   if (
     configured.database
+    && process.env.NODE_ENV !== "production"
     && PRESENTATION_DEMO_ENABLED
     && DEMO_USER_ID
     && req.headers["x-zdy-presentation-demo"] === "1"

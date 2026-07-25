@@ -6,7 +6,12 @@ import type {
   ManufacturingValidation,
   TemplateMatchResult,
 } from "../domain/productDesign";
-import { readStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
+import {
+  readScopedStored,
+  STORAGE_KEYS,
+  writeScopedStored,
+  type StorageScope,
+} from "../persistence/localStorage";
 
 export type AiConversationBrief = {
   theme: string;
@@ -34,6 +39,7 @@ export type AiConversationItem = {
 };
 
 type Props = {
+  storageScope: StorageScope;
   items: AiConversationItem[];
   designerRole: string;
   guideStatus: string;
@@ -67,6 +73,7 @@ type Props = {
 };
 
 export function AiDesignConversation({
+  storageScope,
   items,
   designerRole,
   guideStatus,
@@ -107,7 +114,12 @@ export function AiDesignConversation({
   ];
   const [designerIdentity, setDesignerIdentity] = useState<{ name: string; avatar: string }>(() => {
     const fallback = {name:"AI设计师", avatar:designerAvatars[0]};
-    const stored = readStored<Partial<typeof fallback> | null>(STORAGE_KEYS.aiDesignerIdentity, null);
+    const stored = readScopedStored<Partial<typeof fallback> | null>(
+      STORAGE_KEYS.aiDesignerIdentity,
+      storageScope,
+      null,
+      { allowLegacyFallback: storageScope === "demo" || storageScope === "local" },
+    );
     if (!stored || typeof stored !== "object") return fallback;
     return {
       name: typeof stored.name === "string" ? stored.name : fallback.name,
@@ -119,7 +131,7 @@ export function AiDesignConversation({
   const persistDesignerIdentity = () => {
     const next = {...designerIdentity, name:designerIdentity.name.trim() || "AI设计师"};
     setDesignerIdentity(next);
-    writeStored(STORAGE_KEYS.aiDesignerIdentity, next);
+    writeScopedStored(STORAGE_KEYS.aiDesignerIdentity, storageScope, next);
     setIdentityOpen(false);
   };
 

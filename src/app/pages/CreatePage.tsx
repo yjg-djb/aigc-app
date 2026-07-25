@@ -44,7 +44,13 @@ import {
   updatePipelineStage,
   type DesignPipelineStage,
 } from "../domain/productDesign";
-import { readStored, removeStored, STORAGE_KEYS, writeStored } from "../persistence/localStorage";
+import {
+  readScopedStored,
+  removeScopedStored,
+  STORAGE_KEYS,
+  writeScopedStored,
+  type StorageScope,
+} from "../persistence/localStorage";
 import { useDesignSessionRecovery } from "../hooks/useDesignSessionRecovery";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
@@ -247,7 +253,17 @@ type CreateDesignVersion = CreateDesignResult & {
   label: string;
 };
 
-export function CreatePage({ onComplete, template, products }: { onComplete: (payload: CreatedProductPayload) => void | Promise<void>; template?: ProductItem | null; products: ProductItem[] }) {
+export function CreatePage({
+  onComplete,
+  template,
+  products,
+  storageScope,
+}: {
+  onComplete: (payload: CreatedProductPayload) => void | Promise<void>;
+  template?: ProductItem | null;
+  products: ProductItem[];
+  storageScope: StorageScope;
+}) {
   const incomingVariantAttributes = template?.selectedVariant?.attributes ?? {};
   const incomingAttributeValue = (pattern: RegExp) => Object.entries(incomingVariantAttributes)
     .find(([key]) => pattern.test(key))?.[1];
@@ -561,7 +577,16 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
   const baseTemplates = baseTemplateCandidates.filter(templateItem => !retiredTemplateTitles.has(templateItem.title));
 
   const templates = incomingTemplate ? [incomingTemplate, ...baseTemplates] : baseTemplates;
-  const [savedDraft] = useState<CreateDraft | null>(() => incomingTemplate ? null : readStored<CreateDraft | null>(STORAGE_KEYS.createDraft, null));
+  const [savedDraft] = useState<CreateDraft | null>(() => (
+    incomingTemplate
+      ? null
+      : readScopedStored<CreateDraft | null>(
+          STORAGE_KEYS.createDraft,
+          storageScope,
+          null,
+          { allowLegacyFallback: storageScope === "demo" || storageScope === "local" },
+        )
+  ));
   const defaultTemplate = incomingTemplate ?? templates.find(item => item.id === savedDraft?.templateId) ?? baseTemplates[0];
   const defaultTemplateIntelligence = previewTemplateIntelligence(defaultTemplate);
   const draftMatchesTemplate = savedDraft?.templateId === defaultTemplate.id;
@@ -666,12 +691,12 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
         manufacturingValidation,
         pipelineStages,
       };
-      if (!writeStored(STORAGE_KEYS.createDraft, draft)) {
+      if (!writeScopedStored(STORAGE_KEYS.createDraft, storageScope, draft)) {
         setGenerationError("草稿自动保存失败，请检查浏览器存储权限");
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, failedGenerationId, failedStrategyId, activeGenerationId, manufacturingValidation, pipelineStages]);
+  }, [selectedTemplate, designMode, prompt, referenceName, material, size, tone, accentTone, position, engraving, generatedDesign, aiConversation, appliedConversationId, selectedConceptId, designVersions, designSessionId, failedGenerationId, failedStrategyId, activeGenerationId, manufacturingValidation, pipelineStages, storageScope]);
 
   useEffect(() => {
     if (!draftNotice) return;
@@ -1380,7 +1405,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
     }
     try {
       await onComplete(payload);
-      removeStored(STORAGE_KEYS.createDraft);
+      removeScopedStored(STORAGE_KEYS.createDraft, storageScope);
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "作品保存失败，请稍后重试");
     }
@@ -1511,6 +1536,7 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
           </section>
 
           <AiDesignConversation
+            storageScope={storageScope}
             items={aiConversation}
             designerRole={aiDesignerRole}
             guideStatus={aiGuideStatus}

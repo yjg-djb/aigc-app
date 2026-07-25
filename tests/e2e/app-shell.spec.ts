@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test("real-account entry does not hydrate legacy demo data before authentication", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("atelier.saved", JSON.stringify([1, 4, 6]));
+    localStorage.setItem("atelier.orders", JSON.stringify([{ id: "#DEMO-ORDER" }]));
+  });
+
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "开始你的专属创作" })).toBeVisible();
+  const userScopedKeys = await page.evaluate(() => (
+    Object.keys(localStorage).filter(key => key.startsWith("atelier.v2.user%3A"))
+  ));
+  expect(userScopedKeys).toEqual([]);
+});
+
 test("demo app renders and the five primary tabs remain navigable", async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));

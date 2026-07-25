@@ -61,9 +61,10 @@ import {
   readValidCreations,
 } from "./persistence/appLocalState";
 import {
-  readStored,
+  readScopedStored,
   STORAGE_KEYS,
-  writeStored,
+  writeScopedStored,
+  type StorageScope,
 } from "./persistence/localStorage";
 import {
   getCurrentSession,
@@ -77,6 +78,7 @@ import {
   CheckCircle2,
   RefreshCw,
 } from "lucide-react";
+import { isPresentationDemoMode } from "./utils/runtimeMode";
 
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
@@ -131,8 +133,19 @@ function BottomNav({ active, onNavigate, cartCount }: { active: MainTab; onNavig
 
 // ── App root ──────────────────────────────────────────────────────────────────
 export default function App() {
-  const presentationDemo = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1";
+  const presentationDemo = isPresentationDemoMode();
   const cloudModeEnabled = isSupabaseConfigured;
+  const initialDataScope: StorageScope | null = presentationDemo
+    ? "demo"
+    : cloudModeEnabled ? null : "local";
+  const catalogStorageScope: StorageScope = presentationDemo
+    ? "demo"
+    : cloudModeEnabled ? "cloud" : "local";
+  const initialStateOptions = initialDataScope ? {
+    scope: initialDataScope,
+    includeDemoSeed: true,
+    allowLegacyFallback: true,
+  } : null;
   const [tab, setTab] = useState<MainTab>("discover");
   const {
     route,
@@ -143,21 +156,47 @@ export default function App() {
   } = useNavigationStack<AppRoute>();
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
   const [profileInitialSection, setProfileInitialSection] = useState(0);
-  const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(readStored<number[]>(STORAGE_KEYS.savedProductIds, [1, 4, 6])));
-  const [cartLines, setCartLines] = useState<CartLineState[]>(readInitialCartLines);
-  const [createdProducts, setCreatedProducts] = useState<CreatedProductPayload[]>(readValidCreations);
-  const [orders, setOrders] = useState<DisplayOrder[]>(() => readInitialOrders(ORDERS));
+  const [activeDataScope, setActiveDataScope] = useState<StorageScope | null>(initialDataScope);
+  const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(
+    initialStateOptions
+      ? readScopedStored<number[]>(
+          STORAGE_KEYS.savedProductIds,
+          initialStateOptions.scope,
+          [1, 4, 6],
+          { allowLegacyFallback: true },
+        )
+      : [],
+  ));
+  const [cartLines, setCartLines] = useState<CartLineState[]>(() => (
+    initialStateOptions ? readInitialCartLines(initialStateOptions) : []
+  ));
+  const [createdProducts, setCreatedProducts] = useState<CreatedProductPayload[]>(() => (
+    initialStateOptions ? readValidCreations(initialStateOptions) : []
+  ));
+  const [orders, setOrders] = useState<DisplayOrder[]>(() => (
+    initialStateOptions ? readInitialOrders(ORDERS, initialStateOptions) : []
+  ));
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [authReady, setAuthReady] = useState(presentationDemo || !cloudModeEnabled);
   const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
-  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => readInitialCatalog(PRODUCTS));
+  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => (
+    readInitialCatalog(
+      presentationDemo || !cloudModeEnabled ? PRODUCTS : [],
+      {
+        scope: catalogStorageScope,
+        includeDemoSeed: presentationDemo || !cloudModeEnabled,
+        allowLegacyFallback: presentationDemo || !cloudModeEnabled,
+      },
+    )
+  ));
   const [catalogLoading, setCatalogLoading] = useState(true);
   const selectedCreateTemplate = createTemplate
     ? catalogProducts.find(product => product.id === createTemplate.id) ?? createTemplate
     : null;
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeIdentityId = useRef<string | null>(null);
   const hasCloudIdentity = Boolean(authSession) || presentationDemo;
   const cartIds = [...new Set(cartLines.map(line => line.productId))];
 
@@ -167,26 +206,71 @@ export default function App() {
     noticeTimer.current = setTimeout(() => setNotice(null), 1800);
   }, []);
 
-  useEffect(() => { writeStored(STORAGE_KEYS.savedProductIds, [...savedIds]); }, [savedIds]);
   useEffect(() => {
-    writeStored(STORAGE_KEYS.cartLines, cartLines);
-    writeStored(STORAGE_KEYS.legacyCartProductIds, [...new Set(cartLines.map(line => line.productId))]);
-  }, [cartLines]);
-  useEffect(() => { writeStored(STORAGE_KEYS.creations, createdProducts); }, [createdProducts]);
-  useEffect(() => { writeStored(STORAGE_KEYS.orders, orders); }, [orders]);
+    if (!activeDataScope) return;
+    writeScopedStored(STORAGE_KEYS.savedProductIds, activeDataScope, [...savedIds]);
+  }, [activeDataScope, savedIds]);
+  useEffect(() => {
+    if (!activeDataScope) return;
+    writeScopedStored(STORAGE_KEYS.cartLines, activeDataScope, cartLines);
+  }, [activeDataScope, cartLines]);
+  useEffect(() => {
+    if (!activeDataScope) return;
+    writeScopedStored(STORAGE_KEYS.creations, activeDataScope, createdProducts);
+  }, [activeDataScope, createdProducts]);
+  useEffect(() => {
+    if (!activeDataScope) return;
+    writeScopedStored(STORAGE_KEYS.orders, activeDataScope, orders);
+  }, [activeDataScope, orders]);
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }, []);
+
+  const activateAuthSession = useCallback((session: AuthSession | null) => {
+    const nextIdentityId = session?.user.id ?? null;
+    setAuthSession(session);
+    setAuthReady(true);
+    if (activeIdentityId.current === nextIdentityId) return;
+
+    activeIdentityId.current = nextIdentityId;
+    setAddresses([]);
+    setMerchantStore(null);
+    clearRoute();
+    setTab("discover");
+    setProfileInitialSection(0);
+
+    if (!nextIdentityId) {
+      setActiveDataScope(null);
+      setSavedIds(new Set());
+      setCartLines([]);
+      setCreatedProducts([]);
+      setOrders([]);
+      return;
+    }
+
+    const nextScope: StorageScope = `user:${nextIdentityId}`;
+    const nextStateOptions = { scope: nextScope };
+    setActiveDataScope(nextScope);
+    setSavedIds(new Set(readScopedStored<number[]>(
+      STORAGE_KEYS.savedProductIds,
+      nextScope,
+      [],
+    )));
+    setCartLines(readInitialCartLines(nextStateOptions));
+    setCreatedProducts(readValidCreations(nextStateOptions));
+    setOrders(readInitialOrders([], nextStateOptions));
+  }, [clearRoute]);
+
   useEffect(() => {
     if (!cloudModeEnabled || presentationDemo) return;
 
     let active = true;
     getCurrentSession()
       .then(session => {
-        if (active) setAuthSession(session);
+        if (active) activateAuthSession(session);
       })
       .catch(() => {
-        if (active) setAuthSession(null);
+        if (active) activateAuthSession(null);
       })
       .finally(() => {
         if (active) setAuthReady(true);
@@ -194,29 +278,46 @@ export default function App() {
 
     const unsubscribe = onAuthStateChange((_event, session) => {
       if (!active) return;
-      setAuthSession(session);
-      setAuthReady(true);
+      activateAuthSession(session);
     });
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [cloudModeEnabled, presentationDemo]);
+  }, [activateAuthSession, cloudModeEnabled, presentationDemo]);
 
   useEffect(() => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) return;
+    let active = true;
     listCreations<CreatedProductPayload>()
       .then(remoteItems => {
+        if (!active) return;
         const validRemoteItems = remoteItems.filter(isValidCreationPayload);
-        if (!validRemoteItems.length) return;
-        setCreatedProducts(localItems => [
-          ...validRemoteItems,
-          ...localItems.filter(local => !validRemoteItems.some(remote => remote.item.id === local.item.id)),
-        ]);
+        if (presentationDemo) {
+          if (!validRemoteItems.length) return;
+          setCreatedProducts(localItems => [
+            ...validRemoteItems,
+            ...localItems.filter(local => !validRemoteItems.some(remote => remote.item.id === local.item.id)),
+          ]);
+          return;
+        }
+        setCreatedProducts(validRemoteItems);
       })
-      .catch(() => undefined);
-  }, [authReady, authSession?.user.id, cloudModeEnabled, hasCloudIdentity]);
+      .catch(() => {
+        if (active && !presentationDemo) {
+          showNotice("云端作品暂时无法同步，已保留本账号最近数据");
+        }
+      });
+    return () => { active = false; };
+  }, [
+    authReady,
+    authSession?.user.id,
+    cloudModeEnabled,
+    hasCloudIdentity,
+    presentationDemo,
+    showNotice,
+  ]);
 
   const refreshMerchantStore = useCallback(async () => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) {
@@ -237,13 +338,23 @@ export default function App() {
     try {
       const remoteProducts = (await listProducts()).map(apiProductToItem);
       setCatalogProducts(remoteProducts);
-      writeStored(STORAGE_KEYS.marketCatalog, remoteProducts);
+      writeScopedStored(STORAGE_KEYS.marketCatalog, catalogStorageScope, remoteProducts);
     } catch {
-      setCatalogProducts(current => current.length ? current : ([...PRODUCTS] as ProductItem[]));
+      const fallbackProducts = presentationDemo || !cloudModeEnabled
+        ? readInitialCatalog(PRODUCTS, {
+            scope: catalogStorageScope,
+            includeDemoSeed: true,
+            allowLegacyFallback: true,
+          })
+        : readInitialCatalog([], { scope: catalogStorageScope });
+      setCatalogProducts(current => current.length ? current : fallbackProducts);
+      if (cloudModeEnabled && !presentationDemo) {
+        showNotice("商品目录加载失败，未使用演示商品替代");
+      }
     } finally {
       setCatalogLoading(false);
     }
-  }, []);
+  }, [catalogStorageScope, cloudModeEnabled, presentationDemo, showNotice]);
 
   useAsyncLoad(
     loadCatalog,
@@ -258,11 +369,14 @@ export default function App() {
     Promise.all([listFavorites(), listCart()])
       .then(([favorites, cart]) => {
         if (!active) return;
-        setSavedIds(current => new Set(mergeCloudProductIds(
-          [...current],
+        const cloudFavoriteIds = mergeCloudProductIds(
+          [],
           favorites.map(item => item.product_id),
           catalogProducts,
-        )));
+        );
+        setSavedIds(current => new Set(presentationDemo
+          ? [...new Set([...cloudFavoriteIds, ...current])]
+          : cloudFavoriteIds));
         const cloudLines = cart.flatMap<CartLineState>(cartItem => {
           const product = catalogProducts.find(item => item.remoteId === cartItem.product_id);
           if (!product) return [];
@@ -276,6 +390,7 @@ export default function App() {
           }];
         });
         setCartLines(current => {
+          if (!presentationDemo) return cloudLines;
           const cloudKeys = new Set(cloudLines.map(line => line.key));
           return [...cloudLines, ...current.filter(line => !cloudKeys.has(line.key))];
         });
@@ -285,7 +400,16 @@ export default function App() {
       });
 
     return () => { active = false; };
-  }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, cloudModeEnabled, hasCloudIdentity, showNotice]);
+  }, [
+    authReady,
+    authSession?.user.id,
+    catalogLoading,
+    catalogProducts,
+    cloudModeEnabled,
+    hasCloudIdentity,
+    presentationDemo,
+    showNotice,
+  ]);
 
   useEffect(() => {
     if (!cloudModeEnabled || !authReady || !hasCloudIdentity || catalogLoading) return;
@@ -296,17 +420,28 @@ export default function App() {
         if (!active) return;
         const cloudOrders = remoteOrders.map(order => apiOrderToDisplayOrder(order, catalogProducts));
         setAddresses(remoteAddresses);
-        setOrders([
-          ...cloudOrders,
-          ...ORDERS.filter(demoOrder => !cloudOrders.some(order => order.id === demoOrder.id)),
-        ]);
+        setOrders(presentationDemo
+          ? [
+              ...cloudOrders,
+              ...ORDERS.filter(demoOrder => !cloudOrders.some(order => order.id === demoOrder.id)),
+            ]
+          : cloudOrders);
       })
       .catch(() => {
         if (active) showNotice("云端地址与订单暂时无法同步，已保留本机订单");
       });
 
     return () => { active = false; };
-  }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, cloudModeEnabled, hasCloudIdentity, showNotice]);
+  }, [
+    authReady,
+    authSession?.user.id,
+    catalogLoading,
+    catalogProducts,
+    cloudModeEnabled,
+    hasCloudIdentity,
+    presentationDemo,
+    showNotice,
+  ]);
 
   const currentUser = authSession?.user;
   const profileIdentity: ProfileIdentity = {
@@ -314,7 +449,7 @@ export default function App() {
       currentUser?.user_metadata?.display_name
       ?? currentUser?.user_metadata?.full_name
       ?? currentUser?.email?.split("@")[0]
-      ?? "演示用户",
+      ?? (presentationDemo || !cloudModeEnabled ? "演示用户" : "用户"),
     ),
     email: currentUser?.email,
     avatarUrl: String(
@@ -327,7 +462,7 @@ export default function App() {
   const handleSignOut = async () => {
     try {
       await signOutSupabase();
-      setAuthSession(null);
+      activateAuthSession(null);
       showNotice("已退出登录");
     } catch (error) {
       showNotice(error instanceof Error ? error.message : "退出失败，请重试");
@@ -549,7 +684,7 @@ export default function App() {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <AuthGate onSession={setAuthSession} />
+          <AuthGate onSession={activateAuthSession} />
         </div>
       </div>
     );
@@ -666,8 +801,14 @@ export default function App() {
                   onCreatorDetail={item => pushRoute({ view: "creatorDetail", data: item })}
                 />
               )}
-              {tab === "create" && (
-                <CreatePage onComplete={completeCreation} template={selectedCreateTemplate} products={catalogProducts} />
+              {tab === "create" && activeDataScope && (
+                <CreatePage
+                  key={activeDataScope}
+                  onComplete={completeCreation}
+                  template={selectedCreateTemplate}
+                  products={catalogProducts}
+                  storageScope={activeDataScope}
+                />
               )}
               {tab === "studio"  && (
                 <DisplayPage
