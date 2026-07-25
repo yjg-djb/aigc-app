@@ -952,7 +952,10 @@ export async function saveCreation<T>(payload: T): Promise<T> {
     method: "POST",
     body: JSON.stringify({ payload }),
   });
-  return saved.payload ?? payload;
+  if (saved.payload === undefined) {
+    throw new Error("服务器未返回已保存的作品数据，请重试");
+  }
+  return saved.payload;
 }
 
 export async function listCreations<T>(): Promise<T[]> {

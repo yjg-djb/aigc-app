@@ -52,6 +52,7 @@ import {
 import { cartLineKey, type CartLineState } from "./domain/cart";
 import {
   isValidCreationPayload,
+  requireValidCreationPayload,
   type CreatedProductPayload,
 } from "./domain/creation";
 import {
@@ -621,7 +622,7 @@ export default function App() {
   };
   const completeCreation = async (payload: CreatedProductPayload) => {
     const savedPayload = await saveCreation(payload);
-    const completedPayload = isValidCreationPayload(savedPayload) ? savedPayload : payload;
+    const completedPayload = requireValidCreationPayload(savedPayload);
     setCreatedProducts(items => [completedPayload, ...items.filter(item => item.item.id !== completedPayload.item.id)]);
     showNotice("作品已保存到我的创作");
     pushRoute({ view: "createdProduct", data: completedPayload });

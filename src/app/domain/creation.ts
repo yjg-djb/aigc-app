@@ -46,3 +46,10 @@ export function isValidCreationPayload(value: unknown): value is CreatedProductP
     && hasUsableImageSource(item.img),
   );
 }
+
+export function requireValidCreationPayload(value: unknown): CreatedProductPayload {
+  if (!isValidCreationPayload(value)) {
+    throw new Error("服务器返回的作品数据不完整，请重试");
+  }
+  return value;
+}

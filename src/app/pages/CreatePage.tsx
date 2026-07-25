@@ -28,7 +28,8 @@ import {
   previewTemplateIntelligence,
   type CreativeTemplate,
 } from "../data/createTemplates";
-import { PRODUCTS, type ProductItem } from "../domain/catalog";
+import type { ProductItem } from "../domain/catalog";
+import { buildCompletedCreationPayload } from "../domain/createCompletion";
 import type { CreatedProductPayload } from "../domain/creation";
 import {
   DESIGN_PIPELINE_STAGES,
@@ -463,8 +464,7 @@ export function CreatePage({
   }, [selectedTemplate]);
 
   const handleGenerate = async (promptOverride?: string) => {
-    const payload = buildCompletedPayload();
-    if (!payload) {
+    if (!selectedTemplate) {
       setTemplatePickerOpen(true);
       return;
     }
@@ -819,41 +819,23 @@ export function CreatePage({
     }
   };
 
-  const buildCompletedPayload = (): CreatedProductPayload | null => {
-    if (!selectedTemplate) return null;
+  const handleCompleteCreate = async () => {
     const selectedConcept = aiConversation
       .flatMap(item => item.concepts ?? [])
       .find(concept => concept.id === selectedConceptId);
-    const matchedProduct =
-      (template && selectedTemplate.id === `incoming-${template.id}` ? template : null) ??
-      products.find(product => product.title === selectedTemplate.title) ??
-      products.find(product => product.type === selectedTemplate.productType && product.creator === selectedTemplate.source) ??
-      products.find(product => product.type === selectedTemplate.productType) ??
-      products[0] ??
-      PRODUCTS[0];
-
-    const fallbackPrice = selectedTemplate.kind === "gear" ? "¥1,680" : selectedTemplate.kind === "clothing" ? "¥899" : "¥680";
-    const item = {
-      ...matchedProduct,
-      title: selectedTemplate.title,
-      type: selectedTemplate.productType,
-      creator: selectedTemplate.source,
-      img: generatedDesign?.imageUrl || selectedTemplate.img,
-      material: activeMaterial ?? matchedProduct.material,
-      size: activeSize ?? matchedProduct.size,
-      price: matchedProduct.price ?? fallbackPrice,
-      tag: "AI定制",
-      story: selectedConcept?.summary || aiGuide?.reply || prompt || matchedProduct.story,
-    } as ProductItem;
-
-    return {
-      item,
-      generationId: generatedDesign?.generationId,
-      aiMode: generatedDesign?.mode,
-      designSessionId: designSessionId || undefined,
-      strategyId: selectedConcept?.id,
-      manufacturingValidation: manufacturingValidation ?? undefined,
-      attrs: {
+    const completion = buildCompletedCreationPayload({
+      selectedTemplate,
+      incomingProduct: template,
+      products,
+      generatedDesign,
+      designSessionId,
+      manufacturingValidation,
+      selectedConcept,
+      guideReply: aiGuide?.reply,
+      guideGenerationPrompt: aiGuide?.generationPrompt,
+      prompt,
+      referenceName,
+      attributes: {
         material: activeMaterial,
         color: activeTone?.[0],
         accent: activeAccent?.[0],
@@ -861,28 +843,18 @@ export function CreatePage({
         position: activePosition,
         engraving,
         view: currentViewLabel,
-        prompt: selectedConcept?.generationPrompt || aiGuide?.generationPrompt || prompt,
-        reference: referenceName || undefined,
       },
-    };
-  };
-
-  const handleCompleteCreate = async () => {
-    if (!generatedDesign) {
-      setGenerationError("请先选择一个可制造方案并生成商品效果");
-      return;
-    }
-    if (!manufacturingValidation?.producible) {
-      setGenerationError("当前设计尚未通过制造复核，暂不能进入展示和生产流程");
-      return;
-    }
-    const payload = buildCompletedPayload();
-    if (!payload) {
-      setTemplatePickerOpen(true);
+    });
+    if (!completion.ok) {
+      if (completion.reason === "template_missing") {
+        setTemplatePickerOpen(true);
+      } else {
+        setGenerationError(completion.message);
+      }
       return;
     }
     try {
-      await onComplete(payload);
+      await onComplete(completion.payload);
       removeScopedStored(STORAGE_KEYS.createDraft, storageScope);
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "作品保存失败，请稍后重试");
