@@ -12,6 +12,7 @@ import {
   writeScopedStored,
   type StorageScope,
 } from "../persistence/localStorage";
+import { CREATE_REFERENCE_IMAGE_ACCEPT } from "../hooks/useCreateMediaInput";
 
 export type AiConversationBrief = {
   theme: string;
@@ -500,7 +501,16 @@ export function AiDesignConversation({
                 <label className="flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-[10px] font-extrabold text-slate-600 transition-colors hover:bg-white">
                   <ImageIcon size={12} />
                   参考图
-                  <input type="file" accept="image/*" className="hidden" onChange={event => onReferenceUpload(event.currentTarget.files?.[0])} />
+                  <input
+                    type="file"
+                    accept={CREATE_REFERENCE_IMAGE_ACCEPT}
+                    className="hidden"
+                    onChange={event => {
+                      const input = event.currentTarget;
+                      onReferenceUpload(input.files?.[0]);
+                      input.value = "";
+                    }}
+                  />
                 </label>
                 <button
                   type="button"

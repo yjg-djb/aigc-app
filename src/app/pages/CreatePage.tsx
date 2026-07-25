@@ -46,6 +46,7 @@ import {
   readInitialCreateDraft,
   useCreateDraftPersistence,
 } from "../hooks/useCreateDraftPersistence";
+import { useCreateMediaInput } from "../hooks/useCreateMediaInput";
 import { useDesignSessionRecovery } from "../hooks/useDesignSessionRecovery";
 import {
   executeCreateDesignGeneration,
@@ -60,31 +61,6 @@ import {
 } from "../orchestration/createDesignVersionControl";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
-
-type SpeechRecognitionResultEvent = {
-  results?: {
-    [index: number]: {
-      [index: number]: {
-        transcript?: string;
-      };
-    };
-  };
-};
-
-type BrowserSpeechRecognition = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: SpeechRecognitionResultEvent) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-};
-
-type SpeechRecognitionWindow = Window & {
-  SpeechRecognition?: new () => BrowserSpeechRecognition;
-  webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
-};
 
 type CreateDraft = {
   templateId?: string;
@@ -140,11 +116,25 @@ export function CreatePage({
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"front"|"side"|"detail"|"tryon">("front");
   const [prompt, setPrompt] = useState(draftMatchesTemplate ? savedDraft?.prompt ?? "" : "");
-  const [referenceName, setReferenceName] = useState(draftMatchesTemplate ? savedDraft?.referenceName ?? "" : "");
-  const [referencePreview, setReferencePreview] = useState("");
-  const [referenceError, setReferenceError] = useState("");
-  const [voiceListening, setVoiceListening] = useState(false);
-  const [voiceError, setVoiceError] = useState("");
+  const {
+    referenceName,
+    referencePreview,
+    referenceError,
+    voiceListening,
+    voiceError,
+    uploadReference,
+    clearReference,
+    startVoiceInput,
+  } = useCreateMediaInput({
+    discardedDraftReferenceName: draftMatchesTemplate
+      ? savedDraft?.referenceName
+      : undefined,
+    onVoiceTranscript: transcript => {
+      setPrompt(previous => (
+        `${previous}${previous ? " " : ""}${transcript}`.slice(0, 240)
+      ));
+    },
+  });
   const [attrsOpen, setAttrsOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationError, setGenerationError] = useState("");
@@ -193,7 +183,6 @@ export function CreatePage({
       designMode,
       selectedTags: [],
       prompt,
-      referenceName,
       material,
       size,
       tone,
@@ -360,52 +349,6 @@ export function CreatePage({
     setPrompt("");
     setDraftNotice("已切换模板");
     setTemplatePickerOpen(false);
-  };
-
-  const handleVoiceInput = () => {
-    const speechWindow = window as SpeechRecognitionWindow;
-    const SpeechRecognitionCtor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
-    if (!SpeechRecognitionCtor) {
-      setVoiceError("当前浏览器暂不支持语音识别，请使用文字输入");
-      return;
-    }
-
-    const recognition = new SpeechRecognitionCtor();
-    recognition.lang = "zh-CN";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    setVoiceListening(true);
-    setVoiceError("");
-    recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-      if (transcript) {
-        setPrompt(prev => `${prev}${prev ? " " : ""}${transcript}`.slice(0, 240));
-      }
-    };
-    recognition.onerror = () => setVoiceError("没有识别到语音，请检查麦克风权限后重试");
-    recognition.onend = () => setVoiceListening(false);
-    recognition.start();
-  };
-
-  const handleReferenceUpload = (file?: File) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setReferenceError("请选择图片文件");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setReferenceError("图片需小于 8MB");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setReferenceName(file.name);
-      setReferencePreview(String(reader.result ?? ""));
-      setReferenceError("");
-    };
-    reader.onerror = () => setReferenceError("图片读取失败，请重新选择");
-    reader.readAsDataURL(file);
   };
 
   const buildDesignAttributes = () => ({
@@ -1007,13 +950,9 @@ export function CreatePage({
             onSelectConcept={concept => void handleSelectConcept(concept)}
             onRetryGeneration={() => void handleRetryGeneration()}
             onCancelGeneration={() => void handleCancelGeneration()}
-            onReferenceUpload={handleReferenceUpload}
-            onClearReference={() => {
-              setReferenceName("");
-              setReferencePreview("");
-              setReferenceError("");
-            }}
-            onVoiceInput={handleVoiceInput}
+            onReferenceUpload={uploadReference}
+            onClearReference={clearReference}
+            onVoiceInput={startVoiceInput}
           />
         </main>
       </div>
