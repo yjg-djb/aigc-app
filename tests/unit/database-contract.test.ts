@@ -112,4 +112,27 @@ describe("database contract", () => {
     expect(migration).toContain("where store_id is not null");
     expect(migration).toContain("and product_id is not null");
   });
+
+  it("seeds an isolated and explicitly labelled AI design test catalog", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725014507_seed_ai_design_test_store_catalog.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("platform-ai-design-test-store");
+    expect(migration).toContain("TEST-AI-TEE-001");
+    expect(migration).toContain("TEST-AI-SKI-001");
+    expect(migration).toContain("TEST-AI-PENDANT-001");
+    expect(migration).toContain('"is_test_data": true');
+    expect(migration).toContain("仅用于测试数据，不代表真实工厂产能");
+    expect(migration).toContain("ISO 811:2018");
+    expect(migration).toContain("ISO 9202:2026");
+    expect(migration).toContain("on conflict (sku) do update");
+    expect(migration).not.toMatch(
+      /'[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'/i,
+    );
+  });
 });
