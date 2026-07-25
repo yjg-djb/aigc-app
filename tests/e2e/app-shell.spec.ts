@@ -132,7 +132,7 @@ test("display three-view generation runs through queued jobs", async ({ page }) 
   expect(runtimeErrors).toEqual([]);
 });
 
-test("creation workspace exposes template boundaries without changing its main layout", async ({ page }) => {
+test("creation workspace keeps merchant manufacturing boundaries out of the consumer UI", async ({ page }) => {
   const runtimeErrors: string[] = [];
   page.on("pageerror", error => runtimeErrors.push(error.message));
 
@@ -141,14 +141,9 @@ test("creation workspace exposes template boundaries without changing its main l
 
   await expect(page.getByTestId("create-hero")).toBeVisible();
   await expect(page.getByTestId("ai-design-pipeline")).toBeVisible();
-  await page.getByRole("button", { name: "查看产品模板边界与生产能力" }).click();
-
-  await expect(page.getByText("固定结构 · AI 不可修改")).toBeVisible();
-  await expect(page.getByText("当前可用生产能力")).toBeVisible();
-  await expect(page.getByText("支持定制", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "关闭", exact: true }).click();
-
-  await expect(page.getByText("固定结构 · AI 不可修改")).toBeHidden();
+  await expect(page.getByRole("button", { name: "查看产品模板边界与生产能力" })).toHaveCount(0);
+  await expect(page.getByText("固定结构 · AI 不可修改")).toHaveCount(0);
+  await expect(page.getByText("当前可用生产能力")).toHaveCount(0);
   expect(runtimeErrors).toEqual([]);
 });
 
@@ -396,6 +391,9 @@ test("failed AI generation can be retried before the applied work is persisted",
   await page.getByRole("button", { name:"创作", exact:true }).click();
   await page.getByRole("textbox", { name:"描述创作想法" }).fill("未来科技感，银色和冰蓝");
   await page.getByRole("button", { name:"发送给 AI" }).click();
+  await expect(page.getByText("我已完成设计适配，下面是三个可以继续深化的方向。")).toBeVisible();
+  await expect(page.getByText("模板与制造边界")).toHaveCount(0);
+  await expect(page.getByText("激光刻字", { exact:true })).toHaveCount(0);
   await page.getByRole("button", { name:/A 可制造未来方向/ }).click();
   await expect(page.getByRole("button", { name:"重试生成" })).toBeVisible();
   await page.getByRole("button", { name:"重试生成" }).click();

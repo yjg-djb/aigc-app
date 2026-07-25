@@ -107,21 +107,21 @@ export type DesignPipelineStage = {
 };
 
 export const DESIGN_PIPELINE_STAGES: DesignPipelineStage[] = [
-  { id: "template_analysis", label: "分析模板", detail: "读取产品结构与可编辑范围", status: "pending" },
+  { id: "template_analysis", label: "分析商品", detail: "识别当前商品的可定制内容", status: "pending" },
   { id: "intent_analysis", label: "理解需求", detail: "提取风格、情绪与使用场景", status: "pending" },
-  { id: "template_matching", label: "匹配工艺", detail: "核对店铺材料与制造能力", status: "pending" },
-  { id: "strategy_generation", label: "设计方向", detail: "形成三个可制造方案", status: "pending" },
+  { id: "template_matching", label: "适配方案", detail: "校验设计方案的可实现性", status: "pending" },
+  { id: "strategy_generation", label: "设计方向", detail: "形成三个可深化方案", status: "pending" },
   { id: "visual_generation", label: "生成效果", detail: "基于所选方案生成视觉草案", status: "pending" },
-  { id: "manufacturing_validation", label: "生产复核", detail: "输出可生产结论与风险", status: "pending" },
+  { id: "manufacturing_validation", label: "确认方案", detail: "确认方案是否可以继续打样", status: "pending" },
 ];
 
 const DESIGN_PIPELINE_COMPLETED_DETAILS: Record<DesignPipelineStageId, string> = {
-  template_analysis: "已读取产品结构与可编辑范围",
+  template_analysis: "已识别当前商品的可定制内容",
   intent_analysis: "已提取风格、情绪与使用场景",
-  template_matching: "已核对店铺材料与制造能力",
-  strategy_generation: "已形成三个可制造方向",
+  template_matching: "已完成设计方案适配",
+  strategy_generation: "已形成三个可深化方向",
   visual_generation: "已生成所选方案的商品效果",
-  manufacturing_validation: "已输出可生产结论与风险",
+  manufacturing_validation: "已确认方案能否继续打样",
 };
 
 type TemplateSeed = {

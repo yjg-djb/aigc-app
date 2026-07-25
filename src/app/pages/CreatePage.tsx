@@ -5,7 +5,6 @@ import {
   CircleCheckBig,
   Eye,
   Image as ImageIcon,
-  Info,
   Layers,
   Plus,
   Sliders,
@@ -616,9 +615,9 @@ export function CreatePage({
   const [activeGenerationId, setActiveGenerationId] = useState(
     draftMatchesTemplate ? savedDraft?.activeGenerationId ?? "" : "",
   );
-  const [templateIntelligence, setTemplateIntelligence] = useState<ProductTemplateIntelligence>(defaultTemplateIntelligence);
-  const [manufacturingProfile, setManufacturingProfile] = useState<ManufacturingProfile>(() => deriveManufacturingProfile(defaultTemplateIntelligence));
-  const [templateMatch, setTemplateMatch] = useState<TemplateMatchResult | null>(null);
+  const [, setTemplateIntelligence] = useState<ProductTemplateIntelligence>(defaultTemplateIntelligence);
+  const [, setManufacturingProfile] = useState<ManufacturingProfile>(() => deriveManufacturingProfile(defaultTemplateIntelligence));
+  const [, setTemplateMatch] = useState<TemplateMatchResult | null>(null);
   const [manufacturingValidation, setManufacturingValidation] = useState<ManufacturingValidation | null>(
     draftMatchesTemplate ? savedDraft?.manufacturingValidation ?? null : null,
   );
@@ -627,9 +626,6 @@ export function CreatePage({
       ? savedDraft.pipelineStages
       : DESIGN_PIPELINE_STAGES.map(stage => ({...stage})),
   );
-  const [templateInfoOpen, setTemplateInfoOpen] = useState(false);
-  const [templateContextLoading, setTemplateContextLoading] = useState(true);
-  const [templateContextError, setTemplateContextError] = useState("");
   const [aiHistory, setAiHistory] = useState<AiGuideMessage[]>([]);
   const [aiConversation, setAiConversation] = useState<AiConversationItem[]>(draftMatchesTemplate ? savedDraft?.aiConversation ?? [] : []);
   const [quotedAiItem, setQuotedAiItem] = useState<AiConversationItem | null>(null);
@@ -738,9 +734,6 @@ export function CreatePage({
   const activeTone = colorOptions.find(([label]) => label === tone) ?? colorOptions[0];
   const activeAccent = selectedTemplate?.attrs.accentColors?.find(([label]) => label === accentTone) ?? selectedTemplate?.attrs.accentColors?.[0];
   const activePosition = positionOptions.includes(position) ? position : positionOptions[0];
-  const availableManufacturingProcesses = manufacturingProfile.source === "merchant"
-    ? manufacturingProfile.process.filter(process => templateIntelligence.manufacturingRules.allowedProcesses.includes(process))
-    : manufacturingProfile.process;
   const aiQuestion = selectedTemplate?.prompt ?? (designMode === "free" ? "先描述想法，AI 会推荐可定制模板。" : "请选择一个产品模板后开始定制。");
   const isSkiPantsTemplate = Boolean(selectedTemplate && (selectedTemplate.productType.includes("滑雪裤") || selectedTemplate.title.includes("滑雪裤")));
   const aiDesignerRole = selectedTemplate
@@ -768,15 +761,15 @@ export function CreatePage({
       ? "先说一个故事、一种感觉或一个想留住的瞬间"
       : "选择模板后，我们一起把你的想法变成产品";
   const aiGuideStatus = manufacturingValidation?.producible
-    ? "制造复核通过"
+    ? "方案可以继续打样"
     : aiGuide?.mode === "live"
-      ? "模板与店铺能力已匹配"
+      ? "设计适配已完成"
       : aiGuide
-        ? "约束演示模式"
-        : "模板与制造能力已连接";
+        ? "设计方案已准备"
+        : "AI 设计团队已就绪";
   const activePipelineStage = pipelineStages.find(stage => stage.status === "active");
   const aiGuideQuestion = aiGuide?.nextQuestion || aiGuide?.reply || (selectedTemplate
-    ? `已读取「${selectedTemplate.title}」的产品边界。告诉我你想要的风格或感受，我会先分析模板和制造能力，再给出三个可生产方向。`
+    ? `已准备好为「${selectedTemplate.title}」进行设计。告诉我你想要的风格或感受，我会整理三个可以继续深化的方向。`
     : aiQuestion);
   const aiGuideLines = selectedTemplate?.kind === "clothing"
     ? [
@@ -826,8 +819,6 @@ export function CreatePage({
     setDesignSessionId("");
     setTemplateIntelligence(intelligence);
     setManufacturingProfile(deriveManufacturingProfile(intelligence));
-    setTemplateContextLoading(true);
-    setTemplateContextError("");
     setTemplateMatch(null);
     setManufacturingValidation(null);
     setPipelineStages(DESIGN_PIPELINE_STAGES.map(stage => ({...stage})));
@@ -936,10 +927,8 @@ export function CreatePage({
       setTemplateIntelligence(context.template);
       setManufacturingProfile(context.manufacturingProfile);
     }).catch(() => {
-      if (!current) return;
-      setTemplateContextError("实时制造档案读取失败，当前仅展示模板预览");
-    }).finally(() => {
-      if (current) setTemplateContextLoading(false);
+      // This is a best-effort prefetch. The server revalidates the template and
+      // merchant manufacturing profile before a design session can continue.
     });
     return () => {
       current = false;
@@ -959,7 +948,7 @@ export function CreatePage({
     }
     const quoteContent = quotedAiItem?.content.trim() ?? "";
     if (quotedAiItem?.imageUrl) {
-      setGenerationError("请先描述修改目标，AI 会重新给出三个满足生产约束的方向");
+      setGenerationError("请先描述修改目标，AI 会重新给出三个可以继续深化的方向");
     }
     setSelectedConceptId("");
     const requestPrompt = quoteContent
@@ -976,7 +965,7 @@ export function CreatePage({
     setQuotedAiItem(null);
     setGenerating(true);
     setAiStage("understanding");
-    setPipelineStages(current => updatePipelineStage(current, "template_analysis", "正在读取固定结构与可编辑范围"));
+    setPipelineStages(current => updatePipelineStage(current, "template_analysis", "正在识别当前商品的可定制内容"));
     setGenerationError("");
     try {
       const attributes = buildDesignAttributes();
@@ -1000,8 +989,8 @@ export function CreatePage({
         intentResponse.template,
       );
       setTemplateMatch(clientMatch);
-      setPipelineStages(current => updatePipelineStage(current, "template_matching", "已读取模板边界，正在核对店铺材料与工艺"));
-      setPipelineStages(current => updatePipelineStage(current, "strategy_generation", "正在形成三个彼此不同的可制造方案"));
+      setPipelineStages(current => updatePipelineStage(current, "template_matching", "正在校验设计方案的可实现性"));
+      setPipelineStages(current => updatePipelineStage(current, "strategy_generation", "正在形成三个彼此不同的设计方向"));
       const strategyResponse = await generateProductDesignStrategies(activeSessionId);
       setTemplateIntelligence(strategyResponse.template);
       setManufacturingProfile(strategyResponse.manufacturingProfile);
@@ -1010,8 +999,8 @@ export function CreatePage({
         mode: strategyResponse.mode,
         status: "ready_to_generate",
         reply: strategyResponse.templateMatch.unsupported.length
-          ? `可实现：${strategyResponse.templateMatch.supported.join("、")}。不可直接实现：${strategyResponse.templateMatch.unsupported.join("、")}，已转换为模板范围内的替代方向。`
-          : `已完成模板与制造能力匹配，下面三个方向都保留产品固定结构，并使用当前可用工艺。`,
+          ? "我已根据当前商品可以实现的范围优化了你的想法，并整理出三个接近原意的设计方向。"
+          : "我已完成设计适配，下面是三个可以继续深化的方向。",
         nextQuestion: "",
         missingFields: [],
         brief: {
@@ -1063,7 +1052,7 @@ export function CreatePage({
     concept: AiDesignConcept,
     result: CompletedConstrainedDesignResult,
   ) => {
-    setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在复核材料、工艺与固定结构"));
+    setPipelineStages(current => updatePipelineStage(current, "manufacturing_validation", "正在确认最终方案是否可以继续打样"));
     setManufacturingValidation(result.manufacturingValidation);
     const candidateBrief = aiGuide
       ? {...aiGuide.brief, designElements:concept.designMoves}
@@ -1086,8 +1075,8 @@ export function CreatePage({
           id:createClientId("candidate"),
           role:"assistant",
           content:result.manufacturingValidation.producible
-            ? `这是「${concept.title}」方向的商品效果。已完成制造规则复核，重点落实了${concept.designMoves.slice(0, 2).join("、")}。`
-            : `这是「${concept.title}」方向的视觉草案，但制造复核仍发现风险，暂不建议直接进入生产。`,
+            ? `这是「${concept.title}」方向的商品效果，重点落实了${concept.designMoves.slice(0, 2).join("、")}，并已确认可以继续打样。`
+            : `这是「${concept.title}」方向的视觉草案，目前仍需调整后才能继续打样。`,
           imageUrl:result.imageUrl,
           generationId:result.generationId,
           mode:result.mode,
@@ -1101,7 +1090,7 @@ export function CreatePage({
         ? {
             ...stage,
             status:result.manufacturingValidation.producible ? "completed" : "blocked",
-            detail:result.manufacturingValidation.producible ? "已通过制造规则复核" : "存在待处理的生产风险",
+            detail:result.manufacturingValidation.producible ? "已确认可以继续打样" : "方案仍需调整",
           }
         : stage
     )));
@@ -1476,16 +1465,6 @@ export function CreatePage({
                   >
                     <Layers size={14} />
                   </button>
-                  <button
-                    onClick={() => setTemplateInfoOpen(true)}
-                    className="compact-icon-action compact-icon-tooltip-down-right absolute left-12 top-3 z-20 flex h-8 items-center justify-center gap-1 rounded-full bg-white/88 px-2.5 text-[9px] font-extrabold text-slate-700 shadow-sm backdrop-blur-md transition-transform active:scale-95"
-                    aria-label="查看产品模板边界与生产能力"
-                    title="模板边界"
-                    data-tooltip="模板边界"
-                  >
-                    <Info size={13} className="text-cyan-700" />
-                    模板
-                  </button>
                   <div className="absolute right-3 top-3 z-20 flex items-center">
                     <button
                       onClick={() => void handleCompleteCreate()}
@@ -1635,118 +1614,6 @@ export function CreatePage({
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {templateInfoOpen && selectedTemplate && (
-        <div className="absolute inset-0 z-50 flex items-end bg-slate-950/24 backdrop-blur-[2px]">
-          <button
-            className="absolute inset-0 cursor-default"
-            onClick={() => setTemplateInfoOpen(false)}
-            aria-label="关闭模板信息"
-          />
-          <div className="relative max-h-[72%] w-full overflow-y-auto rounded-t-[30px] bg-white px-4 pb-5 pt-3 shadow-[0_-18px_52px_rgba(15,23,42,0.18)] scrollbar-hide">
-            <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-200" />
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-cyan-700">Product Template</p>
-                <h3 className="mt-1 text-[18px] font-extrabold text-slate-950">{templateIntelligence.title}</h3>
-                <p className="mt-1 text-[10px] font-semibold text-slate-400">
-                  {templateIntelligence.baseModel} · {templateContextLoading
-                    ? "正在读取店铺制造档案"
-                    : manufacturingProfile.source === "merchant"
-                    ? "商家制造档案"
-                    : manufacturingProfile.source === "missing"
-                      ? "店铺制造档案待启用"
-                      : "平台默认工艺档案"}
-                </p>
-              </div>
-              <button
-                onClick={() => setTemplateInfoOpen(false)}
-                className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"
-                aria-label="关闭"
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            <div className="mt-4 grid gap-2.5">
-              <div className="rounded-[18px] bg-slate-950 p-3 text-white">
-                <p className="text-[10px] font-extrabold text-cyan-200">固定结构 · AI 不可修改</p>
-                <div className="mt-2 grid grid-cols-2 gap-1.5">
-                  {templateIntelligence.fixedAttributes.map(attribute => (
-                    <div key={attribute.key} className="rounded-[11px] bg-white/8 px-2.5 py-2">
-                      <p className="text-[9px] font-extrabold text-white">{attribute.label}</p>
-                      {attribute.value && <p className="mt-0.5 text-[8px] leading-3 text-white/60">{attribute.value}</p>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-[18px] bg-cyan-50/70 p-3 ring-1 ring-cyan-100">
-                <p className="text-[10px] font-extrabold text-slate-900">支持定制</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {templateIntelligence.editableAttributes.map(attribute => (
-                    <span key={attribute.key} className="rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold text-slate-700 ring-1 ring-cyan-100">
-                      {attribute.label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-[18px] bg-slate-50 p-3 ring-1 ring-slate-200">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-extrabold text-slate-900">当前可用生产能力</p>
-                  <span className="text-[8px] font-bold text-slate-400">
-                    {templateContextLoading
-                      ? "读取中"
-                      : manufacturingProfile.source === "merchant"
-                      ? "已读取店铺"
-                      : manufacturingProfile.source === "missing"
-                        ? "不可进入生图"
-                        : "待店铺最终确认"}
-                  </span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {!templateContextLoading && availableManufacturingProcesses.map(process => (
-                    <span key={process} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold text-emerald-700 ring-1 ring-emerald-100">
-                      <Check size={10} />
-                      {process}
-                    </span>
-                  ))}
-                </div>
-                {manufacturingProfile.limitations.length > 0 && (
-                  <p className="mt-2 text-[8px] font-semibold leading-4 text-slate-500">
-                    不支持：{manufacturingProfile.limitations.slice(0, 4).join("、")}
-                  </p>
-                )}
-                {manufacturingProfile.source === "missing" && (
-                  <p className="mt-2 rounded-[10px] bg-amber-50 px-2.5 py-2 text-[8px] font-bold leading-4 text-amber-700 ring-1 ring-amber-100">
-                    店铺需先确认并启用真实设备、材料、工艺和生产限制，方案才可进入效果图生成。
-                  </p>
-                )}
-                {templateContextError && (
-                  <p className="mt-2 rounded-[10px] bg-amber-50 px-2.5 py-2 text-[8px] font-bold leading-4 text-amber-700 ring-1 ring-amber-100">
-                    {templateContextError}
-                  </p>
-                )}
-              </div>
-
-              {templateMatch && (
-                <div className={`rounded-[18px] p-3 ring-1 ${templateMatch.unsupported.length ? "bg-amber-50 ring-amber-200" : "bg-emerald-50 ring-emerald-200"}`}>
-                  <p className="text-[10px] font-extrabold text-slate-900">本轮需求匹配</p>
-                  <p className="mt-1.5 text-[9px] font-semibold leading-4 text-slate-600">
-                    可实现：{templateMatch.supported.join("、")}
-                  </p>
-                  {templateMatch.unsupported.length > 0 && (
-                    <p className="mt-1 text-[9px] font-semibold leading-4 text-amber-700">
-                      不可直接实现：{templateMatch.unsupported.join("、")}
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
           </div>
         </div>

@@ -158,7 +158,7 @@ export function AiDesignConversation({
   const pipelineSummary = blockedPipelineStage
     ? `${blockedPipelineStage.label}需要处理`
     : activePipelineStage?.detail
-      || (completedStageCount === pipelineStages.length ? "设计与制造复核已完成" : "模板与制造能力已连接");
+      || (completedStageCount === pipelineStages.length ? "设计方案已完成" : "AI 设计团队已就绪");
 
   return (
     <section className="relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_18px_48px_rgba(15,23,42,0.07)]">
@@ -300,19 +300,6 @@ export function AiDesignConversation({
                           )}
                         </div>
                       )}
-                      {item.templateMatch && (
-                        <div className={`mt-2 rounded-[13px] px-2.5 py-2 ring-1 ${item.templateMatch.unsupported.length ? "bg-amber-50 ring-amber-200" : "bg-emerald-50 ring-emerald-200"}`}>
-                          <p className="text-[8px] font-extrabold text-slate-700">模板与制造边界</p>
-                          <p className="mt-1 text-[8px] font-semibold leading-3 text-emerald-700">
-                            可实现：{item.templateMatch.supported.join("、")}
-                          </p>
-                          {item.templateMatch.unsupported.length > 0 && (
-                            <p className="mt-1 text-[8px] font-semibold leading-3 text-amber-700">
-                              不可直接实现：{item.templateMatch.unsupported.join("、")}
-                            </p>
-                          )}
-                        </div>
-                      )}
                       {item.concepts && item.concepts.length > 0 && !item.imageUrl && (
                         <div className="mt-3">
                           <div className="flex items-end justify-between gap-3">
@@ -352,17 +339,12 @@ export function AiDesignConversation({
                                     </p>
                                   )}
                                   <div className="mt-2 flex flex-wrap gap-1">
-                                    {concept.processSuggestions.slice(0, 3).map(process => (
-                                      <span key={process} className={`rounded-full px-2 py-1 text-[8px] font-extrabold ${selected ? "bg-emerald-400/18 text-emerald-100" : "bg-emerald-50 text-emerald-700"}`}>
-                                        {process}
-                                      </span>
-                                    ))}
                                     <span className={`rounded-full px-2 py-1 text-[8px] font-extrabold ${
                                       concept.feasibility.producible
                                         ? selected ? "bg-cyan-300 text-slate-950" : "bg-cyan-50 text-cyan-700"
                                         : "bg-amber-100 text-amber-700"
                                     }`}>
-                                      {concept.feasibility.producible ? "可生产预检通过" : "需调整工艺"}
+                                      {concept.feasibility.producible ? "可以继续深化" : "需要重新适配"}
                                     </span>
                                   </div>
                                   <div className={`mt-2 border-t pt-2 ${selected ? "border-white/12" : "border-slate-200"}`}>
@@ -395,20 +377,12 @@ export function AiDesignConversation({
                               <div className="flex items-center justify-between gap-2">
                                 <p className="flex items-center gap-1 text-[9px] font-extrabold text-slate-800">
                                   <Check size={11} />
-                                  制造复核
+                                  方案确认
                                 </p>
                                 <span className={`text-[8px] font-extrabold ${item.manufacturingValidation.producible ? "text-emerald-700" : "text-amber-700"}`}>
-                                  {item.manufacturingValidation.producible ? "可进入打样" : "暂不可生产"}
+                                  {item.manufacturingValidation.producible ? "可继续打样" : "需要调整"}
                                 </span>
                               </div>
-                              <p className="mt-1 text-[8px] font-semibold leading-3 text-slate-500">
-                                {item.manufacturingValidation.passedChecks.slice(0, 3).join(" · ")}
-                              </p>
-                              {item.manufacturingValidation.requiredActions.length > 0 && (
-                                <p className="mt-1 text-[8px] font-semibold leading-3 text-amber-700">
-                                  量产前：{item.manufacturingValidation.requiredActions.join("、")}
-                                </p>
-                              )}
                             </div>
                           )}
                         </>
