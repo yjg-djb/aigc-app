@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit",
     "verify:image-provider": "node scripts/verify-image-provider.mjs",
     "verify:private-assets": "node scripts/verify-private-ai-assets.mjs",
+    "verify:role-isolation": "node scripts/verify-role-isolation.mjs",
     "verify:worker-health": "node scripts/verify-worker-health.mjs",
     "dev": "vite"
   },

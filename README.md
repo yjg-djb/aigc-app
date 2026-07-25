@@ -58,6 +58,22 @@ pnpm run verify:worker-health
 - API 收到 `SIGTERM` 或 `SIGINT` 后会先把就绪状态切换为 `503/stopping`，再停止接收新连接并等待在途请求完成。等待超过 `API_SHUTDOWN_TIMEOUT_MS`（默认 30 秒）时才强制关闭连接并以非零状态退出。
 - 生产部署应把存活探针与就绪探针分别接入平台，并确保平台终止宽限期大于 `API_SHUTDOWN_TIMEOUT_MS`；仓库内逻辑不能替代平台进程托管。
 
+## 真实角色隔离验收
+
+`pnpm run verify:role-isolation` 会在明确指定的 Supabase 项目中临时创建普通用户、候选店主和平台管理员，通过真实 Auth 与 API 验证 A → B → A 用户数据隔离、RLS 越权拒绝、店铺申请/审核、店主商品归属和平台商品审核，最后按精确 ID 反向清理商品、店铺、账号、Profile 与通知。
+
+该命令会短暂写入远端，只应在开发或预发布项目运行，并要求同时确认写入开关和目标项目 Ref：
+
+```powershell
+$env:ALLOW_REMOTE_ROLE_TEST="true"
+$env:ROLE_TEST_PROJECT_REF="<Supabase project ref>"
+pnpm run verify:role-isolation
+Remove-Item Env:\ALLOW_REMOTE_ROLE_TEST
+Remove-Item Env:\ROLE_TEST_PROJECT_REF
+```
+
+脚本不会输出测试密码；删除前会复核本次运行标记、账号所有者和资源归属，任何不匹配都会停止清理。
+
 ## 已预留能力
 
 - OpenAI 产品图与场景图生成。
