@@ -131,7 +131,7 @@ describe("database contract", () => {
     const migration = readFileSync(
       path.resolve(
         process.cwd(),
-        "supabase/migrations/20260724164155_product_design_intelligence.sql",
+        "supabase/migrations/20260724234803_product_design_intelligence.sql",
       ),
       "utf8",
     );
@@ -147,7 +147,7 @@ describe("database contract", () => {
     const migration = readFileSync(
       path.resolve(
         process.cwd(),
-        "supabase/migrations/20260724234940_consolidate_product_template_select_rls.sql",
+        "supabase/migrations/20260724235009_consolidate_product_template_select_rls.sql",
       ),
       "utf8",
     );
@@ -162,7 +162,7 @@ describe("database contract", () => {
     const migration = readFileSync(
       path.resolve(
         process.cwd(),
-        "supabase/migrations/20260725011400_enforce_one_template_per_store_product.sql",
+        "supabase/migrations/20260725012309_enforce_one_template_per_store_product.sql",
       ),
       "utf8",
     );
@@ -177,7 +177,7 @@ describe("database contract", () => {
     const migration = readFileSync(
       path.resolve(
         process.cwd(),
-        "supabase/migrations/20260725014507_seed_ai_design_test_store_catalog.sql",
+        "supabase/migrations/20260725014947_seed_ai_design_test_store_catalog.sql",
       ),
       "utf8",
     );

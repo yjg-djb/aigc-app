@@ -34,6 +34,8 @@ import {
 } from "./pages/MarketplacePage";
 import { MESSAGES, ProfilePage, type ProfileIdentity } from "./pages/ProfilePage";
 import { AuthGate } from "./components/AuthGate";
+import { MfaGate } from "./components/MfaGate";
+import { PasswordRecoveryGate } from "./components/PasswordRecoveryGate";
 import { mergeCloudProductIds } from "./utils/catalogSync";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
@@ -179,7 +181,10 @@ export default function App() {
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const authSessionUserId = authSession?.user.id ?? null;
   const [authReady, setAuthReady] = useState(presentationDemo || !cloudModeEnabled);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [authSecurityReadyForUserId, setAuthSecurityReadyForUserId] = useState<string | null>(null);
   const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
   const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => (
     readInitialCatalog(
@@ -197,7 +202,9 @@ export default function App() {
     : null;
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdentityId = useRef<string | null>(null);
-  const hasCloudIdentity = Boolean(authSession) || presentationDemo;
+  const hasCloudIdentity = Boolean(
+    authSession && authSecurityReadyForUserId === authSession.user.id,
+  ) || presentationDemo;
   const cartIds = [...new Set(cartLines.map(line => line.productId))];
 
   const showNotice = useCallback((message: string) => {
@@ -233,6 +240,8 @@ export default function App() {
     if (activeIdentityId.current === nextIdentityId) return;
 
     activeIdentityId.current = nextIdentityId;
+    setAuthSecurityReadyForUserId(null);
+    if (!nextIdentityId) setPasswordRecovery(false);
     setAddresses([]);
     setMerchantStore(null);
     clearRoute();
@@ -260,6 +269,9 @@ export default function App() {
     setCreatedProducts(readValidCreations(nextStateOptions));
     setOrders(readInitialOrders([], nextStateOptions));
   }, [clearRoute]);
+  const completeAuthSecurity = useCallback(() => {
+    if (authSessionUserId) setAuthSecurityReadyForUserId(authSessionUserId);
+  }, [authSessionUserId]);
 
   useEffect(() => {
     if (!cloudModeEnabled || presentationDemo) return;
@@ -276,8 +288,12 @@ export default function App() {
         if (active) setAuthReady(true);
       });
 
-    const unsubscribe = onAuthStateChange((_event, session) => {
+    const unsubscribe = onAuthStateChange((event, session) => {
       if (!active) return;
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecovery(true);
+        setAuthSecurityReadyForUserId(null);
+      }
       activateAuthSession(session);
     });
 
@@ -685,6 +701,34 @@ export default function App() {
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
           <AuthGate onSession={activateAuthSession} />
+        </div>
+      </div>
+    );
+  }
+
+  if (cloudModeEnabled && !presentationDemo && authSession && passwordRecovery) {
+    return (
+      <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
+        <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
+          <PasswordRecoveryGate onCompleted={() => setPasswordRecovery(false)} />
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    cloudModeEnabled &&
+    !presentationDemo &&
+    authSession &&
+    authSecurityReadyForUserId !== authSession.user.id
+  ) {
+    return (
+      <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
+        <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
+          <MfaGate
+            session={authSession}
+            onReady={completeAuthSecurity}
+          />
         </div>
       </div>
     );

@@ -167,14 +167,14 @@ add(
     : "没有找到迁移文件",
 );
 
-for (const label of [
-  "Supabase 泄露密码保护与负向测试",
-  "管理员 MFA 与恢复流程",
-  "生产 SMTP、邮件确认与密码重置",
-  "远端迁移清单与全新项目从零重放",
-  "备份/PITR 策略与恢复演练",
+for (const [label, detail] of [
+  ["Supabase 泄露密码保护与负向测试", "当前 Free Plan 不支持；升级后仍需正反向测试"],
+  ["管理员 MFA 与恢复流程", "项目已启用 TOTP；仍需管理员本人扫码绑定并验证恢复流程"],
+  ["生产 SMTP 与邮件可达性", "当前 Custom SMTP 关闭；需要供应商凭据和真实收发测试"],
+  ["全新项目迁移重放", "远端 27 条记录已与本地对齐；仍需独立预发布项目从零重放"],
+  ["备份/PITR 与恢复演练", "当前 Free Plan 不含项目备份；需要付费能力或等效外部方案"],
 ]) {
-  add("MANUAL", label, "需要 Supabase 控制台权限或独立预发布项目确认");
+  add("MANUAL", label, detail);
 }
 
 const icons = { PASS: "✓", WARN: "!", FAIL: "✗", MANUAL: "○" };

@@ -9,6 +9,11 @@ import { setApiAccessTokenProvider } from "./api";
 
 export type AuthSession = Session;
 export type AuthUser = User;
+export type TotpEnrollment = {
+  factorId: string;
+  qrCode: string;
+  secret: string;
+};
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -85,6 +90,64 @@ export async function sendPasswordResetEmail(email: string) {
     redirectTo: window.location.origin,
   });
   if (error) throw error;
+}
+
+export async function updatePassword(password: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.updateUser({ password });
+  if (error) throw error;
+  return data.user;
+}
+
+export async function getMfaSecuritySnapshot() {
+  const client = requireSupabase();
+  const [factorsResult, assuranceResult] = await Promise.all([
+    client.auth.mfa.listFactors(),
+    client.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
+  if (factorsResult.error) throw factorsResult.error;
+  if (assuranceResult.error) throw assuranceResult.error;
+
+  return {
+    allFactors: factorsResult.data.all,
+    verifiedTotpFactors: factorsResult.data.totp,
+    currentLevel: assuranceResult.data.currentLevel,
+    nextLevel: assuranceResult.data.nextLevel,
+  };
+}
+
+export async function beginTotpEnrollment(): Promise<TotpEnrollment> {
+  const client = requireSupabase();
+  const factors = await client.auth.mfa.listFactors();
+  if (factors.error) throw factors.error;
+
+  const unfinishedTotpFactors = factors.data.all.filter(
+    factor => factor.factor_type === "totp" && factor.status === "unverified",
+  );
+  for (const factor of unfinishedTotpFactors) {
+    const { error } = await client.auth.mfa.unenroll({ factorId: factor.id });
+    if (error) throw error;
+  }
+
+  const { data, error } = await client.auth.mfa.enroll({
+    factorType: "totp",
+    issuer: "智定意",
+    friendlyName: "智定意管理员",
+  });
+  if (error) throw error;
+
+  return {
+    factorId: data.id,
+    qrCode: data.totp.qr_code,
+    secret: data.totp.secret,
+  };
+}
+
+export async function verifyTotpFactor(factorId: string, code: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) throw error;
+  return data;
 }
 
 export function onAuthStateChange(

@@ -1,3 +1,4 @@
+-- Version aligned with the migration recorded by the remote Supabase project.
 drop policy if exists "public reads active product templates"
   on public.product_templates;
 drop policy if exists "store owners read own product templates"

@@ -13,17 +13,9 @@ import {
   signUpWithPassword,
   type AuthSession,
 } from "../services/supabase";
+import { readableAuthError } from "../utils/authErrors";
 
 type AuthMode = "login" | "register";
-
-function readableAuthError(error: unknown) {
-  const message = error instanceof Error ? error.message : "账号操作失败，请稍后重试";
-  if (/invalid login credentials/i.test(message)) return "邮箱或密码不正确";
-  if (/email not confirmed/i.test(message)) return "请先前往邮箱完成验证";
-  if (/user already registered/i.test(message)) return "该邮箱已经注册，请直接登录";
-  if (/password should be at least/i.test(message)) return "密码至少需要 8 位";
-  return message;
-}
 
 export function AuthGate({ onSession }: { onSession: (session: AuthSession) => void }) {
   const [mode, setMode] = useState<AuthMode>("login");

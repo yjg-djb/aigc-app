@@ -1,3 +1,4 @@
+-- Version aligned with the migration recorded by the remote Supabase project.
 -- Platform-managed test data for the constrained AI product-design workflow.
 -- All rows are explicitly labelled as test data and must not be interpreted as
 -- merchant capability claims, production quotations, or standards certification.

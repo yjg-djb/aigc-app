@@ -1,3 +1,4 @@
+-- Version aligned with the migration recorded by the remote Supabase project.
 create table if not exists public.product_templates (
   id uuid primary key default gen_random_uuid(),
   store_id uuid references public.stores(id) on delete set null,
