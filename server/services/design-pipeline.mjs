@@ -70,7 +70,7 @@ function templateFallback(input = {}) {
     title: String(input.title || "当前产品模板"),
     category: productType,
     source: "platform_default",
-    storeId: input.storeId || undefined,
+    storeId: undefined,
     productId: input.productId || undefined,
   };
 
@@ -240,12 +240,24 @@ async function resolveTemplate(input) {
 function defaultManufacturingProfile(template) {
   return {
     id: undefined,
-    shopId: template.storeId,
+    shopId: undefined,
     equipment: template.manufacturingRules.allowedProcesses.map(process => `${process}设备`),
     materials: template.manufacturingRules.requiredMaterials,
     process: template.manufacturingRules.allowedProcesses,
     limitations: template.manufacturingRules.forbiddenChanges,
     source: "platform_default",
+  };
+}
+
+function missingManufacturingProfile(template) {
+  return {
+    id: undefined,
+    shopId: template.storeId,
+    equipment: [],
+    materials: [],
+    process: [],
+    limitations: ["店铺制造能力档案尚未启用"],
+    source: "missing",
   };
 }
 
@@ -256,7 +268,7 @@ async function resolveManufacturingProfile(template) {
       query: `?select=*&shop_id=eq.${encodeURIComponent(template.storeId)}&status=eq.active&limit=1`,
     });
     const profile = rows?.[0];
-    if (!profile) return defaultManufacturingProfile(template);
+    if (!profile) return missingManufacturingProfile(template);
     return {
       id: profile.id,
       shopId: profile.shop_id,
@@ -506,12 +518,17 @@ function validateStrategy(designMoves, processes, template, profile, source = "r
     ),
   );
   const risks = [
+    ...(profile.source === "missing" ? ["店铺尚未启用制造能力档案，无法确认量产可行性"] : []),
     ...unsupportedProcesses.map(process => `店铺工艺档案未声明支持：${process}`),
     ...forbiddenMoves.map(move => `设计动作触碰固定边界：${move}`),
   ];
   return {
     producible: risks.length === 0,
-    confidence: profile.source === "merchant" && risks.length === 0 ? "high" : "medium",
+    confidence: profile.source === "missing"
+      ? "low"
+      : profile.source === "merchant" && risks.length === 0
+        ? "high"
+        : "medium",
     passedChecks: [
       "未改变模板基础品类",
       "保留固定功能与结构",
@@ -520,7 +537,9 @@ function validateStrategy(designMoves, processes, template, profile, source = "r
     risks,
     requiredActions: profile.source === "merchant"
       ? []
-      : ["量产前由商家确认材料库存、色差与最小起订量"],
+      : profile.source === "missing"
+        ? ["请店铺先维护并启用制造能力档案"]
+        : ["量产前由商家确认材料库存、色差与最小起订量"],
     source,
   };
 }

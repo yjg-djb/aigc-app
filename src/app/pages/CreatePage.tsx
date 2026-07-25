@@ -1358,7 +1358,11 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-cyan-700">Product Template</p>
                 <h3 className="mt-1 text-[18px] font-extrabold text-slate-950">{templateIntelligence.title}</h3>
                 <p className="mt-1 text-[10px] font-semibold text-slate-400">
-                  {templateIntelligence.baseModel} · {manufacturingProfile.source === "merchant" ? "商家制造档案" : "平台默认工艺档案"}
+                  {templateIntelligence.baseModel} · {manufacturingProfile.source === "merchant"
+                    ? "商家制造档案"
+                    : manufacturingProfile.source === "missing"
+                      ? "店铺制造档案待启用"
+                      : "平台默认工艺档案"}
                 </p>
               </div>
               <button
@@ -1398,7 +1402,11 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px] font-extrabold text-slate-900">当前可用生产能力</p>
                   <span className="text-[8px] font-bold text-slate-400">
-                    {manufacturingProfile.source === "merchant" ? "已读取店铺" : "待店铺最终确认"}
+                    {manufacturingProfile.source === "merchant"
+                      ? "已读取店铺"
+                      : manufacturingProfile.source === "missing"
+                        ? "不可进入生图"
+                        : "待店铺最终确认"}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1412,6 +1420,11 @@ export function CreatePage({ onComplete, template, products }: { onComplete: (pa
                 {manufacturingProfile.limitations.length > 0 && (
                   <p className="mt-2 text-[8px] font-semibold leading-4 text-slate-500">
                     不支持：{manufacturingProfile.limitations.slice(0, 4).join("、")}
+                  </p>
+                )}
+                {manufacturingProfile.source === "missing" && (
+                  <p className="mt-2 rounded-[10px] bg-amber-50 px-2.5 py-2 text-[8px] font-bold leading-4 text-amber-700 ring-1 ring-amber-100">
+                    店铺需先确认并启用真实设备、材料、工艺和生产限制，方案才可进入效果图生成。
                   </p>
                 )}
               </div>

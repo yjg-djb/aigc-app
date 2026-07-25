@@ -106,6 +106,25 @@ export type MerchantStore = {
   status: "active";
 };
 
+export type MerchantManufacturingProfile = {
+  id: string;
+  shop_id: string;
+  equipment: string[];
+  materials: string[];
+  process: string[];
+  limitations: string[];
+  status: "draft" | "active" | "disabled";
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type MerchantManufacturingProfileInput = Pick<
+  MerchantManufacturingProfile,
+  "equipment" | "materials" | "process" | "limitations"
+> & {
+  status: "draft" | "active";
+};
+
 export type StoreApplicationStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
 export type StoreApplication = Omit<MerchantStore, "status"> & {
   owner_id?: string | null;
@@ -595,6 +614,25 @@ export async function listProducts(): Promise<MarketApiProduct[]> {
 
 export async function getMerchantStore(): Promise<MerchantStore> {
   return (await apiRequest<{ store: MerchantStore }>("/api/merchant/store")).store;
+}
+
+export async function getMerchantManufacturingProfile(): Promise<MerchantManufacturingProfile | null> {
+  return (
+    await apiRequest<{ profile: MerchantManufacturingProfile | null }>(
+      "/api/merchant/manufacturing-profile",
+    )
+  ).profile;
+}
+
+export async function saveMerchantManufacturingProfile(
+  input: MerchantManufacturingProfileInput,
+): Promise<MerchantManufacturingProfile> {
+  return (
+    await apiRequest<{ profile: MerchantManufacturingProfile }>(
+      "/api/merchant/manufacturing-profile",
+      { method: "PUT", body: JSON.stringify(input) },
+    )
+  ).profile;
 }
 
 export async function getStoreApplication(): Promise<StoreApplication | null> {

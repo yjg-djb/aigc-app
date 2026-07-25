@@ -14,6 +14,10 @@ import {
   PRODUCT_REVIEWED_FIELDS,
 } from "../services/catalog.mjs";
 import { storeProductImage } from "../services/generation.mjs";
+import {
+  getManufacturingProfile,
+  saveManufacturingProfile,
+} from "../services/manufacturing-profiles.mjs";
 
 export async function handleCatalogRoutes(req, res, url) {
   if (url.pathname === "/api/store-application" && req.method === "GET") {
@@ -210,6 +214,18 @@ export async function handleCatalogRoutes(req, res, url) {
   if (url.pathname === "/api/merchant/store" && req.method === "GET") {
     const { store } = await requireStoreManager(req);
     return send(res, 200, { store });
+  }
+  if (url.pathname === "/api/merchant/manufacturing-profile" && req.method === "GET") {
+    const { store } = await requireStoreManager(req);
+    return send(res, 200, { profile: await getManufacturingProfile(store.id) });
+  }
+  if (url.pathname === "/api/merchant/manufacturing-profile" && req.method === "PUT") {
+    const { store } = await requireStoreManager(req);
+    return send(
+      res,
+      200,
+      { profile: await saveManufacturingProfile(await readJsonBody(req), store.id) },
+    );
   }
   if (url.pathname === "/api/merchant/products" && req.method === "GET") {
     const { store } = await requireStoreManager(req);

@@ -3,6 +3,7 @@ import {
   Archive,
   Boxes,
   ChevronLeft,
+  Factory,
   Image as ImageIcon,
   Loader2,
   Package,
@@ -17,13 +18,16 @@ import {
   createMerchantProductVariant,
   createProduct,
   deleteMerchantProductVariant,
+  getMerchantManufacturingProfile,
   importProducts,
   listMerchantProductVariants,
   listMerchantProducts,
+  saveMerchantManufacturingProfile,
   updateMerchantProductVariant,
   updateMerchantProduct,
   uploadProductImage,
   type MarketApiProduct,
+  type MerchantManufacturingProfile,
   type MerchantStore,
   type ProductVariant,
   type ProductVariantInput,
@@ -51,6 +55,12 @@ type VariantForm = {
   color: string;
   size: string;
 };
+type ManufacturingProfileForm = {
+  equipment: string;
+  materials: string;
+  process: string;
+  limitations: string;
+};
 
 const PRODUCT_CATEGORIES = ["戒指", "项链", "手链", "耳饰", "服装", "滑雪装备", "服装配饰", "汽车配饰", "电子饰品", "箱包", "礼物推荐"];
 const EMPTY_FORM: ProductForm = {
@@ -73,6 +83,37 @@ const EMPTY_VARIANT_FORM: VariantForm = {
   color: "",
   size: "",
 };
+const EMPTY_MANUFACTURING_PROFILE_FORM: ManufacturingProfileForm = {
+  equipment: "",
+  materials: "",
+  process: "",
+  limitations: "",
+};
+
+function listText(value?: string[]) {
+  return Array.isArray(value) ? value.join("\n") : "";
+}
+
+function splitList(value: string) {
+  return Array.from(new Set(
+    value
+      .split(/[\n,，]/)
+      .map(item => item.trim())
+      .filter(Boolean),
+  ));
+}
+
+function manufacturingProfileToForm(
+  profile: MerchantManufacturingProfile | null,
+): ManufacturingProfileForm {
+  if (!profile) return EMPTY_MANUFACTURING_PROFILE_FORM;
+  return {
+    equipment: listText(profile.equipment),
+    materials: listText(profile.materials),
+    process: listText(profile.process),
+    limitations: listText(profile.limitations),
+  };
+}
 
 function parseCatalogImport(text: string): ProductDraft[] {
   const trimmed = text.trim();
@@ -177,7 +218,7 @@ function productPublishIssues(product: MarketApiProduct) {
 }
 
 export function StoreProductManagerPage({ store, onBack, onChanged }: { store: MerchantStore; onBack: () => void; onChanged: () => Promise<void> }) {
-  const [mode, setMode] = useState<"list" | "form" | "import" | "variants">("list");
+  const [mode, setMode] = useState<"list" | "form" | "import" | "variants" | "capabilities">("list");
   const [products, setProducts] = useState<MarketApiProduct[]>([]);
   const [filter, setFilter] = useState<"all" | "active" | "pending_review" | "rejected" | "draft" | "archived">("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
@@ -194,6 +235,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [variantFormOpen, setVariantFormOpen] = useState(false);
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
   const [variantForm, setVariantForm] = useState<VariantForm>(EMPTY_VARIANT_FORM);
+  const [manufacturingProfile, setManufacturingProfile] = useState<MerchantManufacturingProfile | null>(null);
+  const [manufacturingProfileForm, setManufacturingProfileForm] = useState<ManufacturingProfileForm>(EMPTY_MANUFACTURING_PROFILE_FORM);
+  const [manufacturingProfileLoading, setManufacturingProfileLoading] = useState(false);
 
   const loadOwnProducts = useCallback(async () => {
     setLoading(true);
@@ -214,6 +258,17 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   );
   const totalVariantStock = useMemo(() => variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0), [variants]);
   const publishIssues = useMemo(() => productFormPublishIssues(form), [form]);
+  const manufacturingProfileIssues = useMemo(
+    () => ([
+      ["equipment", "设备"],
+      ["materials", "材料"],
+      ["process", "工艺"],
+      ["limitations", "生产限制"],
+    ] as const)
+      .filter(([field]) => splitList(manufacturingProfileForm[field]).length === 0)
+      .map(([, label]) => label),
+    [manufacturingProfileForm],
+  );
 
   const updateForm = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => {
     setForm(current => ({ ...current, [key]: value }));
@@ -221,6 +276,12 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
 
   const updateVariantForm = <K extends keyof VariantForm>(key: K, value: VariantForm[K]) => {
     setVariantForm(current => ({ ...current, [key]: value }));
+  };
+
+  const updateManufacturingProfileForm = <
+    K extends keyof ManufacturingProfileForm
+  >(key: K, value: ManufacturingProfileForm[K]) => {
+    setManufacturingProfileForm(current => ({ ...current, [key]: value }));
   };
 
   const loadVariants = useCallback(async (productId: string) => {
@@ -276,6 +337,44 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     setForm(EMPTY_FORM);
     setNotice("");
     setMode("form");
+  };
+
+  const openManufacturingProfile = async () => {
+    setMode("capabilities");
+    setNotice("");
+    setManufacturingProfileLoading(true);
+    try {
+      const profile = await getMerchantManufacturingProfile();
+      setManufacturingProfile(profile);
+      setManufacturingProfileForm(manufacturingProfileToForm(profile));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "无法读取制造能力档案");
+    } finally {
+      setManufacturingProfileLoading(false);
+    }
+  };
+
+  const saveManufacturingCapability = async (status: "draft" | "active") => {
+    setBusy(true);
+    setNotice("");
+    try {
+      const profile = await saveMerchantManufacturingProfile({
+        equipment: splitList(manufacturingProfileForm.equipment),
+        materials: splitList(manufacturingProfileForm.materials),
+        process: splitList(manufacturingProfileForm.process),
+        limitations: splitList(manufacturingProfileForm.limitations),
+        status,
+      });
+      setManufacturingProfile(profile);
+      setManufacturingProfileForm(manufacturingProfileToForm(profile));
+      setNotice(status === "active"
+        ? "制造能力档案已启用，AI 创作会读取这套真实约束"
+        : "制造能力档案已保存为草稿，不会用于生产判断");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "制造能力档案保存失败");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const startEdit = (product: MarketApiProduct) => {
@@ -419,8 +518,16 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
       <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
         <button onClick={mode === "list" ? onBack : () => setMode("list")} className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={mode === "list" ? "返回市场" : "返回商品列表"}><ChevronLeft size={18} /></button>
         <div className="min-w-0 px-3 text-center">
-          <h1 className="truncate text-[18px] font-extrabold text-slate-950">{mode === "variants" ? "规格与库存" : "店铺商品管理"}</h1>
-          <p className="truncate text-[10px] text-slate-400">{mode === "variants" && variantProduct ? variantProduct.name : `${store.name} · 已开通店铺`}</p>
+          <h1 className="truncate text-[18px] font-extrabold text-slate-950">
+            {mode === "variants" ? "规格与库存" : mode === "capabilities" ? "制造能力档案" : "店铺商品管理"}
+          </h1>
+          <p className="truncate text-[10px] text-slate-400">
+            {mode === "variants" && variantProduct
+              ? variantProduct.name
+              : mode === "capabilities"
+                ? "AI 只会使用已确认并启用的生产约束"
+                : `${store.name} · 已开通店铺`}
+          </p>
         </div>
         <div className="h-10 w-10" />
       </header>
@@ -436,6 +543,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
             <div className="grid grid-cols-2 gap-2">
               <button onClick={startNew} className="flex h-11 items-center justify-center gap-2 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white"><Plus size={15} />新增商品</button>
               <button onClick={() => { setMode("import"); setNotice(""); }} className="flex h-11 items-center justify-center gap-2 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200"><Upload size={15} />批量导入</button>
+              <button onClick={() => void openManufacturingProfile()} className="col-span-2 flex h-11 items-center justify-center gap-2 rounded-[15px] bg-cyan-50 text-[12px] font-extrabold text-cyan-800 ring-1 ring-cyan-100"><Factory size={15} />维护制造能力与生产限制</button>
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -529,6 +637,59 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
               </div>
             </section>
           </>
+        )}
+
+        {mode === "capabilities" && (
+          manufacturingProfileLoading ? (
+            <div className="flex items-center justify-center gap-2 py-16 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取制造能力档案</div>
+          ) : (
+            <>
+              <section className={`rounded-[20px] p-3.5 ring-1 ${manufacturingProfile?.status === "active" ? "bg-emerald-50 text-emerald-800 ring-emerald-100" : "bg-amber-50 text-amber-800 ring-amber-100"}`}>
+                <div className="flex items-start gap-3">
+                  <Factory size={17} className="mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-[12px] font-extrabold">{manufacturingProfile?.status === "active" ? "档案已启用" : "档案尚未启用"}</p>
+                    <p className="mt-1 text-[10px] font-bold leading-4 opacity-75">
+                      {manufacturingProfile?.status === "active"
+                        ? "AI 设计会把下方设备、材料、工艺和限制作为硬约束。"
+                        : "草稿不会被 AI 当作真实制造能力；完整确认后再启用。"}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
+                <div className="mb-3 flex items-center gap-2"><Factory size={17} /><h2 className="text-[15px] font-extrabold">店铺生产边界</h2></div>
+                <div className="space-y-3">
+                  {([
+                    ["equipment", "设备", "例如：数码印花机、工业绣花机、激光切割机"],
+                    ["materials", "可用材料", "例如：三层防水弹力面料、轻量保暖棉、反光膜"],
+                    ["process", "可用工艺", "例如：数码印花、刺绣、激光切割、反光热贴"],
+                    ["limitations", "明确限制", "例如：不可改变整体版型、不可破坏压胶防水结构"],
+                  ] as const).map(([field, label, placeholder]) => (
+                    <label key={field} className="block">
+                      <span className="text-[11px] font-extrabold text-slate-700">{label}</span>
+                      <textarea
+                        value={manufacturingProfileForm[field]}
+                        onChange={event => updateManufacturingProfileForm(field, event.target.value)}
+                        placeholder={`${placeholder}\n每行一项`}
+                        className="mt-1.5 h-24 w-full resize-none rounded-[15px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200 focus:ring-cyan-300"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <div className={`mt-3 rounded-[14px] px-3 py-2.5 text-[10px] font-bold leading-4 ${manufacturingProfileIssues.length ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>
+                  {manufacturingProfileIssues.length
+                    ? `启用前还需填写：${manufacturingProfileIssues.join("、")}。可以先保存草稿。`
+                    : "四类信息已完整，可启用为 AI 产品设计的店铺制造约束。"}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <button disabled={busy} onClick={() => void saveManufacturingCapability("draft")} className="h-11 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-40">{busy ? "正在保存..." : "保存草稿"}</button>
+                  <button disabled={busy || manufacturingProfileIssues.length > 0} onClick={() => void saveManufacturingCapability("active")} className="h-11 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-35">{busy ? "正在启用..." : "确认并启用"}</button>
+                </div>
+              </section>
+            </>
+          )
         )}
 
         {mode === "variants" && variantProduct && (

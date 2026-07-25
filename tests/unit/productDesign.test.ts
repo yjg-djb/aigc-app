@@ -84,6 +84,27 @@ describe("product design intelligence", () => {
     expect(validation.risks[0]).toContain("3D打印");
   });
 
+  it("blocks visual generation when a merchant manufacturing profile is missing", () => {
+    const template = skiTemplate();
+    const validation = validateStrategyFallback(
+      ["仅调整图案"],
+      [],
+      template,
+      {
+        shopId: "store-1",
+        equipment: [],
+        materials: [],
+        process: [],
+        limitations: ["店铺制造能力档案尚未启用"],
+        source: "missing",
+      },
+    );
+
+    expect(validation.producible).toBe(false);
+    expect(validation.confidence).toBe("low");
+    expect(validation.requiredActions).toContain("请店铺先维护并启用制造能力档案");
+  });
+
   it("advances the visible pipeline without losing later stages", () => {
     const stages = DESIGN_PIPELINE_STAGES.map(stage => ({ ...stage }));
     const updated = updatePipelineStage(stages, "strategy_generation", "生成三套方向");

@@ -82,4 +82,19 @@ describe("database contract", () => {
     expect(manufacturingProfileFields).toContain("limitations");
     expect(designSessionFields).toContain("manufacturing_validation");
   });
+
+  it("keeps product template reads in one permissive RLS policy", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260724234940_consolidate_product_template_select_rls.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain('drop policy if exists "public reads active product templates"');
+    expect(migration).toContain('create policy "read active or owned product templates"');
+    expect(migration).toContain("status = 'active'");
+    expect(migration).toContain("managed_store.owner_id = (select auth.uid())");
+  });
 });

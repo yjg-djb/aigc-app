@@ -31,7 +31,7 @@ export type ManufacturingProfile = {
   materials: string[];
   process: string[];
   limitations: string[];
-  source: "merchant" | "platform_default";
+  source: "merchant" | "platform_default" | "missing";
 };
 
 export type DesignIntent = {
@@ -348,13 +348,18 @@ export function validateStrategyFallback(
     ),
   );
   const risks = [
+    ...(profile.source === "missing" ? ["店铺尚未启用制造能力档案，无法确认量产可行性"] : []),
     ...unsupportedProcesses.map(process => `店铺工艺档案未声明支持：${process}`),
     ...forbiddenMoves.map(move => `设计动作触碰固定边界：${move}`),
   ];
 
   return {
     producible: risks.length === 0,
-    confidence: profile.source === "merchant" && risks.length === 0 ? "high" : "medium",
+    confidence: profile.source === "missing"
+      ? "low"
+      : profile.source === "merchant" && risks.length === 0
+        ? "high"
+        : "medium",
     passedChecks: [
       "未改变模板基础品类",
       "保留固定功能与结构",
@@ -365,7 +370,9 @@ export function validateStrategyFallback(
     risks,
     requiredActions: profile.source === "merchant"
       ? []
-      : ["量产前由商家确认材料库存、色差与最小起订量"],
+      : profile.source === "missing"
+        ? ["请店铺先维护并启用制造能力档案"]
+        : ["量产前由商家确认材料库存、色差与最小起订量"],
     source: profile.source === "merchant" ? "merchant_profile" : "rules",
   };
 }
