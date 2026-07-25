@@ -11,11 +11,7 @@ import {
 } from "lucide-react";
 import {
   applyProductDesignCandidate,
-  ApiRequestError,
-  cancelConstrainedProductDesign,
-  generateConstrainedProductDesign,
   getProductDesignContext,
-  retryConstrainedProductDesign,
   type AiDesignConcept,
   type AiGuideMessage,
   type AiGuideResponse,
@@ -51,6 +47,10 @@ import {
   useCreateDraftPersistence,
 } from "../hooks/useCreateDraftPersistence";
 import { useDesignSessionRecovery } from "../hooks/useDesignSessionRecovery";
+import {
+  executeCreateDesignGeneration,
+  executeCreateDesignGenerationCancellation,
+} from "../orchestration/createDesignGenerationLifecycle";
 import { runCreateDesignStrategyPipeline } from "../orchestration/createDesignStrategyPipeline";
 import { createClientId } from "../utils/clientId";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
@@ -642,42 +642,43 @@ export function CreatePage({
       ...previous,
       {role:"user", content:`选择设计方向：${concept.title}。${concept.summary}`},
     ].slice(-10) as AiGuideMessage[]);
-    let queued = false;
-    try {
-      const result = await generateConstrainedProductDesign(
-        designSessionId,
-        concept.id,
-        referencePreview || undefined,
-      );
-      if (result.status === "completed") {
-        presentGeneratedCandidate(concept, result);
-      } else {
-        queued = true;
-        setActiveGenerationId(result.generationId);
-        setPipelineStages(current => updatePipelineStage(
-          current,
-          "visual_generation",
-          `「${concept.title}」已进入设计队列，可安全离开后返回`,
-        ));
-      }
-    } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "视觉草案生成失败，请稍后重试");
-      if (error instanceof ApiRequestError && error.retryable && error.generationId) {
-        setFailedGenerationId(error.generationId);
-        setFailedStrategyId(concept.id);
-      } else {
-        setSelectedConceptId("");
-      }
-      setPipelineStages(current => current.map(stage => (
-        stage.status === "active"
-          ? {...stage, status:"blocked", detail:"效果图生成失败，已保留方案，可重试生成"}
-          : stage
-      )));
-    } finally {
-      if (!queued) {
-        setAiStage("idle");
-        setGenerating(false);
-      }
+    const lifecycleState = await executeCreateDesignGeneration(
+      {
+        type: "start",
+        sessionId: designSessionId,
+        strategyId: concept.id,
+        referenceImage: referencePreview || undefined,
+      },
+      {
+        fallbackMessage: "视觉草案生成失败，请稍后重试",
+        onCompleted: result => presentGeneratedCandidate(concept, result),
+        onQueued: generationId => {
+          setActiveGenerationId(generationId);
+          setPipelineStages(current => updatePipelineStage(
+            current,
+            "visual_generation",
+            `「${concept.title}」已进入设计队列，可安全离开后返回`,
+          ));
+        },
+        onFailed: failure => {
+          setGenerationError(failure.message);
+          if (failure.retryable && failure.generationId) {
+            setFailedGenerationId(failure.generationId);
+            setFailedStrategyId(concept.id);
+          } else {
+            setSelectedConceptId("");
+          }
+          setPipelineStages(current => current.map(stage => (
+            stage.status === "active"
+              ? {...stage, status:"blocked", detail:"效果图生成失败，已保留方案，可重试生成"}
+              : stage
+          )));
+        },
+      },
+    );
+    if (lifecycleState !== "queued") {
+      setAiStage("idle");
+      setGenerating(false);
     }
   };
 
@@ -699,40 +700,41 @@ export function CreatePage({
       "visual_generation",
       `正在安全重试「${concept.title}」商品效果`,
     ));
-    let queued = false;
-    try {
-      const result = await retryConstrainedProductDesign(
-        designSessionId,
-        failedGenerationId,
-      );
-      if (result.status === "completed") {
-        presentGeneratedCandidate(concept, result);
-      } else {
-        queued = true;
-        setActiveGenerationId(result.generationId);
-        setFailedGenerationId("");
-        setFailedStrategyId("");
-        setPipelineStages(current => updatePipelineStage(
-          current,
-          "visual_generation",
-          `「${concept.title}」已重新排队，正在等待设计 Worker`,
-        ));
-      }
-    } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "生成任务重试失败，请稍后再试");
-      if (error instanceof ApiRequestError && error.generationId) {
-        setFailedGenerationId(error.generationId);
-      }
-      setPipelineStages(current => current.map(stage => (
-        stage.id === "visual_generation"
-          ? {...stage, status:"blocked", detail:"重试未完成，任务记录已保留"}
-          : stage
-      )));
-    } finally {
-      if (!queued) {
-        setAiStage("idle");
-        setGenerating(false);
-      }
+    const lifecycleState = await executeCreateDesignGeneration(
+      {
+        type: "retry",
+        sessionId: designSessionId,
+        generationId: failedGenerationId,
+      },
+      {
+        fallbackMessage: "生成任务重试失败，请稍后再试",
+        onCompleted: result => presentGeneratedCandidate(concept, result),
+        onQueued: generationId => {
+          setActiveGenerationId(generationId);
+          setFailedGenerationId("");
+          setFailedStrategyId("");
+          setPipelineStages(current => updatePipelineStage(
+            current,
+            "visual_generation",
+            `「${concept.title}」已重新排队，正在等待设计 Worker`,
+          ));
+        },
+        onFailed: failure => {
+          setGenerationError(failure.message);
+          if (failure.generationId) {
+            setFailedGenerationId(failure.generationId);
+          }
+          setPipelineStages(current => current.map(stage => (
+            stage.id === "visual_generation"
+              ? {...stage, status:"blocked", detail:"重试未完成，任务记录已保留"}
+              : stage
+          )));
+        },
+      },
+    );
+    if (lifecycleState !== "queued") {
+      setAiStage("idle");
+      setGenerating(false);
     }
   };
 
@@ -744,29 +746,32 @@ export function CreatePage({
       "visual_generation",
       "正在安全取消当前生成任务",
     ));
-    try {
-      const result = await cancelConstrainedProductDesign(designSessionId);
-      if (result.generationJob.status === "cancelled") {
-        setActiveGenerationId("");
-        setGenerating(false);
-        setAiStage("idle");
-        setSelectedConceptId("");
-        setGenerationError("已取消本次效果图生成，设计方案仍然保留");
-        setPipelineStages(current => current.map(stage => (
-          stage.id === "visual_generation"
-            ? {...stage, status:"pending", detail:"已取消，可重新选择方案生成"}
-            : stage
-        )));
-      } else {
-        setPipelineStages(current => updatePipelineStage(
-          current,
-          "visual_generation",
-          "已发送取消请求，当前模型调用结束后将停止保存结果",
-        ));
-      }
-    } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "取消生成失败，请稍后重试");
-    }
+    await executeCreateDesignGenerationCancellation(
+      designSessionId,
+      {
+        fallbackMessage: "取消生成失败，请稍后重试",
+        onCancelled: () => {
+          setActiveGenerationId("");
+          setGenerating(false);
+          setAiStage("idle");
+          setSelectedConceptId("");
+          setGenerationError("已取消本次效果图生成，设计方案仍然保留");
+          setPipelineStages(current => current.map(stage => (
+            stage.id === "visual_generation"
+              ? {...stage, status:"pending", detail:"已取消，可重新选择方案生成"}
+              : stage
+          )));
+        },
+        onCancelRequested: () => {
+          setPipelineStages(current => updatePipelineStage(
+            current,
+            "visual_generation",
+            "已发送取消请求，当前模型调用结束后将停止保存结果",
+          ));
+        },
+        onFailed: failure => setGenerationError(failure.message),
+      },
+    );
   };
 
   const handleApplyCandidate = async (item: AiConversationItem) => {
