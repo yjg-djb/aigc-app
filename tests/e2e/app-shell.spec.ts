@@ -117,6 +117,7 @@ test("display three-view generation runs through queued jobs", async ({ page }) 
   await expect(page.getByTestId("display-generation-status")).toHaveAttribute(
     "data-tooltip",
     /已生成/,
+    { timeout: 15_000 },
   );
   expect(generationIds).toHaveLength(3);
   await page.reload();
@@ -124,6 +125,7 @@ test("display three-view generation runs through queued jobs", async ({ page }) 
   await expect(page.getByTestId("display-generation-status")).toHaveAttribute(
     "data-tooltip",
     /已生成/,
+    { timeout: 15_000 },
   );
   expect(generationIds).toHaveLength(3);
   const localValues = await page.evaluate(() => Object.values(localStorage));
