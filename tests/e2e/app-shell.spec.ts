@@ -146,6 +146,16 @@ test("creation workspace keeps merchant manufacturing boundaries out of the cons
   await page.getByRole("button", { name: "店铺", exact: true }).click();
   await page.getByRole("button", { name: /星月故事项链/ }).click();
   await expect(page.getByRole("img", { name: "星月故事项链" })).toBeVisible();
+  await page.getByRole("button", { name: "产品属性" }).click();
+  await expect(page.getByTestId("creative-product-attributes")).toBeVisible();
+  await page.getByRole("button", { name: "18K金", exact: true }).click();
+  await page.getByPlaceholder("名字 / 日期 / 暗号").fill("E2E");
+  await page.getByRole("button", { name: "应用属性" }).click();
+  await expect(page.getByTestId("creative-product-attributes")).toHaveCount(0);
+  await page.getByRole("button", { name: "产品属性" }).click();
+  await expect(page.getByRole("button", { name: "18K金", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByPlaceholder("名字 / 日期 / 暗号")).toHaveValue("E2E");
+  await page.getByRole("button", { name: "完成属性设置" }).click();
   await expect(page.getByRole("button", { name: "查看产品模板边界与生产能力" })).toHaveCount(0);
   await expect(page.getByText("固定结构 · AI 不可修改")).toHaveCount(0);
   await expect(page.getByText("当前可用生产能力")).toHaveCount(0);
