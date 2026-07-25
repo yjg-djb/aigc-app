@@ -9,6 +9,7 @@ pnpm install
 pnpm run api
 pnpm run worker
 pnpm run dev
+pnpm run verify:supabase-readiness
 pnpm run verify:worker-health
 ```
 
@@ -73,6 +74,12 @@ Remove-Item Env:\ROLE_TEST_PROJECT_REF
 ```
 
 脚本不会输出测试密码；删除前会复核本次运行标记、账号所有者和资源归属，任何不匹配都会停止清理。
+
+## Supabase 上线预检
+
+`pnpm run verify:supabase-readiness` 会在本机检查服务端/浏览器密钥边界、现代 Key 格式、环境文件 Git 忽略、构建产物是否误带当前服务端密钥，以及本地迁移文件的命名和版本唯一性。命令不会输出密钥明文，也不会连接或修改远端项目。
+
+泄露密码保护、管理员 MFA、生产 SMTP、远端迁移一致性和备份恢复仍会明确显示为 `MANUAL`；这些项目必须通过 Supabase 控制台或独立预发布项目验收，不能因为本地预检通过而自动关闭。
 
 ## 已预留能力
 
