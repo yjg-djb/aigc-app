@@ -14,6 +14,7 @@ pnpm run dev
 - 前端：`http://localhost:5173`
 - API：`http://127.0.0.1:8787`
 - 图像生成 Worker：独立运行 `pnpm run worker`；商品效果、虚拟试穿和三视图任务都由它处理。
+- 虚拟试穿与三视图使用服务端展示会话，刷新或重新进入展示页后可在 7 天内恢复；浏览器不保存上传照片或任务组数据。
 - 未配置外部服务时，AI 使用演示结果，数据写入 `server/data/local-db.json`，核心交互仍可运行。
 
 ## 配置 OpenAI 与 Supabase

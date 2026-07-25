@@ -20,38 +20,75 @@ test("demo app renders and the five primary tabs remain navigable", async ({ pag
 test("display three-view generation runs through queued jobs", async ({ page }) => {
   const runtimeErrors: string[] = [];
   const generationIds: string[] = [];
+  const completedGenerationIds = new Set<string>();
+  const sessionId = "11111111-1111-4111-8111-111111111111";
   page.on("pageerror", error => runtimeErrors.push(error.message));
 
-  await page.route("**/api/ai/orchestrate", async route => {
-    const input = route.request().postDataJSON();
-    expect(input.task).toBe("display-generation");
-    const generationId = `scene-e2e-${generationIds.length + 1}`;
-    generationIds.push(generationId);
-    await route.fulfill({
-      status: 202,
-      json: {
-        generationId,
-        status: "queued",
-        mode: "live",
-        model: "e2e-image-model",
-        retryable: false,
-        createdAt: new Date().toISOString(),
-      },
-    });
+  const job = (generationId: string) => ({
+    generationId,
+    status: completedGenerationIds.has(generationId) ? "completed" : "queued",
+    mode: "live",
+    model: "e2e-image-model",
+    imageUrl: completedGenerationIds.has(generationId)
+      ? "/try-on/products/technical-shell-black.png"
+      : null,
+    retryable: false,
+    createdAt: new Date().toISOString(),
+    completedAt: completedGenerationIds.has(generationId)
+      ? new Date().toISOString()
+      : null,
+  });
+  const displaySession = () => ({
+    sessionId,
+    workKey: "9001",
+    title: "E2E 三视图",
+    productType: "服装",
+    subjectKind: "person",
+    scenePreset: "生活方式",
+    status: generationIds.length === 3
+      && generationIds.every(id => completedGenerationIds.has(id))
+      ? "completed"
+      : "active",
+    generationIds: {
+      ...(generationIds[0] ? { front:generationIds[0] } : {}),
+      ...(generationIds[1] ? { side:generationIds[1] } : {}),
+      ...(generationIds[2] ? { back:generationIds[2] } : {}),
+    },
+    angles: {
+      ...(generationIds[0] ? { front:job(generationIds[0]) } : {}),
+      ...(generationIds[1] ? { side:job(generationIds[1]) } : {}),
+      ...(generationIds[2] ? { back:job(generationIds[2]) } : {}),
+    },
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  });
+  await page.route("**/api/ai/display/sessions**", async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "GET" && url.pathname.endsWith("/latest")) {
+      await route.fulfill({ json:generationIds.length ? displaySession() : null });
+      return;
+    }
+    if (route.request().method() === "POST" && url.pathname.endsWith("/sessions")) {
+      const input = route.request().postDataJSON();
+      expect(input.generationInput.referenceImage).toBeTruthy();
+      generationIds.push("scene-e2e-front");
+      await route.fulfill({ status:202, json:displaySession() });
+      return;
+    }
+    if (route.request().method() === "POST" && url.pathname.includes("/angles/")) {
+      generationIds.push(`scene-e2e-${url.pathname.split("/").pop()}`);
+      await route.fulfill({ status:202, json:displaySession() });
+      return;
+    }
+    await route.fulfill({ json:displaySession() });
   });
   await page.route("**/api/ai/generations/*", async route => {
     const generationId = new URL(route.request().url()).pathname.split("/").pop();
+    if (!generationId) throw new Error("缺少 E2E 生成任务 ID");
+    completedGenerationIds.add(generationId);
     await route.fulfill({
-      json: {
-        generationId,
-        status: "completed",
-        mode: "live",
-        model: "e2e-image-model",
-        imageUrl: "/try-on/products/technical-shell-black.png",
-        retryable: false,
-        createdAt: new Date().toISOString(),
-        completedAt: new Date().toISOString(),
-      },
+      json: job(generationId),
     });
   });
 
@@ -67,6 +104,16 @@ test("display three-view generation runs through queued jobs", async ({ page }) 
     /已生成/,
   );
   expect(generationIds).toHaveLength(3);
+  await page.reload();
+  await page.getByRole("button", { name: "展示", exact: true }).click();
+  await expect(page.getByTestId("display-generation-status")).toHaveAttribute(
+    "data-tooltip",
+    /已生成/,
+  );
+  expect(generationIds).toHaveLength(3);
+  const localValues = await page.evaluate(() => Object.values(localStorage));
+  expect(localValues.join("\n")).not.toContain("data:image");
+  expect(localValues.join("\n")).not.toContain(sessionId);
   expect(runtimeErrors).toEqual([]);
 });
 

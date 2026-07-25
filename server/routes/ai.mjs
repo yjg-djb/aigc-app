@@ -7,6 +7,13 @@ import {
   guideProductDesign,
 } from "../services/generation.mjs";
 import {
+  cancelDisplayGenerationSession,
+  createDisplayGenerationSession,
+  getDisplayGenerationSession,
+  getLatestDisplayGenerationSession,
+  queueDisplayGenerationAngle,
+} from "../services/display-sessions.mjs";
+import {
   analyzeDesignIntent,
   applyDesignCandidate,
   cancelDesignCandidate,
@@ -19,6 +26,76 @@ import {
 } from "../services/design-pipeline.mjs";
 
 export async function handleAiRoutes(req, res, url) {
+  if (req.method === "POST" && url.pathname === "/api/ai/display/sessions") {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      202,
+      await createDisplayGenerationSession(await readJsonBody(req), userId),
+    );
+  }
+
+  if (
+    req.method === "GET"
+    && url.pathname === "/api/ai/display/sessions/latest"
+  ) {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await getLatestDisplayGenerationSession(
+        url.searchParams.get("workKey"),
+        userId,
+      ),
+    );
+  }
+
+  const displayAngleRoute = url.pathname.match(
+    /^\/api\/ai\/display\/sessions\/([^/]+)\/angles\/(front|side|back)$/,
+  );
+  if (req.method === "POST" && displayAngleRoute) {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      202,
+      await queueDisplayGenerationAngle(
+        decodeURIComponent(displayAngleRoute[1]),
+        displayAngleRoute[2],
+        userId,
+      ),
+    );
+  }
+
+  const displayCancelRoute = url.pathname.match(
+    /^\/api\/ai\/display\/sessions\/([^/]+)\/cancel$/,
+  );
+  if (req.method === "POST" && displayCancelRoute) {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await cancelDisplayGenerationSession(
+        decodeURIComponent(displayCancelRoute[1]),
+        userId,
+      ),
+    );
+  }
+
+  const displaySessionRoute = url.pathname.match(
+    /^\/api\/ai\/display\/sessions\/([^/]+)$/,
+  );
+  if (req.method === "GET" && displaySessionRoute) {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await getDisplayGenerationSession(
+        decodeURIComponent(displaySessionRoute[1]),
+        userId,
+      ),
+    );
+  }
+
   if (req.method === "POST" && url.pathname === "/api/ai/design/context") {
     await requestUserId(req);
     return send(res, 200, await previewDesignContext(await readJsonBody(req)));

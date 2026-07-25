@@ -376,6 +376,62 @@ export type Database = {
           },
         ]
       }
+      display_generation_sessions: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          expires_at: string
+          generation_ids: Json
+          id: string
+          product_type: string
+          scene_preset: string
+          status: string
+          subject_kind: string
+          title: string
+          updated_at: string
+          user_id: string
+          work_key: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          generation_ids?: Json
+          id?: string
+          product_type: string
+          scene_preset?: string
+          status?: string
+          subject_kind: string
+          title: string
+          updated_at?: string
+          user_id: string
+          work_key: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          generation_ids?: Json
+          id?: string
+          product_type?: string
+          scene_preset?: string
+          status?: string
+          subject_kind?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          work_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "display_generation_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       display_scenes: {
         Row: {
           created_at: string
@@ -1384,6 +1440,24 @@ export type Database = {
           p_items: Json
           p_note?: string
           p_user_id?: string
+        }
+        Returns: string
+      }
+      release_display_generation_angle: {
+        Args: {
+          p_angle: string
+          p_generation_id: string
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
+      reserve_display_generation_angle: {
+        Args: {
+          p_angle: string
+          p_generation_id: string
+          p_session_id: string
+          p_user_id: string
         }
         Returns: string
       }

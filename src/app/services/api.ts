@@ -58,6 +58,22 @@ export type GenerationJobStatus = {
   completedAt?: string | null;
 };
 
+export type DisplayGenerationSession = {
+  sessionId: string;
+  workKey: string;
+  title: string;
+  productType: string;
+  subjectKind: "person" | "vehicle" | "device" | "sport" | "scene";
+  scenePreset: string;
+  status: "active" | "completed" | "partial" | "failed" | "cancelled";
+  generationIds: Partial<Record<"front" | "side" | "back", string>>;
+  angles: Partial<Record<"front" | "side" | "back", GenerationJobStatus | null>>;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string | null;
+  expiresAt: string;
+};
+
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived";
 export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected">;
 
@@ -840,6 +856,61 @@ export async function generateDisplayScene(input: GenerateSceneInput): Promise<G
     method: "POST",
     body: JSON.stringify({ task: "display-generation", input }),
   });
+}
+
+export function createDisplayGenerationSession(input: {
+  workKey: string;
+  title: string;
+  productType: string;
+  subjectKind: DisplayGenerationSession["subjectKind"];
+  scenePreset: string;
+  generationInput: GenerateSceneInput;
+}): Promise<DisplayGenerationSession> {
+  return apiRequest<DisplayGenerationSession>("/api/ai/display/sessions", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function getDisplayGenerationSession(
+  sessionId: string,
+): Promise<DisplayGenerationSession> {
+  return apiRequest<DisplayGenerationSession>(
+    `/api/ai/display/sessions/${encodeURIComponent(sessionId)}`,
+  );
+}
+
+export function getLatestDisplayGenerationSession(
+  workKey: string,
+): Promise<DisplayGenerationSession | null> {
+  return apiRequest<DisplayGenerationSession | null>(
+    `/api/ai/display/sessions/latest?workKey=${encodeURIComponent(workKey)}`,
+  );
+}
+
+export function queueDisplayGenerationAngle(
+  sessionId: string,
+  angle: Exclude<keyof DisplayGenerationSession["angles"], "front">,
+): Promise<DisplayGenerationSession> {
+  return apiRequest<DisplayGenerationSession>(
+    `/api/ai/display/sessions/${encodeURIComponent(sessionId)}/angles/${angle}`,
+    {
+      method: "POST",
+      body: "{}",
+    },
+  );
+}
+
+export function cancelDisplayGenerationSession(
+  sessionId: string,
+): Promise<DisplayGenerationSession> {
+  return apiRequest<DisplayGenerationSession>(
+    `/api/ai/display/sessions/${encodeURIComponent(sessionId)}/cancel`,
+    {
+      method: "POST",
+      body: "{}",
+    },
+  );
 }
 
 export function cancelGeneration(

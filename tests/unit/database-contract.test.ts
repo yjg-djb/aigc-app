@@ -51,6 +51,15 @@ const designSessionFields = [
   "manufacturing_validation",
 ] as const satisfies ReadonlyArray<keyof Tables<"design_sessions">>;
 
+const displayGenerationSessionFields = [
+  "user_id",
+  "work_key",
+  "subject_kind",
+  "status",
+  "generation_ids",
+  "expires_at",
+] as const satisfies ReadonlyArray<keyof Tables<"display_generation_sessions">>;
+
 const generationAdmissionFields = [
   "generation_id",
   "user_id",
@@ -81,6 +90,11 @@ const generationCostFields = [
 const generationAdmissionFunctions = [
   "admit_new_ai_generation_job",
   "admit_retry_ai_generation_job",
+] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
+
+const displayGenerationFunctions = [
+  "reserve_display_generation_angle",
+  "release_display_generation_angle",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
 describe("database contract", () => {
@@ -255,5 +269,28 @@ describe("database contract", () => {
     expect(migration).not.toMatch(/\bprompt\s+text\b/);
     expect(contentSafetyFields).toContain("rule_ids");
     expect(contentSafetyFields).toContain("input_fingerprint");
+  });
+
+  it("keeps three-view recovery server-only and concurrency-safe", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725074327_add_display_generation_sessions.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create table if not exists public.display_generation_sessions");
+    expect(migration).toContain("alter table public.display_generation_sessions enable row level security");
+    expect(migration).toContain("revoke all on public.display_generation_sessions");
+    expect(migration).toContain("security invoker");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("for update");
+    expect(migration).toContain("reserve_display_generation_angle");
+    expect(migration).toContain("release_display_generation_angle");
+    expect(migration).not.toMatch(/\b(reference_image|prompt)\b\s+text/);
+    expect(displayGenerationSessionFields).toContain("generation_ids");
+    expect(displayGenerationSessionFields).toContain("expires_at");
+    expect(displayGenerationFunctions).toContain("reserve_display_generation_angle");
   });
 });

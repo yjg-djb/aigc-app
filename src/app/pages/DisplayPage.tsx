@@ -14,9 +14,13 @@ import {
   X,
 } from "lucide-react";
 import {
-  cancelGeneration,
-  generateDisplayScene,
+  cancelDisplayGenerationSession,
+  createDisplayGenerationSession,
+  getDisplayGenerationSession,
+  getLatestDisplayGenerationSession,
   getGenerationStatus,
+  queueDisplayGenerationAngle,
+  type DisplayGenerationSession,
   type GenerationJobStatus,
 } from "../services/api";
 import {
@@ -43,7 +47,6 @@ import {
   type DisplaySubjectKind,
 } from "../utils/displayCompatibility";
 import {
-  buildDisplayAnglePrompt,
   DISPLAY_VIEW_ANGLES,
   getDisplayAngleLabel,
   getNextDisplayAngle,
@@ -108,9 +111,13 @@ export function DisplayPage({
   const modelUploadRef = useRef<HTMLInputElement>(null);
   const sceneUploadRef = useRef<HTMLInputElement>(null);
   const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const activeSceneGenerationIds = useRef(new Set<string>());
-  const cancellationSentGenerationIds = useRef(new Set<string>());
+  const activeDisplaySessionId = useRef("");
   const sceneCancellationRequested = useRef(false);
+  const displayFlowToken = useRef(0);
+  const recoveredWorkKeys = useRef(new Set<string>());
+  const resumeDisplaySession = useRef<(workId: number) => Promise<void>>(
+    async () => undefined,
+  );
   const selectHero = (index: number) => {
     setHero(index);
     setDisplayAngle("front");
@@ -297,6 +304,7 @@ export function DisplayPage({
     ? [heroWork, ...selectedWorks.filter(work => work.id !== heroWork.id)].slice(0, 4)
     : selectedWorks.slice(0, 4);
   const primaryWork = heroWork ?? previewWorks[0] ?? null;
+  const primaryWorkId = primaryWork?.id ?? null;
   const subjectKind = primaryWork ? getDisplaySubjectKind(primaryWork.type) : "scene";
   const isVirtualTryOn = subjectKind === "person";
   const hasSkiProduct = previewWorks.some(work => /滑雪服|滑雪裤|滑雪头盔/.test(work.type));
@@ -504,135 +512,160 @@ export function DisplayPage({
     initialJob: GenerationJobStatus,
   ): Promise<CompletedDisplayGeneration> => {
     let job = initialJob;
-    activeSceneGenerationIds.current.add(job.generationId);
-    try {
-      for (let poll = 0; poll < DISPLAY_GENERATION_MAX_POLLS; poll += 1) {
-        if (
-          sceneCancellationRequested.current
-          && ["queued", "processing"].includes(job.status)
-          && !cancellationSentGenerationIds.current.has(job.generationId)
-        ) {
-          cancellationSentGenerationIds.current.add(job.generationId);
-          job = await cancelGeneration(job.generationId);
-        }
-        if (job.status === "completed") {
-          if (!job.imageUrl) throw new Error("AI 已完成任务，但没有返回可用图片");
-          return job as CompletedDisplayGeneration;
-        }
-        if (job.status === "failed") {
-          throw new Error(job.errorMessage || "AI 场景生成失败，请稍后重试");
-        }
-        if (job.status === "cancelled") {
-          throw new Error("已取消当前生成任务");
-        }
-        await waitForDisplayPoll();
-        job = await getGenerationStatus(job.generationId);
+    for (let poll = 0; poll < DISPLAY_GENERATION_MAX_POLLS; poll += 1) {
+      if (job.status === "completed") {
+        if (!job.imageUrl) throw new Error("AI 已完成任务，但没有返回可用图片");
+        return job as CompletedDisplayGeneration;
       }
-      throw new Error("AI 任务仍在后台处理中，请稍后重试");
-    } finally {
-      activeSceneGenerationIds.current.delete(initialJob.generationId);
+      if (job.status === "failed") {
+        throw new Error(job.errorMessage || "AI 场景生成失败，请稍后重试");
+      }
+      if (job.status === "cancelled") {
+        throw new Error("已取消当前生成任务");
+      }
+      await waitForDisplayPoll();
+      job = await getGenerationStatus(job.generationId);
     }
+    throw new Error("AI 任务仍在后台处理中，可稍后返回展示页继续查看");
   };
 
-  const queueDisplayScene = async (
-    input: Parameters<typeof generateDisplayScene>[0],
-  ) => waitForDisplayGeneration(await generateDisplayScene(input));
-
-  const requestDisplayAngleScene = async (angle: DisplayViewAngle, referenceImage: string) => {
-    if (!primaryWork) throw new Error("当前没有可生成的作品");
-    const titles = previewWorks.map(work => work.title).join("、");
-    const types = previewWorks.map(work => work.type).join("、");
-    const basePrompt = buildDisplayGenerationPrompt({
-      kind:subjectKind,
-      titles,
-      subjectName:previewContextLabel,
-      scene:effectiveScenePreset,
-    });
-    const result = await queueDisplayScene({
-      title:`${titles} · ${getDisplayAngleLabel(angle)}视图`,
-      productType:types,
-      sourceImageUrl:primaryWork.img,
-      productImageUrls:previewWorks.map(work => work.img),
-      referenceImage,
-      prompt:buildDisplayAnglePrompt({basePrompt, angle}),
-    });
+  const applyCompletedDisplayAngle = (
+    workId: number,
+    angle: DisplayViewAngle,
+    result: CompletedDisplayGeneration,
+  ) => {
     if (result.mode !== "live") {
       throw new Error(`${getDisplayAngleLabel(angle)}视图生成服务暂未连接`);
     }
-    return result.imageUrl;
+    if (angle === "front") {
+      setSceneOverrides(current => ({
+        ...current,
+        [workId]:result.imageUrl,
+      }));
+      setGeneratedPreviewModes(current => ({
+        ...current,
+        [workId]:"live",
+      }));
+      return;
+    }
+    setSceneAngleOverrides(current => ({
+      ...current,
+      [workId]:{
+        ...current[workId],
+        [angle]:result.imageUrl,
+      },
+    }));
+  };
+
+  const waitForSessionAngle = async (
+    initialSession: DisplayGenerationSession,
+    angle: DisplayViewAngle,
+  ) => {
+    let session = initialSession;
+    for (let poll = 0; poll < 20; poll += 1) {
+      const job = session.angles[angle];
+      if (job) return { session, job };
+      await waitForDisplayPoll();
+      session = await getDisplayGenerationSession(session.sessionId);
+    }
+    throw new Error(`${getDisplayAngleLabel(angle)}视图任务创建超时`);
+  };
+
+  const continueDisplaySession = async (
+    initialSession: DisplayGenerationSession,
+    workId: number,
+    flowToken: number,
+  ) => {
+    let session = initialSession;
+    const failedAngles: string[] = [];
+    for (const angle of ["front", "side", "back"] as DisplayViewAngle[]) {
+      if (sceneCancellationRequested.current) break;
+      if (flowToken === displayFlowToken.current) {
+        setSceneGeneratingAngles([angle]);
+      }
+      try {
+        let job = session.angles[angle];
+        if (!job || job.status === "failed" || job.status === "cancelled") {
+          if (angle === "front") {
+            throw new Error("正面展示任务不可恢复，请重新生成");
+          }
+          session = await queueDisplayGenerationAngle(
+            session.sessionId,
+            angle,
+          );
+          ({ session, job } = await waitForSessionAngle(session, angle));
+        }
+        const result = await waitForDisplayGeneration(job);
+        applyCompletedDisplayAngle(workId, angle, result);
+        if (angle === "front" && flowToken === displayFlowToken.current) {
+          setDisplayAngle("front");
+        }
+      } catch (error) {
+        if (sceneCancellationRequested.current) break;
+        if (angle === "front") throw error;
+        failedAngles.push(getDisplayAngleLabel(angle));
+        break;
+      }
+    }
+    session = await getDisplayGenerationSession(session.sessionId);
+    return { session, failedAngles };
   };
 
   const handleGenerateScene = async () => {
     if (!primaryWork || sceneGenerating) return;
+    const flowToken = displayFlowToken.current + 1;
+    displayFlowToken.current = flowToken;
     sceneCancellationRequested.current = false;
-    cancellationSentGenerationIds.current.clear();
     setSceneGenerating(true);
     setSceneGeneratingAngles(["front"]);
     setSceneError("");
     try {
       const titles = previewWorks.map(work => work.title).join("、");
       const types = previewWorks.map(work => work.type).join("、");
-      const result = await queueDisplayScene({
-        title: titles,
-        productType: types,
-        sourceImageUrl: primaryWork.img,
-        productImageUrls:previewWorks.map(work => work.img),
-        referenceImage:subjectImage,
-        prompt:buildDisplayGenerationPrompt({
-          kind:subjectKind,
-          titles,
-          subjectName:previewContextLabel,
-          scene:effectiveScenePreset,
-        }),
-      });
-      if (result.mode !== "live") {
-        throw new Error("AI 试穿服务暂未连接，本次没有生成试穿效果");
-      }
-      setSceneOverrides(current => ({
-        ...current,
-        [primaryWork.id]:result.imageUrl,
-      }));
       setSceneAngleOverrides(current => {
-        if (!(primaryWork.id in current)) return current;
         const next = { ...current };
         delete next[primaryWork.id];
         return next;
       });
-      setGeneratedPreviewModes(current => ({...current, [primaryWork.id]:"live"}));
-      setDisplayAngle("front");
-
-      const supplementalAngles: DisplayViewAngle[] = ["side", "back"];
-      const generatedAngles: Partial<Record<DisplayViewAngle, string>> = {};
-      const failedAngles: string[] = [];
-      for (const angle of supplementalAngles) {
-        if (sceneCancellationRequested.current) break;
-        setSceneGeneratingAngles([angle]);
-        try {
-          generatedAngles[angle] = await requestDisplayAngleScene(
-            angle,
-            result.imageUrl,
-          );
-        } catch {
-          if (sceneCancellationRequested.current) break;
-          failedAngles.push(getDisplayAngleLabel(angle));
-        }
-      }
-      setSceneAngleOverrides(current => ({
-        ...current,
-        [primaryWork.id]:generatedAngles,
-      }));
+      const session = await createDisplayGenerationSession({
+        workKey:String(primaryWork.id),
+        title:titles,
+        productType:types,
+        subjectKind,
+        scenePreset:effectiveScenePreset,
+        generationInput:{
+          title:titles,
+          productType:types,
+          sourceImageUrl:primaryWork.img,
+          productImageUrls:previewWorks.map(work => work.img),
+          referenceImage:subjectImage,
+          prompt:buildDisplayGenerationPrompt({
+            kind:subjectKind,
+            titles,
+            subjectName:previewContextLabel,
+            scene:effectiveScenePreset,
+          }),
+        },
+      });
+      activeDisplaySessionId.current = session.sessionId;
+      const outcome = await continueDisplaySession(
+        session,
+        primaryWork.id,
+        flowToken,
+      );
       if (sceneCancellationRequested.current) {
         setSceneError("已取消后续视角生成，已完成的视图仍可继续使用");
-      } else if (failedAngles.length) {
-        setSceneError(`正面已完成，${failedAngles.join("、")}生成失败；点击缺失角度可单独重试`);
+      } else if (outcome.failedAngles.length) {
+        setSceneError(`正面已完成，${outcome.failedAngles.join("、")}生成失败；点击缺失角度可单独重试`);
       }
     } catch (error) {
       setSceneError(error instanceof Error ? error.message : "场景生成失败，请稍后重试");
     } finally {
-      setSceneGenerating(false);
-      setSceneGeneratingAngles([]);
+      if (flowToken === displayFlowToken.current) {
+        setSceneGenerating(false);
+        setSceneGeneratingAngles([]);
+      }
       sceneCancellationRequested.current = false;
-      cancellationSentGenerationIds.current.clear();
     }
   };
 
@@ -640,12 +673,16 @@ export function DisplayPage({
     if (!sceneGenerating) return;
     sceneCancellationRequested.current = true;
     setSceneError("正在取消当前生成任务，已完成的视图会保留");
-    const generationIds = [...activeSceneGenerationIds.current];
-    await Promise.allSettled(generationIds.map(async generationId => {
-      if (cancellationSentGenerationIds.current.has(generationId)) return;
-      cancellationSentGenerationIds.current.add(generationId);
-      await cancelGeneration(generationId);
-    }));
+    try {
+      if (activeDisplaySessionId.current) {
+        await cancelDisplayGenerationSession(activeDisplaySessionId.current);
+      }
+    } catch (error) {
+      sceneCancellationRequested.current = false;
+      setSceneError(
+        error instanceof Error ? error.message : "取消生成失败，请稍后重试",
+      );
+    }
   };
 
   const handleSelectDisplayAngle = async (angle: DisplayViewAngle) => {
@@ -670,14 +707,16 @@ export function DisplayPage({
     setSceneGeneratingAngles([angle]);
     setSceneError("");
     try {
-      const imageUrl = await requestDisplayAngleScene(angle, sceneOverrides[primaryWork.id]);
-      setSceneAngleOverrides(current => ({
-        ...current,
-        [primaryWork.id]:{
-          ...current[primaryWork.id],
-          [angle]:imageUrl,
-        },
-      }));
+      let session = activeDisplaySessionId.current
+        ? await getDisplayGenerationSession(activeDisplaySessionId.current)
+        : await getLatestDisplayGenerationSession(String(primaryWork.id));
+      if (!session) throw new Error("没有可恢复的三视图会话，请重新生成");
+      activeDisplaySessionId.current = session.sessionId;
+      session = await queueDisplayGenerationAngle(session.sessionId, angle);
+      const queued = await waitForSessionAngle(session, angle);
+      const result = await waitForDisplayGeneration(queued.job);
+      applyCompletedDisplayAngle(primaryWork.id, angle, result);
+      await getDisplayGenerationSession(session.sessionId);
       setDisplayAngle(angle);
     } catch (error) {
       setSceneError(error instanceof Error ? error.message : `${getDisplayAngleLabel(angle)}视图生成失败，请稍后重试`);
@@ -686,6 +725,83 @@ export function DisplayPage({
       setSceneGeneratingAngles([]);
     }
   };
+
+  useEffect(() => {
+    resumeDisplaySession.current = async workId => {
+      const flowToken = displayFlowToken.current + 1;
+      displayFlowToken.current = flowToken;
+      const session = await getLatestDisplayGenerationSession(String(workId));
+      if (!session || flowToken !== displayFlowToken.current) return;
+      activeDisplaySessionId.current = session.sessionId;
+      for (const angle of ["front", "side", "back"] as DisplayViewAngle[]) {
+        const job = session.angles[angle];
+        if (
+          job?.status === "completed"
+          && job.mode === "live"
+          && job.imageUrl
+        ) {
+          applyCompletedDisplayAngle(
+            workId,
+            angle,
+            job as CompletedDisplayGeneration,
+          );
+        }
+      }
+      if (session.status === "completed") {
+        setSceneError("");
+        return;
+      }
+      if (session.status !== "active") {
+        setSceneError(
+          session.status === "cancelled"
+            ? "上次三视图生成已取消，已完成的视图仍可使用"
+            : "上次三视图只完成了一部分，点击缺失视角可单独重试",
+        );
+        return;
+      }
+      sceneCancellationRequested.current = false;
+      setSceneGenerating(true);
+      setSceneError("");
+      try {
+        const outcome = await continueDisplaySession(
+          session,
+          workId,
+          flowToken,
+        );
+        if (outcome.failedAngles.length) {
+          setSceneError(`已恢复上次任务，${outcome.failedAngles.join("、")}仍需单独重试`);
+        }
+      } catch (error) {
+        setSceneError(
+          error instanceof Error ? error.message : "恢复展示任务失败",
+        );
+      } finally {
+        if (flowToken === displayFlowToken.current) {
+          setSceneGenerating(false);
+          setSceneGeneratingAngles([]);
+        }
+      }
+    };
+  });
+
+  useEffect(() => {
+    if (primaryWorkId === null) return;
+    const workKey = String(primaryWorkId);
+    if (recoveredWorkKeys.current.has(workKey)) return;
+    recoveredWorkKeys.current.add(workKey);
+    let disposed = false;
+    void resumeDisplaySession.current(primaryWorkId).catch(error => {
+      recoveredWorkKeys.current.delete(workKey);
+      if (!disposed) {
+        setSceneError(
+          error instanceof Error ? error.message : "读取上次展示任务失败",
+        );
+      }
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [primaryWorkId]);
 
   const handleRotateDisplay = () => {
     void handleSelectDisplayAngle(getNextDisplayAngle(displayAngle));

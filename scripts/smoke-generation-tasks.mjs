@@ -35,6 +35,11 @@ try {
     processNextGenerationJob,
   } = await import("../server/services/generation-worker.mjs");
   const {
+    createDisplayGenerationSession,
+    getLatestDisplayGenerationSession,
+    queueDisplayGenerationAngle,
+  } = await import("../server/services/display-sessions.mjs");
+  const {
     analyzeDesignIntent,
     createDesignSession,
     createDesignStrategies,
@@ -100,19 +105,46 @@ try {
     "local-demo-user",
   );
 
-  const queuedScene = await generateAsset({
-    title:"Worker 场景任务验证",
+  let displaySession = await createDisplayGenerationSession({
+    workKey:"worker-display-smoke",
+    title:"Worker 三视图恢复验证",
     productType:"滑雪服",
-    sourceImageUrl:"/try-on/products/technical-shell-black.png",
-    productImageUrls:["/try-on/products/technical-shell-black.png"],
-    prompt:"保持产品结构，生成正面雪场穿着展示",
-  }, "scene", "local-demo-user");
-  if (queuedScene.status !== "queued") {
-    throw new Error("场景生成没有先进入队列");
+    subjectKind:"person",
+    scenePreset:"雪场",
+    generationInput:{
+      title:"Worker 三视图恢复验证",
+      productType:"滑雪服",
+      sourceImageUrl:"/try-on/products/technical-shell-black.png",
+      productImageUrls:["/try-on/products/technical-shell-black.png"],
+      referenceImage:"/try-on/models/model-female-bob.png",
+      prompt:"保持产品结构，生成正面雪场穿着展示",
+    },
+  }, "local-demo-user");
+  if (displaySession.angles.front?.status !== "queued") {
+    throw new Error("展示会话的正面任务没有先进入队列");
   }
   await processNextGenerationJob();
-  const sceneStatus = await getGenerationAssetStatus(
-    queuedScene.generationId,
+  displaySession = await getLatestDisplayGenerationSession(
+    "worker-display-smoke",
+    "local-demo-user",
+  );
+  if (displaySession.angles.front?.status !== "completed") {
+    throw new Error("展示会话没有恢复已完成的正面任务");
+  }
+  displaySession = await queueDisplayGenerationAngle(
+    displaySession.sessionId,
+    "side",
+    "local-demo-user",
+  );
+  await processNextGenerationJob();
+  displaySession = await queueDisplayGenerationAngle(
+    displaySession.sessionId,
+    "back",
+    "local-demo-user",
+  );
+  await processNextGenerationJob();
+  displaySession = await getLatestDisplayGenerationSession(
+    "worker-display-smoke",
     "local-demo-user",
   );
 
@@ -209,19 +241,23 @@ try {
     || job?.input?.generationKind !== "product"
     || workerResult?.status !== "completed"
     || workerStatus.status !== "completed"
-    || sceneStatus.status !== "completed"
+    || displaySession.status !== "completed"
+    || displaySession.angles.front?.status !== "completed"
+    || displaySession.angles.side?.status !== "completed"
+    || displaySession.angles.back?.status !== "completed"
     || cancelledStatus.status !== "cancelled"
     || unauthorized.status !== "failed"
     || unauthorized.retryable
     || completedDesign.finalDesign.status !== "completed"
     || completedDesign.generationJob !== null
-    || db.generations.length !== 6
-    || db.generationAdmissions.length !== 5
-    || db.generationCostEvents.length !== 4
-    || db.generationSafetyEvents.length !== 11
-    || db.scenes.length !== 1
-    || db.scenes[0]?.id !== queuedScene.generationId
-    || db.scenes[0]?.input?.generationKind !== "scene"
+    || db.generations.length !== 8
+    || db.generationAdmissions.length !== 7
+    || db.generationCostEvents.length !== 6
+    || db.generationSafetyEvents.length !== 15
+    || db.scenes.length !== 3
+    || db.displaySessions.length !== 1
+    || Object.keys(db.displaySessions[0]?.generation_ids || {}).length !== 3
+    || db.scenes.some(scene => scene.input?.generationKind !== "scene")
     || blockedSafetyCode !== "AI_CONTENT_BLOCKED"
     || db.generationSafetyEvents.filter(
       event => event.decision === "block",
@@ -238,7 +274,7 @@ try {
     )
     || db.generationCostEvents.filter(
       event => event.status === "completed",
-    ).length !== 3
+    ).length !== 5
     || db.generationCostEvents.filter(
       event => event.status === "failed",
     ).length !== 1
@@ -253,7 +289,7 @@ try {
     mode: status.mode,
     storedImage: job.image_url,
     workerStatus: workerStatus.status,
-    sceneStatus: sceneStatus.status,
+    displaySessionStatus: displaySession.status,
     cancelledStatus: cancelledStatus.status,
     unauthorizedStatus: unauthorized.status,
     unauthorizedRetryable: unauthorized.retryable,
