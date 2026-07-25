@@ -97,6 +97,20 @@ const displayGenerationFunctions = [
   "release_display_generation_angle",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
+const workerHeartbeatFields = [
+  "worker_id",
+  "status",
+  "heartbeat_at",
+  "current_job_id",
+  "processed_count",
+  "failed_count",
+] as const satisfies ReadonlyArray<keyof Tables<"ai_worker_heartbeats">>;
+
+const operationsFunctions = [
+  "get_ai_operations_snapshot",
+  "cleanup_expired_ai_operational_data",
+] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
+
 describe("database contract", () => {
   it("tracks the multistore fulfillment migration in generated client types", () => {
     const migration = readFileSync(
@@ -292,5 +306,34 @@ describe("database contract", () => {
     expect(displayGenerationSessionFields).toContain("generation_ids");
     expect(displayGenerationSessionFields).toContain("expires_at");
     expect(displayGenerationFunctions).toContain("reserve_display_generation_angle");
+  });
+
+  it("keeps worker monitoring and cleanup server-only", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725081804_add_ai_worker_operations.sql",
+      ),
+      "utf8",
+    );
+    const indexMigration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260725082330_add_worker_heartbeat_job_index.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create table if not exists public.ai_worker_heartbeats");
+    expect(migration).toContain("alter table public.ai_worker_heartbeats enable row level security");
+    expect(migration).toContain("revoke all on public.ai_worker_heartbeats");
+    expect(migration).toContain("security invoker");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("cron.schedule");
+    expect(migration).toContain("cleanup_expired_ai_operational_data");
+    expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
+    expect(indexMigration).toContain("ai_worker_heartbeats_current_job_idx");
+    expect(workerHeartbeatFields).toContain("heartbeat_at");
+    expect(operationsFunctions).toContain("get_ai_operations_snapshot");
   });
 });

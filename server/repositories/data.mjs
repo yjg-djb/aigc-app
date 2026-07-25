@@ -36,10 +36,10 @@ export async function readLocalDb() {
     return [...catalog.values()];
   };
   const seedProducts = mergeSeedProducts(coreSeedProducts);
-  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], displaySessions: [], creations: [], generations: [], generationAdmissions: [], generationCostEvents: [], generationSafetyEvents: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
+  if (!existsSync(localDbPath)) return { stores: [], products: seedProducts, productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], displaySessions: [], workerHeartbeats: [], creations: [], generations: [], generationAdmissions: [], generationCostEvents: [], generationSafetyEvents: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [] };
   const db = JSON.parse(await readFile(localDbPath, "utf8"));
   db.products = mergeSeedProducts(Array.isArray(db.products) && db.products.length ? db.products : seedProducts);
-  return { stores: [], products: [], productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], displaySessions: [], creations: [], generations: [], generationAdmissions: [], generationCostEvents: [], generationSafetyEvents: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
+  return { stores: [], products: [], productVariants: [], productTemplates: [], manufacturingProfiles: [], designSessions: [], displaySessions: [], workerHeartbeats: [], creations: [], generations: [], generationAdmissions: [], generationCostEvents: [], generationSafetyEvents: [], scenes: [], favorites: [], cartItems: [], addresses: [], orders: [], orderFulfillments: [], notifications: [], ...db };
 }
 
 export async function writeLocalDb(db) {

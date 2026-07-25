@@ -9,12 +9,15 @@ pnpm install
 pnpm run api
 pnpm run worker
 pnpm run dev
+pnpm run verify:worker-health
 ```
 
 - 前端：`http://localhost:5173`
 - API：`http://127.0.0.1:8787`
 - 图像生成 Worker：独立运行 `pnpm run worker`；商品效果、虚拟试穿和三视图任务都由它处理。
 - 虚拟试穿与三视图使用服务端展示会话，刷新或重新进入展示页后可在 7 天内恢复；浏览器不保存上传照片或任务组数据。
+- Worker 每 15 秒写入服务端心跳；`/api/health/worker` 在心跳中断、队列积压或一小时失败数达到阈值时返回 `503`，可直接接入部署平台探针。详细队列与 Worker 信息只允许平台管理员访问 `/api/admin/operations/ai`。
+- Supabase Cron 每小时分批清理过期展示会话和 7 天前的 Worker 心跳；生成素材、成本和安全审计数据不由该任务删除。
 - 未配置外部服务时，AI 使用演示结果，数据写入 `server/data/local-db.json`，核心交互仍可运行。
 
 ## 配置 OpenAI 与 Supabase

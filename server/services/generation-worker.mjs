@@ -29,10 +29,11 @@ export async function recoverStaleDesignGenerationJobs(now = Date.now()) {
   return recovered;
 }
 
-export async function processNextGenerationJob() {
+export async function processNextGenerationJob(options = {}) {
   const job = await claimNextQueuedGenerationJob();
   if (!job) return null;
   try {
+    await options.onClaim?.(job);
     const designResult = await processDesignGenerationJob(job);
     return designResult || processQueuedGenerationAsset(job);
   } catch (error) {

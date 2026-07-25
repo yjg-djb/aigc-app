@@ -46,7 +46,19 @@ try {
     generateDesignCandidate,
     getDesignSession,
   } = await import("../server/services/design-pipeline.mjs");
+  const {
+    createWorkerRuntimeIdentity,
+    getAiOperationsHealth,
+    recordWorkerHeartbeat,
+  } = await import("../server/services/operations.mjs");
   const { readLocalDb } = await import("../server/repositories/data.mjs");
+  const workerIdentity = createWorkerRuntimeIdentity("smoke-worker");
+  await recordWorkerHeartbeat({
+    ...workerIdentity,
+    status:"online",
+    processedCount:0,
+    failedCount:0,
+  });
   const generationId = crypto.randomUUID();
   const input = { generationKind:"product", sourceImageUrl:"/try-on/products/technical-shell-black.png" };
   await createQueuedGenerationJob({
@@ -232,6 +244,14 @@ try {
   } catch (error) {
     blockedSafetyCode = error.code;
   }
+  await recordWorkerHeartbeat({
+    ...workerIdentity,
+    status:"online",
+    processedCount:8,
+    failedCount:1,
+    lastJobAt:new Date().toISOString(),
+  });
+  const operationsHealth = await getAiOperationsHealth();
   const db = await readLocalDb();
   const job = db.generations.find(item => item.id === asset.generationId);
 
@@ -256,6 +276,10 @@ try {
     || db.generationSafetyEvents.length !== 15
     || db.scenes.length !== 3
     || db.displaySessions.length !== 1
+    || db.workerHeartbeats.length !== 1
+    || db.workerHeartbeats[0]?.processed_count !== 8
+    || !operationsHealth.ok
+    || operationsHealth.status !== "healthy"
     || Object.keys(db.displaySessions[0]?.generation_ids || {}).length !== 3
     || db.scenes.some(scene => scene.input?.generationKind !== "scene")
     || blockedSafetyCode !== "AI_CONTENT_BLOCKED"
@@ -298,6 +322,7 @@ try {
     admissionCount: db.generationAdmissions.length,
     costEventCount: db.generationCostEvents.length,
     safetyEventCount: db.generationSafetyEvents.length,
+    operationsStatus: operationsHealth.status,
     blockedSafetyCode,
   }, null, 2));
 } finally {

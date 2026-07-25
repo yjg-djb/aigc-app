@@ -109,6 +109,59 @@ export type Database = {
           },
         ]
       }
+      ai_worker_heartbeats: {
+        Row: {
+          current_job_id: string | null
+          failed_count: number
+          heartbeat_at: string
+          last_error_at: string | null
+          last_job_at: string | null
+          processed_count: number
+          release_sha: string | null
+          runtime_name: string
+          started_at: string
+          status: string
+          updated_at: string
+          worker_id: string
+        }
+        Insert: {
+          current_job_id?: string | null
+          failed_count?: number
+          heartbeat_at?: string
+          last_error_at?: string | null
+          last_job_at?: string | null
+          processed_count?: number
+          release_sha?: string | null
+          runtime_name: string
+          started_at: string
+          status?: string
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          current_job_id?: string | null
+          failed_count?: number
+          heartbeat_at?: string
+          last_error_at?: string | null
+          last_job_at?: string | null
+          processed_count?: number
+          release_sha?: string | null
+          runtime_name?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_worker_heartbeats_current_job_id_fkey"
+            columns: ["current_job_id"]
+            isOneToOne: false
+            referencedRelation: "generation_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       addresses: {
         Row: {
           city: string
@@ -1434,6 +1487,10 @@ export type Database = {
           user_id: string | null
         }[]
       }
+      cleanup_expired_ai_operational_data: {
+        Args: { p_batch_size?: number }
+        Returns: Json
+      }
       create_order: {
         Args: {
           p_address_id?: string
@@ -1442,6 +1499,10 @@ export type Database = {
           p_user_id?: string
         }
         Returns: string
+      }
+      get_ai_operations_snapshot: {
+        Args: { p_worker_stale_seconds?: number }
+        Returns: Json
       }
       release_display_generation_angle: {
         Args: {

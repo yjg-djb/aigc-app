@@ -46,6 +46,42 @@ export const AI_WORKER_RECOVERY_MS = Math.min(
   300000,
   Math.max(5000, Number(process.env.AI_WORKER_RECOVERY_MS || 30000)),
 );
+export const AI_WORKER_HEARTBEAT_MS = boundedInteger(
+  process.env.AI_WORKER_HEARTBEAT_MS,
+  15000,
+  5000,
+  60000,
+);
+export const AI_WORKER_STALE_MS = boundedInteger(
+  process.env.AI_WORKER_STALE_MS,
+  Math.max(60000, AI_WORKER_HEARTBEAT_MS * 3),
+  AI_WORKER_HEARTBEAT_MS * 2,
+  15 * 60 * 1000,
+);
+export const AI_QUEUE_ALERT_DEPTH = boundedInteger(
+  process.env.AI_QUEUE_ALERT_DEPTH,
+  10,
+  1,
+  10000,
+);
+export const AI_QUEUE_ALERT_AGE_MS = boundedInteger(
+  process.env.AI_QUEUE_ALERT_AGE_MS,
+  5 * 60 * 1000,
+  30000,
+  24 * 60 * 60 * 1000,
+);
+export const AI_FAILURE_ALERT_COUNT = boundedInteger(
+  process.env.AI_FAILURE_ALERT_COUNT,
+  5,
+  1,
+  10000,
+);
+export const AI_WORKER_RUNTIME_NAME = String(
+  process.env.AI_WORKER_RUNTIME_NAME || "ai-generation-worker",
+).trim().slice(0, 100) || "ai-generation-worker";
+export const AI_WORKER_RELEASE_SHA = String(
+  process.env.AI_WORKER_RELEASE_SHA || "",
+).trim().slice(0, 64);
 export const AI_DAILY_GENERATION_LIMIT = boundedInteger(
   process.env.AI_DAILY_GENERATION_LIMIT,
   20,
