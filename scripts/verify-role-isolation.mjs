@@ -44,6 +44,7 @@ const serviceClient = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
   },
 });
 const createdUsers = [];
+const createdOrderIds = [];
 const createdProductIds = [];
 const createdStoreIds = [];
 const checks = [];
@@ -244,6 +245,48 @@ async function cleanupRemoteData() {
     }
   }
 
+  const discoveredOrders = await serviceClient
+    .from("orders")
+    .select("id,user_id,note")
+    .like("note", `${marker}%`);
+  if (discoveredOrders.error) throw discoveredOrders.error;
+  assert(
+    (discoveredOrders.data || []).every(item => (
+      createdUserIds.has(item.user_id)
+      && String(item.note || "").startsWith(marker)
+    )),
+    "按运行标记发现了买家归属不匹配的订单，已停止清理",
+  );
+  for (const order of discoveredOrders.data || []) {
+    if (!createdOrderIds.includes(order.id)) createdOrderIds.push(order.id);
+  }
+
+  if (createdOrderIds.length) {
+    const orders = await serviceClient
+      .from("orders")
+      .select("id,user_id,note")
+      .in("id", createdOrderIds);
+    if (orders.error) throw orders.error;
+    assert(
+      (orders.data || []).every(item => (
+        createdUserIds.has(item.user_id)
+        && String(item.note || "").startsWith(marker)
+      )),
+      "测试订单标记或买家归属与本次运行不匹配，已停止清理",
+    );
+    const removed = await serviceClient
+      .from("orders")
+      .delete()
+      .in("id", createdOrderIds);
+    if (removed.error) throw removed.error;
+    const remaining = await serviceClient
+      .from("orders")
+      .select("id")
+      .in("id", createdOrderIds);
+    if (remaining.error) throw remaining.error;
+    assert((remaining.data || []).length === 0, "测试订单未完全清理");
+  }
+
   if (createdProductIds.length) {
     const products = await serviceClient
       .from("products")
@@ -344,8 +387,9 @@ try {
   const api = await startApi();
   const normal = await createActor("normal");
   const merchant = await createActor("merchant");
+  const secondaryMerchant = await createActor("merchant-secondary");
   const admin = await createActor("admin", { role: "admin" });
-  record("three_real_auth_sessions");
+  record("four_real_auth_sessions");
 
   expectStatus(
     await apiRequest(api.baseUrl, null, "/api/favorites"),
@@ -427,6 +471,11 @@ try {
     await apiRequest(api.baseUrl, merchant, "/api/merchant/store"),
     403,
     "未审核候选店主访问店主管理",
+  );
+  expectStatus(
+    await apiRequest(api.baseUrl, secondaryMerchant, "/api/merchant/store"),
+    403,
+    "第二个未审核候选店主访问店主管理",
   );
 
   const store = expectStatus(
@@ -535,7 +584,7 @@ try {
     "管理员读取商品审核",
   );
   assert(reviews.items.some(item => item.id === product.id), "管理员看不到待审核商品");
-  const rejectedProduct = expectStatus(
+  const approvedProduct = expectStatus(
     await apiRequest(
       api.baseUrl,
       admin,
@@ -543,17 +592,364 @@ try {
       {
         method: "PATCH",
         body: {
-          decision: "reject",
-          reason: "角色隔离验收完成后清理",
+          decision: "approve",
+          reason: "角色隔离验收临时上架",
         },
       },
     ),
     200,
     "管理员审核商品",
   );
-  assert(rejectedProduct.status === "rejected", "商品审核状态没有更新");
+  assert(approvedProduct.status === "active", "商品审核通过后没有上架");
   record("merchant_product_ownership_enforced");
   record("platform_product_review_authorized");
+
+  const secondaryStore = expectStatus(
+    await apiRequest(api.baseUrl, secondaryMerchant, "/api/store-application", {
+      method: "POST",
+      body: {
+        name: `${marker}-secondary-store`,
+        store_type: "merchant",
+        entity_type: "individual",
+        entity_name: "第二店铺角色隔离测试主体",
+        contact_name: "第二测试联系人",
+        contact_phone: "13900000000",
+        product_categories: ["配饰"],
+        description: "仅用于自动化多店履约隔离验收，执行结束后立即清理。",
+        accept_agreement: true,
+      },
+    }),
+    201,
+    "第二个候选店主提交申请",
+  );
+  createdStoreIds.push(secondaryStore.id);
+  assert(
+    secondaryStore.owner_id === secondaryMerchant.id
+      && secondaryStore.status === "pending",
+    "第二个店铺申请归属错误",
+  );
+  const approvedSecondaryStore = expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      admin,
+      `/api/admin/store-applications/${encodeURIComponent(secondaryStore.id)}`,
+      {
+        method: "PATCH",
+        body: { decision:"approve" },
+      },
+    ),
+    200,
+    "管理员审核第二个店铺",
+  );
+  assert(approvedSecondaryStore.status === "active", "第二个店铺审核后未激活");
+  const secondaryManagedStore = expectStatus(
+    await apiRequest(api.baseUrl, secondaryMerchant, "/api/merchant/store"),
+    200,
+    "第二个店主进入管理",
+  );
+  assert(
+    secondaryManagedStore.store.id === secondaryStore.id,
+    "第二个店主进入了不属于自己的店铺",
+  );
+
+  const secondaryProduct = expectStatus(
+    await apiRequest(api.baseUrl, secondaryMerchant, "/api/products", {
+      method: "POST",
+      body: {
+        name: `${marker}-secondary-product`,
+        category: "配饰",
+        description: "多店履约隔离验收临时商品",
+        cover_url: "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
+        base_price: 299,
+        status: "pending_review",
+      },
+    }),
+    201,
+    "第二个店主提交商品审核",
+  );
+  createdProductIds.push(secondaryProduct.id);
+  assert(secondaryProduct.store_id === secondaryStore.id, "第二个测试商品绑定了错误店铺");
+  const approvedSecondaryProduct = expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      admin,
+      `/api/admin/product-reviews/${encodeURIComponent(secondaryProduct.id)}`,
+      {
+        method: "PATCH",
+        body: {
+          decision: "approve",
+          reason: "多店履约验收临时上架",
+        },
+      },
+    ),
+    200,
+    "管理员审核第二个商品",
+  );
+  assert(approvedSecondaryProduct.status === "active", "第二个商品审核通过后没有上架");
+  expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      merchant,
+      `/api/merchant/products/${encodeURIComponent(secondaryProduct.id)}`,
+      {
+        method: "PATCH",
+        body: { description:"跨店越权修改" },
+      },
+    ),
+    404,
+    "第一个店主修改第二个店铺商品",
+  );
+  record("second_store_and_product_ownership_enforced");
+
+  const address = expectStatus(
+    await apiRequest(api.baseUrl, normal, "/api/addresses", {
+      method: "POST",
+      body: {
+        recipient: "角色隔离测试买家",
+        phone: "13700000000",
+        province: "上海市",
+        city: "上海市",
+        district: "静安区",
+        detail: "自动化测试地址 1 号",
+        isDefault: true,
+      },
+    }),
+    201,
+    "普通用户创建测试地址",
+  );
+  const order = expectStatus(
+    await apiRequest(api.baseUrl, normal, "/api/orders", {
+      method: "POST",
+      body: {
+        items: [
+          {
+            product_id: approvedProduct.id,
+            quantity: 2,
+            unit_price: 0.01,
+            line_total: 0.02,
+            customization: { material:"测试材质 A" },
+          },
+          {
+            product_id: approvedSecondaryProduct.id,
+            quantity: 1,
+            unit_price: 0.01,
+            line_total: 0.01,
+            customization: { material:"测试材质 B" },
+          },
+        ],
+        addressId: address.id,
+        note: `${marker}-multistore-order`,
+        subtotal: 0.03,
+        total: 0.03,
+      },
+    }),
+    201,
+    "普通用户创建多店订单",
+  );
+  createdOrderIds.push(order.id);
+  assert(order.user_id === normal.id, "测试订单绑定了错误买家");
+  assert(order.status === "pending_payment", "新订单状态不是待付款");
+  assert(Number(order.total) === 697, "服务端没有忽略客户端伪造总额");
+  assert(order.order_items?.length === 2, "多店订单没有生成两条商品明细");
+  const primaryLine = order.order_items.find(item => item.product_id === approvedProduct.id);
+  const secondaryLine = order.order_items.find(item => item.product_id === approvedSecondaryProduct.id);
+  assert(
+    Number(primaryLine?.unit_price) === 199 && Number(primaryLine?.line_total) === 398,
+    "第一个商品没有使用数据库价格计价",
+  );
+  assert(
+    Number(secondaryLine?.unit_price) === 299 && Number(secondaryLine?.line_total) === 299,
+    "第二个商品没有使用数据库价格计价",
+  );
+  assert(order.order_fulfillments?.length === 2, "多店订单没有拆分为两条店铺履约单");
+  const primaryFulfillment = order.order_fulfillments.find(item => item.store_id === store.id);
+  const secondaryFulfillment = order.order_fulfillments.find(item => item.store_id === secondaryStore.id);
+  assert(primaryFulfillment && secondaryFulfillment, "店铺履约单归属不完整");
+  record("server_pricing_and_multistore_order_creation");
+
+  const buyerFulfillments = await normal.client
+    .from("order_fulfillments")
+    .select("id,order_id,store_id,status")
+    .eq("order_id", order.id);
+  if (buyerFulfillments.error) throw buyerFulfillments.error;
+  assert((buyerFulfillments.data || []).length === 2, "买家无法读取整单的两条履约单");
+  const primaryStoreFulfillments = await merchant.client
+    .from("order_fulfillments")
+    .select("id,order_id,store_id,status")
+    .eq("order_id", order.id);
+  if (primaryStoreFulfillments.error) throw primaryStoreFulfillments.error;
+  assert(
+    (primaryStoreFulfillments.data || []).length === 1
+      && primaryStoreFulfillments.data[0].store_id === store.id,
+    "第一个店主通过 RLS 读到了其他店铺履约单",
+  );
+  const secondaryStoreFulfillments = await secondaryMerchant.client
+    .from("order_fulfillments")
+    .select("id,order_id,store_id,status")
+    .eq("order_id", order.id);
+  if (secondaryStoreFulfillments.error) throw secondaryStoreFulfillments.error;
+  assert(
+    (secondaryStoreFulfillments.data || []).length === 1
+      && secondaryStoreFulfillments.data[0].store_id === secondaryStore.id,
+    "第二个店主通过 RLS 读到了其他店铺履约单",
+  );
+  const primaryStoreItems = await merchant.client
+    .from("order_items")
+    .select("id,order_id,store_id,product_id")
+    .eq("order_id", order.id);
+  if (primaryStoreItems.error) throw primaryStoreItems.error;
+  assert(
+    (primaryStoreItems.data || []).length === 1
+      && primaryStoreItems.data[0].store_id === store.id,
+    "第一个店主通过 RLS 读到了其他店铺订单项",
+  );
+  const secondaryStoreItems = await secondaryMerchant.client
+    .from("order_items")
+    .select("id,order_id,store_id,product_id")
+    .eq("order_id", order.id);
+  if (secondaryStoreItems.error) throw secondaryStoreItems.error;
+  assert(
+    (secondaryStoreItems.data || []).length === 1
+      && secondaryStoreItems.data[0].store_id === secondaryStore.id,
+    "第二个店主通过 RLS 读到了其他店铺订单项",
+  );
+  const merchantPersonalOrders = expectStatus(
+    await apiRequest(api.baseUrl, merchant, "/api/orders"),
+    200,
+    "店主读取自己的消费者订单",
+  );
+  assert(
+    !merchantPersonalOrders.items.some(item => item.id === order.id),
+    "店主通过买家订单接口读到了测试买家的整单",
+  );
+  record("buyer_and_store_order_rls_isolated");
+
+  expectStatus(
+    await apiRequest(api.baseUrl, normal, "/api/admin/orders"),
+    403,
+    "普通用户访问平台订单",
+  );
+  expectStatus(
+    await apiRequest(api.baseUrl, merchant, "/api/admin/orders"),
+    403,
+    "店主访问平台订单",
+  );
+  expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      merchant,
+      `/api/merchant/orders/${encodeURIComponent(secondaryFulfillment.id)}`,
+      {
+        method: "PATCH",
+        body: { action:"start_processing", note:"跨店越权处理" },
+      },
+    ),
+    404,
+    "第一个店主处理第二个店铺履约单",
+  );
+  record("merchant_cross_store_fulfillment_denied");
+
+  const pendingOrders = expectStatus(
+    await apiRequest(api.baseUrl, admin, "/api/admin/orders?status=pending_payment"),
+    200,
+    "管理员读取待付款订单",
+  );
+  assert(pendingOrders.items.some(item => item.id === order.id), "管理员看不到测试订单");
+  const paidOrder = expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      admin,
+      `/api/admin/orders/${encodeURIComponent(order.id)}`,
+      {
+        method: "PATCH",
+        body: { action:"confirm_payment", note:"角色隔离验收确认收款" },
+      },
+    ),
+    200,
+    "管理员确认整单收款",
+  );
+  assert(
+    paidOrder.status === "paid"
+      && paidOrder.payment_status === "paid"
+      && paidOrder.order_fulfillments.every(item => item.status === "paid"),
+    "管理员确认收款后整单或履约单状态不正确",
+  );
+  const primaryQueue = expectStatus(
+    await apiRequest(api.baseUrl, merchant, "/api/merchant/orders"),
+    200,
+    "第一个店主读取本店履约队列",
+  );
+  assert(
+    primaryQueue.items.length === 1
+      && primaryQueue.items[0].id === primaryFulfillment.id
+      && primaryQueue.items[0].store_id === store.id,
+    "第一个店主履约队列包含了其他店铺数据",
+  );
+  const secondaryQueue = expectStatus(
+    await apiRequest(api.baseUrl, secondaryMerchant, "/api/merchant/orders"),
+    200,
+    "第二个店主读取本店履约队列",
+  );
+  assert(
+    secondaryQueue.items.length === 1
+      && secondaryQueue.items[0].id === secondaryFulfillment.id
+      && secondaryQueue.items[0].store_id === secondaryStore.id,
+    "第二个店主履约队列包含了其他店铺数据",
+  );
+  const processingPrimary = expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      merchant,
+      `/api/merchant/orders/${encodeURIComponent(primaryFulfillment.id)}`,
+      {
+        method: "PATCH",
+        body: { action:"start_processing", note:"第一店铺开始生产" },
+      },
+    ),
+    200,
+    "第一个店主开始生产",
+  );
+  assert(processingPrimary.status === "processing", "第一个店铺履约状态没有更新");
+  expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      merchant,
+      `/api/merchant/orders/${encodeURIComponent(primaryFulfillment.id)}`,
+      {
+        method: "PATCH",
+        body: { action:"start_processing", note:"重复开始生产" },
+      },
+    ),
+    409,
+    "第一个店主重复开始生产",
+  );
+  const processingSecondary = expectStatus(
+    await apiRequest(
+      api.baseUrl,
+      secondaryMerchant,
+      `/api/merchant/orders/${encodeURIComponent(secondaryFulfillment.id)}`,
+      {
+        method: "PATCH",
+        body: { action:"start_processing", note:"第二店铺开始生产" },
+      },
+    ),
+    200,
+    "第二个店主开始生产",
+  );
+  assert(processingSecondary.status === "processing", "第二个店铺履约状态没有更新");
+  const buyerOrders = expectStatus(
+    await apiRequest(api.baseUrl, normal, "/api/orders"),
+    200,
+    "买家读取更新后的订单",
+  );
+  const processingOrder = buyerOrders.items.find(item => item.id === order.id);
+  assert(
+    processingOrder?.status === "processing"
+      && processingOrder.order_fulfillments?.length === 2
+      && processingOrder.order_fulfillments.every(item => item.status === "processing"),
+    "两家店开始生产后父订单没有正确汇总",
+  );
+  record("platform_payment_and_multistore_fulfillment_rollup");
 
   result = {
     ok: true,
@@ -563,6 +959,7 @@ try {
       users: createdUsers.length,
       stores: createdStoreIds.length,
       products: createdProductIds.length,
+      orders: createdOrderIds.length,
     },
   };
 } catch (error) {

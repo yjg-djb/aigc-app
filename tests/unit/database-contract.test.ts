@@ -158,6 +158,57 @@ describe("database contract", () => {
     expect(migration).toContain("managed_store.owner_id = (select auth.uid())");
   });
 
+  it("uses a least-privilege helper for cross-table store ownership checks", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260726015225_fix_store_owner_rls_privileges.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain(
+      "create or replace function public.current_user_owns_active_store",
+    );
+    expect(migration).toContain("security definer");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("owned_store.owner_id = (select auth.uid())");
+    expect(migration).toContain(
+      "public.current_user_owns_active_store(order_fulfillments.store_id)",
+    );
+    expect(migration).toContain(
+      "public.current_user_owns_active_store(order_items.store_id)",
+    );
+    expect(migration).toContain(
+      "public.current_user_owns_active_store(manufacturing_profiles.shop_id)",
+    );
+    expect(migration).not.toMatch(/grant\s+select\s*\([^)]*owner_id/is);
+  });
+
+  it("moves the store-ownership helper outside the exposed API schema", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260726015443_move_store_owner_rls_helper_private.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create schema if not exists private");
+    expect(migration).toContain(
+      "create or replace function private.current_user_owns_active_store",
+    );
+    expect(migration).toContain("security definer");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain(
+      "private.current_user_owns_active_store(order_fulfillments.store_id)",
+    );
+    expect(migration).toContain(
+      "drop function public.current_user_owns_active_store(uuid)",
+    );
+    expect(migration).not.toMatch(/grant\s+select\s*\([^)]*owner_id/is);
+  });
+
   it("enforces one current merchant template per store product", () => {
     const migration = readFileSync(
       path.resolve(
