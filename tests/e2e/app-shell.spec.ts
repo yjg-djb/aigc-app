@@ -611,3 +611,275 @@ test("merchant product template stays draft until product and manufacturing boun
   await page.getByRole("button", { name: "确认并启用" }).click();
   await expect(page.getByText("商品模板已启用，AI 创作会严格使用这套产品边界")).toBeVisible();
 });
+
+test("consumer cart checkout creates a server-priced order and clears purchased lines", async ({ page }) => {
+  const product = {
+    id: "product-commerce-e2e",
+    store_id: "store-commerce-e2e",
+    sku: "RING-E2E",
+    name: "E2E 云纹银戒",
+    category: "戒指",
+    resource_type: "product",
+    description: "用于交易闭环回归的测试商品",
+    cover_url: "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
+    gallery: [],
+    base_price: 680,
+    currency: "CNY",
+    customizable: false,
+    customization_schema: {},
+    status: "active",
+    metadata: {
+      material: "925银",
+      size: "12号",
+      source: "E2E 测试店",
+      source_type: "merchant",
+      label: "现货",
+    },
+    product_variants: [],
+  };
+  const address = {
+    id: "address-commerce-e2e",
+    recipient: "测试收货人",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "静安区",
+    detail: "测试路 1 号",
+    is_default: true,
+  };
+  let cartQuantity = 1;
+  let submittedOrder: Record<string, unknown> | null = null;
+  const order = () => ({
+    id: "order-commerce-e2e",
+    order_no: "E2E20260726001",
+    user_id: "user-commerce-e2e",
+    address_id: address.id,
+    status: "pending_payment",
+    payment_status: "unpaid",
+    subtotal: 680 * cartQuantity,
+    shipping_fee: 0,
+    discount: 0,
+    total: 680 * cartQuantity,
+    currency: "CNY",
+    note: "支付偏好：微信支付",
+    created_at: "2026-07-26T08:00:00.000Z",
+    addresses: address,
+    order_items: [{
+      id: "order-item-commerce-e2e",
+      product_id: product.id,
+      store_id: product.store_id,
+      product_name: product.name,
+      product_image: product.cover_url,
+      sku: product.sku,
+      unit_price: product.base_price,
+      quantity: cartQuantity,
+      customization: { material:"925银", size:"12号" },
+      line_total: product.base_price * cartQuantity,
+    }],
+    order_fulfillments: [{
+      id: "fulfillment-commerce-e2e",
+      order_id: "order-commerce-e2e",
+      store_id: product.store_id,
+      store_name: "E2E 测试店",
+      status: "pending_payment",
+      subtotal: product.base_price * cartQuantity,
+      currency: "CNY",
+      created_at: "2026-07-26T08:00:00.000Z",
+      updated_at: "2026-07-26T08:00:00.000Z",
+    }],
+  });
+
+  await page.route("**/api/creations", route => route.fulfill({ json:{ items:[] } }));
+  await page.route("**/api/products", route => route.fulfill({ json:{ items:[product] } }));
+  await page.route("**/api/merchant/store", route => route.fulfill({
+    status: 403,
+    json: { error:"当前账号没有店铺" },
+  }));
+  await page.route("**/api/favorites", route => route.fulfill({ json:{ items:[] } }));
+  await page.route("**/api/cart**", async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json:{ items:[] } });
+      return;
+    }
+    if (route.request().method() === "POST" && url.pathname.endsWith("/api/cart")) {
+      const input = route.request().postDataJSON();
+      expect(input).toMatchObject({ productId:product.id, quantity:1 });
+      await route.fulfill({
+        json: {
+          id: "cart-commerce-e2e",
+          product_id: product.id,
+          quantity: 1,
+        },
+      });
+      return;
+    }
+    if (route.request().method() === "PATCH" && url.pathname.endsWith("/cart/cart-commerce-e2e")) {
+      const input = route.request().postDataJSON();
+      cartQuantity = input.quantity;
+      await route.fulfill({
+        json: {
+          id: "cart-commerce-e2e",
+          product_id: product.id,
+          quantity: cartQuantity,
+        },
+      });
+      return;
+    }
+    await route.fulfill({ status:405, json:{ error:"E2E 未支持的购物车动作" } });
+  });
+  await page.route("**/api/addresses", route => route.fulfill({ json:{ items:[address] } }));
+  await page.route("**/api/orders", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json:{ items:[] } });
+      return;
+    }
+    submittedOrder = route.request().postDataJSON();
+    expect(submittedOrder).toEqual({
+      items: [{
+        product_id: product.id,
+        quantity: 2,
+        customization: {
+          material: "925银",
+          size: "12号",
+        },
+      }],
+      addressId: address.id,
+      note: "支付偏好：微信支付",
+    });
+    expect(submittedOrder).not.toHaveProperty("total");
+    expect(submittedOrder).not.toHaveProperty("price");
+    await route.fulfill({ json:order() });
+  });
+
+  await page.goto("/?demo=1");
+  await page.getByRole("button", { name:"市场", exact:true }).click();
+  await page.getByRole("button", { name:`查看模板：${product.name}` }).click();
+  await expect(page.getByRole("heading", { name:product.name })).toBeVisible();
+  await page.getByRole("button", { name:"加入购物车" }).click();
+  await expect(page.getByText("已加入购物车并同步")).toBeVisible();
+  await page.getByRole("button", { name:"返回上一页" }).click();
+
+  await page.getByRole("button", { name:"购物车", exact:true }).click();
+  await page.getByRole("button", { name:`增加数量：${product.name}` }).click();
+  await expect(page.getByLabel(`${product.name} 数量 2`)).toBeVisible();
+  await page.getByRole("button", { name:"去结算" }).click();
+
+  await expect(page.getByRole("heading", { name:"确认订单" })).toBeVisible();
+  await expect(page.getByText("测试收货人")).toBeVisible();
+  await page.getByRole("button", { name:"我已确认定制规格、制作周期与售后说明" }).click();
+  await page.getByRole("button", { name:"提交订单" }).click();
+
+  await expect(page.getByRole("heading", { name:"订单详情" })).toBeVisible();
+  await expect(page.getByText("#E2E20260726001")).toBeVisible();
+  await expect(page.getByText("¥680 × 2")).toBeVisible();
+  expect(submittedOrder).not.toBeNull();
+
+  await page.getByRole("button", { name:"我的订单" }).click();
+  await expect(page.getByText("#E2E20260726001")).toBeVisible();
+  await page.getByRole("button", { name:"市场", exact:true }).click();
+  await page.getByRole("button", { name:"购物车", exact:true }).click();
+  await expect(page.getByText("购物车还是空的")).toBeVisible();
+});
+
+test("merchant fulfillment uses the store-scoped endpoint without exposing platform controls", async ({ page }) => {
+  const store = {
+    id: "store-fulfillment-e2e",
+    name: "E2E 订单测试店",
+    slug: "e2e-fulfillment-store",
+    store_type: "merchant",
+    status: "active",
+  };
+  let fulfillment = {
+    id: "fulfillment-merchant-e2e",
+    order_id: "order-merchant-e2e",
+    store_id: store.id,
+    store_name: store.name,
+    status: "paid" as "paid" | "processing",
+    subtotal: 860,
+    currency: "CNY",
+    tracking_carrier: null,
+    tracking_no: null,
+    merchant_note: null as string | null,
+    created_at: "2026-07-26T08:00:00.000Z",
+    updated_at: "2026-07-26T08:00:00.000Z",
+    orders: {
+      id: "order-merchant-e2e",
+      order_no: "E2E-MERCHANT-001",
+      user_id: "buyer-e2e",
+      note: "请使用环保包装",
+      currency: "CNY",
+      payment_status: "paid",
+      created_at: "2026-07-26T08:00:00.000Z",
+      addresses: {
+        recipient: "店铺订单买家",
+        phone: "13900000000",
+        province: "浙江省",
+        city: "杭州市",
+        district: "西湖区",
+        detail: "测试路 2 号",
+      },
+    },
+    order_items: [{
+      id: "merchant-order-item-e2e",
+      product_id: "merchant-product-e2e",
+      store_id: store.id,
+      fulfillment_id: "fulfillment-merchant-e2e",
+      product_name: "E2E 店铺滑雪服",
+      product_image: "/product-assets/fashion-collection/ski-lava-ridge.png",
+      sku: "SKI-E2E",
+      unit_price: 860,
+      quantity: 1,
+      customization: {},
+      line_total: 860,
+    }],
+  };
+  let merchantAction: Record<string, unknown> | null = null;
+  const adminRequests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.startsWith("/api/admin/")) adminRequests.push(request.url());
+  });
+
+  await page.route("**/api/merchant/store", route => route.fulfill({ json:{ store } }));
+  await page.route("**/api/merchant/orders**", async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "GET") {
+      await route.fulfill({ json:{ items:[fulfillment] } });
+      return;
+    }
+    expect(url.pathname).toBe(`/api/merchant/orders/${fulfillment.id}`);
+    const input = route.request().postDataJSON() as Record<string, unknown>;
+    merchantAction = input;
+    fulfillment = {
+      ...fulfillment,
+      status: "processing",
+      merchant_note: String(input.note || ""),
+      updated_at: "2026-07-26T08:05:00.000Z",
+    };
+    await route.fulfill({ json:fulfillment });
+  });
+
+  await page.goto("/?demo=1");
+  await page.getByRole("button", { name:"市场", exact:true }).click();
+  await expect(page.getByRole("button", { name:"店铺订单管理" })).toBeVisible();
+  await expect(page.getByRole("button", { name:"平台订单管理" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name:"平台店铺审核" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name:"平台商品审核" })).toHaveCount(0);
+
+  await page.getByRole("button", { name:"店铺订单管理" }).click();
+  await expect(page.getByRole("heading", { name:"店铺订单" })).toBeVisible();
+  await page.getByRole("button", { name:/E2E-MERCHANT-001/ }).click();
+  await expect(page.getByText(`本页只包含 ${store.name} 的商品`)).toBeVisible();
+  await page.getByPlaceholder("给平台和买家的履约备注（选填）").fill("已核对本店生产资料");
+  await page.getByRole("button", { name:"开始生产" }).click();
+
+  await expect(page.getByText("店铺订单状态已更新")).toBeVisible();
+  await expect(page.getByRole("button", { name:"确认发货" })).toBeVisible();
+  expect(merchantAction).toEqual({
+    action: "start_processing",
+    note: "已核对本店生产资料",
+    tracking_carrier: "",
+    tracking_no: "",
+  });
+  expect(adminRequests).toEqual([]);
+});

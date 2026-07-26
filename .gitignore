@@ -3,6 +3,7 @@
 .env.*.local
 
 node_modules/
+.pnpm-store/
 dist/
 .tmp/
 outputs/
