@@ -16,6 +16,12 @@ function snapshot(overrides = {}) {
     activeCount:0,
     failedLastHour:0,
     failedLastDay:0,
+    workers:[{
+      workerId:"00000000-0000-4000-8000-000000000001",
+      releaseSha:"release-a",
+      status:"online",
+      heartbeatAt:new Date(now - 5000).toISOString(),
+    }],
     ...overrides,
   };
 }
@@ -56,5 +62,16 @@ describe("AI operations health", () => {
       "generation_failures",
     ]);
     expect(health.queue.oldestQueuedAgeMs).toBe(10 * 60 * 1000);
+  });
+
+  it("rejects a fresh Worker from a different release", () => {
+    const health = evaluateAiOperations(snapshot(), {
+      expectedReleaseSha:"release-b",
+    });
+
+    expect(health.ok).toBe(false);
+    expect(health.status).toBe("worker_release_mismatch");
+    expect(health.reasons).toContain("worker_release_mismatch");
+    expect(health.worker.releaseCompatible).toBe(false);
   });
 });

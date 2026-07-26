@@ -112,11 +112,19 @@ export const API_SHUTDOWN_TIMEOUT_MS = boundedInteger(
   1000,
   120000,
 );
+export const APP_RELEASE_SHA = String(
+  process.env.APP_RELEASE_SHA || "",
+).trim().slice(0, 64);
+export const APP_SCHEMA_VERSION = /^\d{14}$/u.test(
+  String(process.env.APP_SCHEMA_VERSION || "").trim(),
+)
+  ? String(process.env.APP_SCHEMA_VERSION).trim()
+  : "";
 export const AI_WORKER_RUNTIME_NAME = String(
   process.env.AI_WORKER_RUNTIME_NAME || "ai-generation-worker",
 ).trim().slice(0, 100) || "ai-generation-worker";
 export const AI_WORKER_RELEASE_SHA = String(
-  process.env.AI_WORKER_RELEASE_SHA || "",
+  process.env.AI_WORKER_RELEASE_SHA || APP_RELEASE_SHA || "",
 ).trim().slice(0, 64);
 export const AI_DAILY_GENERATION_LIMIT = boundedInteger(
   process.env.AI_DAILY_GENERATION_LIMIT,

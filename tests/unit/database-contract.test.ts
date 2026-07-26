@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -29,6 +29,10 @@ const fulfillmentFunctions = [
   "transition_store_fulfillment",
   "transition_store_fulfillment_idempotent",
   "transition_store_fulfillment_with_notification",
+] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
+
+const releaseFunctions = [
+  "get_app_schema_version",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
 const orderCreationArguments = [
@@ -219,6 +223,29 @@ describe("database contract", () => {
     );
     expect(orderRoutes).toContain('rpc/transition_order_idempotent');
     expect(orderRoutes).toContain('rpc/transition_store_fulfillment_idempotent');
+  });
+
+  it("requires the newest migration to expose the current remote schema version", () => {
+    const migrationDirectory = path.resolve(process.cwd(), "supabase/migrations");
+    const migrationNames = readdirSync(migrationDirectory)
+      .filter(name => /^\d{14}_[a-z0-9_]+\.sql$/u.test(name))
+      .sort();
+    const latestMigration = migrationNames.at(-1);
+    expect(latestMigration).toBeTruthy();
+
+    const migration = readFileSync(
+      path.resolve(migrationDirectory, latestMigration!),
+      "utf8",
+    );
+    expect(migration).toContain("create or replace function public.get_app_schema_version()");
+    expect(migration).toContain("supabase_migrations.schema_migrations");
+    expect(migration).toContain("pg_catalog.max(migration.version)::text");
+    expect(migration).toContain("security definer");
+    expect(migration).toContain("set search_path = ''");
+    expect(migration).toContain("from public, anon, authenticated, service_role");
+    expect(migration).toContain("to service_role");
+    expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
+    expect(releaseFunctions).toContain("get_app_schema_version");
   });
 
   it("tracks the product design intelligence migration in client types", () => {

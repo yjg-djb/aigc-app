@@ -146,7 +146,10 @@ export async function getAiOperationsSnapshot() {
   });
 }
 
-export function evaluateAiOperations(snapshot = {}) {
+export function evaluateAiOperations(
+  snapshot = {},
+  { expectedReleaseSha = AI_WORKER_RELEASE_SHA } = {},
+) {
   const checkedAt = safeDate(snapshot.checkedAt) || Date.now();
   const oldestQueuedAt = safeDate(snapshot.oldestQueuedAt);
   const queueAgeMs = oldestQueuedAt === null
@@ -159,12 +162,25 @@ export function evaluateAiOperations(snapshot = {}) {
   const heartbeatAgeMs = lastHeartbeatAt === null
     ? null
     : Math.max(0, checkedAt - lastHeartbeatAt);
+  const workers = Array.isArray(snapshot.workers) ? snapshot.workers : [];
+  const freshWorkers = workers.filter(worker => (
+    ["online", "degraded"].includes(worker.status)
+    && (safeDate(worker.heartbeatAt) || 0) >= checkedAt - AI_WORKER_STALE_MS
+  ));
+  const workerReleaseCompatible = expectedReleaseSha
+    ? freshWorkers.length === freshWorkerCount
+      && freshWorkers.every(worker => worker.releaseSha === expectedReleaseSha)
+    : null;
 
   let status = "healthy";
   const reasons = [];
   if (freshWorkerCount < 1) {
     status = "worker_unavailable";
     reasons.push("worker_heartbeat_stale");
+  }
+  if (workerReleaseCompatible === false) {
+    if (status === "healthy") status = "worker_release_mismatch";
+    reasons.push("worker_release_mismatch");
   }
   if (
     queuedCount >= AI_QUEUE_ALERT_DEPTH
@@ -189,6 +205,8 @@ export function evaluateAiOperations(snapshot = {}) {
       lastHeartbeatAt: snapshot.lastHeartbeatAt || null,
       heartbeatAgeMs,
       staleAfterMs: AI_WORKER_STALE_MS,
+      expectedReleaseSha: expectedReleaseSha || null,
+      releaseCompatible: workerReleaseCompatible,
     },
     queue: {
       queuedCount,

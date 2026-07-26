@@ -1,6 +1,8 @@
 import http from "node:http";
 import {
   AI_CONTENT_SAFETY_MODE,
+  APP_RELEASE_SHA,
+  APP_SCHEMA_VERSION,
   API_RATE_LIMIT_MAX,
   API_RATE_LIMIT_MAX_KEYS,
   API_RATE_LIMIT_WINDOW_MS,
@@ -43,6 +45,7 @@ import {
   createApiLifecycle,
   isRuntimeProbe,
 } from "./runtime-lifecycle.mjs";
+import { getReleaseReadiness } from "./release-readiness.mjs";
 
 const routeHandlers = [
   handleOperationsRoutes,
@@ -65,17 +68,16 @@ async function handle(req, res, lifecycle) {
       imageProvider: IMAGE_AI_PROVIDER,
       imageModel: selectedImageModel,
       contentSafetyMode: AI_CONTENT_SAFETY_MODE,
+      releaseSha: APP_RELEASE_SHA || null,
+      expectedSchemaVersion: APP_SCHEMA_VERSION || null,
       readinessProbe: "/api/health/ready",
       workerProbe: "/api/health/worker",
     });
   }
   if (req.method === "GET" && url.pathname === "/api/health/ready") {
     const runtime = lifecycle.snapshot();
-    return send(res, runtime.ready ? 200 : 503, {
-      ok: runtime.ready,
-      status: runtime.status,
-      inFlightRequests: runtime.inFlightRequests,
-    });
+    const readiness = await getReleaseReadiness(runtime);
+    return send(res, readiness.ok ? 200 : 503, readiness);
   }
   if (req.method === "GET" && url.pathname === "/api/health/worker") {
     try {
@@ -85,6 +87,9 @@ async function handle(req, res, lifecycle) {
         status:health.status,
         checkedAt:health.checkedAt,
         reasons:health.reasons,
+        releaseSha:APP_RELEASE_SHA || null,
+        expectedWorkerReleaseSha:health.worker.expectedReleaseSha,
+        workerReleaseCompatible:health.worker.releaseCompatible,
       });
     } catch (error) {
       apiLogger.error("worker_health_snapshot_failed", {

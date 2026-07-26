@@ -27,6 +27,8 @@
     "verify:order-http-recovery": "node scripts/verify-order-http-recovery.mjs",
     "verify:order-inventory-restoration": "node scripts/verify-order-inventory-restoration.mjs",
     "verify:private-assets": "node scripts/verify-private-ai-assets.mjs",
+    "verify:deployment-health": "node scripts/verify-deployment-health.mjs",
+    "verify:release-evidence": "node scripts/release-evidence.mjs",
     "verify:role-isolation": "node scripts/verify-role-isolation.mjs",
     "verify:supabase-readiness": "node scripts/verify-supabase-readiness.mjs",
     "verify:worker-health": "node scripts/verify-worker-health.mjs",

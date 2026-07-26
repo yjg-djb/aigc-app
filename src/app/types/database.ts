@@ -1506,6 +1506,10 @@ export type Database = {
         Args: { p_worker_stale_seconds?: number }
         Returns: Json
       }
+      get_app_schema_version: {
+        Args: never
+        Returns: string
+      }
       release_display_generation_angle: {
         Args: {
           p_angle: string
