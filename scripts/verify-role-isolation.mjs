@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
+import http from "node:http";
 import net from "node:net";
 import {
   createClient,
@@ -252,6 +253,36 @@ async function apiRequest(baseUrl, actor, path, init = {}) {
   return { status: response.status, payload };
 }
 
+async function discardJsonResponse(baseUrl, actor, path, body, expectedStatus = 200) {
+  const payload = JSON.stringify(body);
+  await new Promise((resolve, reject) => {
+    let settled = false;
+    const request = http.request(new URL(path, baseUrl), {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${actor.token}`,
+        "Content-Type": "application/json",
+        "Content-Length": Buffer.byteLength(payload),
+        "X-Request-Id": `${marker}-discarded-action-response`,
+      },
+    }, response => {
+      const status = response.statusCode || 0;
+      response.on("error", () => {});
+      response.destroy();
+      settled = true;
+      if (status !== expectedStatus) {
+        reject(new Error(`丢弃响应的订单操作期望 ${expectedStatus}，实际 ${status}`));
+        return;
+      }
+      resolve();
+    });
+    request.once("error", error => {
+      if (!settled) reject(error);
+    });
+    request.end(payload);
+  });
+}
+
 function expectStatus(result, status, label) {
   assert(
     result.status === status,
@@ -435,7 +466,7 @@ try {
   assert((activeProducts.data || []).length >= 2, "至少需要两个已上架商品完成隔离验收");
   const [favoriteProduct, attackProduct] = activeProducts.data;
 
-  const api = await startApi();
+  let api = await startApi();
   const normal = await createActor("normal");
   const merchant = await createActor("merchant");
   const secondaryMerchant = await createActor("merchant-secondary");
@@ -796,6 +827,7 @@ try {
           },
         ],
         addressId: address.id,
+        idempotencyKey: crypto.randomUUID(),
         note: `${marker}-multistore-order`,
         subtotal: 0.03,
         total: 0.03,
@@ -899,7 +931,11 @@ try {
       `/api/merchant/orders/${encodeURIComponent(secondaryFulfillment.id)}`,
       {
         method: "PATCH",
-        body: { action:"start_processing", note:"跨店越权处理" },
+        body: {
+          action:"start_processing",
+          idempotencyKey:crypto.randomUUID(),
+          note:"跨店越权处理",
+        },
       },
     ),
     404,
@@ -913,18 +949,23 @@ try {
     "管理员读取待付款订单",
   );
   assert(pendingOrders.items.some(item => item.id === order.id), "管理员看不到测试订单");
+  const adminActionPath = `/api/admin/orders/${encodeURIComponent(order.id)}`;
+  const adminActionKey = crypto.randomUUID();
+  const adminActionBody = {
+    action:"confirm_payment",
+    idempotencyKey:adminActionKey,
+    note:"角色隔离验收确认收款",
+  };
+  await discardJsonResponse(api.baseUrl, admin, adminActionPath, adminActionBody);
+  await stopApi();
+  api = await startApi();
   const paidOrder = expectStatus(
-    await apiRequest(
-      api.baseUrl,
-      admin,
-      `/api/admin/orders/${encodeURIComponent(order.id)}`,
-      {
-        method: "PATCH",
-        body: { action:"confirm_payment", note:"角色隔离验收确认收款" },
-      },
-    ),
+    await apiRequest(api.baseUrl, admin, adminActionPath, {
+      method: "PATCH",
+      body: adminActionBody,
+    }),
     200,
-    "管理员确认整单收款",
+    "管理员收款响应丢失后的幂等重放",
   );
   assert(
     paidOrder.status === "paid"
@@ -932,6 +973,15 @@ try {
       && paidOrder.order_fulfillments.every(item => item.status === "paid"),
     "管理员确认收款后整单或履约单状态不正确",
   );
+  expectStatus(
+    await apiRequest(api.baseUrl, admin, adminActionPath, {
+      method: "PATCH",
+      body: { ...adminActionBody, note:"同键不同收款备注" },
+    }),
+    409,
+    "管理员复用操作键提交不同内容",
+  );
+  record("platform_action_response_loss_replays_after_api_restart");
   const primaryQueue = expectStatus(
     await apiRequest(api.baseUrl, merchant, "/api/merchant/orders"),
     200,
@@ -954,33 +1004,46 @@ try {
       && secondaryQueue.items[0].store_id === secondaryStore.id,
     "第二个店主履约队列包含了其他店铺数据",
   );
+  const primaryActionPath = `/api/merchant/orders/${encodeURIComponent(primaryFulfillment.id)}`;
+  const primaryActionKey = crypto.randomUUID();
+  const primaryActionBody = {
+    action:"start_processing",
+    idempotencyKey:primaryActionKey,
+    note:"第一店铺开始生产",
+  };
+  await discardJsonResponse(api.baseUrl, merchant, primaryActionPath, primaryActionBody);
+  await stopApi();
+  api = await startApi();
   const processingPrimary = expectStatus(
-    await apiRequest(
-      api.baseUrl,
-      merchant,
-      `/api/merchant/orders/${encodeURIComponent(primaryFulfillment.id)}`,
-      {
-        method: "PATCH",
-        body: { action:"start_processing", note:"第一店铺开始生产" },
-      },
-    ),
+    await apiRequest(api.baseUrl, merchant, primaryActionPath, {
+      method: "PATCH",
+      body: primaryActionBody,
+    }),
     200,
-    "第一个店主开始生产",
+    "店铺履约响应丢失后的幂等重放",
   );
   assert(processingPrimary.status === "processing", "第一个店铺履约状态没有更新");
   expectStatus(
-    await apiRequest(
-      api.baseUrl,
-      merchant,
-      `/api/merchant/orders/${encodeURIComponent(primaryFulfillment.id)}`,
-      {
-        method: "PATCH",
-        body: { action:"start_processing", note:"重复开始生产" },
+    await apiRequest(api.baseUrl, merchant, primaryActionPath, {
+      method: "PATCH",
+      body: { ...primaryActionBody, note:"同键不同生产备注" },
+    }),
+    409,
+    "店铺复用操作键提交不同内容",
+  );
+  expectStatus(
+    await apiRequest(api.baseUrl, merchant, primaryActionPath, {
+      method: "PATCH",
+      body: {
+        action:"start_processing",
+        idempotencyKey:crypto.randomUUID(),
+        note:"新键重复开始生产",
       },
-    ),
+    }),
     409,
     "第一个店主重复开始生产",
   );
+  record("store_action_response_loss_replays_after_api_restart");
   const processingSecondary = expectStatus(
     await apiRequest(
       api.baseUrl,
@@ -988,7 +1051,11 @@ try {
       `/api/merchant/orders/${encodeURIComponent(secondaryFulfillment.id)}`,
       {
         method: "PATCH",
-        body: { action:"start_processing", note:"第二店铺开始生产" },
+        body: {
+          action:"start_processing",
+          idempotencyKey:crypto.randomUUID(),
+          note:"第二店铺开始生产",
+        },
       },
     ),
     200,
@@ -1007,6 +1074,20 @@ try {
       && processingOrder.order_fulfillments.every(item => item.status === "processing"),
     "两家店开始生产后父订单没有正确汇总",
   );
+  const actionNotificationResult = await serviceClient
+    .from("notifications")
+    .select("id,type,data")
+    .eq("user_id", normal.id)
+    .in("type", ["order_status", "store_fulfillment"])
+    .contains("data", { order_id: order.id });
+  if (actionNotificationResult.error) throw actionNotificationResult.error;
+  const actionNotifications = actionNotificationResult.data || [];
+  assert(
+    actionNotifications.filter(item => item.type === "order_status").length === 1
+      && actionNotifications.filter(item => item.type === "store_fulfillment").length === 2,
+    "订单操作重放生成了重复通知或缺少通知",
+  );
+  record("order_action_notifications_remain_unique_after_replay");
   record("platform_payment_and_multistore_fulfillment_rollup");
 
   result = {

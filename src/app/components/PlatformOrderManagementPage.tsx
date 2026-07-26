@@ -7,6 +7,7 @@ import {
   type AdminOrderStatus,
   type ApiOrder,
 } from "../services/api";
+import { createActionIdempotencyStore } from "../domain/actionIdempotency";
 import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
@@ -52,6 +53,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [actionAttempts] = useState(createActionIdempotencyStore);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -94,13 +96,19 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
     if (action === "refund" && !window.confirm("此操作只记录退款结果，请先确认实际退款已经完成。确定继续吗？")) return;
     setBusy(true);
     setNotice("");
+    const input = {
+      action,
+      note: note.trim(),
+      tracking_carrier: carrier.trim(),
+      tracking_no: trackingNo.trim(),
+    };
+    const attempt = actionAttempts.begin("platform_order", selected.id, input);
     try {
       const updated = await updateAdminOrder(selected.id, {
-        action,
-        note: note.trim(),
-        tracking_carrier: carrier.trim(),
-        tracking_no: trackingNo.trim(),
+        ...input,
+        idempotencyKey: attempt.idempotencyKey,
       });
+      actionAttempts.complete(attempt);
       setSelected({ ...selected, ...updated });
       setNotice(action === "ship" ? "订单已发货并通知用户" : action === "refund" ? "退款结果已记录并通知用户" : "订单状态已更新");
       await load();

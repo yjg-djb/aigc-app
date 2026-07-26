@@ -68,4 +68,55 @@ describe("platform admin list load states", () => {
     await waitFor(() => expect(apiMocks.listAdminOrders).toHaveBeenCalledTimes(2));
     expect(await screen.findByText("当前没有匹配订单")).toBeInTheDocument();
   });
+
+  it("reuses the same action key after a lost platform response", async () => {
+    const pendingOrder = {
+      id: "order-action-retry",
+      order_no: "OD-ACTION-RETRY",
+      user_id: "buyer-1",
+      address_id: null,
+      status: "pending_payment",
+      payment_status: "unpaid",
+      currency: "CNY",
+      subtotal: 399,
+      shipping_fee: 0,
+      discount: 0,
+      total: 399,
+      note: "",
+      admin_note: "",
+      tracking_carrier: null,
+      tracking_no: null,
+      created_at: "2026-07-26T00:00:00.000Z",
+      updated_at: "2026-07-26T00:00:00.000Z",
+      order_items: [],
+      order_fulfillments: [],
+      addresses: null,
+    };
+    apiMocks.listAdminOrders.mockResolvedValue([pendingOrder]);
+    apiMocks.updateAdminOrder
+      .mockRejectedValueOnce(new Error("服务暂时无法连接，请检查网络后重试"))
+      .mockResolvedValueOnce({
+        ...pendingOrder,
+        status: "paid",
+        payment_status: "paid",
+      });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const user = userEvent.setup();
+    render(<PlatformOrderManagementPage onBack={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: /OD-ACTION-RETRY/ }));
+    const actionButton = screen.getByRole("button", { name: "确认线下收款" });
+    await user.click(actionButton);
+    await waitFor(() => expect(apiMocks.updateAdminOrder).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("服务暂时无法连接，请检查网络后重试")).toBeInTheDocument();
+
+    await user.click(actionButton);
+    await waitFor(() => expect(apiMocks.updateAdminOrder).toHaveBeenCalledTimes(2));
+    const firstInput = apiMocks.updateAdminOrder.mock.calls[0][1];
+    const retryInput = apiMocks.updateAdminOrder.mock.calls[1][1];
+    expect(firstInput.idempotencyKey).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(retryInput.idempotencyKey).toBe(firstInput.idempotencyKey);
+  });
 });

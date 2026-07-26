@@ -1542,6 +1542,19 @@ export type Database = {
         }
         Returns: string
       }
+      transition_order_idempotent: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_idempotency_key: string
+          p_note?: string
+          p_order_id: string
+          p_request_fingerprint: string
+          p_tracking_carrier?: string
+          p_tracking_no?: string
+        }
+        Returns: string
+      }
       transition_order_with_notification: {
         Args: {
           p_action: string
@@ -1559,6 +1572,20 @@ export type Database = {
           p_actor_id: string
           p_fulfillment_id: string
           p_note?: string
+          p_store_id: string
+          p_tracking_carrier?: string
+          p_tracking_no?: string
+        }
+        Returns: string
+      }
+      transition_store_fulfillment_idempotent: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_fulfillment_id: string
+          p_idempotency_key: string
+          p_note?: string
+          p_request_fingerprint: string
           p_store_id: string
           p_tracking_carrier?: string
           p_tracking_no?: string

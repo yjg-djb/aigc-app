@@ -24,8 +24,10 @@ const orderItemFulfillmentFields = [
 const fulfillmentFunctions = [
   "restore_order_inventory",
   "transition_order",
+  "transition_order_idempotent",
   "transition_order_with_notification",
   "transition_store_fulfillment",
+  "transition_store_fulfillment_idempotent",
   "transition_store_fulfillment_with_notification",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
@@ -177,8 +179,6 @@ describe("database contract", () => {
     expect(migration).toContain("from public, anon, authenticated, service_role");
     expect(migration).toContain("to service_role");
     expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
-    expect(orderRoutes).toContain('rpc/transition_order_with_notification');
-    expect(orderRoutes).toContain('rpc/transition_store_fulfillment_with_notification');
     expect(fulfillmentFunctions).toContain("transition_order_with_notification");
     expect(fulfillmentFunctions).toContain(
       "transition_store_fulfillment_with_notification",
@@ -186,6 +186,39 @@ describe("database contract", () => {
     expect(orderRoutes).not.toMatch(
       /supabaseRequest\("notifications",\s*\{\s*method:\s*"POST"/,
     );
+  });
+
+  it("keeps order action replay records private and transaction-scoped", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260726113553_add_order_action_idempotency.sql",
+      ),
+      "utf8",
+    );
+    const orderRoutes = readFileSync(
+      path.resolve(process.cwd(), "server/routes/orders.mjs"),
+      "utf8",
+    );
+
+    expect(migration).toContain("private.order_action_idempotency");
+    expect(migration).toContain("primary key (actor_id, idempotency_key)");
+    expect(migration).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(migration).toContain("ORDER_ACTION_IDEMPOTENCY_CONFLICT");
+    expect(migration).toContain("num_nonnulls(order_id, fulfillment_id) = 1");
+    expect(migration).toContain("public.transition_order_with_notification");
+    expect(migration).toContain(
+      "public.transition_store_fulfillment_with_notification",
+    );
+    expect(migration).toContain("security invoker");
+    expect(migration).toContain("from public, anon, authenticated, service_role");
+    expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
+    expect(fulfillmentFunctions).toContain("transition_order_idempotent");
+    expect(fulfillmentFunctions).toContain(
+      "transition_store_fulfillment_idempotent",
+    );
+    expect(orderRoutes).toContain('rpc/transition_order_idempotent');
+    expect(orderRoutes).toContain('rpc/transition_store_fulfillment_idempotent');
   });
 
   it("tracks the product design intelligence migration in client types", () => {

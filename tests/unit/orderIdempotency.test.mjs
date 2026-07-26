@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   findLocalIdempotentOrder,
+  findLocalIdempotentOrderAction,
+  normalizeOrderActionIdempotencyError,
   normalizeOrderIdempotencyError,
+  orderActionRequestFingerprint,
   orderRequestFingerprint,
+  requireOrderActionIdempotencyKey,
   requireOrderIdempotencyKey,
 } from "../../server/services/order-idempotency.mjs";
 
@@ -83,6 +87,100 @@ describe("order idempotency", () => {
     expect(error).toMatchObject({
       statusCode: 409,
       code: "ORDER_IDEMPOTENCY_CONFLICT",
+      expose: true,
+    });
+  });
+
+  it("validates and fingerprints platform/store action attempts", () => {
+    expect(requireOrderActionIdempotencyKey(idempotencyKey.toUpperCase())).toBe(
+      idempotencyKey,
+    );
+    expect(() => requireOrderActionIdempotencyKey("action-key")).toThrow(
+      "订单操作标识无效，请刷新页面后重试",
+    );
+
+    const first = orderActionRequestFingerprint({
+      scope: "platform_order",
+      targetId: "order-1",
+      action: "ship",
+      note: "已发货",
+      trackingCarrier: "顺丰",
+      trackingNo: "SF12345",
+    });
+    const changed = orderActionRequestFingerprint({
+      scope: "platform_order",
+      targetId: "order-1",
+      action: "ship",
+      note: "已发货",
+      trackingCarrier: "顺丰",
+      trackingNo: "SF54321",
+    });
+
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(changed).not.toBe(first);
+  });
+
+  it("replays a local action only when actor, key, and fingerprint match", () => {
+    const fingerprint = orderActionRequestFingerprint({
+      scope: "store_fulfillment",
+      targetId: "fulfillment-1",
+      storeId: "store-1",
+      action: "start_processing",
+    });
+    const record = {
+      actor_id: "merchant-1",
+      idempotency_key: idempotencyKey,
+      request_fingerprint: fingerprint,
+      fulfillment_id: "fulfillment-1",
+    };
+
+    expect(findLocalIdempotentOrderAction(
+      [record],
+      "merchant-1",
+      idempotencyKey,
+      fingerprint,
+    )).toBe(record);
+    expect(findLocalIdempotentOrderAction(
+      [record],
+      "merchant-2",
+      idempotencyKey,
+      fingerprint,
+    )).toBeNull();
+    expect(() => findLocalIdempotentOrderAction(
+      [record],
+      "merchant-1",
+      idempotencyKey,
+      orderActionRequestFingerprint({
+        scope: "store_fulfillment",
+        targetId: "fulfillment-1",
+        storeId: "store-1",
+        action: "ship",
+      }),
+    )).toThrow("该操作标识已用于其他内容，请刷新订单后重试");
+  });
+
+  it("maps action ledger conflicts to a safe HTTP 409", () => {
+    const error = normalizeOrderActionIdempotencyError(
+      new Error("database: ORDER_ACTION_IDEMPOTENCY_CONFLICT"),
+    );
+
+    expect(error).toMatchObject({
+      statusCode: 409,
+      code: "ORDER_ACTION_IDEMPOTENCY_CONFLICT",
+      expose: true,
+    });
+  });
+
+  it("keeps stale state-machine actions on the existing HTTP 409 contract", () => {
+    const error = normalizeOrderActionIdempotencyError(
+      Object.assign(new Error("只有待生产的店铺订单可以开始生产"), {
+        code: "P0001",
+      }),
+    );
+
+    expect(error).toMatchObject({
+      statusCode: 409,
+      code: "ORDER_ACTION_STATE_CONFLICT",
       expose: true,
     });
   });

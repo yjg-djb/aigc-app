@@ -18,6 +18,7 @@ import {
   type MerchantStore,
   type OrderFulfillmentStatus,
 } from "../services/api";
+import { createActionIdempotencyStore } from "../domain/actionIdempotency";
 import { useAsyncLoad } from "../hooks/useAsyncLoad";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
@@ -66,6 +67,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [actionAttempts] = useState(createActionIdempotencyStore);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -106,13 +108,19 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
     if (action === "complete" && !window.confirm("确认该店铺履约单已经完成吗？")) return;
     setBusy(true);
     setNotice("");
+    const input = {
+      action,
+      note: note.trim(),
+      tracking_carrier: carrier.trim(),
+      tracking_no: trackingNo.trim(),
+    };
+    const attempt = actionAttempts.begin("store_fulfillment", selected.id, input);
     try {
       const updated = await updateMerchantOrder(selected.id, {
-        action,
-        note: note.trim(),
-        tracking_carrier: carrier.trim(),
-        tracking_no: trackingNo.trim(),
+        ...input,
+        idempotencyKey: attempt.idempotencyKey,
       });
+      actionAttempts.complete(attempt);
       setSelected({ ...selected, ...updated });
       setNotice(action === "ship" ? "物流信息已提交并通知买家" : "店铺订单状态已更新");
       await load();

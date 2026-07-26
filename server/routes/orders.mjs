@@ -5,8 +5,12 @@ import { normalizeQuantity, pathId, readJsonBody, send } from "../http.mjs";
 import { readLocalDb, supabaseRequest, writeLocalDb } from "../repositories/data.mjs";
 import {
   findLocalIdempotentOrder,
+  findLocalIdempotentOrderAction,
+  normalizeOrderActionIdempotencyError,
   normalizeOrderIdempotencyError,
+  orderActionRequestFingerprint,
   orderRequestFingerprint,
+  requireOrderActionIdempotencyKey,
   requireOrderIdempotencyKey,
 } from "../services/order-idempotency.mjs";
 
@@ -56,6 +60,16 @@ export async function handleOrderRoutes(req, res, url) {
     const transition = Object.hasOwn(transitions, action) ? transitions[action] : null;
     if (!transition) throw Object.assign(new Error("店铺订单处理动作不正确"), { statusCode: 400 });
     if (action === "ship" && (carrier.length < 2 || trackingNo.length < 5)) throw Object.assign(new Error("发货时请填写物流公司和有效运单号"), { statusCode: 400 });
+    const idempotencyKey = requireOrderActionIdempotencyKey(body.idempotencyKey);
+    const requestFingerprint = orderActionRequestFingerprint({
+      scope: "store_fulfillment",
+      targetId: fulfillmentId,
+      storeId: store.id,
+      action,
+      note,
+      trackingCarrier: carrier,
+      trackingNo,
+    });
   
     if (configured.database) {
       const currentRows = await supabaseRequest("order_fulfillments", {
@@ -63,16 +77,21 @@ export async function handleOrderRoutes(req, res, url) {
       });
       const current = currentRows?.[0];
       if (!current) throw Object.assign(new Error("店铺订单不存在"), { statusCode: 404 });
-      if (current.status !== transition.from) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });
-      await supabaseRequest("rpc/transition_store_fulfillment_with_notification", { method:"POST", body: {
-        p_fulfillment_id: fulfillmentId,
-        p_store_id: store.id,
-        p_actor_id: user.id,
-        p_action: action,
-        p_note: note,
-        p_tracking_carrier: carrier || null,
-        p_tracking_no: trackingNo || null,
-      } });
+      try {
+        await supabaseRequest("rpc/transition_store_fulfillment_idempotent", { method:"POST", body: {
+          p_fulfillment_id: fulfillmentId,
+          p_store_id: store.id,
+          p_actor_id: user.id,
+          p_action: action,
+          p_idempotency_key: idempotencyKey,
+          p_request_fingerprint: requestFingerprint,
+          p_note: note,
+          p_tracking_carrier: carrier || null,
+          p_tracking_no: trackingNo || null,
+        } });
+      } catch (error) {
+        throw normalizeOrderActionIdempotencyError(error);
+      }
       const updatedRows = await supabaseRequest("order_fulfillments", {
         query: `?select=*,orders!inner(id,order_no,user_id,note,payment_status,created_at,addresses(recipient,phone,province,city,district,detail)),order_items(*)&id=eq.${encodeURIComponent(fulfillmentId)}&store_id=eq.${encodeURIComponent(store.id)}&limit=1`,
       });
@@ -84,6 +103,13 @@ export async function handleOrderRoutes(req, res, url) {
     const index = db.orderFulfillments.findIndex(item => item.id === fulfillmentId && item.store_id === store.id);
     if (index < 0) throw Object.assign(new Error("店铺订单不存在"), { statusCode: 404 });
     const current = db.orderFulfillments[index];
+    const replay = findLocalIdempotentOrderAction(
+      db.orderActionIdempotency,
+      user.id,
+      idempotencyKey,
+      requestFingerprint,
+    );
+    if (replay) return send(res, 200, current);
     if (current.status !== transition.from) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });
     const now = new Date().toISOString();
     db.orderFulfillments[index] = {
@@ -105,6 +131,14 @@ export async function handleOrderRoutes(req, res, url) {
         : "paid";
       db.orders[parentIndex] = { ...db.orders[parentIndex], status:parentStatus, updated_at:now };
     }
+    db.orderActionIdempotency ||= [];
+    db.orderActionIdempotency.push({
+      actor_id: user.id,
+      idempotency_key: idempotencyKey,
+      request_fingerprint: requestFingerprint,
+      fulfillment_id: fulfillmentId,
+      created_at: now,
+    });
     await writeLocalDb(db);
     return send(res, 200, db.orderFulfillments[index]);
   }
@@ -148,6 +182,15 @@ export async function handleOrderRoutes(req, res, url) {
     if (!transition) throw Object.assign(new Error("订单处理动作不正确"), { statusCode: 400 });
     if (["cancel", "refund"].includes(action) && note.length < 4) throw Object.assign(new Error("取消或退款时请填写明确原因"), { statusCode: 400 });
     if (action === "ship" && (carrier.length < 2 || trackingNo.length < 5)) throw Object.assign(new Error("发货时请填写物流公司和有效运单号"), { statusCode: 400 });
+    const idempotencyKey = requireOrderActionIdempotencyKey(body.idempotencyKey);
+    const requestFingerprint = orderActionRequestFingerprint({
+      scope: "platform_order",
+      targetId: orderId,
+      action,
+      note,
+      trackingCarrier: carrier,
+      trackingNo,
+    });
   
     const currentItems = configured.database
       ? await supabaseRequest("orders", { query: `?select=*,order_items(*),order_fulfillments(*),addresses(recipient,phone,province,city,district,detail)&id=eq.${encodeURIComponent(orderId)}&limit=1` })
@@ -160,8 +203,17 @@ export async function handleOrderRoutes(req, res, url) {
       current = item ? { ...item, addresses: db.addresses.find(address => address.id === item.address_id) || null } : null;
     }
     if (!current) throw Object.assign(new Error("订单不存在"), { statusCode: 404 });
-    if (!transition.from.includes(current.status)) throw Object.assign(new Error(`订单当前为“${current.status}”，不能执行该操作`), { statusCode: 409 });
-    if (action === "start_processing" && current.payment_status !== "paid") throw Object.assign(new Error("只有已付款订单可以开始生产"), { statusCode: 409 });
+    if (!configured.database) {
+      const replay = findLocalIdempotentOrderAction(
+        db.orderActionIdempotency,
+        admin.id,
+        idempotencyKey,
+        requestFingerprint,
+      );
+      if (replay) return send(res, 200, current);
+      if (!transition.from.includes(current.status)) throw Object.assign(new Error(`订单当前为“${current.status}”，不能执行该操作`), { statusCode: 409 });
+      if (action === "start_processing" && current.payment_status !== "paid") throw Object.assign(new Error("只有已付款订单可以开始生产"), { statusCode: 409 });
+    }
   
     const now = new Date().toISOString();
     const patch = {
@@ -184,14 +236,20 @@ export async function handleOrderRoutes(req, res, url) {
   
     let updated;
     if (configured.database) {
-      await supabaseRequest("rpc/transition_order_with_notification", { method:"POST", body: {
-        p_order_id: orderId,
-        p_action: action,
-        p_actor_id: admin.id,
-        p_note: note,
-        p_tracking_carrier: carrier || null,
-        p_tracking_no: trackingNo || null,
-      } });
+      try {
+        await supabaseRequest("rpc/transition_order_idempotent", { method:"POST", body: {
+          p_order_id: orderId,
+          p_action: action,
+          p_actor_id: admin.id,
+          p_idempotency_key: idempotencyKey,
+          p_request_fingerprint: requestFingerprint,
+          p_note: note,
+          p_tracking_carrier: carrier || null,
+          p_tracking_no: trackingNo || null,
+        } });
+      } catch (error) {
+        throw normalizeOrderActionIdempotencyError(error);
+      }
       const rows = await supabaseRequest("orders", {
         query: `?select=*,order_items(*),order_fulfillments(*),addresses(recipient,phone,province,city,district,detail)&id=eq.${encodeURIComponent(orderId)}&limit=1`,
       });
@@ -223,6 +281,14 @@ export async function handleOrderRoutes(req, res, url) {
         updated_at: now,
       } : fulfillment);
       db.notifications.unshift({ id:crypto.randomUUID(), user_id:current.user_id, type:"order_status", title:action === "ship" ? "订单已发货" : action === "refund" ? "订单已退款" : action === "cancel" ? "订单已取消" : "订单状态已更新", body:action === "ship" ? `${carrier} · ${trackingNo}` : note || `订单 ${current.order_no} 已更新为 ${transition.status}`, data:{ order_id:current.id, status:transition.status }, is_read:false, created_at:now });
+      db.orderActionIdempotency ||= [];
+      db.orderActionIdempotency.push({
+        actor_id: admin.id,
+        idempotency_key: idempotencyKey,
+        request_fingerprint: requestFingerprint,
+        order_id: orderId,
+        created_at: now,
+      });
       await writeLocalDb(db);
     }
     return send(res, 200, { ...updated, order_items:updated.order_items || current.order_items || [], order_fulfillments:updated.order_fulfillments || current.order_fulfillments || [], addresses:updated.addresses || current.addresses || null });

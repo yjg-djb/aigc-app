@@ -878,6 +878,9 @@ test("merchant fulfillment uses the store-scoped endpoint without exposing platf
   await expect(page.getByRole("button", { name:"确认发货" })).toBeVisible();
   expect(merchantAction).toEqual({
     action: "start_processing",
+    idempotencyKey: expect.stringMatching(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    ),
     note: "已核对本店生产资料",
     tracking_carrier: "",
     tracking_no: "",

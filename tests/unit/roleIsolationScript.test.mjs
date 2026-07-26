@@ -33,6 +33,9 @@ describe("remote role-isolation audit script", () => {
       "server_pricing_and_multistore_order_creation",
       "buyer_and_store_order_rls_isolated",
       "merchant_cross_store_fulfillment_denied",
+      "platform_action_response_loss_replays_after_api_restart",
+      "store_action_response_loss_replays_after_api_restart",
+      "order_action_notifications_remain_unique_after_replay",
       "platform_payment_and_multistore_fulfillment_rollup",
     ]) {
       expect(script).toContain(check);
@@ -43,6 +46,8 @@ describe("remote role-isolation audit script", () => {
     expect(script).toContain('"/api/admin/orders"');
     expect(script).toContain("/api/merchant/orders/");
     expect(script).toContain("auth.mfa.challengeAndVerify");
+    expect(script).toContain("discardJsonResponse");
+    expect(script).toContain("idempotencyKey");
   });
 
   it("uses four temporary actors and reports every temporary resource type", () => {

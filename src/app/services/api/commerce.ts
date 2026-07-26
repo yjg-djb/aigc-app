@@ -18,6 +18,7 @@ export async function listMerchantOrders(status: MerchantOrderStatus = "all"): P
 
 export async function updateMerchantOrder(fulfillmentId: string, input: {
   action: MerchantOrderAction;
+  idempotencyKey: string;
   note?: string;
   tracking_carrier?: string;
   tracking_no?: string;
@@ -82,6 +83,7 @@ export async function listAdminOrders(status: AdminOrderStatus = "all"): Promise
 
 export async function updateAdminOrder(orderId: string, input: {
   action: AdminOrderAction;
+  idempotencyKey: string;
   note?: string;
   tracking_carrier?: string;
   tracking_no?: string;
