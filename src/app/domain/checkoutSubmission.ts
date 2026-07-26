@@ -19,6 +19,7 @@ export type CheckoutOrderRequest = {
     customization: Record<string, string | undefined>;
   }>;
   addressId: string;
+  idempotencyKey: string;
   note: string;
 };
 
@@ -52,6 +53,7 @@ export function buildCheckoutOrderRequest(
   items: readonly RemoteCheckoutItem[],
   addressId: string,
   paymentMethod: CheckoutPaymentMethod,
+  idempotencyKey: string,
 ): CheckoutOrderRequest {
   return {
     items: items.map(item => ({
@@ -66,6 +68,7 @@ export function buildCheckoutOrderRequest(
       },
     })),
     addressId,
+    idempotencyKey,
     note: `支付偏好：${paymentMethod === "wechat" ? "微信支付" : "支付宝"}`,
   };
 }

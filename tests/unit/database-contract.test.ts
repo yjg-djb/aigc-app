@@ -27,6 +27,11 @@ const fulfillmentFunctions = [
   "transition_store_fulfillment",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
+const orderCreationArguments = [
+  "p_idempotency_key",
+  "p_request_fingerprint",
+] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]["create_order"]["Args"]>;
+
 const productTemplateFields = [
   "base_model",
   "fixed_attributes",
@@ -125,6 +130,28 @@ describe("database contract", () => {
     expect(fulfillmentFields).toContain("store_id");
     expect(orderItemFulfillmentFields).toContain("fulfillment_id");
     expect(fulfillmentFunctions).toContain("transition_store_fulfillment");
+  });
+
+  it("keeps order creation replay-safe and server-only", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260726075053_add_order_creation_idempotency.sql",
+      ),
+      "utf8",
+    );
+
+    expect(migration).toContain("create table if not exists private.order_creation_idempotency");
+    expect(migration).toContain("primary key (user_id, idempotency_key)");
+    expect(migration).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(migration).toContain("pg_catalog.hashtextextended");
+    expect(migration).toContain("ORDER_IDEMPOTENCY_CONFLICT");
+    expect(migration).toContain("return v_existing_order_id");
+    expect(migration).toContain("security invoker");
+    expect(migration).toContain("to service_role");
+    expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
+    expect(orderCreationArguments).toContain("p_idempotency_key");
+    expect(orderCreationArguments).toContain("p_request_fingerprint");
   });
 
   it("tracks the product design intelligence migration in client types", () => {

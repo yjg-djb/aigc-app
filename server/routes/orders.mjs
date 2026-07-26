@@ -3,6 +3,12 @@ import { requestUserId, requirePlatformAdmin, requireStoreManager } from "../aut
 import { configured } from "../config.mjs";
 import { normalizeQuantity, pathId, readJsonBody, send } from "../http.mjs";
 import { readLocalDb, supabaseRequest, writeLocalDb } from "../repositories/data.mjs";
+import {
+  findLocalIdempotentOrder,
+  normalizeOrderIdempotencyError,
+  orderRequestFingerprint,
+  requireOrderIdempotencyKey,
+} from "../services/order-idempotency.mjs";
 
 export async function handleOrderRoutes(req, res, url) {
   if (url.pathname === "/api/merchant/orders" && req.method === "GET") {
@@ -252,12 +258,37 @@ export async function handleOrderRoutes(req, res, url) {
     const userId = await requestUserId(req);
     const body = await readJsonBody(req);
     if (!Array.isArray(body.items) || body.items.length === 0) return send(res, 400, { message: "订单中没有商品" });
+    const idempotencyKey = requireOrderIdempotencyKey(body.idempotencyKey);
+    const requestFingerprint = orderRequestFingerprint({
+      items: body.items,
+      addressId: body.addressId,
+      note: body.note,
+    });
     if (configured.database) {
-      const orderId = await supabaseRequest("rpc/create_order", { method: "POST", body: { p_items: body.items, p_address_id: body.addressId || null, p_note: body.note || "", p_user_id: userId } });
+      let orderId;
+      try {
+        orderId = await supabaseRequest("rpc/create_order", { method: "POST", body: {
+          p_items: body.items,
+          p_idempotency_key: idempotencyKey,
+          p_request_fingerprint: requestFingerprint,
+          p_address_id: body.addressId || null,
+          p_note: body.note || "",
+          p_user_id: userId,
+        } });
+      } catch (error) {
+        throw normalizeOrderIdempotencyError(error);
+      }
       const rows = await supabaseRequest("orders", { query: `?select=*,order_items(*),order_fulfillments(*)&id=eq.${orderId}&limit=1` });
       return send(res, 201, rows?.[0] || { id: orderId });
     }
     const db = await readLocalDb();
+    const existingOrder = findLocalIdempotentOrder(
+      db.orders,
+      userId,
+      idempotencyKey,
+      requestFingerprint,
+    );
+    if (existingOrder) return send(res, 200, existingOrder);
     const orderId = crypto.randomUUID();
     const now = new Date().toISOString();
     const orderItems = body.items.map(item => {
@@ -286,7 +317,26 @@ export async function handleOrderRoutes(req, res, url) {
     }
     const orderFulfillments = [...fulfillmentByStore.values()];
     for (const item of orderItems) item.fulfillment_id = orderFulfillments.find(fulfillment => fulfillment.store_id === item.store_id)?.id || null;
-    const order = { id: orderId, order_no: `OD${Date.now()}`, user_id: userId, address_id: body.addressId || null, status: "pending_payment", payment_status: "unpaid", currency: "CNY", subtotal, shipping_fee: 0, discount: 0, total: subtotal, note: body.note || "", created_at: now, updated_at: now, order_items: orderItems, order_fulfillments:orderFulfillments };
+    const order = {
+      id: orderId,
+      order_no: `OD${Date.now()}`,
+      user_id: userId,
+      address_id: body.addressId || null,
+      idempotency_key: idempotencyKey,
+      checkout_request_fingerprint: requestFingerprint,
+      status: "pending_payment",
+      payment_status: "unpaid",
+      currency: "CNY",
+      subtotal,
+      shipping_fee: 0,
+      discount: 0,
+      total: subtotal,
+      note: body.note || "",
+      created_at: now,
+      updated_at: now,
+      order_items: orderItems,
+      order_fulfillments: orderFulfillments,
+    };
     db.orders.unshift(order);
     db.orderFulfillments.unshift(...orderFulfillments);
     db.cartItems = db.cartItems.filter(cartItem => !(cartItem.user_id === userId && body.items.some(item =>

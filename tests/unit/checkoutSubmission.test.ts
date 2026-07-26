@@ -25,6 +25,7 @@ const remoteProduct: ProductItem & { remoteId: string } = {
   quantity: 2,
   cartLineId: "cart-line-explicit",
 };
+const idempotencyKey = "11111111-1111-4111-8111-111111111111";
 
 describe("checkout submission rules", () => {
   it("blocks cart issues before every other checkout condition", () => {
@@ -80,6 +81,7 @@ describe("checkout submission rules", () => {
       [remoteProduct],
       "address-checkout",
       "alipay",
+      idempotencyKey,
     );
 
     expect(request).toEqual({
@@ -95,6 +97,7 @@ describe("checkout submission rules", () => {
         },
       }],
       addressId: "address-checkout",
+      idempotencyKey,
       note: "支付偏好：支付宝",
     });
     expect(request).not.toHaveProperty("price");

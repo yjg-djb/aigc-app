@@ -1494,8 +1494,10 @@ export type Database = {
       create_order: {
         Args: {
           p_address_id?: string
+          p_idempotency_key: string
           p_items: Json
           p_note?: string
+          p_request_fingerprint: string
           p_user_id?: string
         }
         Returns: string

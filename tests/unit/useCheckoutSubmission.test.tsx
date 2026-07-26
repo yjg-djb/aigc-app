@@ -90,6 +90,7 @@ const serverOrder: ApiOrder = {
     line_total: 1360,
   }],
 };
+const idempotencyKey = "11111111-1111-4111-8111-111111111111";
 
 type HarnessOptions = {
   cloudModeEnabled?: boolean;
@@ -139,6 +140,7 @@ describe("useCheckoutSubmission", () => {
         [product],
         "address-checkout",
         "wechat",
+        idempotencyKey,
       );
     });
 
@@ -166,6 +168,7 @@ describe("useCheckoutSubmission", () => {
         [product],
         "address-checkout",
         "wechat",
+        idempotencyKey,
       );
     });
 
@@ -191,6 +194,7 @@ describe("useCheckoutSubmission", () => {
         [product],
         "address-checkout",
         "wechat",
+        idempotencyKey,
       );
     });
 
@@ -208,6 +212,7 @@ describe("useCheckoutSubmission", () => {
         },
       }],
       addressId: "address-checkout",
+      idempotencyKey,
       note: "支付偏好：微信支付",
     });
     expect(result.current.orders[0]).toMatchObject({
@@ -238,6 +243,7 @@ describe("useCheckoutSubmission", () => {
         [localProduct],
         "local-address",
         "alipay",
+        idempotencyKey,
       );
     });
 

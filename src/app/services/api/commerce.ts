@@ -72,7 +72,7 @@ export async function listOrders(): Promise<ApiOrder[]> {
   return (await apiRequest<{ items: ApiOrder[] }>("/api/orders")).items;
 }
 
-export async function createOrder(input: { items: Array<{ product_id: string; variant_id?: string; quantity: number; customization?: Record<string, unknown> }>; addressId?: string; note?: string }): Promise<ApiOrder> {
+export async function createOrder(input: { items: Array<{ product_id: string; variant_id?: string; quantity: number; customization?: Record<string, unknown> }>; addressId?: string; idempotencyKey: string; note?: string }): Promise<ApiOrder> {
   return apiRequest<ApiOrder>("/api/orders", { method: "POST", body: JSON.stringify(input) });
 }
 

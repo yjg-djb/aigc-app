@@ -581,7 +581,7 @@ export default function App() {
               fallbackItem={PRODUCTS[0]}
               addresses={addresses}
               onBack={popRoute}
-              onDone={(order, addressId, paymentMethod) => completeCheckout(order, route.data.items, addressId, paymentMethod)}
+              onDone={(order, addressId, paymentMethod, idempotencyKey) => completeCheckout(order, route.data.items, addressId, paymentMethod, idempotencyKey)}
               onCustomize={item => goCustomize(item as ProductItem)}
               onCreateAddress={createCheckoutAddress}
             />

@@ -28,7 +28,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   fallbackItem: CheckoutProductItem;
   addresses: ApiAddress[];
   onBack: () => void;
-  onDone: (order: DisplayOrder, addressId: string, paymentMethod: "wechat" | "alipay") => Promise<boolean>;
+  onDone: (order: DisplayOrder, addressId: string, paymentMethod: "wechat" | "alipay", idempotencyKey: string) => Promise<boolean>;
   onCustomize: (item: CheckoutProductItem) => void;
   onCreateAddress: (input: Omit<ApiAddress, "id">) => Promise<ApiAddress>;
 }) {
@@ -39,6 +39,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [orderId] = useState(() => `#${Date.now().toString().slice(-10)}`);
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const selectedAddressId = addressId && addresses.some(address => address.id === addressId)
     ? addressId
     : addresses.find(address => address.is_default)?.id ?? addresses[0]?.id ?? null;
@@ -81,7 +82,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   const submitOrder = async () => {
     if (!acceptedTerms || submitting || !selectedAddressId) return;
     setSubmitting(true);
-    const completed = await onDone(order, selectedAddressId, paymentMethod);
+    const completed = await onDone(order, selectedAddressId, paymentMethod, idempotencyKey);
     if (!completed) setSubmitting(false);
   };
 

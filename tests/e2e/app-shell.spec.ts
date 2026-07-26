@@ -745,6 +745,7 @@ test("consumer cart checkout creates a server-priced order and clears purchased 
         },
       }],
       addressId: address.id,
+      idempotencyKey: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i),
       note: "支付偏好：微信支付",
     });
     expect(submittedOrder).not.toHaveProperty("total");

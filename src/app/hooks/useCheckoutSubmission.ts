@@ -35,6 +35,7 @@ export function useCheckoutSubmission({
     items: ProductItem[],
     addressId: string,
     paymentMethod: CheckoutPaymentMethod,
+    idempotencyKey: string,
   ) => {
     const validation = validateCheckoutSubmission(
       items,
@@ -54,6 +55,7 @@ export function useCheckoutSubmission({
           validation.remoteItems,
           addressId,
           paymentMethod,
+          idempotencyKey,
         ));
         completedOrder = apiOrderToDisplayOrder(created, catalogProducts);
         successMessage = "订单已提交并同步，当前状态为待支付";
