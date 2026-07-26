@@ -11,7 +11,6 @@ import {
   listFavorites,
   listOrders,
   listProducts,
-  onApiAuthRequired,
   removeCartItem,
   removeFavorite,
   saveCreation,
@@ -43,6 +42,7 @@ import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import { type AppRoute, type MainTab } from "./navigation/routes";
 import { useAsyncLoad } from "./hooks/useAsyncLoad";
+import { useAppAuthSession } from "./hooks/useAppAuthSession";
 import { ACTION_GRADIENT as AG } from "./styles/tokens";
 import {
   PRODUCTS,
@@ -72,11 +72,8 @@ import {
   type StorageScope,
 } from "./persistence/localStorage";
 import {
-  getCurrentSession,
   isSupabaseConfigured,
-  onAuthStateChange,
   signOut as signOutSupabase,
-  type AuthSession,
 } from "./services/supabase";
 import {
   Home, Wand2, Box, ShoppingBag, User,
@@ -188,12 +185,6 @@ export default function App() {
   ));
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
-  const [authInterruptionMessage, setAuthInterruptionMessage] = useState<string | null>(null);
-  const authSessionUserId = authSession?.user.id ?? null;
-  const [authReady, setAuthReady] = useState(presentationDemo || !cloudModeEnabled);
-  const [passwordRecovery, setPasswordRecovery] = useState(false);
-  const [authSecurityReadyForUserId, setAuthSecurityReadyForUserId] = useState<string | null>(null);
   const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
   const [storeIdentityStatus, setStoreIdentityStatus] = useState<StoreIdentityStatus>("loading");
   const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => (
@@ -207,11 +198,53 @@ export default function App() {
     )
   ));
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const handleIdentityChange = useCallback((nextIdentityId: string | null) => {
+    setAddresses([]);
+    setMerchantStore(null);
+    setStoreIdentityStatus("loading");
+    clearRoute();
+    setTab("discover");
+    setProfileInitialSection(0);
+
+    if (!nextIdentityId) {
+      setActiveDataScope(null);
+      setSavedIds(new Set());
+      setCartLines([]);
+      setCreatedProducts([]);
+      setOrders([]);
+      return;
+    }
+
+    const nextScope: StorageScope = `user:${nextIdentityId}`;
+    const nextStateOptions = { scope: nextScope };
+    setActiveDataScope(nextScope);
+    setSavedIds(new Set(readScopedStored<number[]>(
+      STORAGE_KEYS.savedProductIds,
+      nextScope,
+      [],
+    )));
+    setCartLines(readInitialCartLines(nextStateOptions));
+    setCreatedProducts(readValidCreations(nextStateOptions));
+    setOrders(readInitialOrders([], nextStateOptions));
+  }, [clearRoute]);
+  const {
+    activateAuthSession,
+    authInterruptionMessage,
+    authReady,
+    authSecurityReadyForUserId,
+    authSession,
+    completeAuthSecurity,
+    completePasswordRecovery,
+    passwordRecovery,
+  } = useAppAuthSession({
+    cloudModeEnabled,
+    presentationDemo,
+    onIdentityChange: handleIdentityChange,
+  });
   const selectedCreateTemplate = createTemplate
     ? catalogProducts.find(product => product.id === createTemplate.id) ?? createTemplate
     : null;
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const activeIdentityId = useRef<string | null>(null);
   const hasCloudIdentity = Boolean(
     authSession && authSecurityReadyForUserId === authSession.user.id,
   ) || presentationDemo;
@@ -242,94 +275,6 @@ export default function App() {
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }, []);
-
-  const activateAuthSession = useCallback((session: AuthSession | null) => {
-    const nextIdentityId = session?.user.id ?? null;
-    setAuthSession(session);
-    setAuthReady(true);
-    if (nextIdentityId) setAuthInterruptionMessage(null);
-    if (activeIdentityId.current === nextIdentityId) return;
-
-    activeIdentityId.current = nextIdentityId;
-    setAuthSecurityReadyForUserId(null);
-    if (!nextIdentityId) setPasswordRecovery(false);
-    setAddresses([]);
-    setMerchantStore(null);
-    setStoreIdentityStatus("loading");
-    clearRoute();
-    setTab("discover");
-    setProfileInitialSection(0);
-
-    if (!nextIdentityId) {
-      setActiveDataScope(null);
-      setSavedIds(new Set());
-      setCartLines([]);
-      setCreatedProducts([]);
-      setOrders([]);
-      return;
-    }
-
-    const nextScope: StorageScope = `user:${nextIdentityId}`;
-    const nextStateOptions = { scope: nextScope };
-    setActiveDataScope(nextScope);
-    setSavedIds(new Set(readScopedStored<number[]>(
-      STORAGE_KEYS.savedProductIds,
-      nextScope,
-      [],
-    )));
-    setCartLines(readInitialCartLines(nextStateOptions));
-    setCreatedProducts(readValidCreations(nextStateOptions));
-    setOrders(readInitialOrders([], nextStateOptions));
-  }, [clearRoute]);
-  const completeAuthSecurity = useCallback(() => {
-    if (authSessionUserId) setAuthSecurityReadyForUserId(authSessionUserId);
-  }, [authSessionUserId]);
-
-  useEffect(() => {
-    if (!cloudModeEnabled || presentationDemo) return;
-
-    let active = true;
-    getCurrentSession()
-      .then(session => {
-        if (active) activateAuthSession(session);
-      })
-      .catch(() => {
-        if (active) activateAuthSession(null);
-      })
-      .finally(() => {
-        if (active) setAuthReady(true);
-      });
-
-    const unsubscribe = onAuthStateChange((event, session) => {
-      if (!active) return;
-      if (event === "PASSWORD_RECOVERY") {
-        setPasswordRecovery(true);
-        setAuthSecurityReadyForUserId(null);
-      }
-      activateAuthSession(session);
-    });
-
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [activateAuthSession, cloudModeEnabled, presentationDemo]);
-
-  useEffect(() => {
-    if (!cloudModeEnabled || presentationDemo) return;
-    let recoveryInProgress = false;
-    return onApiAuthRequired(() => {
-      if (recoveryInProgress) return;
-      recoveryInProgress = true;
-      setAuthInterruptionMessage("登录状态已失效。为保护账号，请重新登录后继续。");
-      void signOutSupabase()
-        .catch(() => undefined)
-        .finally(() => {
-          activateAuthSession(null);
-          recoveryInProgress = false;
-        });
-    });
-  }, [activateAuthSession, cloudModeEnabled, presentationDemo]);
 
   useEffect(() => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) return;
@@ -754,7 +699,7 @@ export default function App() {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <PasswordRecoveryGate onCompleted={() => setPasswordRecovery(false)} />
+          <PasswordRecoveryGate onCompleted={completePasswordRecovery} />
         </div>
       </div>
     );
