@@ -28,6 +28,7 @@ describe("remote role-isolation audit script", () => {
 
   it("covers server-side pricing, RLS and cross-store fulfillment isolation", () => {
     for (const check of [
+      "admin_aal2_required",
       "four_real_auth_sessions",
       "server_pricing_and_multistore_order_creation",
       "buyer_and_store_order_rls_isolated",
@@ -41,6 +42,7 @@ describe("remote role-isolation audit script", () => {
     expect(script).toContain("Number(order.total) === 697");
     expect(script).toContain('"/api/admin/orders"');
     expect(script).toContain("/api/merchant/orders/");
+    expect(script).toContain("auth.mfa.challengeAndVerify");
   });
 
   it("uses four temporary actors and reports every temporary resource type", () => {

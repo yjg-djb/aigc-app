@@ -58,6 +58,39 @@ function record(name) {
   checks.push(name);
 }
 
+function decodeBase32(value) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const character of value.toUpperCase().replace(/=+$/u, "")) {
+    const index = alphabet.indexOf(character);
+    if (index < 0) throw new Error("TOTP 密钥包含无效的 Base32 字符");
+    bits += index.toString(2).padStart(5, "0");
+  }
+  const bytes = [];
+  for (let offset = 0; offset + 8 <= bits.length; offset += 8) {
+    bytes.push(Number.parseInt(bits.slice(offset, offset + 8), 2));
+  }
+  return Buffer.from(bytes);
+}
+
+function currentTotp(secret, now = Date.now()) {
+  const counter = Math.floor(now / 30000);
+  const counterBuffer = Buffer.alloc(8);
+  counterBuffer.writeBigUInt64BE(BigInt(counter));
+  const digest = crypto
+    .createHmac("sha1", decodeBase32(secret))
+    .update(counterBuffer)
+    .digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const value = (
+    ((digest[offset] & 0x7f) << 24)
+    | (digest[offset + 1] << 16)
+    | (digest[offset + 2] << 8)
+    | digest[offset + 3]
+  ) % 1_000_000;
+  return String(value).padStart(6, "0");
+}
+
 async function reserveAvailablePort() {
   const server = net.createServer();
   await new Promise((resolve, reject) => {
@@ -176,6 +209,24 @@ async function createActor(kind, appMetadata = {}) {
     client,
     token: signIn.data.session.access_token,
   };
+}
+
+async function elevateActorWithTotp(actor) {
+  const enrollment = await actor.client.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: `${marker}-${actor.kind}`,
+  });
+  if (enrollment.error || !enrollment.data?.totp?.secret) {
+    throw new Error(`绑定 ${actor.kind} 测试 TOTP 失败：${enrollment.error?.message || "无密钥"}`);
+  }
+  const verified = await actor.client.auth.mfa.challengeAndVerify({
+    factorId: enrollment.data.id,
+    code: currentTotp(enrollment.data.totp.secret),
+  });
+  if (verified.error || !verified.data?.access_token) {
+    throw new Error(`验证 ${actor.kind} 测试 TOTP 失败：${verified.error?.message || "无 AAL2 会话"}`);
+  }
+  actor.token = verified.data.access_token;
 }
 
 async function apiRequest(baseUrl, actor, path, init = {}) {
@@ -389,6 +440,13 @@ try {
   const merchant = await createActor("merchant");
   const secondaryMerchant = await createActor("merchant-secondary");
   const admin = await createActor("admin", { role: "admin" });
+  expectStatus(
+    await apiRequest(api.baseUrl, admin, "/api/admin/store-applications"),
+    403,
+    "AAL1 管理员访问平台接口",
+  );
+  record("admin_aal2_required");
+  await elevateActorWithTotp(admin);
   record("four_real_auth_sessions");
 
   expectStatus(
