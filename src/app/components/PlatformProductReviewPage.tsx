@@ -31,17 +31,19 @@ export function PlatformProductReviewPage({ onBack, onChanged }: { onBack: () =>
   const [selected, setSelected] = useState<MarketApiProduct | null>(null);
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const rows = await listProductReviews(status);
       setItems(rows);
       setSelected(current => current ? rows.find(item => item.id === current.id) || null : null);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "无法读取商品审核队列");
+      setLoadError(error instanceof Error ? error.message : "无法读取商品审核队列");
     } finally {
       setLoading(false);
     }
@@ -82,7 +84,9 @@ export function PlatformProductReviewPage({ onBack, onChanged }: { onBack: () =>
               {([['pending_review','待审核'],['active','已通过'],['rejected','已驳回']] as const).map(([value, label]) => <button key={value} onClick={() => setStatus(value)} className={`h-9 rounded-[12px] text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "text-slate-500"}`}>{label}</button>)}
             </div>
 
-            {loading ? <div className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取商品审核队列</div> : items.length === 0 ? (
+            {loading ? <div className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取商品审核队列</div> : loadError ? (
+              <div role="alert" className="rounded-[22px] bg-white px-5 py-12 text-center ring-1 ring-rose-100"><p className="text-[12px] font-bold leading-5 text-rose-700">{loadError}</p><button onClick={() => void load()} className="mt-4 h-10 rounded-[12px] bg-slate-950 px-5 text-[11px] font-extrabold text-white">重新加载</button></div>
+            ) : items.length === 0 ? (
               <div className="rounded-[22px] bg-white py-16 text-center ring-1 ring-slate-100"><PackageCheck size={28} className="mx-auto mb-3 text-slate-300" /><p className="text-[13px] font-extrabold text-slate-700">当前没有{STATUS_LABELS[status]}商品</p></div>
             ) : (
               <div className="space-y-3">

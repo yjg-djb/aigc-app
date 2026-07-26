@@ -49,17 +49,19 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
   const [carrier, setCarrier] = useState("");
   const [trackingNo, setTrackingNo] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const rows = await listAdminOrders(status);
       setOrders(rows);
       setSelected(current => current ? rows.find(order => order.id === current.id) || null : null);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "无法读取平台订单");
+      setLoadError(error instanceof Error ? error.message : "无法读取平台订单");
     } finally {
       setLoading(false);
     }
@@ -128,7 +130,9 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
             </div>
             <div className="flex h-10 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索订单号、收货人或商品" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
 
-            {loading ? <div className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : shownOrders.length === 0 ? (
+            {loading ? <div className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : loadError ? (
+              <div role="alert" className="rounded-[22px] bg-white px-5 py-12 text-center ring-1 ring-rose-100"><p className="text-[12px] font-bold leading-5 text-rose-700">{loadError}</p><button onClick={() => void load()} className="mt-4 h-10 rounded-[12px] bg-slate-950 px-5 text-[11px] font-extrabold text-white">重新加载</button></div>
+            ) : shownOrders.length === 0 ? (
               <div className="rounded-[22px] bg-white py-16 text-center ring-1 ring-slate-100"><PackageCheck size={28} className="mx-auto mb-3 text-slate-300" /><p className="text-[13px] font-extrabold text-slate-700">当前没有匹配订单</p></div>
             ) : (
               <div className="space-y-3">
