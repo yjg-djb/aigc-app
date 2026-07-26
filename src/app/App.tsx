@@ -1,10 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
-  createAddress,
   createOrder as createOrderRecord,
   getMerchantStore,
   listProducts,
-  saveCreation,
   type ApiAddress,
   type MerchantStore,
 } from "./services/api";
@@ -31,6 +29,7 @@ import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import { type AppRoute, type MainTab } from "./navigation/routes";
 import { useAsyncLoad } from "./hooks/useAsyncLoad";
+import { useAccountCompletionActions } from "./hooks/useAccountCompletionActions";
 import { useAccountDataSync } from "./hooks/useAccountDataSync";
 import { useAppAuthSession } from "./hooks/useAppAuthSession";
 import { useFavoriteCartActions } from "./hooks/useFavoriteCartActions";
@@ -42,10 +41,7 @@ import {
   type ProductItem,
 } from "./domain/catalog";
 import { cartLineKey, type CartLineState } from "./domain/cart";
-import {
-  requireValidCreationPayload,
-  type CreatedProductPayload,
-} from "./domain/creation";
+import type { CreatedProductPayload } from "./domain/creation";
 import {
   CREATOR_IMGS,
 } from "./domain/content";
@@ -403,24 +399,18 @@ export default function App() {
     setSavedIds,
     showNotice,
   });
-  const completeCreation = async (payload: CreatedProductPayload) => {
-    const savedPayload = await saveCreation(payload);
-    const completedPayload = requireValidCreationPayload(savedPayload);
-    setCreatedProducts(items => [completedPayload, ...items.filter(item => item.item.id !== completedPayload.item.id)]);
-    showNotice("作品已保存到我的创作");
-    pushRoute({ view: "createdProduct", data: completedPayload });
-  };
-  const createCheckoutAddress = async (input: Omit<ApiAddress, "id">) => {
-    const created = await createAddress(input);
-    setAddresses(current => [
-      created,
-      ...current
-        .filter(address => address.id !== created.id)
-        .map(address => created.is_default ? { ...address, is_default:false } : address),
-    ]);
-    showNotice("收货地址已保存到账号");
-    return created;
-  };
+  const openCompletedCreation = useCallback((payload: CreatedProductPayload) => {
+    pushRoute({ view: "createdProduct", data: payload });
+  }, [pushRoute]);
+  const {
+    completeCreation,
+    createCheckoutAddress,
+  } = useAccountCompletionActions({
+    onCreationCompleted: openCompletedCreation,
+    setAddresses,
+    setCreatedProducts,
+    showNotice,
+  });
   const completeCheckout = async (
     order: DisplayOrder,
     items: ProductItem[],
