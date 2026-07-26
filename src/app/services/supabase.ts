@@ -5,7 +5,10 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import type { Database } from "../types/database";
-import { setApiAccessTokenProvider } from "./api";
+import {
+  setApiAccessTokenProvider,
+  setApiSessionRecoveryProvider,
+} from "./api";
 
 export type AuthSession = Session;
 export type AuthUser = User;
@@ -44,6 +47,11 @@ export function initializeSupabaseAuth() {
     if (error) return null;
     return data.session?.access_token ?? null;
   });
+  setApiSessionRecoveryProvider(supabase ? async () => {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error) throw error;
+    return data.session?.access_token ?? null;
+  } : null);
 }
 
 export async function getCurrentSession(): Promise<Session | null> {
@@ -80,7 +88,7 @@ export async function signUpWithPassword(email: string, password: string, displa
 
 export async function signOut() {
   const client = requireSupabase();
-  const { error } = await client.auth.signOut();
+  const { error } = await client.auth.signOut({ scope: "local" });
   if (error) throw error;
 }
 

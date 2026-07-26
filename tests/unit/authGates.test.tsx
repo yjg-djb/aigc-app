@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const authMocks = vi.hoisted(() => ({
   beginTotpEnrollment: vi.fn(),
   getMfaSecuritySnapshot: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
+  signInWithPassword: vi.fn(),
   signOut: vi.fn(),
+  signUpWithPassword: vi.fn(),
   updatePassword: vi.fn(),
   verifyTotpFactor: vi.fn(),
 }));
@@ -14,6 +17,7 @@ vi.mock("../../src/app/services/supabase", () => authMocks);
 
 import { MfaGate } from "../../src/app/components/MfaGate";
 import { PasswordRecoveryGate } from "../../src/app/components/PasswordRecoveryGate";
+import { AuthGate } from "../../src/app/components/AuthGate";
 import type { AuthSession } from "../../src/app/services/supabase";
 
 afterEach(cleanup);
@@ -26,6 +30,19 @@ function sessionWithRole(role?: string) {
     },
   } as AuthSession;
 }
+
+describe("AuthGate", () => {
+  it("explains why an interrupted session requires another login", () => {
+    render(
+      <AuthGate
+        onSession={vi.fn()}
+        interruptionMessage="登录状态已失效。为保护账号，请重新登录后继续。"
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("登录状态已失效");
+  });
+});
 
 describe("PasswordRecoveryGate", () => {
   beforeEach(() => {

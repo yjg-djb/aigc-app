@@ -11,6 +11,7 @@ import {
   listFavorites,
   listOrders,
   listProducts,
+  onApiAuthRequired,
   removeCartItem,
   removeFavorite,
   saveCreation,
@@ -188,6 +189,7 @@ export default function App() {
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [authInterruptionMessage, setAuthInterruptionMessage] = useState<string | null>(null);
   const authSessionUserId = authSession?.user.id ?? null;
   const [authReady, setAuthReady] = useState(presentationDemo || !cloudModeEnabled);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
@@ -245,6 +247,7 @@ export default function App() {
     const nextIdentityId = session?.user.id ?? null;
     setAuthSession(session);
     setAuthReady(true);
+    if (nextIdentityId) setAuthInterruptionMessage(null);
     if (activeIdentityId.current === nextIdentityId) return;
 
     activeIdentityId.current = nextIdentityId;
@@ -310,6 +313,22 @@ export default function App() {
       active = false;
       unsubscribe();
     };
+  }, [activateAuthSession, cloudModeEnabled, presentationDemo]);
+
+  useEffect(() => {
+    if (!cloudModeEnabled || presentationDemo) return;
+    let recoveryInProgress = false;
+    return onApiAuthRequired(() => {
+      if (recoveryInProgress) return;
+      recoveryInProgress = true;
+      setAuthInterruptionMessage("登录状态已失效。为保护账号，请重新登录后继续。");
+      void signOutSupabase()
+        .catch(() => undefined)
+        .finally(() => {
+          activateAuthSession(null);
+          recoveryInProgress = false;
+        });
+    });
   }, [activateAuthSession, cloudModeEnabled, presentationDemo]);
 
   useEffect(() => {
@@ -722,7 +741,10 @@ export default function App() {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <AuthGate onSession={activateAuthSession} />
+          <AuthGate
+            onSession={activateAuthSession}
+            interruptionMessage={authInterruptionMessage}
+          />
         </div>
       </div>
     );

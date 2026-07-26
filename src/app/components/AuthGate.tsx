@@ -18,7 +18,13 @@ import { readableAuthError } from "../utils/authErrors";
 
 type AuthMode = "login" | "register";
 
-export function AuthGate({ onSession }: { onSession: (session: AuthSession) => void }) {
+export function AuthGate({
+  onSession,
+  interruptionMessage,
+}: {
+  onSession: (session: AuthSession) => void;
+  interruptionMessage?: string | null;
+}) {
   const [mode, setMode] = useState<AuthMode>("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -89,7 +95,13 @@ export function AuthGate({ onSession }: { onSession: (session: AuthSession) => v
         登录后同步作品、收藏、购物车与订单进度。
       </p>
 
-      <div className="mt-7 grid grid-cols-2 rounded-[14px] bg-slate-200/70 p-1">
+      {interruptionMessage && (
+        <p role="status" className="mt-4 rounded-[12px] bg-amber-50 px-3 py-2.5 text-[12px] leading-5 text-amber-800">
+          {interruptionMessage}
+        </p>
+      )}
+
+      <div className={`${interruptionMessage ? "mt-4" : "mt-7"} grid grid-cols-2 rounded-[14px] bg-slate-200/70 p-1`}>
         {(["login", "register"] as AuthMode[]).map(item => (
           <button
             key={item}
