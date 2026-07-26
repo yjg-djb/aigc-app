@@ -136,7 +136,7 @@ describe("database contract", () => {
     const migration = readFileSync(
       path.resolve(
         process.cwd(),
-        "supabase/migrations/20260726075053_add_order_creation_idempotency.sql",
+        "supabase/migrations/20260726085125_add_order_creation_idempotency.sql",
       ),
       "utf8",
     );
