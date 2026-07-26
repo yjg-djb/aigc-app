@@ -5,11 +5,6 @@ import {
   createAddress,
   createOrder as createOrderRecord,
   getMerchantStore,
-  listAddresses,
-  listCart,
-  listCreations,
-  listFavorites,
-  listOrders,
   listProducts,
   removeCartItem,
   removeFavorite,
@@ -37,11 +32,11 @@ import type { ProfileIdentity } from "./domain/profile";
 import { AuthGate } from "./components/AuthGate";
 import { MfaGate } from "./components/MfaGate";
 import { PasswordRecoveryGate } from "./components/PasswordRecoveryGate";
-import { mergeCloudProductIds } from "./utils/catalogSync";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import { type AppRoute, type MainTab } from "./navigation/routes";
 import { useAsyncLoad } from "./hooks/useAsyncLoad";
+import { useAccountDataSync } from "./hooks/useAccountDataSync";
 import { useAppAuthSession } from "./hooks/useAppAuthSession";
 import { ACTION_GRADIENT as AG } from "./styles/tokens";
 import {
@@ -52,7 +47,6 @@ import {
 } from "./domain/catalog";
 import { cartLineKey, type CartLineState } from "./domain/cart";
 import {
-  isValidCreationPayload,
   requireValidCreationPayload,
   type CreatedProductPayload,
 } from "./domain/creation";
@@ -276,37 +270,22 @@ export default function App() {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }, []);
 
-  useEffect(() => {
-    if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) return;
-    let active = true;
-    listCreations<CreatedProductPayload>()
-      .then(remoteItems => {
-        if (!active) return;
-        const validRemoteItems = remoteItems.filter(isValidCreationPayload);
-        if (presentationDemo) {
-          if (!validRemoteItems.length) return;
-          setCreatedProducts(localItems => [
-            ...validRemoteItems,
-            ...localItems.filter(local => !validRemoteItems.some(remote => remote.item.id === local.item.id)),
-          ]);
-          return;
-        }
-        setCreatedProducts(validRemoteItems);
-      })
-      .catch(() => {
-        if (active && !presentationDemo) {
-          showNotice("云端作品暂时无法同步，已保留本账号最近数据");
-        }
-      });
-    return () => { active = false; };
-  }, [
+  useAccountDataSync({
     authReady,
-    authSession?.user.id,
+    catalogLoading,
+    catalogProducts,
     cloudModeEnabled,
+    demoOrders: ORDERS,
     hasCloudIdentity,
+    identityKey: authSession?.user.id ?? null,
     presentationDemo,
+    setAddresses,
+    setCartLines,
+    setCreatedProducts,
+    setOrders,
+    setSavedIds,
     showNotice,
-  ]);
+  });
 
   const refreshMerchantStore = useCallback(async () => {
     if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) {
@@ -354,87 +333,6 @@ export default function App() {
     authReady && (!cloudModeEnabled || hasCloudIdentity),
     authSession?.user.id,
   );
-
-  useEffect(() => {
-    if (!cloudModeEnabled || !authReady || !hasCloudIdentity || catalogLoading) return;
-
-    let active = true;
-    Promise.all([listFavorites(), listCart()])
-      .then(([favorites, cart]) => {
-        if (!active) return;
-        const cloudFavoriteIds = mergeCloudProductIds(
-          [],
-          favorites.map(item => item.product_id),
-          catalogProducts,
-        );
-        setSavedIds(current => new Set(presentationDemo
-          ? [...new Set([...cloudFavoriteIds, ...current])]
-          : cloudFavoriteIds));
-        const cloudLines = cart.flatMap<CartLineState>(cartItem => {
-          const product = catalogProducts.find(item => item.remoteId === cartItem.product_id);
-          if (!product) return [];
-          const variantId = cartItem.variant_id || undefined;
-          return [{
-            key: cartLineKey(product.id, variantId),
-            productId: product.id,
-            variantId,
-            quantity: Math.max(1, Math.min(Number(cartItem.quantity) || 1, 99)),
-            remoteCartId: cartItem.id,
-          }];
-        });
-        setCartLines(current => {
-          if (!presentationDemo) return cloudLines;
-          const cloudKeys = new Set(cloudLines.map(line => line.key));
-          return [...cloudLines, ...current.filter(line => !cloudKeys.has(line.key))];
-        });
-      })
-      .catch(() => {
-        if (active) showNotice("云端收藏与购物车暂时无法同步，已保留本机数据");
-      });
-
-    return () => { active = false; };
-  }, [
-    authReady,
-    authSession?.user.id,
-    catalogLoading,
-    catalogProducts,
-    cloudModeEnabled,
-    hasCloudIdentity,
-    presentationDemo,
-    showNotice,
-  ]);
-
-  useEffect(() => {
-    if (!cloudModeEnabled || !authReady || !hasCloudIdentity || catalogLoading) return;
-
-    let active = true;
-    Promise.all([listAddresses(), listOrders()])
-      .then(([remoteAddresses, remoteOrders]) => {
-        if (!active) return;
-        const cloudOrders = remoteOrders.map(order => apiOrderToDisplayOrder(order, catalogProducts));
-        setAddresses(remoteAddresses);
-        setOrders(presentationDemo
-          ? [
-              ...cloudOrders,
-              ...ORDERS.filter(demoOrder => !cloudOrders.some(order => order.id === demoOrder.id)),
-            ]
-          : cloudOrders);
-      })
-      .catch(() => {
-        if (active) showNotice("云端地址与订单暂时无法同步，已保留本机订单");
-      });
-
-    return () => { active = false; };
-  }, [
-    authReady,
-    authSession?.user.id,
-    catalogLoading,
-    catalogProducts,
-    cloudModeEnabled,
-    hasCloudIdentity,
-    presentationDemo,
-    showNotice,
-  ]);
 
   const currentUser = authSession?.user;
   const isDemoIdentity = presentationDemo || !cloudModeEnabled;
