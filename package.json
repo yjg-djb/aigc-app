@@ -24,6 +24,7 @@
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify:image-provider": "node scripts/verify-image-provider.mjs",
+    "verify:order-http-recovery": "node scripts/verify-order-http-recovery.mjs",
     "verify:private-assets": "node scripts/verify-private-ai-assets.mjs",
     "verify:role-isolation": "node scripts/verify-role-isolation.mjs",
     "verify:supabase-readiness": "node scripts/verify-supabase-readiness.mjs",
