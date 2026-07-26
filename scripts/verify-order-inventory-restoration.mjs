@@ -177,7 +177,7 @@ async function createOrder(caseName, fixture, quantity) {
 }
 
 async function transition(orderId, action, actorId, note) {
-  const result = await serviceClient.rpc("transition_order", {
+  const result = await serviceClient.rpc("transition_order_with_notification", {
     p_order_id: orderId,
     p_action: action,
     p_actor_id: actorId,
@@ -185,6 +185,23 @@ async function transition(orderId, action, actorId, note) {
     p_tracking_carrier: null,
     p_tracking_no: null,
   });
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+async function transitionFulfillment(fulfillmentId, store, action, actorId, note) {
+  const result = await serviceClient.rpc(
+    "transition_store_fulfillment_with_notification",
+    {
+      p_fulfillment_id: fulfillmentId,
+      p_store_id: store,
+      p_actor_id: actorId,
+      p_action: action,
+      p_note: note,
+      p_tracking_carrier: null,
+      p_tracking_no: null,
+    },
+  );
   if (result.error) throw result.error;
   return result.data;
 }
@@ -207,14 +224,15 @@ async function assertConcurrentSingleSuccess(promises, label) {
 }
 
 async function readSnapshot(orderId, variantId) {
-  const [order, items, fulfillments, variant, payments] = await Promise.all([
+  const [order, items, fulfillments, variant, payments, notifications] = await Promise.all([
     serviceClient.from("orders").select("id,status,payment_status").eq("id", orderId).single(),
     serviceClient.from("order_items").select("id,quantity,inventory_restored_at,inventory_restore_reason").eq("order_id", orderId),
     serviceClient.from("order_fulfillments").select("id,status").eq("order_id", orderId),
     serviceClient.from("product_variants").select("id,stock").eq("id", variantId).single(),
     serviceClient.from("payments").select("id,status").eq("order_id", orderId),
+    serviceClient.from("notifications").select("id,type,data").eq("user_id", createdUser.id).eq("data->>order_id", orderId),
   ]);
-  for (const result of [order, items, fulfillments, variant, payments]) {
+  for (const result of [order, items, fulfillments, variant, payments, notifications]) {
     if (result.error) throw result.error;
   }
   assert(items.data.length === 1, "测试订单明细数量错误");
@@ -225,6 +243,7 @@ async function readSnapshot(orderId, variantId) {
     fulfillment: fulfillments.data[0],
     stock: Number(variant.data.stock),
     payments: payments.data,
+    notifications: notifications.data,
   };
 }
 
@@ -259,6 +278,10 @@ async function verifyConcurrentCancel(fixture) {
   assert(after.fulfillment.status === "cancelled", "并发取消后履约状态错误");
   assert(after.item.inventory_restored_at, "并发取消后明细缺少回补标记");
   assert(after.stock === initialStock, "并发取消没有且仅回补一次库存");
+  assert(
+    after.notifications.filter(item => item.type === "order_status").length === 1,
+    "并发取消没有且仅写入一条状态通知",
+  );
   await assertNoFurtherRestoration(orderId, fixture.variantId, "取消");
 
   await expectTransitionFailure(
@@ -270,6 +293,10 @@ async function verifyConcurrentCancel(fixture) {
   const unchanged = await readSnapshot(orderId, fixture.variantId);
   assert(unchanged.order.status === "cancelled", "取消后乱序退款改变了订单状态");
   assert(unchanged.stock === initialStock, "取消后乱序退款改变了库存");
+  assert(
+    unchanged.notifications.filter(item => item.type === "order_status").length === 1,
+    "取消后乱序退款额外写入了状态通知",
+  );
   record("concurrent_cancel_restores_inventory_once");
   record("cancel_then_refund_is_rejected_without_stock_change");
 }
@@ -282,6 +309,20 @@ async function verifyConcurrentRefund(fixture) {
   assert(before.order.status === "paid", "退款测试订单没有进入已付款状态");
   assert(before.stock === initialStock - quantity, "退款测试订单扣减库存错误");
   assert(before.payments.length === 1 && before.payments[0].status === "succeeded", "退款测试支付记录错误");
+  await transitionFulfillment(
+    before.fulfillment.id,
+    storeId,
+    "start_processing",
+    createdUser.id,
+    "测试店铺开始生产",
+  );
+  const processing = await readSnapshot(orderId, fixture.variantId);
+  assert(processing.order.status === "processing", "店铺履约没有汇总父订单状态");
+  assert(processing.fulfillment.status === "processing", "店铺履约状态没有更新");
+  assert(
+    processing.notifications.filter(item => item.type === "store_fulfillment").length === 1,
+    "店铺履约没有且仅写入一条状态通知",
+  );
 
   await assertConcurrentSingleSuccess([
     transition(orderId, "refund", createdUser.id, "并发退款请求一"),
@@ -295,6 +336,14 @@ async function verifyConcurrentRefund(fixture) {
   assert(after.item.inventory_restored_at, "并发退款后明细缺少回补标记");
   assert(after.stock === initialStock, "并发退款没有且仅回补一次库存");
   assert(after.payments.length === 1 && after.payments[0].status === "refunded", "并发退款后支付记录错误");
+  assert(
+    after.notifications.filter(item => item.type === "order_status").length === 2,
+    "确认收款和并发退款的状态通知数量错误",
+  );
+  assert(
+    after.notifications.filter(item => item.type === "store_fulfillment").length === 1,
+    "整单退款额外写入了店铺履约通知",
+  );
   await assertNoFurtherRestoration(orderId, fixture.variantId, "退款");
 
   await expectTransitionFailure(
@@ -306,6 +355,7 @@ async function verifyConcurrentRefund(fixture) {
   const unchanged = await readSnapshot(orderId, fixture.variantId);
   assert(unchanged.order.status === "refunded", "退款后乱序取消改变了订单状态");
   assert(unchanged.stock === initialStock, "退款后乱序取消改变了库存");
+  assert(unchanged.notifications.length === after.notifications.length, "退款后乱序取消额外写入了通知");
   record("concurrent_refund_restores_inventory_once");
   record("refund_then_cancel_is_rejected_without_stock_change");
 }
@@ -336,13 +386,22 @@ async function verifyRollbackAfterRestoration(fixture) {
   assert(snapshot.fulfillment.status === "pending_payment", "故障回滚后履约状态发生变化");
   assert(!snapshot.item.inventory_restored_at, "故障回滚后残留回补标记");
   assert(snapshot.stock === initialStock - quantity, "故障回滚后库存发生变化");
+  assert(
+    snapshot.notifications.filter(item => item.type === "order_status").length === 0,
+    "故障回滚后残留了状态通知",
+  );
 
   await transition(orderId, "cancel", createdUser.id, "故障恢复后正常取消");
   snapshot = await readSnapshot(orderId, fixture.variantId);
   assert(snapshot.order.status === "cancelled", "故障恢复后正常取消失败");
   assert(snapshot.stock === initialStock, "故障恢复后库存没有正确回补");
+  assert(
+    snapshot.notifications.filter(item => item.type === "order_status").length === 1,
+    "故障恢复后状态通知数量错误",
+  );
   record("invalid_pending_refund_does_not_restore_inventory");
   record("post_restore_failure_rolls_back_order_item_and_stock");
+  record("platform_and_store_notifications_are_atomic_and_unique");
 }
 
 async function cleanupRemoteData() {

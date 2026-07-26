@@ -64,7 +64,7 @@ export async function handleOrderRoutes(req, res, url) {
       const current = currentRows?.[0];
       if (!current) throw Object.assign(new Error("店铺订单不存在"), { statusCode: 404 });
       if (current.status !== transition.from) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });
-      await supabaseRequest("rpc/transition_store_fulfillment", { method:"POST", body: {
+      await supabaseRequest("rpc/transition_store_fulfillment_with_notification", { method:"POST", body: {
         p_fulfillment_id: fulfillmentId,
         p_store_id: store.id,
         p_actor_id: user.id,
@@ -77,16 +77,6 @@ export async function handleOrderRoutes(req, res, url) {
         query: `?select=*,orders!inner(id,order_no,user_id,note,payment_status,created_at,addresses(recipient,phone,province,city,district,detail)),order_items(*)&id=eq.${encodeURIComponent(fulfillmentId)}&store_id=eq.${encodeURIComponent(store.id)}&limit=1`,
       });
       const updated = updatedRows?.[0];
-      await supabaseRequest("notifications", { method:"POST", body: {
-        id: crypto.randomUUID(),
-        user_id: current.orders.user_id,
-        type: "store_fulfillment",
-        title: action === "ship" ? `${store.name} 已发货` : action === "complete" ? `${store.name} 的商品已完成` : `${store.name} 已开始生产`,
-        body: action === "ship" ? `${carrier} · ${trackingNo}` : note || `订单 ${current.orders.order_no} 的店铺履约状态已更新`,
-        data: { order_id:current.order_id, fulfillment_id:fulfillmentId, store_id:store.id, status:transition.status },
-        is_read: false,
-        created_at: new Date().toISOString(),
-      }, prefer:"return=minimal" });
       return send(res, 200, updated || current);
     }
   
@@ -194,7 +184,7 @@ export async function handleOrderRoutes(req, res, url) {
   
     let updated;
     if (configured.database) {
-      await supabaseRequest("rpc/transition_order", { method:"POST", body: {
+      await supabaseRequest("rpc/transition_order_with_notification", { method:"POST", body: {
         p_order_id: orderId,
         p_action: action,
         p_actor_id: admin.id,
@@ -207,16 +197,6 @@ export async function handleOrderRoutes(req, res, url) {
       });
       if (!rows?.[0]) throw Object.assign(new Error("订单更新后无法读取，请刷新后重试"), { statusCode: 409 });
       updated = rows[0];
-      await supabaseRequest("notifications", { method: "POST", body: {
-        id: crypto.randomUUID(),
-        user_id: current.user_id,
-        type: "order_status",
-        title: action === "ship" ? "订单已发货" : action === "refund" ? "订单已退款" : action === "cancel" ? "订单已取消" : "订单状态已更新",
-        body: action === "ship" ? `${carrier} · ${trackingNo}` : note || `订单 ${current.order_no} 已更新为 ${transition.status}`,
-        data: { order_id:current.id, status:transition.status },
-        is_read: false,
-        created_at: now,
-      }, prefer: "return=minimal" });
     } else {
       const index = db.orders.findIndex(order => order.id === orderId && order.status === current.status);
       if (index < 0) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });

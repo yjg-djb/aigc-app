@@ -24,7 +24,9 @@ const orderItemFulfillmentFields = [
 const fulfillmentFunctions = [
   "restore_order_inventory",
   "transition_order",
+  "transition_order_with_notification",
   "transition_store_fulfillment",
+  "transition_store_fulfillment_with_notification",
 ] as const satisfies ReadonlyArray<keyof Database["public"]["Functions"]>;
 
 const orderCreationArguments = [
@@ -152,6 +154,38 @@ describe("database contract", () => {
     expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
     expect(orderCreationArguments).toContain("p_idempotency_key");
     expect(orderCreationArguments).toContain("p_request_fingerprint");
+  });
+
+  it("keeps platform and store transition notifications inside the RPC transaction", () => {
+    const migration = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/20260726110933_atomic_order_transition_notifications.sql",
+      ),
+      "utf8",
+    );
+    const orderRoutes = readFileSync(
+      path.resolve(process.cwd(), "server/routes/orders.mjs"),
+      "utf8",
+    );
+
+    expect(migration).toContain("transition_order_with_notification");
+    expect(migration).toContain("transition_store_fulfillment_with_notification");
+    expect(migration.match(/insert into public\.notifications/g)).toHaveLength(2);
+    expect(migration.match(/security invoker/g)).toHaveLength(2);
+    expect(migration.match(/set search_path = ''/g)).toHaveLength(2);
+    expect(migration).toContain("from public, anon, authenticated, service_role");
+    expect(migration).toContain("to service_role");
+    expect(migration).not.toMatch(/grant\s+execute[\s\S]+to\s+(anon|authenticated)/i);
+    expect(orderRoutes).toContain('rpc/transition_order_with_notification');
+    expect(orderRoutes).toContain('rpc/transition_store_fulfillment_with_notification');
+    expect(fulfillmentFunctions).toContain("transition_order_with_notification");
+    expect(fulfillmentFunctions).toContain(
+      "transition_store_fulfillment_with_notification",
+    );
+    expect(orderRoutes).not.toMatch(
+      /supabaseRequest\("notifications",\s*\{\s*method:\s*"POST"/,
+    );
   });
 
   it("tracks the product design intelligence migration in client types", () => {

@@ -23,6 +23,9 @@ describe("remote order inventory restoration audit script", () => {
     expect(script).toContain("cancel_then_refund_is_rejected_without_stock_change");
     expect(script).toContain("refund_then_cancel_is_rejected_without_stock_change");
     expect(script).toContain("invalid_pending_refund_does_not_restore_inventory");
+    expect(script).toContain("transition_order_with_notification");
+    expect(script).toContain("transition_store_fulfillment_with_notification");
+    expect(script).toContain("platform_and_store_notifications_are_atomic_and_unique");
   });
 
   it("injects a post-restoration foreign-key failure and checks rollback", () => {
