@@ -19,7 +19,18 @@ describe("auth security gate", () => {
       admin: false,
       currentLevel: "aal1",
       verifiedTotpFactorIds: ["factor-1"],
-    })).toEqual({ type: "verify", factorId: "factor-1" });
+    })).toEqual({ type: "verify", factorIds: ["factor-1"] });
+  });
+
+  it("keeps every verified factor available for recovery login", () => {
+    expect(resolveMfaRequirement({
+      admin: true,
+      currentLevel: "aal1",
+      verifiedTotpFactorIds: ["factor-primary", "factor-backup"],
+    })).toEqual({
+      type: "verify",
+      factorIds: ["factor-primary", "factor-backup"],
+    });
   });
 
   it("does not block a normal user who has not enabled MFA", () => {

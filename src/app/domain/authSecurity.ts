@@ -13,7 +13,7 @@ export const ACCOUNT_ROLE_LABELS: Record<AccountRole, string> = {
 export type MfaRequirement =
   | { type: "ready" }
   | { type: "enroll" }
-  | { type: "verify"; factorId: string };
+  | { type: "verify"; factorIds: string[] };
 
 export function isPlatformAdmin(appMetadata: Record<string, unknown> | undefined) {
   return appMetadata?.role === "admin";
@@ -47,9 +47,8 @@ export function resolveMfaRequirement({
 }): MfaRequirement {
   if (currentLevel === "aal2") return { type: "ready" };
 
-  const verifiedFactorId = verifiedTotpFactorIds[0];
-  if (verifiedFactorId) {
-    return { type: "verify", factorId: verifiedFactorId };
+  if (verifiedTotpFactorIds.length > 0) {
+    return { type: "verify", factorIds: verifiedTotpFactorIds };
   }
 
   return admin ? { type: "enroll" } : { type: "ready" };

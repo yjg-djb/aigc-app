@@ -116,7 +116,9 @@ export async function getMfaSecuritySnapshot() {
   };
 }
 
-export async function beginTotpEnrollment(): Promise<TotpEnrollment> {
+export async function beginTotpEnrollment(
+  friendlyName = "智定意管理员",
+): Promise<TotpEnrollment> {
   const client = requireSupabase();
   const factors = await client.auth.mfa.listFactors();
   if (factors.error) throw factors.error;
@@ -132,7 +134,7 @@ export async function beginTotpEnrollment(): Promise<TotpEnrollment> {
   const { data, error } = await client.auth.mfa.enroll({
     factorType: "totp",
     issuer: "智定意",
-    friendlyName: "智定意管理员",
+    friendlyName: friendlyName.trim().slice(0, 64) || "智定意管理员",
   });
   if (error) throw error;
 
@@ -148,6 +150,12 @@ export async function verifyTotpFactor(factorId: string, code: string) {
   const { data, error } = await client.auth.mfa.challengeAndVerify({ factorId, code });
   if (error) throw error;
   return data;
+}
+
+export async function unenrollTotpFactor(factorId: string) {
+  const client = requireSupabase();
+  const { error } = await client.auth.mfa.unenroll({ factorId });
+  if (error) throw error;
 }
 
 export function onAuthStateChange(

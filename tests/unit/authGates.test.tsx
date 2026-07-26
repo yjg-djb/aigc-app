@@ -137,4 +137,27 @@ describe("MfaGate", () => {
     expect(await screen.findByAltText("管理员身份验证器绑定二维码"))
       .toHaveAttribute("src", qrDataUrl);
   });
+
+  it("lets a user choose a backup TOTP factor during login", async () => {
+    authMocks.getMfaSecuritySnapshot.mockResolvedValue({
+      allFactors: [],
+      verifiedTotpFactors: [
+        { id: "factor-primary", friendly_name: "主要验证器" },
+        { id: "factor-backup", friendly_name: "备用验证器" },
+      ],
+      currentLevel: "aal1",
+      nextLevel: "aal2",
+    });
+    const user = userEvent.setup();
+
+    render(<MfaGate session={sessionWithRole("admin")} onReady={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "备用验证器" }));
+    await user.type(screen.getByLabelText("6 位身份验证码"), "654321");
+    await user.click(screen.getByRole("button", { name: "验证并进入" }));
+
+    await waitFor(() => {
+      expect(authMocks.verifyTotpFactor).toHaveBeenCalledWith("factor-backup", "654321");
+    });
+  });
 });

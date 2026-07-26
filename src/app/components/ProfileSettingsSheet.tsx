@@ -5,6 +5,7 @@ import {
   type AccountRole,
 } from "../domain/authSecurity";
 import type { ProfileIdentity } from "../domain/profile";
+import { AdminMfaRecoverySettings } from "./AdminMfaRecoverySettings";
 
 const ROLE_DESCRIPTIONS: Record<AccountRole, string> = {
   demo: "仅使用演示数据，不代表真实账号权限",
@@ -42,7 +43,7 @@ export function ProfileSettingsSheet({
   return (
     <div className="absolute inset-0 z-40 flex items-end bg-slate-950/18 backdrop-blur-[2px]">
       <button className="absolute inset-0 cursor-default" onClick={onClose} aria-label="关闭设置" />
-      <section className="relative w-full rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)]">
+      <section className="relative max-h-[92%] w-full overflow-y-auto rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)]">
         <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200" />
         <div className="mb-4 flex items-center justify-between">
           <div>
@@ -79,6 +80,8 @@ export function ProfileSettingsSheet({
           </div>
           <p className="mt-1.5 text-[10px] leading-5 text-slate-500">{ROLE_DESCRIPTIONS[identity.role]}</p>
         </div>
+
+        {identity.role === "admin" && <AdminMfaRecoverySettings />}
 
         <div className="space-y-2">
           {preferences.map(([label, description, enabled, toggle]) => (

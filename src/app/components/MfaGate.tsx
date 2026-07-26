@@ -10,18 +10,17 @@ import {
 } from "../services/supabase";
 import { isPlatformAdmin, resolveMfaRequirement } from "../domain/authSecurity";
 import { readableAuthError } from "../utils/authErrors";
+import { toQrCodeImageSource } from "../utils/mfa";
+
+type TotpFactorOption = {
+  id: string;
+  label: string;
+};
 
 type GateMode =
   | { type: "loading" }
   | { type: "enroll"; enrollment: TotpEnrollment | null }
-  | { type: "verify"; factorId: string };
-
-function toQrCodeImageSource(qrCode: string) {
-  const normalized = qrCode.trim();
-  return normalized.startsWith("data:image/svg+xml")
-    ? normalized
-    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(normalized)}`;
-}
+  | { type: "verify"; factorId: string; factors: TotpFactorOption[] };
 
 export function MfaGate({
   session,
@@ -49,11 +48,23 @@ export function MfaGate({
       onReady();
       return;
     }
-    setMode(
-      requirement.type === "enroll"
-        ? { type: "enroll", enrollment: null }
-        : requirement,
-    );
+    if (requirement.type === "enroll") {
+      setMode({ type: "enroll", enrollment: null });
+      return;
+    }
+    const allowedIds = new Set(requirement.factorIds);
+    const factors = snapshot.verifiedTotpFactors
+      .filter(factor => allowedIds.has(factor.id))
+      .map((factor, index) => ({
+        id: factor.id,
+        label: factor.friendly_name?.trim() || `验证器 ${index + 1}`,
+      }));
+    const selected = factors[0];
+    if (!selected) {
+      setError("未找到可用的身份验证器，请重新登录后再试");
+      return;
+    }
+    setMode({ type: "verify", factorId: selected.id, factors });
   }, [onReady, platformAdmin]);
 
   const inspectSecurity = useCallback(async () => {
@@ -179,6 +190,33 @@ export function MfaGate({
           <p className="mt-2 text-center text-[11px] leading-5 text-slate-500">
             添加成功后，把验证器 App 当前显示的 6 位动态验证码填入下方；邮箱不会收到此验证码。
           </p>
+        </div>
+      )}
+
+      {mode.type === "verify" && mode.factors.length > 1 && (
+        <div className="mt-6">
+          <p className="mb-2 text-[11px] font-extrabold text-slate-600">选择当前可用的验证器</p>
+          <div className="grid gap-2" role="group" aria-label="选择身份验证器">
+            {mode.factors.map(factor => (
+              <button
+                key={factor.id}
+                type="button"
+                aria-pressed={mode.factorId === factor.id}
+                onClick={() => {
+                  setCode("");
+                  setError(null);
+                  setMode({ ...mode, factorId: factor.id });
+                }}
+                className={`rounded-[13px] px-3 py-2.5 text-left text-[12px] font-extrabold ring-1 ${
+                  mode.factorId === factor.id
+                    ? "bg-slate-950 text-white ring-slate-950"
+                    : "bg-white text-slate-700 ring-slate-200"
+                }`}
+              >
+                {factor.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
