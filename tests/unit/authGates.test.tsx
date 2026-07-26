@@ -99,8 +99,13 @@ describe("MfaGate", () => {
     render(<MfaGate session={sessionWithRole("admin")} onReady={onReady} />);
 
     await user.click(await screen.findByRole("button", { name: /生成绑定二维码/u }));
-    expect(await screen.findByAltText("管理员身份验证器绑定二维码")).toBeInTheDocument();
+    const qrCode = await screen.findByAltText("管理员身份验证器绑定二维码");
+    expect(qrCode).toHaveAttribute(
+      "src",
+      expect.stringMatching(/^data:image\/svg\+xml;charset=utf-8,/u),
+    );
     expect(screen.getByText("TESTSECRET")).toBeInTheDocument();
+    expect(screen.getByText(/邮箱不会收到此验证码/u)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("6 位身份验证码"), "123456");
     await user.click(screen.getByRole("button", { name: "验证并进入" }));
@@ -109,5 +114,27 @@ describe("MfaGate", () => {
       expect(authMocks.verifyTotpFactor).toHaveBeenCalledWith("factor-admin", "123456");
     });
     expect(onReady).toHaveBeenCalledOnce();
+  });
+
+  it("uses the Supabase QR data URL without wrapping it a second time", async () => {
+    authMocks.getMfaSecuritySnapshot.mockResolvedValue({
+      allFactors: [],
+      verifiedTotpFactors: [],
+      currentLevel: "aal1",
+      nextLevel: "aal1",
+    });
+    const qrDataUrl = "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E";
+    authMocks.beginTotpEnrollment.mockResolvedValue({
+      factorId: "factor-admin",
+      qrCode: qrDataUrl,
+      secret: "TESTSECRET",
+    });
+    const user = userEvent.setup();
+
+    render(<MfaGate session={sessionWithRole("admin")} onReady={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: /生成绑定二维码/u }));
+
+    expect(await screen.findByAltText("管理员身份验证器绑定二维码"))
+      .toHaveAttribute("src", qrDataUrl);
   });
 });

@@ -16,6 +16,13 @@ type GateMode =
   | { type: "enroll"; enrollment: TotpEnrollment | null }
   | { type: "verify"; factorId: string };
 
+function toQrCodeImageSource(qrCode: string) {
+  const normalized = qrCode.trim();
+  return normalized.startsWith("data:image/svg+xml")
+    ? normalized
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(normalized)}`;
+}
+
 export function MfaGate({
   session,
   onReady,
@@ -122,7 +129,7 @@ export function MfaGate({
 
   const enrollment = mode.type === "enroll" ? mode.enrollment : null;
   const qrCodeUrl = enrollment
-    ? `data:image/svg+xml;utf-8,${encodeURIComponent(enrollment.qrCode)}`
+    ? toQrCodeImageSource(enrollment.qrCode)
     : null;
 
   return (
@@ -164,10 +171,13 @@ export function MfaGate({
             <img src={qrCodeUrl} alt="管理员身份验证器绑定二维码" className="h-44 w-44" />
           </div>
           <p className="mt-3 text-center text-[11px] leading-5 text-slate-500">
-            无法扫码时，手动输入密钥：
+            无法扫码时，请在验证器 App 中选择“输入设置密钥”，粘贴下方密钥：
             <span className="mt-1 block select-all break-all font-mono text-[12px] font-bold text-slate-800">
               {enrollment.secret}
             </span>
+          </p>
+          <p className="mt-2 text-center text-[11px] leading-5 text-slate-500">
+            添加成功后，把验证器 App 当前显示的 6 位动态验证码填入下方；邮箱不会收到此验证码。
           </p>
         </div>
       )}
