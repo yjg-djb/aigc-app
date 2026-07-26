@@ -117,7 +117,7 @@ export async function getMfaSecuritySnapshot() {
 }
 
 export async function beginTotpEnrollment(
-  friendlyName = "智定意管理员",
+  friendlyName = "IDO 管理员",
 ): Promise<TotpEnrollment> {
   const client = requireSupabase();
   const factors = await client.auth.mfa.listFactors();
@@ -133,8 +133,8 @@ export async function beginTotpEnrollment(
 
   const { data, error } = await client.auth.mfa.enroll({
     factorType: "totp",
-    issuer: "智定意",
-    friendlyName: friendlyName.trim().slice(0, 64) || "智定意管理员",
+    issuer: "IDO",
+    friendlyName: friendlyName.trim().slice(0, 64) || "IDO 管理员",
   });
   if (error) throw error;
 

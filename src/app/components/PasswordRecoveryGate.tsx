@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CheckCircle2, LoaderCircle, LockKeyhole, ShieldCheck } from "lucide-react";
+import { CheckCircle2, LoaderCircle, LockKeyhole } from "lucide-react";
+import { IdoBrandIcon } from "./IdoBrand";
 import { updatePassword } from "../services/supabase";
 import { readableAuthError } from "../utils/authErrors";
 
@@ -33,9 +34,7 @@ export function PasswordRecoveryGate({ onCompleted }: { onCompleted: () => void 
 
   return (
     <div className="flex h-full flex-col bg-[#f5f5f4] px-6 pb-8 pt-12 text-slate-950">
-      <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-[16px] bg-slate-950 text-white shadow-[0_12px_30px_rgba(15,23,42,0.18)]">
-        <ShieldCheck size={21} />
-      </div>
+      <IdoBrandIcon className="mb-8 h-12 w-12 rounded-[16px] object-cover shadow-[0_12px_30px_rgba(15,23,42,0.18)]" />
       <h1 className="text-[28px] font-black tracking-tight">设置新密码</h1>
       <p className="mt-2 max-w-[300px] text-[13px] leading-6 text-slate-500">
         重置链接已验证。请设置至少 8 位的新密码，完成后将继续进行账号安全检查。

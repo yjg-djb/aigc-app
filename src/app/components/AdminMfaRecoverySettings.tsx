@@ -52,7 +52,7 @@ export function AdminMfaRecoverySettings() {
     setError(null);
     setNotice(null);
     try {
-      setEnrollment(await beginTotpEnrollment("智定意备用验证器"));
+      setEnrollment(await beginTotpEnrollment("IDO 备用验证器"));
       setCode("");
     } catch (caught) {
       setError(readableAuthError(caught));

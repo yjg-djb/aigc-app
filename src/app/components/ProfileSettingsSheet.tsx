@@ -6,6 +6,7 @@ import {
 } from "../domain/authSecurity";
 import type { ProfileIdentity } from "../domain/profile";
 import { AdminMfaRecoverySettings } from "./AdminMfaRecoverySettings";
+import { IdoBrandWordmark } from "./IdoBrand";
 
 const ROLE_DESCRIPTIONS: Record<AccountRole, string> = {
   demo: "仅使用演示数据，不代表真实账号权限",
@@ -102,6 +103,7 @@ export function ProfileSettingsSheet({
             </button>
           ))}
         </div>
+        <IdoBrandWordmark className="mx-auto mt-5 h-auto w-44 object-contain" />
       </section>
     </div>
   );

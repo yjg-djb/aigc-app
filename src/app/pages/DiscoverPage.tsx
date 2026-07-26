@@ -27,6 +27,7 @@ import { PRODUCTS, productById, type ProductItem } from "../domain/catalog";
 import { getCreatorMeta, type ShareItem } from "../domain/content";
 import type { MainTab } from "../navigation/routes";
 import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
+import { IdoBrandIcon } from "../components/IdoBrand";
 
 type SheetState = "collapsed" | "half" | "full";
 
@@ -545,13 +546,16 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                       </button>
                     ))}
                   </div>
-                  <button
-                    onClick={() => setSearchOpen(open => !open)}
-                    className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white shadow-sm backdrop-blur-xl transition-transform active:scale-95 ${searchOpen ? "bg-white/24" : "bg-black/24"}`}
-                    aria-label="搜索内容"
-                  >
-                    <Search size={18} />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <IdoBrandIcon className="h-10 w-10 flex-shrink-0 rounded-[12px] object-cover shadow-[0_6px_20px_rgba(0,0,0,0.28)]" />
+                    <button
+                      onClick={() => setSearchOpen(open => !open)}
+                      className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white shadow-sm backdrop-blur-xl transition-transform active:scale-95 ${searchOpen ? "bg-white/24" : "bg-black/24"}`}
+                      aria-label="搜索内容"
+                    >
+                      <Search size={18} />
+                    </button>
+                  </div>
                 </div>
                 {searchOpen && (
                   <div className="pointer-events-auto mt-4 flex items-center gap-2.5 rounded-full bg-white/18 px-3.5 py-2.5 text-white shadow-sm ring-1 ring-white/22 backdrop-blur-2xl">

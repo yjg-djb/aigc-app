@@ -62,7 +62,7 @@ describe("AdminMfaRecoverySettings", () => {
     expect(screen.getByRole("button", { name: "仅剩一个验证器，不能移除" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: /绑定备用验证器/u }));
-    expect(authMocks.beginTotpEnrollment).toHaveBeenCalledWith("智定意备用验证器");
+    expect(authMocks.beginTotpEnrollment).toHaveBeenCalledWith("IDO 备用验证器");
     expect(await screen.findByAltText("备用身份验证器绑定二维码")).toHaveAttribute(
       "src",
       "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E",

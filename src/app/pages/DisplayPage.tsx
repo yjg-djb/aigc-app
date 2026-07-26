@@ -28,6 +28,7 @@ import {
   TRY_ON_STANDARD_WORK_IDS,
   TRY_ON_STANDARD_WORKS,
 } from "../data/tryOnAssets";
+import { IDO_BRAND } from "../brand";
 import {
   fallbackImageForType,
   PRODUCT_ASSETS,
@@ -495,7 +496,7 @@ export function DisplayPage({
 
   const handleSharePreview = async () => {
     if (!primaryWork) return;
-    const title = `${primaryWork.title} · 智定意展示预览`;
+    const title = `${primaryWork.title} · ${IDO_BRAND.name} 展示预览`;
     const text = `我正在用「${previewContextLabel}」预览${previewWorks.map(work => work.title).join("、")}，当前为${displayAngleLabel}视图。`;
     try {
       if (navigator.share) {

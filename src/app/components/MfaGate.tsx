@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, LoaderCircle, LogOut, QrCode, ShieldCheck } from "lucide-react";
+import { KeyRound, LoaderCircle, LogOut, QrCode } from "lucide-react";
+import { IdoBrandIcon } from "./IdoBrand";
 import {
   beginTotpEnrollment,
   getMfaSecuritySnapshot,
@@ -145,11 +146,9 @@ export function MfaGate({
 
   return (
     <div className="flex h-full flex-col bg-[#f5f5f4] px-6 pb-8 pt-12 text-slate-950">
-      <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-[16px] bg-slate-950 text-white shadow-[0_12px_30px_rgba(15,23,42,0.18)]">
-        <ShieldCheck size={21} />
-      </div>
+      <IdoBrandIcon className="mb-8 h-12 w-12 rounded-[16px] object-cover shadow-[0_12px_30px_rgba(15,23,42,0.18)]" />
       <h1 className="text-[28px] font-black tracking-tight">
-        {mode.type === "enroll" ? "保护管理员账号" : "双重验证"}
+        {mode.type === "enroll" ? "保护 IDO 管理员账号" : "IDO 双重验证"}
       </h1>
       <p className="mt-2 max-w-[310px] text-[13px] leading-6 text-slate-500">
         {mode.type === "enroll"

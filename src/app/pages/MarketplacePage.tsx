@@ -31,6 +31,7 @@ import {
 import { CREATOR_IMGS } from "../domain/content";
 import type { MainTab } from "../navigation/routes";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
+import { IDO_BRAND, IDO_BRAND_SIGNATURE } from "../brand";
 
 const PlatformStoreReviewPage = lazy(() => import("../components/PlatformStoreReviewPage").then(module => ({ default:module.PlatformStoreReviewPage })));
 const PlatformProductReviewPage = lazy(() => import("../components/PlatformProductReviewPage").then(module => ({ default:module.PlatformProductReviewPage })));
@@ -696,7 +697,8 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
       <div className="sticky top-0 z-20 border-b border-slate-200/70 bg-[#F7F8FB]/96 px-5 pb-2 pt-9 backdrop-blur-2xl">
         <div className="mb-2 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-slate-950">市场</h1>
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-slate-950">{IDO_BRAND.name} 市场</h1>
+            <p className="mt-0.5 text-[9px] font-bold tracking-[0.08em] text-slate-400">{IDO_BRAND_SIGNATURE}</p>
           </div>
           <div className="flex flex-shrink-0 items-center gap-1.5">
             {merchantStore && (

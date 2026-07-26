@@ -4,9 +4,10 @@ import {
   LoaderCircle,
   LockKeyhole,
   Mail,
-  Sparkles,
   UserRound,
 } from "lucide-react";
+import { IDO_BRAND_SIGNATURE } from "../brand";
+import { IdoBrandIcon } from "./IdoBrand";
 import {
   sendPasswordResetEmail,
   signInWithPassword,
@@ -79,10 +80,11 @@ export function AuthGate({ onSession }: { onSession: (session: AuthSession) => v
 
   return (
     <div className="mobile-auth-gate flex h-full flex-col bg-[#f5f5f4] px-6 pb-8 pt-12 text-slate-950">
-      <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-[16px] bg-slate-950 text-white shadow-[0_12px_30px_rgba(15,23,42,0.18)]">
-        <Sparkles size={20} />
-      </div>
+      <IdoBrandIcon className="mb-8 h-12 w-12 rounded-[16px] object-cover shadow-[0_12px_30px_rgba(15,23,42,0.18)]" />
       <h1 className="text-[28px] font-black tracking-tight">开始你的专属创作</h1>
+      <p className="mt-1 text-[11px] font-bold tracking-[0.08em] text-indigo-600">
+        {IDO_BRAND_SIGNATURE}
+      </p>
       <p className="mt-2 max-w-[280px] text-[13px] leading-6 text-slate-500">
         登录后同步作品、收藏、购物车与订单进度。
       </p>
