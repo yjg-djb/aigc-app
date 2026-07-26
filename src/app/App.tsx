@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
-  createOrder as createOrderRecord,
   getMerchantStore,
   listProducts,
   type ApiAddress,
@@ -25,13 +24,14 @@ import type { ProfileIdentity } from "./domain/profile";
 import { AuthGate } from "./components/AuthGate";
 import { MfaGate } from "./components/MfaGate";
 import { PasswordRecoveryGate } from "./components/PasswordRecoveryGate";
-import { apiOrderToDisplayOrder, type DisplayOrder } from "./utils/commerce";
+import type { DisplayOrder } from "./utils/commerce";
 import { useNavigationStack } from "./navigation/useNavigationStack";
 import { type AppRoute, type MainTab } from "./navigation/routes";
 import { useAsyncLoad } from "./hooks/useAsyncLoad";
 import { useAccountCompletionActions } from "./hooks/useAccountCompletionActions";
 import { useAccountDataSync } from "./hooks/useAccountDataSync";
 import { useAppAuthSession } from "./hooks/useAppAuthSession";
+import { useCheckoutSubmission } from "./hooks/useCheckoutSubmission";
 import { useFavoriteCartActions } from "./hooks/useFavoriteCartActions";
 import { ACTION_GRADIENT as AG } from "./styles/tokens";
 import {
@@ -40,7 +40,7 @@ import {
   withSelectedVariant,
   type ProductItem,
 } from "./domain/catalog";
-import { cartLineKey, type CartLineState } from "./domain/cart";
+import type { CartLineState } from "./domain/cart";
 import type { CreatedProductPayload } from "./domain/creation";
 import {
   CREATOR_IMGS,
@@ -411,61 +411,18 @@ export default function App() {
     setCreatedProducts,
     showNotice,
   });
-  const completeCheckout = async (
-    order: DisplayOrder,
-    items: ProductItem[],
-    addressId: string,
-    paymentMethod: "wechat" | "alipay",
-  ) => {
-    if (items.some(item => item.cartIssue)) {
-      showNotice("购物车中有失效规格或库存不足，请先处理");
-      return false;
-    }
-    if (items.some(item => item.variants?.length && !item.selectedVariant)) {
-      showNotice("订单中有商品尚未选择规格，请返回商品详情选择");
-      return false;
-    }
-    const remoteItems = items.filter(item => item.remoteId);
-    if (cloudModeEnabled) {
-      if (!hasCloudIdentity) {
-        showNotice("登录状态已失效，请重新登录后提交订单");
-        return false;
-      }
-      if (remoteItems.length !== items.length || remoteItems.length === 0) {
-        showNotice("订单中包含尚未上架的演示商品，暂时无法提交");
-        return false;
-      }
-      try {
-        const created = await createOrderRecord({
-          items: remoteItems.map(item => ({
-            product_id: item.remoteId!,
-            variant_id: item.selectedVariant?.id,
-            quantity: item.quantity ?? 1,
-            customization: { material:item.material, size:item.size, variant_name:item.selectedVariant?.name, ...(item.selectedVariant?.attributes || {}) },
-          })),
-          addressId,
-          note: `支付偏好：${paymentMethod === "wechat" ? "微信支付" : "支付宝"}`,
-        });
-        const syncedOrder = apiOrderToDisplayOrder(created, catalogProducts);
-        setOrders(existing => [syncedOrder, ...existing.filter(item => item.id !== syncedOrder.id)]);
-        const purchasedKeys = new Set(items.map(item => item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id)));
-        setCartLines(lines => lines.filter(line => !purchasedKeys.has(line.key)));
-        showNotice("订单已提交并同步，当前状态为待支付");
-        replaceRoute({ view: "orderDetail", data: syncedOrder });
-        return true;
-      } catch (caught) {
-        showNotice(caught instanceof Error ? caught.message : "订单提交失败，请稍后重试");
-        return false;
-      }
-    }
-
-    setOrders(existing => [order, ...existing.filter(item => item.id !== order.id)]);
-    const purchasedKeys = new Set(items.map(item => item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id)));
-    setCartLines(lines => lines.filter(line => !purchasedKeys.has(line.key)));
-    showNotice("已创建本机演示订单");
+  const openCompletedOrder = useCallback((order: DisplayOrder) => {
     replaceRoute({ view: "orderDetail", data: order });
-    return true;
-  };
+  }, [replaceRoute]);
+  const { completeCheckout } = useCheckoutSubmission({
+    catalogProducts,
+    cloudModeEnabled,
+    hasCloudIdentity,
+    onOrderCompleted: openCompletedOrder,
+    setCartLines,
+    setOrders,
+    showNotice,
+  });
   const cartItems = cartLines
     .map(line => {
       const product = catalogProducts.find(item => item.id === line.productId);
