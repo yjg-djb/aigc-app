@@ -250,7 +250,7 @@ export default function App() {
     return true;
   };
 
-  const subView = appRoute.kind === "sub" ? appRoute.view : null;
+  const activeRouteView = appRoute.kind === "sub" ? appRoute.view : null;
   const cachedProduct = cachedSubEntry?.view === "productDetail" ? cachedSubEntry.data : null;
   const productDetailItem = appRoute.kind === "sub" && appRoute.view === "productDetail"
     ? catalogProducts.find(product => String(product.remoteId ?? product.id) === appRoute.id) ?? cachedProduct
@@ -342,7 +342,7 @@ export default function App() {
         )}
 
         {/* sub-views render over main content, full screen */}
-        {subView === "aiResults" && aiResultsPayload && (
+        {activeRouteView === "aiResults" && aiResultsPayload && (
           <AIResultsView
             payload={aiResultsPayload}
             onBack={pop}
@@ -361,10 +361,10 @@ export default function App() {
             })}
           />
         )}
-        {subView === "productionCheck" && (
+        {activeRouteView === "productionCheck" && (
           <ProductionCheckView onBack={pop} onContinue={() => goTab("studio")} />
         )}
-        {subView === "productDetail" && productDetailItem && (
+        {activeRouteView === "productDetail" && productDetailItem && (
           <Suspense fallback={<AsyncPageFallback label="正在载入商品详情" />}>
             <ProductDetailPage
               item={productDetailItem}
@@ -381,7 +381,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {subView === "createdProduct" && createdProductPayload && (
+        {activeRouteView === "createdProduct" && createdProductPayload && (
           <CreatedProductView
             payload={createdProductPayload}
             onBack={() => goTab("create")}
@@ -391,7 +391,7 @@ export default function App() {
             inCart={cartIds.includes(createdProductPayload.item.id)}
           />
         )}
-        {subView === "contentDetail" && contentDetail && (
+        {activeRouteView === "contentDetail" && contentDetail && (
           <ContentDetailView
             item={contentDetail}
             onBack={pop}
@@ -400,7 +400,7 @@ export default function App() {
             onBuy={item => goCheckout([item], "content")}
           />
         )}
-        {subView === "creatorDetail" && creatorDetail && (
+        {activeRouteView === "creatorDetail" && creatorDetail && (
           <CreatorDetailView
             item={creatorDetail}
             onBack={pop}
@@ -409,7 +409,7 @@ export default function App() {
             onCustomize={goCustomize}
           />
         )}
-        {subView === "orderDetail" && orderDetail && (
+        {activeRouteView === "orderDetail" && orderDetail && (
           <Suspense fallback={<AsyncPageFallback label="正在载入订单详情" />}>
             <OrderDetailPage
               order={orderDetail}
@@ -435,7 +435,7 @@ export default function App() {
             />
           </Suspense>
         )}
-        {subView === "checkout" && checkoutPayload && (
+        {activeRouteView === "checkout" && checkoutPayload && (
           <Suspense fallback={<AsyncPageFallback label="正在载入结算页面" />}>
             <CheckoutPage
               payload={checkoutPayload}
@@ -450,7 +450,7 @@ export default function App() {
         )}
 
         {/* Keep the current tab mounted behind detail views so return restores its exact state. */}
-        <div className={`${subView === null ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
+        <div className={`${activeRouteView === null ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
             <div className="flex-1 overflow-hidden relative">
               {tab === "discover" && (
                 <DiscoverPage
