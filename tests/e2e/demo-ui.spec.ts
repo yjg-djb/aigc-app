@@ -74,6 +74,9 @@ test.describe("Demo UI behavior baseline", () => {
     expect(productTitle).toBeTruthy();
 
     await productLink.click();
+    await expect(page).toHaveURL(/\/products\//);
+    await expect(page.getByRole("heading", { level: 1, name: productTitle!, exact: true })).toBeVisible();
+    await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: productTitle!, exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "加入购物车", exact: true }).click();
@@ -84,6 +87,9 @@ test.describe("Demo UI behavior baseline", () => {
     await expect(page.getByRole("button", { name: `移出购物车：${productTitle}` })).toBeVisible();
 
     await page.getByRole("button", { name: "去结算", exact: true }).click();
+    await expect(page).toHaveURL(/\/checkout\//);
+    await expect(page.getByRole("heading", { name: "确认订单", exact: true })).toBeVisible();
+    await page.reload();
     await expect(page.getByRole("heading", { name: "确认订单", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "请先添加收货地址", exact: true })).toBeDisabled();
   });
@@ -95,15 +101,19 @@ test.describe("Demo UI behavior baseline", () => {
     const order = page.getByRole("button").filter({ hasText: "#2026-0342" }).first();
     await expect(order).toBeVisible();
     await order.click();
+    await expect(page).toHaveURL(/\/orders\//);
 
     const detailHeading = page.getByRole("heading", { name: "订单详情", exact: true });
     await expect(detailHeading).toBeVisible();
     await expect(detailHeading.locator("..").getByText("#2026-0342", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "制作进度", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "商品明细", exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "订单详情", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "我的订单", exact: true }).click();
-    await expect(page.getByText("#2026-0342", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/profile\/orders\?demo=1$/);
+    await expect(page.getByRole("button").filter({ hasText: "#2026-0342" }).first()).toBeVisible();
   });
 });
 

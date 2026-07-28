@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { createAddress, listAddresses } from "./features/addresses/api";
 import type { ApiAddress } from "./features/addresses/types";
 import { listCreations, saveCreation } from "./features/creations/api";
@@ -31,7 +32,17 @@ import { ProfilePage } from "./features/profile/ProfilePage";
 import type { ProfileIdentity } from "./features/profile/types";
 import { DEMO_ORDERS, readDemoOrders } from "./demo/fixtures/orders";
 import { PRODUCTS, productById } from "./demo/fixtures/catalog";
-import type { MainTab } from "./routes/routeTypes";
+import {
+  cacheSubEntry,
+  fallbackTabForSubView,
+  parseAppRoute,
+  pathForMainTab,
+  readSubEntry,
+  type MainTab,
+  type SubEntry,
+  type SubView,
+  type SubViewPayloadMap,
+} from "./routes/routeTypes";
 import { BottomNav } from "./shell/BottomNav";
 import type { CreatedProductPayload } from "./features/creation/types";
 import { AuthGate } from "./components/AuthGate";
@@ -56,8 +67,6 @@ import { CheckCircle2, AlertTriangle, Package, RefreshCw } from "lucide-react";
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
-type SubView = null | "aiResults" | "productionCheck" | "productDetail" | "createdProduct" | "orderDetail" | "contentDetail" | "creatorDetail" | "checkout";
-type SubEntry = { view: Exclude<SubView, null>; data: any };
 
 function initialCartLines(): CartLineState[] {
   const stored = readStored<CartLineState[]>("atelier.demo.cartLines", []);
@@ -85,17 +94,14 @@ function withSelectedVariant(item: ProductItem, variant: ProductVariant): Produc
 
 // ── App root ──────────────────────────────────────────────────────────────────
 export default function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const presentationDemo = presentationDemoEnabled;
   const cloudModeEnabled = isSupabaseConfigured;
   const cloudConfigurationRequired = requiresCloudConfiguration(appRuntimeMode);
   const runtimeConfigurationValid = !cloudConfigurationRequired || cloudModeEnabled;
   const catalogStorageKey = buildEnvironmentStorageKey(appRuntimeMode, "catalog-cache");
-  const [tab, setTab] = useState<MainTab>("discover");
-  const [subView, setSubView] = useState<SubView>(null);
-  const [subData, setSubData] = useState<any>(null);
-  const [subHistory, setSubHistory] = useState<SubEntry[]>([]);
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
-  const [profileInitialSection, setProfileInitialSection] = useState(0);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => presentationDemo
     ? new Set(readStored<number[]>("atelier.demo.saved", [1, 4, 6]))
     : new Set<number>());
@@ -118,6 +124,15 @@ export default function App() {
   const accountUserIdRef = useRef<string | null>(null);
   const hasCloudIdentity = Boolean(authSession) || presentationDemo;
   const cartIds = [...new Set(cartLines.map(line => line.productId))];
+  const currentUser = authSession?.user;
+  const routeScope = `${appRuntimeMode}:${currentUser?.id ?? (presentationDemo ? "demo" : "anonymous")}`;
+  const demoSearch = presentationDemo ? "?demo=1" : "";
+  const appRoute = parseAppRoute(location.pathname);
+  const cachedSubEntry = appRoute.kind === "sub" ? readSubEntry(routeScope, appRoute, location.state) : null;
+  const tab: MainTab = appRoute.kind === "main"
+    ? appRoute.tab
+    : cachedSubEntry?.originTab ?? fallbackTabForSubView(appRoute.view);
+  const profileInitialSection = appRoute.kind === "main" && appRoute.tab === "profile" ? appRoute.profileSection : 0;
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -302,7 +317,6 @@ export default function App() {
     return () => { active = false; };
   }, [authReady, authSession?.user.id, catalogLoading, catalogProducts, cloudModeEnabled, hasCloudIdentity, presentationDemo, showNotice]);
 
-  const currentUser = authSession?.user;
   const draftStorageKey = presentationDemo
     ? "atelier:demo:creation-draft"
     : currentUser
@@ -334,48 +348,23 @@ export default function App() {
   };
 
   const goTab = (t: MainTab) => {
-    if (t === "profile") setProfileInitialSection(0);
-    setTab(t);
-    setSubView(null);
-    setSubData(null);
-    setSubHistory([]);
     if (t !== "create") setCreateTemplate(null);
+    navigate(`${pathForMainTab(t)}${demoSearch}`);
   };
   const goProfileOrders = () => {
-    setProfileInitialSection(1);
-    setTab("profile");
-    setSubView(null);
-    setSubData(null);
-    setSubHistory([]);
+    navigate(`${pathForMainTab("profile", 1)}${demoSearch}`);
   };
-  const push = (v: Exclude<SubView,null>, data?: any) => {
-    if (subView) setSubHistory(history => [...history, { view:subView, data:subData }]);
-    setSubView(v);
-    setSubData(data ?? null);
+  const openSub = <V extends SubView>(view: V, data: SubViewPayloadMap[V], replace = false) => {
+    const entry = { view, data, originTab:tab } as SubEntry<V>;
+    const target = cacheSubEntry(routeScope, entry as SubEntry);
+    navigate(`${target.path}${demoSearch}`, { state:target.state, replace });
   };
-  const replaceSub = (v: Exclude<SubView,null>, data?: any) => {
-    setSubView(v);
-    setSubData(data ?? null);
-  };
-  const pop = () => {
-    setSubHistory(history => {
-      const previous = history[history.length - 1];
-      if (previous) {
-        setSubView(previous.view);
-        setSubData(previous.data);
-        return history.slice(0, -1);
-      }
-      setSubView(null);
-      setSubData(null);
-      return [];
-    });
-  };
+  const push = <V extends SubView>(view: V, data: SubViewPayloadMap[V]) => openSub(view, data);
+  const replaceSub = <V extends SubView>(view: V, data: SubViewPayloadMap[V]) => openSub(view, data, true);
+  const pop = () => navigate(-1);
   const goCustomize = (item: ProductItem) => {
     setCreateTemplate(item);
-    setTab("create");
-    setSubView(null);
-    setSubData(null);
-    setSubHistory([]);
+    navigate(`${pathForMainTab("create")}${demoSearch}`);
   };
   const goCheckout = (items: ProductItem[], source?: string) => push("checkout", { items, source });
   const findProduct = (id: number) => catalogProducts.find(product => product.id === id);
@@ -582,6 +571,23 @@ export default function App() {
     })
     .filter((item): item is ProductItem => Boolean(item));
 
+  const subView = appRoute.kind === "sub" ? appRoute.view : null;
+  const cachedProduct = cachedSubEntry?.view === "productDetail" ? cachedSubEntry.data : null;
+  const productDetailItem = appRoute.kind === "sub" && appRoute.view === "productDetail"
+    ? catalogProducts.find(product => String(product.remoteId ?? product.id) === appRoute.id) ?? cachedProduct
+    : null;
+  const cachedCreation = cachedSubEntry?.view === "createdProduct" ? cachedSubEntry.data : null;
+  const createdProductPayload = appRoute.kind === "sub" && appRoute.view === "createdProduct"
+    ? createdProducts.find(payload => String(payload.item.remoteId ?? payload.item.id) === appRoute.id) ?? cachedCreation
+    : null;
+  const aiResultsPayload = cachedSubEntry?.view === "aiResults" ? cachedSubEntry.data : null;
+  const orderDetail = appRoute.kind === "sub" && appRoute.view === "orderDetail"
+    ? orders.find(order => order.id === appRoute.id) ?? (cachedSubEntry?.view === "orderDetail" ? cachedSubEntry.data : null)
+    : null;
+  const contentDetail = cachedSubEntry?.view === "contentDetail" ? cachedSubEntry.data : null;
+  const creatorDetail = cachedSubEntry?.view === "creatorDetail" ? cachedSubEntry.data : null;
+  const checkoutPayload = cachedSubEntry?.view === "checkout" ? cachedSubEntry.data : null;
+
   if (!runtimeConfigurationValid) {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start">
@@ -657,20 +663,20 @@ export default function App() {
         )}
 
         {/* sub-views render over main content, full screen */}
-        {subView === "aiResults" && subData && (
+        {subView === "aiResults" && aiResultsPayload && (
           <AIResultsView
-            payload={subData}
+            payload={aiResultsPayload}
             onBack={pop}
             onSelect={selection => completeCreation({
               item: {
-                ...subData.item,
+                ...aiResultsPayload.item,
                 material: selection.material,
                 price: selection.price,
                 story: selection.desc,
                 tag: "AI定制",
               },
               attrs: {
-                ...subData.attrs,
+                ...aiResultsPayload.attrs,
                 style: `${selection.label} · ${selection.style}`,
               },
             })}
@@ -679,14 +685,14 @@ export default function App() {
         {subView === "productionCheck" && (
           <ProductionCheckView onBack={pop} onContinue={() => goTab("studio")} />
         )}
-        {subView === "productDetail" && subData && (
+        {subView === "productDetail" && productDetailItem && (
           <Suspense fallback={<AsyncPageFallback label="正在载入商品详情" />}>
             <ProductDetailPage
-              item={subData}
-              customizable={getMarketMeta(subData).resource === "支持定制"}
-              creationCount={Math.max(getMarketMeta(subData).customCount, subData.remixes)}
-              source={getMarketMeta(subData).source}
-              creatorImage={CREATOR_IMGS[subData.creator] ?? CREATOR_IMGS["Zhang Wei"]}
+              item={productDetailItem}
+              customizable={getMarketMeta(productDetailItem).resource === "支持定制"}
+              creationCount={Math.max(getMarketMeta(productDetailItem).customCount, productDetailItem.remixes)}
+              source={getMarketMeta(productDetailItem).source}
+              creatorImage={CREATOR_IMGS[productDetailItem.creator] ?? CREATOR_IMGS["Zhang Wei"]}
               onBack={pop}
               onCustomize={item => goCustomize(item as ProductItem)}
               onAddToCart={item => addToCart(item as ProductItem)}
@@ -696,43 +702,43 @@ export default function App() {
             />
           </Suspense>
         )}
-        {subView === "createdProduct" && subData && (
+        {subView === "createdProduct" && createdProductPayload && (
           <CreatedProductView
-            payload={subData}
+            payload={createdProductPayload}
             onBack={() => goTab("create")}
             onBuy={item => goCheckout([item], "created")}
             onStudio={() => goTab("studio")}
             onAddToCart={addToCart}
-            inCart={cartIds.includes(subData.item.id)}
+            inCart={cartIds.includes(createdProductPayload.item.id)}
           />
         )}
-        {subView === "contentDetail" && subData && (
+        {subView === "contentDetail" && contentDetail && (
           <ContentDetailView
-            item={subData}
+            item={contentDetail}
             onBack={pop}
             onProduct={item => push("productDetail", item)}
             onCustomize={goCustomize}
             onBuy={item => goCheckout([item], "content")}
           />
         )}
-        {subView === "creatorDetail" && subData && (
+        {subView === "creatorDetail" && creatorDetail && (
           <CreatorDetailView
-            item={subData}
+            item={creatorDetail}
             onBack={pop}
             onProduct={item => push("productDetail", item)}
             onContent={item => push("contentDetail", item)}
             onCustomize={goCustomize}
           />
         )}
-        {subView === "orderDetail" && subData && (
+        {subView === "orderDetail" && orderDetail && (
           <Suspense fallback={<AsyncPageFallback label="正在载入订单详情" />}>
             <OrderDetailPage
-              order={subData}
+              order={orderDetail}
               onBack={goProfileOrders}
               onSupport={() => showNotice("在线客服已接入，请描述你的问题")}
               onShare={() => showNotice("订单分享链接已准备")}
               onBuyAgain={() => {
-                const currentOrder = subData as DisplayOrder;
+                const currentOrder = orderDetail;
                 const lineItems = (currentOrder.lines ?? []).flatMap(line => {
                   const product = line.productId ? catalogProducts.find(item => item.id === line.productId) : undefined;
                   if (!product) return [];
@@ -750,14 +756,14 @@ export default function App() {
             />
           </Suspense>
         )}
-        {subView === "checkout" && subData && (
+        {subView === "checkout" && checkoutPayload && (
           <Suspense fallback={<AsyncPageFallback label="正在载入结算页面" />}>
             <CheckoutPage
-              payload={subData}
+              payload={checkoutPayload}
               fallbackItem={PRODUCTS[0]}
               addresses={addresses}
               onBack={pop}
-              onDone={(order, addressId, paymentMethod, idempotencyKey) => completeCheckout(order, subData.items ?? [], addressId, paymentMethod, idempotencyKey)}
+              onDone={(order, addressId, paymentMethod, idempotencyKey) => completeCheckout(order, checkoutPayload.items, addressId, paymentMethod, idempotencyKey)}
               onCustomize={item => goCustomize(item as ProductItem)}
               onCreateAddress={createCheckoutAddress}
             />
@@ -825,6 +831,7 @@ export default function App() {
               )}
               {tab === "profile" && (
                 <ProfilePage
+                  key={`profile-${profileInitialSection}`}
                   orders={orders}
                   createdProducts={createdProducts}
                   products={catalogProducts}
