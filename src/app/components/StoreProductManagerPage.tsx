@@ -23,11 +23,9 @@ import {
   updateMerchantProductVariant,
   updateMerchantProduct,
   uploadProductImage,
-  type MarketApiProduct,
-  type MerchantStore,
-  type ProductVariant,
-  type ProductVariantInput,
-} from "../services/api";
+} from "../features/catalog/api";
+import type { MarketApiProduct, ProductVariant, ProductVariantInput } from "../features/catalog/types";
+import type { MerchantStore } from "../services/api";
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {

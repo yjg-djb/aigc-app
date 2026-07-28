@@ -1,4 +1,4 @@
-import type { ApiOrder } from "../services/api";
+import type { ApiOrder } from "../features/orders/types";
 
 export type CommerceCatalogItem = {
   id: number;

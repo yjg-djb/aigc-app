@@ -1,0 +1,104 @@
+export type ApiOrderItem = {
+  id: string;
+  product_id?: string | null;
+  variant_id?: string | null;
+  store_id?: string | null;
+  fulfillment_id?: string | null;
+  product_name: string;
+  product_image?: string | null;
+  sku?: string | null;
+  unit_price: number;
+  quantity: number;
+  customization?: Record<string, unknown>;
+  line_total: number;
+  inventory_restored_at?: string | null;
+};
+
+export type OrderFulfillmentStatus = "pending_payment" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "refunded";
+
+export type ApiOrderFulfillment = {
+  id: string;
+  order_id: string;
+  store_id: string;
+  store_name: string;
+  status: OrderFulfillmentStatus;
+  subtotal: number;
+  tracking_carrier?: string | null;
+  tracking_no?: string | null;
+  merchant_note?: string | null;
+  processing_at?: string | null;
+  shipped_at?: string | null;
+  completed_at?: string | null;
+  cancelled_at?: string | null;
+  refunded_at?: string | null;
+  status_updated_by?: string | null;
+  created_at: string;
+  updated_at?: string;
+  order_items?: ApiOrderItem[];
+  orders?: {
+    id: string;
+    order_no: string;
+    user_id: string;
+    note?: string;
+    currency?: string;
+    payment_status: "unpaid" | "paid" | "refunding" | "refunded" | "failed";
+    created_at: string;
+    addresses?: OrderAddressSnapshot | null;
+  } | null;
+};
+
+export type OrderAddressSnapshot = {
+  recipient: string;
+  phone: string;
+  province?: string;
+  city?: string;
+  district?: string;
+  detail: string;
+};
+
+export type ApiOrder = {
+  id: string;
+  order_no: string;
+  user_id?: string;
+  address_id?: string | null;
+  status: OrderFulfillmentStatus;
+  payment_status: "unpaid" | "paid" | "refunding" | "refunded" | "failed";
+  subtotal: number;
+  shipping_fee: number;
+  discount: number;
+  total: number;
+  currency: string;
+  note?: string;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+  updated_at?: string;
+  paid_at?: string | null;
+  processing_at?: string | null;
+  shipped_at?: string | null;
+  completed_at?: string | null;
+  cancelled_at?: string | null;
+  refunded_at?: string | null;
+  tracking_carrier?: string | null;
+  tracking_no?: string | null;
+  admin_note?: string | null;
+  status_updated_by?: string | null;
+  addresses?: OrderAddressSnapshot | null;
+  order_items: ApiOrderItem[];
+  order_fulfillments?: ApiOrderFulfillment[];
+};
+
+export type CreateOrderCommand = {
+  items: Array<{
+    product_id: string;
+    variant_id?: string;
+    quantity: number;
+    customization?: Record<string, unknown>;
+  }>;
+  addressId?: string;
+  note?: string;
+};
+
+export type AdminOrderStatus = ApiOrder["status"] | "all";
+export type AdminOrderAction = "confirm_payment" | "start_processing" | "ship" | "complete" | "cancel" | "refund";
+export type MerchantOrderStatus = Exclude<OrderFulfillmentStatus, "pending_payment"> | "all";
+export type MerchantOrderAction = "start_processing" | "ship" | "complete";

@@ -4,6 +4,13 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import {
+  isLocalAdapterAllowed,
+  isPresentationDemoAllowed,
+  requiresCloudDatabase,
+  resolveServerRuntimeMode,
+} from "./runtime-mode.mjs";
+import { orderRequestFingerprint, requireIdempotencyKey } from "./order-idempotency.mjs";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -22,6 +29,7 @@ function loadEnvFile() {
 
 loadEnvFile();
 
+const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
 const PORT = Number(process.env.API_PORT || 8787);
 const DOUBAO_API_KEY = process.env.DOUBAO_API_KEY || "";
 const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
@@ -41,10 +49,11 @@ const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPAB
 const ASSET_BUCKET = process.env.AI_ASSET_BUCKET || "ai-assets";
 const PRODUCT_ASSET_BUCKET = process.env.PRODUCT_ASSET_BUCKET || "product-assets";
 const DEMO_USER_ID = process.env.DEMO_USER_ID || "";
-const PRESENTATION_DEMO_ENABLED = process.env.ENABLE_PRESENTATION_DEMO === "true" && process.env.NODE_ENV !== "production";
+const PRESENTATION_DEMO_ENABLED = isPresentationDemoAllowed(APP_RUNTIME_MODE);
 const localDbPath = process.env.LOCAL_DB_PATH
   ? path.resolve(rootDir, process.env.LOCAL_DB_PATH)
   : path.join(serverDir, "data", "local-db.json");
+const localOrderLocks = new Map();
 const seedProductsPath = path.join(serverDir, "data", "products.seed.json");
 const fashionProductsSeedPath = path.join(serverDir, "data", "fashion-products.seed.json");
 const generatedDir = path.join(rootDir, "public", "generated");
@@ -57,6 +66,10 @@ const configured = {
   image: IMAGE_AI_PROVIDER === "doubao" ? Boolean(DOUBAO_API_KEY) : Boolean(OPENAI_API_KEY),
   database: Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY),
 };
+
+if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database) {
+  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 SUPABASE_URL 和 SUPABASE_SECRET_KEY`);
+}
 
 const selectedImageModel = IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL;
 
@@ -77,7 +90,7 @@ function send(res, status, payload) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": process.env.APP_ORIGIN || "http://localhost:5173",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Zdy-Presentation-Demo",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key, X-Zdy-Presentation-Demo",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   });
   res.end(JSON.stringify(payload));
@@ -117,6 +130,21 @@ async function readLocalDb() {
 async function writeLocalDb(db) {
   await mkdir(path.dirname(localDbPath), { recursive: true });
   await writeFile(localDbPath, JSON.stringify(db, null, 2), "utf8");
+}
+
+async function withLocalOrderLock(lockKey, task) {
+  const previous = localOrderLocks.get(lockKey) ?? Promise.resolve();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const tail = previous.then(() => gate);
+  localOrderLocks.set(lockKey, tail);
+  await previous;
+  try {
+    return await task();
+  } finally {
+    release();
+    if (localOrderLocks.get(lockKey) === tail) localOrderLocks.delete(lockKey);
+  }
 }
 
 async function writeLocalRecord(collection, record) {
@@ -177,8 +205,8 @@ async function requestUser(req) {
     && DEMO_USER_ID
     && req.headers["x-zdy-presentation-demo"] === "1"
   ) return { id:DEMO_USER_ID, app_metadata:{ presentation_demo:true } };
-  if (!configured.database && process.env.NODE_ENV !== "production") {
-    return { id:"local-demo-user", app_metadata:{ role:"admin" } };
+  if (!configured.database && isLocalAdapterAllowed(APP_RUNTIME_MODE)) {
+    return { id:`local-${APP_RUNTIME_MODE}-user`, app_metadata:{ role:"admin", runtime_mode:APP_RUNTIME_MODE } };
   }
   throw Object.assign(new Error("请先登录"), { statusCode: 401 });
 }
@@ -202,7 +230,7 @@ async function findManagedStore(user) {
     });
     return rows?.[0] || null;
   }
-  if (process.env.NODE_ENV !== "production") {
+  if (isLocalAdapterAllowed(APP_RUNTIME_MODE)) {
     return {
       id: "local-demo-store",
       name: "本地演示店铺",
@@ -714,7 +742,10 @@ function normalizeGuideResult(result, input, responseId) {
 }
 
 async function guideProductDesign(input = {}) {
-  if (!configured.language) return guideFallback(input);
+  if (!configured.language) {
+    if (PRESENTATION_DEMO_ENABLED) return guideFallback(input);
+    throw Object.assign(new Error("AI 设计引导服务尚未配置"), { statusCode:503 });
+  }
   const designer = designerProfile(input.productType);
   const history = Array.isArray(input.history)
     ? input.history.slice(-10).map(item => `${item.role === "assistant" ? "AI" : "用户"}：${String(item.content || "").trim()}`).filter(Boolean).join("\n")
@@ -766,8 +797,11 @@ JSON 格式：
   try {
     return normalizeGuideResult(parseJsonObject(extractResponseText(payload)), input, payload?.id);
   } catch (error) {
-    console.warn(`[atelier-api] guide response fallback: ${error instanceof Error ? error.message : "invalid structured response"}`);
-    return guideFallback(input);
+    if (PRESENTATION_DEMO_ENABLED) {
+      console.warn(`[atelier-api] demo guide fallback: ${error instanceof Error ? error.message : "invalid structured response"}`);
+      return guideFallback(input);
+    }
+    throw Object.assign(new Error("AI 设计引导返回了无效结果"), { statusCode:502, cause:error });
   }
 }
 
@@ -982,6 +1016,9 @@ async function generateAsset(input, kind, userId) {
   }
   const prompt = kind === "scene" ? scenePrompt(input) : productPrompt(input);
   const generated = await callImageModel({ prompt, images });
+  if (!generated && !PRESENTATION_DEMO_ENABLED) {
+    throw Object.assign(new Error("AI 图片生成服务尚未配置"), { statusCode:503 });
+  }
   const mode = generated ? "live" : "demo";
   const imageUrl = generated
     ? await storeGeneratedImage(generated.bytes, kind === "scene" ? "scenes" : "products", id, generated.contentType)
@@ -1009,13 +1046,13 @@ async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (req.method === "GET" && url.pathname === "/api/health") {
-    return send(res, 200, { ok: true, configured, languageProvider: "doubao", languageModel: DOUBAO_TEXT_MODEL, imageProvider: IMAGE_AI_PROVIDER, imageModel: selectedImageModel });
+    return send(res, 200, { ok: true, runtimeMode:APP_RUNTIME_MODE, configured, languageProvider: "doubao", languageModel: DOUBAO_TEXT_MODEL, imageProvider: IMAGE_AI_PROVIDER, imageModel: selectedImageModel });
   }
   if (req.method === "POST" && url.pathname === "/api/ai/orchestrate") {
     const body = await readJsonBody(req);
     const input = body?.input || {};
-    if (body?.task === "guide") return send(res, 200, await guideProductDesign(input));
     const userId = await requestUserId(req);
+    if (body?.task === "guide") return send(res, 200, await guideProductDesign(input));
     if (body?.task === "product-generation") return send(res, 200, await generateAsset(input, "product", userId));
     if (body?.task === "display-generation") return send(res, 200, await generateAsset(input, "scene", userId));
     throw Object.assign(new Error("不支持的 AI 任务类型"), { statusCode: 400 });
@@ -1446,51 +1483,62 @@ async function handle(req, res) {
   if (url.pathname === "/api/orders" && req.method === "POST") {
     const userId = await requestUserId(req);
     const body = await readJsonBody(req);
+    const idempotencyKey = requireIdempotencyKey(req.headers["idempotency-key"]);
+    const idempotencyFingerprint = orderRequestFingerprint(body);
     if (!Array.isArray(body.items) || body.items.length === 0) return send(res, 400, { message: "订单中没有商品" });
     if (configured.database) {
-      const orderId = await supabaseRequest("rpc/create_order", { method: "POST", body: { p_items: body.items, p_address_id: body.addressId || null, p_note: body.note || "", p_user_id: userId } });
+      const orderId = await supabaseRequest("rpc/create_order", { method: "POST", body: { p_items: body.items, p_idempotency_key:idempotencyKey, p_request_fingerprint:idempotencyFingerprint, p_address_id: body.addressId || null, p_note: body.note || "", p_user_id: userId } });
       const rows = await supabaseRequest("orders", { query: `?select=*,order_items(*),order_fulfillments(*)&id=eq.${orderId}&limit=1` });
       return send(res, 201, rows?.[0] || { id: orderId });
     }
-    const db = await readLocalDb();
-    const orderId = crypto.randomUUID();
-    const now = new Date().toISOString();
-    const orderItems = body.items.map(item => {
-      const product = db.products.find(productItem => String(productItem.id) === String(item.product_id) && productItem.status === "active");
-      if (!product) throw Object.assign(new Error("订单中的商品不存在或已下架"), { statusCode: 400 });
-      const quantity = normalizeQuantity(item.quantity);
-      const variants = db.productVariants.filter(variantItem => String(variantItem.product_id) === String(product.id));
-      if (variants.length && !item.variant_id) throw Object.assign(new Error("订单商品尚未选择规格"), { statusCode: 400 });
-      const variant = item.variant_id ? variants.find(variantItem => String(variantItem.id) === String(item.variant_id)) : null;
-      if (item.variant_id && !variant) throw Object.assign(new Error("订单中的商品规格不存在或已失效"), { statusCode: 400 });
-      if (variant && Number(variant.stock) < quantity) throw Object.assign(new Error("当前规格库存不足"), { statusCode: 409 });
-      if (variant) variant.stock = Number(variant.stock) - quantity;
-      const unitPrice = Number(variant?.price ?? product.base_price ?? 0);
-      return { id: crypto.randomUUID(), order_id:orderId, product_id: product.id, variant_id: variant?.id || null, store_id:product.store_id || "local-demo-store", product_name: product.name, product_image: product.cover_url, sku: variant?.sku || product.sku, unit_price: unitPrice, quantity, customization: item.customization || {}, line_total: unitPrice * quantity };
-    });
-    const subtotal = orderItems.reduce((sum, item) => sum + item.line_total, 0);
-    const fulfillmentByStore = new Map();
-    for (const item of orderItems) {
-      const existing = fulfillmentByStore.get(item.store_id);
-      if (existing) existing.subtotal += item.line_total;
-      else fulfillmentByStore.set(item.store_id, {
-        id:crypto.randomUUID(), order_id:orderId, store_id:item.store_id,
-        store_name:db.stores.find(store => store.id === item.store_id)?.name || "本地演示店铺",
-        status:"pending_payment", subtotal:item.line_total, merchant_note:"", created_at:now, updated_at:now,
+    return withLocalOrderLock(`${userId}:${idempotencyKey}`, async () => {
+      const db = await readLocalDb();
+      const existingOrder = db.orders.find(order => order.user_id === userId && order.idempotency_key === idempotencyKey);
+      if (existingOrder) {
+        if (existingOrder.idempotency_fingerprint !== idempotencyFingerprint) {
+          throw Object.assign(new Error("该幂等键已用于不同的订单请求"), { statusCode: 409 });
+        }
+        return send(res, 200, existingOrder);
+      }
+      const orderId = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const orderItems = body.items.map(item => {
+        const product = db.products.find(productItem => String(productItem.id) === String(item.product_id) && productItem.status === "active");
+        if (!product) throw Object.assign(new Error("订单中的商品不存在或已下架"), { statusCode: 400 });
+        const quantity = normalizeQuantity(item.quantity);
+        const variants = db.productVariants.filter(variantItem => String(variantItem.product_id) === String(product.id));
+        if (variants.length && !item.variant_id) throw Object.assign(new Error("订单商品尚未选择规格"), { statusCode: 400 });
+        const variant = item.variant_id ? variants.find(variantItem => String(variantItem.id) === String(item.variant_id)) : null;
+        if (item.variant_id && !variant) throw Object.assign(new Error("订单中的商品规格不存在或已失效"), { statusCode: 400 });
+        if (variant && Number(variant.stock) < quantity) throw Object.assign(new Error("当前规格库存不足"), { statusCode: 409 });
+        if (variant) variant.stock = Number(variant.stock) - quantity;
+        const unitPrice = Number(variant?.price ?? product.base_price ?? 0);
+        return { id: crypto.randomUUID(), order_id:orderId, product_id: product.id, variant_id: variant?.id || null, store_id:product.store_id || "local-demo-store", product_name: product.name, product_image: product.cover_url, sku: variant?.sku || product.sku, unit_price: unitPrice, quantity, customization: item.customization || {}, line_total: unitPrice * quantity };
       });
-    }
-    const orderFulfillments = [...fulfillmentByStore.values()];
-    for (const item of orderItems) item.fulfillment_id = orderFulfillments.find(fulfillment => fulfillment.store_id === item.store_id)?.id || null;
-    const order = { id: orderId, order_no: `OD${Date.now()}`, user_id: userId, address_id: body.addressId || null, status: "pending_payment", payment_status: "unpaid", currency: "CNY", subtotal, shipping_fee: 0, discount: 0, total: subtotal, note: body.note || "", created_at: now, updated_at: now, order_items: orderItems, order_fulfillments:orderFulfillments };
-    db.orders.unshift(order);
-    db.orderFulfillments.unshift(...orderFulfillments);
-    db.cartItems = db.cartItems.filter(cartItem => !(cartItem.user_id === userId && body.items.some(item =>
-      String(item.product_id) === String(cartItem.product_id)
-      && String(item.variant_id || "") === String(cartItem.variant_id || "")
-    )));
-    db.notifications.unshift({ id: crypto.randomUUID(), user_id: userId, type: "order", title: "订单已创建", body: "请完成支付以继续处理订单", data: { order_id: order.id }, is_read: false, created_at: now });
-    await writeLocalDb(db);
-    return send(res, 201, order);
+      const subtotal = orderItems.reduce((sum, item) => sum + item.line_total, 0);
+      const fulfillmentByStore = new Map();
+      for (const item of orderItems) {
+        const existing = fulfillmentByStore.get(item.store_id);
+        if (existing) existing.subtotal += item.line_total;
+        else fulfillmentByStore.set(item.store_id, {
+          id:crypto.randomUUID(), order_id:orderId, store_id:item.store_id,
+          store_name:db.stores.find(store => store.id === item.store_id)?.name || "本地演示店铺",
+          status:"pending_payment", subtotal:item.line_total, merchant_note:"", created_at:now, updated_at:now,
+        });
+      }
+      const orderFulfillments = [...fulfillmentByStore.values()];
+      for (const item of orderItems) item.fulfillment_id = orderFulfillments.find(fulfillment => fulfillment.store_id === item.store_id)?.id || null;
+      const order = { id: orderId, order_no: `OD${Date.now()}`, user_id: userId, address_id: body.addressId || null, idempotency_key:idempotencyKey, idempotency_fingerprint:idempotencyFingerprint, status: "pending_payment", payment_status: "unpaid", currency: "CNY", subtotal, shipping_fee: 0, discount: 0, total: subtotal, note: body.note || "", created_at: now, updated_at: now, order_items: orderItems, order_fulfillments:orderFulfillments };
+      db.orders.unshift(order);
+      db.orderFulfillments.unshift(...orderFulfillments);
+      db.cartItems = db.cartItems.filter(cartItem => !(cartItem.user_id === userId && body.items.some(item =>
+        String(item.product_id) === String(cartItem.product_id)
+        && String(item.variant_id || "") === String(cartItem.variant_id || "")
+      )));
+      db.notifications.unshift({ id: crypto.randomUUID(), user_id: userId, type: "order", title: "订单已创建", body: "请完成支付以继续处理订单", data: { order_id: order.id }, is_read: false, created_at: now });
+      await writeLocalDb(db);
+      return send(res, 201, order);
+    });
   }
   if (url.pathname === "/api/notifications" && req.method === "GET") {
     const userId = await requestUserId(req);
@@ -1705,7 +1753,8 @@ async function handle(req, res) {
     return send(res, 200, { items: items || [] });
   }
   if (url.pathname === "/api/merchant/store" && req.method === "GET") {
-    const { store } = await requireStoreManager(req);
+    const user = await requestUser(req);
+    const store = await findManagedStore(user);
     return send(res, 200, { store });
   }
   if (url.pathname === "/api/merchant/products" && req.method === "GET") {
@@ -1864,5 +1913,6 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`[atelier-api] http://127.0.0.1:${PORT}`);
+  console.log(`[atelier-api] runtime mode: ${APP_RUNTIME_MODE}`);
   console.log(`[atelier-api] image provider: ${IMAGE_AI_PROVIDER} (${configured.image ? "live" : "demo"}); database: ${configured.database ? "Supabase" : "local JSON"}`);
 });

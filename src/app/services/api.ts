@@ -1,3 +1,63 @@
+import { presentationDemoEnabled } from "../runtime/runtimeMode";
+import { apiRequest } from "./httpClient";
+
+export { setApiAccessTokenProvider } from "./httpClient";
+export {
+  createOrder,
+  listAdminOrders,
+  listMerchantOrders,
+  listOrders,
+  updateAdminOrder,
+  updateMerchantOrder,
+} from "../features/orders/api";
+export type {
+  AdminOrderAction,
+  AdminOrderStatus,
+  ApiOrder,
+  ApiOrderFulfillment,
+  ApiOrderItem,
+  CreateOrderCommand,
+  MerchantOrderAction,
+  MerchantOrderStatus,
+  OrderFulfillmentStatus,
+} from "../features/orders/types";
+export {
+  createMerchantProductVariant,
+  createProduct,
+  deleteMerchantProductVariant,
+  importProducts,
+  listMerchantProducts,
+  listMerchantProductVariants,
+  listProductReviews,
+  listProducts,
+  reviewProduct,
+  updateMerchantProduct,
+  updateMerchantProductVariant,
+  uploadProductImage,
+} from "../features/catalog/api";
+export type {
+  MarketApiProduct,
+  MerchantProductPatch,
+  ProductCreateInput,
+  ProductReviewStatus,
+  ProductStatus,
+  ProductVariant,
+  ProductVariantInput,
+} from "../features/catalog/types";
+export {
+  addCartItem,
+  listCart,
+  removeCartItem,
+  removeCartProduct,
+  updateCartItem,
+} from "../features/cart/api";
+export type {
+  AddCartItemCommand,
+  ApiCartItem,
+  CartLineState,
+  UpdateCartItemCommand,
+} from "../features/cart/types";
+
 export type AiMode = "live" | "demo";
 
 export type GeneratedAsset = {
@@ -6,65 +66,6 @@ export type GeneratedAsset = {
   mode: AiMode;
   status: "completed";
 };
-
-export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived";
-export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected">;
-
-export type MarketApiProduct = {
-  id: string;
-  store_id?: string | null;
-  sku?: string | null;
-  name: string;
-  category: string;
-  resource_type: "product" | "template" | "element";
-  description?: string | null;
-  cover_url?: string | null;
-  gallery?: string[];
-  base_price: number;
-  currency?: string;
-  customizable?: boolean;
-  customization_schema?: Record<string, unknown>;
-  status?: ProductStatus;
-  metadata?: {
-    material?: string;
-    size?: string;
-    source?: string;
-    source_type?: "brand" | "creator" | "merchant";
-    label?: string;
-    custom_count?: number;
-    rating?: number;
-    reviews?: number;
-    custom_score?: number;
-    [key: string]: unknown;
-  };
-  created_at?: string;
-  updated_at?: string;
-  submitted_at?: string | null;
-  reviewed_at?: string | null;
-  reviewed_by?: string | null;
-  review_reason?: string | null;
-  product_variants?: ProductVariant[];
-  stores?: {
-    id?: string;
-    name?: string;
-    store_type?: "brand" | "creator" | "merchant";
-    status?: string;
-    owner_id?: string | null;
-  } | null;
-};
-
-export type ProductVariant = {
-  id: string;
-  product_id: string;
-  name: string;
-  sku?: string | null;
-  attributes: Record<string, string>;
-  price: number;
-  stock: number;
-  created_at?: string;
-};
-
-export type ProductVariantInput = Omit<ProductVariant, "id" | "product_id" | "created_at">;
 
 export type MerchantStore = {
   id: string;
@@ -166,16 +167,6 @@ type GenerateSceneInput = {
 };
 
 export type ApiFavorite = { product_id: string; created_at?: string };
-export type ApiCartItem = {
-  id: string;
-  product_id: string;
-  variant_id?: string | null;
-  quantity: number;
-  customization?: Record<string, unknown>;
-  products?: MarketApiProduct;
-  created_at?: string;
-  updated_at?: string;
-};
 export type ApiAddress = {
   id: string;
   recipient: string;
@@ -186,100 +177,6 @@ export type ApiAddress = {
   detail: string;
   is_default?: boolean;
 };
-export type ApiOrderItem = {
-  id: string;
-  product_id?: string | null;
-  variant_id?: string | null;
-  store_id?: string | null;
-  fulfillment_id?: string | null;
-  product_name: string;
-  product_image?: string | null;
-  sku?: string | null;
-  unit_price: number;
-  quantity: number;
-  customization?: Record<string, unknown>;
-  line_total: number;
-  inventory_restored_at?: string | null;
-};
-export type OrderFulfillmentStatus = "pending_payment" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "refunded";
-export type ApiOrderFulfillment = {
-  id: string;
-  order_id: string;
-  store_id: string;
-  store_name: string;
-  status: OrderFulfillmentStatus;
-  subtotal: number;
-  tracking_carrier?: string | null;
-  tracking_no?: string | null;
-  merchant_note?: string | null;
-  processing_at?: string | null;
-  shipped_at?: string | null;
-  completed_at?: string | null;
-  cancelled_at?: string | null;
-  refunded_at?: string | null;
-  status_updated_by?: string | null;
-  created_at: string;
-  updated_at?: string;
-  order_items?: ApiOrderItem[];
-  orders?: {
-    id: string;
-    order_no: string;
-    user_id: string;
-    note?: string;
-    currency?: string;
-    payment_status: "unpaid" | "paid" | "refunding" | "refunded" | "failed";
-    created_at: string;
-    addresses?: {
-      recipient: string;
-      phone: string;
-      province?: string;
-      city?: string;
-      district?: string;
-      detail: string;
-    } | null;
-  } | null;
-};
-export type ApiOrder = {
-  id: string;
-  order_no: string;
-  user_id?: string;
-  address_id?: string | null;
-  status: "pending_payment" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "refunded";
-  payment_status: "unpaid" | "paid" | "refunding" | "refunded" | "failed";
-  subtotal: number;
-  shipping_fee: number;
-  discount: number;
-  total: number;
-  currency: string;
-  note?: string;
-  metadata?: Record<string, unknown>;
-  created_at: string;
-  updated_at?: string;
-  paid_at?: string | null;
-  processing_at?: string | null;
-  shipped_at?: string | null;
-  completed_at?: string | null;
-  cancelled_at?: string | null;
-  refunded_at?: string | null;
-  tracking_carrier?: string | null;
-  tracking_no?: string | null;
-  admin_note?: string | null;
-  status_updated_by?: string | null;
-  addresses?: {
-    recipient: string;
-    phone: string;
-    province?: string;
-    city?: string;
-    district?: string;
-    detail: string;
-  } | null;
-  order_items: ApiOrderItem[];
-  order_fulfillments?: ApiOrderFulfillment[];
-};
-export type AdminOrderStatus = ApiOrder["status"] | "all";
-export type AdminOrderAction = "confirm_payment" | "start_processing" | "ship" | "complete" | "cancel" | "refund";
-export type MerchantOrderStatus = Exclude<OrderFulfillmentStatus, "pending_payment"> | "all";
-export type MerchantOrderAction = "start_processing" | "ship" | "complete";
 export type ApiNotification = {
   id: string;
   type: string;
@@ -290,40 +187,6 @@ export type ApiNotification = {
   created_at: string;
 };
 
-let accessTokenProvider: (() => string | null | Promise<string | null>) | null = null;
-
-const configuredApiBaseUrl = String(import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
-const presentationDemoRequest = typeof window !== "undefined"
-  && new URLSearchParams(window.location.search).get("demo") === "1";
-const localStaticPreviewApiBaseUrl = typeof window !== "undefined"
-  && ["localhost", "127.0.0.1"].includes(window.location.hostname)
-  && window.location.port === "5173"
-  ? "http://127.0.0.1:8787"
-  : "";
-const apiBaseUrl = configuredApiBaseUrl || localStaticPreviewApiBaseUrl;
-
-export function setApiAccessTokenProvider(provider: (() => string | null | Promise<string | null>) | null) {
-  accessTokenProvider = provider;
-}
-
-async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const accessToken = await accessTokenProvider?.();
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...(presentationDemoRequest ? { "X-Zdy-Presentation-Demo": "1" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(payload?.message || "服务暂时不可用，请稍后重试");
-  }
-  return payload as T;
-}
-
 export async function generateProductDesign(input: GenerateProductInput): Promise<GeneratedAsset> {
   try {
     return await apiRequest<GeneratedAsset>("/api/ai/orchestrate", {
@@ -331,8 +194,7 @@ export async function generateProductDesign(input: GenerateProductInput): Promis
       body: JSON.stringify({ task: "product-generation", input }),
     });
   } catch (error) {
-    // Keep the demo usable while production credentials are being configured.
-    if (input.sourceImageUrl) {
+    if (presentationDemoEnabled && input.sourceImageUrl) {
       return {
         generationId: `demo-${Date.now()}`,
         imageUrl: input.referenceImage || input.sourceImageUrl,
@@ -350,7 +212,8 @@ export async function guideProductDesign(input: GuideProductInput): Promise<AiGu
       method: "POST",
       body: JSON.stringify({ task: "guide", input }),
     });
-  } catch {
+  } catch (error) {
+    if (!presentationDemoEnabled) throw error;
     const userIdeas = [
       ...input.history.filter(item => item.role === "user").map(item => item.content),
       input.prompt,
@@ -455,13 +318,8 @@ export async function listCreations<T>(): Promise<T[]> {
   return response.items.map(item => item.payload).filter(Boolean);
 }
 
-export async function listProducts(): Promise<MarketApiProduct[]> {
-  const response = await apiRequest<{ items: MarketApiProduct[] }>("/api/products");
-  return response.items;
-}
-
-export async function getMerchantStore(): Promise<MerchantStore> {
-  return (await apiRequest<{ store: MerchantStore }>("/api/merchant/store")).store;
+export async function getMerchantStore(): Promise<MerchantStore | null> {
+  return (await apiRequest<{ store: MerchantStore | null }>("/api/merchant/store")).store;
 }
 
 export async function getStoreApplication(): Promise<StoreApplication | null> {
@@ -484,101 +342,6 @@ export async function reviewStoreApplication(storeId: string, decision: "approve
   });
 }
 
-export async function listProductReviews(status: ProductReviewStatus = "pending_review"): Promise<MarketApiProduct[]> {
-  return (await apiRequest<{ items: MarketApiProduct[] }>(`/api/admin/product-reviews?status=${encodeURIComponent(status)}`)).items;
-}
-
-export async function reviewProduct(productId: string, decision: "approve" | "reject", reason?: string): Promise<MarketApiProduct> {
-  return apiRequest<MarketApiProduct>(`/api/admin/product-reviews/${encodeURIComponent(productId)}`, {
-    method: "PATCH",
-    body: JSON.stringify({ decision, reason }),
-  });
-}
-
-export async function listMerchantProducts(): Promise<MarketApiProduct[]> {
-  return (await apiRequest<{ items: MarketApiProduct[] }>("/api/merchant/products")).items;
-}
-
-export async function listMerchantOrders(status: MerchantOrderStatus = "all"): Promise<ApiOrderFulfillment[]> {
-  return (await apiRequest<{ items: ApiOrderFulfillment[] }>(`/api/merchant/orders?status=${encodeURIComponent(status)}`)).items;
-}
-
-export async function updateMerchantOrder(fulfillmentId: string, input: {
-  action: MerchantOrderAction;
-  note?: string;
-  tracking_carrier?: string;
-  tracking_no?: string;
-}): Promise<ApiOrderFulfillment> {
-  return apiRequest<ApiOrderFulfillment>(`/api/merchant/orders/${encodeURIComponent(fulfillmentId)}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function updateMerchantProduct(productId: string, patch: Partial<Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">>): Promise<MarketApiProduct> {
-  return apiRequest<MarketApiProduct>(`/api/merchant/products/${encodeURIComponent(productId)}`, {
-    method: "PATCH",
-    body: JSON.stringify(patch),
-  });
-}
-
-export async function listMerchantProductVariants(productId: string): Promise<ProductVariant[]> {
-  return (await apiRequest<{ items: ProductVariant[] }>(`/api/merchant/products/${encodeURIComponent(productId)}/variants`)).items;
-}
-
-export async function createMerchantProductVariant(productId: string, input: ProductVariantInput): Promise<ProductVariant> {
-  return apiRequest<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants`, {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function updateMerchantProductVariant(productId: string, variantId: string, input: ProductVariantInput): Promise<ProductVariant> {
-  return apiRequest<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function deleteMerchantProductVariant(productId: string, variantId: string): Promise<void> {
-  await apiRequest(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, { method: "DELETE" });
-}
-
-export async function createProduct(product: Omit<MarketApiProduct, "id" | "created_at">): Promise<MarketApiProduct> {
-  return apiRequest<MarketApiProduct>("/api/products", {
-    method: "POST",
-    body: JSON.stringify(product),
-  });
-}
-
-export async function importProducts(products: Array<Omit<MarketApiProduct, "id" | "created_at">>): Promise<MarketApiProduct[]> {
-  const response = await apiRequest<{ items: MarketApiProduct[]; count: number }>("/api/products/import", {
-    method: "POST",
-    body: JSON.stringify({ items: products }),
-  });
-  return response.items;
-}
-
-export async function uploadProductImage(file: File): Promise<{ path: string; url: string }> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("仅支持 JPG、PNG 或 WebP 图片");
-  }
-  if (!file.size || file.size > 6 * 1024 * 1024) {
-    throw new Error("商品图片不能超过 6 MB");
-  }
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("无法读取图片文件"));
-    reader.readAsDataURL(file);
-  });
-  const dataBase64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-  return apiRequest<{ path: string; url: string }>("/api/products/assets", {
-    method: "POST",
-    body: JSON.stringify({ fileName:file.name, contentType:file.type, dataBase64 }),
-  });
-}
-
 export async function listFavorites(): Promise<ApiFavorite[]> {
   return (await apiRequest<{ items: ApiFavorite[] }>("/api/favorites")).items;
 }
@@ -591,56 +354,12 @@ export async function removeFavorite(productId: string): Promise<void> {
   await apiRequest(`/api/favorites/${encodeURIComponent(productId)}`, { method: "DELETE" });
 }
 
-export async function listCart(): Promise<ApiCartItem[]> {
-  return (await apiRequest<{ items: ApiCartItem[] }>("/api/cart")).items;
-}
-
-export async function addCartItem(input: { productId: string; variantId?: string; quantity?: number; customization?: Record<string, unknown> }): Promise<ApiCartItem> {
-  return apiRequest<ApiCartItem>("/api/cart", { method: "POST", body: JSON.stringify(input) });
-}
-
-export async function updateCartItem(itemId: string, input: { quantity: number; customization?: Record<string, unknown> }): Promise<ApiCartItem> {
-  return apiRequest<ApiCartItem>(`/api/cart/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify(input) });
-}
-
-export async function removeCartItem(itemId: string): Promise<void> {
-  await apiRequest(`/api/cart/${encodeURIComponent(itemId)}`, { method: "DELETE" });
-}
-
-export async function removeCartProduct(productId: string): Promise<void> {
-  await apiRequest(`/api/cart/product/${encodeURIComponent(productId)}`, { method: "DELETE" });
-}
-
 export async function listAddresses(): Promise<ApiAddress[]> {
   return (await apiRequest<{ items: ApiAddress[] }>("/api/addresses")).items;
 }
 
 export async function createAddress(input: Omit<ApiAddress, "id">): Promise<ApiAddress> {
   return apiRequest<ApiAddress>("/api/addresses", { method: "POST", body: JSON.stringify({ ...input, isDefault: input.is_default }) });
-}
-
-export async function listOrders(): Promise<ApiOrder[]> {
-  return (await apiRequest<{ items: ApiOrder[] }>("/api/orders")).items;
-}
-
-export async function createOrder(input: { items: Array<{ product_id: string; variant_id?: string; quantity: number; customization?: Record<string, unknown> }>; addressId?: string; note?: string }): Promise<ApiOrder> {
-  return apiRequest<ApiOrder>("/api/orders", { method: "POST", body: JSON.stringify(input) });
-}
-
-export async function listAdminOrders(status: AdminOrderStatus = "all"): Promise<ApiOrder[]> {
-  return (await apiRequest<{ items: ApiOrder[] }>(`/api/admin/orders?status=${encodeURIComponent(status)}`)).items;
-}
-
-export async function updateAdminOrder(orderId: string, input: {
-  action: AdminOrderAction;
-  note?: string;
-  tracking_carrier?: string;
-  tracking_no?: string;
-}): Promise<ApiOrder> {
-  return apiRequest<ApiOrder>(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
-    method: "PATCH",
-    body: JSON.stringify(input),
-  });
 }
 
 export async function listNotifications(): Promise<ApiNotification[]> {

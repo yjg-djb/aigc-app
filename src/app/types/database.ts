@@ -470,6 +470,8 @@ export type Database = {
           currency: string
           discount: number
           id: string
+          idempotency_fingerprint: string | null
+          idempotency_key: string | null
           metadata: Json
           note: string
           order_no: string
@@ -497,6 +499,8 @@ export type Database = {
           currency?: string
           discount?: number
           id?: string
+          idempotency_fingerprint?: string | null
+          idempotency_key?: string | null
           metadata?: Json
           note?: string
           order_no: string
@@ -524,6 +528,8 @@ export type Database = {
           currency?: string
           discount?: number
           id?: string
+          idempotency_fingerprint?: string | null
+          idempotency_key?: string | null
           metadata?: Json
           note?: string
           order_no?: string
@@ -855,8 +861,10 @@ export type Database = {
       create_order: {
         Args: {
           p_address_id?: string
+          p_idempotency_key: string
           p_items: Json
           p_note?: string
+          p_request_fingerprint: string
           p_user_id?: string
         }
         Returns: string

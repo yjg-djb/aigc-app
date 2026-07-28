@@ -1,0 +1,165 @@
+import { expect, test } from "@playwright/test";
+
+const DEMO_PATH = "/?demo=1";
+
+test.describe("Demo UI behavior baseline", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/**", async route => {
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "E2E demo mode: API disabled" }),
+      });
+    });
+
+    await page.addInitScript((entries: string[][]) => {
+      const storage = (globalThis as unknown as {
+        localStorage: { setItem: (key: string, value: string) => void };
+      }).localStorage;
+      for (const [key, value] of entries) {
+        if (key !== undefined && value !== undefined) storage.setItem(key, value);
+      }
+    }, [
+      ["atelier.demo.cartLines", "[]"],
+      ["atelier.demo.cart", "[]"],
+      ["atelier.demo.creations", "[]"],
+    ]);
+
+    await page.goto(DEMO_PATH);
+  });
+
+  test("starts on the home page and the bottom navigation opens every main area", async ({ page }) => {
+    const home = page.getByRole("button", { name: "首页", exact: true });
+
+    await expect(home).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: "搜索内容" })).toBeVisible();
+
+    for (const name of ["创作", "展示", "市场", "我的"] as const) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: "市场", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "市场", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "市场", exact: true })).toHaveAttribute("aria-current", "page");
+
+    await page.getByRole("button", { name: "创作", exact: true }).click();
+    await expect(page.getByRole("button", { name: "创作", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("create-hero")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "描述创作想法" })).toBeVisible();
+
+    await page.getByRole("button", { name: "展示", exact: true }).click();
+    await expect(page.getByTestId("display-content")).toBeVisible();
+
+    await page.getByRole("button", { name: "我的", exact: true }).click();
+    await expect(page.getByText("演示用户", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "作品", exact: true })).toBeVisible();
+
+    await home.click();
+    await expect(home).toHaveAttribute("aria-current", "page");
+  });
+
+  test("opens a market product, adds it to the cart, and reaches checkout", async ({ page }) => {
+    await page.getByRole("button", { name: "市场", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "市场", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "购物车", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "购物车", exact: true })).toBeVisible();
+    await expect(page.getByText("购物车还是空的", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "返回市场" }).click();
+
+    const productLink = page.getByRole("button", { name: /^查看模板：/ }).first();
+    await expect(productLink).toBeVisible();
+    const productLabel = await productLink.getAttribute("aria-label");
+    const productTitle = productLabel?.replace(/^查看模板：/, "");
+    expect(productTitle).toBeTruthy();
+
+    await productLink.click();
+    await expect(page.getByRole("heading", { level: 1, name: productTitle!, exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "加入购物车", exact: true }).click();
+    await page.getByRole("button", { name: "返回上一页" }).click();
+    await page.getByRole("button", { name: "购物车", exact: true }).click();
+
+    await expect(page.getByRole("heading", { level: 3, name: productTitle!, exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: `移出购物车：${productTitle}` })).toBeVisible();
+
+    await page.getByRole("button", { name: "去结算", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "确认订单", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "请先添加收货地址", exact: true })).toBeDisabled();
+  });
+
+  test("opens a demo order and returns from its detail page", async ({ page }) => {
+    await page.getByRole("button", { name: "我的", exact: true }).click();
+    await page.getByRole("button", { name: "订单", exact: true }).click();
+
+    const order = page.getByRole("button").filter({ hasText: "#2026-0342" }).first();
+    await expect(order).toBeVisible();
+    await order.click();
+
+    const detailHeading = page.getByRole("heading", { name: "订单详情", exact: true });
+    await expect(detailHeading).toBeVisible();
+    await expect(detailHeading.locator("..").getByText("#2026-0342", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "制作进度", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "商品明细", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "我的订单", exact: true }).click();
+    await expect(page.getByText("#2026-0342", { exact: true })).toBeVisible();
+  });
+});
+
+test("does not load local or demo account assets without an active presentation demo", async ({ page }) => {
+  await page.route("**/api/**", async route => {
+    if (new URL(route.request().url()).pathname === "/api/products") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [{
+            id: "10000000-0000-4000-8000-000000000001",
+            store_id: "20000000-0000-4000-8000-000000000001",
+            sku: "REAL-E2E-001",
+            name: "真实目录测试商品",
+            category: "戒指",
+            resource_type: "product",
+            description: "用于验证真实账号不会混入本机演示资产",
+            cover_url: "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
+            base_price: 680,
+            currency: "CNY",
+            customizable: true,
+            status: "active",
+            metadata: { material: "925银", size: "12号", source: "真实测试店铺" },
+            product_variants: [],
+          }],
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "E2E account API disabled" }),
+    });
+  });
+  await page.addInitScript((entries: string[][]) => {
+    const storage = (globalThis as unknown as {
+      localStorage: { setItem: (key: string, value: string) => void };
+    }).localStorage;
+    for (const [key, value] of entries) {
+      if (key !== undefined && value !== undefined) storage.setItem(key, value);
+    }
+  }, [
+    ["atelier.saved", "[1,4,6]"],
+    ["atelier.orders", JSON.stringify([{ id: "#LEAKED-ORDER" }])],
+    ["atelier.demo.saved", "[1,4,6]"],
+    ["atelier.demo.orders", JSON.stringify([{ id: "#DEMO-ORDER" }])],
+  ]);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "我的", exact: true }).click();
+
+  await expect(page.getByTestId("profile-stat-works")).toContainText("0");
+  await expect(page.getByTestId("profile-stat-orders")).toContainText("0");
+  await expect(page.getByTestId("profile-stat-saved")).toContainText("0");
+  await expect(page.getByText("#LEAKED-ORDER", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("#DEMO-ORDER", { exact: true })).toHaveCount(0);
+});

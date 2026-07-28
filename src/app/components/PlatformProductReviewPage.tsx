@@ -3,9 +3,8 @@ import { CheckCircle2, ChevronLeft, Clock3, Image as ImageIcon, Loader2, Package
 import {
   listProductReviews,
   reviewProduct,
-  type MarketApiProduct,
-  type ProductReviewStatus,
-} from "../services/api";
+} from "../features/catalog/api";
+import type { MarketApiProduct, ProductReviewStatus } from "../features/catalog/types";
 
 const STATUS_LABELS: Record<ProductReviewStatus, string> = {
   pending_review: "待审核",

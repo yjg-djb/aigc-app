@@ -1,13 +1,14 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { resolveRuntimeMode } from './src/app/runtime/runtimeModePolicy'
 
 
 function figmaAssetResolver() {
   return {
     name: 'figma-asset-resolver',
-    resolveId(id) {
+    resolveId(id: string) {
       if (id.startsWith('figma:asset/')) {
         const filename = id.replace('figma:asset/', '')
         return path.resolve(__dirname, 'src/assets', filename)
@@ -16,38 +17,44 @@ function figmaAssetResolver() {
   }
 }
 
-export default defineConfig({
-  server: {
-    proxy: {
-      '/api': 'http://127.0.0.1:8787',
+export default defineConfig(({ command, mode }) => {
+  const fileEnv = loadEnv(mode, process.cwd(), '')
+  const configuredRuntimeMode = process.env.VITE_APP_RUNTIME_MODE || fileEnv.VITE_APP_RUNTIME_MODE
+  resolveRuntimeMode(configuredRuntimeMode, mode, command === 'build')
+
+  return {
+    server: {
+      proxy: {
+        '/api': 'http://127.0.0.1:8787',
+      },
     },
-  },
-  plugins: [
-    figmaAssetResolver(),
-    // The React and Tailwind plugins are both required for Make, even if
-    // Tailwind is not being actively used – do not remove them
-    react(),
-    tailwindcss(),
-  ],
-  resolve: {
-    alias: {
-      // Alias @ to the src directory
-      '@': path.resolve(__dirname, './src'),
+    plugins: [
+      figmaAssetResolver(),
+      // The React and Tailwind plugins are both required for Make, even if
+      // Tailwind is not being actively used – do not remove them
+      react(),
+      tailwindcss(),
+    ],
+    resolve: {
+      alias: {
+        // Alias @ to the src directory
+        '@': path.resolve(__dirname, './src'),
+      },
     },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined
-          if (id.includes('lucide-react')) return 'icons'
-          if (id.includes('react') || id.includes('scheduler')) return 'react-vendor'
-          return 'vendor'
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined
+            if (id.includes('lucide-react')) return 'icons'
+            if (id.includes('react') || id.includes('scheduler')) return 'react-vendor'
+            return 'vendor'
+          },
         },
       },
     },
-  },
 
-  // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
-  assetsInclude: ['**/*.svg', '**/*.csv'],
+    // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
+    assetsInclude: ['**/*.svg', '**/*.csv'],
+  }
 })

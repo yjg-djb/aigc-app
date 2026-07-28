@@ -24,7 +24,7 @@ import {
   Store,
   X,
 } from "lucide-react";
-import type { ProductVariant } from "../services/api";
+import type { ProductVariant } from "../features/catalog/types";
 import { ProductTemplateDetailIntro } from "./ProductTemplateDetailIntro";
 
 const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";

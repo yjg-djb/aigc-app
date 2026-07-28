@@ -5,7 +5,7 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import type { Database } from "../types/database";
-import { setApiAccessTokenProvider } from "./api";
+import { setApiAccessTokenProvider } from "./httpClient";
 
 export type AuthSession = Session;
 export type AuthUser = User;

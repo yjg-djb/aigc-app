@@ -53,6 +53,11 @@ type Props = {
   onVoiceInput: () => void;
 };
 
+type DesignerIdentity = {
+  name: string;
+  avatar: string;
+};
+
 export function AiDesignConversation({
   items,
   designerRole,
@@ -87,11 +92,16 @@ export function AiDesignConversation({
     "/try-on/models/model-male-east-asian.png",
     "/try-on/models/model-male-olive.png",
   ];
-  const [designerIdentity, setDesignerIdentity] = useState(() => {
-    const fallback = {name:"AI设计师", avatar:designerAvatars[0]};
+  const [designerIdentity, setDesignerIdentity] = useState<DesignerIdentity>(() => {
+    const fallback: DesignerIdentity = {name:"AI设计师", avatar:designerAvatars[0]};
     try {
       const stored = window.localStorage.getItem("atelier.aiDesignerIdentity");
-      return stored ? {...fallback, ...JSON.parse(stored)} : fallback;
+      if (!stored) return fallback;
+      const parsed = JSON.parse(stored) as Partial<DesignerIdentity>;
+      return {
+        name: typeof parsed.name === "string" ? parsed.name : fallback.name,
+        avatar: typeof parsed.avatar === "string" ? parsed.avatar : fallback.avatar,
+      };
     } catch {
       return fallback;
     }

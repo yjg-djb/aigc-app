@@ -1,13 +1,15 @@
 # AI 与数据库接入说明
 
-## 1. 本地演示
+## 1. 本地开发与显式演示
 
 1. 将 `.env.example` 复制为 `.env.local`。
 2. 启动 API：`pnpm run api`。
-3. 启动前端：`pnpm run dev`。
+3. 真实账号联调启动前端：`pnpm run dev:staging`；无远端配置的普通开发使用 `pnpm run dev`。
 4. 打开 `http://localhost:5173/`。
 
-未填写 OpenAI 或 Supabase 密钥时，系统自动使用演示图片和本地 JSON 数据，不影响 UI 流程演示。
+`development` 模式未填写 Supabase 密钥时允许使用本地 JSON 适配器，但不会自动注入演示账号资产，也不会把未配置的 AI 请求伪装为成功。
+
+如需完整 UI 演示，前后端必须都显式设置为 `demo`，并通过带 `?demo=1` 的页面进入。`production` 与 `staging` 缺少 Supabase 配置时会拒绝启动或构建。
 
 ## 2. OpenAI 接入
 
@@ -35,13 +37,16 @@ OPENAI_IMAGE_QUALITY=low
 ```env
 SUPABASE_URL=
 SUPABASE_SECRET_KEY=
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
 DEMO_USER_ID=
 AI_ASSET_BUCKET=ai-assets
 ```
 
 - `SUPABASE_SECRET_KEY` 仅供后端使用。
-- `DEMO_USER_ID` 必须是 `auth.users` 中真实存在的 UUID，仅用于登录 UI 接入前的演示数据归属。
-- 正式上线后应删除对 `DEMO_USER_ID` 的依赖，所有用户请求都携带 Supabase access token。
+- `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_PUBLISHABLE_KEY` 供浏览器执行 Supabase Auth；Publishable Key 不能替代服务端 Secret Key。
+- 正式账号请求通过当前 Supabase session 的 access token 鉴权，服务端再校验用户并按 `user_id` 读写。
+- `DEMO_USER_ID` 仅允许显式 `demo` 模式连接 Supabase 时使用，不能进入 production/staging 配置。
 
 前端未来只允许使用浏览器安全的项目 URL 与 Publishable/Anon Key；这些值不能替代服务端 Secret Key。
 
@@ -76,7 +81,7 @@ AI_ASSET_BUCKET=ai-assets
 - `POST /api/products/import`：批量导入当前店铺商品。
 - `GET/POST/DELETE /api/favorites`：收藏管理。
 - `GET/POST/PATCH/DELETE /api/cart`：购物车管理。
-- `GET/POST /api/orders`：订单管理。
+- `GET/POST /api/orders`：当前用户订单管理；创建订单必须携带 `Idempotency-Key`，同一请求重试返回原订单。
 
 ## 6. 安全原则
 
@@ -94,8 +99,7 @@ AI_ASSET_BUCKET=ai-assets
 
 ## 7. 下一步
 
-1. 配置真实 OpenAI 与 Supabase 密钥。
-2. 接入 Supabase Auth，并向 `setApiAccessTokenProvider` 提供 session access token。
-3. 将市场页、创作页和展示页逐步切换到真实 API 数据。
-4. 接入支付服务和订单状态回调。
-5. 完成生产部署、监控、备份与安全审计。
+1. 配置真实 OpenAI、Supabase 服务端密钥及浏览器 Publishable Key。
+2. 先对齐本地与远端迁移历史，再在预发布环境验证迁移；不要直接覆盖远端已有的订单幂等 RPC。
+3. 接入支付服务、验签回调、退款和对账；当前“微信/支付宝”仍只是支付偏好。
+4. 完成生产部署、监控、备份与安全审计。

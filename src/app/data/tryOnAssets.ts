@@ -356,4 +356,4 @@ export const TRY_ON_STANDARD_WORKS = TRY_ON_PRODUCT_CATALOG.map(product => ({
   img:product.img,
 }));
 
-export const TRY_ON_STANDARD_WORK_IDS = new Set(TRY_ON_STANDARD_WORKS.map(work => work.id));
+export const TRY_ON_STANDARD_WORK_IDS = new Set<number>(TRY_ON_STANDARD_WORKS.map(work => work.id));

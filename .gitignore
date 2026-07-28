@@ -8,6 +8,9 @@ dist/
 outputs/
 coverage/
 .vite/
+.playwright-cli/
+playwright-report/
+test-results/
 
 *.log
 .codex-*
