@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, ChevronLeft, Clock3, Loader2, ShieldCheck, Store, XCircle } from "lucide-react";
-import { listStoreApplications, reviewStoreApplication, type StoreApplication, type StoreApplicationStatus } from "../services/api";
+import { listStoreApplications, reviewStoreApplication } from "../features/merchant/api";
+import type { StoreApplication, StoreApplicationStatus } from "../features/merchant/types";
 
 const STATUS_LABELS: Record<StoreApplicationStatus, string> = { draft:"草稿", pending:"待审核", active:"已通过", rejected:"已驳回", disabled:"已停用" };
 

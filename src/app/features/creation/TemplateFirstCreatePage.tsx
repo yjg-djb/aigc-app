@@ -20,10 +20,8 @@ import { TRY_ON_CREATION_TEMPLATES } from "../../data/tryOnAssets";
 import {
   generateProductDesign,
   guideProductDesign,
-  type AiDesignConcept,
-  type AiGuideMessage,
-  type AiGuideResponse,
-} from "../../services/api";
+} from "../ai/api";
+import type { AiDesignConcept, AiGuideMessage, AiGuideResponse } from "../ai/types";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
 import type { CreatedProductPayload } from "./types";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ApiOrder, ApiOrderFulfillment, ApiOrderItem } from "../../src/app/services/api";
+import type { ApiOrder, ApiOrderFulfillment, ApiOrderItem } from "../../src/app/features/orders/types";
 import { apiOrderToDisplayOrder } from "../../src/app/utils/commerce";
 
 const defaultImage = "/product-assets/fashion-accessories/fashion-accessories-1.jpg";

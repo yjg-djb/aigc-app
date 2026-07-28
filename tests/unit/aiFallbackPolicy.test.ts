@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { generateProductDesign, guideProductDesign } from "../../src/app/services/api";
+import { generateProductDesign, guideProductDesign } from "../../src/app/features/ai/api";
 
 const input = {
   templateId: "template-1",

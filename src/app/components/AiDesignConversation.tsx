@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Edit3, Heart, Image as ImageIcon, Lightbulb, MessageSquare, Mic, Palette, RefreshCw, Sparkles, Upload, Wand2, X } from "lucide-react";
-import type { AiDesignConcept } from "../services/api";
+import type { AiDesignConcept } from "../features/ai/types";
 
 export type AiConversationBrief = {
   theme: string;

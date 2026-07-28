@@ -3,9 +3,11 @@ import { AlertCircle, CheckCircle2, ChevronLeft, Clock3, Loader2, Store, XCircle
 import {
   getStoreApplication,
   submitStoreApplication,
-  type StoreApplication,
-  type StoreApplicationInput,
-} from "../services/api";
+} from "../features/merchant/api";
+import type {
+  StoreApplication,
+  StoreApplicationInput,
+} from "../features/merchant/types";
 
 const CATEGORIES = ["珠宝饰品", "服装鞋帽", "户外运动", "汽车用品", "电子配件", "箱包皮具", "礼物定制", "家居生活"];
 const EMPTY_FORM: StoreApplicationInput = {

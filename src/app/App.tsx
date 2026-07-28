@@ -1,18 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import {
-  addFavorite,
-  createAddress,
-  createOrder as createOrderRecord,
-  getMerchantStore,
-  listAddresses,
-  listCreations,
-  listFavorites,
-  listOrders,
-  removeFavorite,
-  saveCreation,
-  type ApiAddress,
-  type MerchantStore,
-} from "./services/api";
+import { createAddress, listAddresses } from "./features/addresses/api";
+import type { ApiAddress } from "./features/addresses/types";
+import { listCreations, saveCreation } from "./features/creations/api";
+import { addFavorite, listFavorites, removeFavorite } from "./features/favorites/api";
+import { getMerchantStore } from "./features/merchant/api";
+import type { MerchantStore } from "./features/merchant/types";
+import { createOrder as createOrderRecord, listOrders } from "./features/orders/api";
 import {
   addCartItem,
   listCart,

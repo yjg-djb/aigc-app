@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Search, Sparkles, Heart, ShoppingCart, ChevronRight, ChevronLeft, X, Package, PackageCheck, ShieldCheck, Truck, RefreshCw, Store, ClipboardList } from "lucide-react";
-import type { MerchantStore } from "../../services/api";
+import type { MerchantStore } from "../merchant/types";
 import type { MarketDiscoveryCategory, MarketStoreType, ProductItem } from "../catalog/viewModel";
 import { MARKET_IPS, MARKET_STORES } from "../../demo/fixtures/marketplace";
 import { PRODUCTS } from "../../demo/fixtures/catalog";

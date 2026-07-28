@@ -3,10 +3,12 @@ import { Ban, CheckCircle2, ChevronLeft, CircleDollarSign, Clock3, Loader2, Pack
 import {
   listAdminOrders,
   updateAdminOrder,
-  type AdminOrderAction,
-  type AdminOrderStatus,
-  type ApiOrder,
-} from "../services/api";
+} from "../features/orders/api";
+import type {
+  AdminOrderAction,
+  AdminOrderStatus,
+  ApiOrder,
+} from "../features/orders/types";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",

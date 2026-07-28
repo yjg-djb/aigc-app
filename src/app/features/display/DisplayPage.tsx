@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, ShoppingCart, User, ChevronRight, RotateCw, Share2, X, Upload, RefreshCw, Plus, Check, Images } from "lucide-react";
-import { generateDisplayScene } from "../../services/api";
+import { generateDisplayScene } from "../ai/api";
 import { PRODUCT_ASSETS } from "../../data/productAssets";
 import { TRY_ON_MODEL_OPTIONS, TRY_ON_STANDARD_WORK_IDS, TRY_ON_STANDARD_WORKS } from "../../data/tryOnAssets";
 import { areDisplayProductsCompatible, buildDisplayGenerationPrompt, getDisplayModeLabel, getDisplayScenes, getDisplaySlot, getDisplaySubjectKind, getDisplaySubjectLabel, type DisplaySubjectKind } from "../../utils/displayCompatibility";

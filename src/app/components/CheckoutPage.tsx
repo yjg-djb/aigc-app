@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronLeft, CircleCheckBig, ShieldCheck, Truck } from "lucide-react";
 import type { ProductVariant } from "../features/catalog/types";
-import type { ApiAddress } from "../services/api";
+import type { ApiAddress } from "../features/addresses/types";
 import type { DisplayOrder } from "../utils/commerce";
 import { CheckoutAddressPicker } from "./CheckoutAddressPicker";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, CircleCheckBig, MapPin, Plus, X } from "lucide-react";
-import type { ApiAddress } from "../services/api";
+import type { ApiAddress } from "../features/addresses/types";
 
 type NewAddress = Omit<ApiAddress, "id">;
 

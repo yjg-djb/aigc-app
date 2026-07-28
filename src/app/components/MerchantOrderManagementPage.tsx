@@ -12,12 +12,14 @@ import {
 import {
   listMerchantOrders,
   updateMerchantOrder,
-  type ApiOrderFulfillment,
-  type MerchantOrderAction,
-  type MerchantOrderStatus,
-  type MerchantStore,
-  type OrderFulfillmentStatus,
-} from "../services/api";
+} from "../features/orders/api";
+import type {
+  ApiOrderFulfillment,
+  MerchantOrderAction,
+  MerchantOrderStatus,
+  OrderFulfillmentStatus,
+} from "../features/orders/types";
+import type { MerchantStore } from "../features/merchant/types";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
