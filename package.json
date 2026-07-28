@@ -6,6 +6,7 @@
   "scripts": {
     "api": "node server/index.mjs",
     "build": "vite build",
+    "check:architecture": "node scripts/check-architecture.mjs",
     "configure:secrets": "powershell -ExecutionPolicy Bypass -File scripts/configure-secrets.ps1",
     "demo:mobile": "vite --host 0.0.0.0 --port 5174",
     "dev": "vite",
@@ -14,7 +15,7 @@
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:unit": "vitest run",
     "typecheck": "tsc -b",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm build && pnpm test:e2e",
+    "verify": "pnpm typecheck && pnpm lint && pnpm check:architecture && pnpm test:unit && pnpm build && pnpm test:e2e",
     "verify:image-provider": "node scripts/verify-image-provider.mjs"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-import { orderRequestFingerprint, requireIdempotencyKey } from "../order-idempotency.mjs";
+import { orderRequestFingerprint, requireIdempotencyKey } from "../context/order-idempotency.mjs";
 import {
   assertAdminOrderStatus,
   assertStoreOrderStatus,

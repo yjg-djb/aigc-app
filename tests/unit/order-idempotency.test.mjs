@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderRequestFingerprint, requireIdempotencyKey } from "../../server/order-idempotency.mjs";
+import { orderRequestFingerprint, requireIdempotencyKey } from "../../server/context/order-idempotency.mjs";
 
 describe("order idempotency", () => {
   it("accepts a UUID idempotency key", () => {

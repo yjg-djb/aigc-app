@@ -15,6 +15,7 @@ import { ContentDetailView, CreatorDetailView } from "./features/discover/Detail
 import { CREATOR_IMGS } from "./features/discover/creatorFixtures";
 import { TemplateFirstCreatePage } from "./features/creation/TemplateFirstCreatePage";
 import { AIResultsView, CreatedProductView } from "./features/creation/CreationResultViews";
+import { useCreationTemplate } from "./features/creation/useCreationTemplate";
 import { DisplayPage } from "./features/display/DisplayPage";
 import { ProductionCheckView } from "./features/production/ProductionCheckView";
 import { AsyncPageFallback, ResourceMarketplacePage } from "./features/marketplace/ResourceMarketplacePage";
@@ -26,6 +27,7 @@ import {
   cacheSubEntry,
   fallbackTabForSubView,
   parseAppRoute,
+  pathForMarketWorkspace,
   pathForMainTab,
   readSubEntry,
   type MainTab,
@@ -62,7 +64,6 @@ export default function App() {
   const cloudConfigurationRequired = requiresCloudConfiguration(appRuntimeMode);
   const runtimeConfigurationValid = !cloudConfigurationRequired || cloudModeEnabled;
   const catalogStorageKey = buildEnvironmentStorageKey(appRuntimeMode, "catalog-cache");
-  const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -92,15 +93,21 @@ export default function App() {
   const cachedSubEntry = appRoute.kind === "sub" ? readSubEntry(routeScope, appRoute, location.state) : null;
   const tab: MainTab = appRoute.kind === "main"
     ? appRoute.tab
-    : cachedSubEntry?.originTab ?? fallbackTabForSubView(appRoute.view);
+    : appRoute.kind === "workspace"
+      ? "market"
+      : cachedSubEntry?.originTab ?? fallbackTabForSubView(appRoute.view);
   const profileInitialSection = appRoute.kind === "main" && appRoute.tab === "profile" ? appRoute.profileSection : 0;
+  const marketWorkspace = appRoute.kind === "workspace" ? appRoute.workspace : "browse";
 
   const goTab = (nextTab: MainTab) => {
-    if (nextTab !== "create") setCreateTemplate(null);
+    if (nextTab !== "create") creationTemplate.clear();
     navigate(`${pathForMainTab(nextTab)}${demoSearch}`);
   };
   const goProfileOrders = () => {
     navigate(`${pathForMainTab("profile", 1)}${demoSearch}`);
+  };
+  const goMarketWorkspace = (workspace: Parameters<typeof pathForMarketWorkspace>[0]) => {
+    navigate(`${pathForMarketWorkspace(workspace)}${demoSearch}`);
   };
   const openSub = <V extends SubView>(view: V, data: SubViewPayloadMap[V], replace = false) => {
     const entry = { view, data, originTab:tab } as SubEntry<V>;
@@ -111,7 +118,7 @@ export default function App() {
   const replaceSub = <V extends SubView>(view: V, data: SubViewPayloadMap[V]) => openSub(view, data, true);
   const pop = () => navigate(-1);
   const goCustomize = (item: ProductItem) => {
-    setCreateTemplate(item);
+    creationTemplate.select(item);
     navigate(`${pathForMainTab("create")}${demoSearch}`);
   };
   const goCheckout = (items: ProductItem[], source?: string) => push("checkout", { items, source });
@@ -184,12 +191,7 @@ export default function App() {
     updateQuantity: updateCartQuantity,
   } = cart;
   const orders = orderController.items;
-
-  useEffect(() => {
-    setCreateTemplate(current => current
-      ? catalogProducts.find(product => product.id === current.id) ?? current
-      : current);
-  }, [catalogProducts]);
+  const creationTemplate = useCreationTemplate(catalogProducts);
 
   const draftStorageKey = presentationDemo
     ? "atelier:demo:creation-draft"
@@ -468,7 +470,7 @@ export default function App() {
                 <TemplateFirstCreatePage
                   key={draftStorageKey ?? "creation-draft-disabled"}
                   onComplete={completeCreation}
-                  template={createTemplate}
+                  template={creationTemplate.template}
                   products={catalogProducts}
                   fallbackProduct={PRODUCTS[0]}
                   draftStorageKey={draftStorageKey}
@@ -486,11 +488,13 @@ export default function App() {
               )}
               {tab === "market"  && (
                 <ResourceMarketplacePage
+                  workspace={marketWorkspace}
                   products={catalogProducts}
                   catalogLoading={catalogLoading}
                   catalogError={catalogError}
                   merchantStore={merchantStore}
                   canReviewStores={authSession?.user.app_metadata?.role === "admin"}
+                  onWorkspaceNavigate={goMarketWorkspace}
                   onStoreChanged={refreshMerchantStore}
                   onRefreshCatalog={loadCatalog}
                   onDetail={item => push("productDetail", item)}

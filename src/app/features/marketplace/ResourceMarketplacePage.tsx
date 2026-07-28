@@ -4,7 +4,7 @@ import type { MerchantStore } from "../merchant/types";
 import type { MarketDiscoveryCategory, MarketStoreType, ProductItem } from "../catalog/viewModel";
 import { MARKET_IPS, MARKET_STORES } from "../../demo/fixtures/marketplace";
 import { PRODUCTS } from "../../demo/fixtures/catalog";
-import type { MainTab } from "../../routes/routeTypes";
+import type { MainTab, MarketWorkspace } from "../../routes/routeTypes";
 import { getMarketMeta, MARKET_DISCOVERY_CATEGORIES } from "./model";
 import type { MarketStore } from "./types";
 import { CartQuantityControl } from "../../components/CartQuantityControl";
@@ -327,19 +327,13 @@ export function AsyncPageFallback({ label = "正在载入页面" }: { label?: st
   );
 }
 
-export function ResourceMarketplacePage({ products, catalogLoading, catalogError, merchantStore, canReviewStores, onStoreChanged, onRefreshCatalog, onDetail, onNavigate, onCustomize, onCheckout, savedIds, onToggleSave, cartIds, cartItems, onAddToCart, onRemoveFromCart, onQuantityChange }: { products: ProductItem[]; catalogLoading: boolean; catalogError: string; merchantStore: MerchantStore | null; canReviewStores: boolean; onStoreChanged: () => Promise<void>; onRefreshCatalog: () => Promise<void>; onDetail: (item: ProductItem) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; cartIds: number[]; cartItems: ProductItem[]; onAddToCart: (item: ProductItem) => void; onRemoveFromCart: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
+export function ResourceMarketplacePage({ workspace, products, catalogLoading, catalogError, merchantStore, canReviewStores, onWorkspaceNavigate, onStoreChanged, onRefreshCatalog, onDetail, onNavigate, onCustomize, onCheckout, savedIds, onToggleSave, cartIds, cartItems, onAddToCart, onRemoveFromCart, onQuantityChange }: { workspace: MarketWorkspace; products: ProductItem[]; catalogLoading: boolean; catalogError: string; merchantStore: MerchantStore | null; canReviewStores: boolean; onWorkspaceNavigate: (workspace: MarketWorkspace) => void; onStoreChanged: () => Promise<void>; onRefreshCatalog: () => Promise<void>; onDetail: (item: ProductItem) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; cartIds: number[]; cartItems: ProductItem[]; onAddToCart: (item: ProductItem) => void; onRemoveFromCart: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
   const [primaryFilter, setPrimaryFilter] = useState<MarketPrimaryFilter>("全部");
   const [category, setCategory] = useState<MarketDiscoveryCategory>("全部");
   const [search, setSearch] = useState("");
   const [followedStores, setFollowedStores] = useState<Set<number>>(new Set());
   const [storeOpen, setStoreOpen] = useState<MarketStore | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [managerOpen, setManagerOpen] = useState(false);
-  const [merchantOrdersOpen, setMerchantOrdersOpen] = useState(false);
-  const [applicationOpen, setApplicationOpen] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [productReviewOpen, setProductReviewOpen] = useState(false);
-  const [orderManagementOpen, setOrderManagementOpen] = useState(false);
   const marketProducts = products;
 
   const toggleStore = (id: number) => setFollowedStores(s => {
@@ -404,17 +398,30 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
     );
   }
 
-  if (managerOpen && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入商品管理" />}><StoreProductManagerPage store={merchantStore} onBack={() => setManagerOpen(false)} onChanged={onRefreshCatalog} /></Suspense>;
+  if (workspace === "merchant-products" && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入商品管理" />}><StoreProductManagerPage store={merchantStore} onBack={() => onWorkspaceNavigate("browse")} onChanged={onRefreshCatalog} /></Suspense>;
 
-  if (merchantOrdersOpen && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺订单" />}><MerchantOrderManagementPage store={merchantStore} onBack={() => setMerchantOrdersOpen(false)} /></Suspense>;
+  if (workspace === "merchant-orders" && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺订单" />}><MerchantOrderManagementPage store={merchantStore} onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
 
-  if (applicationOpen) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺申请" />}><StoreApplicationPage onBack={() => setApplicationOpen(false)} onStoreChanged={onStoreChanged} /></Suspense>;
+  if (workspace === "merchant-apply") return <Suspense fallback={<AsyncPageFallback label="正在载入店铺申请" />}><StoreApplicationPage onBack={() => onWorkspaceNavigate("browse")} onStoreChanged={onStoreChanged} /></Suspense>;
 
-  if (reviewOpen && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺审核" />}><PlatformStoreReviewPage onBack={() => setReviewOpen(false)} /></Suspense>;
+  if (workspace === "admin-stores" && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺审核" />}><PlatformStoreReviewPage onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
 
-  if (productReviewOpen && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入商品审核" />}><PlatformProductReviewPage onBack={() => setProductReviewOpen(false)} onChanged={onRefreshCatalog} /></Suspense>;
+  if (workspace === "admin-products" && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入商品审核" />}><PlatformProductReviewPage onBack={() => onWorkspaceNavigate("browse")} onChanged={onRefreshCatalog} /></Suspense>;
 
-  if (orderManagementOpen && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入订单管理" />}><PlatformOrderManagementPage onBack={() => setOrderManagementOpen(false)} /></Suspense>;
+  if (workspace === "admin-orders" && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入订单管理" />}><PlatformOrderManagementPage onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
+
+  if (workspace !== "browse") {
+    return (
+      <div className="flex h-full items-center justify-center bg-[#F7F8FB] px-6" data-testid="market-workspace-forbidden">
+        <div className="w-full rounded-[24px] bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
+          <ShieldCheck size={28} className="mx-auto text-slate-400" />
+          <h1 className="mt-3 text-[17px] font-extrabold text-slate-950">无权访问此工作台</h1>
+          <p className="mt-2 text-[12px] leading-5 text-slate-500">请使用具备对应店铺或平台角色的账号登录。</p>
+          <button type="button" onClick={() => onWorkspaceNavigate("browse")} className="mt-4 h-10 rounded-full bg-slate-950 px-5 text-[12px] font-extrabold text-white">返回市场</button>
+        </div>
+      </div>
+    );
+  }
 
   if (storeOpen) {
     return (
@@ -445,7 +452,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
           <div className="flex flex-shrink-0 items-center gap-1.5">
             {merchantStore && (
               <button
-                onClick={() => setManagerOpen(true)}
+                onClick={() => onWorkspaceNavigate("merchant-products")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
                 aria-label="店铺商品管理"
                 title={`${merchantStore.name} 商品管理`}
@@ -455,7 +462,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
             )}
             {merchantStore && (
               <button
-                onClick={() => setMerchantOrdersOpen(true)}
+                onClick={() => onWorkspaceNavigate("merchant-orders")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-100 transition-colors hover:bg-indigo-100"
                 aria-label="店铺订单管理"
                 title={`${merchantStore.name} 订单管理`}
@@ -465,7 +472,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
             )}
             {!merchantStore && (
               <button
-                onClick={() => setApplicationOpen(true)}
+                onClick={() => onWorkspaceNavigate("merchant-apply")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
                 aria-label="申请开通店铺"
                 title="申请开通店铺"
@@ -475,7 +482,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
             )}
             {canReviewStores && (
               <button
-                onClick={() => setReviewOpen(true)}
+                onClick={() => onWorkspaceNavigate("admin-stores")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 shadow-sm ring-1 ring-indigo-100 transition-colors hover:bg-indigo-100"
                 aria-label="平台店铺审核"
                 title="平台店铺审核"
@@ -485,7 +492,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
             )}
             {canReviewStores && (
               <button
-                onClick={() => setOrderManagementOpen(true)}
+                onClick={() => onWorkspaceNavigate("admin-orders")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-50 text-cyan-700 shadow-sm ring-1 ring-cyan-100 transition-colors hover:bg-cyan-100"
                 aria-label="平台订单管理"
                 title="平台订单管理"
@@ -495,7 +502,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, catalogError
             )}
             {canReviewStores && (
               <button
-                onClick={() => setProductReviewOpen(true)}
+                onClick={() => onWorkspaceNavigate("admin-products")}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-100 transition-colors hover:bg-emerald-100"
                 aria-label="平台商品审核"
                 title="平台商品审核"

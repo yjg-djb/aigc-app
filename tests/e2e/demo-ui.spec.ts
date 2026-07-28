@@ -115,6 +115,20 @@ test.describe("Demo UI behavior baseline", () => {
     await expect(page).toHaveURL(/\/profile\/orders\?demo=1$/);
     await expect(page.getByRole("button").filter({ hasText: "#2026-0342" }).first()).toBeVisible();
   });
+
+  test("restores role workspaces by URL and rejects an unauthorized administrator route", async ({ page }) => {
+    await page.goto("/merchant/apply?demo=1");
+    await expect(page).toHaveURL(/\/merchant\/apply\?demo=1$/);
+    await expect(page.getByRole("heading", { name: "开通店铺", exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "开通店铺", exact: true })).toBeVisible();
+
+    await page.goto("/admin/orders?demo=1");
+    await expect(page).toHaveURL(/\/admin\/orders\?demo=1$/);
+    await expect(page.getByTestId("market-workspace-forbidden")).toBeVisible();
+    await page.getByRole("button", { name: "返回市场", exact: true }).click();
+    await expect(page).toHaveURL(/\/market\?demo=1$/);
+  });
 });
 
 test("does not load local or demo account assets without an active presentation demo", async ({ page }) => {

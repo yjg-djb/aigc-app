@@ -4,6 +4,7 @@ import type { ProductItem } from "../../src/app/features/catalog/viewModel";
 import {
   cacheSubEntry,
   parseAppRoute,
+  pathForMarketWorkspace,
   pathForMainTab,
   readSubEntry,
   type SubEntry,
@@ -36,6 +37,13 @@ describe("URL-backed application routes", () => {
     expect(pathForMainTab("discover")).toBe("/discover");
     expect(pathForMainTab("profile", 1)).toBe("/profile/orders");
     expect(parseAppRoute("/profile/orders")).toEqual({ kind:"main", tab:"profile", profileSection:1 });
+  });
+
+  it("maps merchant and administrator workspaces to role URLs", () => {
+    expect(pathForMarketWorkspace("merchant-products")).toBe("/merchant/products");
+    expect(pathForMarketWorkspace("admin-orders")).toBe("/admin/orders");
+    expect(parseAppRoute("/merchant/apply")).toEqual({ kind:"workspace", workspace:"merchant-apply" });
+    expect(parseAppRoute("/admin/products")).toEqual({ kind:"workspace", workspace:"admin-products" });
   });
 
   it("uses product identity in the URL and restores the typed payload", () => {

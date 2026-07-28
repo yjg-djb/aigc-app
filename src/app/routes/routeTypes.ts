@@ -5,6 +5,14 @@ import type { DisplayOrder } from "../utils/commerce";
 
 export type MainTab = "discover" | "create" | "studio" | "market" | "profile";
 export type SubView = "aiResults" | "productionCheck" | "productDetail" | "createdProduct" | "orderDetail" | "contentDetail" | "creatorDetail" | "checkout";
+export type MarketWorkspace =
+  | "browse"
+  | "merchant-apply"
+  | "merchant-products"
+  | "merchant-orders"
+  | "admin-stores"
+  | "admin-products"
+  | "admin-orders";
 
 export type CheckoutPayload = { items: ProductItem[]; source?: string };
 
@@ -25,6 +33,7 @@ export type SubEntry<V extends SubView = SubView> = {
 
 export type AppRoute =
   | { kind: "main"; tab: MainTab; profileSection: number }
+  | { kind: "workspace"; workspace: Exclude<MarketWorkspace, "browse"> }
   | { kind: "sub"; view: SubView; id: string };
 
 const MAIN_TABS = new Set<MainTab>(["discover", "create", "studio", "market", "profile"]);
@@ -32,6 +41,19 @@ const MAIN_TABS = new Set<MainTab>(["discover", "create", "studio", "market", "p
 export function pathForMainTab(tab: MainTab, profileSection = 0): string {
   if (tab === "profile" && profileSection === 1) return "/profile/orders";
   return `/${tab}`;
+}
+
+const MARKET_WORKSPACE_PATHS: Record<Exclude<MarketWorkspace, "browse">, string> = {
+  "merchant-apply":"/merchant/apply",
+  "merchant-products":"/merchant/products",
+  "merchant-orders":"/merchant/orders",
+  "admin-stores":"/admin/stores",
+  "admin-products":"/admin/products",
+  "admin-orders":"/admin/orders",
+};
+
+export function pathForMarketWorkspace(workspace: MarketWorkspace): string {
+  return workspace === "browse" ? "/market" : MARKET_WORKSPACE_PATHS[workspace];
 }
 
 function stableIdForEntry(entry: SubEntry): string {
@@ -71,6 +93,10 @@ export function pathForSubEntry(entry: SubEntry): string {
 export function parseAppRoute(pathname: string): AppRoute {
   const segments = pathname.split("/").filter(Boolean).map(segment => decodeURIComponent(segment));
   if (segments.length === 0) return { kind:"main", tab:"discover", profileSection:0 };
+  const workspacePath = `/${segments.join("/")}`;
+  const workspace = Object.entries(MARKET_WORKSPACE_PATHS)
+    .find(([, path]) => path === workspacePath)?.[0] as Exclude<MarketWorkspace, "browse"> | undefined;
+  if (workspace) return { kind:"workspace", workspace };
   if (MAIN_TABS.has(segments[0] as MainTab)) {
     const tab = segments[0] as MainTab;
     if (tab === "studio" && segments[1] === "production-check") return { kind:"sub", view:"productionCheck", id:"current" };
