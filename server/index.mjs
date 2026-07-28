@@ -10,28 +10,36 @@ import {
   requiresCloudDatabase,
   resolveServerRuntimeMode,
 } from "./runtime-mode.mjs";
-import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
+import { initializeRequestContext, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
 import { createAiRoutes } from "./api/routes/ai-routes.mjs";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
+import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
 import { createCreationRoutes } from "./api/routes/creation-routes.mjs";
 import { createFavoriteRoutes } from "./api/routes/favorite-routes.mjs";
 import { createOrderRoutes } from "./api/routes/order-routes.mjs";
+import { createOrderManagementRoutes } from "./api/routes/order-management-routes.mjs";
 import { createNotificationRoutes } from "./api/routes/notification-routes.mjs";
 import { createSystemRoutes } from "./api/routes/system-routes.mjs";
+import { createStoreRoutes } from "./api/routes/store-routes.mjs";
 import { createCreationService } from "./orchestration/creation-service.mjs";
 import { createAddressService } from "./orchestration/address-service.mjs";
 import { createCartService } from "./orchestration/cart-service.mjs";
 import { createFavoriteService } from "./orchestration/favorite-service.mjs";
 import { createOrderService } from "./orchestration/order-service.mjs";
 import { createNotificationService } from "./orchestration/notification-service.mjs";
+import { createStoreService } from "./orchestration/store-service.mjs";
+import { createCatalogService } from "./orchestration/catalog-service.mjs";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
 import { createFavoriteRepository } from "./storage/favorite-repository.mjs";
 import { createOrderRepository } from "./storage/order-repository.mjs";
 import { createNotificationRepository } from "./storage/notification-repository.mjs";
+import { createStoreRepository } from "./storage/store-repository.mjs";
+import { createCatalogRepository } from "./storage/catalog-repository.mjs";
+import { createObjectStorage } from "./engines/object-storage.mjs";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -222,24 +230,7 @@ async function requirePlatformAdmin(req) {
 }
 
 async function findManagedStore(user) {
-  if (configured.database) {
-    const rows = await supabaseRequest("stores", {
-      query: `?select=id,name,slug,store_type,logo_url,description,status&owner_id=eq.${encodeURIComponent(user.id)}&status=eq.active&order=created_at.asc&limit=1`,
-    });
-    return rows?.[0] || null;
-  }
-  if (isLocalAdapterAllowed(APP_RUNTIME_MODE)) {
-    return {
-      id: "local-demo-store",
-      name: "本地演示店铺",
-      slug: "local-demo-store",
-      store_type: "merchant",
-      logo_url: null,
-      description: "仅用于本地开发验证",
-      status: "active",
-    };
-  }
-  return null;
+  return storeService.findManaged(user);
 }
 
 async function requireStoreManager(req) {
@@ -249,56 +240,6 @@ async function requireStoreManager(req) {
     throw Object.assign(new Error("请先开通店铺并通过平台审核后再管理商品"), { statusCode: 403 });
   }
   return { user, store };
-}
-
-function normalizeStoreApplication(input = {}) {
-  const name = String(input.name || "").trim();
-  const storeType = String(input.store_type || "merchant");
-  const entityType = String(input.entity_type || "individual");
-  const entityName = String(input.entity_name || "").trim();
-  const contactName = String(input.contact_name || "").trim();
-  const contactPhone = String(input.contact_phone || "").trim();
-  const description = String(input.description || "").trim();
-  const categories = Array.isArray(input.product_categories)
-    ? [...new Set(input.product_categories.map(item => String(item).trim()).filter(Boolean))].slice(0, 12)
-    : [];
-  if (name.length < 2 || name.length > 50) throw Object.assign(new Error("店铺名称需要填写 2 到 50 个字符"), { statusCode: 400 });
-  if (!["brand", "creator", "merchant"].includes(storeType)) throw Object.assign(new Error("店铺类型不正确"), { statusCode: 400 });
-  if (!["individual", "company"].includes(entityType)) throw Object.assign(new Error("经营主体类型不正确"), { statusCode: 400 });
-  if (entityName.length < 2 || entityName.length > 80) throw Object.assign(new Error("请填写完整的经营主体名称"), { statusCode: 400 });
-  if (contactName.length < 2 || contactName.length > 30) throw Object.assign(new Error("请填写联系人姓名"), { statusCode: 400 });
-  if (!/^[+0-9\s-]{6,20}$/.test(contactPhone)) throw Object.assign(new Error("联系电话格式不正确"), { statusCode: 400 });
-  if (categories.length === 0) throw Object.assign(new Error("请至少选择一个主营品类"), { statusCode: 400 });
-  if (description.length < 20 || description.length > 500) throw Object.assign(new Error("店铺介绍需要填写 20 到 500 个字符"), { statusCode: 400 });
-  if (input.accept_agreement !== true) throw Object.assign(new Error("请阅读并同意平台商家规范"), { statusCode: 400 });
-  return {
-    name,
-    store_type: storeType,
-    logo_url: String(input.logo_url || "").trim() || null,
-    description,
-    status: "pending",
-    application: {
-      entity_type: entityType,
-      entity_name: entityName,
-      contact_name: contactName,
-      contact_phone: contactPhone,
-      product_categories: categories,
-      agreement_version: "2026-07",
-    },
-    rejection_reason: null,
-    submitted_at: new Date().toISOString(),
-    reviewed_at: null,
-    reviewed_by: null,
-    updated_at: new Date().toISOString(),
-  };
-}
-
-function makeStoreSlug() {
-  return `store-${crypto.randomBytes(6).toString("hex")}`;
-}
-
-function pathId(pathname, prefix) {
-  return decodeURIComponent(pathname.slice(prefix.length)).replace(/^\/+/, "");
 }
 
 async function resolvePurchasableSelection(productId, variantId, quantity) {
@@ -318,174 +259,6 @@ async function resolvePurchasableSelection(productId, variantId, quantity) {
     return { product, variant };
   }
   return null;
-}
-
-function productPublishIssues(product = {}) {
-  const issues = [];
-  const name = String(product.name || "").trim();
-  const category = String(product.category || "").trim();
-  const coverUrl = String(product.cover_url || "").trim();
-  const price = Number(product.base_price ?? product.price ?? 0);
-  if (!name) issues.push("商品名称");
-  if (!category) issues.push("商品分类");
-  if (!Number.isFinite(price) || price <= 0) issues.push("大于 0 的商品价格");
-  if (!coverUrl) issues.push("商品主图");
-  return issues;
-}
-
-function assertProductPublishReady(product = {}) {
-  const issues = productPublishIssues(product);
-  if (issues.length) {
-    throw Object.assign(new Error(`商品暂不能提交审核，请补充：${issues.join("、")}`), { statusCode: 400 });
-  }
-}
-
-const MERCHANT_PRODUCT_STATUSES = new Set(["draft", "pending_review", "archived"]);
-const PRODUCT_REVIEWED_FIELDS = new Set([
-  "sku",
-  "name",
-  "category",
-  "resource_type",
-  "description",
-  "cover_url",
-  "gallery",
-  "base_price",
-  "price",
-  "currency",
-  "customizable",
-  "customization_schema",
-  "metadata",
-]);
-
-function normalizeProduct(input = {}, store) {
-  const now = new Date().toISOString();
-  const price = Number(input.base_price ?? input.price ?? 0);
-  const name = String(input.name || "").trim();
-  const category = String(input.category || "").trim();
-  if (!name) throw Object.assign(new Error("商品名称不能为空"), { statusCode: 400 });
-  if (name.length > 120) throw Object.assign(new Error("商品名称不能超过 120 个字符"), { statusCode: 400 });
-  if (!category) throw Object.assign(new Error("商品分类不能为空"), { statusCode: 400 });
-  if (category.length > 80) throw Object.assign(new Error("商品分类不能超过 80 个字符"), { statusCode: 400 });
-  if (!Number.isFinite(price) || price < 0) throw Object.assign(new Error("商品价格格式不正确"), { statusCode: 400 });
-  const status = input.status ?? "draft";
-  if (!MERCHANT_PRODUCT_STATUSES.has(status)) {
-    throw Object.assign(new Error("店主只能保存草稿、提交审核或归档商品"), { statusCode: 400 });
-  }
-  const record = {
-    id: crypto.randomUUID(),
-    store_id: store.id,
-    sku: input.sku || `SKU-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
-    name,
-    category,
-    resource_type: ["product", "template", "element"].includes(input.resource_type) ? input.resource_type : "product",
-    description: input.description || "",
-    cover_url: input.cover_url || "",
-    gallery: Array.isArray(input.gallery) ? input.gallery : [],
-    base_price: price,
-    currency: input.currency || "CNY",
-    customizable: input.customizable !== false,
-    customization_schema: input.customization_schema && typeof input.customization_schema === "object" ? input.customization_schema : {},
-    metadata: {
-      ...(input.metadata && typeof input.metadata === "object" ? input.metadata : {}),
-      source: store.name,
-      source_type: store.store_type,
-    },
-    status,
-    submitted_at: status === "pending_review" ? now : null,
-    reviewed_at: null,
-    reviewed_by: null,
-    review_reason: null,
-    created_at: now,
-    updated_at: now,
-  };
-  if (status === "pending_review") assertProductPublishReady(record);
-  return record;
-}
-
-function normalizeProductPatch(input = {}, store) {
-  const patch = {};
-  if ("name" in input) {
-    const name = String(input.name || "").trim();
-    if (!name) throw Object.assign(new Error("商品名称不能为空"), { statusCode: 400 });
-    if (name.length > 120) throw Object.assign(new Error("商品名称不能超过 120 个字符"), { statusCode: 400 });
-    patch.name = name;
-  }
-  if ("category" in input) {
-    const category = String(input.category || "").trim();
-    if (!category) throw Object.assign(new Error("商品分类不能为空"), { statusCode: 400 });
-    if (category.length > 80) throw Object.assign(new Error("商品分类不能超过 80 个字符"), { statusCode: 400 });
-    patch.category = category;
-  }
-  if ("base_price" in input || "price" in input) {
-    const price = Number(input.base_price ?? input.price);
-    if (!Number.isFinite(price) || price < 0) throw Object.assign(new Error("商品价格格式不正确"), { statusCode: 400 });
-    patch.base_price = price;
-  }
-  if ("sku" in input) patch.sku = String(input.sku || "").trim() || null;
-  if ("resource_type" in input) {
-    if (!["product", "template", "element"].includes(input.resource_type)) throw Object.assign(new Error("商品类型不正确"), { statusCode: 400 });
-    patch.resource_type = input.resource_type;
-  }
-  if ("status" in input) {
-    if (!MERCHANT_PRODUCT_STATUSES.has(input.status)) throw Object.assign(new Error("店主只能保存草稿、提交审核或归档商品"), { statusCode: 400 });
-    patch.status = input.status;
-  }
-  if ("description" in input) patch.description = String(input.description || "");
-  if ("cover_url" in input) patch.cover_url = String(input.cover_url || "");
-  if ("gallery" in input) patch.gallery = Array.isArray(input.gallery) ? input.gallery : [];
-  if ("currency" in input) patch.currency = String(input.currency || "CNY");
-  if ("customizable" in input) patch.customizable = input.customizable !== false;
-  if ("customization_schema" in input) patch.customization_schema = input.customization_schema && typeof input.customization_schema === "object" ? input.customization_schema : {};
-  if ("metadata" in input) {
-    patch.metadata = {
-      ...(input.metadata && typeof input.metadata === "object" ? input.metadata : {}),
-      source: store.name,
-      source_type: store.store_type,
-    };
-  }
-  patch.updated_at = new Date().toISOString();
-  return patch;
-}
-
-function normalizeProductVariant(input = {}, productId) {
-  const name = String(input.name || "").trim();
-  const sku = String(input.sku || "").trim() || null;
-  const price = Number(input.price ?? 0);
-  const stock = Number(input.stock ?? 0);
-  const rawAttributes = input.attributes && typeof input.attributes === "object" && !Array.isArray(input.attributes)
-    ? input.attributes
-    : {};
-  const attributes = Object.fromEntries(
-    Object.entries(rawAttributes)
-      .map(([key, value]) => [String(key).trim(), String(value ?? "").trim()])
-      .filter(([key, value]) => key && value)
-      .slice(0, 12),
-  );
-  if (!name || name.length > 80) throw Object.assign(new Error("规格名称需要填写 1 到 80 个字符"), { statusCode: 400 });
-  if (sku && sku.length > 100) throw Object.assign(new Error("规格 SKU 不能超过 100 个字符"), { statusCode: 400 });
-  if (!Number.isFinite(price) || price < 0 || price > 99999999) throw Object.assign(new Error("规格价格格式不正确"), { statusCode: 400 });
-  if (!Number.isInteger(stock) || stock < 0 || stock > 999999) throw Object.assign(new Error("库存必须是 0 到 999999 的整数"), { statusCode: 400 });
-  return {
-    product_id: productId,
-    name,
-    sku,
-    attributes,
-    price,
-    stock,
-  };
-}
-
-async function assertManagedProduct(productId, storeId) {
-  if (configured.database) {
-    const rows = await supabaseRequest("products", {
-      query: `?select=*&id=eq.${encodeURIComponent(productId)}&store_id=eq.${encodeURIComponent(storeId)}&limit=1`,
-    });
-    if (rows?.[0]) return rows[0];
-  } else {
-    const product = (await readLocalDb()).products.find(item => item.id === productId && item.store_id === storeId);
-    if (product) return product;
-  }
-  throw Object.assign(new Error("商品不存在或不属于当前店铺"), { statusCode: 404 });
 }
 
 async function persistRecord(table, localCollection, record) {
@@ -1086,7 +859,6 @@ const orderRepository = createOrderRepository({
   withLocalOrderLock,
   writeLocalDb,
 });
-const orderService = createOrderService({ orderRepository });
 const notificationRepository = createNotificationRepository({
   databaseConfigured: configured.database,
   readLocalDb,
@@ -1094,6 +866,42 @@ const notificationRepository = createNotificationRepository({
   writeLocalDb,
 });
 const notificationService = createNotificationService({ notificationRepository });
+const storeRepository = createStoreRepository({
+  databaseConfigured: configured.database,
+  localAdapterAllowed: isLocalAdapterAllowed(APP_RUNTIME_MODE),
+  readLocalDb,
+  supabaseRequest,
+  writeLocalDb,
+});
+const storeService = createStoreService({
+  createId: () => crypto.randomUUID(),
+  createSlug: () => `store-${crypto.randomBytes(6).toString("hex")}`,
+  notificationRepository,
+  now: () => new Date().toISOString(),
+  storeRepository,
+});
+const catalogRepository = createCatalogRepository({
+  databaseConfigured: configured.database,
+  readLocalDb,
+  supabaseRequest,
+  writeLocalDb,
+  writeLocalProducts,
+});
+const objectStorage = createObjectStorage({ storeProductImage });
+const catalogService = createCatalogService({
+  catalogRepository,
+  createId: () => crypto.randomUUID(),
+  createSku: () => `SKU-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`,
+  notificationRepository,
+  now: () => new Date().toISOString(),
+  objectStorage,
+});
+const orderService = createOrderService({
+  createId: () => crypto.randomUUID(),
+  notificationRepository,
+  now: () => new Date().toISOString(),
+  orderRepository,
+});
 const dispatchApiRoute = createRouter([
   createSystemRoutes({
     ok: true,
@@ -1110,589 +918,16 @@ const dispatchApiRoute = createRouter([
   createCartRoutes({ cartService, requestUserId }),
   createAddressRoutes({ addressService, requestUserId }),
   createOrderRoutes({ orderService, requestUserId }),
+  createOrderManagementRoutes({ orderService, requirePlatformAdmin, requireStoreManager }),
   createNotificationRoutes({ notificationService, requestUserId }),
+  createStoreRoutes({ requirePlatformAdmin, requestUserId, storeService }),
+  createCatalogRoutes({ catalogService, requestUser, requirePlatformAdmin, requireStoreManager, storeService }),
 ]);
 
 async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (await dispatchApiRoute({ req, res, url })) return;
-  if (url.pathname === "/api/merchant/orders" && req.method === "GET") {
-    const { store } = await requireStoreManager(req);
-    const status = url.searchParams.get("status") || "all";
-    const allowedStatuses = ["all", "paid", "processing", "shipped", "completed", "cancelled", "refunded"];
-    if (!allowedStatuses.includes(status)) throw Object.assign(new Error("店铺订单筛选状态不正确"), { statusCode: 400 });
-    let items;
-    if (configured.database) {
-      const statusQuery = status === "all"
-        ? "&status=in.(paid,processing,shipped,completed,cancelled,refunded)"
-        : `&status=eq.${encodeURIComponent(status)}`;
-      items = await supabaseRequest("order_fulfillments", {
-        query: `?select=*,orders!inner(id,order_no,user_id,address_id,note,currency,payment_status,created_at,addresses(recipient,phone,province,city,district,detail)),order_items(*)&store_id=eq.${encodeURIComponent(store.id)}${statusQuery}&order=updated_at.desc&limit=200`,
-      });
-    } else {
-      const db = await readLocalDb();
-      items = db.orderFulfillments
-        .filter(item => item.store_id === store.id && item.status !== "pending_payment" && (status === "all" || item.status === status))
-        .map(item => {
-          const order = db.orders.find(orderItem => orderItem.id === item.order_id);
-          return {
-            ...item,
-            orders: order ? { ...order, addresses: db.addresses.find(address => address.id === order.address_id) || null } : null,
-            order_items: (order?.order_items || []).filter(orderItem => orderItem.fulfillment_id === item.id || orderItem.store_id === store.id),
-          };
-        })
-        .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
-    }
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname.startsWith("/api/merchant/orders/") && req.method === "PATCH") {
-    const { user, store } = await requireStoreManager(req);
-    const fulfillmentId = pathId(url.pathname, "/api/merchant/orders/");
-    const body = await readJsonBody(req);
-    const action = String(body.action || "");
-    const note = String(body.note || "").trim();
-    const carrier = String(body.tracking_carrier || "").trim();
-    const trackingNo = String(body.tracking_no || "").trim();
-    const transitions = {
-      start_processing: { from:"paid", status:"processing" },
-      ship: { from:"processing", status:"shipped" },
-      complete: { from:"shipped", status:"completed" },
-    };
-    const transition = Object.hasOwn(transitions, action) ? transitions[action] : null;
-    if (!transition) throw Object.assign(new Error("店铺订单处理动作不正确"), { statusCode: 400 });
-    if (action === "ship" && (carrier.length < 2 || trackingNo.length < 5)) throw Object.assign(new Error("发货时请填写物流公司和有效运单号"), { statusCode: 400 });
-
-    if (configured.database) {
-      const currentRows = await supabaseRequest("order_fulfillments", {
-        query: `?select=*,orders!inner(id,order_no,user_id,note,payment_status,created_at,addresses(recipient,phone,province,city,district,detail)),order_items(*)&id=eq.${encodeURIComponent(fulfillmentId)}&store_id=eq.${encodeURIComponent(store.id)}&limit=1`,
-      });
-      const current = currentRows?.[0];
-      if (!current) throw Object.assign(new Error("店铺订单不存在"), { statusCode: 404 });
-      if (current.status !== transition.from) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });
-      await supabaseRequest("rpc/transition_store_fulfillment", { method:"POST", body: {
-        p_fulfillment_id: fulfillmentId,
-        p_store_id: store.id,
-        p_actor_id: user.id,
-        p_action: action,
-        p_note: note,
-        p_tracking_carrier: carrier || null,
-        p_tracking_no: trackingNo || null,
-      } });
-      const updatedRows = await supabaseRequest("order_fulfillments", {
-        query: `?select=*,orders!inner(id,order_no,user_id,note,payment_status,created_at,addresses(recipient,phone,province,city,district,detail)),order_items(*)&id=eq.${encodeURIComponent(fulfillmentId)}&store_id=eq.${encodeURIComponent(store.id)}&limit=1`,
-      });
-      const updated = updatedRows?.[0];
-      await supabaseRequest("notifications", { method:"POST", body: {
-        id: crypto.randomUUID(),
-        user_id: current.orders.user_id,
-        type: "store_fulfillment",
-        title: action === "ship" ? `${store.name} 已发货` : action === "complete" ? `${store.name} 的商品已完成` : `${store.name} 已开始生产`,
-        body: action === "ship" ? `${carrier} · ${trackingNo}` : note || `订单 ${current.orders.order_no} 的店铺履约状态已更新`,
-        data: { order_id:current.order_id, fulfillment_id:fulfillmentId, store_id:store.id, status:transition.status },
-        is_read: false,
-        created_at: new Date().toISOString(),
-      }, prefer:"return=minimal" });
-      return send(res, 200, updated || current);
-    }
-
-    const db = await readLocalDb();
-    const index = db.orderFulfillments.findIndex(item => item.id === fulfillmentId && item.store_id === store.id);
-    if (index < 0) throw Object.assign(new Error("店铺订单不存在"), { statusCode: 404 });
-    const current = db.orderFulfillments[index];
-    if (current.status !== transition.from) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });
-    const now = new Date().toISOString();
-    db.orderFulfillments[index] = {
-      ...current,
-      status: transition.status,
-      merchant_note: note,
-      ...(action === "start_processing" ? { processing_at:now } : {}),
-      ...(action === "ship" ? { shipped_at:now, tracking_carrier:carrier, tracking_no:trackingNo } : {}),
-      ...(action === "complete" ? { completed_at:now } : {}),
-      status_updated_by: user.id,
-      updated_at: now,
-    };
-    const parentIndex = db.orders.findIndex(order => order.id === current.order_id);
-    if (parentIndex >= 0) {
-      const siblings = db.orderFulfillments.filter(item => item.order_id === current.order_id).map(item => item.id === fulfillmentId ? db.orderFulfillments[index] : item);
-      const parentStatus = siblings.every(item => item.status === "completed") ? "completed"
-        : siblings.every(item => ["shipped", "completed"].includes(item.status)) ? "shipped"
-        : siblings.some(item => ["processing", "shipped", "completed"].includes(item.status)) ? "processing"
-        : "paid";
-      db.orders[parentIndex] = { ...db.orders[parentIndex], status:parentStatus, updated_at:now };
-    }
-    await writeLocalDb(db);
-    return send(res, 200, db.orderFulfillments[index]);
-  }
-  if (url.pathname === "/api/admin/orders" && req.method === "GET") {
-    await requirePlatformAdmin(req);
-    const status = url.searchParams.get("status") || "all";
-    const allowedStatuses = ["all", "pending_payment", "paid", "processing", "shipped", "completed", "cancelled", "refunded"];
-    if (!allowedStatuses.includes(status)) throw Object.assign(new Error("订单筛选状态不正确"), { statusCode: 400 });
-    const statusQuery = status === "all" ? "" : `&status=eq.${encodeURIComponent(status)}`;
-    let items;
-    if (configured.database) {
-      items = await supabaseRequest("orders", {
-        query: `?select=*,order_items(*),order_fulfillments(*),addresses(recipient,phone,province,city,district,detail)${statusQuery}&order=created_at.desc&limit=200`,
-      });
-    } else {
-      const db = await readLocalDb();
-      items = db.orders
-        .filter(item => status === "all" || item.status === status)
-        .map(item => ({ ...item, addresses: db.addresses.find(address => address.id === item.address_id) || null }))
-        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
-    }
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname.startsWith("/api/admin/orders/") && req.method === "PATCH") {
-    const admin = await requirePlatformAdmin(req);
-    const orderId = pathId(url.pathname, "/api/admin/orders/");
-    const body = await readJsonBody(req);
-    const action = String(body.action || "");
-    const note = String(body.note || "").trim();
-    const carrier = String(body.tracking_carrier || "").trim();
-    const trackingNo = String(body.tracking_no || "").trim();
-    const transitions = {
-      confirm_payment: { from:["pending_payment"], status:"paid", payment_status:"paid" },
-      start_processing: { from:["paid"], status:"processing", payment_status:"paid" },
-      ship: { from:["processing"], status:"shipped", payment_status:"paid" },
-      complete: { from:["shipped"], status:"completed", payment_status:"paid" },
-      cancel: { from:["pending_payment"], status:"cancelled", payment_status:"unpaid" },
-      refund: { from:["paid", "processing", "shipped", "completed"], status:"refunded", payment_status:"refunded" },
-    };
-    const transition = Object.hasOwn(transitions, action) ? transitions[action] : null;
-    if (!transition) throw Object.assign(new Error("订单处理动作不正确"), { statusCode: 400 });
-    if (["cancel", "refund"].includes(action) && note.length < 4) throw Object.assign(new Error("取消或退款时请填写明确原因"), { statusCode: 400 });
-    if (action === "ship" && (carrier.length < 2 || trackingNo.length < 5)) throw Object.assign(new Error("发货时请填写物流公司和有效运单号"), { statusCode: 400 });
-
-    const currentItems = configured.database
-      ? await supabaseRequest("orders", { query: `?select=*,order_items(*),order_fulfillments(*),addresses(recipient,phone,province,city,district,detail)&id=eq.${encodeURIComponent(orderId)}&limit=1` })
-      : [];
-    let db = null;
-    let current = currentItems?.[0];
-    if (!configured.database) {
-      db = await readLocalDb();
-      const item = db.orders.find(order => order.id === orderId);
-      current = item ? { ...item, addresses: db.addresses.find(address => address.id === item.address_id) || null } : null;
-    }
-    if (!current) throw Object.assign(new Error("订单不存在"), { statusCode: 404 });
-    if (!transition.from.includes(current.status)) throw Object.assign(new Error(`订单当前为“${current.status}”，不能执行该操作`), { statusCode: 409 });
-    if (action === "start_processing" && current.payment_status !== "paid") throw Object.assign(new Error("只有已付款订单可以开始生产"), { statusCode: 409 });
-
-    const now = new Date().toISOString();
-    const patch = {
-      status: transition.status,
-      payment_status: transition.payment_status,
-      status_updated_by: admin.id,
-      admin_note: note || current.admin_note || "",
-      updated_at: now,
-    };
-    if (action === "confirm_payment") patch.paid_at = now;
-    if (action === "start_processing") patch.processing_at = now;
-    if (action === "ship") {
-      patch.shipped_at = now;
-      patch.tracking_carrier = carrier;
-      patch.tracking_no = trackingNo;
-    }
-    if (action === "complete") patch.completed_at = now;
-    if (action === "cancel") patch.cancelled_at = now;
-    if (action === "refund") patch.refunded_at = now;
-
-    let updated;
-    if (configured.database) {
-      await supabaseRequest("rpc/transition_order", { method:"POST", body: {
-        p_order_id: orderId,
-        p_action: action,
-        p_actor_id: admin.id,
-        p_note: note,
-        p_tracking_carrier: carrier || null,
-        p_tracking_no: trackingNo || null,
-      } });
-      const rows = await supabaseRequest("orders", {
-        query: `?select=*,order_items(*),order_fulfillments(*),addresses(recipient,phone,province,city,district,detail)&id=eq.${encodeURIComponent(orderId)}&limit=1`,
-      });
-      if (!rows?.[0]) throw Object.assign(new Error("订单更新后无法读取，请刷新后重试"), { statusCode: 409 });
-      updated = rows[0];
-      await supabaseRequest("notifications", { method: "POST", body: {
-        id: crypto.randomUUID(),
-        user_id: current.user_id,
-        type: "order_status",
-        title: action === "ship" ? "订单已发货" : action === "refund" ? "订单已退款" : action === "cancel" ? "订单已取消" : "订单状态已更新",
-        body: action === "ship" ? `${carrier} · ${trackingNo}` : note || `订单 ${current.order_no} 已更新为 ${transition.status}`,
-        data: { order_id:current.id, status:transition.status },
-        is_read: false,
-        created_at: now,
-      }, prefer: "return=minimal" });
-    } else {
-      const index = db.orders.findIndex(order => order.id === orderId && order.status === current.status);
-      if (index < 0) throw Object.assign(new Error("订单状态已变化，请刷新后重试"), { statusCode: 409 });
-      if (["cancel", "refund"].includes(action)) {
-        for (const item of current.order_items || []) {
-          if (!item.variant_id || item.inventory_restored_at) continue;
-          const variant = db.productVariants.find(candidate => String(candidate.id) === String(item.variant_id));
-          if (variant) variant.stock = Number(variant.stock || 0) + Number(item.quantity || 0);
-          item.inventory_restored_at = now;
-          item.inventory_restore_reason = note;
-        }
-      }
-      db.orders[index] = { ...db.orders[index], ...patch };
-      updated = db.orders[index];
-      db.orderFulfillments = db.orderFulfillments.map(fulfillment => fulfillment.order_id === orderId ? {
-        ...fulfillment,
-        status: transition.status,
-        ...(action === "start_processing" ? { processing_at:now } : {}),
-        ...(action === "ship" ? { shipped_at:now, tracking_carrier:carrier, tracking_no:trackingNo } : {}),
-        ...(action === "complete" ? { completed_at:now } : {}),
-        ...(action === "cancel" ? { cancelled_at:now } : {}),
-        ...(action === "refund" ? { refunded_at:now } : {}),
-        status_updated_by: admin.id,
-        updated_at: now,
-      } : fulfillment);
-      db.notifications.unshift({ id:crypto.randomUUID(), user_id:current.user_id, type:"order_status", title:action === "ship" ? "订单已发货" : action === "refund" ? "订单已退款" : action === "cancel" ? "订单已取消" : "订单状态已更新", body:action === "ship" ? `${carrier} · ${trackingNo}` : note || `订单 ${current.order_no} 已更新为 ${transition.status}`, data:{ order_id:current.id, status:transition.status }, is_read:false, created_at:now });
-      await writeLocalDb(db);
-    }
-    return send(res, 200, { ...updated, order_items:updated.order_items || current.order_items || [], order_fulfillments:updated.order_fulfillments || current.order_fulfillments || [], addresses:updated.addresses || current.addresses || null });
-  }
-  if (url.pathname === "/api/store-application" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("stores", { query: `?select=*&owner_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=1` })
-      : (await readLocalDb()).stores.filter(item => item.owner_id === userId).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 1);
-    return send(res, 200, { store: items?.[0] || null });
-  }
-  if (url.pathname === "/api/store-application" && req.method === "POST") {
-    const userId = await requestUserId(req);
-    const application = normalizeStoreApplication(await readJsonBody(req));
-    const existingItems = configured.database
-      ? await supabaseRequest("stores", { query: `?select=*&owner_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=1` })
-      : (await readLocalDb()).stores.filter(item => item.owner_id === userId).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 1);
-    const existing = existingItems?.[0];
-    if (existing?.status === "active") throw Object.assign(new Error("当前账号已经开通店铺"), { statusCode: 409 });
-    if (existing?.status === "pending") throw Object.assign(new Error("店铺申请正在审核中，请勿重复提交"), { statusCode: 409 });
-    if (existing?.status === "disabled") throw Object.assign(new Error("该店铺已被停用，请联系平台客服处理"), { statusCode: 403 });
-    if (configured.database) {
-      if (existing) {
-        const rows = await supabaseRequest("stores", { method: "PATCH", query: `?id=eq.${encodeURIComponent(existing.id)}&owner_id=eq.${encodeURIComponent(userId)}`, body: application, prefer: "return=representation" });
-        return send(res, 200, rows?.[0] || { ...existing, ...application });
-      }
-      const record = { id:crypto.randomUUID(), owner_id:userId, slug:makeStoreSlug(), ...application, created_at:new Date().toISOString() };
-      const rows = await supabaseRequest("stores", { method: "POST", body: record, prefer: "return=representation" });
-      return send(res, 201, rows?.[0] || record);
-    }
-    const db = await readLocalDb();
-    if (existing) {
-      const index = db.stores.findIndex(item => item.id === existing.id && item.owner_id === userId);
-      db.stores[index] = { ...db.stores[index], ...application };
-      await writeLocalDb(db);
-      return send(res, 200, db.stores[index]);
-    }
-    const record = { id:crypto.randomUUID(), owner_id:userId, slug:makeStoreSlug(), ...application, created_at:new Date().toISOString() };
-    db.stores.unshift(record);
-    await writeLocalDb(db);
-    return send(res, 201, record);
-  }
-  if (url.pathname === "/api/admin/store-applications" && req.method === "GET") {
-    await requirePlatformAdmin(req);
-    const status = url.searchParams.get("status");
-    const statusQuery = ["pending", "active", "rejected", "disabled"].includes(status || "") ? `&status=eq.${status}` : "";
-    const items = configured.database
-      ? await supabaseRequest("stores", { query: `?select=*${statusQuery}&order=submitted_at.desc.nullslast,created_at.desc&limit=200` })
-      : (await readLocalDb()).stores.filter(item => !status || item.status === status);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname.startsWith("/api/admin/store-applications/") && req.method === "PATCH") {
-    const admin = await requirePlatformAdmin(req);
-    const storeId = pathId(url.pathname, "/api/admin/store-applications/");
-    const body = await readJsonBody(req);
-    if (!["approve", "reject"].includes(body.decision)) throw Object.assign(new Error("审核决定不正确"), { statusCode: 400 });
-    const reason = String(body.reason || "").trim();
-    if (body.decision === "reject" && reason.length < 4) throw Object.assign(new Error("驳回时请填写明确原因"), { statusCode: 400 });
-    const currentItems = configured.database
-      ? await supabaseRequest("stores", { query: `?select=*&id=eq.${encodeURIComponent(storeId)}&limit=1` })
-      : (await readLocalDb()).stores.filter(item => item.id === storeId).slice(0, 1);
-    const current = currentItems?.[0];
-    if (!current) throw Object.assign(new Error("店铺申请不存在"), { statusCode: 404 });
-    if (current.status !== "pending") throw Object.assign(new Error("只有待审核申请可以处理"), { statusCode: 409 });
-    const approved = body.decision === "approve";
-    const patch = {
-      status: approved ? "active" : "rejected",
-      rejection_reason: approved ? null : reason,
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: admin.id,
-      updated_at: new Date().toISOString(),
-    };
-    let updated;
-    if (configured.database) {
-      const rows = await supabaseRequest("stores", { method: "PATCH", query: `?id=eq.${encodeURIComponent(storeId)}&status=eq.pending`, body: patch, prefer: "return=representation" });
-      if (!rows?.[0]) throw Object.assign(new Error("申请状态已变化，请刷新后重试"), { statusCode: 409 });
-      updated = rows[0];
-      if (current.owner_id) {
-        await supabaseRequest("notifications", { method: "POST", body: {
-          id: crypto.randomUUID(),
-          user_id: current.owner_id,
-          type: "store_review",
-          title: approved ? "店铺申请已通过" : "店铺申请需要修改",
-          body: approved ? `${current.name} 已开通，可以开始管理商品。` : reason,
-          data: { store_id:current.id, decision:body.decision },
-          is_read: false,
-          created_at: new Date().toISOString(),
-        }, prefer: "return=minimal" });
-      }
-    } else {
-      const db = await readLocalDb();
-      const index = db.stores.findIndex(item => item.id === storeId && item.status === "pending");
-      if (index < 0) throw Object.assign(new Error("申请状态已变化，请刷新后重试"), { statusCode: 409 });
-      db.stores[index] = { ...db.stores[index], ...patch };
-      updated = db.stores[index];
-      if (current.owner_id) db.notifications.unshift({ id:crypto.randomUUID(), user_id:current.owner_id, type:"store_review", title:approved ? "店铺申请已通过" : "店铺申请需要修改", body:approved ? `${current.name} 已开通，可以开始管理商品。` : reason, data:{ store_id:current.id, decision:body.decision }, is_read:false, created_at:new Date().toISOString() });
-      await writeLocalDb(db);
-    }
-    return send(res, 200, updated);
-  }
-  if (url.pathname === "/api/admin/product-reviews" && req.method === "GET") {
-    await requirePlatformAdmin(req);
-    const status = url.searchParams.get("status") || "pending_review";
-    if (!["pending_review", "active", "rejected"].includes(status)) {
-      throw Object.assign(new Error("商品审核状态不正确"), { statusCode: 400 });
-    }
-    let items;
-    if (configured.database) {
-      items = await supabaseRequest("products", {
-        query: `?select=*,stores(id,name,store_type,status,owner_id)&status=eq.${encodeURIComponent(status)}&order=submitted_at.desc.nullslast,updated_at.desc&limit=200`,
-      });
-    } else {
-      const db = await readLocalDb();
-      items = db.products
-        .filter(item => item.status === status)
-        .map(item => ({ ...item, stores: db.stores.find(store => store.id === item.store_id) || null }))
-        .sort((a, b) => String(b.submitted_at || b.updated_at || "").localeCompare(String(a.submitted_at || a.updated_at || "")));
-    }
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname.startsWith("/api/admin/product-reviews/") && req.method === "PATCH") {
-    const admin = await requirePlatformAdmin(req);
-    const productId = pathId(url.pathname, "/api/admin/product-reviews/");
-    const body = await readJsonBody(req);
-    if (!["approve", "reject"].includes(body.decision)) throw Object.assign(new Error("审核决定不正确"), { statusCode: 400 });
-    const reason = String(body.reason || "").trim();
-    if (body.decision === "reject" && reason.length < 4) throw Object.assign(new Error("驳回时请填写明确原因"), { statusCode: 400 });
-    const currentItems = configured.database
-      ? await supabaseRequest("products", { query: `?select=*,stores(id,name,status,owner_id)&id=eq.${encodeURIComponent(productId)}&limit=1` })
-      : (() => null)();
-    let current = currentItems?.[0];
-    let localDb = null;
-    if (!configured.database) {
-      localDb = await readLocalDb();
-      const product = localDb.products.find(item => item.id === productId);
-      current = product ? { ...product, stores: localDb.stores.find(store => store.id === product.store_id) || null } : null;
-    }
-    if (!current) throw Object.assign(new Error("商品不存在"), { statusCode: 404 });
-    if (current.status !== "pending_review") throw Object.assign(new Error("只有待审核商品可以处理"), { statusCode: 409 });
-    if (current.stores?.status !== "active") throw Object.assign(new Error("商品所属店铺不是正常营业状态"), { statusCode: 409 });
-    if (body.decision === "approve") assertProductPublishReady(current);
-    const approved = body.decision === "approve";
-    const patch = {
-      status: approved ? "active" : "rejected",
-      reviewed_at: new Date().toISOString(),
-      reviewed_by: admin.id,
-      review_reason: approved ? (reason || null) : reason,
-      updated_at: new Date().toISOString(),
-    };
-    let updated;
-    if (configured.database) {
-      const rows = await supabaseRequest("products", {
-        method: "PATCH",
-        query: `?id=eq.${encodeURIComponent(productId)}&status=eq.pending_review`,
-        body: patch,
-        prefer: "return=representation",
-      });
-      if (!rows?.[0]) throw Object.assign(new Error("商品状态已变化，请刷新后重试"), { statusCode: 409 });
-      updated = rows[0];
-      if (current.stores?.owner_id) {
-        await supabaseRequest("notifications", { method: "POST", body: {
-          id: crypto.randomUUID(),
-          user_id: current.stores.owner_id,
-          type: "product_review",
-          title: approved ? "商品审核已通过" : "商品审核需要修改",
-          body: approved ? `《${current.name}》已上架到市场。` : reason,
-          data: { product_id:current.id, decision:body.decision },
-          is_read: false,
-          created_at: new Date().toISOString(),
-        }, prefer: "return=minimal" });
-      }
-    } else {
-      const index = localDb.products.findIndex(item => item.id === productId && item.status === "pending_review");
-      if (index < 0) throw Object.assign(new Error("商品状态已变化，请刷新后重试"), { statusCode: 409 });
-      localDb.products[index] = { ...localDb.products[index], ...patch };
-      updated = localDb.products[index];
-      if (current.stores?.owner_id) localDb.notifications.unshift({ id:crypto.randomUUID(), user_id:current.stores.owner_id, type:"product_review", title:approved ? "商品审核已通过" : "商品审核需要修改", body:approved ? `《${current.name}》已上架到市场。` : reason, data:{ product_id:current.id, decision:body.decision }, is_read:false, created_at:new Date().toISOString() });
-      await writeLocalDb(localDb);
-    }
-    return send(res, 200, updated);
-  }
-  if (url.pathname === "/api/products" && req.method === "GET") {
-    let items;
-    if (configured.database) {
-      items = await supabaseRequest("products", { query: "?select=*,product_variants(*),stores!inner(status)&status=eq.active&stores.status=eq.active&order=created_at.desc" });
-    } else {
-      const db = await readLocalDb();
-      const activeStoreIds = new Set(db.stores.filter(store => store.status === "active").map(store => store.id));
-      items = db.products.filter(product => product.status === "active" && (!product.store_id || activeStoreIds.has(product.store_id))).map(product => ({
-        ...product,
-        product_variants: db.productVariants.filter(variant => variant.product_id === product.id),
-      }));
-    }
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/merchant/store" && req.method === "GET") {
-    const user = await requestUser(req);
-    const store = await findManagedStore(user);
-    return send(res, 200, { store });
-  }
-  if (url.pathname === "/api/merchant/products" && req.method === "GET") {
-    const { store } = await requireStoreManager(req);
-    const items = configured.database
-      ? await supabaseRequest("products", { query: `?select=*&store_id=eq.${encodeURIComponent(store.id)}&order=updated_at.desc` })
-      : (await readLocalDb()).products.filter(item => item.store_id === store.id);
-    return send(res, 200, { items: items || [] });
-  }
-  const merchantVariantRoute = url.pathname.match(/^\/api\/merchant\/products\/([^/]+)\/variants(?:\/([^/]+))?$/);
-  if (merchantVariantRoute) {
-    const { store } = await requireStoreManager(req);
-    const productId = decodeURIComponent(merchantVariantRoute[1]);
-    const variantId = merchantVariantRoute[2] ? decodeURIComponent(merchantVariantRoute[2]) : "";
-    await assertManagedProduct(productId, store.id);
-
-    if (req.method === "GET" && !variantId) {
-      const items = configured.database
-        ? await supabaseRequest("product_variants", { query: `?select=*&product_id=eq.${encodeURIComponent(productId)}&order=created_at.asc` })
-        : (await readLocalDb()).productVariants.filter(item => item.product_id === productId);
-      return send(res, 200, { items: items || [] });
-    }
-
-    if (req.method === "POST" && !variantId) {
-      const record = {
-        id: crypto.randomUUID(),
-        ...normalizeProductVariant(await readJsonBody(req), productId),
-        created_at: new Date().toISOString(),
-      };
-      if (configured.database) {
-        const rows = await supabaseRequest("product_variants", { method: "POST", body: record, prefer: "return=representation" });
-        return send(res, 201, rows?.[0] ?? record);
-      }
-      const db = await readLocalDb();
-      db.productVariants.push(record);
-      await writeLocalDb(db);
-      return send(res, 201, record);
-    }
-
-    if (req.method === "PATCH" && variantId) {
-      const patch = normalizeProductVariant(await readJsonBody(req), productId);
-      if (configured.database) {
-        const rows = await supabaseRequest("product_variants", {
-          method: "PATCH",
-          query: `?id=eq.${encodeURIComponent(variantId)}&product_id=eq.${encodeURIComponent(productId)}`,
-          body: patch,
-          prefer: "return=representation",
-        });
-        if (!rows?.[0]) throw Object.assign(new Error("商品规格不存在"), { statusCode: 404 });
-        return send(res, 200, rows[0]);
-      }
-      const db = await readLocalDb();
-      const index = db.productVariants.findIndex(item => item.id === variantId && item.product_id === productId);
-      if (index < 0) throw Object.assign(new Error("商品规格不存在"), { statusCode: 404 });
-      db.productVariants[index] = { ...db.productVariants[index], ...patch };
-      await writeLocalDb(db);
-      return send(res, 200, db.productVariants[index]);
-    }
-
-    if (req.method === "DELETE" && variantId) {
-      if (configured.database) {
-        const rows = await supabaseRequest("product_variants", {
-          method: "DELETE",
-          query: `?id=eq.${encodeURIComponent(variantId)}&product_id=eq.${encodeURIComponent(productId)}`,
-          prefer: "return=representation",
-        });
-        if (!rows?.[0]) throw Object.assign(new Error("商品规格不存在"), { statusCode: 404 });
-      } else {
-        const db = await readLocalDb();
-        const index = db.productVariants.findIndex(item => item.id === variantId && item.product_id === productId);
-        if (index < 0) throw Object.assign(new Error("商品规格不存在"), { statusCode: 404 });
-        db.productVariants.splice(index, 1);
-        await writeLocalDb(db);
-      }
-      return send(res, 200, { id: variantId });
-    }
-    return send(res, 405, { message: "规格接口不支持当前操作" });
-  }
-  if (url.pathname.startsWith("/api/merchant/products/") && req.method === "PATCH") {
-    const { store } = await requireStoreManager(req);
-    const productId = pathId(url.pathname, "/api/merchant/products/");
-    const currentProduct = await assertManagedProduct(productId, store.id);
-    const body = await readJsonBody(req);
-    const patch = normalizeProductPatch(body, store);
-    const nextProduct = { ...currentProduct, ...patch };
-    const contentChanged = Object.keys(body).some(key => PRODUCT_REVIEWED_FIELDS.has(key));
-    if (currentProduct.status === "pending_review" && contentChanged && nextProduct.status === "pending_review") {
-      throw Object.assign(new Error("待审核商品不能直接修改，请先撤回为草稿"), { statusCode: 409 });
-    }
-    if (currentProduct.status === "active" && contentChanged && nextProduct.status === "active") {
-      throw Object.assign(new Error("已上架商品修改后必须重新提交审核"), { statusCode: 409 });
-    }
-    if (nextProduct.status === "pending_review") {
-      assertProductPublishReady(nextProduct);
-      patch.submitted_at = new Date().toISOString();
-      patch.reviewed_at = null;
-      patch.reviewed_by = null;
-      patch.review_reason = null;
-    } else if (patch.status === "draft" || patch.status === "archived") {
-      patch.submitted_at = null;
-      patch.reviewed_at = null;
-      patch.reviewed_by = null;
-      patch.review_reason = null;
-    }
-    if (configured.database) {
-      const rows = await supabaseRequest("products", {
-        method: "PATCH",
-        query: `?id=eq.${encodeURIComponent(productId)}&store_id=eq.${encodeURIComponent(store.id)}`,
-        body: patch,
-        prefer: "return=representation",
-      });
-      if (!rows?.[0]) throw Object.assign(new Error("商品不存在或不属于当前店铺"), { statusCode: 404 });
-      return send(res, 200, rows[0]);
-    }
-    const db = await readLocalDb();
-    const index = db.products.findIndex(item => item.id === productId && item.store_id === store.id);
-    if (index < 0) throw Object.assign(new Error("商品不存在或不属于当前店铺"), { statusCode: 404 });
-    db.products[index] = { ...db.products[index], ...patch };
-    await writeLocalDb(db);
-    return send(res, 200, db.products[index]);
-  }
-  if (url.pathname === "/api/products/assets" && req.method === "POST") {
-    const { store } = await requireStoreManager(req);
-    return send(res, 201, await storeProductImage(await readJsonBody(req, 9 * 1024 * 1024), store.id));
-  }
-  if (url.pathname === "/api/products" && req.method === "POST") {
-    const { store } = await requireStoreManager(req);
-    const record = normalizeProduct(await readJsonBody(req), store);
-    if (configured.database) {
-      const rows = await supabaseRequest("products", { method: "POST", body: record, prefer: "return=representation" });
-      return send(res, 201, rows?.[0] ?? record);
-    }
-    await writeLocalProducts([record]);
-    return send(res, 201, record);
-  }
-  if (url.pathname === "/api/products/import" && req.method === "POST") {
-    const { store } = await requireStoreManager(req);
-    const body = await readJsonBody(req);
-    if (!Array.isArray(body.items) || body.items.length === 0) return send(res, 400, { message: "没有可导入的商品" });
-    if (body.items.length > 200) return send(res, 400, { message: "单次最多导入 200 个商品" });
-    const records = body.items.map(item => normalizeProduct(item, store));
-    const items = configured.database
-      ? await supabaseRequest("products", { method: "POST", body: records, prefer: "return=representation" })
-      : await writeLocalProducts(records);
-    return send(res, 201, { items: items || records, count: records.length });
-  }
   return send(res, 404, { message: "接口不存在" });
 }
 

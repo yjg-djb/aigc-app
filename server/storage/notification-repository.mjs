@@ -1,5 +1,15 @@
 export function createNotificationRepository({ databaseConfigured, readLocalDb, supabaseRequest, writeLocalDb }) {
   return {
+    async save(record) {
+      if (databaseConfigured) {
+        await supabaseRequest("notifications", { method:"POST", body:record, prefer:"return=minimal" });
+        return record;
+      }
+      const db = await readLocalDb();
+      db.notifications.unshift(record);
+      await writeLocalDb(db);
+      return record;
+    },
     async listByUser(userId) {
       if (databaseConfigured) {
         return await supabaseRequest("notifications", {
