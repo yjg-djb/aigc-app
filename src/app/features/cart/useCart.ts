@@ -1,0 +1,189 @@
+import { useEffect, useMemo } from "react";
+import { readStored } from "../../utils/localStorage";
+import type { ProductItem } from "../catalog/viewModel";
+import { useAccountState } from "../shared/useAccountState";
+import { addCartItem, listCart, removeCartItem, updateCartItem } from "./api";
+import { apiCartItemsToCartLines, cartLineKey } from "./mapper";
+import type { CartLineState } from "./types";
+import { withSelectedVariant } from "./viewModel";
+
+const EMPTY_CART_LINES: CartLineState[] = [];
+
+function initialCartLines(): CartLineState[] {
+  const stored = readStored<CartLineState[]>("atelier.demo.cartLines", []);
+  const validStored = stored.filter(line => line && typeof line.productId === "number" && Number.isInteger(line.quantity) && line.quantity > 0);
+  if (validStored.length) {
+    return validStored.map(line => ({
+      ...line,
+      key: cartLineKey(line.productId, line.variantId),
+      quantity: Math.min(line.quantity, 99),
+    }));
+  }
+  const legacyIds = readStored<number[]>("atelier.demo.cart", [1, 8, 30, 20]);
+  const legacyVariants = readStored<Record<number, string>>("atelier.demo.cartVariants", {});
+  return legacyIds.map(productId => ({
+    key: cartLineKey(productId, legacyVariants[productId]),
+    productId,
+    variantId: legacyVariants[productId],
+    quantity: 1,
+  }));
+}
+
+type CartOptions = {
+  accountId: string | null;
+  catalogLoading: boolean;
+  cloudModeEnabled: boolean;
+  hasCloudIdentity: boolean;
+  onNotice: (message: string) => void;
+  onRequireVariant: (item: ProductItem) => void;
+  presentationDemo: boolean;
+  products: ProductItem[];
+};
+
+export function useCart({
+  accountId,
+  catalogLoading,
+  cloudModeEnabled,
+  hasCloudIdentity,
+  onNotice,
+  onRequireVariant,
+  presentationDemo,
+  products,
+}: CartOptions) {
+  const accountKey = presentationDemo ? "demo" : accountId ?? "anonymous";
+  const [lines, setLines] = useAccountState(
+    accountKey,
+    () => presentationDemo ? initialCartLines() : EMPTY_CART_LINES,
+    EMPTY_CART_LINES,
+  );
+
+  useEffect(() => {
+    if (!presentationDemo) return;
+    window.localStorage.setItem("atelier.demo.cartLines", JSON.stringify(lines));
+    window.localStorage.setItem("atelier.demo.cart", JSON.stringify([...new Set(lines.map(line => line.productId))]));
+  }, [lines, presentationDemo]);
+
+  useEffect(() => {
+    if (!cloudModeEnabled || !hasCloudIdentity || catalogLoading) return;
+    let active = true;
+    listCart()
+      .then(cart => {
+        if (!active) return;
+        const cloudLines = apiCartItemsToCartLines(cart, products);
+        setLines(current => presentationDemo
+          ? [...cloudLines, ...current.filter(line => !cloudLines.some(cloudLine => cloudLine.key === line.key))]
+          : cloudLines);
+      })
+      .catch(() => {
+        if (active) onNotice("账号购物车加载失败，请稍后重试");
+      });
+    return () => { active = false; };
+  }, [accountId, catalogLoading, cloudModeEnabled, hasCloudIdentity, onNotice, presentationDemo, products, setLines]);
+
+  const items = useMemo(() => lines
+    .map<ProductItem | undefined>(line => {
+      const product = products.find(item => item.id === line.productId);
+      const variant = product?.variants?.find(item => item.id === line.variantId);
+      const selected = product && variant ? withSelectedVariant(product, variant) : product;
+      const cartIssue = line.variantId && !variant
+        ? "variant_unavailable"
+        : variant && line.quantity > variant.stock ? "stock_shortage" : undefined;
+      return selected ? {
+        ...selected,
+        cartLineId: line.key,
+        remoteCartId: line.remoteCartId,
+        quantity: line.quantity,
+        cartIssue,
+      } : undefined;
+    })
+    .filter((item): item is ProductItem => Boolean(item)), [lines, products]);
+
+  const productIds = useMemo(() => [...new Set(lines.map(line => line.productId))], [lines]);
+
+  const add = async (item: ProductItem) => {
+    const variant = item.selectedVariant;
+    if (item.variants?.length && !variant) {
+      onNotice("请先选择颜色、尺码等商品规格");
+      onRequireVariant(item);
+      return;
+    }
+    if (variant && variant.stock <= 0) {
+      onNotice("当前规格暂时缺货");
+      return;
+    }
+    const key = cartLineKey(item.id, variant?.id);
+    if (lines.some(line => line.key === key)) {
+      onNotice("该规格已在购物车中，可在购物车调整数量");
+      return;
+    }
+    const line: CartLineState = { key, productId:item.id, variantId:variant?.id, quantity:1 };
+    setLines(current => [line, ...current]);
+    if (!item.remoteId || !cloudModeEnabled || !hasCloudIdentity) {
+      onNotice("已加入购物车（仅保存在本机）");
+      return;
+    }
+    try {
+      const created = await addCartItem({
+        productId: item.remoteId,
+        variantId: variant?.id,
+        quantity: 1,
+        customization: variant?.attributes,
+      });
+      setLines(current => current.map(candidate => candidate.key === key ? { ...candidate, remoteCartId:created.id } : candidate));
+      onNotice("已加入购物车并同步");
+    } catch {
+      setLines(current => current.filter(candidate => candidate.key !== key));
+      onNotice("购物车同步失败，操作已撤销，请稍后重试");
+    }
+  };
+
+  const remove = async (item: ProductItem) => {
+    const key = item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id);
+    const previous = lines.find(line => line.key === key);
+    if (!previous) return;
+    setLines(current => current.filter(line => line.key !== key));
+    if (!previous.remoteCartId || !cloudModeEnabled || !hasCloudIdentity) {
+      onNotice("已移出购物车（仅保存在本机）");
+      return;
+    }
+    try {
+      await removeCartItem(previous.remoteCartId);
+      onNotice("已移出购物车并同步");
+    } catch {
+      setLines(current => current.some(line => line.key === key) ? current : [previous, ...current]);
+      onNotice("购物车同步失败，操作已撤销，请稍后重试");
+    }
+  };
+
+  const updateQuantity = async (item: ProductItem, requestedQuantity: number) => {
+    const key = item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id);
+    const previous = lines.find(line => line.key === key);
+    if (!previous) return;
+    const maxQuantity = Math.min(item.selectedVariant?.stock ?? 99, 99);
+    const quantity = Math.max(1, Math.min(requestedQuantity, maxQuantity));
+    if (quantity === previous.quantity) return;
+    setLines(current => current.map(line => line.key === key ? { ...line, quantity } : line));
+    if (!item.remoteId || !cloudModeEnabled || !hasCloudIdentity) return;
+    try {
+      const updated = previous.remoteCartId
+        ? await updateCartItem(previous.remoteCartId, { quantity, customization:item.selectedVariant?.attributes })
+        : await addCartItem({
+            productId:item.remoteId,
+            variantId:item.selectedVariant?.id,
+            quantity,
+            customization:item.selectedVariant?.attributes,
+          });
+      setLines(current => current.map(line => line.key === key ? { ...line, remoteCartId:updated.id } : line));
+    } catch (caught) {
+      setLines(current => current.map(line => line.key === key ? previous : line));
+      onNotice(caught instanceof Error ? caught.message : "数量更新失败，已恢复原数量");
+    }
+  };
+
+  const removePurchased = (purchasedItems: ProductItem[]) => {
+    const purchasedKeys = new Set(purchasedItems.map(item => item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id)));
+    setLines(current => current.filter(line => !purchasedKeys.has(line.key)));
+  };
+
+  return { lines, items, productIds, add, remove, updateQuantity, removePurchased };
+}
