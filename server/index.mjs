@@ -10,8 +10,28 @@ import {
   requiresCloudDatabase,
   resolveServerRuntimeMode,
 } from "./runtime-mode.mjs";
-import { orderRequestFingerprint, requireIdempotencyKey } from "./order-idempotency.mjs";
 import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
+import { createRouter } from "./api/router.mjs";
+import { createAiRoutes } from "./api/routes/ai-routes.mjs";
+import { createAddressRoutes } from "./api/routes/address-routes.mjs";
+import { createCartRoutes } from "./api/routes/cart-routes.mjs";
+import { createCreationRoutes } from "./api/routes/creation-routes.mjs";
+import { createFavoriteRoutes } from "./api/routes/favorite-routes.mjs";
+import { createOrderRoutes } from "./api/routes/order-routes.mjs";
+import { createNotificationRoutes } from "./api/routes/notification-routes.mjs";
+import { createSystemRoutes } from "./api/routes/system-routes.mjs";
+import { createCreationService } from "./orchestration/creation-service.mjs";
+import { createAddressService } from "./orchestration/address-service.mjs";
+import { createCartService } from "./orchestration/cart-service.mjs";
+import { createFavoriteService } from "./orchestration/favorite-service.mjs";
+import { createOrderService } from "./orchestration/order-service.mjs";
+import { createNotificationService } from "./orchestration/notification-service.mjs";
+import { createCreationRepository } from "./storage/creation-repository.mjs";
+import { createAddressRepository } from "./storage/address-repository.mjs";
+import { createCartRepository } from "./storage/cart-repository.mjs";
+import { createFavoriteRepository } from "./storage/favorite-repository.mjs";
+import { createOrderRepository } from "./storage/order-repository.mjs";
+import { createNotificationRepository } from "./storage/notification-repository.mjs";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -279,14 +299,6 @@ function makeStoreSlug() {
 
 function pathId(pathname, prefix) {
   return decodeURIComponent(pathname.slice(prefix.length)).replace(/^\/+/, "");
-}
-
-function normalizeQuantity(value) {
-  const quantity = Number(value || 1);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-    throw Object.assign(new Error("商品数量必须在 1 到 99 之间"), { statusCode: 400 });
-  }
-  return quantity;
 }
 
 async function resolvePurchasableSelection(productId, variantId, quantity) {
@@ -1020,201 +1032,91 @@ async function generateAsset(input, kind, userId) {
   return { generationId: id, imageUrl, mode, provider: generated?.provider || "demo", status: "completed" };
 }
 
+const creationRepository = createCreationRepository({
+  databaseConfigured: configured.database,
+  persistRecord,
+  readLocalDb,
+  supabaseRequest,
+});
+const favoriteRepository = createFavoriteRepository({
+  databaseConfigured: configured.database,
+  readLocalDb,
+  supabaseRequest,
+  writeLocalDb,
+});
+const creationService = createCreationService({
+  creationRepository,
+  createId: () => crypto.randomUUID(),
+  now: () => new Date().toISOString(),
+});
+const favoriteService = createFavoriteService({
+  favoriteRepository,
+  now: () => new Date().toISOString(),
+});
+const cartRepository = createCartRepository({
+  databaseConfigured: configured.database,
+  readLocalDb,
+  resolveRemoteSelection: resolvePurchasableSelection,
+  supabaseRequest,
+  writeLocalDb,
+});
+const cartService = createCartService({
+  cartRepository,
+  createId: () => crypto.randomUUID(),
+  now: () => new Date().toISOString(),
+});
+const addressRepository = createAddressRepository({
+  databaseConfigured: configured.database,
+  readLocalDb,
+  supabaseRequest,
+  writeLocalDb,
+});
+const addressService = createAddressService({
+  addressRepository,
+  createId: () => crypto.randomUUID(),
+  now: () => new Date().toISOString(),
+});
+const orderRepository = createOrderRepository({
+  createId: () => crypto.randomUUID(),
+  databaseConfigured: configured.database,
+  now: () => new Date().toISOString(),
+  orderNumber: () => `OD${Date.now()}`,
+  readLocalDb,
+  supabaseRequest,
+  withLocalOrderLock,
+  writeLocalDb,
+});
+const orderService = createOrderService({ orderRepository });
+const notificationRepository = createNotificationRepository({
+  databaseConfigured: configured.database,
+  readLocalDb,
+  supabaseRequest,
+  writeLocalDb,
+});
+const notificationService = createNotificationService({ notificationRepository });
+const dispatchApiRoute = createRouter([
+  createSystemRoutes({
+    ok: true,
+    runtimeMode: APP_RUNTIME_MODE,
+    configured,
+    languageProvider: "doubao",
+    languageModel: DOUBAO_TEXT_MODEL,
+    imageProvider: IMAGE_AI_PROVIDER,
+    imageModel: selectedImageModel,
+  }),
+  createAiRoutes({ generateAsset, guideProductDesign, requestUserId }),
+  createCreationRoutes({ creationService, requestUserId }),
+  createFavoriteRoutes({ favoriteService, requestUserId }),
+  createCartRoutes({ cartService, requestUserId }),
+  createAddressRoutes({ addressService, requestUserId }),
+  createOrderRoutes({ orderService, requestUserId }),
+  createNotificationRoutes({ notificationService, requestUserId }),
+]);
+
 async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
-  if (req.method === "GET" && url.pathname === "/api/health") {
-    return send(res, 200, { ok: true, runtimeMode:APP_RUNTIME_MODE, configured, languageProvider: "doubao", languageModel: DOUBAO_TEXT_MODEL, imageProvider: IMAGE_AI_PROVIDER, imageModel: selectedImageModel });
-  }
-  if (req.method === "POST" && url.pathname === "/api/ai/orchestrate") {
-    const body = await readJsonBody(req);
-    const input = body?.input || {};
-    const userId = await requestUserId(req);
-    if (body?.task === "guide") return send(res, 200, await guideProductDesign(input));
-    if (body?.task === "product-generation") return send(res, 200, await generateAsset(input, "product", userId));
-    if (body?.task === "display-generation") return send(res, 200, await generateAsset(input, "scene", userId));
-    throw Object.assign(new Error("不支持的 AI 任务类型"), { statusCode: 400 });
-  }
-  if (req.method === "POST" && url.pathname === "/api/ai/generations") {
-    const userId = await requestUserId(req);
-    return send(res, 200, await generateAsset(await readJsonBody(req), "product", userId));
-  }
-  if (req.method === "POST" && url.pathname === "/api/ai/scenes") {
-    const userId = await requestUserId(req);
-    return send(res, 200, await generateAsset(await readJsonBody(req), "scene", userId));
-  }
-  if (url.pathname === "/api/creations" && req.method === "POST") {
-    const userId = await requestUserId(req);
-    const { payload } = await readJsonBody(req);
-    const now = new Date().toISOString();
-    const record = {
-      id: crypto.randomUUID(),
-      user_id: userId,
-      product_id: payload?.productId || payload?.product_id || null,
-      title: payload?.title || null,
-      payload: payload || {},
-      status: "draft",
-      created_at: now,
-      updated_at: now,
-    };
-    return send(res, 201, await persistRecord("creation_projects", "creations", record));
-  }
-  if (url.pathname === "/api/creations" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("creation_projects", { query: `?select=*&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=50` })
-      : (await readLocalDb()).creations.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/favorites" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("favorites", { query: `?select=product_id,created_at&user_id=eq.${userId}&order=created_at.desc` })
-      : (await readLocalDb()).favorites.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/favorites" && req.method === "POST") {
-    const userId = await requestUserId(req);
-    const { productId } = await readJsonBody(req);
-    if (!productId) return send(res, 400, { message: "请选择要收藏的商品" });
-    const record = { user_id: userId, product_id: String(productId), created_at: new Date().toISOString() };
-    if (configured.database) {
-      const rows = await supabaseRequest("favorites", { method: "POST", query: "?on_conflict=user_id,product_id", body: record, prefer: "resolution=merge-duplicates,return=representation" });
-      return send(res, 201, rows?.[0] || record);
-    }
-    const db = await readLocalDb();
-    db.favorites = [record, ...db.favorites.filter(item => !(item.user_id === userId && item.product_id === String(productId)))];
-    await writeLocalDb(db);
-    return send(res, 201, record);
-  }
-  if (url.pathname.startsWith("/api/favorites/") && req.method === "DELETE") {
-    const userId = await requestUserId(req);
-    const productId = pathId(url.pathname, "/api/favorites/");
-    if (configured.database) {
-      await supabaseRequest("favorites", { method: "DELETE", query: `?user_id=eq.${userId}&product_id=eq.${productId}`, prefer: "return=minimal" });
-    } else {
-      const db = await readLocalDb();
-      db.favorites = db.favorites.filter(item => !(item.user_id === userId && item.product_id === productId));
-      await writeLocalDb(db);
-    }
-    return send(res, 200, { ok: true });
-  }
-  if (url.pathname === "/api/cart" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("cart_items", { query: `?select=*,products(*)&user_id=eq.${userId}&order=updated_at.desc` })
-      : (await readLocalDb()).cartItems.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/cart" && req.method === "POST") {
-    const userId = await requestUserId(req);
-    const body = await readJsonBody(req);
-    if (!body.productId) return send(res, 400, { message: "请选择要加入购物车的商品" });
-    const quantity = normalizeQuantity(body.quantity);
-    const now = new Date().toISOString();
-    const record = {
-      id: crypto.randomUUID(), user_id: userId, product_id: String(body.productId), variant_id: body.variantId || null,
-      quantity, customization: body.customization || {}, created_at: now, updated_at: now,
-    };
-    if (configured.database) {
-      await resolvePurchasableSelection(record.product_id, record.variant_id, quantity);
-      const variantFilter = record.variant_id ? `&variant_id=eq.${encodeURIComponent(record.variant_id)}` : "&variant_id=is.null";
-      const existing = await supabaseRequest("cart_items", { query: `?select=*&user_id=eq.${encodeURIComponent(userId)}&product_id=eq.${encodeURIComponent(record.product_id)}${variantFilter}&limit=1` });
-      if (existing?.[0]) {
-        const rows = await supabaseRequest("cart_items", { method: "PATCH", query: `?id=eq.${encodeURIComponent(existing[0].id)}&user_id=eq.${encodeURIComponent(userId)}`, body: { quantity, customization:record.customization, updated_at:now }, prefer: "return=representation" });
-        return send(res, 200, rows?.[0] || { ...existing[0], quantity, customization:record.customization, updated_at:now });
-      }
-      const rows = await supabaseRequest("cart_items", { method: "POST", body: record });
-      return send(res, 201, rows?.[0] || record);
-    }
-    const db = await readLocalDb();
-    const product = db.products.find(item => String(item.id) === record.product_id && item.status === "active");
-    if (!product) throw Object.assign(new Error("商品不存在或已下架"), { statusCode: 400 });
-    const variants = db.productVariants.filter(item => String(item.product_id) === record.product_id);
-    if (variants.length && !record.variant_id) throw Object.assign(new Error("请选择商品规格"), { statusCode: 400 });
-    const variant = record.variant_id ? variants.find(item => String(item.id) === String(record.variant_id)) : null;
-    if (record.variant_id && !variant) throw Object.assign(new Error("商品规格不存在或已失效"), { statusCode: 400 });
-    if (variant && Number(variant.stock) < quantity) throw Object.assign(new Error("当前规格库存不足"), { statusCode: 409 });
-    const existingIndex = db.cartItems.findIndex(item => item.user_id === userId && item.product_id === record.product_id && (item.variant_id || null) === record.variant_id);
-    if (existingIndex >= 0) db.cartItems[existingIndex] = { ...db.cartItems[existingIndex], quantity, customization:record.customization, updated_at:now };
-    else db.cartItems.unshift(record);
-    await writeLocalDb(db);
-    return send(res, existingIndex >= 0 ? 200 : 201, existingIndex >= 0 ? db.cartItems[existingIndex] : record);
-  }
-  if (url.pathname.startsWith("/api/cart/product/") && req.method === "DELETE") {
-    const userId = await requestUserId(req);
-    const productId = pathId(url.pathname, "/api/cart/product/");
-    if (configured.database) {
-      await supabaseRequest("cart_items", { method: "DELETE", query: `?product_id=eq.${productId}&user_id=eq.${userId}`, prefer: "return=minimal" });
-    } else {
-      const db = await readLocalDb();
-      db.cartItems = db.cartItems.filter(item => !(item.product_id === productId && item.user_id === userId));
-      await writeLocalDb(db);
-    }
-    return send(res, 200, { ok: true });
-  }
-  if (url.pathname.startsWith("/api/cart/") && ["PATCH", "DELETE"].includes(req.method)) {
-    const userId = await requestUserId(req);
-    const itemId = pathId(url.pathname, "/api/cart/");
-    if (req.method === "DELETE") {
-      if (configured.database) await supabaseRequest("cart_items", { method: "DELETE", query: `?id=eq.${itemId}&user_id=eq.${userId}`, prefer: "return=minimal" });
-      else {
-        const db = await readLocalDb();
-        db.cartItems = db.cartItems.filter(item => !(item.id === itemId && item.user_id === userId));
-        await writeLocalDb(db);
-      }
-      return send(res, 200, { ok: true });
-    }
-    const body = await readJsonBody(req);
-    const quantity = normalizeQuantity(body.quantity);
-    const patch = { quantity, customization: body.customization || {}, updated_at: new Date().toISOString() };
-    if (configured.database) {
-      const current = await supabaseRequest("cart_items", { query: `?select=id,product_id,variant_id&id=eq.${encodeURIComponent(itemId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1` });
-      if (!current?.[0]) throw Object.assign(new Error("购物车商品不存在"), { statusCode: 404 });
-      await resolvePurchasableSelection(current[0].product_id, current[0].variant_id, quantity);
-      const rows = await supabaseRequest("cart_items", { method: "PATCH", query: `?id=eq.${itemId}&user_id=eq.${userId}`, body: patch, prefer: "return=representation" });
-      return send(res, 200, rows?.[0] || patch);
-    }
-    const db = await readLocalDb();
-    const index = db.cartItems.findIndex(item => item.id === itemId && item.user_id === userId);
-    if (index < 0) return send(res, 404, { message: "购物车商品不存在" });
-    const current = db.cartItems[index];
-    const product = db.products.find(item => String(item.id) === String(current.product_id) && item.status === "active");
-    if (!product) throw Object.assign(new Error("商品不存在或已下架"), { statusCode: 400 });
-    const variants = db.productVariants.filter(item => String(item.product_id) === String(current.product_id));
-    const variant = current.variant_id ? variants.find(item => String(item.id) === String(current.variant_id)) : null;
-    if (variants.length && !variant) throw Object.assign(new Error("商品规格不存在或已失效"), { statusCode: 400 });
-    if (variant && Number(variant.stock) < quantity) throw Object.assign(new Error("当前规格库存不足"), { statusCode: 409 });
-    db.cartItems[index] = { ...db.cartItems[index], ...patch };
-    await writeLocalDb(db);
-    return send(res, 200, db.cartItems[index]);
-  }
-  if (url.pathname === "/api/addresses" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("addresses", { query: `?select=*&user_id=eq.${userId}&order=is_default.desc,updated_at.desc` })
-      : (await readLocalDb()).addresses.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/addresses" && req.method === "POST") {
-    const userId = await requestUserId(req);
-    const body = await readJsonBody(req);
-    if (!body.recipient || !body.phone || !body.detail) return send(res, 400, { message: "请完整填写收货人、手机号和详细地址" });
-    const now = new Date().toISOString();
-    const record = { id: crypto.randomUUID(), user_id: userId, recipient: body.recipient, phone: body.phone, province: body.province || "", city: body.city || "", district: body.district || "", detail: body.detail, is_default: Boolean(body.isDefault), created_at: now, updated_at: now };
-    if (configured.database) {
-      if (record.is_default) {
-        await supabaseRequest("addresses", { method: "PATCH", query: `?user_id=eq.${userId}&is_default=eq.true`, body: { is_default:false, updated_at:now }, prefer: "return=minimal" });
-      }
-      const rows = await supabaseRequest("addresses", { method: "POST", body: record });
-      return send(res, 201, rows?.[0] || record);
-    }
-    const db = await readLocalDb();
-    if (record.is_default) db.addresses = db.addresses.map(item => item.user_id === userId ? { ...item, is_default: false } : item);
-    db.addresses.unshift(record);
-    await writeLocalDb(db);
-    return send(res, 201, record);
-  }
+  if (await dispatchApiRoute({ req, res, url })) return;
   if (url.pathname === "/api/merchant/orders" && req.method === "GET") {
     const { store } = await requireStoreManager(req);
     const status = url.searchParams.get("status") || "all";
@@ -1450,94 +1352,6 @@ async function handle(req, res) {
       await writeLocalDb(db);
     }
     return send(res, 200, { ...updated, order_items:updated.order_items || current.order_items || [], order_fulfillments:updated.order_fulfillments || current.order_fulfillments || [], addresses:updated.addresses || current.addresses || null });
-  }
-  if (url.pathname === "/api/orders" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("orders", { query: `?select=*,order_items(*),order_fulfillments(*)&user_id=eq.${userId}&order=created_at.desc` })
-      : (await readLocalDb()).orders.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/orders" && req.method === "POST") {
-    const userId = await requestUserId(req);
-    const body = await readJsonBody(req);
-    const idempotencyKey = requireIdempotencyKey(req.headers["idempotency-key"]);
-    const idempotencyFingerprint = orderRequestFingerprint(body);
-    if (!Array.isArray(body.items) || body.items.length === 0) return send(res, 400, { message: "订单中没有商品" });
-    if (configured.database) {
-      const orderId = await supabaseRequest("rpc/create_order", { method: "POST", body: { p_items: body.items, p_idempotency_key:idempotencyKey, p_request_fingerprint:idempotencyFingerprint, p_address_id: body.addressId || null, p_note: body.note || "", p_user_id: userId } });
-      const rows = await supabaseRequest("orders", { query: `?select=*,order_items(*),order_fulfillments(*)&id=eq.${orderId}&limit=1` });
-      return send(res, 201, rows?.[0] || { id: orderId });
-    }
-    return withLocalOrderLock(`${userId}:${idempotencyKey}`, async () => {
-      const db = await readLocalDb();
-      const existingOrder = db.orders.find(order => order.user_id === userId && order.idempotency_key === idempotencyKey);
-      if (existingOrder) {
-        if (existingOrder.idempotency_fingerprint !== idempotencyFingerprint) {
-          throw Object.assign(new Error("该幂等键已用于不同的订单请求"), { statusCode: 409 });
-        }
-        return send(res, 200, existingOrder);
-      }
-      const orderId = crypto.randomUUID();
-      const now = new Date().toISOString();
-      const orderItems = body.items.map(item => {
-        const product = db.products.find(productItem => String(productItem.id) === String(item.product_id) && productItem.status === "active");
-        if (!product) throw Object.assign(new Error("订单中的商品不存在或已下架"), { statusCode: 400 });
-        const quantity = normalizeQuantity(item.quantity);
-        const variants = db.productVariants.filter(variantItem => String(variantItem.product_id) === String(product.id));
-        if (variants.length && !item.variant_id) throw Object.assign(new Error("订单商品尚未选择规格"), { statusCode: 400 });
-        const variant = item.variant_id ? variants.find(variantItem => String(variantItem.id) === String(item.variant_id)) : null;
-        if (item.variant_id && !variant) throw Object.assign(new Error("订单中的商品规格不存在或已失效"), { statusCode: 400 });
-        if (variant && Number(variant.stock) < quantity) throw Object.assign(new Error("当前规格库存不足"), { statusCode: 409 });
-        if (variant) variant.stock = Number(variant.stock) - quantity;
-        const unitPrice = Number(variant?.price ?? product.base_price ?? 0);
-        return { id: crypto.randomUUID(), order_id:orderId, product_id: product.id, variant_id: variant?.id || null, store_id:product.store_id || "local-demo-store", product_name: product.name, product_image: product.cover_url, sku: variant?.sku || product.sku, unit_price: unitPrice, quantity, customization: item.customization || {}, line_total: unitPrice * quantity };
-      });
-      const subtotal = orderItems.reduce((sum, item) => sum + item.line_total, 0);
-      const fulfillmentByStore = new Map();
-      for (const item of orderItems) {
-        const existing = fulfillmentByStore.get(item.store_id);
-        if (existing) existing.subtotal += item.line_total;
-        else fulfillmentByStore.set(item.store_id, {
-          id:crypto.randomUUID(), order_id:orderId, store_id:item.store_id,
-          store_name:db.stores.find(store => store.id === item.store_id)?.name || "本地演示店铺",
-          status:"pending_payment", subtotal:item.line_total, merchant_note:"", created_at:now, updated_at:now,
-        });
-      }
-      const orderFulfillments = [...fulfillmentByStore.values()];
-      for (const item of orderItems) item.fulfillment_id = orderFulfillments.find(fulfillment => fulfillment.store_id === item.store_id)?.id || null;
-      const order = { id: orderId, order_no: `OD${Date.now()}`, user_id: userId, address_id: body.addressId || null, idempotency_key:idempotencyKey, idempotency_fingerprint:idempotencyFingerprint, status: "pending_payment", payment_status: "unpaid", currency: "CNY", subtotal, shipping_fee: 0, discount: 0, total: subtotal, note: body.note || "", created_at: now, updated_at: now, order_items: orderItems, order_fulfillments:orderFulfillments };
-      db.orders.unshift(order);
-      db.orderFulfillments.unshift(...orderFulfillments);
-      db.cartItems = db.cartItems.filter(cartItem => !(cartItem.user_id === userId && body.items.some(item =>
-        String(item.product_id) === String(cartItem.product_id)
-        && String(item.variant_id || "") === String(cartItem.variant_id || "")
-      )));
-      db.notifications.unshift({ id: crypto.randomUUID(), user_id: userId, type: "order", title: "订单已创建", body: "请完成支付以继续处理订单", data: { order_id: order.id }, is_read: false, created_at: now });
-      await writeLocalDb(db);
-      return send(res, 201, order);
-    });
-  }
-  if (url.pathname === "/api/notifications" && req.method === "GET") {
-    const userId = await requestUserId(req);
-    const items = configured.database
-      ? await supabaseRequest("notifications", { query: `?select=*&user_id=eq.${userId}&order=created_at.desc&limit=100` })
-      : (await readLocalDb()).notifications.filter(item => item.user_id === userId);
-    return send(res, 200, { items: items || [] });
-  }
-  if (url.pathname === "/api/notifications/read" && req.method === "PATCH") {
-    const userId = await requestUserId(req);
-    const body = await readJsonBody(req);
-    if (configured.database) {
-      const query = body.ids?.length ? `?user_id=eq.${userId}&id=in.(${body.ids.join(",")})` : `?user_id=eq.${userId}&is_read=eq.false`;
-      await supabaseRequest("notifications", { method: "PATCH", query, body: { is_read: true }, prefer: "return=minimal" });
-    } else {
-      const db = await readLocalDb();
-      const ids = new Set(body.ids || []);
-      db.notifications = db.notifications.map(item => item.user_id === userId && (!ids.size || ids.has(item.id)) ? { ...item, is_read: true } : item);
-      await writeLocalDb(db);
-    }
-    return send(res, 200, { ok: true });
   }
   if (url.pathname === "/api/store-application" && req.method === "GET") {
     const userId = await requestUserId(req);
