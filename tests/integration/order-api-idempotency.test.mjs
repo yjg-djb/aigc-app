@@ -93,7 +93,10 @@ describe("POST /api/orders idempotency", () => {
     expect([firstResponse.status, retryResponse.status].sort()).toEqual([200, 201]);
     expect(retriedOrder.id).toBe(firstOrder.id);
     expect(conflictResponse.status).toBe(409);
+    expect(conflict.code).toBe("CONFLICT");
     expect(conflict.message).toBe("该幂等键已用于不同的订单请求");
+    expect(conflict.traceId).toBe(conflictResponse.headers.get("x-trace-id"));
+    expect(conflict.retryable).toBe(false);
     expect(orders.items).toHaveLength(1);
   }, 20_000);
 });

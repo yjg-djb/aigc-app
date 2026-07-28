@@ -11,6 +11,7 @@ import {
   resolveServerRuntimeMode,
 } from "./runtime-mode.mjs";
 import { orderRequestFingerprint, requireIdempotencyKey } from "./order-idempotency.mjs";
+import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -72,29 +73,6 @@ if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database) {
 }
 
 const selectedImageModel = IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL;
-
-async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > maxBytes) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
-    chunks.push(chunk);
-  }
-  if (!chunks.length) return {};
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-}
-
-function send(res, status, payload) {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "Access-Control-Allow-Origin": process.env.APP_ORIGIN || "http://localhost:5173",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key, X-Zdy-Presentation-Demo",
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-  });
-  res.end(JSON.stringify(payload));
-}
 
 async function readLocalDb() {
   await mkdir(path.dirname(localDbPath), { recursive: true });
@@ -1905,9 +1883,10 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
+  initializeRequestContext(req, res);
   handle(req, res).catch(error => {
     console.error(error);
-    send(res, error.statusCode || 500, { message: error.message || "服务处理失败" });
+    sendError(res, error);
   });
 });
 
