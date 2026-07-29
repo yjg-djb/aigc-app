@@ -36,12 +36,22 @@ else {
 }
 $supabaseUrl = (Read-Host "Paste SUPABASE_URL (https://your-project.supabase.co)").Trim().TrimEnd("/")
 $supabaseSecret = Read-SecretValue "Paste SUPABASE_SECRET_KEY (server-side secret key)"
+$supabasePublishable = Read-SecretValue "Paste VITE_SUPABASE_PUBLISHABLE_KEY (browser-safe publishable key)"
 
 if ($supabaseUrl -notmatch '^https://[a-z0-9-]+\.supabase\.co$') { throw "SUPABASE_URL format is invalid." }
 if ([string]::IsNullOrWhiteSpace($supabaseSecret)) { throw "SUPABASE_SECRET_KEY cannot be empty." }
+if ([string]::IsNullOrWhiteSpace($supabasePublishable)) { throw "VITE_SUPABASE_PUBLISHABLE_KEY cannot be empty." }
+
+$rotationConfirmation = (Read-Host "Type ROTATED after revoking the previously exposed Supabase, AI-provider, and administrator secrets").Trim()
+if ($rotationConfirmation -cne "ROTATED") { throw "Credential rotation must be completed before staging is restarted." }
+$rotationTimestamp = (Get-Date).ToUniversalTime().ToString("o")
 
 @"
 # Server-only secrets. Never rename these to VITE_* variables.
+APP_RUNTIME_MODE=staging
+VITE_APP_RUNTIME_MODE=staging
+STAGING_SECRET_ROTATED_AT=$rotationTimestamp
+
 IMAGE_AI_PROVIDER=$provider
 DOUBAO_API_KEY=$doubaoKey
 DOUBAO_RESPONSES_ENDPOINT=https://ark.cn-beijing.volces.com/api/v3/responses
@@ -57,11 +67,14 @@ OPENAI_IMAGE_QUALITY=low
 
 SUPABASE_URL=$supabaseUrl
 SUPABASE_SECRET_KEY=$supabaseSecret
+VITE_SUPABASE_URL=$supabaseUrl
+VITE_SUPABASE_PUBLISHABLE_KEY=$supabasePublishable
 AI_ASSET_BUCKET=ai-assets
 PRODUCT_ASSET_BUCKET=product-assets
 
 API_PORT=8787
 APP_ORIGIN=http://localhost:5173
+VITE_API_BASE_URL=http://127.0.0.1:8787
 "@ | Set-Content -LiteralPath $envPath -Encoding utf8
 
 Write-Host ""

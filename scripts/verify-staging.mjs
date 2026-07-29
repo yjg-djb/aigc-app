@@ -1,0 +1,417 @@
+import crypto from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SAFE_LOCAL_KEYS = new Set([
+  "APP_RUNTIME_MODE",
+  "STAGING_SECRET_ROTATED_AT",
+  "SUPABASE_URL",
+  "VITE_SUPABASE_URL",
+  "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "VITE_API_BASE_URL",
+]);
+const ACCOUNT_ENV = {
+  buyerA:["STAGING_BUYER_A_EMAIL", "STAGING_BUYER_A_PASSWORD"],
+  buyerB:["STAGING_BUYER_B_EMAIL", "STAGING_BUYER_B_PASSWORD"],
+  merchant:["STAGING_MERCHANT_EMAIL", "STAGING_MERCHANT_PASSWORD"],
+  admin:["STAGING_ADMIN_EMAIL", "STAGING_ADMIN_PASSWORD"],
+};
+
+export class StagingVerificationError extends Error {}
+
+function assert(condition, message) {
+  if (!condition) throw new StagingVerificationError(message);
+}
+
+function loadSafeLocalConfiguration(env) {
+  const envPath = path.join(rootDir, ".env.local");
+  if (!existsSync(envPath)) return;
+  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/i);
+    if (!match || !SAFE_LOCAL_KEYS.has(match[1]) || match[1] in env) continue;
+    let value = match[2];
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+    env[match[1]] = value;
+  }
+}
+
+function baseUrl(value) {
+  return String(value || "").trim().replace(/\/$/, "");
+}
+
+function requireRecentTimestamp(value, label, now = Date.now()) {
+  const timestamp = Date.parse(String(value || ""));
+  const age = now - timestamp;
+  if (!Number.isFinite(timestamp) || age < -5 * 60 * 1000 || age > 30 * 24 * 60 * 60 * 1000) {
+    throw new StagingVerificationError(`${label} must be a valid timestamp from the last 30 days`);
+  }
+  return new Date(timestamp).toISOString();
+}
+
+function latestLocalMigration() {
+  const migrationsDir = path.join(rootDir, "supabase", "migrations");
+  return readdirSync(migrationsDir)
+    .filter(name => name.endsWith(".sql"))
+    .sort()
+    .at(-1)
+    ?.split("_")[0] || "";
+}
+
+function writeEvidence(env, now) {
+  const backupPath = path.resolve(String(env.STAGING_BACKUP_PATH || ""));
+  const migrationAuditPath = path.resolve(String(env.STAGING_MIGRATION_AUDIT_PATH || ""));
+  if (!env.STAGING_BACKUP_PATH) throw new StagingVerificationError("STAGING_BACKUP_PATH is required for write verification");
+  if (!env.STAGING_MIGRATION_AUDIT_PATH) throw new StagingVerificationError("STAGING_MIGRATION_AUDIT_PATH is required for write verification");
+  for (const [label, file] of [["backup", backupPath], ["migration audit", migrationAuditPath]]) {
+    assert(!file.toLowerCase().startsWith(`${rootDir}${path.sep}`.toLowerCase()), `Staging ${label} evidence must be stored outside the repository`);
+    assert(existsSync(file) && statSync(file).isFile() && statSync(file).size > 0, `Staging ${label} evidence is missing or empty`);
+  }
+  const backupAge = now - statSync(backupPath).mtimeMs;
+  assert(backupAge >= 0 && backupAge <= 24 * 60 * 60 * 1000, "Staging backup must be less than 24 hours old");
+  let audit;
+  try { audit = JSON.parse(readFileSync(migrationAuditPath, "utf8")); }
+  catch { throw new StagingVerificationError("Staging migration audit is not valid JSON"); }
+  requireRecentTimestamp(audit?.checkedAt, "Migration audit checkedAt", now);
+  assert(Array.isArray(audit?.drift) && audit.drift.length === 0, "Staging migration audit reports drift");
+  assert(audit?.schemaDrift === false, "Staging schema diff reports drift");
+  const localHead = latestLocalMigration();
+  assert(audit?.localHead === localHead, `Migration audit localHead must equal ${localHead}`);
+  assert(Array.isArray(audit?.remoteApplied) && audit.remoteApplied.includes(localHead), "Staging has not applied the latest local migration");
+  return { backupPath, migrationAuditPath };
+}
+
+export function stagingConfiguration(env = process.env, now = Date.now()) {
+  loadSafeLocalConfiguration(env);
+  const missing = [];
+  const runtimeMode = String(env.APP_RUNTIME_MODE || "").trim().toLowerCase();
+  const apiBaseUrl = baseUrl(env.STAGING_API_BASE_URL || env.VITE_API_BASE_URL || "http://127.0.0.1:8787");
+  const supabaseUrl = baseUrl(env.STAGING_SUPABASE_URL || env.SUPABASE_URL || env.VITE_SUPABASE_URL);
+  const publishableKey = String(env.STAGING_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || "").trim();
+  const rotatedAt = requireRecentTimestamp(env.STAGING_SECRET_ROTATED_AT, "STAGING_SECRET_ROTATED_AT", now);
+  if (runtimeMode !== "staging") missing.push("APP_RUNTIME_MODE=staging");
+  if (!supabaseUrl) missing.push("STAGING_SUPABASE_URL or SUPABASE_URL");
+  if (!publishableKey) missing.push("STAGING_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_PUBLISHABLE_KEY");
+  for (const keys of Object.values(ACCOUNT_ENV)) {
+    for (const key of keys) if (!String(env[key] || "").trim()) missing.push(key);
+  }
+  if (missing.length) throw new StagingVerificationError(`Missing staging configuration: ${missing.join(", ")}`);
+  const verifyWrites = String(env.STAGING_VERIFY_WRITES || "").toLowerCase() === "true";
+  return {
+    apiBaseUrl,
+    publishableKey,
+    supabaseUrl,
+    rotatedAt,
+    verifyWrites,
+    writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
+    accounts:Object.fromEntries(Object.entries(ACCOUNT_ENV).map(([role, [emailKey, passwordKey]]) => [role, {
+      email:String(env[emailKey]).trim(),
+      password:String(env[passwordKey]),
+    }])),
+  };
+}
+
+async function responsePayload(response) {
+  const text = await response.text();
+  if (!text.trim()) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+async function requestJson(fetchImpl, url, {
+  body,
+  expected = [200],
+  headers = {},
+  label,
+  method = "GET",
+  token,
+} = {}) {
+  const response = await fetchImpl(url, {
+    method,
+    headers:{
+      ...(body === undefined ? {} : { "Content-Type":"application/json" }),
+      ...(token ? { Authorization:`Bearer ${token}` } : {}),
+      ...headers,
+    },
+    body:body === undefined ? undefined : JSON.stringify(body),
+  });
+  const payload = await responsePayload(response);
+  if (!expected.includes(response.status)) {
+    const code = payload?.code ? ` ${payload.code}` : "";
+    throw new StagingVerificationError(`${label || "request"} returned HTTP ${response.status}${code}`);
+  }
+  return { payload, status:response.status };
+}
+
+async function signIn(fetchImpl, config, role) {
+  const account = config.accounts[role];
+  const { payload } = await requestJson(fetchImpl, `${config.supabaseUrl}/auth/v1/token?grant_type=password`, {
+    body:{ email:account.email, password:account.password },
+    expected:[200],
+    headers:{ apikey:config.publishableKey },
+    label:`${role} authentication`,
+    method:"POST",
+  });
+  assert(payload?.access_token && payload?.user?.id, `${role} authentication returned an incomplete session`);
+  return { id:String(payload.user.id), role:payload.user.app_metadata?.role, token:String(payload.access_token) };
+}
+
+async function api(fetchImpl, config, pathname, options = {}) {
+  return requestJson(fetchImpl, `${config.apiBaseUrl}${pathname}`, options);
+}
+
+function items(payload) {
+  return Array.isArray(payload?.items) ? payload.items : [];
+}
+
+function assertOwned(rows, userId, label) {
+  for (const row of rows) {
+    if (row?.user_id !== undefined) assert(String(row.user_id) === userId, `${label} returned a record owned by another account`);
+  }
+}
+
+function ids(rows) {
+  return new Set(rows.map(row => row?.id).filter(Boolean).map(String));
+}
+
+function assertDisjoint(left, right, label) {
+  for (const id of left) assert(!right.has(id), `${label} leaked record ${id} across accounts`);
+}
+
+async function readAccountAssets(fetchImpl, config, session) {
+  const endpoints = {
+    addresses:"/api/addresses",
+    cart:"/api/cart",
+    creations:"/api/creations",
+    favorites:"/api/favorites",
+    orders:"/api/orders",
+  };
+  const result = {};
+  for (const [label, pathname] of Object.entries(endpoints)) {
+    const { payload } = await api(fetchImpl, config, pathname, { token:session.token, label:`${label} list` });
+    result[label] = items(payload);
+    assertOwned(result[label], session.id, label);
+  }
+  return result;
+}
+
+async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
+  const merchantToken = sessions.merchant.token;
+  const adminToken = sessions.admin.token;
+  const { payload:managedStore } = await api(fetchImpl, config, "/api/merchant/store", { label:"merchant store precondition", token:merchantToken });
+  assert(!managedStore?.store, "Write verification requires a fresh merchant account without an active store");
+  const { payload:existingApplication } = await api(fetchImpl, config, "/api/store-application", {
+    label:"store application precondition", token:merchantToken,
+  });
+  assert(!existingApplication?.store, "Write verification requires a merchant account without an existing store application");
+
+  const { payload:application } = await api(fetchImpl, config, "/api/store-application", {
+    body:{
+      name:`Staging Verify ${runId.slice(0, 8)}`,
+      store_type:"merchant",
+      description:`Automated staging store used only to verify account ownership and review boundaries for run ${runId}.`,
+      entity_type:"company",
+      entity_name:`Staging Verify Entity ${runId.slice(0, 8)}`,
+      contact_name:"Staging Tester",
+      contact_phone:"18800000000",
+      product_categories:["Staging Verification"],
+      accept_agreement:true,
+    },
+    expected:[200, 201], label:"store application create", method:"POST", token:merchantToken,
+  });
+  assert(application?.id && application.status === "pending", "Store application did not enter pending review");
+  const { payload:approvedStore } = await api(fetchImpl, config, `/api/admin/store-applications/${encodeURIComponent(application.id)}`, {
+    body:{ decision:"approve", reason:`staging verification ${runId}` },
+    label:"store application approval", method:"PATCH", token:adminToken,
+  });
+  assert(approvedStore?.status === "active" && String(approvedStore.owner_id) === sessions.merchant.id, "Approved store is not active or belongs to another account");
+
+  const productName = `Staging Verify Product ${runId.slice(0, 8)}`;
+  const { payload:pendingProduct } = await api(fetchImpl, config, "/api/products", {
+    body:{
+      name:productName,
+      sku:`STG-${runId.slice(0, 8).toUpperCase()}`,
+      category:"Staging Verification",
+      resource_type:"product",
+      description:`Automated staging product for ${runId}`,
+      cover_url:"/product-assets/staging-verification.png",
+      base_price:123.45,
+      currency:"CNY",
+      customizable:false,
+      status:"pending_review",
+      metadata:{ stagingVerification:runId },
+    },
+    expected:[201], label:"merchant product create", method:"POST", token:merchantToken,
+  });
+  assert(pendingProduct?.id && pendingProduct.status === "pending_review", "Product did not enter pending review");
+  const { payload:variant } = await api(fetchImpl, config, `/api/merchant/products/${encodeURIComponent(pendingProduct.id)}/variants`, {
+    body:{
+      name:"Staging Variant",
+      sku:`STG-V-${runId.slice(0, 8).toUpperCase()}`,
+      attributes:{ verification:"true" },
+      price:123.45,
+      stock:5,
+    },
+    expected:[201], label:"merchant variant create", method:"POST", token:merchantToken,
+  });
+  const { payload:activeProduct } = await api(fetchImpl, config, `/api/admin/product-reviews/${encodeURIComponent(pendingProduct.id)}`, {
+    body:{ decision:"approve", reason:`staging verification ${runId}` },
+    label:"product approval", method:"PATCH", token:adminToken,
+  });
+  assert(activeProduct?.status === "active", "Approved product is not active");
+  return { product:{ ...activeProduct, product_variants:[variant] }, variant };
+}
+
+async function verifyWrites(fetchImpl, config, sessions, before, selection, runId) {
+  const { product, variant } = selection;
+  assert(!before.buyerB.favorites.some(item => String(item.product_id) === String(product.id)), "Buyer B already owns the verification favorite");
+  assert(!before.buyerB.cart.some(item => String(item.product_id) === String(product.id)), "Buyer B already owns the verification cart product");
+
+  await api(fetchImpl, config, "/api/favorites", {
+    body:{ productId:product.id }, expected:[201], label:"favorite create", method:"POST", token:sessions.buyerA.token,
+  });
+  const { payload:cartItem } = await api(fetchImpl, config, "/api/cart", {
+    body:{ productId:product.id, variantId:variant.id, quantity:1, customization:{ stagingVerification:runId } },
+    expected:[200, 201], label:"cart create", method:"POST", token:sessions.buyerA.token,
+  });
+  const { payload:address } = await api(fetchImpl, config, "/api/addresses", {
+    body:{
+      recipient:`Staging Verify ${runId.slice(0, 8)}`,
+      phone:"18800000000",
+      province:"Test",
+      city:"Test",
+      district:"Test",
+      detail:`Automated staging verification ${runId}`,
+      isDefault:false,
+    },
+    expected:[201], label:"address create", method:"POST", token:sessions.buyerA.token,
+  });
+  const { payload:creation } = await api(fetchImpl, config, "/api/creations", {
+    body:{ payload:{ title:`Staging Verify ${runId}`, productId:product.id, stagingVerification:runId } },
+    expected:[201], label:"creation create", method:"POST", token:sessions.buyerA.token,
+  });
+
+  const idempotencyKey = crypto.randomUUID();
+  const orderBody = {
+    addressId:address.id,
+    items:[{ product_id:product.id, variant_id:variant.id, quantity:1, customization:{ stagingVerification:runId } }],
+    note:`staging-verification:${runId}`,
+  };
+  const first = await api(fetchImpl, config, "/api/orders", {
+    body:orderBody,
+    expected:[200, 201],
+    headers:{ "Idempotency-Key":idempotencyKey },
+    label:"order create",
+    method:"POST",
+    token:sessions.buyerA.token,
+  });
+  const retry = await api(fetchImpl, config, "/api/orders", {
+    body:orderBody,
+    expected:[200, 201],
+    headers:{ "Idempotency-Key":idempotencyKey },
+    label:"order idempotent retry",
+    method:"POST",
+    token:sessions.buyerA.token,
+  });
+  assert(first.payload?.id && retry.payload?.id === first.payload.id, "Idempotent retry returned a different order");
+  assert(first.payload.status === "pending_payment" && first.payload.payment_status === "unpaid", "Created order is not pending_payment/unpaid");
+  assert(Number(first.payload.total) === Number(variant.price), "Order total does not match the selected server-side variant price");
+
+  await api(fetchImpl, config, "/api/orders", {
+    body:{ ...orderBody, items:[{ ...orderBody.items[0], quantity:2 }] },
+    expected:[409],
+    headers:{ "Idempotency-Key":idempotencyKey },
+    label:"conflicting idempotency reuse",
+    method:"POST",
+    token:sessions.buyerA.token,
+  });
+
+  const after = {
+    buyerA:await readAccountAssets(fetchImpl, config, sessions.buyerA),
+    buyerB:await readAccountAssets(fetchImpl, config, sessions.buyerB),
+  };
+  assert(after.buyerA.addresses.some(item => item.id === address.id), "Buyer A cannot read the created address");
+  assert(!after.buyerB.addresses.some(item => item.id === address.id), "Buyer B can read Buyer A's address");
+  assert(after.buyerA.cart.every(item => item.id !== cartItem.id) || after.buyerA.orders.some(item => item.id === first.payload.id), "Checkout did not consume or preserve the verified cart line");
+  assert(!after.buyerB.cart.some(item => item.id === cartItem.id), "Buyer B can read Buyer A's cart line");
+  assert(after.buyerA.creations.some(item => item.id === creation.id), "Buyer A cannot read the created work");
+  assert(!after.buyerB.creations.some(item => item.id === creation.id), "Buyer B can read Buyer A's work");
+  assert(after.buyerA.orders.filter(item => item.id === first.payload.id).length === 1, "Buyer A order list does not contain exactly one verified order");
+  assert(!after.buyerB.orders.some(item => item.id === first.payload.id), "Buyer B can read Buyer A's order");
+  assert(after.buyerA.favorites.some(item => String(item.product_id) === String(product.id)), "Buyer A cannot read the created favorite");
+  assert(!after.buyerB.favorites.some(item => String(item.product_id) === String(product.id)), "Buyer B can read Buyer A's favorite");
+
+  const { payload:catalogAfter } = await api(fetchImpl, config, "/api/products", { label:"catalog inventory check" });
+  const updatedProduct = items(catalogAfter).find(item => String(item.id) === String(product.id));
+  const updatedVariant = updatedProduct?.product_variants?.find(item => String(item.id) === String(variant.id));
+  assert(Number(updatedVariant?.stock) === Number(variant.stock) - 1, "Variant stock did not decrease exactly once");
+
+  const { payload:adminOrders } = await api(fetchImpl, config, "/api/admin/orders?status=all", {
+    label:"admin order visibility", token:sessions.admin.token,
+  });
+  assert(items(adminOrders).some(item => item.id === first.payload.id), "Administrator cannot read the verified pending order");
+  const { payload:merchantOrders } = await api(fetchImpl, config, "/api/merchant/orders?status=all", {
+    label:"merchant pending-order boundary", token:sessions.merchant.token,
+  });
+  assert(!items(merchantOrders).some(item => item.order_id === first.payload.id), "Merchant received an unpaid pending order");
+  return { orderId:first.payload.id, productId:product.id, runId };
+}
+
+export async function runStagingVerification({ env = process.env, fetchImpl = fetch, logger = console, now = Date.now() } = {}) {
+  const config = stagingConfiguration(env, now);
+  const { payload:health } = await api(fetchImpl, config, "/api/health", { label:"health check" });
+  assert(health?.ok === true, "Health check is not OK");
+  assert(health.runtimeMode === "staging", "API is not running in staging mode");
+  assert(health.configured?.database === true, "API does not report a configured cloud database");
+  assert(health.configured?.doubao === true && health.imageProvider === "doubao", "API does not report a configured Doubao image provider");
+  assert(health.paymentConfigured === false, "Payment must remain explicitly unconfigured during staging closure");
+  logger.log("PASS health and fail-closed runtime policy");
+
+  await api(fetchImpl, config, "/api/orders", { expected:[401], label:"unauthenticated orders" });
+  logger.log("PASS unauthenticated API boundary");
+
+  const sessions = {};
+  for (const role of Object.keys(ACCOUNT_ENV)) sessions[role] = await signIn(fetchImpl, config, role);
+  assert(new Set(Object.values(sessions).map(session => session.id)).size === 4, "Staging verification accounts must be four distinct users");
+  assert(sessions.admin.role === "admin", "Administrator account is missing app_metadata.role=admin");
+  assert(sessions.buyerA.role !== "admin" && sessions.buyerB.role !== "admin", "Buyer account has administrator privileges");
+
+  await api(fetchImpl, config, "/api/admin/orders?status=all", { expected:[403], label:"buyer admin boundary", token:sessions.buyerA.token });
+  await api(fetchImpl, config, "/api/merchant/orders?status=all", { expected:[403], label:"buyer merchant boundary", token:sessions.buyerA.token });
+  await api(fetchImpl, config, "/api/admin/orders?status=all", { label:"admin orders", token:sessions.admin.token });
+  await api(fetchImpl, config, "/api/admin/store-applications?status=active", { label:"admin stores", token:sessions.admin.token });
+  await api(fetchImpl, config, "/api/admin/product-reviews?status=active", { label:"admin products", token:sessions.admin.token });
+  const runId = crypto.randomUUID();
+  let selection = null;
+  const { payload:merchantStore } = await api(fetchImpl, config, "/api/merchant/store", { label:"merchant store", token:sessions.merchant.token });
+  if (config.verifyWrites) selection = await provisionMerchantCatalog(fetchImpl, config, sessions, runId);
+  else assert(merchantStore?.store?.id, "Merchant account does not own an active store");
+  await api(fetchImpl, config, "/api/merchant/products", { label:"merchant products", token:sessions.merchant.token });
+  await api(fetchImpl, config, "/api/merchant/orders?status=all", { label:"merchant orders", token:sessions.merchant.token });
+  logger.log("PASS buyer, merchant, and administrator role boundaries");
+
+  const before = {
+    buyerA:await readAccountAssets(fetchImpl, config, sessions.buyerA),
+    buyerB:await readAccountAssets(fetchImpl, config, sessions.buyerB),
+  };
+  for (const label of ["addresses", "cart", "creations", "orders"]) {
+    assertDisjoint(ids(before.buyerA[label]), ids(before.buyerB[label]), label);
+  }
+  logger.log("PASS account-owned asset isolation");
+
+  if (config.verifyWrites) {
+    await verifyWrites(fetchImpl, config, sessions, before, selection, runId);
+    logger.log("PASS write, idempotency, price, inventory, and pending-payment verification");
+  } else {
+    logger.log("SKIP write verification; set STAGING_VERIFY_WRITES=true after backup approval");
+  }
+  return { accounts:4, writeVerification:config.verifyWrites };
+}
+
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";
+if (invokedPath === fileURLToPath(import.meta.url)) {
+  runStagingVerification().catch(error => {
+    console.error(`FAIL ${error instanceof StagingVerificationError ? error.message : "unexpected staging verification error"}`);
+    process.exitCode = 1;
+  });
+}

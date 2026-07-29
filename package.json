@@ -12,10 +12,13 @@
     "dev": "vite",
     "dev:staging": "vite --mode staging",
     "lint": "eslint .",
+    "prepare:staging-evidence": "powershell -ExecutionPolicy Bypass -File scripts/prepare-staging-evidence.ps1",
+    "restart:staging": "powershell -ExecutionPolicy Bypass -File scripts/restart-staging.ps1",
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:unit": "vitest run",
     "typecheck": "tsc -b",
     "verify": "pnpm typecheck && pnpm lint && pnpm check:architecture && pnpm test:unit && pnpm build && pnpm test:e2e",
+    "verify:staging": "node scripts/verify-staging.mjs",
     "verify:image-provider": "node scripts/verify-image-provider.mjs"
   },
   "dependencies": {
