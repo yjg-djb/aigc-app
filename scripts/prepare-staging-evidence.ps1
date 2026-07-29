@@ -68,14 +68,15 @@ try {
     $remoteVersions | Where-Object { $_ -notin $localVersions } | ForEach-Object { "remote-only:$($_)" }
     if ($schemaDrift) { "schema-diff" }
   )
-  [ordered]@{
+  $auditJson = [ordered]@{
     checkedAt = (Get-Date).ToUniversalTime().ToString("o")
     localHead = $localVersions[-1]
     remoteApplied = $remoteVersions
     schemaDiff = $schemaDiffPath
     schemaDrift = $schemaDrift
     drift = $drift
-  } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $auditPath -Encoding utf8
+  } | ConvertTo-Json -Depth 4
+  [IO.File]::WriteAllText($auditPath, $auditJson, (New-Object Text.UTF8Encoding($false)))
 
   Compress-Archive -LiteralPath $schemaPath,$dataPath,$rolesPath,$migrationListPath,$schemaDiffPath -DestinationPath $backupPath -Force
   Write-Output "STAGING_BACKUP_PATH=$backupPath"

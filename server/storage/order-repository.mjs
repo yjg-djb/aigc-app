@@ -21,14 +21,20 @@ export function createOrderRepository({
     },
     async createPending({ userId, input, idempotencyKey, idempotencyFingerprint }) {
       if (databaseConfigured) {
-        const orderId = await supabaseRequest("rpc/create_order", { method:"POST", body:{
-          p_items: input.items,
-          p_idempotency_key: idempotencyKey,
-          p_request_fingerprint: idempotencyFingerprint,
-          p_address_id: input.addressId || null,
-          p_note: input.note || "",
-          p_user_id: userId,
-        } });
+        let orderId;
+        try {
+          orderId = await supabaseRequest("rpc/create_order", { method:"POST", body:{
+            p_items: input.items,
+            p_idempotency_key: idempotencyKey,
+            p_request_fingerprint: idempotencyFingerprint,
+            p_address_id: input.addressId || null,
+            p_note: input.note || "",
+            p_user_id: userId,
+          } });
+        } catch (error) {
+          if (error?.message === "该幂等键已用于不同的订单请求") error.statusCode = 409;
+          throw error;
+        }
         const rows = await supabaseRequest("orders", {
           query: `?select=*,order_items(*),order_fulfillments(*)&id=eq.${encodeURIComponent(orderId)}&limit=1`,
         });

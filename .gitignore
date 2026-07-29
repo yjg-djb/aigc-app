@@ -20,3 +20,5 @@ aigc-app/
 
 server/data/local-db.json
 public/generated/
+supabase/.branches/
+supabase/.temp/

@@ -65,10 +65,12 @@ pnpm run dev:staging
 ## Staging 收口验收
 
 1. 在 Supabase、火山引擎和管理员密钥来源撤销已公开的旧密钥，再运行 `pnpm configure:secrets`。只有输入 `ROTATED` 后，脚本才会记录 `STAGING_SECRET_ROTATED_AT` 并生成完整的 staging 前后端配置。
-2. 使用具备数据库连接权限的新凭据，在仓库外生成备份、迁移版本和 schema/function/RLS 差异报告：`pnpm prepare:staging-evidence -- -OutputDirectory D:\secure-backups\aigc-staging`。发现任何漂移时禁止开启写入验收，脚本不会覆盖远端。
+2. 使用具备数据库连接权限的新凭据，在仓库外生成备份、迁移版本和 schema/function/RLS 差异报告：`pnpm prepare:staging-evidence -OutputDirectory D:\secure-backups\aigc-staging`。发现任何漂移时禁止开启写入验收，脚本不会覆盖远端。
 3. 四个测试账号密码只通过当前进程的 `STAGING_BUYER_A_*`、`STAGING_BUYER_B_*`、`STAGING_MERCHANT_*`、`STAGING_ADMIN_*` 环境变量注入，不写入仓库或日志。
-4. 提交并确认工作树干净后，使用 `pnpm restart:staging -- -ExpectedApiPid <pid> -ExpectedFrontendPid <pid>` 安全替换已核对的旧进程。重启成功的健康响应必须包含 staging、数据库、豆包配置以及 `paymentConfigured:false`。
+4. 提交并确认工作树干净后，使用 `pnpm restart:staging -ExpectedApiPid <pid> -ExpectedFrontendPid <pid>` 安全替换已核对的旧进程。重启成功的健康响应必须包含 staging、数据库、豆包配置以及 `paymentConfigured:false`。
 5. 默认运行 `pnpm verify:staging`，只执行健康、认证、账号归属和角色权限检查。
 6. 备份和迁移审计通过后，再设置 `STAGING_VERIFY_WRITES=true`、`STAGING_BACKUP_PATH` 和 `STAGING_MIGRATION_AUDIT_PATH`，执行店铺申请/审核、商品发布、账号资产隔离及待支付订单幂等验收。merchant 必须是没有店铺或申请记录的专用新账号；订单保持 `pending_payment/unpaid`，不会确认付款、退款或履约。
 
 备份和迁移审计包含数据库结构及可能的业务数据，只能保存在访问受控的仓库外目录，不得上传到 Git。
+
+不使用远端密钥时，可先运行本地 Supabase 全链路验收：`pnpm verify:supabase-local`。如果 Docker 地址池已耗尽，可指定一个现有且可信的 Docker 网络：`pnpm verify:supabase-local -NetworkId <network>`。该命令会重建本地数据库、检查迁移与 schema 漂移、创建四个临时 Auth 用户、执行待支付订单验收，并在结束时删除本地数据；它不能替代远端 staging 验收。

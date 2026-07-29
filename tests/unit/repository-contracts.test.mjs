@@ -5,6 +5,7 @@ import {
   createMemoryCreationRepository,
   createMemoryOrderRepository,
 } from "../../server/storage/memory/repositories.mjs";
+import { createOrderRepository } from "../../server/storage/order-repository.mjs";
 
 const idempotencyKey = "f4a04a9b-6728-4f34-977f-259be94d8956";
 
@@ -48,5 +49,27 @@ describe("in-memory repository contracts", () => {
     await expect(service.submit("user-a", {
       items:[{ product_id:"product-1", variant_id:"variant-1", quantity:1 }],
     }, idempotencyKey)).rejects.toMatchObject({ statusCode:409 });
+  });
+
+  it("maps a Supabase idempotency fingerprint conflict to HTTP 409", async () => {
+    const repository = createOrderRepository({
+      createId: () => "unused",
+      databaseConfigured: true,
+      now: () => "2026-07-29T00:00:00.000Z",
+      orderNumber: () => "unused",
+      readLocalDb: async () => ({}),
+      supabaseRequest: async () => {
+        throw Object.assign(new Error("该幂等键已用于不同的订单请求"), { statusCode:400 });
+      },
+      withLocalOrderLock: async () => {},
+      writeLocalDb: async () => {},
+    });
+
+    await expect(repository.createPending({
+      userId:"user-a",
+      input:{ items:[] },
+      idempotencyKey,
+      idempotencyFingerprint:"fingerprint",
+    })).rejects.toMatchObject({ statusCode:409 });
   });
 });
