@@ -83,7 +83,7 @@ for ($attempt = 0; $attempt -lt 60; $attempt++) {
 
 if (-not $health -or $frontendStatus -ne 200) { throw "Staging did not become healthy. Inspect $runtimeLogRoot." }
 if ($health.runtimeMode -ne "staging") { throw "API restarted in the wrong runtime mode." }
-if ($health.configured.database -ne $true) { throw "API restarted without a configured cloud database." }
+if ($health.configured.postgres -ne $true -or $health.postgres.reachable -ne $true) { throw "API restarted without a reachable PostgreSQL business database." }
 if ($health.configured.doubao -ne $true -or $health.imageProvider -ne "doubao") { throw "API restarted without the configured Doubao image provider." }
 if ($health.paymentConfigured -ne $false) { throw "API payment boundary is not explicitly unconfigured." }
 
@@ -95,7 +95,8 @@ $liveFrontend = Get-PortProcess 5173
   apiPid = $liveApi.ProcessId
   frontendPid = $liveFrontend.ProcessId
   runtimeMode = $health.runtimeMode
-  databaseConfigured = $health.configured.database
+  postgresConfigured = $health.configured.postgres
+  postgresReachable = $health.postgres.reachable
   doubaoConfigured = $health.configured.doubao
   imageProvider = $health.imageProvider
   paymentConfigured = $health.paymentConfigured

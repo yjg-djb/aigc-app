@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title description">
+  <title id="title">IDO</title>
+  <desc id="description">IDO 深色渐变应用图标</desc>
+  <defs>
+    <linearGradient id="background" x1="24" y1="20" x2="232" y2="236" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111827"/>
+      <stop offset="0.55" stop-color="#050816"/>
+      <stop offset="1" stop-color="#02030A"/>
+    </linearGradient>
+    <linearGradient id="loop" x1="112" y1="78" x2="218" y2="177" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="0.34" stop-color="#A78BFA"/>
+      <stop offset="0.68" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#F0ABFC"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="256" height="256" rx="64" fill="url(#background)"/>
+  <rect x="1" y="1" width="254" height="254" rx="63" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2"/>
+  <path d="M48 77h17v102H48z" fill="#F8FAFC"/>
+  <path d="M78 77h37c33 0 53 20 53 51s-20 51-53 51H78V77zm17 17v68h18c23 0 37-12 37-34s-14-34-37-34H95z" fill="#F8FAFC"/>
+  <path d="M138 127c15-30 31-45 49-45 24 0 39 21 39 46s-15 46-39 46c-19 0-35-15-49-44l13-12c12 25 23 38 35 38 13 0 22-12 22-28s-9-28-22-28c-12 0-23 13-35 38l-13-11z" fill="url(#loop)" filter="url(#glow)"/>
+  <path d="M111 100c10 0 20 9 28 26l-10 20c-6-14-12-20-20-20H95v-26h16z" fill="#F8FAFC" fill-opacity="0.92"/>
+</svg>

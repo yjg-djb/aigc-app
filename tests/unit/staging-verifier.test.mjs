@@ -56,7 +56,8 @@ function readonlyFetch() {
     if (url.pathname === "/api/health") return json(200, {
       ok:true,
       runtimeMode:"staging",
-      configured:{ database:true, doubao:true },
+      configured:{ postgres:true, doubao:true },
+      postgres:{ configured:true,reachable:true },
       imageProvider:"doubao",
       paymentConfigured:false,
     });
@@ -90,7 +91,7 @@ function writableFetch() {
       return json(200, { access_token:`token-${role}`, user:{ id:`user-${role}`, app_metadata:role === "admin" ? { role:"admin" } : {} } });
     }
     const role = new Headers(init.headers).get("Authorization")?.replace("Bearer token-", "") || "anonymous";
-    if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ database:true, doubao:true }, imageProvider:"doubao", paymentConfigured:false });
+    if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ postgres:true, doubao:true }, postgres:{ configured:true,reachable:true }, imageProvider:"doubao", paymentConfigured:false });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
@@ -192,7 +193,8 @@ describe("staging verifier", () => {
       if (url.pathname === "/api/health") return json(200, {
         ok:true,
         runtimeMode:"staging",
-        configured:{ database:true, doubao:true },
+        configured:{ postgres:true, doubao:true },
+        postgres:{ configured:true,reachable:true },
         imageProvider:"doubao",
       });
       throw new Error("Authentication must not run after a failed health gate");

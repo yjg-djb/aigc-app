@@ -97,10 +97,10 @@ export function AiDesignConversation({
 }: Props) {
   const conversationRef = useRef<HTMLDivElement>(null);
   const designerAvatars = [
-    "/try-on/models/model-female-bob.png",
-    "/try-on/models/model-female-braids.png",
-    "/try-on/models/model-male-east-asian.png",
-    "/try-on/models/model-male-olive.png",
+    "/try-on/models/model-female-bob.webp",
+    "/try-on/models/model-female-braids.webp",
+    "/try-on/models/model-male-east-asian.webp",
+    "/try-on/models/model-male-olive.webp",
   ];
   const [designerIdentity, setDesignerIdentity] = useState<DesignerIdentity>(() => {
     const fallback: DesignerIdentity = {name:"AI设计师", avatar:designerAvatars[0]};

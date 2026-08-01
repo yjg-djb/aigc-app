@@ -49,7 +49,7 @@
 | B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 完成 |
 | B10 平台后台与治理 | platform admin、RBAC、store/product governance、content safety、AI operations、audit、policy governance | `admin` Feature；治理和访问 Context | 角色分配、队列 read model、审计、策略版本和原子执行 | AAL2；最小权限；队列分页稳定；治理写入原子；完整审计链 | 完成 |
 | B11 可观测性与发布 | telemetry、SLO alerts、alert outbox/operations、conversion funnel、deployment/release safeguards | `operations`、Observability/Alert Engines | 指标、告警 Outbox、隐私最小化漏斗、发布证据 | trace 可贯通；告警重试；无 PII 泄漏；发布/回滚/恢复演练 | 完成 |
-| B12 品牌、素材与最终收口 | IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget | 前端 shared UI、assets、release gates | 对象存储路径和缓存策略 | 视觉基线通过；素材预算通过；全部 E2E/契约/架构/性能门禁通过 | 待开始 |
+| B12 品牌、素材与最终收口 | IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget | 前端 shared UI、assets、release gates | 对象存储路径和缓存策略 | 视觉基线通过；素材预算通过；全部 E2E/契约/架构/性能门禁通过 | 完成 |
 
 ## 4. 远端路由覆盖索引
 
@@ -222,5 +222,14 @@ B0–B8 已完成。B9 迁移售后、物流、退款事实、结算批次与对
 - 平台管理页增加体验、漏斗和告警运维视图；浏览器遥测仅采集路由分组、性能值和 API surface/outcome，不上传 URL、错误正文、token、地址或其他 PII。
 - `pnpm verify` 通过：198 个单测、6 个 Playwright E2E、108 个服务端模块架构门禁和生产构建通过；真实 PostgreSQL 的 11 组数据库套件及健康/就绪探针通过。
 
-B0–B11 已完成。B12 收口 IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget，并移除生产运行时的旧数据路径。
-- `pnpm verify:postgres` 通过：运行时、公开目录、账号、商家目录、商品治理、AI、交易、内容、售后结算及平台治理共 10 组真实 PostgreSQL 契约测试通过，健康与就绪探针通过。
+## 17. B12 验收证据
+
+- 同步 GitHub `a7d69d2` 的 IDO 品牌资产并建立 `brand`/`IdoBrand`/`OptimizedImage` 共享组件；登录页接入统一应用图标，原登录、注册和找回密码交互未改变。
+- 商品集合、试穿模型和首页视频海报共 36 张 PNG 替换为 WebP，引用全部迁移；公共媒体从约 84.44 MiB 降至 24.79 MiB，首页海报总量 0.41 MiB。
+- 新增 bundle/media budget 并纳入 `pnpm verify`：入口 JS 328.63 KiB（gzip 94.22 KiB），首屏 JS 663.06 KiB（gzip 192.95 KiB），首屏 CSS 165.96 KiB（gzip 25.09 KiB）。
+- 新增 axe WCAG serious/critical 门禁、320px 横向溢出检查和两个稳定视觉基线；发现并修复创作页 AI 额度异常提示的颜色对比度问题。
+- `/api/products/assets` 迁入 TypeScript 的 API → Orchestration → Context ← ObjectStorage 切片，先校验账号角色、店铺归属、文件大小和真实文件签名；存储未配置时明确返回 503，不伪造上传成功。
+- production/staging 现在强制要求 `DATABASE_URL`，旧 Supabase/本地 JSON 业务路由只允许显式 Demo 运行模式；API 合同版本提升为 `2026-08-02-b12`。
+- `pnpm verify` 通过：207 个单测、10 个 Playwright E2E、111 个服务端模块架构门禁、生产构建和两项资源预算通过；`pnpm verify:postgres` 的 11 组真实 PostgreSQL 契约及健康/就绪探针通过。
+
+B0–B12 已完成。GitHub `a7d69d2` 功能已同步到 TypeScript/PostgreSQL 五层主线；下一里程碑是外部环境凭据、真实对象存储、真实支付和正式发布演练，不再属于结构同步范围。

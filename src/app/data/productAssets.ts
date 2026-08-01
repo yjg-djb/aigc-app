@@ -7,11 +7,11 @@ export const PRODUCT_ASSETS = {
     "/product-assets/fashion-accessories/fashion-accessories-5.jpg",
   ],
   apparel: [
-    "/product-assets/fashion-collection/tee-arc-white.png",
-    "/product-assets/fashion-collection/longsleeve-lilac.png",
-    "/product-assets/fashion-collection/pajamas-deep-sea.png",
-    "/product-assets/fashion-collection/trousers-terracotta.png",
-    "/product-assets/fashion-collection/skirt-star-sand.png",
+    "/product-assets/fashion-collection/tee-arc-white.webp",
+    "/product-assets/fashion-collection/longsleeve-lilac.webp",
+    "/product-assets/fashion-collection/pajamas-deep-sea.webp",
+    "/product-assets/fashion-collection/trousers-terracotta.webp",
+    "/product-assets/fashion-collection/skirt-star-sand.webp",
   ],
   carAccessories: [
     "/product-assets/car-accessories/car-accessories-1.jpg",
@@ -35,10 +35,10 @@ export const PRODUCT_ASSETS = {
     "/product-assets/bags/bags-5.jpg",
   ],
   ski: [
-    "/product-assets/fashion-collection/ski-lava-ridge.png",
-    "/product-assets/fashion-collection/ski-polar-glacier.png",
-    "/product-assets/fashion-collection/hat-fold-beanie.png",
-    "/product-assets/fashion-collection/shoes-night-boot.png",
-    "/try-on/models/model-female-braids.png",
+    "/product-assets/fashion-collection/ski-lava-ridge.webp",
+    "/product-assets/fashion-collection/ski-polar-glacier.webp",
+    "/product-assets/fashion-collection/hat-fold-beanie.webp",
+    "/product-assets/fashion-collection/shoes-night-boot.webp",
+    "/try-on/models/model-female-braids.webp",
   ],
 };

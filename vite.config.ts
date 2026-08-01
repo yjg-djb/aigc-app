@@ -42,6 +42,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
+      manifest: true,
       rollupOptions: {
         output: {
           manualChunks(id) {

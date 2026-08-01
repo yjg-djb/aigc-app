@@ -63,7 +63,7 @@ describe("POST /api/orders idempotency", () => {
       env: {
         ...process.env,
         API_PORT: String(port),
-        APP_RUNTIME_MODE: "development",
+        APP_RUNTIME_MODE: "demo",
         NODE_ENV: "test",
         SUPABASE_URL: " ",
         SUPABASE_SECRET_KEY: " ",

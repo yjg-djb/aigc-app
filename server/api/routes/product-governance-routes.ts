@@ -6,10 +6,12 @@ interface Service<P>{
   listInventoryAlerts(principal:P):Promise<unknown>;listInventoryMovements(principal:P,limit:string|null):Promise<unknown>;
   listReviewQueue(principal:P,status:string|null,limit:string|null):Promise<unknown>;reviewProduct(principal:P,id:string,body:unknown):Promise<unknown>;reviewProductsBatch(principal:P,body:unknown):Promise<unknown>;
 }
-interface Dependencies<P>{readonly service:Service<P>;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
+interface AssetService<P>{storeProductAsset(principal:P,body:unknown):Promise<unknown>}
+interface Dependencies<P>{readonly service:Service<P>;readonly assetService?:AssetService<P>;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage,maxBytes?:number):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
 function bodyWithKey(req:IncomingMessage,body:unknown):unknown{if(!body||typeof body!=="object"||Array.isArray(body))return body;const value=body as Record<string,unknown>;if(value.idempotency_key)return value;const header=req.headers["idempotency-key"];return{...value,idempotency_key:Array.isArray(header)?header[0]:header};}
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
-export function createProductGovernanceRoutes<P>({service,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
+export function createProductGovernanceRoutes<P>({service,assetService,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
+  if(url.pathname==="/api/products/assets"&&req.method==="POST"){if(!assetService)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED"});send(res,201,await assetService.storeProductAsset(await authenticate(req),await readJsonBody(req,9*1024*1024)));return true;}
   if(url.pathname==="/api/merchant/inventory-alerts"&&req.method==="GET"){send(res,200,await service.listInventoryAlerts(await authenticate(req)));return true;}
   if(url.pathname==="/api/merchant/inventory-movements"&&req.method==="GET"){send(res,200,await service.listInventoryMovements(await authenticate(req),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/merchant/products"&&req.method==="GET"){send(res,200,await service.listMerchantProducts(await authenticate(req)));return true;}

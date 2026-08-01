@@ -1,0 +1,9 @@
+export interface AssetSize{file:string;raw:number;gzip:number}
+export interface BundleBudget{entryJsRaw:number;entryJsGzip:number;initialJsRaw:number;initialJsGzip:number;initialCssRaw:number;initialCssGzip:number;dynamicEntryRaw:number;dynamicEntryGzip:number}
+export interface BundleReport{entryJs:Omit<AssetSize,"file">;initialJs:Omit<AssetSize,"file">;initialCss:Omit<AssetSize,"file">;dynamicEntries:AssetSize[]}
+export const DEFAULT_BUNDLE_BUDGET:BundleBudget;
+export function collectInitialAssets(manifest:Record<string,any>):{js:string[];css:string[]};
+export function collectDynamicManifestEntries(manifest:Record<string,any>):any[];
+export function evaluateBundleBudget(report:BundleReport,budget?:BundleBudget):string[];
+export function inspectBundleBudget(distDir?:string):BundleReport;
+export function formatKib(bytes:number):string;

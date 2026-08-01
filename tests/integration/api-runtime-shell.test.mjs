@@ -34,6 +34,22 @@ async function stopChild(child) {
 }
 
 describe("isolated TypeScript API shell", () => {
+  it("fails closed when staging has no PostgreSQL connection", async () => {
+    const port=await reservePort();
+    let stderr="";
+    const child=spawn(process.execPath,["server/index.mjs"],{
+      cwd:process.cwd(),
+      env:{...process.env,API_PORT:String(port),APP_RUNTIME_MODE:"staging",DATABASE_URL:"",NODE_ENV:"test",SKIP_LOCAL_ENV_FILE:"true",SUPABASE_SECRET_KEY:"legacy-test-secret",SUPABASE_URL:"http://127.0.0.1:9"},
+      stdio:["ignore","ignore","pipe"],
+    });
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data",chunk=>{stderr+=chunk;});
+    const exitCode=await new Promise(resolve=>child.once("exit",resolve));
+    expect(exitCode).not.toBe(0);
+    expect(stderr).toContain("必须配置 DATABASE_URL");
+    expect(stderr).not.toContain("legacy-test-secret");
+  });
+
   it("starts without local secrets and enforces runtime contracts", async () => {
     const port = await reservePort();
     const records = [];
@@ -48,7 +64,7 @@ describe("isolated TypeScript API shell", () => {
         API_WRITE_RATE_LIMIT_MAX: "1",
         APP_ENV: "staging",
         APP_ORIGIN: "https://app.example.test",
-        APP_RUNTIME_MODE: "staging",
+        APP_RUNTIME_MODE: "development",
         DATABASE_URL: "",
         DOUBAO_API_KEY: "",
         IMAGE_AI_PROVIDER: "doubao",
@@ -94,9 +110,9 @@ describe("isolated TypeScript API shell", () => {
       expect(health.headers.get("x-request-id")).toBe("shell-test-0001");
       expect(healthPayload).toMatchObject({
         ok: true,
-        runtimeMode: "staging",
+        runtimeMode: "development",
         paymentConfigured: false,
-        apiContractVersion: "2026-08-02-b11",
+        apiContractVersion: "2026-08-02-b12",
       });
       expect(healthPayload.apiContractCount).toBeGreaterThanOrEqual(40);
       await expect(readiness.json()).resolves.toMatchObject({ ok:true,status:"ready" });

@@ -44,6 +44,7 @@ import { createPublicCatalogService } from "./orchestration/public-catalog-servi
 import { createAccountService } from "./orchestration/account-service.ts";
 import { createMerchantCatalogService } from "./orchestration/merchant-catalog-service.ts";
 import { createProductGovernanceService } from "./orchestration/product-governance-service.ts";
+import { createProductAssetService } from "./orchestration/product-asset-service.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createCommerceService } from "./orchestration/commerce-service.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
@@ -76,6 +77,7 @@ import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
 import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
 import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
+import { createProductAssetStorage } from "./engines/product-asset-storage.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
@@ -161,8 +163,8 @@ const configured = {
 assertUniqueApiContracts(apiContracts);
 const apiLogger = createJsonLogger("atelier-api");
 
-if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database && !configured.postgres) {
-  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 DATABASE_URL 或 Supabase 数据库连接`);
+if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.postgres) {
+  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 DATABASE_URL；业务数据不允许回退 Supabase 或本地 JSON`);
 }
 
 const identityProvider = configured.identity
@@ -550,6 +552,7 @@ const providerAiEngine = createProviderAiEngine({
 const paymentGateway = createUnconfiguredPaymentGateway();
 const refundGateway = createStripeRefundGateway(process.env);
 const alertDeliveryEngine = createAlertDeliveryEngine(process.env);
+const productAssetStorage = createProductAssetStorage(process.env);
 const catalogService = createCatalogService({
   catalogRepository,
   createId: () => crypto.randomUUID(),
@@ -567,8 +570,14 @@ const accountService = postgresRuntime
 const merchantCatalogService = postgresRuntime
   ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database))
   : null;
-const productGovernanceService = postgresRuntime
-  ? createProductGovernanceService(createPostgresProductGovernanceRepository(postgresRuntime.database))
+const productGovernanceRepository = postgresRuntime
+  ? createPostgresProductGovernanceRepository(postgresRuntime.database)
+  : null;
+const productGovernanceService = productGovernanceRepository
+  ? createProductGovernanceService(productGovernanceRepository)
+  : null;
+const productAssetService = productGovernanceRepository
+  ? createProductAssetService(productGovernanceRepository,productAssetStorage)
   : null;
 const aiGenerationService = createAiGenerationService(
   postgresRuntime
@@ -615,6 +624,7 @@ const dispatchApiRoute = createRouter([
     paymentConfigured: paymentGateway.configured,
     refundConfigured: refundGateway.configured,
     alertDelivery: alertDeliveryEngine.state,
+    objectStorage: { configured:productAssetStorage.configured,provider:productAssetStorage.provider },
     apiContractVersion: API_CONTRACT_VERSION,
     apiContractCount: apiContracts.length,
     releaseSha: APP_RELEASE_SHA || null,
@@ -637,6 +647,7 @@ const dispatchApiRoute = createRouter([
   })] : []),
   ...(productGovernanceService ? [createProductGovernanceRoutes({
     service:productGovernanceService,
+    assetService:productAssetService,
     authenticate:authenticateIdentity,
     readJsonBody,
     send,
@@ -648,16 +659,18 @@ const dispatchApiRoute = createRouter([
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceService ? [createPlatformGovernanceRoutes({service:platformGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(observabilityService ? [createObservabilityRoutes({service:observabilityService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
-  createCreationRoutes({ creationService, requestUserId }),
-  createFavoriteRoutes({ favoriteService, requestUserId }),
-  createCartRoutes({ cartService, requestUserId }),
-  createAddressRoutes({ addressService, requestUserId }),
-  createOrderRoutes({ orderService, requestUserId }),
-  createOrderManagementRoutes({ orderService, requirePlatformAdmin, requireStoreManager }),
-  createNotificationRoutes({ notificationService, requestUserId }),
-  createStoreRoutes({ requirePlatformAdmin, requestUserId, storeService }),
   ...(publicCatalogService ? [createPublicCatalogRoutes(publicCatalogService,send)] : []),
-  createCatalogRoutes({ catalogService, requestUser, requirePlatformAdmin, requireStoreManager, storeService }),
+  ...(PRESENTATION_DEMO_ENABLED ? [
+    createCreationRoutes({ creationService, requestUserId }),
+    createFavoriteRoutes({ favoriteService, requestUserId }),
+    createCartRoutes({ cartService, requestUserId }),
+    createAddressRoutes({ addressService, requestUserId }),
+    createOrderRoutes({ orderService, requestUserId }),
+    createOrderManagementRoutes({ orderService, requirePlatformAdmin, requireStoreManager }),
+    createNotificationRoutes({ notificationService, requestUserId }),
+    createStoreRoutes({ requirePlatformAdmin, requestUserId, storeService }),
+    createCatalogRoutes({ catalogService, requestUser, requirePlatformAdmin, requireStoreManager, storeService }),
+  ] : []),
 ]);
 
 async function handle(req, res) {

@@ -362,7 +362,7 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   const { payload:health } = await api(fetchImpl, config, "/api/health", { label:"health check" });
   assert(health?.ok === true, "Health check is not OK");
   assert(health.runtimeMode === "staging", "API is not running in staging mode");
-  assert(health.configured?.database === true, "API does not report a configured cloud database");
+  assert(health.configured?.postgres === true && health.postgres?.reachable === true, "API does not report a reachable PostgreSQL business database");
   assert(health.configured?.doubao === true && health.imageProvider === "doubao", "API does not report a configured Doubao image provider");
   assert(health.paymentConfigured === false, "Payment must remain explicitly unconfigured during staging closure");
   logger.log("PASS health and fail-closed runtime policy");

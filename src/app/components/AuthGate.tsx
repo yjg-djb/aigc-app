@@ -4,9 +4,9 @@ import {
   LoaderCircle,
   LockKeyhole,
   Mail,
-  Sparkles,
   UserRound,
 } from "lucide-react";
+import { IdoBrandIcon } from "./IdoBrand";
 import {
   sendPasswordResetEmail,
   signInWithPassword,
@@ -88,7 +88,7 @@ export function AuthGate({ onSession }: { onSession: (session: AuthSession) => v
   return (
     <div className="mobile-auth-gate flex h-full flex-col bg-[#f5f5f4] px-6 pb-8 pt-12 text-slate-950">
       <div className="mb-8 flex h-12 w-12 items-center justify-center rounded-[16px] bg-slate-950 text-white shadow-[0_12px_30px_rgba(15,23,42,0.18)]">
-        <Sparkles size={20} />
+        <IdoBrandIcon className="h-12 w-12 rounded-[16px]" />
       </div>
       <h1 className="text-[28px] font-black tracking-tight">开始你的专属创作</h1>
       <p className="mt-2 max-w-[280px] text-[13px] leading-6 text-slate-500">

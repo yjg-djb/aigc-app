@@ -25,13 +25,13 @@ export function isValidCreationPayload(value: unknown): value is CreatedProductP
 
 export function fallbackImageForType(type: unknown): string {
   const label = typeof type === "string" ? type : "";
-  if (label.includes("帽")) return "/product-assets/fashion-collection/hat-fold-beanie.png";
-  if (label.includes("鞋")) return "/product-assets/fashion-collection/shoes-luminous-sneaker.png";
-  if (label.includes("睡衣")) return "/product-assets/fashion-collection/pajamas-moon-grey.png";
-  if (label.includes("裙")) return "/product-assets/fashion-collection/skirt-star-sand.png";
-  if (label.includes("裤")) return "/product-assets/fashion-collection/trousers-terracotta.png";
-  if (label.includes("T恤")) return "/product-assets/fashion-collection/tee-arc-white.png";
-  if (label.includes("长袖")) return "/product-assets/fashion-collection/longsleeve-lilac.png";
+  if (label.includes("帽")) return "/product-assets/fashion-collection/hat-fold-beanie.webp";
+  if (label.includes("鞋")) return "/product-assets/fashion-collection/shoes-luminous-sneaker.webp";
+  if (label.includes("睡衣")) return "/product-assets/fashion-collection/pajamas-moon-grey.webp";
+  if (label.includes("裙")) return "/product-assets/fashion-collection/skirt-star-sand.webp";
+  if (label.includes("裤")) return "/product-assets/fashion-collection/trousers-terracotta.webp";
+  if (label.includes("T恤")) return "/product-assets/fashion-collection/tee-arc-white.webp";
+  if (label.includes("长袖")) return "/product-assets/fashion-collection/longsleeve-lilac.webp";
   if (label.includes("滑雪服") || label.includes("滑雪")) return PRODUCT_ASSETS.ski[0];
   if (label.includes("服装")) return PRODUCT_ASSETS.apparel[0];
   if (label.includes("箱包") || label.includes("包")) return PRODUCT_ASSETS.bags[0];
