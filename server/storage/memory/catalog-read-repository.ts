@@ -1,0 +1,77 @@
+import type {
+  CatalogReadRepository,
+  MarketExperienceSnapshot,
+  ProductCategorySchema,
+  PublicProduct,
+  PublicProductReview,
+  SearchCandidate,
+  SearchCursor,
+  SearchResourceType,
+} from "../../context/public-catalog.ts";
+
+export interface MemoryCatalogReadData {
+  readonly categories?: readonly ProductCategorySchema[];
+  readonly products?: readonly PublicProduct[];
+  readonly reviews?: readonly PublicProductReview[];
+  readonly searchCandidates?: readonly SearchCandidate[];
+  readonly marketExperience?: MarketExperienceSnapshot | null;
+}
+
+function afterSearchCursor(item: SearchCandidate, cursor: SearchCursor | null): boolean {
+  if (!cursor) return true;
+  if (item.score !== cursor.score) return item.score < cursor.score;
+  if (item.sort_at !== cursor.at) return item.sort_at < cursor.at;
+  if (item.resource_type !== cursor.type) return item.resource_type > cursor.type;
+  return item.resource_id > cursor.id;
+}
+
+function matchesType(candidate: SearchCandidate, type: SearchResourceType): boolean {
+  return type === "all" || candidate.resource_type === type;
+}
+
+export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): CatalogReadRepository {
+  const categories = [...(data.categories || [])];
+  const products = [...(data.products || [])];
+  const reviews = [...(data.reviews || [])];
+  const searchCandidates = [...(data.searchCandidates || [])];
+  return {
+    async listCategories() {
+      return categories
+        .filter(item => item.status === "active" && item.allows_products)
+        .sort((left,right) => left.sort_order-right.sort_order || left.name.localeCompare(right.name));
+    },
+    async listProducts() {
+      return products;
+    },
+    async findProduct(productId) {
+      return products.find(item => item.id === productId) || null;
+    },
+    async listProductReviews(productId, cursor, limit) {
+      return reviews
+        .filter(item => item.product_id === productId)
+        .sort((left,right) => right.published_at.localeCompare(left.published_at) || right.id.localeCompare(left.id))
+        .filter(item => !cursor || item.published_at < cursor.at || (item.published_at === cursor.at && item.id < cursor.id))
+        .slice(0,limit);
+    },
+    async summarizeProductReviews(productId) {
+      const productReviews = reviews.filter(item => item.product_id === productId);
+      const average = productReviews.length
+        ? Number((productReviews.reduce((sum,item) => sum+item.rating,0)/productReviews.length).toFixed(1))
+        : 0;
+      return { average,total:productReviews.length };
+    },
+    async search(input) {
+      const query = input.query.toLocaleLowerCase("zh-CN");
+      return searchCandidates
+        .filter(item => matchesType(item,input.type))
+        .filter(item => `${item.title} ${item.subtitle} ${item.badge}`.toLocaleLowerCase("zh-CN").includes(query))
+        .sort((left,right) => right.score-left.score || right.sort_at.localeCompare(left.sort_at)
+          || left.resource_type.localeCompare(right.resource_type) || left.resource_id.localeCompare(right.resource_id))
+        .filter(item => afterSearchCursor(item,input.cursor))
+        .slice(0,input.limit);
+    },
+    async loadMarketExperience() {
+      return data.marketExperience || null;
+    },
+  };
+}

@@ -1,0 +1,296 @@
+export type SearchResourceType = "all" | "content" | "product" | "store" | "creator";
+
+export interface ProductCategoryAttribute {
+  readonly id: string;
+  readonly category_id: string;
+  readonly key: string;
+  readonly label: string;
+  readonly layer: "sales" | "display" | "manufacturing" | "ai_editable";
+  readonly value_type: "text" | "select" | "number" | "boolean";
+  readonly required: boolean;
+  readonly unit: string | null;
+  readonly options: readonly string[];
+  readonly applies_to_descendants: boolean;
+  readonly status: "active" | "disabled";
+  readonly sort_order: number;
+}
+
+export interface ProductCategorySchema {
+  readonly id: string;
+  readonly parent_id: string | null;
+  readonly name: string;
+  readonly slug: string;
+  readonly allows_products: boolean;
+  readonly status: "active" | "disabled";
+  readonly sort_order: number;
+  readonly manufacturing_requirements: {
+    readonly allowed_materials: readonly string[];
+    readonly allowed_processes: readonly string[];
+    readonly required_limitations: readonly string[];
+    readonly required_quality_checks: readonly string[];
+  };
+  readonly attributes: readonly ProductCategoryAttribute[];
+}
+
+export interface PublicStore {
+  readonly id: string;
+  readonly name: string;
+  readonly store_type: "brand" | "creator" | "merchant";
+  readonly status: string;
+  readonly owner_id?: string | null;
+}
+
+export interface PublicProductVariant {
+  readonly id: string;
+  readonly product_id: string;
+  readonly name: string;
+  readonly sku: string | null;
+  readonly barcode: string | null;
+  readonly image_url: string | null;
+  readonly attributes: Readonly<Record<string, string>>;
+  readonly price: number;
+  readonly price_version: string;
+  readonly price_updated_at: string;
+  readonly stock: number;
+  readonly low_stock_threshold: number;
+  readonly weight_grams: number | null;
+  readonly manufacturing_spec: Readonly<Record<string, unknown>>;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface PublicProduct {
+  readonly id: string;
+  readonly store_id: string | null;
+  readonly sku: string | null;
+  readonly name: string;
+  readonly category: string;
+  readonly category_id: string | null;
+  readonly brand_id: string | null;
+  readonly ip_license_id: string | null;
+  readonly catalog_attributes: Readonly<Record<string, string | number | boolean>>;
+  readonly resource_type: "product" | "template" | "element";
+  readonly description: string | null;
+  readonly cover_url: string | null;
+  readonly gallery: readonly string[];
+  readonly base_price: number;
+  readonly currency: string;
+  readonly delivery_min_days: number;
+  readonly delivery_max_days: number;
+  readonly after_sales_summary: string;
+  readonly shipping_method: string;
+  readonly shipping_fee: number;
+  readonly price_version: string;
+  readonly price_updated_at: string;
+  readonly customizable: boolean;
+  readonly customization_schema: Readonly<Record<string, unknown>>;
+  readonly status: "active";
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly product_variants: readonly PublicProductVariant[];
+  readonly stores: PublicStore | null;
+}
+
+export interface PublicProductReview {
+  readonly id: string;
+  readonly product_id: string;
+  readonly reviewer_name: string;
+  readonly rating: number;
+  readonly body: string;
+  readonly published_at: string;
+}
+
+export interface SearchCursor {
+  readonly score: number;
+  readonly at: string;
+  readonly type: Exclude<SearchResourceType, "all">;
+  readonly id: string;
+}
+
+export interface SearchCandidate {
+  readonly resource_type: Exclude<SearchResourceType, "all">;
+  readonly resource_id: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly image_ref: string | null;
+  readonly badge: string;
+  readonly score: number;
+  readonly sort_at: string;
+  readonly metadata: Readonly<Record<string, unknown>>;
+}
+
+export interface MarketExperienceVersion {
+  readonly id: string;
+  readonly version_no: number;
+  readonly label: string;
+  readonly status: "published";
+  readonly cache_version: string;
+  readonly layout: Readonly<Record<string, unknown>>;
+  readonly effective_from: string;
+  readonly effective_until: string | null;
+  readonly published_at: string | null;
+}
+
+export interface MarketExperienceItem {
+  readonly id: string;
+  readonly item_key: string;
+  readonly item_type: "brand_intro" | "store" | "topic" | "section";
+  readonly sort_order: number;
+  readonly store_id: string | null;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly asset_url: string | null;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly is_enabled: boolean;
+  readonly store: (PublicStore & {
+    readonly logo_url: string | null;
+    readonly description: string | null;
+  }) | null;
+}
+
+export interface MarketExperienceSnapshot {
+  readonly version: MarketExperienceVersion;
+  readonly items: readonly MarketExperienceItem[];
+}
+
+export interface CatalogReadRepository {
+  listCategories(): Promise<readonly ProductCategorySchema[]>;
+  listProducts(): Promise<readonly PublicProduct[]>;
+  findProduct(productId: string): Promise<PublicProduct | null>;
+  listProductReviews(
+    productId: string,
+    cursor: { readonly at: string; readonly id: string } | null,
+    limit: number,
+  ): Promise<readonly PublicProductReview[]>;
+  summarizeProductReviews(productId: string): Promise<{ readonly average: number; readonly total: number }>;
+  search(input: {
+    readonly query: string;
+    readonly type: SearchResourceType;
+    readonly cursor: SearchCursor | null;
+    readonly limit: number;
+  }): Promise<readonly SearchCandidate[]>;
+  loadMarketExperience(now: string): Promise<MarketExperienceSnapshot | null>;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const SEARCH_TYPES = new Set<SearchResourceType>(["all", "content", "product", "store", "creator"]);
+
+export function publicCatalogError(message: string, statusCode: number, code: string): Error {
+  return Object.assign(new Error(message), { statusCode,code,expose:true });
+}
+
+export function requirePublicProductId(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  if (!UUID_PATTERN.test(normalized)) {
+    throw publicCatalogError("商品标识无效", 400, "INVALID_RESOURCE_ID");
+  }
+  return normalized;
+}
+
+export function normalizeReviewLimit(value: string | null): number {
+  const parsed = Number(value || 6);
+  return Number.isInteger(parsed) ? Math.min(20, Math.max(1, parsed)) : 6;
+}
+
+export function encodeReviewCursor(review: PublicProductReview): string {
+  return Buffer.from(JSON.stringify({ at:review.published_at,id:review.id }), "utf8").toString("base64url");
+}
+
+export function decodeReviewCursor(value: string | null): { readonly at: string; readonly id: string } | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as { at?: unknown;id?: unknown };
+    const at = new Date(String(parsed.at || ""));
+    const id = requirePublicProductId(String(parsed.id || ""));
+    if (!Number.isFinite(at.getTime())) throw new Error("invalid date");
+    return { at:at.toISOString(),id };
+  } catch {
+    throw publicCatalogError("评价游标无效", 400, "INVALID_REVIEW_CURSOR");
+  }
+}
+
+export function normalizeSearchQuery(value: string | null): string {
+  const query = String(value || "").normalize("NFKC").replace(/\s+/gu, " ").trim();
+  const hasControlCharacter = [...query].some(character => {
+    const code = character.codePointAt(0) || 0;
+    return code <= 31 || code === 127;
+  });
+  if (!query || query.length > 80 || hasControlCharacter) {
+    throw publicCatalogError("搜索关键词需要填写 1 到 80 个字符", 400, "DISCOVERY_SEARCH_QUERY_INVALID");
+  }
+  return query;
+}
+
+export function normalizeSearchType(value: string | null): SearchResourceType {
+  const type = String(value || "all").trim().toLowerCase() as SearchResourceType;
+  if (!SEARCH_TYPES.has(type)) {
+    throw publicCatalogError("搜索类型不正确", 400, "DISCOVERY_SEARCH_TYPE_INVALID");
+  }
+  return type;
+}
+
+export function normalizeSearchLimit(value: string | null): number {
+  if (!value) return 12;
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
+    throw publicCatalogError("分页数量无效", 400, "DISCOVERY_SEARCH_METRICS_INVALID");
+  }
+  return limit;
+}
+
+export function encodeSearchCursor(item: SearchCandidate): string {
+  return Buffer.from(JSON.stringify({
+    score:item.score,at:item.sort_at,type:item.resource_type,id:item.resource_id,
+  }), "utf8").toString("base64url");
+}
+
+export function decodeSearchCursor(value: string | null): SearchCursor | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
+    const score = Number(parsed.score);
+    const at = new Date(String(parsed.at || ""));
+    const type = normalizeSearchType(String(parsed.type || ""));
+    const id = String(parsed.id || "").trim();
+    if (!Number.isFinite(score) || !Number.isFinite(at.getTime()) || type === "all" || !id || id.length > 160) {
+      throw new Error("invalid cursor");
+    }
+    return { score,at:at.toISOString(),type,id };
+  } catch {
+    throw publicCatalogError("搜索分页游标无效", 400, "DISCOVERY_SEARCH_CURSOR_INVALID");
+  }
+}
+
+export function normalizeMarketLimit(value: string | null): number {
+  if (!value) return 40;
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw publicCatalogError("市场分页数量必须在 1 到 50 之间", 400, "MARKET_EXPERIENCE_INVALID");
+  }
+  return limit;
+}
+
+export function encodeMarketCursor(item: MarketExperienceItem): string {
+  return Buffer.from(JSON.stringify({ sortOrder:item.sort_order,id:item.id }), "utf8").toString("base64url");
+}
+
+export function decodeMarketCursor(value: string | null): { readonly sortOrder: number;readonly id: string } | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
+    const sortOrder = Number(parsed.sortOrder);
+    const id = requirePublicProductId(String(parsed.id || ""));
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) throw new Error("invalid cursor");
+    return { sortOrder,id };
+  } catch {
+    throw publicCatalogError("市场分页游标不正确", 400, "MARKET_EXPERIENCE_CURSOR_INVALID");
+  }
+}
+
+export function latencyBucket(milliseconds: number): string {
+  if (milliseconds < 100) return "lt_100ms";
+  if (milliseconds < 300) return "lt_300ms";
+  if (milliseconds < 1_000) return "lt_1s";
+  return "gte_1s";
+}

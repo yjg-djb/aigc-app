@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-08-02-b1");
+    expect(API_CONTRACT_VERSION).toBe("2026-08-02-b2");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -17,6 +17,13 @@ describe("API contract registry", () => {
       access: "public",
       successStatus: 200,
       successShape: "HealthSnapshot",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/search",
+      access: "public",
+      successStatus: 200,
+      successShape: "DiscoverySearchPage",
     });
     for (const contract of apiContracts) {
       expect(contract.path.startsWith("/api/")).toBe(true);

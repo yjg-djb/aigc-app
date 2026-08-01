@@ -6,9 +6,11 @@ import { MARKET_IPS, MARKET_STORES } from "../../demo/fixtures/marketplace";
 import { PRODUCTS } from "../../demo/fixtures/catalog";
 import type { MainTab, MarketWorkspace } from "../../routes/routeTypes";
 import { getMarketMeta, MARKET_DISCOVERY_CATEGORIES } from "./model";
-import type { MarketStore } from "./types";
+import type { MarketIp, MarketStore } from "./types";
 import { CartQuantityControl } from "../../components/CartQuantityControl";
 import { FeaturedMarketTemplateCard, MarketTemplateCard, type MarketTemplateCardData } from "../../components/MarketTemplateCard";
+import { presentationDemoEnabled } from "../../runtime/runtimeMode";
+import { useMarketExperience } from "./useMarketExperience";
 
 const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -328,15 +330,45 @@ export function AsyncPageFallback({ label = "正在载入页面" }: { label?: st
 }
 
 export function ResourceMarketplacePage({ workspace, products, catalogLoading, catalogError, merchantStore, canReviewStores, onWorkspaceNavigate, onStoreChanged, onRefreshCatalog, onDetail, onNavigate, onCustomize, onCheckout, savedIds, onToggleSave, cartIds, cartItems, onAddToCart, onRemoveFromCart, onQuantityChange }: { workspace: MarketWorkspace; products: ProductItem[]; catalogLoading: boolean; catalogError: string; merchantStore: MerchantStore | null; canReviewStores: boolean; onWorkspaceNavigate: (workspace: MarketWorkspace) => void; onStoreChanged: () => Promise<void>; onRefreshCatalog: () => Promise<void>; onDetail: (item: ProductItem) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; cartIds: number[]; cartItems: ProductItem[]; onAddToCart: (item: ProductItem) => void; onRemoveFromCart: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
+  const marketExperience = useMarketExperience(true);
   const [primaryFilter, setPrimaryFilter] = useState<MarketPrimaryFilter>("全部");
   const [category, setCategory] = useState<MarketDiscoveryCategory>("全部");
   const [search, setSearch] = useState("");
-  const [followedStores, setFollowedStores] = useState<Set<number>>(new Set());
+  const [followedStores, setFollowedStores] = useState<Set<string | number>>(new Set());
   const [storeOpen, setStoreOpen] = useState<MarketStore | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const marketProducts = products;
 
-  const toggleStore = (id: number) => setFollowedStores(s => {
+  const experienceStores: MarketStore[] = (marketExperience.experience?.items || [])
+    .filter(item => item.item_type === "store")
+    .map(item => ({
+      id:item.store_id || item.item_key,
+      name:item.title,
+      type:item.payload.type === "品牌" || item.payload.type === "创作者" ? item.payload.type : "商家",
+      desc:item.subtitle,
+      logo:item.asset_url || "/brand/ido-app-icon.svg",
+      tint:typeof item.payload.tint === "string" ? item.payload.tint : "#F1F5F9",
+      products:typeof item.payload.product_label === "string" ? item.payload.product_label : "精选商品",
+    }));
+  const experienceIps: MarketIp[] = (marketExperience.experience?.items || [])
+    .filter(item => item.item_type === "topic")
+    .map(item => ({
+      id:item.item_key,name:item.title,
+      mark:typeof item.payload.mark === "string" ? item.payload.mark : item.title.slice(0,2),
+      theme:item.subtitle,
+      categories:Array.isArray(item.payload.categories) ? item.payload.categories.map(String) : [],
+      storeIds:Array.isArray(item.payload.store_ids) ? item.payload.store_ids.map(value => String(value)) : [],
+      tint:typeof item.payload.tint === "string" ? item.payload.tint : "linear-gradient(145deg,#F8FAFC,#EEF2FF)",
+      accent:typeof item.payload.accent === "string" ? item.payload.accent : "#0891B2",
+    }));
+  const marketStores = experienceStores.length > 0
+    ? experienceStores
+    : presentationDemoEnabled ? MARKET_STORES : [];
+  const marketIps = experienceIps.length > 0
+    ? experienceIps
+    : presentationDemoEnabled ? MARKET_IPS : [];
+
+  const toggleStore = (id: string | number) => setFollowedStores(s => {
     const next = new Set(s);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -590,7 +622,14 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
           </div>
         </section>
 
-        {!hasActiveDiscoveryFilter && (
+        {!hasActiveDiscoveryFilter && !presentationDemoEnabled && marketExperience.loading && (
+          <div className="mb-3 flex items-center justify-center gap-2 rounded-[18px] bg-white p-3 text-[10px] font-bold text-slate-500 ring-1 ring-slate-100"><RefreshCw size={12} className="animate-spin" />正在同步市场编排</div>
+        )}
+        {!hasActiveDiscoveryFilter && !presentationDemoEnabled && marketExperience.error && (
+          <button type="button" onClick={marketExperience.reload} className="mb-3 w-full rounded-[18px] bg-amber-50 p-3 text-left text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">{marketExperience.error} · 点击重试</button>
+        )}
+
+        {!hasActiveDiscoveryFilter && marketIps.length > 0 && (
           <section className="mb-3">
             <div className="mb-2 flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5">
@@ -600,9 +639,9 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
               <span className="text-[9px] font-bold text-slate-400">官方授权 · 店铺绑定</span>
             </div>
             <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 scrollbar-hide">
-              {MARKET_IPS.map(ip => {
+              {marketIps.map(ip => {
                 const authorizedStores = ip.storeIds
-                  .map(storeId => MARKET_STORES.find(store => store.id === storeId))
+                  .map(storeId => marketStores.find(store => String(store.id) === String(storeId)))
                   .filter((store): store is MarketStore => Boolean(store));
 
                 return (
@@ -699,13 +738,13 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
           )}
         </section>
 
-        <section className="mt-4">
+        {marketStores.length > 0 && <section className="mt-4">
           <div className="mb-2">
             <h2 className="text-[16px] font-extrabold text-slate-950">品牌与设计师</h2>
             <p className="mt-0.5 text-[10px] font-semibold text-slate-400">从认证店铺发现更多创作模板</p>
           </div>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-hide">
-            {MARKET_STORES.map(store => (
+            {marketStores.map(store => (
               <article key={store.id} className="w-[208px] flex-shrink-0 rounded-[18px] bg-white p-2.5 shadow-[0_7px_20px_rgba(15,23,42,0.05)] ring-1 ring-black/[0.055]">
                 <button onClick={() => setStoreOpen(store)} className="flex w-full items-center gap-2.5 text-left" aria-label={`进入店铺：${store.name}`}>
                   <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[14px] p-1" style={{background:store.tint}}>
@@ -720,7 +759,7 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
               </article>
             ))}
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );

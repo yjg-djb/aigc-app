@@ -39,7 +39,7 @@
 |---|---|---|---|---|---|
 | B0 同步与契约基线 | 质量门禁、设计令牌、路由拆分、API 域拆分、CI | `core`、共享 DTO、API contract harness | 无写入 | 双线已实测；远端 20/20 路由模块已分批；当前 API 合同已版本化 | 完成 |
 | B1 运行时与数据库基础 | server config、HTTP、trace、origin/rate limit、graceful lifecycle、release probe | `bootstrap.ts`、`api/middleware`、`storage/postgres` | `DATABASE_URL`、连接池、迁移表、健康检查 | strict TS；启动/关闭/超时；空库迁移；无 Supabase 数据请求 | 完成 |
-| B2 只读目录与市场 | catalog、category schema、market experience、discovery search、product detail consistency | `catalog`、`marketplace`、`discover` Feature；Catalog 用例 | 商品、规格、分类、市场体验只读模型和索引 | 列表/详情/搜索一致；分页稳定；刷新恢复；查询计划达标 | 待开始 |
+| B2 只读目录与市场 | catalog、category schema、market experience、discovery search、product detail consistency | `catalog`、`marketplace`、`discover` Feature；Catalog 用例 | 商品、规格、分类、市场体验只读模型和索引 | 列表/详情/搜索一致；分页稳定；刷新恢复；查询计划达标 | 完成 |
 | B3 身份、账号与隐私 | account、profile privacy、session recovery、MFA、AAL2、role isolation、backup TOTP | `auth`、`profile`、`context/access-policy`、Identity Engine | OIDC/JWT；profile、角色、隐私生命周期；RLS 上下文 | 两买家零交叉；店主/管理员 403；会话过期恢复；MFA 门禁 | 待开始 |
 | B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 待开始 |
 | B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 待开始 |
@@ -118,4 +118,16 @@
 - [x] 建立版本化 `method + path + auth + status + response` 合同注册表；远端新增合同随对应批次进入注册表和动态测试。
 - [x] 建立首个 B1 TypeScript server 编译入口、PostgreSQL 测试容器、事务/迁移契约和健康探针。
 
-双基线详细证据见 `docs/architecture/B0-GitHub双基线验证记录.md`。B0/B1 已完成，下一实现任务是 B2 只读目录、分类、市场体验与搜索；在只读新旧对比通过前不迁移业务写路径。
+双基线详细证据见 `docs/architecture/B0-GitHub双基线验证记录.md`。
+
+## 8. B2 验收证据
+
+- [x] 新增公开目录五层切片：`public-catalog-routes → public-catalog-service → public-catalog Context ← PostgreSQL/Memory Repository`。
+- [x] PostgreSQL 迁移建立分类、分类属性、商品、规格、评价、作品搜索、市场体验版本和条目，并建立全文/稳定分页索引。
+- [x] `/api/product-categories`、`/api/products`、`/api/products/:productId/detail`、`/api/search` 和 `/api/market/experience` 已进入 B2 版本化合约。
+- [x] 前端商品详情可按稳定 ID 直达和刷新；发现页统一搜索、市场体验均通过 Feature API 获取，演示 Fixture 仅在显式演示模式使用。
+- [x] `pnpm verify:postgres` 通过：运行时 4/4、公开目录真实 PostgreSQL 集成 5/5，健康与 readiness 探针通过。
+- [x] `pnpm verify` 通过：154 个单测、6 个 Playwright E2E、58 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、36 个既有 warning。
+- [x] `.env.local` 仍由 `.gitignore` 排除；本批未引入双写，未配置 `DATABASE_URL` 时不会把 PostgreSQL 失败伪装为 PostgreSQL 成功。
+
+B0/B1/B2 已完成。下一实现任务是 B3 身份、账号与隐私；目录业务写路径仍保持原实现，直到对应 B4/B5 批次完成事务与权限验收。

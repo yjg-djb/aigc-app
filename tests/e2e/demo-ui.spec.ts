@@ -187,3 +187,55 @@ test("does not load local or demo account assets without an active presentation 
   await expect(page.getByText("#LEAKED-ORDER", { exact: true })).toHaveCount(0);
   await expect(page.getByText("#DEMO-ORDER", { exact: true })).toHaveCount(0);
 });
+
+test("restores a PostgreSQL-backed product detail after a direct reload", async ({ page }) => {
+  const product = {
+    id:"40000000-0000-4000-8000-000000000001",
+    store_id:"20000000-0000-4000-8000-000000000001",
+    sku:"RING-001",name:"星环戒指",category:"戒指",resource_type:"product",
+    description:"纪念星轨设计",cover_url:"/product-assets/fashion-accessories/fashion-accessories-1.jpg",
+    base_price:199,currency:"CNY",customizable:true,status:"active",
+    metadata:{ material:"925银",size:"12号",source:"星环商店",rating:5,reviews:1 },
+    product_variants:[],
+  };
+  await page.route("**/api/**", async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/api/products") {
+      await route.fulfill({ json:{ items:[product] } });
+      return;
+    }
+    if (pathname === `/api/products/${product.id}/detail`) {
+      await route.fulfill({ json:{
+        product,
+        commerce:{
+          delivery_min_days:3,delivery_max_days:7,after_sales_summary:"质量问题可复核",
+          shipping_method:"标准可追踪配送",shipping_fee:0,
+          price_version:"41000000-0000-4000-8000-000000000001",
+          price_updated_at:"2026-08-01T00:00:00.000Z",checked_at:"2026-08-02T00:00:00.000Z",
+        },
+        reviews:{ average:5,total:1,next_cursor:null,items:[{
+          id:"60000000-0000-4000-8000-000000000001",reviewer_name:"真实用户",rating:5,
+          body:"服务端评价",published_at:"2026-08-01T00:00:00.000Z",
+        }] },
+      } });
+      return;
+    }
+    if (pathname === "/api/market/experience") {
+      await route.fulfill({ json:{
+        version:{ id:"70000000-0000-4000-8000-000000000001",version_no:1,label:"测试市场",status:"published",cache_version:"71000000-0000-4000-8000-000000000001",layout:{},effective_from:"2026-08-01T00:00:00.000Z",effective_until:null,published_at:"2026-08-01T00:00:00.000Z",source:"database" },
+        items:[],next_cursor:null,fallback:false,
+      } });
+      return;
+    }
+    await route.fulfill({ status:503,json:{ message:"E2E account API disabled" } });
+  });
+
+  await page.goto("/market");
+  await page.getByRole("button",{ name:"查看模板：星环戒指" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/products/${product.id}$`));
+  await expect(page.getByText("实时信息已核验",{ exact:true })).toBeVisible();
+  await expect(page.getByText("服务端评价",{ exact:true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading",{ name:"星环戒指",exact:true })).toBeVisible();
+  await expect(page.getByText("实时信息已核验",{ exact:true })).toBeVisible();
+});

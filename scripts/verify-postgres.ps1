@@ -11,7 +11,9 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL test container failed to start" }
 
   $env:TEST_DATABASE_URL = "postgresql://aigc_app:aigc_app_test_only@127.0.0.1:55434/aigc_app_test"
-  pnpm exec vitest run tests/integration/postgres-runtime.test.ts
+  pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/postgres-runtime.test.ts
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL runtime contract tests failed" }
+  pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/public-catalog-postgres.test.ts
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL contract tests failed" }
 
   $runtimeDirectory = Join-Path $repoRoot ".tmp\postgres-verify"
@@ -59,6 +61,26 @@ try {
   }
   if (-not $readiness.postgres.reachable -or $readiness.postgres.database -ne "aigc_app_test") {
     throw "TypeScript/PostgreSQL API readiness probe returned the wrong database"
+  }
+  $categories = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/product-categories" -TimeoutSec 2
+  if ($categories.items.Count -lt 1 -or $categories.items[0].id -ne "30000000-0000-4000-8000-000000000001") {
+    throw "PostgreSQL category endpoint contract failed"
+  }
+  $products = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/products" -TimeoutSec 2
+  if ($products.items.Count -lt 1 -or $products.items[0].id -ne "40000000-0000-4000-8000-000000000001") {
+    throw "PostgreSQL product endpoint contract failed"
+  }
+  $detail = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/products/40000000-0000-4000-8000-000000000001/detail?reviewLimit=1" -TimeoutSec 2
+  if ($detail.reviews.total -ne 2 -or -not $detail.reviews.next_cursor) {
+    throw "PostgreSQL product detail endpoint contract failed"
+  }
+  $search = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/search?q=%E6%98%9F%E7%8E%AF&type=all&limit=2" -TimeoutSec 2
+  if ($search.items.Count -ne 2 -or -not $search.next_cursor) {
+    throw "PostgreSQL discovery search endpoint contract failed"
+  }
+  $market = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/market/experience?limit=10" -TimeoutSec 2
+  if ($market.fallback -or $market.items.Count -ne 1) {
+    throw "PostgreSQL market experience endpoint contract failed"
   }
   Write-Host "PostgreSQL health/readiness probes passed: database=$($health.postgres.database)"
 }

@@ -8,6 +8,8 @@ export type ProductVariant = {
   sku?: string | null;
   attributes: Record<string, string>;
   price: number;
+  price_version?: string;
+  price_updated_at?: string;
   stock: number;
   created_at?: string;
 };
@@ -20,12 +22,21 @@ export type MarketApiProduct = {
   sku?: string | null;
   name: string;
   category: string;
+  category_id?: string | null;
+  catalog_attributes?: Record<string, string | number | boolean>;
   resource_type: "product" | "template" | "element";
   description?: string | null;
   cover_url?: string | null;
   gallery?: string[];
   base_price: number;
   currency?: string;
+  delivery_min_days?: number;
+  delivery_max_days?: number;
+  after_sales_summary?: string;
+  shipping_method?: string;
+  shipping_fee?: number;
+  price_version?: string;
+  price_updated_at?: string;
   customizable?: boolean;
   customization_schema?: Record<string, unknown>;
   status?: ProductStatus;
@@ -55,6 +66,58 @@ export type MarketApiProduct = {
     status?: string;
     owner_id?: string | null;
   } | null;
+};
+
+export type ProductCategoryAttribute = {
+  id: string;
+  category_id: string;
+  key: string;
+  label: string;
+  layer: "sales" | "display" | "manufacturing" | "ai_editable";
+  value_type: "text" | "select" | "number" | "boolean";
+  required: boolean;
+  unit?: string | null;
+  options: string[];
+  applies_to_descendants: boolean;
+  status: "active" | "disabled";
+  sort_order: number;
+};
+
+export type ProductCategorySchema = {
+  id: string;
+  parent_id?: string | null;
+  name: string;
+  slug: string;
+  allows_products: boolean;
+  status: "active" | "disabled";
+  sort_order: number;
+  manufacturing_requirements: {
+    allowed_materials: string[];
+    allowed_processes: string[];
+    required_limitations: string[];
+    required_quality_checks: string[];
+  };
+  attributes: ProductCategoryAttribute[];
+};
+
+export type ProductCommerceDetail = {
+  product: MarketApiProduct;
+  commerce: {
+    delivery_min_days: number;
+    delivery_max_days: number;
+    after_sales_summary: string;
+    shipping_method: string;
+    shipping_fee: number;
+    price_version: string;
+    price_updated_at: string;
+    checked_at: string;
+  };
+  reviews: {
+    average: number;
+    total: number;
+    items: Array<{ id:string;reviewer_name:string;rating:number;body:string;published_at:string }>;
+    next_cursor: string | null;
+  };
 };
 
 export type ProductCreateInput = Omit<MarketApiProduct, "id" | "created_at">;

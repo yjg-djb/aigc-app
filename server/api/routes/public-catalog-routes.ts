@@ -1,0 +1,88 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+
+interface PublicCatalogRoutesService {
+  listCategories(): Promise<unknown>;
+  listProducts(): Promise<unknown>;
+  productDetail(productId: string, reviewCursor: string | null, reviewLimit: string | null): Promise<unknown>;
+  search(input: {
+    readonly query: string | null;
+    readonly type: string | null;
+    readonly cursor: string | null;
+    readonly limit: string | null;
+    readonly authenticated: boolean;
+  }): Promise<unknown>;
+  marketExperience(cursor: string | null, limit: string | null): Promise<{
+    readonly version: { readonly cache_version: string };
+    readonly items: readonly unknown[];
+    readonly next_cursor: string | null;
+    readonly fallback: boolean;
+  }>;
+}
+
+interface RouteContext {
+  readonly req: IncomingMessage;
+  readonly res: ServerResponse;
+  readonly url: URL;
+}
+
+type SendResponse = (response: ServerResponse, status: number, payload: unknown) => void;
+
+function sendMarketExperience(
+  request: IncomingMessage,
+  response: ServerResponse,
+  payload: Awaited<ReturnType<PublicCatalogRoutesService["marketExperience"]>>,
+): void {
+  const etag = `"market-${payload.version.cache_version}-${payload.items.length}-${payload.next_cursor || "end"}"`;
+  const headers = {
+    ETag:etag,
+    "Cache-Control":"public, max-age=60, stale-while-revalidate=300",
+    "Access-Control-Expose-Headers":"ETag, X-Request-Id, X-Trace-Id, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After",
+  };
+  if (String(request.headers["if-none-match"] || "") === etag) {
+    response.writeHead(304,headers);
+    response.end();
+    return;
+  }
+  response.writeHead(200,{ ...headers,"Content-Type":"application/json; charset=utf-8" });
+  response.end(JSON.stringify(payload));
+}
+
+export function createPublicCatalogRoutes(service: PublicCatalogRoutesService, send: SendResponse) {
+  return async function publicCatalogRoutes({ req,res,url }: RouteContext): Promise<boolean> {
+    if (req.method === "GET" && url.pathname === "/api/product-categories") {
+      send(res,200,{ items:await service.listCategories() });
+      return true;
+    }
+    if (req.method === "GET" && url.pathname === "/api/products") {
+      send(res,200,{ items:await service.listProducts() });
+      return true;
+    }
+    const detail = url.pathname.match(/^\/api\/products\/([^/]+)\/detail$/u);
+    if (req.method === "GET" && detail) {
+      send(res,200,await service.productDetail(
+        decodeURIComponent(detail[1] || ""),
+        url.searchParams.get("reviewCursor"),
+        url.searchParams.get("reviewLimit"),
+      ));
+      return true;
+    }
+    if (req.method === "GET" && url.pathname === "/api/search") {
+      send(res,200,await service.search({
+        query:url.searchParams.get("q"),
+        type:url.searchParams.get("type"),
+        cursor:url.searchParams.get("cursor"),
+        limit:url.searchParams.get("limit"),
+        authenticated:Boolean(req.headers.authorization),
+      }));
+      return true;
+    }
+    if (req.method === "GET" && url.pathname === "/api/market/experience") {
+      sendMarketExperience(req,res,await service.marketExperience(
+        url.searchParams.get("cursor"),
+        url.searchParams.get("limit"),
+      ));
+      return true;
+    }
+    return false;
+  };
+}

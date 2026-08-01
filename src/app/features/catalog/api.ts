@@ -3,6 +3,8 @@ import type {
   MarketApiProduct,
   MerchantProductPatch,
   ProductCreateInput,
+  ProductCategorySchema,
+  ProductCommerceDetail,
   ProductReviewStatus,
   ProductVariant,
   ProductVariantInput,
@@ -10,6 +12,21 @@ import type {
 
 export async function listProducts(): Promise<MarketApiProduct[]> {
   return (await apiRequest<{ items: MarketApiProduct[] }>("/api/products")).items;
+}
+
+export async function listProductCategorySchemas(): Promise<ProductCategorySchema[]> {
+  return (await apiRequest<{ items:ProductCategorySchema[] }>("/api/product-categories")).items;
+}
+
+export async function getProductCommerceDetail(
+  productId: string,
+  options: { reviewCursor?:string;reviewLimit?:number } = {},
+): Promise<ProductCommerceDetail> {
+  const parameters = new URLSearchParams();
+  if (options.reviewCursor) parameters.set("reviewCursor",options.reviewCursor);
+  if (options.reviewLimit) parameters.set("reviewLimit",String(options.reviewLimit));
+  const query = parameters.size ? `?${parameters.toString()}` : "";
+  return apiRequest<ProductCommerceDetail>(`/api/products/${encodeURIComponent(productId)}/detail${query}`);
 }
 
 export async function listProductReviews(status: ProductReviewStatus = "pending_review"): Promise<MarketApiProduct[]> {

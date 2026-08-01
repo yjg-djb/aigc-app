@@ -8,6 +8,7 @@ import {
   Gift,
   Heart,
   Layers,
+  LoaderCircle,
   MapPin,
   MessageSquare,
   Package,
@@ -15,6 +16,7 @@ import {
   Palette,
   PenLine,
   Ruler,
+  RefreshCw,
   Settings,
   Share2,
   ShieldCheck,
@@ -25,6 +27,8 @@ import {
   X,
 } from "lucide-react";
 import type { ProductVariant } from "../features/catalog/types";
+import type { ProductCommerceDetail } from "../features/catalog/types";
+import { getProductCommerceDetail } from "../features/catalog/api";
 import { ProductTemplateDetailIntro } from "./ProductTemplateDetailIntro";
 
 const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
@@ -43,6 +47,8 @@ export type ProductDetailItem = {
   tag: string;
   story: string;
   img: string;
+  remoteId?: string;
+  priceVersion?: string;
   variants?: ProductVariant[];
   selectedVariant?: ProductVariant;
   quantity?: number;
@@ -67,6 +73,7 @@ function withSelectedVariant(item: ProductDetailItem, variant: ProductVariant): 
   return {
     ...item,
     selectedVariant: variant,
+    priceVersion:variant.price_version,
     price: `¥${Number(variant.price).toLocaleString("zh-CN")}`,
     size: attributes || variant.name,
   };
@@ -89,7 +96,36 @@ export function ProductDetailPage({
   const [followed, setFollowed] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [shared, setShared] = useState(false);
-  const variants = item.variants ?? [];
+  const [commerceDetail,setCommerceDetail] = useState<ProductCommerceDetail | null>(null);
+  const [commerceState,setCommerceState] = useState<"idle" | "loading" | "ready" | "error">(
+    () => item.remoteId ? "loading" : "idle",
+  );
+  const [commerceError,setCommerceError] = useState("");
+  const [commerceRevision,setCommerceRevision] = useState(0);
+
+  useEffect(() => {
+    if (!item.remoteId) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      setCommerceState("loading");
+      setCommerceError("");
+    });
+    void getProductCommerceDetail(item.remoteId,{ reviewLimit:6 }).then(result => {
+      if (!active) return;
+      setCommerceDetail(result);
+      setCommerceState("ready");
+    }).catch(caught => {
+      if (!active) return;
+      setCommerceDetail(null);
+      setCommerceState("error");
+      setCommerceError(caught instanceof Error ? caught.message : "商品实时信息暂时无法加载");
+    });
+    return () => { active = false; };
+  },[commerceRevision,item.remoteId]);
+
+  const currentCommerceDetail = commerceDetail?.product.id === item.remoteId ? commerceDetail : null;
+  const variants = currentCommerceDetail?.product.product_variants ?? item.variants ?? [];
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "",
   );
@@ -100,14 +136,28 @@ export function ProductDetailPage({
     setSelectedVariantId(variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "");
   }, [item.id]);
 
-  const selectedVariant = variants.find(variant => variant.id === selectedVariantId);
-  const purchaseItem = selectedVariant ? withSelectedVariant(item, selectedVariant) : item;
+  const activeVariantId = variants.some(variant => variant.id === selectedVariantId)
+    ? selectedVariantId
+    : variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "";
+  const selectedVariant = variants.find(variant => variant.id === activeVariantId);
+  const authoritativeItem: ProductDetailItem = currentCommerceDetail ? {
+    ...item,
+    price:`¥${Number(currentCommerceDetail.product.base_price).toLocaleString("zh-CN")}`,
+    priceVersion:currentCommerceDetail.commerce.price_version,
+    variants,
+  } : item;
+  const purchaseItem = selectedVariant ? withSelectedVariant(authoritativeItem, selectedVariant) : authoritativeItem;
   const selectedVariantDetails = selectedVariant
     ? Object.values(selectedVariant.attributes || {}).filter(Boolean).join(" · ") || selectedVariant.name
     : "";
   const soldOut = variants.length > 0 && (!selectedVariant || selectedVariant.stock <= 0);
   const liked = savedIds.has(item.id);
   const startTemplateCreation = () => onCustomize(purchaseItem);
+  const retryCommerceDetail = () => {
+    setCommerceDetail(null);
+    setCommerceState("loading");
+    setCommerceRevision(value => value+1);
+  };
 
   const isOutdoorProduct = ["服装", "滑雪服", "滑雪板"].includes(item.type);
   const isJewelryProduct = ["戒指", "项链", "手链", "耳饰", "吊坠"].includes(item.type);
@@ -201,6 +251,21 @@ export function ProductDetailPage({
           { name: "@简约控", score: 4, text: "定制选项足够清楚，希望后续增加更多规格。", date: "2026-06-18" },
         ];
 
+  const displayedProductInfo: [typeof Clock,string,string][] = currentCommerceDetail ? [
+    [Clock,customizable ? "制作周期" : "发货周期",`${currentCommerceDetail.commerce.delivery_min_days}–${currentCommerceDetail.commerce.delivery_max_days} 天`],
+    [Settings,"价格库存","服务端实时核验"],
+    [ShieldCheck,"售后政策",currentCommerceDetail.commerce.after_sales_summary],
+    [Package,"发货方式",`${currentCommerceDetail.commerce.shipping_method} · ${currentCommerceDetail.commerce.shipping_fee > 0 ? `运费 ¥${currentCommerceDetail.commerce.shipping_fee.toLocaleString("zh-CN")}` : "包邮"}`],
+  ] : productInfo;
+  const displayedReviews = currentCommerceDetail ? currentCommerceDetail.reviews.items.map(review => ({
+    name:review.reviewer_name,
+    score:Math.max(1,Math.min(5,Math.round(review.rating))),
+    text:review.body,
+    date:new Intl.DateTimeFormat("zh-CN",{ year:"numeric",month:"2-digit",day:"2-digit" }).format(new Date(review.published_at)),
+  })) : item.remoteId ? [] : reviews;
+  const displayedRating = currentCommerceDetail?.reviews.average ?? item.rating;
+  const displayedReviewTotal = currentCommerceDetail?.reviews.total ?? item.reviews;
+
   return (
     <div className="h-full flex flex-col overflow-hidden bg-background">
       <div className="relative flex-shrink-0" style={{ height: 320 }}>
@@ -249,11 +314,11 @@ export function ProductDetailPage({
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <div className="flex gap-0.5">
                   {Array.from({ length: 5 }).map((_, index) => (
-                    <Star key={index} size={11} fill={index < Math.floor(item.rating) ? "#F59E0B" : "#E5E7EB"} className={index < Math.floor(item.rating) ? "text-amber-400" : "text-gray-200"} />
+                    <Star key={index} size={11} fill={index < Math.floor(displayedRating) ? "#F59E0B" : "#E5E7EB"} className={index < Math.floor(displayedRating) ? "text-amber-400" : "text-gray-200"} />
                   ))}
                 </div>
-                <span className="text-[12px] font-bold">{item.rating}</span>
-                <span className="text-[11px] text-muted-foreground">({item.reviews} 评价)</span>
+                <span className="text-[12px] font-bold">{displayedRating}</span>
+                <span className="text-[11px] text-muted-foreground">({displayedReviewTotal} 评价)</span>
                 <span className="text-muted-foreground">·</span>
                 <span className="text-[11px] text-muted-foreground">{customizable ? `${creationCount} 次创作` : "成品直购"}</span>
               </div>
@@ -261,6 +326,7 @@ export function ProductDetailPage({
             <div className="flex-shrink-0 text-right">
               <p className="text-[28px] font-extrabold leading-none" style={{ background: ACTION_GRADIENT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{purchaseItem.price}</p>
               <p className="mt-0.5 text-[10px] text-muted-foreground">{selectedVariant ? "当前规格" : customizable ? "基础价格" : "销售价格"}</p>
+              {item.remoteId && <p className={`mt-1 text-[9px] font-extrabold ${commerceState === "ready" ? "text-emerald-600" : commerceState === "error" ? "text-amber-600" : "text-slate-400"}`}>{commerceState === "ready" ? "实时信息已核验" : commerceState === "error" ? "实时信息待重试" : "正在核验实时信息"}</p>}
             </div>
           </div>
           <div className="mt-3 flex gap-2">
@@ -284,7 +350,7 @@ export function ProductDetailPage({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {variants.map(variant => {
-                  const active = variant.id === selectedVariantId;
+                  const active = variant.id === activeVariantId;
                   const details = Object.values(variant.attributes || {}).filter(Boolean).join(" / ");
                   return (
                     <button key={variant.id} type="button" onClick={() => setSelectedVariantId(variant.id)} disabled={variant.stock <= 0} aria-pressed={active} aria-label={`选择规格 ${variant.name}`} className={`rounded-[14px] border p-3 text-left transition-all ${active ? "border-teal-400 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 bg-white"} disabled:cursor-not-allowed disabled:opacity-45`}>
@@ -326,8 +392,14 @@ export function ProductDetailPage({
               <div className="flex items-center gap-1.5"><Package size={13} className="text-blue-500" /><h3 className="text-[14px] font-bold">{customizable ? "制作与服务" : "购买与服务"}</h3></div>
               <div className="flex items-center gap-1.5 rounded-xl px-2.5 py-1" style={{ background: "linear-gradient(135deg,#EEF2FF,#F0FDF4)" }}><ShieldCheck size={11} className="text-emerald-600" /><span className="text-[11px] font-bold text-emerald-700">{customizable ? "安心定制" : "正品保障"}</span></div>
             </div>
+            {item.remoteId && commerceState !== "ready" && (
+              <div className={`mb-3 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-[10px] font-bold ${commerceState === "error" ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-500"}`} data-testid="product-commerce-status">
+                <span className="flex items-center gap-1.5">{commerceState === "loading" && <LoaderCircle size={12} className="animate-spin" />}{commerceState === "error" ? commerceError : "正在读取服务端履约承诺"}</span>
+                {commerceState === "error" && <button onClick={retryCommerceDetail} className="flex flex-shrink-0 items-center gap-1"><RefreshCw size={11} />重试</button>}
+              </div>
+            )}
             <div className="space-y-2.5">
-              {productInfo.map(([Icon, key, value]) => (
+              {displayedProductInfo.map(([Icon, key, value]) => (
                 <div key={key} className="flex items-center gap-3"><Icon size={14} className="w-5 flex-shrink-0 text-teal-600" /><span className="w-16 flex-shrink-0 text-[12px] text-muted-foreground">{key}</span><span className="text-[12px] font-semibold text-foreground">{value}</span></div>
               ))}
               <div className="flex items-center gap-3"><Gem size={14} className="w-5 flex-shrink-0 text-teal-600" /><span className="w-16 flex-shrink-0 text-[12px] text-muted-foreground">材质</span><span className="text-[12px] font-semibold text-foreground">{item.material}</span></div>
@@ -337,15 +409,17 @@ export function ProductDetailPage({
           <div>
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-1.5"><MessageSquare size={13} className="text-blue-500" /><h3 className="text-[14px] font-bold">用户评价</h3></div>
-              <div className="flex items-center gap-1.5"><div className="flex gap-0.5">{Array.from({ length: 5 }).map((_, index) => <Star key={index} size={10} fill="#F59E0B" className="text-amber-400" />)}</div><span className="text-[12px] font-bold">{item.rating}</span></div>
+              <div className="flex items-center gap-1.5"><div className="flex gap-0.5">{Array.from({ length: 5 }).map((_, index) => <Star key={index} size={10} fill={index < Math.floor(displayedRating) ? "#F59E0B" : "#E5E7EB"} className={index < Math.floor(displayedRating) ? "text-amber-400" : "text-gray-200"} />)}</div><span className="text-[12px] font-bold">{displayedRating}</span></div>
             </div>
             <div className="space-y-3">
-              {reviews.map(review => (
+              {displayedReviews.map(review => (
                 <div key={`${review.name}-${review.date}`} className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
                   <div className="mb-2 flex items-center justify-between"><span className="text-[13px] font-semibold">{review.name}</span><div className="flex gap-0.5">{Array.from({ length: review.score }).map((_, index) => <Star key={index} size={10} fill="#F59E0B" className="text-amber-400" />)}</div></div>
                   <p className="text-[12px] leading-relaxed text-muted-foreground">{review.text}</p><p className="mt-2 text-[10px] text-muted-foreground">{review.date}</p>
                 </div>
               ))}
+              {item.remoteId && commerceState === "loading" && <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card p-4 text-[11px] font-bold text-slate-500"><LoaderCircle size={13} className="animate-spin" />正在核验真实评价</div>}
+              {commerceState === "ready" && displayedReviews.length === 0 && <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-[11px] font-bold text-slate-500">暂无已核验评价，评价数据不会使用虚构内容填充。</div>}
             </div>
           </div>
         </div>

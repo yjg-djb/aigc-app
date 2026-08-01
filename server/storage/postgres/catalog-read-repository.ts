@@ -1,0 +1,373 @@
+import type { Database } from "../../core/database.ts";
+import type {
+  CatalogReadRepository,
+  MarketExperienceItem,
+  MarketExperienceSnapshot,
+  ProductCategoryAttribute,
+  ProductCategorySchema,
+  PublicProduct,
+  PublicProductReview,
+  PublicProductVariant,
+  SearchCandidate,
+} from "../../context/public-catalog.ts";
+
+type JsonObject = Record<string, unknown>;
+
+interface CategoryRow extends Omit<ProductCategorySchema, "attributes" | "manufacturing_requirements"> {
+  readonly manufacturing_requirements: JsonObject;
+}
+
+interface AttributeRow extends Omit<ProductCategoryAttribute, "options"> {
+  readonly options: unknown;
+}
+
+interface ProductRow {
+  readonly id: string;
+  readonly store_id: string | null;
+  readonly sku: string | null;
+  readonly name: string;
+  readonly category: string;
+  readonly category_id: string | null;
+  readonly brand_id: string | null;
+  readonly ip_license_id: string | null;
+  readonly catalog_attributes: JsonObject;
+  readonly resource_type: "product" | "template" | "element";
+  readonly description: string | null;
+  readonly cover_url: string | null;
+  readonly gallery: unknown;
+  readonly base_price: string | number;
+  readonly currency: string;
+  readonly delivery_min_days: number;
+  readonly delivery_max_days: number;
+  readonly after_sales_summary: string;
+  readonly shipping_method: string;
+  readonly shipping_fee: string | number;
+  readonly price_version: string;
+  readonly price_updated_at: Date | string;
+  readonly customizable: boolean;
+  readonly customization_schema: JsonObject;
+  readonly status: "active";
+  readonly metadata: JsonObject;
+  readonly created_at: Date | string;
+  readonly updated_at: Date | string;
+  readonly store_name: string | null;
+  readonly store_type: "brand" | "creator" | "merchant" | null;
+  readonly store_status: string | null;
+  readonly store_owner_id: string | null;
+}
+
+interface VariantRow {
+  readonly id: string;
+  readonly product_id: string;
+  readonly name: string;
+  readonly sku: string | null;
+  readonly barcode: string | null;
+  readonly image_url: string | null;
+  readonly attributes: JsonObject;
+  readonly price: string | number;
+  readonly price_version: string;
+  readonly price_updated_at: Date | string;
+  readonly stock: number;
+  readonly low_stock_threshold: number;
+  readonly weight_grams: number | null;
+  readonly manufacturing_spec: JsonObject;
+  readonly created_at: Date | string;
+  readonly updated_at: Date | string;
+}
+
+interface ReviewRow extends Omit<PublicProductReview, "published_at"> {
+  readonly published_at: Date | string;
+}
+
+interface SearchRow extends Omit<SearchCandidate, "score" | "sort_at"> {
+  readonly score: string | number;
+  readonly sort_at: Date | string;
+}
+
+interface MarketVersionRow {
+  readonly id: string;
+  readonly version_no: string | number;
+  readonly label: string;
+  readonly status: "published";
+  readonly cache_version: string;
+  readonly layout: JsonObject;
+  readonly effective_from: Date | string;
+  readonly effective_until: Date | string | null;
+  readonly published_at: Date | string | null;
+}
+
+interface MarketItemRow extends Omit<MarketExperienceItem, "store" | "payload"> {
+  readonly payload: JsonObject;
+  readonly store_name: string | null;
+  readonly store_type: "brand" | "creator" | "merchant" | null;
+  readonly store_status: string | null;
+  readonly store_owner_id: string | null;
+  readonly store_logo_url: string | null;
+  readonly store_description: string | null;
+}
+
+function iso(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function nullableIso(value: Date | string | null): string | null {
+  return value === null ? null : iso(value);
+}
+
+function stringArray(value: unknown): readonly string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+function objectValue(value: unknown): JsonObject {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : {};
+}
+
+function mapVariant(row: VariantRow): PublicProductVariant {
+  return {
+    ...row,
+    attributes:Object.fromEntries(Object.entries(row.attributes).map(([key,value]) => [key,String(value)])),
+    price:Number(row.price),
+    price_updated_at:iso(row.price_updated_at),
+    manufacturing_spec:row.manufacturing_spec,
+    created_at:iso(row.created_at),
+    updated_at:iso(row.updated_at),
+  };
+}
+
+function mapProduct(row: ProductRow, variants: readonly PublicProductVariant[]): PublicProduct {
+  return {
+    id:row.id,
+    store_id:row.store_id,
+    sku:row.sku,
+    name:row.name,
+    category:row.category,
+    category_id:row.category_id,
+    brand_id:row.brand_id,
+    ip_license_id:row.ip_license_id,
+    catalog_attributes:row.catalog_attributes as Record<string, string | number | boolean>,
+    resource_type:row.resource_type,
+    description:row.description,
+    cover_url:row.cover_url,
+    gallery:stringArray(row.gallery),
+    base_price:Number(row.base_price),
+    currency:row.currency,
+    delivery_min_days:row.delivery_min_days,
+    delivery_max_days:row.delivery_max_days,
+    after_sales_summary:row.after_sales_summary,
+    shipping_method:row.shipping_method,
+    shipping_fee:Number(row.shipping_fee),
+    price_version:row.price_version,
+    price_updated_at:iso(row.price_updated_at),
+    customizable:row.customizable,
+    customization_schema:row.customization_schema,
+    status:row.status,
+    metadata:row.metadata,
+    created_at:iso(row.created_at),
+    updated_at:iso(row.updated_at),
+    product_variants:variants,
+    stores:row.store_id && row.store_name && row.store_type && row.store_status ? {
+      id:row.store_id,
+      name:row.store_name,
+      store_type:row.store_type,
+      status:row.store_status,
+      owner_id:row.store_owner_id,
+    } : null,
+  };
+}
+
+const productSelect = `
+  select product.id,product.store_id,product.sku,product.name,product.category,product.category_id,
+    product.brand_id,product.ip_license_id,product.catalog_attributes,product.resource_type,
+    product.description,product.cover_url,product.gallery,product.base_price,product.currency,
+    product.delivery_min_days,product.delivery_max_days,product.after_sales_summary,
+    product.shipping_method,product.shipping_fee,product.price_version,product.price_updated_at,
+    product.customizable,product.customization_schema,product.status,product.metadata,
+    product.created_at,product.updated_at,store.name as store_name,store.store_type,
+    store.status as store_status,store.owner_id as store_owner_id
+  from products product
+  join stores store on store.id=product.store_id
+  where product.status='active'
+    and product.brand_rights_current=true
+    and product.ip_rights_current=true
+    and store.status='active'
+    and store.qualification_expires_at > now()
+`;
+
+async function loadVariants(database: Database, productIds: readonly string[]): Promise<Map<string, readonly PublicProductVariant[]>> {
+  const byProduct = new Map<string, PublicProductVariant[]>();
+  if (!productIds.length) return byProduct;
+  const result = await database.query<VariantRow>(`
+    select id,product_id,name,sku,barcode,image_url,attributes,price,price_version,
+      price_updated_at,stock,low_stock_threshold,weight_grams,manufacturing_spec,created_at,updated_at
+    from product_variants where product_id=any($1::uuid[]) order by created_at,id
+  `, [productIds]);
+  for (const row of result.rows) {
+    const variants = byProduct.get(row.product_id) || [];
+    variants.push(mapVariant(row));
+    byProduct.set(row.product_id, variants);
+  }
+  return byProduct;
+}
+
+export function createPostgresCatalogReadRepository(database: Database): CatalogReadRepository {
+  return {
+    async listCategories() {
+      const [categories,attributes] = await Promise.all([
+        database.query<CategoryRow>(`
+          select id,parent_id,name,slug,allows_products,status,sort_order,manufacturing_requirements
+          from product_categories where status='active' and allows_products=true order by sort_order,name,id
+        `),
+        database.query<AttributeRow>(`
+          select id,category_id,key,label,layer,value_type,required,unit,options,
+            applies_to_descendants,status,sort_order
+          from category_attributes where status='active' order by category_id,sort_order,label,id
+        `),
+      ]);
+      return categories.rows.map(category => ({
+        ...category,
+        manufacturing_requirements:{
+          allowed_materials:stringArray(category.manufacturing_requirements.allowed_materials),
+          allowed_processes:stringArray(category.manufacturing_requirements.allowed_processes),
+          required_limitations:stringArray(category.manufacturing_requirements.required_limitations),
+          required_quality_checks:stringArray(category.manufacturing_requirements.required_quality_checks),
+        },
+        attributes:attributes.rows
+          .filter(attribute => attribute.category_id === category.id)
+          .map(attribute => ({ ...attribute,options:stringArray(attribute.options) })),
+      }));
+    },
+
+    async listProducts() {
+      const result = await database.query<ProductRow>(`${productSelect} order by product.created_at desc,product.id desc`);
+      const variants = await loadVariants(database, result.rows.map(row => row.id));
+      return result.rows.map(row => mapProduct(row, variants.get(row.id) || []));
+    },
+
+    async findProduct(productId) {
+      const result = await database.query<ProductRow>(`${productSelect} and product.id=$1 limit 1`, [productId]);
+      const row = result.rows[0];
+      if (!row) return null;
+      const variants = await loadVariants(database, [row.id]);
+      return mapProduct(row, variants.get(row.id) || []);
+    },
+
+    async listProductReviews(productId, cursor, limit) {
+      const parameters: unknown[] = [productId,limit];
+      const cursorSql = cursor
+        ? "and (published_at,id) < ($3::timestamptz,$4::uuid)"
+        : "";
+      if (cursor) parameters.push(cursor.at,cursor.id);
+      const result = await database.query<ReviewRow>(`
+        select id,product_id,reviewer_name,rating,body,published_at
+        from product_reviews
+        where product_id=$1 and status='active' ${cursorSql}
+        order by published_at desc,id desc limit $2
+      `, parameters);
+      return result.rows.map(row => ({ ...row,published_at:iso(row.published_at) }));
+    },
+
+    async summarizeProductReviews(productId) {
+      const result = await database.query<{ average: string | null;total: string }>(`
+        select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
+        from product_reviews where product_id=$1 and status='active'
+      `, [productId]);
+      return { average:Number(result.rows[0]?.average || 0),total:Number(result.rows[0]?.total || 0) };
+    },
+
+    async search(input) {
+      const result = await database.query<SearchRow>(`
+        with candidates as (
+          select 'product'::text as resource_type,product.id::text as resource_id,product.name as title,
+            store.name as subtitle,product.cover_url as image_ref,product.category as badge,
+            (case when lower(product.name)=lower($1) then 12 when lower(product.name) like lower($1)||'%' then 7 else 3 end)::double precision as score,
+            date_trunc('milliseconds',product.updated_at) as sort_at,
+            jsonb_build_object('category',product.category,'base_price',product.base_price,'currency',product.currency,'customizable',product.customizable) as metadata
+          from products product join stores store on store.id=product.store_id
+          where $2 in ('all','product') and product.status='active' and product.brand_rights_current and product.ip_rights_current
+            and store.status='active' and store.qualification_expires_at > now()
+            and lower(concat_ws(' ',product.name,product.description,product.category,store.name)) like '%'||lower($1)||'%'
+          union all
+          select 'store',store.id::text,store.name,coalesce(store.description,'已认证 IDO 店铺'),store.logo_url,
+            case store.store_type when 'brand' then '品牌店铺' when 'creator' then '创作者店铺' else '认证商家' end,
+            (case when lower(store.name)=lower($1) then 12 when lower(store.name) like lower($1)||'%' then 7 else 3 end)::double precision,
+            date_trunc('milliseconds',store.updated_at),jsonb_build_object('slug',store.slug,'store_type',store.store_type)
+          from stores store
+          where $2 in ('all','store') and store.status='active' and store.qualification_expires_at > now()
+            and lower(concat_ws(' ',store.name,store.description)) like '%'||lower($1)||'%'
+          union all
+          select 'content',creation.id::text,creation.public_title,coalesce(nullif(profile.display_name,''),'IDO 创作者'),
+            creation.cover_asset_ref,case creation.content_kind when 'video' then '视频作品' when 'scene' then '场景作品' else '设计作品' end,
+            (case when lower(creation.public_title)=lower($1) then 12 when lower(creation.public_title) like lower($1)||'%' then 7 else 3 end)::double precision,
+            date_trunc('milliseconds',creation.published_at),jsonb_build_object('content_kind',creation.content_kind,'author_id',profile.id,'author_name',profile.display_name)
+          from creation_projects creation left join profiles profile on profile.id=creation.user_id
+          where $2 in ('all','content') and creation.publication_status='published' and creation.moderation_status='active'
+            and creation.visibility='public' and creation.published_at is not null
+            and lower(concat_ws(' ',creation.public_title,creation.public_body,profile.display_name)) like '%'||lower($1)||'%'
+          union all
+          select 'creator',profile.id::text,coalesce(nullif(profile.display_name,''),'IDO 创作者'),
+            coalesce(nullif(profile.bio,''),'在 IDO 发布公开作品'),profile.avatar_url,'创作者',
+            (case when lower(profile.display_name)=lower($1) then 12 when lower(profile.display_name) like lower($1)||'%' then 7 else 3 end)::double precision,
+            date_trunc('milliseconds',profile.updated_at),jsonb_build_object('content_id',latest.id)
+          from profiles profile join lateral (
+            select creation.id from creation_projects creation where creation.user_id=profile.id
+              and creation.publication_status='published' and creation.moderation_status='active'
+              and creation.visibility='public' and creation.published_at is not null
+            order by creation.published_at desc,creation.id desc limit 1
+          ) latest on true
+          where $2 in ('all','creator') and lower(concat_ws(' ',profile.display_name,profile.bio)) like '%'||lower($1)||'%'
+        )
+        select resource_type,resource_id,title,subtitle,image_ref,badge,score,sort_at,metadata
+        from candidates
+        where $3::double precision is null
+          or score < $3
+          or (score=$3 and sort_at < $4::timestamptz)
+          or (score=$3 and sort_at=$4::timestamptz and resource_type > $5)
+          or (score=$3 and sort_at=$4::timestamptz and resource_type=$5 and resource_id > $6)
+        order by score desc,sort_at desc,resource_type,resource_id
+        limit $7
+      `, [
+        input.query,input.type,input.cursor?.score ?? null,input.cursor?.at ?? null,
+        input.cursor?.type ?? null,input.cursor?.id ?? null,input.limit,
+      ]);
+      return result.rows.map(row => ({
+        ...row,score:Number(row.score),sort_at:iso(row.sort_at),metadata:objectValue(row.metadata),
+      }));
+    },
+
+    async loadMarketExperience(now) {
+      const versionResult = await database.query<MarketVersionRow>(`
+        select id,version_no,label,status,cache_version,layout,effective_from,effective_until,published_at
+        from market_experience_versions
+        where status='published' and effective_from <= $1
+          and (effective_until is null or effective_until > $1)
+        order by version_no desc limit 1
+      `, [now]);
+      const version = versionResult.rows[0];
+      if (!version) return null;
+      const itemsResult = await database.query<MarketItemRow>(`
+        select item.id,item.item_key,item.item_type,item.sort_order,item.store_id,item.title,item.subtitle,
+          item.asset_url,item.payload,item.is_enabled,store.name as store_name,store.store_type,
+          store.status as store_status,store.owner_id as store_owner_id,store.logo_url as store_logo_url,
+          store.description as store_description
+        from market_experience_items item left join stores store
+          on store.id=item.store_id and store.status='active' and store.qualification_expires_at > now()
+        where item.version_id=$1 and item.is_enabled=true order by item.sort_order,item.id
+      `, [version.id]);
+      return {
+        version:{
+          ...version,version_no:Number(version.version_no),effective_from:iso(version.effective_from),
+          effective_until:nullableIso(version.effective_until),published_at:nullableIso(version.published_at),
+        },
+        items:itemsResult.rows.map(row => ({
+          id:row.id,item_key:row.item_key,item_type:row.item_type,sort_order:row.sort_order,
+          store_id:row.store_id,title:row.title,subtitle:row.subtitle,asset_url:row.asset_url,
+          payload:row.payload,is_enabled:row.is_enabled,
+          store:row.store_id && row.store_name && row.store_type && row.store_status ? {
+            id:row.store_id,name:row.store_name,store_type:row.store_type,status:row.store_status,
+            owner_id:row.store_owner_id,logo_url:row.store_logo_url,description:row.store_description,
+          } : null,
+        })),
+      } satisfies MarketExperienceSnapshot;
+    },
+  };
+}

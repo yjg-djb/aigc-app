@@ -31,6 +31,9 @@ import { HOME_VIDEO_STORIES } from "../../data/homeVideoStories";
 import { TRY_ON_SHARE_STORIES } from "../../data/tryOnAssets";
 import type { ProductItem } from "../catalog/viewModel";
 import { CREATORS, getCreatorMeta } from "./creatorFixtures";
+import { presentationDemoEnabled } from "../../runtime/runtimeMode";
+import { UnifiedSearchPanel } from "./UnifiedSearchPanel";
+import type { DiscoverySearchResult } from "./types";
 
 type DiscoverDestination = "discover" | "create" | "studio" | "market" | "profile";
 type ShareKind = "product" | "scene" | "video";
@@ -171,6 +174,22 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   });
 
   const allShares = [...sceneShares, ...videoShares, ...productShares];
+  const selectUnifiedSearchResult = (result: DiscoverySearchResult) => {
+    if (result.type === "product") {
+      const product = products.find(item => item.remoteId === result.id || String(item.id) === result.id)
+        ?? fallbackProducts.find(item => String(item.id) === result.id);
+      if (product) onDetail(product);
+    } else if (result.type === "content") {
+      const story = allShares.find(item => item.id === result.id || item.id === result.content_id);
+      if (story) onContentDetail(story);
+    } else if (result.type === "creator") {
+      const story = allShares.find(item => String(item.creatorId) === result.id || item.creator === result.title);
+      if (story) onCreatorDetail(story);
+    } else if (result.type === "store") {
+      onNavigate("market");
+    }
+    setSearchOpen(false);
+  };
   const matchShare = (item: ShareItem) => {
     if (cat !== 0 && item.product.type !== cats[cat]) return false;
     if (contentFilter !== "all" && item.kind !== contentFilter) return false;
@@ -770,21 +789,15 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                   </button>
                 </div>
                 {searchOpen && (
-                  <div className="pointer-events-auto mt-4 flex items-center gap-2.5 rounded-full bg-white/18 px-3.5 py-2.5 text-white shadow-sm ring-1 ring-white/22 backdrop-blur-2xl">
-                    <Search size={15} className="flex-shrink-0 text-white/80" />
-                    <input
-                      autoFocus
-                      value={search}
-                      onChange={e => { setSearch(e.target.value); setCurrentIndex(0); setHeroSheetState("collapsed"); }}
-                      placeholder="搜索作品、主题、创作者"
-                      className="min-w-0 flex-1 bg-transparent text-[13px] font-semibold outline-none placeholder:text-white/62"
-                    />
-                    {search && (
-                      <button onClick={() => { setSearch(""); setCurrentIndex(0); }} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/18 transition-transform active:scale-95" aria-label="清空搜索">
-                        <X size={12} />
-                      </button>
-                    )}
-                  </div>
+                  <UnifiedSearchPanel
+                    query={search}
+                    stories={allShares}
+                    products={products}
+                    presentationDemo={presentationDemoEnabled}
+                    onQueryChange={value => { setSearch(value);setCurrentIndex(0);setHeroSheetState("collapsed"); }}
+                    onClose={() => setSearchOpen(false)}
+                    onSelect={selectUnifiedSearchResult}
+                  />
                 )}
               </div>
 

@@ -15,6 +15,7 @@ import { createAiRoutes } from "./api/routes/ai-routes.mjs";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
 import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
+import { createPublicCatalogRoutes } from "./api/routes/public-catalog-routes.ts";
 import { createCreationRoutes } from "./api/routes/creation-routes.mjs";
 import { createFavoriteRoutes } from "./api/routes/favorite-routes.mjs";
 import { createOrderRoutes } from "./api/routes/order-routes.mjs";
@@ -30,6 +31,7 @@ import { createOrderService } from "./orchestration/order-service.mjs";
 import { createNotificationService } from "./orchestration/notification-service.mjs";
 import { createStoreService } from "./orchestration/store-service.mjs";
 import { createCatalogService } from "./orchestration/catalog-service.mjs";
+import { createPublicCatalogService } from "./orchestration/public-catalog-service.ts";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
@@ -38,6 +40,7 @@ import { createOrderRepository } from "./storage/order-repository.mjs";
 import { createNotificationRepository } from "./storage/notification-repository.mjs";
 import { createStoreRepository } from "./storage/store-repository.mjs";
 import { createCatalogRepository } from "./storage/catalog-repository.mjs";
+import { createPostgresCatalogReadRepository } from "./storage/postgres/catalog-read-repository.ts";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createAiEngine } from "./engines/ai-engine.mjs";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
@@ -45,6 +48,7 @@ import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./boots
 import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
 import { createJsonLogger } from "./api/observability.ts";
 import { createApiServer } from "./api/server.ts";
+import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -69,7 +73,7 @@ const POSTGRES_RUNTIME_CONFIGURATION = String(process.env.DATABASE_URL || "").tr
   ? loadPostgresRuntimeConfiguration(process.env)
   : null;
 const postgresRuntime = POSTGRES_RUNTIME_CONFIGURATION
-  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION)
+  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION,postgresSchemaMigrations)
   : null;
 const PORT = Number(process.env.API_PORT || 8787);
 const API_RATE_LIMIT_WINDOW_MS = Number(process.env.API_RATE_LIMIT_WINDOW_MS || 60000);
@@ -921,6 +925,9 @@ const catalogService = createCatalogService({
   now: () => new Date().toISOString(),
   objectStorage,
 });
+const publicCatalogService = postgresRuntime
+  ? createPublicCatalogService(createPostgresCatalogReadRepository(postgresRuntime.database))
+  : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
   notificationRepository,
@@ -954,6 +961,7 @@ const dispatchApiRoute = createRouter([
   createOrderManagementRoutes({ orderService, requirePlatformAdmin, requireStoreManager }),
   createNotificationRoutes({ notificationService, requestUserId }),
   createStoreRoutes({ requirePlatformAdmin, requestUserId, storeService }),
+  ...(publicCatalogService ? [createPublicCatalogRoutes(publicCatalogService,send)] : []),
   createCatalogRoutes({ catalogService, requestUser, requirePlatformAdmin, requireStoreManager, storeService }),
 ]);
 
