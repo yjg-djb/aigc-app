@@ -92,10 +92,32 @@ export type CreateOrderCommand = {
     product_id: string;
     variant_id?: string;
     quantity: number;
+    expected_price_version?: string;
     customization?: Record<string, unknown>;
   }>;
   addressId?: string;
   note?: string;
+};
+
+export type CheckoutPreflight = {
+  ready: boolean;
+  checked_at: string;
+  currency: string;
+  subtotal: number;
+  shipping_fee: number;
+  total: number;
+  lines: Array<{
+    line_key: string;
+    product_id: string;
+    variant_id?: string | null;
+    status: "ready" | "blocked";
+    code?: string | null;
+    message?: string | null;
+    quantity: number;
+    unit_price?: number | null;
+    line_total?: number | null;
+    price_version?: string | null;
+  }>;
 };
 
 export type AdminOrderStatus = ApiOrder["status"] | "all";

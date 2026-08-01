@@ -23,6 +23,7 @@ export type ProductItem = {
   canProduce: boolean;
   custom: number;
   price: string;
+  priceVersion?: string;
   remixes: number;
   rating: number;
   reviews: number;

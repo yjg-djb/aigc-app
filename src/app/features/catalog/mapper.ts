@@ -10,6 +10,7 @@ export type CatalogProductRecord = {
   customizable: boolean;
   customScore: number;
   basePrice: number;
+  priceVersion?: string;
   customCount: number;
   rating: number;
   reviews: number;
@@ -44,6 +45,7 @@ export function apiProductToCatalogRecord(product: MarketApiProduct): CatalogPro
     customizable,
     customScore: Number(product.metadata?.custom_score ?? 88),
     basePrice: Number(product.base_price || 0),
+    priceVersion: product.price_version,
     customCount: Number(product.metadata?.custom_count ?? 0),
     rating: Number(product.metadata?.rating ?? 4.8),
     reviews: Number(product.metadata?.reviews ?? 0),

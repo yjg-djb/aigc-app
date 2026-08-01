@@ -23,6 +23,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL product governance contract tests failed" }
   pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/ai-generation-postgres.test.ts
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL AI generation contract tests failed" }
+  pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/commerce-postgres.test.ts
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL commerce contract tests failed" }
 
   $env:DATABASE_URL = $env:TEST_DATABASE_URL
   $env:SKIP_LOCAL_ENV_FILE = "true"

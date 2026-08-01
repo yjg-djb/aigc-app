@@ -63,6 +63,7 @@ export function apiProductToItem(product: MarketApiProduct): ProductItem {
     canProduce: true,
     custom: mapped.customScore,
     price: `¥${mapped.basePrice.toLocaleString("zh-CN")}`,
+    priceVersion: mapped.priceVersion,
     remixes: mapped.customCount,
     rating: mapped.rating,
     reviews: mapped.reviews,

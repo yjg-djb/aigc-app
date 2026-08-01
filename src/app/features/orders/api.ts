@@ -5,6 +5,7 @@ import type {
   ApiOrder,
   ApiOrderFulfillment,
   CreateOrderCommand,
+  CheckoutPreflight,
   MerchantOrderAction,
   MerchantOrderStatus,
 } from "./types";
@@ -21,6 +22,14 @@ export async function createOrder(input: CreateOrderCommand, idempotencyKey: str
   });
 }
 
+export async function preflightOrder(input: CreateOrderCommand): Promise<CheckoutPreflight> {
+  return apiRequest<CheckoutPreflight>("/api/orders/preflight", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function getOrder(orderId: string): Promise<ApiOrder> {
+  return apiRequest<ApiOrder>(`/api/orders/${encodeURIComponent(orderId)}`);
+}
+
 export async function listAdminOrders(status: AdminOrderStatus = "all"): Promise<ApiOrder[]> {
   return (await apiRequest<{ items: ApiOrder[] }>(`/api/admin/orders?status=${encodeURIComponent(status)}`)).items;
 }
@@ -31,9 +40,11 @@ export async function updateAdminOrder(orderId: string, input: {
   tracking_carrier?: string;
   tracking_no?: string;
 }): Promise<ApiOrder> {
+  const idempotencyKey = crypto.randomUUID();
   return apiRequest<ApiOrder>(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
     method: "PATCH",
-    body: JSON.stringify(input),
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ ...input, idempotency_key: idempotencyKey }),
   });
 }
 
@@ -47,8 +58,10 @@ export async function updateMerchantOrder(fulfillmentId: string, input: {
   tracking_carrier?: string;
   tracking_no?: string;
 }): Promise<ApiOrderFulfillment> {
+  const idempotencyKey = crypto.randomUUID();
   return apiRequest<ApiOrderFulfillment>(`/api/merchant/orders/${encodeURIComponent(fulfillmentId)}`, {
     method: "PATCH",
-    body: JSON.stringify(input),
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ ...input, idempotency_key: idempotencyKey }),
   });
 }

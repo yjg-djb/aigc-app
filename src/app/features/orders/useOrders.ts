@@ -3,7 +3,7 @@ import { DEMO_ORDERS, readDemoOrders } from "../../demo/fixtures/orders";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "../../utils/commerce";
 import type { ProductItem } from "../catalog/viewModel";
 import { useAccountState } from "../shared/useAccountState";
-import { createOrder, listOrders } from "./api";
+import { createOrder, listOrders, preflightOrder } from "./api";
 
 const EMPTY_ORDERS: DisplayOrder[] = [];
 
@@ -91,18 +91,27 @@ export function useOrders({
         return null;
       }
       try {
+        const checkoutLines = remoteItems.map(item => ({
+          product_id: item.remoteId!,
+          variant_id: item.selectedVariant?.id,
+          quantity: item.quantity ?? 1,
+          customization: {
+            material:item.material,
+            size:item.size,
+            variant_name:item.selectedVariant?.name,
+            ...(item.selectedVariant?.attributes || {}),
+          },
+        }));
+        const preflight = await preflightOrder({ items:checkoutLines,addressId,note:"" });
+        if (!preflight.ready) {
+          const issue = preflight.lines.find(line => line.status !== "ready");
+          throw new Error(issue?.message || "结算信息已经变化，请重新确认商品");
+        }
         const created = await createOrder(
           {
-            items: remoteItems.map(item => ({
-              product_id: item.remoteId!,
-              variant_id: item.selectedVariant?.id,
-              quantity: item.quantity ?? 1,
-              customization: {
-                material:item.material,
-                size:item.size,
-                variant_name:item.selectedVariant?.name,
-                ...(item.selectedVariant?.attributes || {}),
-              },
+            items: checkoutLines.map(line => ({
+              ...line,
+              expected_price_version:preflight.lines.find(checked => checked.product_id === line.product_id && (checked.variant_id || null) === (line.variant_id || null))?.price_version || undefined,
             })),
             addressId,
             note: `支付偏好：${paymentMethod === "wechat" ? "微信支付" : "支付宝"}`,

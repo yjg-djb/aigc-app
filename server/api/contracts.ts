@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b6";
+export const API_CONTRACT_VERSION = "2026-08-02-b7";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -66,14 +66,22 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"DELETE",path:"/api/cart/product/:productId",access:"user",successStatus:200,successShape:"MutationResult" },
   { method:"GET",path:"/api/addresses",access:"user",successStatus:200,successShape:"{ items: Address[] }" },
   { method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address" },
+  { method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address" },
+  { method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult" },
   { method:"GET",path:"/api/orders",access:"user",successStatus:200,successShape:"{ items: Order[] }" },
   { method:"POST",path:"/api/orders",access:"user",successStatus:201,successShape:"Order" },
+  { method:"POST",path:"/api/orders/preflight",access:"user",successStatus:200,successShape:"CheckoutPreflight" },
+  { method:"GET",path:"/api/orders/:orderId",access:"user",successStatus:200,successShape:"Order" },
   { method:"GET",path:"/api/merchant/orders",access:"merchant",successStatus:200,successShape:"{ items: Order[] }" },
+  { method:"POST",path:"/api/merchant/orders/batch/preflight",access:"merchant",successStatus:200,successShape:"MerchantFulfillmentBatchPreflight" },
+  { method:"POST",path:"/api/merchant/orders/batch",access:"merchant",successStatus:202,successShape:"MerchantFulfillmentTask" },
   { method:"PATCH",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment" },
   { method:"GET",path:"/api/admin/orders",access:"admin",successStatus:200,successShape:"{ items: Order[] }" },
   { method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order" },
   { method:"GET",path:"/api/notifications",access:"user",successStatus:200,successShape:"{ items: Notification[] }" },
   { method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"NotificationPreferences" },
+  { method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"NotificationPreferences" },
   { method:"GET",path:"/api/store-application",access:"user",successStatus:200,successShape:"StoreApplication" },
   { method:"POST",path:"/api/store-application",access:"user",successStatus:201,successShape:"StoreApplication" },
   { method:"GET",path:"/api/admin/store-applications",access:"admin",successStatus:200,successShape:"{ items: Store[] }" },

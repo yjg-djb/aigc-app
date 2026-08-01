@@ -680,10 +680,86 @@ end loop;end $$;
 `;
 const aiGenerationMigration:PostgresMigration={id:"0005_ai_generation_pipeline",checksum:createHash("sha256").update(aiGenerationSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationSql);}};
 
+const commerceOrdersSql=`
+create sequence if not exists order_number_sequence;
+create table if not exists addresses (
+  id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,
+  recipient text not null,phone text not null,province text not null default '',city text not null default '',district text not null default '',detail text not null,
+  is_default boolean not null default false,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+create index if not exists addresses_user_default_idx on addresses(user_id,is_default desc,updated_at desc);
+create unique index if not exists addresses_one_default_idx on addresses(user_id) where is_default;
+create table if not exists cart_items (
+  id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,variant_id uuid references product_variants(id) on delete cascade,
+  quantity integer not null check(quantity between 1 and 99),customization jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+create unique index if not exists cart_items_selection_idx on cart_items(user_id,product_id,coalesce(variant_id,'00000000-0000-0000-0000-000000000000'::uuid));
+create index if not exists cart_items_user_updated_idx on cart_items(user_id,updated_at desc);
+create table if not exists orders (
+  id uuid primary key default gen_random_uuid(),order_no text not null unique,user_id uuid not null references profiles(id) on delete restrict,
+  address_id uuid references addresses(id) on delete set null,address_snapshot jsonb,
+  status text not null default 'pending_payment' check(status in ('pending_payment','paid','processing','shipped','completed','cancelled','refunded')),
+  payment_status text not null default 'unpaid' check(payment_status in ('unpaid','paid','refunding','refunded','failed')),
+  subtotal numeric(12,2) not null check(subtotal>=0),shipping_fee numeric(12,2) not null default 0 check(shipping_fee>=0),discount numeric(12,2) not null default 0 check(discount>=0),total numeric(12,2) not null check(total>=0),currency text not null default 'CNY',
+  note text not null default '',metadata jsonb not null default '{}'::jsonb,idempotency_key uuid not null,checkout_request_fingerprint text not null check(checkout_request_fingerprint~'^[0-9a-f]{64}$'),
+  version bigint not null default 1,paid_at timestamptz,processing_at timestamptz,shipped_at timestamptz,completed_at timestamptz,cancelled_at timestamptz,refunded_at timestamptz,
+  tracking_carrier text,tracking_no text,admin_note text,status_updated_by uuid references profiles(id) on delete set null,
+  created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(user_id,idempotency_key)
+);
+create index if not exists orders_user_created_idx on orders(user_id,created_at desc,id desc);
+create index if not exists orders_status_created_idx on orders(status,created_at desc,id desc);
+create table if not exists order_fulfillments (
+  id uuid primary key default gen_random_uuid(),order_id uuid not null references orders(id) on delete cascade,store_id uuid not null references stores(id) on delete restrict,store_name text not null,
+  status text not null default 'pending_payment' check(status in ('pending_payment','paid','processing','shipped','completed','cancelled','refunded')),
+  subtotal numeric(12,2) not null check(subtotal>=0),tracking_carrier text,tracking_no text,merchant_note text,
+  processing_at timestamptz,shipped_at timestamptz,completed_at timestamptz,cancelled_at timestamptz,refunded_at timestamptz,status_updated_by uuid references profiles(id) on delete set null,
+  version bigint not null default 1,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(order_id,store_id)
+);
+create index if not exists order_fulfillments_store_status_idx on order_fulfillments(store_id,status,updated_at desc);
+create table if not exists order_items (
+  id uuid primary key default gen_random_uuid(),order_id uuid not null references orders(id) on delete cascade,fulfillment_id uuid not null references order_fulfillments(id) on delete cascade,
+  product_id uuid references products(id) on delete set null,variant_id uuid references product_variants(id) on delete set null,store_id uuid not null references stores(id) on delete restrict,
+  product_name text not null,product_image text,sku text,unit_price numeric(12,2) not null check(unit_price>=0),quantity integer not null check(quantity between 1 and 99),
+  customization jsonb not null default '{}'::jsonb,line_total numeric(12,2) not null check(line_total>=0),price_version uuid not null,
+  inventory_restored_at timestamptz,inventory_restore_reason text,created_at timestamptz not null default now()
+);
+create index if not exists order_items_order_idx on order_items(order_id,created_at,id);
+create table if not exists commerce_action_idempotency (
+  actor_id uuid not null references profiles(id) on delete restrict,scope text not null,target_id uuid not null,idempotency_key uuid not null,
+  request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),response_payload jsonb not null,created_at timestamptz not null default now(),primary key(actor_id,scope,idempotency_key)
+);
+create table if not exists commerce_outbox (
+  id uuid primary key default gen_random_uuid(),event_key text not null unique,event_type text not null,aggregate_type text not null,aggregate_id uuid not null,user_id uuid references profiles(id) on delete cascade,
+  payload jsonb not null,status text not null default 'pending' check(status in ('pending','processing','sent','failed')),attempt_count integer not null default 0,
+  available_at timestamptz not null default now(),lease_owner text,lease_until timestamptz,last_error text,created_at timestamptz not null default now(),sent_at timestamptz
+);
+create index if not exists commerce_outbox_pending_idx on commerce_outbox(status,available_at,created_at) where status in ('pending','failed');
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,type text not null,title text not null,body text not null default '',data jsonb not null default '{}'::jsonb,
+  is_read boolean not null default false,read_at timestamptz,source_event_key text unique,created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_created_idx on notifications(user_id,created_at desc,id desc);
+create table if not exists notification_preferences (
+  user_id uuid primary key references profiles(id) on delete cascade,follow_enabled boolean not null default true,
+  interaction_enabled boolean not null default true,include_message_preview boolean not null default true,
+  created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+alter table addresses enable row level security;alter table cart_items enable row level security;alter table orders enable row level security;alter table notifications enable row level security;
+do $$ declare table_name text;begin foreach table_name in array array['addresses','cart_items','orders','notifications'] loop
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename=table_name and policyname=table_name||'_owner') then execute format('create policy %I on %I using(user_id=nullif(current_setting(''app.account_id'',true),'''')::uuid)',table_name||'_owner',table_name);end if;
+end loop;end $$;
+alter table notification_preferences enable row level security;
+do $$ begin if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='notification_preferences' and policyname='notification_preferences_owner') then create policy notification_preferences_owner on notification_preferences using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;end $$;
+`;
+const commerceOrdersMigration:PostgresMigration={id:"0006_commerce_orders_outbox",checksum:createHash("sha256").update(commerceOrdersSql).digest("hex"),async up(transaction){await transaction.query(commerceOrdersSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
   merchantCatalogMigration,
   productGovernanceMigration,
   aiGenerationMigration,
+  commerceOrdersMigration,
 ];

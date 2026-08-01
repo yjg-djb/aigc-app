@@ -7,3 +7,5 @@ export type ApiNotification = {
   is_read: boolean;
   created_at: string;
 };
+
+export type NotificationPreferences = { follow_enabled:boolean;interaction_enabled:boolean;include_message_preview:boolean };

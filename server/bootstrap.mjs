@@ -12,6 +12,7 @@ import {
 import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
 import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
+import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
 import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
@@ -39,6 +40,7 @@ import { createAccountService } from "./orchestration/account-service.ts";
 import { createMerchantCatalogService } from "./orchestration/merchant-catalog-service.ts";
 import { createProductGovernanceService } from "./orchestration/product-governance-service.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
+import { createCommerceService } from "./orchestration/commerce-service.ts";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
@@ -52,6 +54,7 @@ import { createPostgresAccountRepository } from "./storage/postgres/account-repo
 import { createPostgresMerchantCatalogRepository } from "./storage/postgres/merchant-catalog-repository.ts";
 import { createPostgresProductGovernanceRepository } from "./storage/postgres/product-governance-repository.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
+import { createPostgresCommerceRepository } from "./storage/postgres/commerce-repository.ts";
 import { createMemoryAiGenerationRepository } from "./storage/memory/ai-generation-repository.ts";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
@@ -547,6 +550,9 @@ const aiGenerationService = createAiGenerationService(
     : createMemoryAiGenerationRepository(),
   providerAiEngine,
 );
+const commerceService = postgresRuntime
+  ? createCommerceService(createPostgresCommerceRepository(postgresRuntime.database))
+  : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
   notificationRepository,
@@ -590,6 +596,7 @@ const dispatchApiRoute = createRouter([
     send,
   })] : []),
   createAiGenerationRoutes({ service:aiGenerationService,authenticate:authenticateIdentity,readJsonBody,send }),
+  ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   createCreationRoutes({ creationService, requestUserId }),
   createFavoriteRoutes({ favoriteService, requestUserId }),
   createCartRoutes({ cartService, requestUserId }),

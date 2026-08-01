@@ -44,7 +44,7 @@
 | B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 完成 |
 | B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 完成 |
 | B6 AI 创作与 Worker | design pipeline、generation jobs/worker、billing/cost、安全审计、manual tasks、three-view、try-on sessions | `ai`、`creation`、`display`、AI Engine、Worker | AI 任务、版本、额度、成本、审计、租约、私有素材 | queued→terminal；超时/取消/有限重试；不重复计费；私有素材隔离 | 完成 |
-| B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 待开始 |
+| B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 完成 |
 | B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 待开始 |
 | B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 待开始 |
 | B10 平台后台与治理 | platform admin、RBAC、store/product governance、content safety、AI operations、audit、policy governance | `admin` Feature；治理和访问 Context | 角色分配、队列 read model、审计、策略版本和原子执行 | AAL2；最小权限；队列分页稳定；治理写入原子；完整审计链 | 待开始 |
@@ -167,4 +167,17 @@ B0–B4 已完成。B5 将把单品/规格写入、库存流水与告警、审�
 - [x] 真实 PostgreSQL 契约 5/5 通过：商品写重放与冲突、审核快照、并发乐观锁、库存流水不可变、规格组合重放与重复跳过；运行时健康与 readiness 探针通过。
 - [x] `pnpm verify` 通过：172 个单测、6 个 Playwright E2E、74 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、38 个既有 warning。
 
-B0–B6 已完成。B6 已将 AI 设计编排、持久任务 Worker、额度/成本、安全审计、人工任务和三视图会话迁入 TypeScript/PostgreSQL；任务通过数据库租约抢占，按供应商是否已调用结算额度，并提供独立 Worker 与内联 Worker 两种运行方式。B7 将迁移购物车、订单、履约、库存恢复和事务 Outbox。
+B0–B6 已完成。B6 已将 AI 设计编排、持久任务 Worker、额度/成本、安全审计、人工任务和三视图会话迁入 TypeScript/PostgreSQL；任务通过数据库租约抢占，按供应商是否已调用结算额度，并提供独立 Worker 与内联 Worker 两种运行方式。
+
+## 12. B7 验收证据
+
+- [x] 建立 `commerce-routes → commerce-service → commerce Context → PostgreSQL/Memory Repository` 五层切片；PostgreSQL 模式下购物车、地址、结算、订单、履约和通知不再经过 Supabase。
+- [x] PostgreSQL 迁移建立地址、购物车、订单、明细、多店履约、动作幂等回执、通知偏好和事务 Outbox；用户资源启用 RLS，Repository 查询仍显式限制账号归属。
+- [x] 下单事务按稳定顺序锁定商品、商家和规格，从数据库重新核对价格版本与库存，原子创建多店履约、扣库存、清购物车、写库存流水和 Outbox。
+- [x] 相同订单幂等键与相同载荷返回原订单，异载荷返回 409；取消/退款仅恢复尚未标记回补的明细，动作重放不会重复恢复库存或重复通知。
+- [x] 后台确认支付明确返回 `PAYMENT_NOT_CONFIGURED`，不允许人工伪造资金事实；商家单笔与批量履约都校验店铺归属、合法状态、物流信息和幂等键。
+- [x] 前端结算先调用 `/api/orders/preflight` 获取数据库价格版本，再提交订单；订单详情、地址编辑/删除、通知偏好和商家批量履约接口保持 GitHub endpoint 兼容。
+- [x] 真实 PostgreSQL 契约 4/4 通过：双账号隔离、下单重放/冲突、库存仅扣还一次、支付伪造拒绝和 Outbox 投递均已验证；Memory Repository 2/2 通过。
+- [x] `pnpm verify` 通过：181 个单测、6 个 Playwright E2E、86 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、38 个既有 warning。
+
+B0–B7 已完成。B8 将迁移内容发布、申诉、互动、举报、滥用控制、互动通知和作品库。

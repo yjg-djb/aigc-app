@@ -1,0 +1,34 @@
+import type { IncomingMessage,ServerResponse } from "node:http";
+
+interface RouteContext{readonly req:IncomingMessage;readonly res:ServerResponse;readonly url:URL;}
+interface Principal{readonly accountId:string;readonly subject:string;readonly issuer:string;readonly email:string|null;readonly displayName:string;readonly avatarUrl:string|null;readonly role:"consumer"|"merchant"|"admin";readonly assuranceLevel:"aal1"|"aal2"|null;readonly authenticationMethods:readonly {readonly method:string;readonly timestamp:number}[];}
+interface Result{readonly status:200|201;readonly item:unknown;}
+interface CommerceRouteService{
+  listAddresses(principal:Principal):Promise<unknown>;createAddress(principal:Principal,body:unknown):Promise<unknown>;updateAddress(principal:Principal,id:string,body:unknown):Promise<unknown>;deleteAddress(principal:Principal,id:string):Promise<unknown>;
+  listCart(principal:Principal):Promise<unknown>;addCart(principal:Principal,body:unknown):Promise<Result>;updateCart(principal:Principal,id:string,body:unknown):Promise<unknown>;removeCart(principal:Principal,id:string):Promise<unknown>;removeCartProduct(principal:Principal,id:string):Promise<unknown>;
+  preflight(principal:Principal,body:unknown):Promise<unknown>;listOrders(principal:Principal):Promise<unknown>;getOrder(principal:Principal,id:string):Promise<unknown>;createOrder(principal:Principal,body:unknown,key:unknown):Promise<Result>;
+  listMerchantOrders(principal:Principal,status:unknown):Promise<unknown>;transitionMerchant(principal:Principal,id:string,body:unknown,key:unknown):Promise<unknown>;preflightMerchantBatch(principal:Principal,body:unknown):Promise<unknown>;executeMerchantBatch(principal:Principal,body:unknown):Promise<unknown>;listAdminOrders(principal:Principal,status:unknown):Promise<unknown>;transitionAdmin(principal:Principal,id:string,body:unknown,key:unknown):Promise<unknown>;
+  listNotifications(principal:Principal,limit:unknown):Promise<unknown>;markNotificationsRead(principal:Principal,body:unknown):Promise<unknown>;getNotificationPreferences(principal:Principal):Promise<unknown>;setNotificationPreferences(principal:Principal,body:unknown):Promise<unknown>;
+}
+interface Dependencies{readonly service:CommerceRouteService;authenticate(req:IncomingMessage):Promise<Principal>;readJsonBody(req:IncomingMessage):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void;}
+function segment(pathname:string,prefix:string):string{return decodeURIComponent(pathname.slice(prefix.length));}
+export function createCommerceRoutes({service,authenticate,readJsonBody,send}:Dependencies){return async({req,res,url}:RouteContext):Promise<boolean>=>{
+  if(url.pathname==="/api/addresses"){const principal=await authenticate(req);if(req.method==="GET"){send(res,200,await service.listAddresses(principal));return true;}if(req.method==="POST"){send(res,201,await service.createAddress(principal,await readJsonBody(req)));return true;}return false;}
+  if(url.pathname.startsWith("/api/addresses/")){const principal=await authenticate(req),id=segment(url.pathname,"/api/addresses/");if(req.method==="PATCH"){send(res,200,await service.updateAddress(principal,id,await readJsonBody(req)));return true;}if(req.method==="DELETE"){send(res,200,await service.deleteAddress(principal,id));return true;}return false;}
+  if(url.pathname==="/api/cart"){const principal=await authenticate(req);if(req.method==="GET"){send(res,200,await service.listCart(principal));return true;}if(req.method==="POST"){const result=await service.addCart(principal,await readJsonBody(req));send(res,result.status,result.item);return true;}return false;}
+  if(url.pathname.startsWith("/api/cart/product/")&&req.method==="DELETE"){send(res,200,await service.removeCartProduct(await authenticate(req),segment(url.pathname,"/api/cart/product/")));return true;}
+  if(url.pathname.startsWith("/api/cart/")){const principal=await authenticate(req),id=segment(url.pathname,"/api/cart/");if(req.method==="PATCH"){send(res,200,await service.updateCart(principal,id,await readJsonBody(req)));return true;}if(req.method==="DELETE"){send(res,200,await service.removeCart(principal,id));return true;}return false;}
+  if(url.pathname==="/api/orders/preflight"&&req.method==="POST"){send(res,200,await service.preflight(await authenticate(req),await readJsonBody(req)));return true;}
+  if(url.pathname==="/api/orders"){const principal=await authenticate(req);if(req.method==="GET"){send(res,200,await service.listOrders(principal));return true;}if(req.method==="POST"){const result=await service.createOrder(principal,await readJsonBody(req),req.headers["idempotency-key"]);send(res,result.status,result.item);return true;}return false;}
+  if(url.pathname.startsWith("/api/orders/")&&req.method==="GET"){send(res,200,await service.getOrder(await authenticate(req),segment(url.pathname,"/api/orders/")));return true;}
+  if(url.pathname==="/api/merchant/orders"&&req.method==="GET"){send(res,200,await service.listMerchantOrders(await authenticate(req),url.searchParams.get("status")));return true;}
+  if(url.pathname==="/api/merchant/orders/batch/preflight"&&req.method==="POST"){send(res,200,await service.preflightMerchantBatch(await authenticate(req),await readJsonBody(req)));return true;}
+  if(url.pathname==="/api/merchant/orders/batch"&&req.method==="POST"){send(res,202,await service.executeMerchantBatch(await authenticate(req),await readJsonBody(req)));return true;}
+  if(url.pathname.startsWith("/api/merchant/orders/")&&req.method==="PATCH"){send(res,200,await service.transitionMerchant(await authenticate(req),segment(url.pathname,"/api/merchant/orders/"),await readJsonBody(req),req.headers["idempotency-key"]));return true;}
+  if(url.pathname==="/api/admin/orders"&&req.method==="GET"){send(res,200,await service.listAdminOrders(await authenticate(req),url.searchParams.get("status")));return true;}
+  if(url.pathname.startsWith("/api/admin/orders/")&&req.method==="PATCH"){send(res,200,await service.transitionAdmin(await authenticate(req),segment(url.pathname,"/api/admin/orders/"),await readJsonBody(req),req.headers["idempotency-key"]));return true;}
+  if(url.pathname==="/api/notifications"&&req.method==="GET"){send(res,200,await service.listNotifications(await authenticate(req),url.searchParams.get("limit")));return true;}
+  if(url.pathname==="/api/notifications/read"&&req.method==="PATCH"){send(res,200,await service.markNotificationsRead(await authenticate(req),await readJsonBody(req)));return true;}
+  if(url.pathname==="/api/notifications/preferences"){const principal=await authenticate(req);if(req.method==="GET"){send(res,200,await service.getNotificationPreferences(principal));return true;}if(req.method==="PATCH"){send(res,200,await service.setNotificationPreferences(principal,await readJsonBody(req)));return true;}return false;}
+  return false;
+};}
