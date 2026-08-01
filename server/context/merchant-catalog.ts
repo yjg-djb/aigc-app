@@ -1,0 +1,360 @@
+import { createHash } from "node:crypto";
+
+import type { IdentityPrincipal } from "./account.ts";
+
+export type StoreStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
+export type StoreDecision = "approve" | "reject" | "disable" | "restore";
+export type QualificationState = "current" | "expiring" | "expired" | "missing";
+export type ManufacturingProfileStatus = "draft" | "active";
+export type ProductTemplateStatus = "draft" | "active" | "archived";
+export type CatalogTaskType = "price_adjust" | "stock_adjust" | "status_change" | "product_import";
+
+export interface StoreApplicationInput {
+  readonly name: string;
+  readonly store_type: "brand" | "creator" | "merchant";
+  readonly logo_url: string | null;
+  readonly description: string;
+  readonly application: {
+    readonly entity_type: "individual" | "company";
+    readonly entity_name: string;
+    readonly contact_name: string;
+    readonly contact_phone: string;
+    readonly product_categories: readonly string[];
+    readonly agreement_version: string;
+  };
+}
+
+export interface MerchantStore {
+  readonly id: string;
+  readonly owner_id: string | null;
+  readonly name: string;
+  readonly slug: string;
+  readonly store_type: "brand" | "creator" | "merchant";
+  readonly logo_url: string | null;
+  readonly description: string | null;
+  readonly status: StoreStatus;
+  readonly application: Readonly<Record<string,unknown>>;
+  readonly rejection_reason: string | null;
+  readonly suspension_reason: string | null;
+  readonly submitted_at: string | null;
+  readonly reviewed_at: string | null;
+  readonly reviewed_by: string | null;
+  readonly qualification_type: string | null;
+  readonly qualification_number: string | null;
+  readonly qualification_expires_at: string | null;
+  readonly qualification_verified_at: string | null;
+  readonly qualification_updated_by: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface StoreGovernanceEvent {
+  readonly id: string;
+  readonly store_id: string;
+  readonly actor_id: string;
+  readonly action: StoreDecision | "qualification_update";
+  readonly from_status: StoreStatus;
+  readonly to_status: StoreStatus;
+  readonly reason: string;
+  readonly source_event_key: string;
+  readonly metadata: Readonly<Record<string,unknown>>;
+  readonly created_at: string;
+}
+
+export interface ManufacturingProfile {
+  readonly id: string;
+  readonly store_id: string;
+  readonly equipment: readonly string[];
+  readonly materials: readonly string[];
+  readonly process: readonly string[];
+  readonly limitations: readonly string[];
+  readonly quality_checks: readonly string[];
+  readonly status: ManufacturingProfileStatus;
+  readonly version: number;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export type ManufacturingProfileInput = Omit<ManufacturingProfile,"id" | "store_id" | "version" | "created_at" | "updated_at">;
+
+export interface ProductTemplateAttribute {
+  readonly key: string;
+  readonly label: string;
+  readonly value?: string;
+  readonly options?: readonly string[];
+}
+
+export interface ManufacturingRules {
+  readonly allowed_processes: readonly string[];
+  readonly required_materials: readonly string[];
+  readonly forbidden_changes: readonly string[];
+  readonly quality_checks: readonly string[];
+}
+
+export interface ProductTemplate {
+  readonly id: string;
+  readonly store_id: string;
+  readonly product_id: string;
+  readonly template_key: string;
+  readonly title: string;
+  readonly category: string;
+  readonly base_model: string;
+  readonly fixed_attributes: readonly ProductTemplateAttribute[];
+  readonly editable_attributes: readonly ProductTemplateAttribute[];
+  readonly manufacturing_rules: ManufacturingRules;
+  readonly status: ProductTemplateStatus;
+  readonly version: number;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface ManagedProduct {
+  readonly id: string;
+  readonly store_id: string;
+  readonly name: string;
+  readonly category: string;
+  readonly category_id: string | null;
+  readonly status: string;
+  readonly customizable: boolean;
+  readonly variants: readonly { readonly manufacturing_spec: Readonly<Record<string,unknown>> }[];
+}
+
+export interface ProductTemplateContext {
+  readonly product: ManagedProduct;
+  readonly template: ProductTemplate | null;
+  readonly manufacturingProfile: ManufacturingProfile | null;
+  readonly manufacturingBinding: {
+    readonly status: "ready" | "blocked";
+    readonly issues: readonly { readonly code: string; readonly message: string }[];
+  };
+}
+
+export interface CatalogTaskItemInput {
+  readonly source_row: number | null;
+  readonly target_type: "product" | "variant";
+  readonly target_id: string | null;
+  readonly payload: Readonly<Record<string,unknown>>;
+}
+
+export interface CatalogTaskInput {
+  readonly task_type: CatalogTaskType;
+  readonly deployment_scope: "preview" | "production";
+  readonly idempotency_key: string;
+  readonly items: readonly CatalogTaskItemInput[];
+}
+
+export interface CatalogTask {
+  readonly id: string;
+  readonly store_id: string;
+  readonly created_by: string;
+  readonly deployment_scope: "preview" | "production";
+  readonly task_type: CatalogTaskType;
+  readonly status: "queued" | "running" | "retry_wait" | "completed" | "partial" | "failed" | "rolled_back";
+  readonly idempotency_key: string;
+  readonly request_fingerprint: string;
+  readonly item_count: number;
+  readonly success_count: number;
+  readonly failure_count: number;
+  readonly result: Readonly<Record<string,unknown>>;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface MerchantCatalogRepository {
+  ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
+  findOwnedStore(accountId: string): Promise<MerchantStore | null>;
+  submitStoreApplication(accountId: string,input: StoreApplicationInput): Promise<MerchantStore>;
+  listStoreApplications(input: { readonly status: StoreStatus; readonly qualification: QualificationState | null; readonly limit: number }): Promise<readonly MerchantStore[]>;
+  findStore(storeId: string): Promise<MerchantStore | null>;
+  listStoreHistory(storeId: string,limit: number): Promise<readonly StoreGovernanceEvent[]>;
+  updateStoreQualification(input: { readonly storeId: string; readonly actorId: string; readonly qualificationType: string; readonly qualificationNumber: string; readonly expiresAt: string; readonly reason: string; readonly sourceEventKey: string }): Promise<MerchantStore>;
+  transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly sourceEventKey: string }): Promise<MerchantStore>;
+  updateStoreProfile(storeId: string,ownerId: string,patch: { readonly name: string; readonly description: string | null; readonly logo_url: string | null }): Promise<MerchantStore>;
+  getManufacturingProfile(storeId: string): Promise<ManufacturingProfile | null>;
+  saveManufacturingProfile(storeId: string,input: ManufacturingProfileInput): Promise<{ readonly profile: ManufacturingProfile; readonly templatesDeactivated: number }>;
+  getProductTemplateContext(storeId: string,productId: string): Promise<ProductTemplateContext | null>;
+  saveProductTemplate(storeId: string,productId: string,input: Omit<ProductTemplate,"id" | "store_id" | "product_id" | "template_key" | "category" | "version" | "created_at" | "updated_at">): Promise<ProductTemplateContext>;
+  listCatalogTasks(storeId: string,limit: number): Promise<readonly CatalogTask[]>;
+  executeCatalogTask(storeId: string,actorId: string,input: CatalogTaskInput): Promise<CatalogTask>;
+  rollbackCatalogTask(storeId: string,taskId: string): Promise<CatalogTask>;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const HTTPS_URL_PATTERN = /^https:\/\/[^\s]{1,2039}$/iu;
+const PHONE_PATTERN = /^[+\d][\d\s()-]{5,24}$/u;
+
+export function merchantCatalogError(message: string,statusCode = 400,code = "MERCHANT_CATALOG_INVALID"): Error {
+  return Object.assign(new Error(message),{ statusCode,code,expose:true });
+}
+
+function text(value: unknown,label: string,min: number,max: number): string {
+  const normalized = String(value ?? "").trim();
+  if (normalized.length < min || normalized.length > max) {
+    throw merchantCatalogError(`${label}长度必须为 ${min}-${max} 个字符`,400,"MERCHANT_INPUT_INVALID");
+  }
+  return normalized;
+}
+
+function optionalHttps(value: unknown,label: string): string | null {
+  const normalized = String(value ?? "").trim();
+  if (!normalized) return null;
+  if (!HTTPS_URL_PATTERN.test(normalized)) throw merchantCatalogError(`${label}必须使用 HTTPS 地址`,400,"MERCHANT_URL_INVALID");
+  return normalized;
+}
+
+function uniqueList(value: unknown,label: string,required = false): readonly string[] {
+  const source = Array.isArray(value) ? value : String(value ?? "").split(/[\n,，]/u);
+  const items = [...new Set(source.map(item=>String(item ?? "").trim()).filter(Boolean))];
+  if ((required && !items.length) || items.length > 30 || items.some(item=>item.length>80)) {
+    throw merchantCatalogError(`${label}需填写且最多 30 项，每项不超过 80 个字符`,400,"MERCHANT_LIST_INVALID");
+  }
+  return items;
+}
+
+export function requireMerchantUuid(value: unknown,label = "标识"): string {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (!UUID_PATTERN.test(normalized)) throw merchantCatalogError(`${label}无效`,400,"MERCHANT_ID_INVALID");
+  return normalized;
+}
+
+export function normalizeStoreApplication(body: Record<string,unknown>): StoreApplicationInput {
+  if (body.accept_agreement !== true) throw merchantCatalogError("必须同意商家服务协议",400,"STORE_AGREEMENT_REQUIRED");
+  const storeType = String(body.store_type ?? "");
+  const entityType = String(body.entity_type ?? "");
+  if (!["brand","creator","merchant"].includes(storeType)) throw merchantCatalogError("店铺类型无效",400,"STORE_TYPE_INVALID");
+  if (!["individual","company"].includes(entityType)) throw merchantCatalogError("主体类型无效",400,"STORE_ENTITY_TYPE_INVALID");
+  const contactPhone = text(body.contact_phone,"联系电话",6,25);
+  if (!PHONE_PATTERN.test(contactPhone)) throw merchantCatalogError("联系电话格式无效",400,"STORE_PHONE_INVALID");
+  return {
+    name:text(body.name,"店铺名称",2,80),
+    store_type:storeType as StoreApplicationInput["store_type"],
+    logo_url:optionalHttps(body.logo_url,"店铺标志"),
+    description:text(body.description,"店铺简介",4,500),
+    application:{
+      entity_type:entityType as "individual" | "company",
+      entity_name:text(body.entity_name,"主体名称",2,120),
+      contact_name:text(body.contact_name,"联系人",2,60),
+      contact_phone:contactPhone,
+      product_categories:uniqueList(body.product_categories,"经营类目",true),
+      agreement_version:"2026-07",
+    },
+  };
+}
+
+export function normalizeStoreProfile(body: Record<string,unknown>,current: MerchantStore) {
+  return {
+    name:body.name === undefined ? current.name : text(body.name,"店铺名称",2,80),
+    description:body.description === undefined ? current.description : text(body.description,"店铺简介",4,500),
+    logo_url:body.logo_url === undefined ? current.logo_url : optionalHttps(body.logo_url,"店铺标志"),
+  };
+}
+
+export function qualificationState(store: Pick<MerchantStore,"qualification_expires_at">,now = Date.now()): QualificationState {
+  if (!store.qualification_expires_at) return "missing";
+  const expiry = Date.parse(store.qualification_expires_at);
+  if (!Number.isFinite(expiry) || expiry <= now) return "expired";
+  return expiry-now <= 30*86_400_000 ? "expiring" : "current";
+}
+
+export function normalizeManufacturingProfile(body: Record<string,unknown>): ManufacturingProfileInput {
+  const status: ManufacturingProfileStatus = body.status === "active" ? "active" : "draft";
+  const profile = {
+    equipment:uniqueList(body.equipment,"设备",status==="active"),
+    materials:uniqueList(body.materials,"材料",status==="active"),
+    process:uniqueList(body.process,"工艺",status==="active"),
+    limitations:uniqueList(body.limitations,"生产限制",status==="active"),
+    quality_checks:uniqueList(body.quality_checks,"质检能力",status==="active"),
+    status,
+  };
+  return profile;
+}
+
+function normalizeAttributes(value: unknown,label: string,prefix: string): readonly ProductTemplateAttribute[] {
+  if (!Array.isArray(value)) return [];
+  const items = value.slice(0,20).flatMap((candidate,index)=>{
+    if (!candidate || typeof candidate!=="object" || Array.isArray(candidate)) return [];
+    const item=candidate as Record<string,unknown>;
+    const attributeLabel=String(item.label ?? "").trim();
+    if (!attributeLabel) return [];
+    const attributeValue=String(item.value ?? "").trim();
+    return [{
+      key:String(item.key ?? `${prefix}_${index+1}`).trim().slice(0,80) || `${prefix}_${index+1}`,
+      label:text(attributeLabel,label,1,60),
+      ...(attributeValue ? { value:text(attributeValue,`${label}说明`,1,160) } : {}),
+      ...(Array.isArray(item.options) ? { options:uniqueList(item.options,`${label}选项`) } : {}),
+    }];
+  });
+  if (new Set(items.map(item=>item.label)).size!==items.length) throw merchantCatalogError(`${label}名称不能重复`);
+  return items;
+}
+
+export function normalizeProductTemplate(body: Record<string,unknown>,product: ManagedProduct,profile: ManufacturingProfile | null) {
+  const status: ProductTemplateStatus = body.status === "active" ? "active" : body.status === "archived" ? "archived" : "draft";
+  const rulesSource = (body.manufacturing_rules ?? body.manufacturingRules ?? {}) as Record<string,unknown>;
+  const fixed=normalizeAttributes(body.fixed_attributes ?? body.fixedAttributes,"固定属性","fixed");
+  const editable=normalizeAttributes(body.editable_attributes ?? body.editableAttributes,"可编辑属性","editable");
+  const rules: ManufacturingRules = {
+    allowed_processes:uniqueList(rulesSource.allowed_processes ?? rulesSource.allowedProcesses,"可用工艺"),
+    required_materials:uniqueList(rulesSource.required_materials ?? rulesSource.requiredMaterials,"必需材料"),
+    forbidden_changes:uniqueList(rulesSource.forbidden_changes ?? rulesSource.forbiddenChanges,"禁止变更"),
+    quality_checks:uniqueList(rulesSource.quality_checks ?? rulesSource.qualityChecks,"质检要求"),
+  };
+  const result={
+    title:text(body.title ?? `${product.name}定制模板`,"模板名称",2,120),
+    base_model:text(body.base_model ?? body.baseModel,"基础型号",1,160),
+    fixed_attributes:fixed,editable_attributes:editable,manufacturing_rules:rules,status,
+  };
+  if (status==="active") {
+    if (product.status!=="active" || !product.customizable) throw merchantCatalogError("商品须已上架并开启定制能力，模板才能启用",409,"TEMPLATE_PRODUCT_NOT_ACTIVE");
+    if (!profile || profile.status!=="active") throw merchantCatalogError("请先完整维护并启用制造能力档案",409,"MANUFACTURING_PROFILE_REQUIRED");
+    if (!fixed.length || !editable.length || Object.values(rules).some(items=>!items.length)) throw merchantCatalogError("启用模板前须完整填写属性与制造规则",400,"TEMPLATE_INCOMPLETE");
+    if (fixed.some(item=>!item.value) || editable.some(item=>!item.options?.length)) throw merchantCatalogError("固定属性需填写边界，可编辑属性需填写选项",400,"TEMPLATE_ATTRIBUTES_INCOMPLETE");
+    const fixedLabels=new Set(fixed.map(item=>item.label));
+    if (editable.some(item=>fixedLabels.has(item.label))) throw merchantCatalogError("固定属性与可编辑属性不能重名",400,"TEMPLATE_ATTRIBUTE_CONFLICT");
+    if (rules.allowed_processes.some(item=>!profile.process.includes(item)) || rules.required_materials.some(item=>!profile.materials.includes(item))) {
+      throw merchantCatalogError("模板使用了制造档案未声明的工艺或材料",409,"TEMPLATE_PROFILE_MISMATCH");
+    }
+  }
+  return result;
+}
+
+export function evaluateManufacturingBinding(product: ManagedProduct,profile: ManufacturingProfile | null,template: ProductTemplate | null): ProductTemplateContext["manufacturingBinding"] {
+  const issues: Array<{ code:string;message:string }> = [];
+  if (product.status!=="active") issues.push({ code:"PRODUCT_NOT_ACTIVE",message:"商品尚未上架" });
+  if (!product.customizable) issues.push({ code:"PRODUCT_NOT_CUSTOMIZABLE",message:"商品未开启定制能力" });
+  if (!profile || profile.status!=="active") issues.push({ code:"PROFILE_NOT_ACTIVE",message:"制造档案未启用" });
+  if (!template || template.status!=="active") issues.push({ code:"TEMPLATE_NOT_ACTIVE",message:"商品模板未启用" });
+  if (profile && template) {
+    if (template.manufacturing_rules.allowed_processes.some(item=>!profile.process.includes(item))) issues.push({ code:"PROCESS_UNSUPPORTED",message:"存在制造档案不支持的工艺" });
+    if (template.manufacturing_rules.required_materials.some(item=>!profile.materials.includes(item))) issues.push({ code:"MATERIAL_UNSUPPORTED",message:"存在制造档案不支持的材料" });
+  }
+  return { status:issues.length ? "blocked" : "ready",issues };
+}
+
+export function normalizeCatalogTask(body: Record<string,unknown>): CatalogTaskInput {
+  const taskType=String(body.task_type ?? body.taskType ?? "product_import") as CatalogTaskType;
+  const scope=String(body.deployment_scope ?? body.deploymentScope ?? "production");
+  if (!["price_adjust","stock_adjust","status_change","product_import"].includes(taskType)) throw merchantCatalogError("目录任务类型无效",400,"CATALOG_TASK_TYPE_INVALID");
+  if (!["preview","production"].includes(scope)) throw merchantCatalogError("目录任务发布范围无效",400,"CATALOG_TASK_SCOPE_INVALID");
+  const rawItems=Array.isArray(body.items) ? body.items : [];
+  if (!rawItems.length || rawItems.length>500) throw merchantCatalogError("目录任务需包含 1-500 项",400,"CATALOG_TASK_ITEMS_INVALID");
+  return {
+    task_type:taskType,
+    deployment_scope:scope as "preview" | "production",
+    idempotency_key:requireMerchantUuid(body.idempotency_key ?? body.idempotencyKey,"幂等键"),
+    items:rawItems.map((candidate,index)=>{
+      if (!candidate || typeof candidate!=="object" || Array.isArray(candidate)) throw merchantCatalogError(`第 ${index+1} 项格式无效`);
+      const item=candidate as Record<string,unknown>;
+      return {
+        source_row:Number.isInteger(Number(item.source_row)) ? Number(item.source_row) : index+1,
+        target_type:item.target_type==="variant" ? "variant" : "product",
+        target_id:item.target_id ? requireMerchantUuid(item.target_id,"目标") : null,
+        payload:{ ...(item.payload && typeof item.payload==="object" && !Array.isArray(item.payload) ? item.payload as Record<string,unknown> : item) },
+      };
+    }),
+  };
+}
+
+export function catalogTaskFingerprint(input: CatalogTaskInput): string {
+  return createHash("sha256").update(JSON.stringify(input)).digest("hex");
+}

@@ -25,8 +25,82 @@ export type StoreApplication = Omit<MerchantStore, "status"> & {
   submitted_at?: string | null;
   reviewed_at?: string | null;
   reviewed_by?: string | null;
+  qualification_type?: string | null;
+  qualification_number?: string | null;
+  qualification_expires_at?: string | null;
+  qualification_verified_at?: string | null;
+  qualification_state?: "current" | "expiring" | "expired" | "missing";
+  suspension_reason?: string | null;
+  suspended_at?: string | null;
+  restored_at?: string | null;
   created_at?: string;
   updated_at?: string;
+};
+
+export type StoreGovernanceEvent = {
+  id: string;
+  store_id: string;
+  action: "approve" | "reject" | "disable" | "restore" | "qualification_update";
+  from_status: StoreApplicationStatus;
+  to_status: StoreApplicationStatus;
+  reason?: string | null;
+  created_at: string;
+};
+
+export type StoreQualificationInput = {
+  qualification_type: string;
+  qualification_number: string;
+  qualification_expires_at: string;
+  reason: string;
+};
+
+export type ManufacturingProfile = {
+  id: string;
+  store_id: string;
+  equipment: string[];
+  materials: string[];
+  process: string[];
+  limitations: string[];
+  quality_checks: string[];
+  status: "draft" | "active";
+  version: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ProductTemplateAttribute = { key:string;label:string;value?:string;options?:string[] };
+export type ProductTemplate = {
+  id: string;
+  store_id: string;
+  product_id: string;
+  template_key: string;
+  title: string;
+  category: string;
+  base_model: string;
+  fixed_attributes: ProductTemplateAttribute[];
+  editable_attributes: ProductTemplateAttribute[];
+  manufacturing_rules: { allowed_processes:string[];required_materials:string[];forbidden_changes:string[];quality_checks:string[] };
+  status: "draft" | "active" | "archived";
+  version: number;
+};
+
+export type ProductTemplateContext = {
+  product: { id:string;name:string;status:string;customizable:boolean };
+  template: ProductTemplate | null;
+  manufacturingProfile: ManufacturingProfile | null;
+  manufacturingBinding: { status:"ready" | "blocked";issues:Array<{ code:string;message:string }> };
+};
+
+export type MerchantCatalogTask = {
+  id: string;
+  task_type: "price_adjust" | "stock_adjust" | "status_change" | "product_import";
+  deployment_scope: "preview" | "production";
+  status: "queued" | "running" | "retry_wait" | "completed" | "partial" | "failed" | "rolled_back";
+  item_count: number;
+  success_count: number;
+  failure_count: number;
+  created_at: string;
+  updated_at: string;
 };
 
 export type StoreApplicationInput = {

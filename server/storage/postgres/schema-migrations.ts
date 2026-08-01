@@ -317,7 +317,163 @@ const accountIdentityMigration: PostgresMigration = {
   },
 };
 
+const merchantCatalogSql = `
+alter table stores
+  add column if not exists application jsonb not null default '{}'::jsonb,
+  add column if not exists rejection_reason text,
+  add column if not exists suspension_reason text,
+  add column if not exists suspended_at timestamptz,
+  add column if not exists restored_at timestamptz,
+  add column if not exists submitted_at timestamptz,
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists reviewed_by uuid references profiles(id) on delete set null,
+  add column if not exists qualification_type text,
+  add column if not exists qualification_number text,
+  add column if not exists qualification_verified_at timestamptz,
+  add column if not exists qualification_updated_by uuid references profiles(id) on delete set null,
+  add column if not exists profile_version bigint not null default 1;
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname='stores_status_check') then
+    alter table stores add constraint stores_status_check
+      check (status in ('draft','pending','active','rejected','disabled'));
+  end if;
+end $$;
+
+create unique index if not exists stores_owner_unique_idx on stores(owner_id) where owner_id is not null;
+create index if not exists stores_governance_queue_idx on stores(status,updated_at desc,id desc);
+create index if not exists stores_qualification_expiry_idx on stores(qualification_expires_at,id);
+
+create table if not exists store_governance_events (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete restrict,
+  actor_id uuid not null references profiles(id) on delete restrict,
+  action text not null check (action in ('approve','reject','disable','restore','qualification_update')),
+  from_status text not null,
+  to_status text not null,
+  reason text not null default '',
+  source_event_key text not null unique,
+  request_fingerprint text not null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists store_governance_events_store_created_idx
+  on store_governance_events(store_id,created_at desc,id desc);
+
+create table if not exists manufacturing_profiles (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null unique references stores(id) on delete cascade,
+  equipment jsonb not null default '[]'::jsonb check (jsonb_typeof(equipment)='array'),
+  materials jsonb not null default '[]'::jsonb check (jsonb_typeof(materials)='array'),
+  process jsonb not null default '[]'::jsonb check (jsonb_typeof(process)='array'),
+  limitations jsonb not null default '[]'::jsonb check (jsonb_typeof(limitations)='array'),
+  quality_checks jsonb not null default '[]'::jsonb check (jsonb_typeof(quality_checks)='array'),
+  status text not null default 'draft' check (status in ('draft','active')),
+  version bigint not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists product_templates (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  product_id uuid not null references products(id) on delete cascade,
+  template_key text not null,
+  title text not null,
+  category text not null,
+  base_model text not null,
+  fixed_attributes jsonb not null default '[]'::jsonb check (jsonb_typeof(fixed_attributes)='array'),
+  editable_attributes jsonb not null default '[]'::jsonb check (jsonb_typeof(editable_attributes)='array'),
+  manufacturing_rules jsonb not null default '{}'::jsonb check (jsonb_typeof(manufacturing_rules)='object'),
+  status text not null default 'draft' check (status in ('draft','active','archived')),
+  version bigint not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (store_id,product_id),
+  unique (template_key)
+);
+create index if not exists product_templates_product_status_idx on product_templates(product_id,status);
+
+create table if not exists merchant_catalog_tasks (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete cascade,
+  created_by uuid not null references profiles(id) on delete restrict,
+  deployment_scope text not null default 'preview' check (deployment_scope in ('preview','production')),
+  task_type text not null check (task_type in ('price_adjust','stock_adjust','status_change','product_import')),
+  status text not null default 'queued' check (status in ('queued','running','retry_wait','completed','partial','failed','rolled_back')),
+  idempotency_key uuid not null,
+  request_fingerprint text not null check (request_fingerprint ~ '^[0-9a-f]{64}$'),
+  item_count integer not null default 0 check (item_count between 1 and 500),
+  success_count integer not null default 0 check (success_count >= 0),
+  failure_count integer not null default 0 check (failure_count >= 0),
+  result jsonb not null default '{}'::jsonb,
+  lease_owner text,
+  lease_expires_at timestamptz,
+  attempt_count integer not null default 0 check (attempt_count >= 0),
+  max_attempts integer not null default 3 check (max_attempts between 1 and 20),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (store_id,idempotency_key)
+);
+create index if not exists merchant_catalog_tasks_store_created_idx
+  on merchant_catalog_tasks(store_id,created_at desc,id desc);
+create index if not exists merchant_catalog_tasks_worker_queue_idx
+  on merchant_catalog_tasks(status,lease_expires_at,created_at,id)
+  where status in ('queued','retry_wait');
+
+create table if not exists merchant_catalog_task_items (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references merchant_catalog_tasks(id) on delete cascade,
+  source_row integer check (source_row is null or source_row > 0),
+  target_type text not null check (target_type in ('product','variant')),
+  target_id uuid,
+  payload jsonb not null default '{}'::jsonb,
+  before_state jsonb,
+  after_state jsonb,
+  status text not null default 'pending' check (status in ('pending','processing','succeeded','failed','rolled_back','rollback_failed')),
+  error_code text,
+  error_message text,
+  attempt_count integer not null default 0 check (attempt_count >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (task_id,source_row)
+);
+create index if not exists merchant_catalog_task_items_task_status_idx
+  on merchant_catalog_task_items(task_id,status,source_row,id);
+
+alter table manufacturing_profiles enable row level security;
+alter table product_templates enable row level security;
+alter table merchant_catalog_tasks enable row level security;
+alter table merchant_catalog_task_items enable row level security;
+
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='manufacturing_profiles' and policyname='manufacturing_profiles_owner') then
+    create policy manufacturing_profiles_owner on manufacturing_profiles using (
+      exists (select 1 from stores where stores.id=manufacturing_profiles.store_id and stores.owner_id=nullif(current_setting('app.account_id',true),'')::uuid)
+    ) with check (
+      exists (select 1 from stores where stores.id=manufacturing_profiles.store_id and stores.owner_id=nullif(current_setting('app.account_id',true),'')::uuid)
+    );
+  end if;
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='product_templates' and policyname='product_templates_owner') then
+    create policy product_templates_owner on product_templates using (
+      exists (select 1 from stores where stores.id=product_templates.store_id and stores.owner_id=nullif(current_setting('app.account_id',true),'')::uuid)
+    ) with check (
+      exists (select 1 from stores where stores.id=product_templates.store_id and stores.owner_id=nullif(current_setting('app.account_id',true),'')::uuid)
+    );
+  end if;
+end $$;
+`;
+
+const merchantCatalogMigration: PostgresMigration = {
+  id:"0003_merchant_catalog_manufacturing",
+  checksum:createHash("sha256").update(merchantCatalogSql).digest("hex"),
+  async up(transaction) {
+    await transaction.query(merchantCatalogSql);
+  },
+};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
+  merchantCatalogMigration,
 ];

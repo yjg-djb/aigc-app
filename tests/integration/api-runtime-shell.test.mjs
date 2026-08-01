@@ -96,7 +96,7 @@ describe("isolated TypeScript API shell", () => {
         ok: true,
         runtimeMode: "staging",
         paymentConfigured: false,
-        apiContractVersion: "2026-08-02-b3",
+        apiContractVersion: "2026-08-02-b4",
       });
       expect(healthPayload.apiContractCount).toBeGreaterThanOrEqual(40);
       await expect(readiness.json()).resolves.toMatchObject({ ok:true,status:"ready" });

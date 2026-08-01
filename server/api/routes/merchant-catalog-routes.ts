@@ -1,0 +1,74 @@
+import type { IncomingMessage,ServerResponse } from "node:http";
+
+interface RouteContext { readonly req: IncomingMessage;readonly res: ServerResponse;readonly url: URL }
+interface MerchantCatalogRouteService<Principal> {
+  getStoreApplication(principal: Principal): Promise<unknown>;
+  submitStoreApplication(principal: Principal,body: unknown): Promise<unknown>;
+  listStoreApplications(principal: Principal,query: { status:string|null;qualification:string|null;limit:string|null }): Promise<unknown>;
+  getStoreApplicationDetail(principal: Principal,storeId: string): Promise<unknown>;
+  getStoreApplicationHistory(principal: Principal,storeId: string,limit: string|null): Promise<unknown>;
+  updateStoreQualification(principal: Principal,storeId: string,body: unknown): Promise<unknown>;
+  transitionStore(principal: Principal,storeId: string,body: unknown): Promise<unknown>;
+  getMerchantStore(principal: Principal): Promise<unknown>;
+  updateMerchantStore(principal: Principal,body: unknown): Promise<unknown>;
+  getManufacturingProfile(principal: Principal): Promise<unknown>;
+  saveManufacturingProfile(principal: Principal,body: unknown): Promise<unknown>;
+  getProductTemplate(principal: Principal,productId: string): Promise<unknown>;
+  saveProductTemplate(principal: Principal,productId: string,body: unknown): Promise<unknown>;
+  listCatalogTasks(principal: Principal,limit: string|null): Promise<unknown>;
+  preflightCatalogTask(principal: Principal,body: unknown): Promise<unknown>;
+  executeCatalogTask(principal: Principal,body: unknown): Promise<unknown>;
+  rollbackCatalogTask(principal: Principal,taskId: string): Promise<unknown>;
+  preflightProductImport(principal: Principal,body: unknown): Promise<unknown>;
+  executeProductImport(principal: Principal,body: unknown): Promise<unknown>;
+}
+interface Dependencies<Principal> {
+  readonly service: MerchantCatalogRouteService<Principal>;
+  authenticate(request: IncomingMessage): Promise<Principal>;
+  readJsonBody(request: IncomingMessage): Promise<unknown>;
+  send(response: ServerResponse,status: number,payload: unknown): void;
+}
+
+function routeId(pathname: string,pattern: RegExp): string | null {
+  const match=pathname.match(pattern);return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+function idempotentBody(request: IncomingMessage,body: unknown): unknown {
+  if (!body || typeof body!=="object" || Array.isArray(body)) return body;
+  const value=body as Record<string,unknown>;
+  if (value.idempotency_key) return value;
+  const header=request.headers["idempotency-key"];
+  return { ...value,idempotency_key:Array.isArray(header) ? header[0] : header };
+}
+
+export function createMerchantCatalogRoutes<Principal>({ service,authenticate,readJsonBody,send }: Dependencies<Principal>) {
+  return async function merchantCatalogRoutes({ req,res,url }: RouteContext): Promise<boolean> {
+    if (url.pathname==="/api/store-application" && req.method==="GET") { send(res,200,await service.getStoreApplication(await authenticate(req)));return true; }
+    if (url.pathname==="/api/store-application" && req.method==="POST") { send(res,201,await service.submitStoreApplication(await authenticate(req),await readJsonBody(req)));return true; }
+    if (url.pathname==="/api/admin/store-applications" && req.method==="GET") {
+      send(res,200,await service.listStoreApplications(await authenticate(req),{ status:url.searchParams.get("status"),qualification:url.searchParams.get("qualification"),limit:url.searchParams.get("limit") }));return true;
+    }
+    const historyId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)\/history$/u);
+    if (historyId && req.method==="GET") { send(res,200,await service.getStoreApplicationHistory(await authenticate(req),historyId,url.searchParams.get("limit")));return true; }
+    const qualificationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)\/qualification$/u);
+    if (qualificationId && req.method==="PATCH") { send(res,200,await service.updateStoreQualification(await authenticate(req),qualificationId,idempotentBody(req,await readJsonBody(req))));return true; }
+    const applicationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)$/u);
+    if (applicationId && req.method==="GET") { send(res,200,await service.getStoreApplicationDetail(await authenticate(req),applicationId));return true; }
+    if (applicationId && req.method==="PATCH") { send(res,200,await service.transitionStore(await authenticate(req),applicationId,idempotentBody(req,await readJsonBody(req))));return true; }
+    if (url.pathname==="/api/merchant/store" && req.method==="GET") { send(res,200,await service.getMerchantStore(await authenticate(req)));return true; }
+    if (url.pathname==="/api/merchant/store" && req.method==="PATCH") { send(res,200,await service.updateMerchantStore(await authenticate(req),await readJsonBody(req)));return true; }
+    if (url.pathname==="/api/merchant/manufacturing-profile" && req.method==="GET") { send(res,200,await service.getManufacturingProfile(await authenticate(req)));return true; }
+    if (url.pathname==="/api/merchant/manufacturing-profile" && req.method==="PUT") { send(res,200,await service.saveManufacturingProfile(await authenticate(req),await readJsonBody(req)));return true; }
+    const templateId=routeId(url.pathname,/^\/api\/merchant\/products\/([^/]+)\/template$/u);
+    if (templateId && req.method==="GET") { send(res,200,await service.getProductTemplate(await authenticate(req),templateId));return true; }
+    if (templateId && req.method==="PUT") { send(res,200,await service.saveProductTemplate(await authenticate(req),templateId,await readJsonBody(req)));return true; }
+    if (url.pathname==="/api/merchant/catalog-tasks" && req.method==="GET") { send(res,200,await service.listCatalogTasks(await authenticate(req),url.searchParams.get("limit")));return true; }
+    if (url.pathname==="/api/merchant/catalog-tasks/preflight" && req.method==="POST") { send(res,200,await service.preflightCatalogTask(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
+    if (url.pathname==="/api/merchant/catalog-tasks" && req.method==="POST") { send(res,202,await service.executeCatalogTask(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
+    const rollbackId=routeId(url.pathname,/^\/api\/merchant\/catalog-tasks\/([^/]+)\/rollback$/u);
+    if (rollbackId && req.method==="POST") { send(res,200,await service.rollbackCatalogTask(await authenticate(req),rollbackId));return true; }
+    if (url.pathname==="/api/products/import/preflight" && req.method==="POST") { send(res,200,await service.preflightProductImport(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
+    if (url.pathname==="/api/products/import" && req.method==="POST") { send(res,202,await service.executeProductImport(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
+    return false;
+  };
+}

@@ -83,7 +83,7 @@ export async function createProduct(product: ProductCreateInput): Promise<Market
 export async function importProducts(products: ProductCreateInput[]): Promise<MarketApiProduct[]> {
   const response = await apiRequest<{ items: MarketApiProduct[]; count: number }>("/api/products/import", {
     method: "POST",
-    body: JSON.stringify({ items: products }),
+    body: JSON.stringify({ items: products, idempotency_key:crypto.randomUUID() }),
   });
   return response.items;
 }

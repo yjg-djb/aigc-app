@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b3";
+export const API_CONTRACT_VERSION = "2026-08-02-b4";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -29,14 +29,24 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"DELETE",path:"/api/account/deletion/:requestId",access:"user",successStatus:200,successShape:"AccountDeletionRequest" },
   { method:"POST",path:"/api/products",access:"merchant",successStatus:201,successShape:"Product" },
   { method:"POST",path:"/api/products/assets",access:"merchant",successStatus:201,successShape:"StoredAsset" },
-  { method:"POST",path:"/api/products/import",access:"merchant",successStatus:201,successShape:"Product[]" },
+  { method:"POST",path:"/api/products/import/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
+  { method:"POST",path:"/api/products/import",access:"merchant",successStatus:202,successShape:"ProductImportTaskResult" },
   { method:"GET",path:"/api/merchant/store",access:"merchant",successStatus:200,successShape:"{ store: Store }" },
+  { method:"PATCH",path:"/api/merchant/store",access:"merchant",successStatus:200,successShape:"{ store: Store }" },
+  { method:"GET",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"{ profile: ManufacturingProfile | null }" },
+  { method:"PUT",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"ManufacturingProfileResult" },
+  { method:"GET",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:200,successShape:"{ items: CatalogTask[] }" },
+  { method:"POST",path:"/api/merchant/catalog-tasks/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
+  { method:"POST",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:202,successShape:"CatalogTask" },
+  { method:"POST",path:"/api/merchant/catalog-tasks/:taskId/rollback",access:"merchant",successStatus:200,successShape:"CatalogTask" },
   { method:"GET",path:"/api/merchant/products",access:"merchant",successStatus:200,successShape:"{ items: Product[] }" },
   { method:"PATCH",path:"/api/merchant/products/:productId",access:"merchant",successStatus:200,successShape:"Product" },
   { method:"GET",path:"/api/merchant/products/:productId/variants",access:"merchant",successStatus:200,successShape:"{ items: Variant[] }" },
   { method:"POST",path:"/api/merchant/products/:productId/variants",access:"merchant",successStatus:201,successShape:"Variant" },
   { method:"PATCH",path:"/api/merchant/products/:productId/variants/:variantId",access:"merchant",successStatus:200,successShape:"Variant" },
   { method:"DELETE",path:"/api/merchant/products/:productId/variants/:variantId",access:"merchant",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/merchant/products/:productId/template",access:"merchant",successStatus:200,successShape:"ProductTemplateContext" },
+  { method:"PUT",path:"/api/merchant/products/:productId/template",access:"merchant",successStatus:200,successShape:"ProductTemplateContext" },
   { method:"GET",path:"/api/admin/product-reviews",access:"admin",successStatus:200,successShape:"{ items: Product[] }" },
   { method:"PATCH",path:"/api/admin/product-reviews/:productId",access:"admin",successStatus:200,successShape:"Product" },
   { method:"GET",path:"/api/creations",access:"user",successStatus:200,successShape:"{ items: Creation[] }" },
@@ -63,6 +73,9 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/store-application",access:"user",successStatus:200,successShape:"StoreApplication" },
   { method:"POST",path:"/api/store-application",access:"user",successStatus:201,successShape:"StoreApplication" },
   { method:"GET",path:"/api/admin/store-applications",access:"admin",successStatus:200,successShape:"{ items: Store[] }" },
+  { method:"GET",path:"/api/admin/store-applications/:storeId",access:"admin",successStatus:200,successShape:"Store" },
+  { method:"GET",path:"/api/admin/store-applications/:storeId/history",access:"admin",successStatus:200,successShape:"{ items: StoreGovernanceEvent[] }" },
+  { method:"PATCH",path:"/api/admin/store-applications/:storeId/qualification",access:"admin",successStatus:200,successShape:"Store" },
   { method:"PATCH",path:"/api/admin/store-applications/:storeId",access:"admin",successStatus:200,successShape:"Store" },
   { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide" },
   { method:"POST",path:"/api/ai/generations",access:"user",successStatus:200,successShape:"Generation" },

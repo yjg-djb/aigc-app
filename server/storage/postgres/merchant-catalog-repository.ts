@@ -1,0 +1,363 @@
+import { createHash } from "node:crypto";
+
+import {
+  catalogTaskFingerprint,
+  evaluateManufacturingBinding,
+  merchantCatalogError,
+  qualificationState,
+  type CatalogTask,
+  type CatalogTaskInput,
+  type ManagedProduct,
+  type ManufacturingProfile,
+  type MerchantCatalogRepository,
+  type MerchantStore,
+  type ProductTemplate,
+  type ProductTemplateContext,
+  type StoreGovernanceEvent,
+} from "../../context/merchant-catalog.ts";
+import type { IdentityPrincipal } from "../../context/account.ts";
+import type { Database,QueryExecutor } from "../../core/database.ts";
+
+type JsonObject = Record<string,unknown>;
+
+function rows<T extends object>(result: { readonly rows: readonly T[] }): readonly T[] { return result.rows; }
+function first<T extends object>(result: { readonly rows: readonly T[] }): T | null { return result.rows[0] ?? null; }
+function number(value: unknown): number { return Number(value ?? 0); }
+function object(value: unknown): JsonObject { return value && typeof value==="object" && !Array.isArray(value) ? value as JsonObject : {}; }
+function list(value: unknown): string[] { return Array.isArray(value) ? value.map(String) : []; }
+
+function store(row: JsonObject): MerchantStore {
+  return {
+    id:String(row.id),owner_id:row.owner_id ? String(row.owner_id) : null,name:String(row.name),slug:String(row.slug),
+    store_type:row.store_type as MerchantStore["store_type"],logo_url:row.logo_url ? String(row.logo_url) : null,
+    description:row.description ? String(row.description) : null,status:row.status as MerchantStore["status"],
+    application:object(row.application),rejection_reason:row.rejection_reason ? String(row.rejection_reason) : null,
+    suspension_reason:row.suspension_reason ? String(row.suspension_reason) : null,
+    submitted_at:row.submitted_at ? String(row.submitted_at) : null,reviewed_at:row.reviewed_at ? String(row.reviewed_at) : null,
+    reviewed_by:row.reviewed_by ? String(row.reviewed_by) : null,qualification_type:row.qualification_type ? String(row.qualification_type) : null,
+    qualification_number:row.qualification_number ? String(row.qualification_number) : null,
+    qualification_expires_at:row.qualification_expires_at ? String(row.qualification_expires_at) : null,
+    qualification_verified_at:row.qualification_verified_at ? String(row.qualification_verified_at) : null,
+    qualification_updated_by:row.qualification_updated_by ? String(row.qualification_updated_by) : null,
+    created_at:String(row.created_at),updated_at:String(row.updated_at),
+  };
+}
+
+function profile(row: JsonObject): ManufacturingProfile {
+  return {
+    id:String(row.id),store_id:String(row.store_id),equipment:list(row.equipment),materials:list(row.materials),
+    process:list(row.process),limitations:list(row.limitations),quality_checks:list(row.quality_checks),
+    status:row.status as ManufacturingProfile["status"],version:number(row.version),created_at:String(row.created_at),updated_at:String(row.updated_at),
+  };
+}
+
+function template(row: JsonObject): ProductTemplate {
+  return {
+    id:String(row.id),store_id:String(row.store_id),product_id:String(row.product_id),template_key:String(row.template_key),
+    title:String(row.title),category:String(row.category),base_model:String(row.base_model),
+    fixed_attributes:Array.isArray(row.fixed_attributes) ? row.fixed_attributes as ProductTemplate["fixed_attributes"] : [],
+    editable_attributes:Array.isArray(row.editable_attributes) ? row.editable_attributes as ProductTemplate["editable_attributes"] : [],
+    manufacturing_rules:{
+      allowed_processes:list(object(row.manufacturing_rules).allowed_processes),
+      required_materials:list(object(row.manufacturing_rules).required_materials),
+      forbidden_changes:list(object(row.manufacturing_rules).forbidden_changes),
+      quality_checks:list(object(row.manufacturing_rules).quality_checks),
+    },
+    status:row.status as ProductTemplate["status"],version:number(row.version),created_at:String(row.created_at),updated_at:String(row.updated_at),
+  };
+}
+
+function task(row: JsonObject): CatalogTask {
+  return {
+    id:String(row.id),store_id:String(row.store_id),created_by:String(row.created_by),
+    deployment_scope:row.deployment_scope as CatalogTask["deployment_scope"],task_type:row.task_type as CatalogTask["task_type"],
+    status:row.status as CatalogTask["status"],idempotency_key:String(row.idempotency_key),request_fingerprint:String(row.request_fingerprint),
+    item_count:number(row.item_count),success_count:number(row.success_count),failure_count:number(row.failure_count),
+    result:object(row.result),created_at:String(row.created_at),updated_at:String(row.updated_at),
+  };
+}
+
+function governanceEvent(row: JsonObject): StoreGovernanceEvent {
+  return {
+    id:String(row.id),store_id:String(row.store_id),actor_id:String(row.actor_id),action:row.action as StoreGovernanceEvent["action"],
+    from_status:row.from_status as StoreGovernanceEvent["from_status"],to_status:row.to_status as StoreGovernanceEvent["to_status"],
+    reason:String(row.reason ?? ""),source_event_key:String(row.source_event_key),metadata:object(row.metadata),created_at:String(row.created_at),
+  };
+}
+
+async function managedProduct(executor: QueryExecutor,storeId: string,productId: string): Promise<ManagedProduct | null> {
+  const row=first(await executor.query<JsonObject>(`
+    select p.id,p.store_id,p.name,p.category,p.category_id,p.status,p.customizable,
+      coalesce(jsonb_agg(jsonb_build_object('manufacturing_spec',v.manufacturing_spec)) filter (where v.id is not null),'[]'::jsonb) variants
+    from products p left join product_variants v on v.product_id=p.id
+    where p.id=$1::uuid and p.store_id=$2::uuid group by p.id
+  `,[productId,storeId]));
+  return row ? {
+    id:String(row.id),store_id:String(row.store_id),name:String(row.name),category:String(row.category),category_id:row.category_id ? String(row.category_id) : null,
+    status:String(row.status),customizable:Boolean(row.customizable),variants:Array.isArray(row.variants) ? row.variants as ManagedProduct["variants"] : [],
+  } : null;
+}
+
+async function templateContext(executor: QueryExecutor,storeId: string,productId: string): Promise<ProductTemplateContext | null> {
+  const product=await managedProduct(executor,storeId,productId);
+  if (!product) return null;
+  const profileRow=first(await executor.query<JsonObject>("select * from manufacturing_profiles where store_id=$1::uuid",[storeId]));
+  const templateRow=first(await executor.query<JsonObject>("select * from product_templates where store_id=$1::uuid and product_id=$2::uuid",[storeId,productId]));
+  const manufacturingProfile=profileRow ? profile(profileRow) : null;
+  const productTemplate=templateRow ? template(templateRow) : null;
+  return { product,template:productTemplate,manufacturingProfile,manufacturingBinding:evaluateManufacturingBinding(product,manufacturingProfile,productTemplate) };
+}
+
+async function ensureActor(executor: QueryExecutor,principal: IdentityPrincipal): Promise<void> {
+  await executor.query(`
+    insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url)
+    values($1::uuid,$2,$3,$4,$5,$6)
+    on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,
+      email=excluded.email,avatar_url=coalesce(excluded.avatar_url,profiles.avatar_url),updated_at=now()
+  `,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);
+  await executor.query(`
+    insert into account_roles(user_id,role,active,source) values($1::uuid,$2,true,'identity_provider')
+    on conflict(user_id,role) do update set active=true,updated_at=now()
+  `,[principal.accountId,principal.role]);
+}
+
+function slug(name: string,accountId: string): string {
+  const prefix=name.toLowerCase().replace(/[^a-z0-9]+/gu,"-").replace(/^-|-$/gu,"").slice(0,30) || "store";
+  return `${prefix}-${createHash("sha256").update(accountId).digest("hex").slice(0,10)}`;
+}
+
+function sourceFingerprint(value: unknown): string { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
+
+async function replayGovernance(executor: QueryExecutor,sourceEventKey: string,fingerprint: string): Promise<MerchantStore | null> {
+  const event=first(await executor.query<JsonObject>("select * from store_governance_events where source_event_key=$1",[sourceEventKey]));
+  if (!event) return null;
+  if (String(event.request_fingerprint)!==fingerprint) throw merchantCatalogError("幂等键已用于其他治理操作",409,"STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT");
+  const row=first(await executor.query<JsonObject>("select * from stores where id=$1::uuid",[event.store_id]));
+  return row ? store(row) : null;
+}
+
+function price(value: unknown,label: string): number {
+  const parsed=Number(value);
+  if (!Number.isFinite(parsed) || parsed<0 || parsed>99_999_999) throw merchantCatalogError(`${label}无效`,400,"CATALOG_TASK_VALUE_INVALID");
+  return Math.round(parsed*100)/100;
+}
+
+function integer(value: unknown,label: string): number {
+  const parsed=Number(value);
+  if (!Number.isInteger(parsed) || parsed<0 || parsed>1_000_000) throw merchantCatalogError(`${label}无效`,400,"CATALOG_TASK_VALUE_INVALID");
+  return parsed;
+}
+
+async function executeTaskItem(executor: QueryExecutor,storeId: string,taskId: string,input: CatalogTaskInput,index: number): Promise<JsonObject> {
+  const item=input.items[index];
+  if (!item) throw merchantCatalogError("目录任务项不存在");
+  const payload=object(item.payload);
+  let targetId=item.target_id;
+  let beforeState: JsonObject | null=null;
+  let afterState: JsonObject;
+  if (input.task_type==="product_import") {
+    const name=String(payload.name ?? "").trim();
+    const category=String(payload.category ?? "").trim();
+    if (name.length<2 || name.length>120 || !category) throw merchantCatalogError(`第 ${index+1} 行商品名称或分类无效`,400,"PRODUCT_IMPORT_ROW_INVALID");
+    const basePrice=price(payload.base_price,`第 ${index+1} 行价格`);
+    const imported=first(await executor.query<JsonObject>(`
+      insert into products(id,store_id,sku,name,category,category_id,resource_type,description,cover_url,gallery,base_price,currency,
+        delivery_min_days,delivery_max_days,after_sales_summary,shipping_method,shipping_fee,customizable,customization_schema,status,metadata)
+      values(gen_random_uuid(),$1::uuid,$2,$3,$4,$5::uuid,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20::jsonb)
+      returning *
+    `,[storeId,payload.sku ?? null,name,category,payload.category_id ?? null,
+      ["product","template","element"].includes(String(payload.resource_type)) ? payload.resource_type : "product",
+      payload.description ?? null,payload.cover_url ?? null,JSON.stringify(Array.isArray(payload.gallery)?payload.gallery:[]),basePrice,
+      String(payload.currency ?? "CNY"),integer(payload.delivery_min_days ?? 7,"最短交付天数"),integer(payload.delivery_max_days ?? 14,"最长交付天数"),
+      String(payload.after_sales_summary ?? "质量问题可申请售后复核"),String(payload.shipping_method ?? "标准可追踪配送"),price(payload.shipping_fee ?? 0,"运费"),
+      payload.customizable!==false,JSON.stringify(object(payload.customization_schema)),payload.status==="pending_review" ? "pending_review" : "draft",JSON.stringify(object(payload.metadata))]));
+    if (!imported) throw merchantCatalogError("商品导入失败",500,"PRODUCT_IMPORT_FAILED");
+    targetId=String(imported.id);afterState=imported;
+  } else {
+    if (!targetId) throw merchantCatalogError(`第 ${index+1} 项缺少目标`,400,"CATALOG_TASK_TARGET_REQUIRED");
+    const table=item.target_type==="variant" ? "product_variants" : "products";
+    const ownership=item.target_type==="variant"
+      ? "exists(select 1 from products p where p.id=product_variants.product_id and p.store_id=$2::uuid)"
+      : "store_id=$2::uuid";
+    beforeState=first(await executor.query<JsonObject>(`select * from ${table} where id=$1::uuid and ${ownership} for update`,[targetId,storeId]));
+    if (!beforeState) throw merchantCatalogError(`第 ${index+1} 项目标不属于当前店铺`,404,"CATALOG_TASK_TARGET_NOT_FOUND");
+    if (input.deployment_scope==="preview") afterState={ ...beforeState,preview:true };
+    else if (input.task_type==="price_adjust") {
+      const column=item.target_type==="variant" ? "price" : "base_price";
+      afterState=first(await executor.query<JsonObject>(`update ${table} set ${column}=$3,price_version=gen_random_uuid(),price_updated_at=now(),updated_at=now() where id=$1::uuid and ${ownership} returning *`,[targetId,storeId,price(payload.price ?? payload.base_price,"价格")])) ?? {};
+    } else if (input.task_type==="stock_adjust") {
+      if (item.target_type!=="variant") throw merchantCatalogError("库存调整目标必须是商品规格",400,"CATALOG_TASK_TARGET_INVALID");
+      afterState=first(await executor.query<JsonObject>(`update product_variants set stock=$3,updated_at=now() where id=$1::uuid and ${ownership} returning *`,[targetId,storeId,integer(payload.stock,"库存")])) ?? {};
+    } else {
+      if (item.target_type!=="product" || !["draft","pending_review","active","archived"].includes(String(payload.status))) throw merchantCatalogError("商品状态调整参数无效",400,"CATALOG_TASK_STATUS_INVALID");
+      afterState=first(await executor.query<JsonObject>(`update products set status=$3,updated_at=now() where id=$1::uuid and ${ownership} returning *`,[targetId,storeId,payload.status])) ?? {};
+    }
+  }
+  await executor.query(`
+    insert into merchant_catalog_task_items(task_id,source_row,target_type,target_id,payload,before_state,after_state,status,attempt_count)
+    values($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7::jsonb,'succeeded',1)
+  `,[taskId,item.source_row,item.target_type,targetId,JSON.stringify(payload),beforeState ? JSON.stringify(beforeState) : null,JSON.stringify(afterState)]);
+  return afterState;
+}
+
+export function createPostgresMerchantCatalogRepository(database: Database): MerchantCatalogRepository {
+  return {
+    ensurePrincipal(principal) { return database.run(tx=>ensureActor(tx,principal)); },
+    async findOwnedStore(accountId) {
+      const row=first(await database.query<JsonObject>("select * from stores where owner_id=$1::uuid order by created_at desc limit 1",[accountId]));
+      return row ? store(row) : null;
+    },
+    submitStoreApplication(accountId,input) {
+      return database.run(async tx=>{
+        const existing=first(await tx.query<JsonObject>("select * from stores where owner_id=$1::uuid for update",[accountId]));
+        if (existing?.status==="active") throw merchantCatalogError("当前账号已经开通店铺",409,"STORE_ALREADY_ACTIVE");
+        if (existing?.status==="pending") throw merchantCatalogError("店铺申请正在审核中，请勿重复提交",409,"STORE_APPLICATION_PENDING");
+        if (existing?.status==="disabled") throw merchantCatalogError("该店铺已被停用，请联系平台客服处理",403,"STORE_DISABLED");
+        const values=[input.name,input.store_type,input.logo_url,input.description,JSON.stringify(input.application),accountId];
+        const row=existing
+          ? first(await tx.query<JsonObject>(`update stores set name=$1,store_type=$2,logo_url=$3,description=$4,application=$5::jsonb,status='pending',rejection_reason=null,submitted_at=now(),updated_at=now() where owner_id=$6::uuid returning *`,values))
+          : first(await tx.query<JsonObject>(`insert into stores(id,owner_id,name,slug,store_type,logo_url,description,status,application,submitted_at) values(gen_random_uuid(),$6::uuid,$1,$7,$2,$3,$4,'pending',$5::jsonb,now()) returning *`,[...values,slug(input.name,accountId)]));
+        if (!row) throw merchantCatalogError("店铺申请保存失败",500,"STORE_APPLICATION_FAILED");
+        return store(row);
+      });
+    },
+    async listStoreApplications({ status,qualification,limit }) {
+      const result=await database.query<JsonObject>(`
+        select * from stores where status=$1
+          and ($2::text is null or ($2='missing' and qualification_expires_at is null)
+            or ($2='expired' and qualification_expires_at<=now())
+            or ($2='expiring' and qualification_expires_at>now() and qualification_expires_at<=now()+interval '30 days')
+            or ($2='current' and qualification_expires_at>now()+interval '30 days'))
+        order by updated_at desc,id desc limit $3
+      `,[status,qualification,limit]);
+      return rows(result).map(store);
+    },
+    async findStore(storeId) { const row=first(await database.query<JsonObject>("select * from stores where id=$1::uuid",[storeId]));return row ? store(row) : null; },
+    async listStoreHistory(storeId,limit) { return rows(await database.query<JsonObject>("select * from store_governance_events where store_id=$1::uuid order by created_at desc,id desc limit $2",[storeId,limit])).map(governanceEvent); },
+    updateStoreQualification(input) {
+      return database.run(async tx=>{
+        const fingerprint=sourceFingerprint(input);
+        const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint);if (replay) return replay;
+        const currentRow=first(await tx.query<JsonObject>("select * from stores where id=$1::uuid for update",[input.storeId]));
+        if (!currentRow) throw merchantCatalogError("店铺不存在",404,"STORE_NOT_FOUND");
+        const current=store(currentRow);
+        const updatedRow=first(await tx.query<JsonObject>(`
+          update stores set qualification_type=$2,qualification_number=$3,qualification_expires_at=$4::timestamptz,
+            qualification_verified_at=now(),qualification_updated_by=$5::uuid,updated_at=now() where id=$1::uuid returning *
+        `,[input.storeId,input.qualificationType,input.qualificationNumber,input.expiresAt,input.actorId]));
+        await tx.query(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint,metadata)
+          values($1::uuid,$2::uuid,'qualification_update',$3,$3,$4,$5,$6,$7::jsonb)`,[input.storeId,input.actorId,current.status,input.reason,input.sourceEventKey,fingerprint,JSON.stringify({ before:{ type:current.qualification_type,number:current.qualification_number,expires_at:current.qualification_expires_at },after:{ type:input.qualificationType,number:input.qualificationNumber,expires_at:input.expiresAt } })]);
+        if (!updatedRow) throw merchantCatalogError("店铺资质更新失败",500,"STORE_QUALIFICATION_FAILED");
+        return store(updatedRow);
+      });
+    },
+    transitionStore(input) {
+      return database.run(async tx=>{
+        const fingerprint=sourceFingerprint(input);
+        const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint);if (replay) return replay;
+        const currentRow=first(await tx.query<JsonObject>("select * from stores where id=$1::uuid for update",[input.storeId]));
+        if (!currentRow) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");
+        const current=store(currentRow);
+        const expected={ approve:"pending",reject:"pending",disable:"active",restore:"disabled" }[input.decision];
+        if (current.status!==expected) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_GOVERNANCE_STATE_CONFLICT");
+        if (["approve","restore"].includes(input.decision) && !["current","expiring"].includes(qualificationState(current))) throw merchantCatalogError("请先补全有效商家资质，再通过审核或恢复营业",409,"STORE_QUALIFICATION_REQUIRED");
+        const next=input.decision==="approve" || input.decision==="restore" ? "active" : input.decision==="disable" ? "disabled" : "rejected";
+        const updatedRow=first(await tx.query<JsonObject>(`
+          update stores set status=$2,rejection_reason=case when $3='reject' then $4 else null end,
+            suspension_reason=case when $3='disable' then $4 else null end,suspended_at=case when $3='disable' then now() else suspended_at end,
+            restored_at=case when $3='restore' then now() else restored_at end,reviewed_at=case when $3 in ('approve','reject') then now() else reviewed_at end,
+            reviewed_by=$5::uuid,updated_at=now() where id=$1::uuid returning *
+        `,[input.storeId,next,input.decision,input.reason,input.actorId]));
+        await tx.query(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint)
+          values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8)`,[input.storeId,input.actorId,input.decision,current.status,next,input.reason,input.sourceEventKey,fingerprint]);
+        if (!updatedRow) throw merchantCatalogError("店铺治理操作失败",500,"STORE_GOVERNANCE_FAILED");
+        return store(updatedRow);
+      });
+    },
+    async updateStoreProfile(storeId,ownerId,patch) {
+      const row=first(await database.query<JsonObject>(`update stores set name=$3,description=$4,logo_url=$5,profile_version=profile_version+1,updated_at=now() where id=$1::uuid and owner_id=$2::uuid and status='active' returning *`,[storeId,ownerId,patch.name,patch.description,patch.logo_url]));
+      if (!row) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_PROFILE_CONFLICT");
+      return store(row);
+    },
+    async getManufacturingProfile(storeId) { const row=first(await database.query<JsonObject>("select * from manufacturing_profiles where store_id=$1::uuid",[storeId]));return row ? profile(row) : null; },
+    saveManufacturingProfile(storeId,input) {
+      return database.run(async tx=>{
+        const row=first(await tx.query<JsonObject>(`
+          insert into manufacturing_profiles(store_id,equipment,materials,process,limitations,quality_checks,status)
+          values($1::uuid,$2::jsonb,$3::jsonb,$4::jsonb,$5::jsonb,$6::jsonb,$7)
+          on conflict(store_id) do update set equipment=excluded.equipment,materials=excluded.materials,process=excluded.process,
+            limitations=excluded.limitations,quality_checks=excluded.quality_checks,status=excluded.status,version=manufacturing_profiles.version+1,updated_at=now()
+          returning *
+        `,[storeId,JSON.stringify(input.equipment),JSON.stringify(input.materials),JSON.stringify(input.process),JSON.stringify(input.limitations),JSON.stringify(input.quality_checks),input.status]));
+        if (!row) throw merchantCatalogError("制造档案保存失败",500,"MANUFACTURING_PROFILE_FAILED");
+        const changed=await tx.query(`update product_templates set status='draft',version=version+1,updated_at=now()
+          where store_id=$1::uuid and status='active' and (
+            exists(select 1 from jsonb_array_elements_text(manufacturing_rules->'allowed_processes') p where not ($2::jsonb ? p))
+            or exists(select 1 from jsonb_array_elements_text(manufacturing_rules->'required_materials') m where not ($3::jsonb ? m))
+          )`,[storeId,JSON.stringify(input.process.reduce<JsonObject>((all,item)=>({ ...all,[item]:true }),{})),JSON.stringify(input.materials.reduce<JsonObject>((all,item)=>({ ...all,[item]:true }),{}))]);
+        return { profile:profile(row),templatesDeactivated:changed.rowCount };
+      });
+    },
+    getProductTemplateContext(storeId,productId) { return templateContext(database,storeId,productId); },
+    saveProductTemplate(storeId,productId,input) {
+      return database.run(async tx=>{
+        const product=await managedProduct(tx,storeId,productId);
+        if (!product) throw merchantCatalogError("商品不属于当前店铺",404,"MERCHANT_PRODUCT_NOT_FOUND");
+        const row=first(await tx.query<JsonObject>(`
+          insert into product_templates(store_id,product_id,template_key,title,category,base_model,fixed_attributes,editable_attributes,manufacturing_rules,status)
+          values($1::uuid,$2::uuid,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10)
+          on conflict(store_id,product_id) do update set title=excluded.title,base_model=excluded.base_model,
+            fixed_attributes=excluded.fixed_attributes,editable_attributes=excluded.editable_attributes,manufacturing_rules=excluded.manufacturing_rules,
+            status=excluded.status,version=product_templates.version+1,updated_at=now() returning *
+        `,[storeId,productId,`merchant-product:${productId}`,input.title,product.category,input.base_model,JSON.stringify(input.fixed_attributes),JSON.stringify(input.editable_attributes),JSON.stringify(input.manufacturing_rules),input.status]));
+        if (!row) throw merchantCatalogError("商品模板保存失败",500,"PRODUCT_TEMPLATE_FAILED");
+        return (await templateContext(tx,storeId,productId)) as ProductTemplateContext;
+      });
+    },
+    async listCatalogTasks(storeId,limit) { return rows(await database.query<JsonObject>("select * from merchant_catalog_tasks where store_id=$1::uuid order by created_at desc,id desc limit $2",[storeId,limit])).map(task); },
+    executeCatalogTask(storeId,actorId,input) {
+      return database.run(async tx=>{
+        const fingerprint=catalogTaskFingerprint(input);
+        const existing=first(await tx.query<JsonObject>("select * from merchant_catalog_tasks where store_id=$1::uuid and idempotency_key=$2::uuid for update",[storeId,input.idempotency_key]));
+        if (existing) {
+          if (String(existing.request_fingerprint)!==fingerprint) throw merchantCatalogError("幂等键已用于其他目录任务",409,"CATALOG_TASK_IDEMPOTENCY_CONFLICT");
+          return task(existing);
+        }
+        const created=first(await tx.query<JsonObject>(`
+          insert into merchant_catalog_tasks(store_id,created_by,deployment_scope,task_type,status,idempotency_key,request_fingerprint,item_count,lease_owner,lease_expires_at,attempt_count)
+          values($1::uuid,$2::uuid,$3,$4,'running',$5::uuid,$6,$7,$8,now()+interval '2 minutes',1) returning *
+        `,[storeId,actorId,input.deployment_scope,input.task_type,input.idempotency_key,fingerprint,input.items.length,`inline:${actorId}`]));
+        if (!created) throw merchantCatalogError("目录任务创建失败",500,"CATALOG_TASK_FAILED");
+        const results: JsonObject[]=[];
+        for (let index=0;index<input.items.length;index+=1) results.push(await executeTaskItem(tx,storeId,String(created.id),input,index));
+        const finished=first(await tx.query<JsonObject>(`
+          update merchant_catalog_tasks set status='completed',success_count=item_count,failure_count=0,
+            result=$2::jsonb,lease_owner=null,lease_expires_at=null,updated_at=now() where id=$1::uuid returning *
+        `,[created.id,JSON.stringify({ items:results,count:results.length,preview:input.deployment_scope==="preview" })]));
+        return task(finished ?? created);
+      });
+    },
+    rollbackCatalogTask(storeId,taskId) {
+      return database.run(async tx=>{
+        const taskRow=first(await tx.query<JsonObject>("select * from merchant_catalog_tasks where id=$1::uuid and store_id=$2::uuid for update",[taskId,storeId]));
+        if (!taskRow) throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");
+        if (taskRow.status==="rolled_back") return task(taskRow);
+        if (taskRow.status!=="completed") throw merchantCatalogError("只有已完成的目录任务可以回滚",409,"CATALOG_TASK_NOT_ROLLBACKABLE");
+        const items=rows(await tx.query<JsonObject>("select * from merchant_catalog_task_items where task_id=$1::uuid and status='succeeded' order by source_row desc,id desc for update",[taskId]));
+        for (const item of items) {
+          const before=object(item.before_state);const targetId=String(item.target_id);const targetType=String(item.target_type);
+          if (!Object.keys(before).length) {
+            await tx.query("delete from products where id=$1::uuid and store_id=$2::uuid and status in ('draft','pending_review','rejected')",[targetId,storeId]);
+          } else if (targetType==="variant") {
+            await tx.query("update product_variants set price=$3,stock=$4,updated_at=now() where id=$1::uuid and exists(select 1 from products p where p.id=product_variants.product_id and p.store_id=$2::uuid)",[targetId,storeId,before.price,before.stock]);
+          } else {
+            await tx.query("update products set base_price=$3,status=$4,updated_at=now() where id=$1::uuid and store_id=$2::uuid",[targetId,storeId,before.base_price,before.status]);
+          }
+          await tx.query("update merchant_catalog_task_items set status='rolled_back',updated_at=now() where id=$1::uuid",[item.id]);
+        }
+        const finished=first(await tx.query<JsonObject>("update merchant_catalog_tasks set status='rolled_back',updated_at=now(),result=result||'{\"rolled_back\":true}'::jsonb where id=$1::uuid returning *",[taskId]));
+        return task(finished ?? taskRow);
+      });
+    },
+  };
+}

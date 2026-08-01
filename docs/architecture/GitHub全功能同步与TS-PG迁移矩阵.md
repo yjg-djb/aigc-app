@@ -41,7 +41,7 @@
 | B1 运行时与数据库基础 | server config、HTTP、trace、origin/rate limit、graceful lifecycle、release probe | `bootstrap.ts`、`api/middleware`、`storage/postgres` | `DATABASE_URL`、连接池、迁移表、健康检查 | strict TS；启动/关闭/超时；空库迁移；无 Supabase 数据请求 | 完成 |
 | B2 只读目录与市场 | catalog、category schema、market experience、discovery search、product detail consistency | `catalog`、`marketplace`、`discover` Feature；Catalog 用例 | 商品、规格、分类、市场体验只读模型和索引 | 列表/详情/搜索一致；分页稳定；刷新恢复；查询计划达标 | 完成 |
 | B3 身份、账号与隐私 | account、profile privacy、session recovery、MFA、AAL2、role isolation、backup TOTP | `auth`、`profile`、`context/access-policy`、Identity Engine | OIDC/JWT；profile、角色、隐私生命周期；RLS 上下文 | 两买家零交叉；店主/管理员 403；会话过期恢复；MFA 门禁 | 完成 |
-| B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 待开始 |
+| B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 完成 |
 | B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 待开始 |
 | B6 AI 创作与 Worker | design pipeline、generation jobs/worker、billing/cost、安全审计、manual tasks、three-view、try-on sessions | `ai`、`creation`、`display`、AI Engine、Worker | AI 任务、版本、额度、成本、审计、租约、私有素材 | queued→terminal；超时/取消/有限重试；不重复计费；私有素材隔离 | 待开始 |
 | B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 待开始 |
@@ -142,4 +142,17 @@ B0/B1/B2 已完成；目录业务写路径仍保持原实现，直到对应 B4/B
 - [x] 真实 PostgreSQL 账号契约 4/4 通过：两账号资料和偏好零交叉、幂等同载荷重放、异载荷 409、跨账号导出拒绝、7 天注销冷静期和撤销均已验证。
 - [x] JWT 真签名、最近认证、角色/AAL2、前端 API、路由和会话恢复均有独立单测；`pnpm verify` 通过 164 个单测、6 个 E2E、64 模块架构门禁和生产构建，Lint 0 error、36 个既有 warning。
 
-B0–B3 已完成。B4 将迁移商家申请、资质、商品模板、制造档案和目录任务；B3 不改变现有登录注册界面，身份提供方可在后续替换而不改业务 Repository。
+B0–B3 已完成。B3 不改变现有登录注册界面，身份提供方可在后续替换而不改业务 Repository。
+
+## 10. B4 验收证据
+
+- [x] 建立 `merchant-catalog-routes → merchant-catalog-service → merchant-catalog Context → PostgreSQL/Memory Repository` 五层切片；API 与 Orchestration 均不直接访问数据库。
+- [x] PostgreSQL 迁移建立店铺申请与治理事件、资质生命周期、制造档案、唯一商品模板、目录任务、任务项、幂等指纹和 Worker 租约字段；商家私有表启用 owner RLS。
+- [x] 店铺审批和恢复营业必须先有有效或 30 天内到期的资质；管理员写操作要求 `admin + aal2`，状态转换和相同幂等键异载荷均返回 409。
+- [x] 制造档案启用时要求设备、材料、工艺、限制和质检完整；商品模板仅可在已上架、可定制商品且制造绑定匹配时启用，制造能力变更会自动停用不兼容模板。
+- [x] 批量目录任务在事务内记录任务、逐项前后快照、幂等指纹和租约；导入保持现有 `/api/products/import` 入口与响应兼容，并支持安全回滚草稿/待审核导入商品。
+- [x] 前端平台店铺治理补齐资质、停用/恢复和历史记录；商家商品管理补齐制造档案与商品模板配置，原有新增、编辑、规格、导入和审核交互保持不变。
+- [x] 真实 PostgreSQL 契约 3/3 通过：申请/资质/AAL2/店铺隔离、制造绑定、目录任务同载荷重放/异载荷 409/回滚均已验证；运行时健康与 readiness 探针通过。
+- [x] `pnpm verify` 通过：167 个单测、6 个 Playwright E2E、69 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、37 个 warning。
+
+B0–B4 已完成。B5 将把单品/规格写入、库存流水与告警、审核版本和商品写幂等迁入同一 PostgreSQL 事务边界。

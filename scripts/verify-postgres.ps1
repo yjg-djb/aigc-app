@@ -17,6 +17,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL contract tests failed" }
   pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/account-postgres.test.ts
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL account contract tests failed" }
+  pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/merchant-catalog-postgres.test.ts
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL merchant catalog contract tests failed" }
 
   $runtimeDirectory = Join-Path $repoRoot ".tmp\postgres-verify"
   New-Item -ItemType Directory -Force -Path $runtimeDirectory | Out-Null
@@ -69,7 +71,7 @@ try {
     throw "PostgreSQL category endpoint contract failed"
   }
   $products = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/products" -TimeoutSec 2
-  if ($products.items.Count -lt 1 -or $products.items[0].id -ne "40000000-0000-4000-8000-000000000001") {
+  if ($products.items.Count -lt 1 -or -not ($products.items.id -contains "40000000-0000-4000-8000-000000000001")) {
     throw "PostgreSQL product endpoint contract failed"
   }
   $detail = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/products/40000000-0000-4000-8000-000000000001/detail?reviewLimit=1" -TimeoutSec 2

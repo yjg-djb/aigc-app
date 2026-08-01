@@ -3,6 +3,7 @@ import {
   Archive,
   Boxes,
   ChevronLeft,
+  Factory,
   Image as ImageIcon,
   Loader2,
   Package,
@@ -26,6 +27,7 @@ import {
 } from "../features/catalog/api";
 import type { MarketApiProduct, ProductVariant, ProductVariantInput } from "../features/catalog/types";
 import type { MerchantStore } from "../features/merchant/types";
+import { MerchantManufacturingPanel } from "../features/merchant/MerchantManufacturingPanel";
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -174,7 +176,7 @@ function productPublishIssues(product: MarketApiProduct) {
 }
 
 export function StoreProductManagerPage({ store, onBack, onChanged }: { store: MerchantStore; onBack: () => void; onChanged: () => Promise<void> }) {
-  const [mode, setMode] = useState<"list" | "form" | "import" | "variants">("list");
+  const [mode, setMode] = useState<"list" | "form" | "import" | "variants" | "manufacturing">("list");
   const [products, setProducts] = useState<MarketApiProduct[]>([]);
   const [filter, setFilter] = useState<"all" | "active" | "pending_review" | "rejected" | "draft" | "archived">("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
@@ -416,7 +418,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
       <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
         <button onClick={mode === "list" ? onBack : () => setMode("list")} className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={mode === "list" ? "返回市场" : "返回商品列表"}><ChevronLeft size={18} /></button>
         <div className="min-w-0 px-3 text-center">
-          <h1 className="truncate text-[18px] font-extrabold text-slate-950">{mode === "variants" ? "规格与库存" : "店铺商品管理"}</h1>
+          <h1 className="truncate text-[18px] font-extrabold text-slate-950">{mode === "variants" ? "规格与库存" : mode === "manufacturing" ? "制造能力与模板" : "店铺商品管理"}</h1>
           <p className="truncate text-[10px] text-slate-400">{mode === "variants" && variantProduct ? variantProduct.name : `${store.name} · 已开通店铺`}</p>
         </div>
         <div className="h-10 w-10" />
@@ -430,9 +432,10 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
 
         {mode === "list" && (
           <>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button onClick={startNew} className="flex h-11 items-center justify-center gap-2 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white"><Plus size={15} />新增商品</button>
               <button onClick={() => { setMode("import"); setNotice(""); }} className="flex h-11 items-center justify-center gap-2 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200"><Upload size={15} />批量导入</button>
+              <button onClick={() => { setMode("manufacturing"); setNotice(""); }} className="flex h-11 items-center justify-center gap-1 rounded-[15px] bg-indigo-50 text-[11px] font-extrabold text-indigo-700 ring-1 ring-indigo-100"><Factory size={14} />制造配置</button>
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -627,6 +630,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
             <button disabled={busy || !bulkText.trim()} onClick={() => void doImport()} className="mt-3 h-11 w-full rounded-[15px] bg-slate-950 text-[13px] font-extrabold text-white disabled:opacity-40">{busy ? "正在导入..." : "导入本店商品"}</button>
           </section>
         )}
+
+        {mode === "manufacturing" && <MerchantManufacturingPanel products={products} />}
 
         {notice && <p className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
       </main>
