@@ -1,0 +1,145 @@
+import { createHash } from "node:crypto";
+
+import type { IdentityPrincipal } from "./account.ts";
+
+export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
+export interface MerchantProduct {
+  readonly id: string;readonly store_id: string;readonly sku: string|null;readonly name: string;readonly category: string;readonly category_id: string|null;
+  readonly catalog_attributes: Readonly<Record<string,string|number|boolean>>;readonly resource_type: "product"|"template"|"element";
+  readonly description: string|null;readonly cover_url: string|null;readonly gallery: readonly string[];readonly base_price: number;readonly currency: string;
+  readonly delivery_min_days: number;readonly delivery_max_days: number;readonly after_sales_summary: string;readonly shipping_method: string;readonly shipping_fee: number;
+  readonly price_version: string;readonly price_updated_at: string;readonly customizable: boolean;readonly customization_schema: Readonly<Record<string,unknown>>;
+  readonly status: ProductStatus;readonly metadata: Readonly<Record<string,unknown>>;readonly submitted_at: string|null;readonly reviewed_at: string|null;
+  readonly reviewed_by: string|null;readonly review_reason: string|null;readonly current_review_version_id: string|null;readonly approved_review_version_id: string|null;
+  readonly created_at: string;readonly updated_at: string;readonly product_variants?: readonly ProductVariant[];readonly stores?: Readonly<Record<string,unknown>>|null;
+  readonly review_version?: ProductReviewVersion|null;
+}
+export interface ProductVariant {
+  readonly id: string;readonly product_id: string;readonly name: string;readonly sku: string|null;readonly barcode: string|null;readonly image_url: string|null;
+  readonly attributes: Readonly<Record<string,string>>;readonly price: number;readonly price_version: string;readonly price_updated_at: string;
+  readonly stock: number;readonly low_stock_threshold: number;readonly weight_grams: number|null;readonly manufacturing_spec: Readonly<Record<string,unknown>>;
+  readonly created_at: string;readonly updated_at: string;
+}
+export interface ProductReviewVersion {
+  readonly id: string;readonly product_id: string;readonly store_id: string;readonly version: number;readonly base_version_id: string|null;
+  readonly status: "pending"|"approved"|"rejected"|"withdrawn";readonly snapshot: Readonly<Record<string,unknown>>;readonly submitted_by: string|null;
+  readonly submitted_at: string;readonly reviewed_by: string|null;readonly reviewed_at: string|null;readonly review_reason: string|null;
+}
+export interface InventoryMovement {
+  readonly id: string;readonly store_id: string;readonly product_id: string;readonly variant_id: string;readonly event_type: "initial"|"increase"|"decrease"|"deleted";
+  readonly previous_stock: number|null;readonly new_stock: number|null;readonly delta: number;readonly source: string;readonly reason: string|null;
+  readonly reference_type: string|null;readonly reference_id: string|null;readonly created_by: string|null;readonly metadata: Readonly<Record<string,unknown>>;readonly created_at: string;
+}
+export interface InventoryAlertResult {
+  readonly summary: { readonly total:number;readonly out_of_stock:number;readonly critical:number;readonly low:number };
+  readonly items: readonly { readonly product_id:string;readonly product_name:string;readonly product_sku:string|null;readonly product_status:string;readonly variant_id:string;readonly variant_name:string;readonly variant_sku:string|null;readonly stock:number;readonly low_stock_threshold:number;readonly severity:"out_of_stock"|"critical"|"low" }[];
+}
+export interface ProductMutationInput {
+  readonly idempotency_key: string;readonly expected_updated_at?: string;readonly payload: Readonly<Record<string,unknown>>;
+}
+export interface ProductVariantInput {
+  readonly name: string;readonly sku: string|null;readonly barcode: string|null;readonly image_url: string|null;readonly attributes: Readonly<Record<string,string>>;
+  readonly price: number;readonly stock: number;readonly low_stock_threshold: number;readonly weight_grams: number|null;readonly manufacturing_spec: Readonly<Record<string,unknown>>;
+}
+export interface ProductVariantGenerationInput {
+  readonly candidates: readonly ProductVariantInput[];
+  readonly idempotencyKey: string;
+}
+export interface ProductVariantGenerationResult {
+  readonly items: readonly ProductVariant[];
+  readonly skipped: number;
+}
+export interface ProductGovernanceRepository {
+  ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
+  findActiveStore(accountId: string): Promise<{ readonly id:string;readonly owner_id:string;readonly name:string }|null>;
+  listMerchantProducts(storeId: string): Promise<readonly MerchantProduct[]>;
+  createProduct(storeId: string,actorId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;
+  updateProduct(storeId: string,actorId: string,productId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;
+  listVariants(storeId: string,productId: string): Promise<readonly ProductVariant[]>;
+  createVariant(storeId: string,actorId: string,productId: string,input: ProductVariantInput,idempotencyKey: string): Promise<ProductVariant>;
+  generateVariants(storeId: string,actorId: string,productId: string,input: ProductVariantGenerationInput): Promise<ProductVariantGenerationResult>;
+  updateVariant(storeId: string,actorId: string,productId: string,variantId: string,input: ProductVariantInput,idempotencyKey: string): Promise<ProductVariant>;
+  deleteVariant(storeId: string,actorId: string,productId: string,variantId: string,idempotencyKey: string): Promise<{ readonly id:string }>;
+  listInventoryAlerts(storeId: string): Promise<InventoryAlertResult>;
+  listInventoryMovements(storeId: string,limit: number): Promise<readonly (InventoryMovement & { readonly product_name:string;readonly variant_name:string;readonly variant_sku:string|null })[]>;
+  listReviewQueue(status: ProductStatus,limit: number): Promise<readonly MerchantProduct[]>;
+  reviewProduct(actorId: string,productId: string,reviewVersionId: string,decision: "approve"|"reject",reason: string,idempotencyKey: string): Promise<MerchantProduct>;
+  reviewProductsBatch(actorId: string,input: { readonly decision:"approve"|"reject";readonly reason:string;readonly idempotencyKey:string;readonly items:readonly { readonly product_id:string;readonly review_version_id:string }[] }): Promise<unknown>;
+}
+
+const UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const HTTPS_PATTERN=/^https:\/\/[^\s]{1,2039}$/iu;
+export function productGovernanceError(message: string,statusCode=400,code="PRODUCT_INPUT_INVALID"): Error { return Object.assign(new Error(message),{ statusCode,code,expose:true }); }
+export function requireProductUuid(value: unknown,label="标识"): string { const normalized=String(value ?? "").trim().toLowerCase();if (!UUID_PATTERN.test(normalized)) throw productGovernanceError(`${label}无效`,400,"PRODUCT_ID_INVALID");return normalized; }
+function bounded(value: unknown,label: string,min: number,max: number,required=true): string|null { const result=String(value ?? "").trim();if ((required && result.length<min) || result.length>max) throw productGovernanceError(`${label}长度无效`);return result || null; }
+function money(value: unknown,label: string): number { const result=Number(value);if (!Number.isFinite(result) || result<0 || result>99_999_999) throw productGovernanceError(`${label}无效`);return Math.round(result*100)/100; }
+function nonnegativeInteger(value: unknown,label: string,max=1_000_000): number { const result=Number(value);if (!Number.isInteger(result) || result<0 || result>max) throw productGovernanceError(`${label}无效`);return result; }
+function object(value: unknown): Record<string,unknown> { return value && typeof value==="object" && !Array.isArray(value) ? value as Record<string,unknown> : {}; }
+function stringObject(value: unknown): Record<string,string> { return Object.fromEntries(Object.entries(object(value)).map(([key,item])=>[key,String(item)])); }
+function status(value: unknown): ProductStatus { const result=String(value || "draft") as ProductStatus;if (!["draft","pending_review","active","rejected","archived","suspended"].includes(result)) throw productGovernanceError("商品状态无效");return result; }
+
+export function normalizeProductMutation(body: Record<string,unknown>,current?: MerchantProduct): ProductMutationInput {
+  const idempotency_key=requireProductUuid(body.idempotency_key,"幂等键");const payload={ ...body };delete payload.idempotency_key;delete payload.expected_updated_at;
+  const nextStatus=status(payload.status ?? current?.status ?? "draft");
+  const normalized={
+    sku:bounded(payload.sku ?? current?.sku,"SKU",0,80,false),name:bounded(payload.name ?? current?.name,"商品名称",2,120),
+    category:bounded(payload.category ?? current?.category,"商品分类",1,80),category_id:payload.category_id ? requireProductUuid(payload.category_id,"商品分类") : current?.category_id || null,
+    catalog_attributes:object(payload.catalog_attributes ?? current?.catalog_attributes),resource_type:["product","template","element"].includes(String(payload.resource_type ?? current?.resource_type)) ? String(payload.resource_type ?? current?.resource_type) : "product",
+    description:bounded(payload.description ?? current?.description,"商品描述",0,2000,false),cover_url:bounded(payload.cover_url ?? current?.cover_url,"商品主图",0,2048,false),
+    gallery:Array.isArray(payload.gallery) ? payload.gallery.map(String).slice(0,12) : current?.gallery || [],base_price:money(payload.base_price ?? current?.base_price,"商品价格"),
+    currency:String(payload.currency ?? current?.currency ?? "CNY").toUpperCase().slice(0,3),delivery_min_days:nonnegativeInteger(payload.delivery_min_days ?? current?.delivery_min_days ?? 7,"最短交付天数",365),
+    delivery_max_days:nonnegativeInteger(payload.delivery_max_days ?? current?.delivery_max_days ?? 14,"最长交付天数",365),after_sales_summary:String(payload.after_sales_summary ?? current?.after_sales_summary ?? "质量问题可申请售后复核").trim().slice(0,500),
+    shipping_method:String(payload.shipping_method ?? current?.shipping_method ?? "标准可追踪配送").trim().slice(0,120),shipping_fee:money(payload.shipping_fee ?? current?.shipping_fee ?? 0,"运费"),
+    customizable:payload.customizable===undefined ? current?.customizable!==false : payload.customizable===true,customization_schema:object(payload.customization_schema ?? current?.customization_schema),
+    status:nextStatus,metadata:object(payload.metadata ?? current?.metadata),
+  };
+  if (normalized.delivery_max_days<normalized.delivery_min_days) throw productGovernanceError("最长交付天数不能小于最短交付天数");
+  if (normalized.cover_url && !HTTPS_PATTERN.test(normalized.cover_url)) throw productGovernanceError("商品主图必须使用 HTTPS 地址",400,"PRODUCT_URL_INVALID");
+  if (nextStatus==="pending_review" && (!normalized.cover_url || normalized.base_price<=0 || !normalized.description)) throw productGovernanceError("提交审核前须填写主图、有效价格和商品描述",400,"PRODUCT_PUBLISH_INCOMPLETE");
+  const reviewedInputKeys=new Set(["sku","name","category","category_id","catalog_attributes","resource_type","description","cover_url","gallery","base_price","currency","customizable","customization_schema","metadata"]);
+  if (current?.status==="pending_review" && nextStatus==="pending_review" && Object.keys(payload).some(key=>reviewedInputKeys.has(key))) throw productGovernanceError("待审核商品不能直接修改，请先撤回为草稿",409,"PRODUCT_REVIEW_LOCKED");
+  return { idempotency_key,expected_updated_at:body.expected_updated_at ? String(body.expected_updated_at) : undefined,payload:normalized };
+}
+
+export function normalizeVariant(body: Record<string,unknown>): ProductVariantInput {
+  const image=bounded(body.image_url,"规格图片",0,2048,false);if (image && !HTTPS_PATTERN.test(image)) throw productGovernanceError("规格图片必须使用 HTTPS 地址");
+  return { name:bounded(body.name,"规格名称",1,100) || "规格",sku:bounded(body.sku,"规格 SKU",0,80,false),barcode:bounded(body.barcode,"条码",0,80,false),image_url:image,
+    attributes:stringObject(body.attributes),price:money(body.price,"规格价格"),stock:nonnegativeInteger(body.stock,"库存"),low_stock_threshold:nonnegativeInteger(body.low_stock_threshold ?? 5,"低库存阈值"),
+    weight_grams:body.weight_grams===null || body.weight_grams===undefined ? null : nonnegativeInteger(body.weight_grams,"重量",10_000_000),manufacturing_spec:object(body.manufacturing_spec) };
+}
+
+export function normalizeVariantGeneration(body: Record<string,unknown>): ProductVariantGenerationInput {
+  const rawAxes=Array.isArray(body.axes)?body.axes:[];
+  if(rawAxes.length<1||rawAxes.length>3)throw productGovernanceError("规格组合需要设置 1 到 3 个销售属性");
+  const usedKeys=new Set<string>();
+  const axes=rawAxes.map((value,index)=>{
+    const axis=object(value),key=String(axis.key||"").trim(),label=String(axis.label||"").trim();
+    const values=[...new Set((Array.isArray(axis.values)?axis.values:[]).map(item=>String(item??"").trim()).filter(Boolean))];
+    if(!key||key.length>40||!label||label.length>40)throw productGovernanceError(`第 ${index+1} 个销售属性的名称不正确`);
+    if(usedKeys.has(key))throw productGovernanceError(`销售属性“${label}”重复`);
+    if(!values.length||values.length>20||values.some(item=>item.length>50))throw productGovernanceError(`销售属性“${label}”需要填写 1 到 20 个有效选项`);
+    usedKeys.add(key);return{key,label,values};
+  });
+  const combinationCount=axes.reduce((count,axis)=>count*axis.values.length,1);
+  if(combinationCount>100)throw productGovernanceError("单次最多生成 100 个规格组合");
+  const skuPrefix=String(body.sku_prefix||"SKU").trim().replace(/\s+/gu,"-").slice(0,88)||"SKU";
+  let combinations:Record<string,string>[]=[{}];
+  for(const axis of axes)combinations=combinations.flatMap(attributes=>axis.values.map(value=>({...attributes,[axis.key]:value})));
+  const candidates=combinations.map((attributes,index)=>normalizeVariant({
+    name:axes.map(axis=>attributes[axis.key]).join(" / "),sku:`${skuPrefix}-${String(index+1).padStart(3,"0")}`,barcode:null,
+    image_url:body.image_url,attributes,manufacturing_spec:body.manufacturing_spec,price:body.price,stock:body.stock,
+    low_stock_threshold:body.low_stock_threshold,weight_grams:body.weight_grams,
+  }));
+  return{candidates,idempotencyKey:requireProductUuid(body.idempotency_key,"幂等键")};
+}
+
+export function variantAttributeSignature(attributes:Readonly<Record<string,string>>):string{
+  return Object.entries(attributes).map(([key,value])=>[key.trim(),String(value).trim()] as const).filter(([key,value])=>key&&value).sort(([left],[right])=>left.localeCompare(right,"zh-CN")).map(([key,value])=>`${key}=${value}`).join("|");
+}
+
+function canonical(value: unknown): unknown { if (Array.isArray(value)) return value.map(canonical);if (!value || typeof value!=="object") return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>key!=="idempotency_key" && (value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])])); }
+export function productMutationFingerprint(action: string,storeId: string,productId: string|null,payload: unknown): string { return createHash("sha256").update(JSON.stringify(canonical({ action,store_id:storeId,product_id:productId,payload }))).digest("hex"); }
+export function buildProductReviewSnapshot(product: MerchantProduct,variants: readonly ProductVariant[],template: unknown): Readonly<Record<string,unknown>> {
+  const { product_variants:_variants,stores:_stores,review_version:_review,...evidence }=product;void _variants;void _stores;void _review;
+  return { product:canonical(evidence),variants:variants.map(item=>canonical(item)),template:canonical(template ?? null) };
+}

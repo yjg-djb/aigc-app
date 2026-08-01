@@ -42,7 +42,7 @@
 | B2 只读目录与市场 | catalog、category schema、market experience、discovery search、product detail consistency | `catalog`、`marketplace`、`discover` Feature；Catalog 用例 | 商品、规格、分类、市场体验只读模型和索引 | 列表/详情/搜索一致；分页稳定；刷新恢复；查询计划达标 | 完成 |
 | B3 身份、账号与隐私 | account、profile privacy、session recovery、MFA、AAL2、role isolation、backup TOTP | `auth`、`profile`、`context/access-policy`、Identity Engine | OIDC/JWT；profile、角色、隐私生命周期；RLS 上下文 | 两买家零交叉；店主/管理员 403；会话过期恢复；MFA 门禁 | 完成 |
 | B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 完成 |
-| B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 待开始 |
+| B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 完成 |
 | B6 AI 创作与 Worker | design pipeline、generation jobs/worker、billing/cost、安全审计、manual tasks、three-view、try-on sessions | `ai`、`creation`、`display`、AI Engine、Worker | AI 任务、版本、额度、成本、审计、租约、私有素材 | queued→terminal；超时/取消/有限重试；不重复计费；私有素材隔离 | 待开始 |
 | B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 待开始 |
 | B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 待开始 |
@@ -156,3 +156,15 @@ B0–B3 已完成。B3 不改变现有登录注册界面，身份提供方可在
 - [x] `pnpm verify` 通过：167 个单测、6 个 Playwright E2E、69 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、37 个 warning。
 
 B0–B4 已完成。B5 将把单品/规格写入、库存流水与告警、审核版本和商品写幂等迁入同一 PostgreSQL 事务边界。
+
+## 11. B5 验收证据
+
+- [x] 建立 `product-governance-routes → product-governance-service → product-governance Context → PostgreSQL/Memory Repository` 五层切片；单品、规格、组合生成、库存流水、审核版本与批量审核不再回落旧 Supabase handler。
+- [x] PostgreSQL 迁移建立不可变商品审核版本、写幂等回执、规格 SKU/条码/销售属性唯一约束、追加式库存流水和平台批量审核记录；库存流水由数据库触发器阻止更新或删除。
+- [x] 商家商品写入采用 `expected_updated_at` 乐观锁；同一幂等键同载荷可重放、异载荷返回 409；待审核快照锁定，平台单件/批量审核均校验当前审核版本。
+- [x] 规格组合支持 1–3 个销售属性、最多 100 个笛卡尔积组合，重复销售属性组合安全跳过；商家页保留单规格编辑并增加通用批量组合生成器。
+- [x] 库存中心展示缺货/临界/低库存告警与不可变流水；平台商品审核页增加最多 50 件的批量通过/驳回入口，原单件审核交互保持兼容。
+- [x] 真实 PostgreSQL 契约 5/5 通过：商品写重放与冲突、审核快照、并发乐观锁、库存流水不可变、规格组合重放与重复跳过；运行时健康与 readiness 探针通过。
+- [x] `pnpm verify` 通过：172 个单测、6 个 Playwright E2E、74 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、38 个既有 warning。
+
+B0–B5 已完成。B6 将迁移 AI 设计编排、持久任务 Worker、额度/成本、安全审计、人工任务、三视图和试穿会话。

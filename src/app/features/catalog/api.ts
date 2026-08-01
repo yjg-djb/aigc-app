@@ -5,9 +5,14 @@ import type {
   ProductCreateInput,
   ProductCategorySchema,
   ProductCommerceDetail,
+  InventoryAlertResult,
+  InventoryMovement,
   ProductReviewStatus,
   ProductVariant,
   ProductVariantInput,
+  ProductVariantGenerationInput,
+  ProductVariantGenerationResult,
+  ProductReviewBatchResult,
 } from "./types";
 
 export async function listProducts(): Promise<MarketApiProduct[]> {
@@ -33,21 +38,25 @@ export async function listProductReviews(status: ProductReviewStatus = "pending_
   return (await apiRequest<{ items: MarketApiProduct[] }>(`/api/admin/product-reviews?status=${encodeURIComponent(status)}`)).items;
 }
 
-export async function reviewProduct(productId: string, decision: "approve" | "reject", reason?: string): Promise<MarketApiProduct> {
+export async function reviewProduct(productId: string, decision: "approve" | "reject", reason?: string,reviewVersionId?: string | null): Promise<MarketApiProduct> {
   return apiRequest<MarketApiProduct>(`/api/admin/product-reviews/${encodeURIComponent(productId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ decision, reason }),
+    body: JSON.stringify({ decision, reason,review_version_id:reviewVersionId,idempotency_key:crypto.randomUUID() }),
   });
+}
+
+export async function reviewProductsBatch(items:Array<{ product_id:string;review_version_id:string }>,decision:"approve"|"reject",reason=""):Promise<ProductReviewBatchResult>{
+  return apiRequest<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items,decision,reason,idempotency_key:crypto.randomUUID()})});
 }
 
 export async function listMerchantProducts(): Promise<MarketApiProduct[]> {
   return (await apiRequest<{ items: MarketApiProduct[] }>("/api/merchant/products")).items;
 }
 
-export async function updateMerchantProduct(productId: string, patch: MerchantProductPatch): Promise<MarketApiProduct> {
+export async function updateMerchantProduct(productId: string, patch: MerchantProductPatch,expectedUpdatedAt?: string): Promise<MarketApiProduct> {
   return apiRequest<MarketApiProduct>(`/api/merchant/products/${encodeURIComponent(productId)}`, {
     method: "PATCH",
-    body: JSON.stringify(patch),
+    body: JSON.stringify({ ...patch,expected_updated_at:expectedUpdatedAt,idempotency_key:crypto.randomUUID() }),
   });
 }
 
@@ -58,25 +67,29 @@ export async function listMerchantProductVariants(productId: string): Promise<Pr
 export async function createMerchantProductVariant(productId: string, input: ProductVariantInput): Promise<ProductVariant> {
   return apiRequest<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants`, {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input,idempotency_key:crypto.randomUUID() }),
   });
+}
+
+export async function generateMerchantProductVariants(productId:string,input:ProductVariantGenerationInput):Promise<ProductVariantGenerationResult>{
+  return apiRequest<ProductVariantGenerationResult>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/generate`,{method:"POST",body:JSON.stringify({...input,idempotency_key:crypto.randomUUID()})});
 }
 
 export async function updateMerchantProductVariant(productId: string, variantId: string, input: ProductVariantInput): Promise<ProductVariant> {
   return apiRequest<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, {
     method: "PATCH",
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input,idempotency_key:crypto.randomUUID() }),
   });
 }
 
 export async function deleteMerchantProductVariant(productId: string, variantId: string): Promise<void> {
-  await apiRequest(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, { method: "DELETE" });
+  await apiRequest(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, { method: "DELETE",body:JSON.stringify({ idempotency_key:crypto.randomUUID() }) });
 }
 
 export async function createProduct(product: ProductCreateInput): Promise<MarketApiProduct> {
   return apiRequest<MarketApiProduct>("/api/products", {
     method: "POST",
-    body: JSON.stringify(product),
+    body: JSON.stringify({ ...product,idempotency_key:crypto.randomUUID() }),
   });
 }
 
@@ -86,6 +99,14 @@ export async function importProducts(products: ProductCreateInput[]): Promise<Ma
     body: JSON.stringify({ items: products, idempotency_key:crypto.randomUUID() }),
   });
   return response.items;
+}
+
+export async function getMerchantInventoryAlerts(): Promise<InventoryAlertResult> {
+  return apiRequest("/api/merchant/inventory-alerts");
+}
+
+export async function listMerchantInventoryMovements(limit=100): Promise<InventoryMovement[]> {
+  return (await apiRequest<{ items:InventoryMovement[] }>(`/api/merchant/inventory-movements?limit=${limit}`)).items;
 }
 
 export async function uploadProductImage(file: File): Promise<{ path: string; url: string }> {

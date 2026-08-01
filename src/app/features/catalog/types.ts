@@ -6,15 +6,35 @@ export type ProductVariant = {
   product_id: string;
   name: string;
   sku?: string | null;
+  barcode?: string | null;
+  image_url?: string | null;
   attributes: Record<string, string>;
   price: number;
   price_version?: string;
   price_updated_at?: string;
   stock: number;
+  low_stock_threshold?: number;
+  weight_grams?: number | null;
+  manufacturing_spec?: Record<string, unknown>;
   created_at?: string;
 };
 
 export type ProductVariantInput = Omit<ProductVariant, "id" | "product_id" | "created_at">;
+export type ProductVariantGenerationInput = {
+  axes:Array<{ key:string;label:string;values:string[] }>;
+  sku_prefix?:string;
+  price:number;
+  stock:number;
+  low_stock_threshold?:number;
+  image_url?:string|null;
+  weight_grams?:number;
+  manufacturing_spec?:Record<string,unknown>;
+};
+export type ProductVariantGenerationResult = { items:ProductVariant[];skipped:number };
+export type ProductReviewBatchResult = {
+  batch:{ id:string;status:"pending"|"completed"|"partial"|"failed";total_count:number;succeeded_count:number;failed_count:number };
+  items:Array<{ product_id:string;status:"succeeded"|"failed";error_message?:string|null }>;
+};
 
 export type MarketApiProduct = {
   id: string;
@@ -58,6 +78,14 @@ export type MarketApiProduct = {
   reviewed_at?: string | null;
   reviewed_by?: string | null;
   review_reason?: string | null;
+  current_review_version_id?: string | null;
+  approved_review_version_id?: string | null;
+  review_version?: {
+    id: string;
+    version: number;
+    status: "pending" | "approved" | "rejected" | "withdrawn";
+    snapshot?: Record<string, unknown>;
+  } | null;
   product_variants?: ProductVariant[];
   stores?: {
     id?: string;
@@ -122,3 +150,12 @@ export type ProductCommerceDetail = {
 
 export type ProductCreateInput = Omit<MarketApiProduct, "id" | "created_at">;
 export type MerchantProductPatch = Partial<Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">>;
+
+export type InventoryAlertResult = {
+  summary: { total:number;out_of_stock:number;critical:number;low:number };
+  items: Array<{ product_id:string;product_name:string;product_sku:string|null;variant_id:string;variant_name:string;variant_sku:string|null;stock:number;low_stock_threshold:number;severity:"out_of_stock"|"critical"|"low" }>;
+};
+export type InventoryMovement = {
+  id:string;product_id:string;variant_id:string;event_type:"initial"|"increase"|"decrease"|"deleted";previous_stock:number|null;new_stock:number|null;delta:number;
+  source:string;reason:string|null;product_name:string;variant_name:string;variant_sku:string|null;created_at:string;
+};

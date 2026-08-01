@@ -25,6 +25,8 @@ function first<T extends object>(result: { readonly rows: readonly T[] }): T | n
 function number(value: unknown): number { return Number(value ?? 0); }
 function object(value: unknown): JsonObject { return value && typeof value==="object" && !Array.isArray(value) ? value as JsonObject : {}; }
 function list(value: unknown): string[] { return Array.isArray(value) ? value.map(String) : []; }
+function timestamp(value: unknown): string { return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString(); }
+function optionalTimestamp(value: unknown): string | null { return value ? timestamp(value) : null; }
 
 function store(row: JsonObject): MerchantStore {
   return {
@@ -33,13 +35,13 @@ function store(row: JsonObject): MerchantStore {
     description:row.description ? String(row.description) : null,status:row.status as MerchantStore["status"],
     application:object(row.application),rejection_reason:row.rejection_reason ? String(row.rejection_reason) : null,
     suspension_reason:row.suspension_reason ? String(row.suspension_reason) : null,
-    submitted_at:row.submitted_at ? String(row.submitted_at) : null,reviewed_at:row.reviewed_at ? String(row.reviewed_at) : null,
+    submitted_at:optionalTimestamp(row.submitted_at),reviewed_at:optionalTimestamp(row.reviewed_at),
     reviewed_by:row.reviewed_by ? String(row.reviewed_by) : null,qualification_type:row.qualification_type ? String(row.qualification_type) : null,
     qualification_number:row.qualification_number ? String(row.qualification_number) : null,
-    qualification_expires_at:row.qualification_expires_at ? String(row.qualification_expires_at) : null,
-    qualification_verified_at:row.qualification_verified_at ? String(row.qualification_verified_at) : null,
+    qualification_expires_at:optionalTimestamp(row.qualification_expires_at),
+    qualification_verified_at:optionalTimestamp(row.qualification_verified_at),
     qualification_updated_by:row.qualification_updated_by ? String(row.qualification_updated_by) : null,
-    created_at:String(row.created_at),updated_at:String(row.updated_at),
+    created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
   };
 }
 
@@ -47,7 +49,7 @@ function profile(row: JsonObject): ManufacturingProfile {
   return {
     id:String(row.id),store_id:String(row.store_id),equipment:list(row.equipment),materials:list(row.materials),
     process:list(row.process),limitations:list(row.limitations),quality_checks:list(row.quality_checks),
-    status:row.status as ManufacturingProfile["status"],version:number(row.version),created_at:String(row.created_at),updated_at:String(row.updated_at),
+    status:row.status as ManufacturingProfile["status"],version:number(row.version),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
   };
 }
 
@@ -63,7 +65,7 @@ function template(row: JsonObject): ProductTemplate {
       forbidden_changes:list(object(row.manufacturing_rules).forbidden_changes),
       quality_checks:list(object(row.manufacturing_rules).quality_checks),
     },
-    status:row.status as ProductTemplate["status"],version:number(row.version),created_at:String(row.created_at),updated_at:String(row.updated_at),
+    status:row.status as ProductTemplate["status"],version:number(row.version),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
   };
 }
 
@@ -73,7 +75,7 @@ function task(row: JsonObject): CatalogTask {
     deployment_scope:row.deployment_scope as CatalogTask["deployment_scope"],task_type:row.task_type as CatalogTask["task_type"],
     status:row.status as CatalogTask["status"],idempotency_key:String(row.idempotency_key),request_fingerprint:String(row.request_fingerprint),
     item_count:number(row.item_count),success_count:number(row.success_count),failure_count:number(row.failure_count),
-    result:object(row.result),created_at:String(row.created_at),updated_at:String(row.updated_at),
+    result:object(row.result),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
   };
 }
 
@@ -81,7 +83,7 @@ function governanceEvent(row: JsonObject): StoreGovernanceEvent {
   return {
     id:String(row.id),store_id:String(row.store_id),actor_id:String(row.actor_id),action:row.action as StoreGovernanceEvent["action"],
     from_status:row.from_status as StoreGovernanceEvent["from_status"],to_status:row.to_status as StoreGovernanceEvent["to_status"],
-    reason:String(row.reason ?? ""),source_event_key:String(row.source_event_key),metadata:object(row.metadata),created_at:String(row.created_at),
+    reason:String(row.reason ?? ""),source_event_key:String(row.source_event_key),metadata:object(row.metadata),created_at:timestamp(row.created_at),
   };
 }
 

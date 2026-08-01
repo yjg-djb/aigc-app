@@ -472,8 +472,131 @@ const merchantCatalogMigration: PostgresMigration = {
   },
 };
 
+const productGovernanceSql = `
+alter table products
+  add column if not exists submitted_at timestamptz,
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists reviewed_by uuid references profiles(id) on delete set null,
+  add column if not exists review_reason text,
+  add column if not exists current_review_version_id uuid,
+  add column if not exists approved_review_version_id uuid,
+  add column if not exists governance_reason text,
+  add column if not exists governed_at timestamptz,
+  add column if not exists governed_by uuid references profiles(id) on delete set null;
+
+create unique index if not exists products_store_sku_unique_idx on products(store_id,lower(sku)) where sku is not null and sku<>'';
+create index if not exists products_review_queue_idx on products(status,updated_at desc,id desc);
+
+alter table product_variants add column if not exists attributes_hash text generated always as (md5(attributes::text)) stored;
+create unique index if not exists product_variants_product_sku_unique_idx on product_variants(product_id,lower(sku)) where sku is not null and sku<>'';
+create unique index if not exists product_variants_product_barcode_unique_idx on product_variants(product_id,lower(barcode)) where barcode is not null and barcode<>'';
+create unique index if not exists product_variants_product_attributes_unique_idx on product_variants(product_id,attributes_hash) where attributes<>'{}'::jsonb;
+
+create table if not exists product_review_versions (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references products(id) on delete cascade,
+  store_id uuid not null references stores(id) on delete cascade,
+  version integer not null check (version>0),
+  base_version_id uuid references product_review_versions(id) on delete set null,
+  status text not null default 'pending' check (status in ('pending','approved','rejected','withdrawn')),
+  snapshot jsonb not null check (jsonb_typeof(snapshot)='object'),
+  submitted_by uuid references profiles(id) on delete set null,
+  submitted_at timestamptz not null default now(),
+  reviewed_by uuid references profiles(id) on delete set null,
+  reviewed_at timestamptz,
+  review_reason text,
+  unique(product_id,version)
+);
+create unique index if not exists product_review_versions_one_pending_idx on product_review_versions(product_id) where status='pending';
+create index if not exists product_review_versions_store_status_idx on product_review_versions(store_id,status,submitted_at desc,id desc);
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname='products_current_review_version_fkey') then
+    alter table products add constraint products_current_review_version_fkey foreign key(current_review_version_id) references product_review_versions(id) on delete set null;
+  end if;
+  if not exists (select 1 from pg_constraint where conname='products_approved_review_version_fkey') then
+    alter table products add constraint products_approved_review_version_fkey foreign key(approved_review_version_id) references product_review_versions(id) on delete set null;
+  end if;
+end $$;
+
+create table if not exists product_mutation_idempotency (
+  actor_id uuid not null references profiles(id) on delete cascade,
+  store_id uuid not null references stores(id) on delete cascade,
+  action text not null,
+  idempotency_key uuid not null,
+  request_fingerprint text not null check (request_fingerprint ~ '^[0-9a-f]{64}$'),
+  product_id uuid references products(id) on delete set null,
+  response_payload jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key(actor_id,action,idempotency_key)
+);
+create index if not exists product_mutation_store_created_idx on product_mutation_idempotency(store_id,created_at desc);
+
+create table if not exists inventory_movements (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references stores(id) on delete restrict,
+  product_id uuid not null references products(id) on delete restrict,
+  variant_id uuid references product_variants(id) on delete set null,
+  event_type text not null check (event_type in ('initial','increase','decrease','deleted')),
+  previous_stock integer,
+  new_stock integer,
+  delta integer not null,
+  source text not null,
+  reason text,
+  reference_type text,
+  reference_id text,
+  created_by uuid references profiles(id) on delete set null,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  check (previous_stock is null or previous_stock>=0),
+  check (new_stock is null or new_stock>=0)
+);
+create index if not exists inventory_movements_store_created_idx on inventory_movements(store_id,created_at desc,id desc);
+create index if not exists inventory_movements_variant_created_idx on inventory_movements(variant_id,created_at desc,id desc);
+
+create or replace function prevent_inventory_movement_mutation() returns trigger language plpgsql as $$
+begin raise exception 'INVENTORY_MOVEMENT_IMMUTABLE'; end $$;
+drop trigger if exists inventory_movements_immutable on inventory_movements;
+create trigger inventory_movements_immutable before update or delete on inventory_movements for each row execute function prevent_inventory_movement_mutation();
+
+create table if not exists platform_product_review_batches (
+  id uuid primary key default gen_random_uuid(),actor_id uuid not null references profiles(id) on delete restrict,
+  decision text not null check (decision in ('approve','reject')),reason text not null default '',idempotency_key uuid not null,
+  request_fingerprint text not null,total_count integer not null,succeeded_count integer not null default 0,failed_count integer not null default 0,
+  status text not null default 'running' check (status in ('running','completed','partial','failed')),created_at timestamptz not null default now(),completed_at timestamptz,
+  unique(actor_id,idempotency_key)
+);
+create table if not exists platform_product_review_batch_items (
+  id uuid primary key default gen_random_uuid(),batch_id uuid not null references platform_product_review_batches(id) on delete cascade,
+  product_id uuid not null references products(id) on delete restrict,review_version_id uuid not null references product_review_versions(id) on delete restrict,
+  status text not null check (status in ('succeeded','failed')),error_message text,created_at timestamptz not null default now(),unique(batch_id,product_id)
+);
+
+alter table product_review_versions enable row level security;
+alter table inventory_movements enable row level security;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='product_review_versions' and policyname='product_review_versions_owner') then
+    create policy product_review_versions_owner on product_review_versions using (
+      exists(select 1 from stores where stores.id=product_review_versions.store_id and stores.owner_id=nullif(current_setting('app.account_id',true),'')::uuid)
+    );
+  end if;
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='inventory_movements' and policyname='inventory_movements_owner') then
+    create policy inventory_movements_owner on inventory_movements using (
+      exists(select 1 from stores where stores.id=inventory_movements.store_id and stores.owner_id=nullif(current_setting('app.account_id',true),'')::uuid)
+    );
+  end if;
+end $$;
+`;
+
+const productGovernanceMigration: PostgresMigration = {
+  id:"0004_product_inventory_governance",
+  checksum:createHash("sha256").update(productGovernanceSql).digest("hex"),
+  async up(transaction) { await transaction.query(productGovernanceSql); },
+};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
   merchantCatalogMigration,
+  productGovernanceMigration,
 ];

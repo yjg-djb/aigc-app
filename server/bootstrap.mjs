@@ -18,6 +18,7 @@ import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
 import { createPublicCatalogRoutes } from "./api/routes/public-catalog-routes.ts";
 import { createAccountRoutes } from "./api/routes/account-routes.ts";
 import { createMerchantCatalogRoutes } from "./api/routes/merchant-catalog-routes.ts";
+import { createProductGovernanceRoutes } from "./api/routes/product-governance-routes.ts";
 import { createCreationRoutes } from "./api/routes/creation-routes.mjs";
 import { createFavoriteRoutes } from "./api/routes/favorite-routes.mjs";
 import { createOrderRoutes } from "./api/routes/order-routes.mjs";
@@ -36,6 +37,7 @@ import { createCatalogService } from "./orchestration/catalog-service.mjs";
 import { createPublicCatalogService } from "./orchestration/public-catalog-service.ts";
 import { createAccountService } from "./orchestration/account-service.ts";
 import { createMerchantCatalogService } from "./orchestration/merchant-catalog-service.ts";
+import { createProductGovernanceService } from "./orchestration/product-governance-service.ts";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
@@ -47,6 +49,7 @@ import { createCatalogRepository } from "./storage/catalog-repository.mjs";
 import { createPostgresCatalogReadRepository } from "./storage/postgres/catalog-read-repository.ts";
 import { createPostgresAccountRepository } from "./storage/postgres/account-repository.ts";
 import { createPostgresMerchantCatalogRepository } from "./storage/postgres/merchant-catalog-repository.ts";
+import { createPostgresProductGovernanceRepository } from "./storage/postgres/product-governance-repository.ts";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createAiEngine } from "./engines/ai-engine.mjs";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
@@ -984,6 +987,9 @@ const accountService = postgresRuntime
 const merchantCatalogService = postgresRuntime
   ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database))
   : null;
+const productGovernanceService = postgresRuntime
+  ? createProductGovernanceService(createPostgresProductGovernanceRepository(postgresRuntime.database))
+  : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
   notificationRepository,
@@ -1016,6 +1022,12 @@ const dispatchApiRoute = createRouter([
   })] : []),
   ...(merchantCatalogService ? [createMerchantCatalogRoutes({
     service:merchantCatalogService,
+    authenticate:authenticateIdentity,
+    readJsonBody,
+    send,
+  })] : []),
+  ...(productGovernanceService ? [createProductGovernanceRoutes({
+    service:productGovernanceService,
     authenticate:authenticateIdentity,
     readJsonBody,
     send,
