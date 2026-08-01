@@ -95,7 +95,7 @@ const configured = {
   language: Boolean(DOUBAO_API_KEY),
   openai: Boolean(OPENAI_API_KEY),
   image: IMAGE_AI_PROVIDER === "doubao" ? Boolean(DOUBAO_API_KEY) : Boolean(OPENAI_API_KEY),
-  database: Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY),
+  database: Boolean(SUPABASE_URL.trim() && SUPABASE_SECRET_KEY.trim()),
 };
 
 if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database) {
