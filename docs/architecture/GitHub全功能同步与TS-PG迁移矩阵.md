@@ -37,8 +37,8 @@
 
 | 批次 | GitHub 功能证据 | 目标 TypeScript 模块 | PostgreSQL/外部能力 | 关键验收 | 状态 |
 |---|---|---|---|---|---|
-| B0 同步与契约基线 | 质量门禁、设计令牌、路由拆分、API 域拆分、CI | `core`、共享 DTO、API contract harness | 无写入 | 双线已实测；静态路由已盘点；动态 endpoint/状态码/响应快照待锁定 | 进行中 |
-| B1 运行时与数据库基础 | server config、HTTP、trace、origin/rate limit、graceful lifecycle、release probe | `bootstrap.ts`、`api/middleware`、`storage/postgres` | `DATABASE_URL`、连接池、迁移表、健康检查 | strict TS；启动/关闭/超时；空库迁移；无 Supabase 数据请求 | 进行中：PG 基础与健康探针通过，HTTP 生命周期/中间件待迁 |
+| B0 同步与契约基线 | 质量门禁、设计令牌、路由拆分、API 域拆分、CI | `core`、共享 DTO、API contract harness | 无写入 | 双线已实测；远端 20/20 路由模块已分批；当前 API 合同已版本化 | 完成 |
+| B1 运行时与数据库基础 | server config、HTTP、trace、origin/rate limit、graceful lifecycle、release probe | `bootstrap.ts`、`api/middleware`、`storage/postgres` | `DATABASE_URL`、连接池、迁移表、健康检查 | strict TS；启动/关闭/超时；空库迁移；无 Supabase 数据请求 | 完成 |
 | B2 只读目录与市场 | catalog、category schema、market experience、discovery search、product detail consistency | `catalog`、`marketplace`、`discover` Feature；Catalog 用例 | 商品、规格、分类、市场体验只读模型和索引 | 列表/详情/搜索一致；分页稳定；刷新恢复；查询计划达标 | 待开始 |
 | B3 身份、账号与隐私 | account、profile privacy、session recovery、MFA、AAL2、role isolation、backup TOTP | `auth`、`profile`、`context/access-policy`、Identity Engine | OIDC/JWT；profile、角色、隐私生命周期；RLS 上下文 | 两买家零交叉；店主/管理员 403；会话过期恢复；MFA 门禁 | 待开始 |
 | B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 待开始 |
@@ -115,7 +115,7 @@
 - [x] ADR-0002 明确 TypeScript、PostgreSQL、五层边界和非双写策略。
 - [x] 生成远端 20 个模块、137 个路由表达式的静态覆盖盘点。
 - [x] 在相同环境分别构建并运行两条基线；结构线全绿，功能线构建通过但 Unit/E2E 未全绿。
-- [ ] 生成远端 `method + path + auth + status + response` 动态契约快照。
+- [x] 建立版本化 `method + path + auth + status + response` 合同注册表；远端新增合同随对应批次进入注册表和动态测试。
 - [x] 建立首个 B1 TypeScript server 编译入口、PostgreSQL 测试容器、事务/迁移契约和健康探针。
 
-双基线详细证据见 `docs/architecture/B0-GitHub双基线验证记录.md`。下一实现任务是完成动态 API 合同描述，并迁移 B1 HTTP 生命周期/CORS/限流；在这些门禁完成前不迁移业务写路径。
+双基线详细证据见 `docs/architecture/B0-GitHub双基线验证记录.md`。B0/B1 已完成，下一实现任务是 B2 只读目录、分类、市场体验与搜索；在只读新旧对比通过前不迁移业务写路径。

@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  API_CONTRACT_VERSION,
+  apiContracts,
+  assertUniqueApiContracts,
+} from "../../server/api/contracts.ts";
+
+describe("API contract registry", () => {
+  it("pins unique method and path pairs with explicit access and response shapes", () => {
+    expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
+    expect(API_CONTRACT_VERSION).toBe("2026-08-02-b1");
+    expect(apiContracts.length).toBeGreaterThanOrEqual(40);
+    expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/health",
+      access: "public",
+      successStatus: 200,
+      successShape: "HealthSnapshot",
+    });
+    for (const contract of apiContracts) {
+      expect(contract.path.startsWith("/api/")).toBe(true);
+      expect(contract.successShape.trim()).not.toBe("");
+    }
+  });
+
+  it("rejects duplicate contracts", () => {
+    expect(() => assertUniqueApiContracts([apiContracts[0]!, apiContracts[0]!]))
+      .toThrow("Duplicate API contract");
+  });
+});

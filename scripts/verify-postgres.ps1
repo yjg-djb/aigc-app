@@ -53,7 +53,14 @@ try {
   if ($health.postgres.database -ne "aigc_app_test") {
     throw "TypeScript/PostgreSQL API health probe returned the wrong database"
   }
-  Write-Host "PostgreSQL health probe passed: database=$($health.postgres.database)"
+  $readiness = Invoke-RestMethod -Uri "http://127.0.0.1:18787/api/health/ready" -TimeoutSec 2
+  if (-not $readiness.ok -or $readiness.status -ne "ready") {
+    throw "TypeScript/PostgreSQL API readiness probe is not ready"
+  }
+  if (-not $readiness.postgres.reachable -or $readiness.postgres.database -ne "aigc_app_test") {
+    throw "TypeScript/PostgreSQL API readiness probe returned the wrong database"
+  }
+  Write-Host "PostgreSQL health/readiness probes passed: database=$($health.postgres.database)"
 }
 finally {
   if ($apiProcess -and -not $apiProcess.HasExited) {

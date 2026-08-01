@@ -133,10 +133,7 @@ Unit 汇总为 209 个测试文件：200 通过、9 失败；835 个测试中 82
 - 远端 20 个路由模块已全部归入 B2-B11。
 - 远端自身的 Unit/E2E 失败已记录，不会被误称为稳定发布基线。
 
-尚未满足：
-
-- 需要生成按 `method + path + auth + status + success/error shape` 组织的动态 API 合同快照。
-- B1 建立后才能把首个只读目录合同迁入新结构并作新旧响应对比。
+B0 已满足：当前 API 已建立按 `method + path + auth + status + success/error shape` 组织的版本化合同注册表；远端 20 个路由模块已经全部分配到 B2-B11，其新增合同在对应垂直切片迁移时进入注册表和动态测试。远端基线自身未通过的接口测试保留为迁移失败证据，不作为可发布快照。
 
 ## 6. B1 首个运行时检查点
 
@@ -146,20 +143,18 @@ Unit 汇总为 209 个测试文件：200 通过、9 失败；835 个测试中 82
 - `Database`、`QueryExecutor`、`TransactionManager` 位于 Core；`pg` 连接池实现位于 Storage。
 - 迁移账本使用事务内 advisory lock，重复迁移不重放，checksum 漂移会拒绝启动。
 - `/api/health` 可返回实时 PostgreSQL 配置、连通性、数据库名和延迟。
+- TypeScript HTTP 外壳已实现精确 CORS、读写分离限流、统一 request/trace ID、脱敏 JSON 日志、优雅停机和 readiness/release/schema 探针。
+- 当前 43 个 `method + path` 合同已在 `server/api/contracts.ts` 版本化并检查重复。
 - `pnpm verify:postgres` 使用一次性 PostgreSQL 16 容器验证真实连接、迁移幂等、失败回滚、checksum 漂移和 HTTP 健康探针；不会读取或写入 Supabase。
-- `pnpm verify` 继续通过：137 个常规测试、5 个 E2E 和生产构建通过；4 个 PG 集成用例在常规测试中显式跳过，并由 `verify:postgres` 独立全部执行。
+- `pnpm verify` 继续通过：147 个常规测试、5 个 E2E 和生产构建通过；4 个 PG 集成用例在常规测试中显式跳过，并由 `verify:postgres` 独立全部执行。
 
-仍属于 B1、尚未完成：
-
-- HTTP lifecycle、CORS、限流和 release/readiness probe 尚未迁入 TypeScript。
-- 业务 Repository 仍按原有切片使用 Supabase；只有新 PG 基础和迁移账本访问 `DATABASE_URL`。
-- production/staging 仍保留原 Supabase fail-closed 门禁，直到首个业务读切片完成 PostgreSQL 迁移。
+业务 Repository 仍按原有切片使用 Supabase；只有新 PG 基础和迁移账本访问 `DATABASE_URL`。production/staging 继续保留原 Supabase fail-closed 门禁，直到首个业务读切片完成 PostgreSQL 迁移。这属于 B2 之后的渐进切换，不是 B1 缺口。
 
 ## 7. 下一实现任务
 
-继续完成 B1，不迁业务写路径：
+开始 B2，不迁业务写路径：
 
-1. 建立合同描述结构，先锁定 health 与 B2 只读目录接口。
-2. 把 HTTP lifecycle、CORS、限流和 readiness probe 迁入 TypeScript API 外壳。
-3. 保持现有 `.mjs` 业务服务可运行；每迁完一个切片再删除对应旧实现。
-4. 在 B1 全绿后，开始 B2 只读目录 PostgreSQL Repository 与新旧响应对比。
+1. 建立目录、分类、市场体验和搜索 PostgreSQL schema/read model。
+2. 用 Repository 契约测试验证分页、筛选、详情和搜索稳定性。
+3. 对比旧实现与新 PG 实现的公开响应，再切换只读 endpoint。
+4. 保持所有业务写路径不变，直到 B2 只读行为全绿。

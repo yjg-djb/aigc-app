@@ -1,4 +1,3 @@
-import http from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -43,11 +42,15 @@ import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createAiEngine } from "./engines/ai-engine.mjs";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
+import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
+import { createJsonLogger } from "./api/observability.ts";
+import { createApiServer } from "./api/server.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
 
 function loadEnvFile() {
+  if (process.env.SKIP_LOCAL_ENV_FILE === "true") return;
   const envPath = path.join(rootDir, ".env.local");
   if (!existsSync(envPath)) return;
   for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
@@ -69,6 +72,13 @@ const postgresRuntime = POSTGRES_RUNTIME_CONFIGURATION
   ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION)
   : null;
 const PORT = Number(process.env.API_PORT || 8787);
+const API_RATE_LIMIT_WINDOW_MS = Number(process.env.API_RATE_LIMIT_WINDOW_MS || 60000);
+const API_RATE_LIMIT_MAX = Number(process.env.API_RATE_LIMIT_MAX || 180);
+const API_WRITE_RATE_LIMIT_MAX = Number(process.env.API_WRITE_RATE_LIMIT_MAX || 60);
+const API_SHUTDOWN_TIMEOUT_MS = Number(process.env.API_SHUTDOWN_TIMEOUT_MS || 30000);
+const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS || 0);
+const APP_RELEASE_SHA = String(process.env.APP_RELEASE_SHA || "").trim();
+const APP_SCHEMA_VERSION = String(process.env.APP_SCHEMA_VERSION || "").trim();
 const DOUBAO_API_KEY = String(process.env.DOUBAO_API_KEY || "").trim();
 const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
 const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
@@ -105,6 +115,9 @@ const configured = {
   database: Boolean(SUPABASE_URL.trim() && SUPABASE_SECRET_KEY.trim()),
   postgres: Boolean(postgresRuntime),
 };
+
+assertUniqueApiContracts(apiContracts);
+const apiLogger = createJsonLogger("atelier-api");
 
 if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database) {
   throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 SUPABASE_URL 和 SUPABASE_SECRET_KEY`);
@@ -924,6 +937,10 @@ const dispatchApiRoute = createRouter([
     imageProvider: IMAGE_AI_PROVIDER,
     imageModel: selectedImageModel,
     paymentConfigured: paymentGateway.configured,
+    apiContractVersion: API_CONTRACT_VERSION,
+    apiContractCount: apiContracts.length,
+    releaseSha: APP_RELEASE_SHA || null,
+    expectedSchemaVersion: APP_SCHEMA_VERSION || null,
     postgres: postgresRuntime
       ? await postgresRuntime.health()
       : { configured:false,reachable:false,database:null,latencyMs:null },
@@ -948,25 +965,70 @@ async function handle(req, res) {
 }
 
 export async function startServer() {
-  if (postgresRuntime) await postgresRuntime.initialize();
-  const server = http.createServer((req, res) => {
-    initializeRequestContext(req, res);
-    handle(req, res).catch(error => {
-      console.error(error);
-      sendError(res, error);
+  const migrationResult = postgresRuntime
+    ? await postgresRuntime.initialize()
+    : { applied:[],current:[] };
+  const databaseSchemaVersion = migrationResult.current.at(-1) || null;
+  const runtime = createApiServer({
+    port: PORT,
+    appOrigin: process.env.APP_ORIGIN,
+    appEnv: process.env.APP_ENV,
+    nodeEnv: process.env.NODE_ENV,
+    trustedProxyHops: TRUST_PROXY_HOPS,
+    rateLimitWindowMs: API_RATE_LIMIT_WINDOW_MS,
+    rateLimitMax: API_RATE_LIMIT_MAX,
+    writeRateLimitMax: API_WRITE_RATE_LIMIT_MAX,
+    shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
+    logger: apiLogger,
+    hooks: { initializeRequestContext,send,sendError },
+    dispatch: handle,
+    readiness: async () => {
+      const postgresHealth = postgresRuntime ? await postgresRuntime.health() : null;
+      const schemaCompatible = APP_SCHEMA_VERSION
+        ? databaseSchemaVersion === APP_SCHEMA_VERSION
+        : null;
+      const ok = (!postgresHealth || postgresHealth.reachable)
+        && schemaCompatible !== false;
+      return {
+        ok,
+        status: !postgresHealth || postgresHealth.reachable
+          ? schemaCompatible === false ? "schema_version_mismatch" : "ready"
+          : "database_unavailable",
+        details: {
+          releaseSha: APP_RELEASE_SHA || null,
+          expectedSchemaVersion: APP_SCHEMA_VERSION || null,
+          databaseSchemaVersion,
+          schemaCompatible,
+          postgres: postgresHealth,
+        },
+      };
+    },
+    closeResources: () => postgresRuntime?.close() ?? Promise.resolve(),
+  });
+  try {
+    await runtime.start();
+  } catch (error) {
+    await runtime.shutdown("startup_failure");
+    throw error;
+  }
+  const shutdown = signal => {
+    void runtime.shutdown(signal).catch(error => {
+      apiLogger.error("server_shutdown_failed", { signal,error });
+      process.exitCode = 1;
     });
+  };
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+  apiLogger.info("runtime_configured", {
+    runtimeMode: APP_RUNTIME_MODE,
+    imageProvider: IMAGE_AI_PROVIDER,
+    imageConfigured: configured.image,
+    legacyDatabaseConfigured: configured.database,
+    postgresConfigured: configured.postgres,
+    paymentConfigured: paymentGateway.configured,
+    apiContractVersion: API_CONTRACT_VERSION,
+    releaseSha: APP_RELEASE_SHA || null,
+    databaseSchemaVersion,
   });
-
-  server.listen(PORT, "127.0.0.1", () => {
-    console.log(`[atelier-api] http://127.0.0.1:${PORT}`);
-    console.log(`[atelier-api] runtime mode: ${APP_RUNTIME_MODE}`);
-    console.log(`[atelier-api] image provider: ${IMAGE_AI_PROVIDER} (${configured.image ? "live" : "demo"}); database: ${configured.database ? "Supabase" : "local JSON"}`);
-    console.log(`[atelier-api] PostgreSQL foundation: ${configured.postgres ? "configured" : "not configured"}`);
-  });
-  server.once("close", () => {
-    void postgresRuntime?.close().catch(error => {
-      console.error(`[atelier-api] PostgreSQL close failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    });
-  });
-  return server;
+  return runtime.server;
 }
