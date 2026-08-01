@@ -8,6 +8,7 @@ import type { MainTab } from "../../routes/routeTypes";
 import type { CreatedProductPayload } from "../creation/types";
 import type { DisplayOrder } from "../../utils/commerce";
 import { ORDER_STEPS } from "../../order";
+import { AccountCenterPanel } from "./AccountCenterPanel";
 
 const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -29,6 +30,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
   const [publicByDefault, setPublicByDefault] = useState(false);
+  const [effectiveIdentity,setEffectiveIdentity] = useState(identity);
   const sections = ["作品","订单","收藏","通知"];
   const msgCats  = ["全部","订单","创作建议","作品","互动","通知","客服"];
 
@@ -59,15 +61,15 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
         <div className="relative mb-4 flex items-center gap-3">
           <div className="relative flex-shrink-0">
             <div className="h-14 w-14 overflow-hidden rounded-[18px] border-2 border-white shadow-md">
-              <img src={identity.avatarUrl} alt={identity.displayName} className="w-full h-full object-cover" />
+              <img src={effectiveIdentity.avatarUrl} alt={effectiveIdentity.displayName} className="w-full h-full object-cover" />
             </div>
             <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center shadow-sm" style={{background:AG}}>
               <Sparkles size={9} className="text-white" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <h2 className="truncate text-[18px] font-extrabold leading-tight text-slate-950" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{identity.displayName}</h2>
-            <p className="mt-1 truncate text-[11px] font-medium text-slate-500">{identity.email ?? "本地演示账号"}</p>
+            <h2 className="truncate text-[18px] font-extrabold leading-tight text-slate-950" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>{effectiveIdentity.displayName}</h2>
+            <p className="mt-1 truncate text-[11px] font-medium text-slate-500">{effectiveIdentity.email ?? "本地演示账号"}</p>
           </div>
           <div className="flex flex-shrink-0 items-center gap-2">
             <button
@@ -352,24 +354,24 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
       {settingsOpen && (
         <div className="absolute inset-0 z-40 flex items-end bg-slate-950/18 backdrop-blur-[2px]">
           <button className="absolute inset-0 cursor-default" onClick={() => setSettingsOpen(false)} aria-label="关闭设置" />
-          <section className="relative w-full rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)]">
+          <section className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)] scrollbar-hide">
             <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200" />
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-[18px] font-extrabold text-slate-950">偏好设置</h3>
-                <p className="mt-0.5 text-[11px] text-slate-500">设置会自动保存在当前设备</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">{effectiveIdentity.isDemo?"演示设置只保存在当前设备":"账号资料与隐私偏好跨设备同步"}</p>
               </div>
               <button onClick={() => setSettingsOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="完成设置">
                 <X size={14} />
               </button>
             </div>
             <div className="mb-3 flex items-center gap-3 rounded-[16px] bg-slate-50 px-3.5 py-3">
-              <img src={identity.avatarUrl} alt="" className="h-10 w-10 rounded-[13px] object-cover" />
+              <img src={effectiveIdentity.avatarUrl} alt="" className="h-10 w-10 rounded-[13px] object-cover" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-extrabold text-slate-900">{identity.displayName}</p>
-                <p className="mt-0.5 truncate text-[10px] text-slate-500">{identity.email ?? "配置 Supabase 公开密钥后启用真实账号"}</p>
+                <p className="truncate text-[13px] font-extrabold text-slate-900">{effectiveIdentity.displayName}</p>
+                <p className="mt-0.5 truncate text-[10px] text-slate-500">{effectiveIdentity.email ?? "配置身份提供方后启用真实账号"}</p>
               </div>
-              {!identity.isDemo && (
+              {!effectiveIdentity.isDemo && (
                 <button
                   onClick={() => { setSettingsOpen(false); onSignOut(); }}
                   className="h-8 rounded-[10px] border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700"
@@ -378,7 +380,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
                 </button>
               )}
             </div>
-            <div className="space-y-2">
+            {effectiveIdentity.isDemo ? <div className="space-y-2">
               {[
                 ["消息提醒", "订单、互动和创作进度", notificationEnabled, () => setNotificationEnabled(value => !value)],
                 ["自动保存创作", "编辑时持续保存草稿", autoSaveEnabled, () => setAutoSaveEnabled(value => !value)],
@@ -394,7 +396,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
                   </span>
                 </button>
               ))}
-            </div>
+            </div> : <AccountCenterPanel identity={effectiveIdentity} onIdentityChange={setEffectiveIdentity}/>}
           </section>
         </div>
       )}

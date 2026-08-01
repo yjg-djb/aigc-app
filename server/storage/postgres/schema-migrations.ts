@@ -191,4 +191,133 @@ const publicReadModelsMigration: PostgresMigration = {
   },
 };
 
-export const postgresSchemaMigrations: readonly PostgresMigration[] = [publicReadModelsMigration];
+const accountIdentitySql = `
+alter table profiles
+  add column if not exists identity_issuer text,
+  add column if not exists identity_subject text,
+  add column if not exists email text,
+  add column if not exists profile_version bigint not null default 1,
+  add column if not exists account_status text not null default 'active';
+
+create unique index if not exists profiles_identity_subject_idx
+  on profiles(identity_issuer,identity_subject)
+  where identity_issuer is not null and identity_subject is not null;
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname='profiles_account_status_check') then
+    alter table profiles add constraint profiles_account_status_check
+      check (account_status in ('active','deletion_scheduled','deletion_executing','deleted'));
+  end if;
+end $$;
+
+create table if not exists account_roles (
+  user_id uuid not null references profiles(id) on delete cascade,
+  role text not null check (role in ('consumer','merchant','admin')),
+  active boolean not null default true,
+  source text not null default 'identity_provider',
+  assigned_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id,role)
+);
+
+create table if not exists account_preferences (
+  user_id uuid primary key references profiles(id) on delete cascade,
+  auto_save_creations boolean not null default true,
+  publish_public_by_default boolean not null default false,
+  personalized_recommendations boolean not null default true,
+  analytics_consent boolean not null default false,
+  discoverable_profile boolean not null default true,
+  version bigint not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists account_action_idempotency (
+  user_id uuid not null references profiles(id) on delete cascade,
+  action text not null,
+  idempotency_key uuid not null,
+  request_fingerprint text not null,
+  response_payload jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id,action,idempotency_key)
+);
+
+create table if not exists account_data_export_jobs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','processing','ready','failed','cancelled','expired')),
+  format text not null default 'json' check (format='json'),
+  export_payload jsonb,
+  requested_at timestamptz not null default now(),
+  completed_at timestamptz,
+  expires_at timestamptz,
+  size_bytes bigint,
+  error_code text
+);
+
+create table if not exists account_deletion_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references profiles(id) on delete set null,
+  subject_hash text not null,
+  status text not null default 'scheduled' check (status in ('scheduled','executing','cancelled','completed','failed')),
+  version bigint not null default 1,
+  requested_at timestamptz not null default now(),
+  scheduled_for timestamptz not null,
+  cancelled_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists account_security_events (
+  id bigint generated always as identity primary key,
+  user_id uuid references profiles(id) on delete set null,
+  subject_hash text not null,
+  event_type text not null,
+  summary jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists account_export_jobs_user_requested_idx
+  on account_data_export_jobs(user_id,requested_at desc,id desc);
+create index if not exists account_deletion_requests_user_requested_idx
+  on account_deletion_requests(user_id,requested_at desc,id desc);
+create unique index if not exists account_deletion_requests_one_active_idx
+  on account_deletion_requests(user_id)
+  where user_id is not null and status in ('scheduled','executing');
+create index if not exists account_security_events_user_created_idx
+  on account_security_events(user_id,created_at desc,id desc);
+
+alter table account_preferences enable row level security;
+alter table account_data_export_jobs enable row level security;
+alter table account_deletion_requests enable row level security;
+
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='account_preferences' and policyname='account_preferences_owner') then
+    create policy account_preferences_owner on account_preferences
+      using (user_id=nullif(current_setting('app.account_id',true),'')::uuid)
+      with check (user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='account_data_export_jobs' and policyname='account_export_owner') then
+    create policy account_export_owner on account_data_export_jobs
+      using (user_id=nullif(current_setting('app.account_id',true),'')::uuid)
+      with check (user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname=current_schema() and tablename='account_deletion_requests' and policyname='account_deletion_owner') then
+    create policy account_deletion_owner on account_deletion_requests
+      using (user_id=nullif(current_setting('app.account_id',true),'')::uuid)
+      with check (user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+  end if;
+end $$;
+`;
+
+const accountIdentityMigration: PostgresMigration = {
+  id:"0002_account_identity_privacy",
+  checksum:createHash("sha256").update(accountIdentitySql).digest("hex"),
+  async up(transaction) {
+    await transaction.query(accountIdentitySql);
+  },
+};
+
+export const postgresSchemaMigrations: readonly PostgresMigration[] = [
+  publicReadModelsMigration,
+  accountIdentityMigration,
+];

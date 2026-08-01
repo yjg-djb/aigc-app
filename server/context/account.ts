@@ -1,0 +1,172 @@
+import { createHash } from "node:crypto";
+
+export type AccountRole = "consumer" | "merchant" | "admin";
+export type AuthenticatorAssuranceLevel = "aal1" | "aal2" | null;
+
+export interface AuthenticationMethod {
+  readonly method: string;
+  readonly timestamp: number;
+}
+
+export interface IdentityPrincipal {
+  readonly accountId: string;
+  readonly subject: string;
+  readonly issuer: string;
+  readonly email: string | null;
+  readonly displayName: string;
+  readonly avatarUrl: string | null;
+  readonly role: AccountRole;
+  readonly assuranceLevel: AuthenticatorAssuranceLevel;
+  readonly authenticationMethods: readonly AuthenticationMethod[];
+}
+
+export interface AccountProfile {
+  readonly display_name: string;
+  readonly bio: string | null;
+  readonly avatar_url: string | null;
+  readonly version: number;
+  readonly account_status: "active" | "deletion_scheduled" | "deletion_executing" | "deleted";
+  readonly updated_at: string | null;
+}
+
+export interface AccountPreferences {
+  readonly auto_save_creations: boolean;
+  readonly publish_public_by_default: boolean;
+  readonly personalized_recommendations: boolean;
+  readonly analytics_consent: boolean;
+  readonly discoverable_profile: boolean;
+  readonly version: number;
+  readonly updated_at: string | null;
+}
+
+export interface AccountDataExport {
+  readonly id: string;
+  readonly status: "pending" | "processing" | "ready" | "failed" | "cancelled" | "expired";
+  readonly format: "json";
+  readonly requested_at: string;
+  readonly completed_at: string | null;
+  readonly expires_at: string | null;
+  readonly size_bytes: number | null;
+  readonly error_code: string | null;
+}
+
+export interface AccountDeletionRequest {
+  readonly id: string;
+  readonly status: "scheduled" | "executing" | "cancelled" | "completed" | "failed";
+  readonly version: number;
+  readonly requested_at: string;
+  readonly scheduled_for: string;
+  readonly cancelled_at: string | null;
+}
+
+export interface AccountCenter {
+  readonly profile: AccountProfile;
+  readonly preferences: AccountPreferences;
+  readonly exports: readonly AccountDataExport[];
+  readonly deletion: AccountDeletionRequest | null;
+}
+
+export interface AccountProfileInput {
+  readonly expected_version: number;
+  readonly display_name: string;
+  readonly bio: string | null;
+  readonly avatar_url: string | null;
+  readonly idempotency_key: string;
+}
+
+export interface AccountPreferencesInput extends Omit<AccountPreferences,"version" | "updated_at"> {
+  readonly expected_version: number;
+  readonly idempotency_key: string;
+}
+
+export interface AccountExportDownload {
+  readonly filename: string;
+  readonly inline_data: unknown;
+}
+
+export interface AccountRepository {
+  ensureIdentity(principal: IdentityPrincipal): Promise<void>;
+  getCenter(accountId: string): Promise<AccountCenter>;
+  updateProfile(accountId: string, input: AccountProfileInput, fingerprint: string): Promise<AccountProfile>;
+  updatePreferences(accountId: string, input: AccountPreferencesInput, fingerprint: string): Promise<AccountPreferences>;
+  requestExport(accountId: string, idempotencyKey: string, fingerprint: string): Promise<AccountDataExport>;
+  downloadExport(accountId: string, exportId: string): Promise<AccountExportDownload>;
+  requestDeletion(accountId: string, idempotencyKey: string, fingerprint: string): Promise<AccountDeletionRequest>;
+  cancelDeletion(accountId: string, requestId: string, expectedVersion: number, idempotencyKey: string, fingerprint: string): Promise<AccountDeletionRequest>;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const HTTPS_URL_PATTERN = /^https:\/\/[^\s]{1,2039}$/iu;
+
+export function accountError(message: string, statusCode = 400, code = "ACCOUNT_INPUT_INVALID"): Error {
+  return Object.assign(new Error(message),{ statusCode,code,expose:true });
+}
+
+export function requireAccountUuid(value: unknown, label = "请求标识"): string {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (!UUID_PATTERN.test(normalized)) throw accountError(`${label}无效`,400,"ACCOUNT_ID_INVALID");
+  return normalized;
+}
+
+function boundedText(value: unknown, label: string, max: number, required = false): string | null {
+  const normalized = String(value ?? "").trim();
+  if ((required && !normalized) || normalized.length > max) {
+    throw accountError(`${label}${required ? `需填写且不超过 ${max} 个字符` : `不能超过 ${max} 个字符`}`,400,"ACCOUNT_PROFILE_INVALID");
+  }
+  return normalized || null;
+}
+
+function requiredBoolean(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean") throw accountError(`${label}设置无效`,400,"ACCOUNT_PREFERENCES_INVALID");
+  return value;
+}
+
+export function normalizeAccountProfileInput(body: Record<string,unknown>): AccountProfileInput {
+  const avatarUrl = boundedText(body.avatar_url,"头像地址",2048);
+  if (avatarUrl && !HTTPS_URL_PATTERN.test(avatarUrl)) {
+    throw accountError("头像必须使用安全的 HTTPS 地址",400,"ACCOUNT_AVATAR_URL_INVALID");
+  }
+  return {
+    expected_version:Math.max(1,Math.trunc(Number(body.expected_version || 0))),
+    display_name:boundedText(body.display_name,"昵称",40,true) || "用户",
+    bio:boundedText(body.bio,"个人简介",160),
+    avatar_url:avatarUrl,
+    idempotency_key:requireAccountUuid(body.idempotency_key,"幂等键"),
+  };
+}
+
+export function normalizeAccountPreferencesInput(body: Record<string,unknown>): AccountPreferencesInput {
+  return {
+    expected_version:Math.max(1,Math.trunc(Number(body.expected_version || 0))),
+    auto_save_creations:requiredBoolean(body.auto_save_creations,"自动保存"),
+    publish_public_by_default:requiredBoolean(body.publish_public_by_default,"默认公开"),
+    personalized_recommendations:requiredBoolean(body.personalized_recommendations,"个性化推荐"),
+    analytics_consent:requiredBoolean(body.analytics_consent,"使用分析"),
+    discoverable_profile:requiredBoolean(body.discoverable_profile,"公开搜索"),
+    idempotency_key:requireAccountUuid(body.idempotency_key,"幂等键"),
+  };
+}
+
+export function accountActionFingerprint(value: unknown): string {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+export function assertRecentAuthentication(principal: IdentityPrincipal, nowSeconds = Math.floor(Date.now()/1000)): void {
+  const accepted = new Set(["password","otp","totp","oauth","magiclink","sso/saml","email/signup"]);
+  const latest = Math.max(0,...principal.authenticationMethods
+    .filter(item => accepted.has(item.method))
+    .map(item => item.timestamp)
+    .filter(Number.isFinite));
+  if (!latest || nowSeconds-latest > 600) {
+    throw accountError("此操作需要最近 10 分钟内完成重新登录、验证码或 MFA 验证",403,"ACCOUNT_RECENT_AUTH_REQUIRED");
+  }
+}
+
+export function requirePlatformAdmin(principal: IdentityPrincipal): void {
+  if (principal.role !== "admin") {
+    throw accountError("当前账号没有平台审核权限",403,"PLATFORM_ADMIN_REQUIRED");
+  }
+  if (principal.assuranceLevel !== "aal2") {
+    throw accountError("平台管理员操作需要双重验证",403,"AAL2_REQUIRED");
+  }
+}

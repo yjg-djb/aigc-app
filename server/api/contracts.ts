@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b2";
+export const API_CONTRACT_VERSION = "2026-08-02-b3";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -19,6 +19,14 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/products/:productId/detail",access:"public",successStatus:200,successShape:"ProductCommerceDetail" },
   { method:"GET",path:"/api/search",access:"public",successStatus:200,successShape:"DiscoverySearchPage" },
   { method:"GET",path:"/api/market/experience",access:"public",successStatus:200,successShape:"PublicMarketExperience" },
+  { method:"GET",path:"/api/account",access:"user",successStatus:200,successShape:"AccountCenter" },
+  { method:"PATCH",path:"/api/account/profile",access:"user",successStatus:200,successShape:"AccountProfile" },
+  { method:"GET",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences" },
+  { method:"PATCH",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences" },
+  { method:"POST",path:"/api/account/exports",access:"user",successStatus:202,successShape:"AccountDataExport" },
+  { method:"POST",path:"/api/account/exports/:exportId/download",access:"user",successStatus:200,successShape:"AccountExportDownload" },
+  { method:"POST",path:"/api/account/deletion",access:"user",successStatus:202,successShape:"AccountDeletionRequest" },
+  { method:"DELETE",path:"/api/account/deletion/:requestId",access:"user",successStatus:200,successShape:"AccountDeletionRequest" },
   { method:"POST",path:"/api/products",access:"merchant",successStatus:201,successShape:"Product" },
   { method:"POST",path:"/api/products/assets",access:"merchant",successStatus:201,successShape:"StoredAsset" },
   { method:"POST",path:"/api/products/import",access:"merchant",successStatus:201,successShape:"Product[]" },

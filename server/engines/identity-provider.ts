@@ -1,0 +1,176 @@
+import { createHash, createPublicKey, verify } from "node:crypto";
+
+import type {
+  AccountRole,
+  AuthenticationMethod,
+  AuthenticatorAssuranceLevel,
+  IdentityPrincipal,
+} from "../context/account.ts";
+
+interface JwtHeader {
+  readonly alg?: string;
+  readonly kid?: string;
+}
+
+interface JwtClaims {
+  readonly sub?: string;
+  readonly iss?: string;
+  readonly aud?: string | readonly string[];
+  readonly exp?: number;
+  readonly nbf?: number;
+  readonly email?: string;
+  readonly name?: string;
+  readonly user_metadata?: Record<string,unknown>;
+  readonly app_metadata?: Record<string,unknown>;
+  readonly aal?: string;
+  readonly amr?: readonly { readonly method?: string; readonly timestamp?: number }[];
+}
+
+interface JwkSet {
+  readonly keys?: readonly Jwk[];
+}
+
+interface Jwk extends Record<string,unknown> {
+  readonly kid?: string;
+  readonly alg?: string;
+}
+
+export interface IdentityProvider {
+  authenticate(authorization: string | string[] | undefined): Promise<IdentityPrincipal>;
+}
+
+export interface JwtIdentityProviderOptions {
+  readonly issuer: string;
+  readonly audience: string;
+  readonly jwksUrl?: string;
+  readonly fetch?: typeof globalThis.fetch;
+  readonly cacheTtlMs?: number;
+  readonly clockToleranceSeconds?: number;
+}
+
+function identityError(message = "登录状态无效或已过期",code = "AUTHENTICATION_REQUIRED",statusCode = 401): Error {
+  return Object.assign(new Error(message),{ statusCode,code,expose:true });
+}
+
+function decodeSegment<T>(segment: string): T {
+  try {
+    return JSON.parse(Buffer.from(segment,"base64url").toString("utf8")) as T;
+  } catch {
+    throw identityError();
+  }
+}
+
+function accountIdForSubject(subject: string): string {
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(subject)) {
+    return subject.toLowerCase();
+  }
+  const bytes = createHash("sha256").update(subject).digest().subarray(0,16);
+  bytes[6] = ((bytes[6] || 0) & 0x0f) | 0x50;
+  bytes[8] = ((bytes[8] || 0) & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+
+function resolveRole(claims: JwtClaims): AccountRole {
+  const role = String(claims.app_metadata?.role || "").toLowerCase();
+  return role === "admin" || role === "merchant" ? role : "consumer";
+}
+
+function resolveAal(value: string | undefined): AuthenticatorAssuranceLevel {
+  return value === "aal2" ? "aal2" : value === "aal1" ? "aal1" : null;
+}
+
+function resolveMethods(value: JwtClaims["amr"]): readonly AuthenticationMethod[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    const method = String(item?.method || "").trim();
+    const timestamp = Number(item?.timestamp || 0);
+    return method && Number.isFinite(timestamp) && timestamp > 0 ? [{ method,timestamp }] : [];
+  });
+}
+
+function audienceMatches(actual: JwtClaims["aud"], expected: string): boolean {
+  return Array.isArray(actual) ? actual.includes(expected) : actual === expected;
+}
+
+function verifyJwtSignature(algorithm: string, signingInput: string, signature: Buffer, key: ReturnType<typeof createPublicKey>): boolean {
+  if (algorithm === "RS256") return verify("RSA-SHA256",Buffer.from(signingInput),key,signature);
+  if (algorithm === "ES256") {
+    return verify("sha256",Buffer.from(signingInput),{ key,dsaEncoding:"ieee-p1363" },signature);
+  }
+  if (algorithm === "EdDSA") return verify(null,Buffer.from(signingInput),key,signature);
+  throw identityError("身份令牌签名算法需要迁移兼容验证","AUTH_TOKEN_ALGORITHM_UNSUPPORTED");
+}
+
+export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): IdentityProvider {
+  const issuer = options.issuer.replace(/\/+$/u,"");
+  const jwksUrl = options.jwksUrl || `${issuer}/.well-known/jwks.json`;
+  const fetcher = options.fetch || globalThis.fetch;
+  const cacheTtlMs = options.cacheTtlMs ?? 300_000;
+  const clockToleranceSeconds = options.clockToleranceSeconds ?? 30;
+  let cache: { readonly expiresAt: number; readonly keys: readonly Jwk[] } | null = null;
+
+  async function loadKeys(force = false): Promise<readonly Jwk[]> {
+    if (!force && cache && cache.expiresAt > Date.now()) return cache.keys;
+    const response = await fetcher(jwksUrl,{ headers:{ Accept:"application/json" } }).catch(() => {
+      throw identityError("身份签名密钥暂时不可用","IDENTITY_PROVIDER_UNAVAILABLE",503);
+    });
+    if (!response.ok) throw identityError("身份签名密钥暂时不可用","IDENTITY_PROVIDER_UNAVAILABLE",503);
+    const payload = await response.json() as JwkSet;
+    const keys = Array.isArray(payload.keys) ? payload.keys : [];
+    if (!keys.length) throw identityError("身份签名密钥暂时不可用","IDENTITY_PROVIDER_UNAVAILABLE",503);
+    cache = { keys,expiresAt:Date.now()+cacheTtlMs };
+    return keys;
+  }
+
+  return {
+    async authenticate(authorization) {
+      const value = Array.isArray(authorization) ? authorization[0] : authorization;
+      const token = String(value || "").match(/^Bearer\s+([^\s]+)$/iu)?.[1];
+      if (!token) throw identityError("请先登录");
+      const parts = token.split(".");
+      if (parts.length !== 3) throw identityError();
+      const header = decodeSegment<JwtHeader>(parts[0] || "");
+      const claims = decodeSegment<JwtClaims>(parts[1] || "");
+      const algorithm = String(header.alg || "");
+      const keyId = String(header.kid || "");
+      if (!keyId || !["RS256","ES256","EdDSA"].includes(algorithm)) throw identityError();
+      let keys = await loadKeys();
+      let jwk = keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
+      if (!jwk) {
+        keys = await loadKeys(true);
+        jwk = keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
+      }
+      if (!jwk) throw identityError();
+      const valid = verifyJwtSignature(
+        algorithm,
+        `${parts[0]}.${parts[1]}`,
+        Buffer.from(parts[2] || "","base64url"),
+        createPublicKey({ key:jwk as never,format:"jwk" }),
+      );
+      if (!valid) throw identityError();
+      const now = Math.floor(Date.now()/1000);
+      if (claims.iss?.replace(/\/+$/u,"") !== issuer
+        || !audienceMatches(claims.aud,options.audience)
+        || !claims.sub
+        || !claims.exp
+        || claims.exp < now-clockToleranceSeconds
+        || Number(claims.nbf || 0) > now+clockToleranceSeconds) throw identityError();
+      return {
+        accountId:accountIdForSubject(claims.sub),
+        subject:claims.sub,
+        issuer,
+        email:claims.email ? String(claims.email).slice(0,320) : null,
+        displayName:String(claims.user_metadata?.display_name || claims.user_metadata?.full_name || claims.name || claims.email?.split("@")[0] || "用户").slice(0,40),
+        avatarUrl:claims.user_metadata?.avatar_url ? String(claims.user_metadata.avatar_url).slice(0,2048) : null,
+        role:resolveRole(claims),
+        assuranceLevel:resolveAal(claims.aal),
+        authenticationMethods:resolveMethods(claims.amr),
+      };
+    },
+  };
+}
+
+export function createMemoryIdentityProvider(principal: IdentityPrincipal): IdentityProvider {
+  return { async authenticate() { return principal; } };
+}

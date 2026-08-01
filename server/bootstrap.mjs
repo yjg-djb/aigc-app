@@ -9,13 +9,14 @@ import {
   requiresCloudDatabase,
   resolveServerRuntimeMode,
 } from "./runtime-mode.mjs";
-import { initializeRequestContext, send, sendError } from "./api/http.mjs";
+import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
 import { createAiRoutes } from "./api/routes/ai-routes.mjs";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
 import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
 import { createPublicCatalogRoutes } from "./api/routes/public-catalog-routes.ts";
+import { createAccountRoutes } from "./api/routes/account-routes.ts";
 import { createCreationRoutes } from "./api/routes/creation-routes.mjs";
 import { createFavoriteRoutes } from "./api/routes/favorite-routes.mjs";
 import { createOrderRoutes } from "./api/routes/order-routes.mjs";
@@ -32,6 +33,7 @@ import { createNotificationService } from "./orchestration/notification-service.
 import { createStoreService } from "./orchestration/store-service.mjs";
 import { createCatalogService } from "./orchestration/catalog-service.mjs";
 import { createPublicCatalogService } from "./orchestration/public-catalog-service.ts";
+import { createAccountService } from "./orchestration/account-service.ts";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
@@ -41,9 +43,12 @@ import { createNotificationRepository } from "./storage/notification-repository.
 import { createStoreRepository } from "./storage/store-repository.mjs";
 import { createCatalogRepository } from "./storage/catalog-repository.mjs";
 import { createPostgresCatalogReadRepository } from "./storage/postgres/catalog-read-repository.ts";
+import { createPostgresAccountRepository } from "./storage/postgres/account-repository.ts";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createAiEngine } from "./engines/ai-engine.mjs";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
+import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
+import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
 import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
 import { createJsonLogger } from "./api/observability.ts";
@@ -98,6 +103,9 @@ const OPENAI_IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low";
 const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_KEY ? "doubao" : "openai")).toLowerCase();
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const OIDC_ISSUER_URL = String(process.env.OIDC_ISSUER_URL || (SUPABASE_URL ? `${SUPABASE_URL}/auth/v1` : "")).replace(/\/$/,"");
+const OIDC_AUDIENCE = String(process.env.OIDC_AUDIENCE || "authenticated").trim();
+const OIDC_JWKS_URL = String(process.env.OIDC_JWKS_URL || "").trim();
 const ASSET_BUCKET = process.env.AI_ASSET_BUCKET || "ai-assets";
 const PRODUCT_ASSET_BUCKET = process.env.PRODUCT_ASSET_BUCKET || "product-assets";
 const DEMO_USER_ID = process.env.DEMO_USER_ID || "";
@@ -118,14 +126,23 @@ const configured = {
   image: IMAGE_AI_PROVIDER === "doubao" ? Boolean(DOUBAO_API_KEY) : Boolean(OPENAI_API_KEY),
   database: Boolean(SUPABASE_URL.trim() && SUPABASE_SECRET_KEY.trim()),
   postgres: Boolean(postgresRuntime),
+  identity: Boolean(OIDC_ISSUER_URL && OIDC_AUDIENCE),
 };
 
 assertUniqueApiContracts(apiContracts);
 const apiLogger = createJsonLogger("atelier-api");
 
-if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database) {
-  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 SUPABASE_URL 和 SUPABASE_SECRET_KEY`);
+if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database && !configured.postgres) {
+  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 DATABASE_URL 或 Supabase 数据库连接`);
 }
+
+const identityProvider = configured.identity
+  ? createJwtIdentityProvider({
+      issuer:OIDC_ISSUER_URL,
+      audience:OIDC_AUDIENCE,
+      ...(OIDC_JWKS_URL ? { jwksUrl:OIDC_JWKS_URL } : {}),
+    })
+  : null;
 
 const selectedImageModel = IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL;
 
@@ -244,16 +261,46 @@ async function requestUser(req) {
   throw Object.assign(new Error("请先登录"), { statusCode: 401 });
 }
 
+function bearerClaims(req) {
+  const token = String(req.headers.authorization || "").match(/^Bearer\s+([^\s]+)$/iu)?.[1];
+  const payload = token?.split(".")[1];
+  if (!payload) return {};
+  try { return JSON.parse(Buffer.from(payload,"base64url").toString("utf8")); }
+  catch { return {}; }
+}
+
+async function authenticateIdentity(req) {
+  if (identityProvider) {
+    try { return await identityProvider.authenticate(req.headers.authorization); }
+    catch (error) {
+      if (!configured.database || !["IDENTITY_PROVIDER_UNAVAILABLE","AUTH_TOKEN_ALGORITHM_UNSUPPORTED"].includes(error?.code)) throw error;
+    }
+  }
+  const user = await requestUser(req);
+  const claims = bearerClaims(req);
+  const role = ["admin","merchant"].includes(user?.app_metadata?.role) ? user.app_metadata.role : "consumer";
+  return {
+    accountId:user.id,
+    subject:user.id,
+    issuer:OIDC_ISSUER_URL || "supabase-userinfo",
+    email:user.email || null,
+    displayName:String(user?.user_metadata?.display_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "用户").slice(0,40),
+    avatarUrl:user?.user_metadata?.avatar_url || null,
+    role,
+    assuranceLevel:claims.aal === "aal2" ? "aal2" : claims.aal === "aal1" ? "aal1" : null,
+    authenticationMethods:Array.isArray(claims.amr)
+      ? claims.amr.filter(item => item?.method && Number.isFinite(Number(item.timestamp))).map(item => ({ method:String(item.method),timestamp:Number(item.timestamp) }))
+      : [],
+  };
+}
+
 async function requestUserId(req) {
   return (await requestUser(req)).id;
 }
 
 async function requirePlatformAdmin(req) {
-  const user = await requestUser(req);
-  if (user?.app_metadata?.role !== "admin") {
-    throw Object.assign(new Error("当前账号没有平台审核权限"), { statusCode: 403 });
-  }
-  return user;
+  assertPlatformAdmin(await authenticateIdentity(req));
+  return requestUser(req);
 }
 
 async function findManagedStore(user) {
@@ -928,6 +975,9 @@ const catalogService = createCatalogService({
 const publicCatalogService = postgresRuntime
   ? createPublicCatalogService(createPostgresCatalogReadRepository(postgresRuntime.database))
   : null;
+const accountService = postgresRuntime
+  ? createAccountService(createPostgresAccountRepository(postgresRuntime.database))
+  : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
   notificationRepository,
@@ -952,6 +1002,12 @@ const dispatchApiRoute = createRouter([
       ? await postgresRuntime.health()
       : { configured:false,reachable:false,database:null,latencyMs:null },
   })),
+  ...(accountService ? [createAccountRoutes({
+    service:accountService,
+    authenticate:authenticateIdentity,
+    readJsonBody,
+    send,
+  })] : []),
   createAiRoutes({ aiEngine, requestUserId }),
   createCreationRoutes({ creationService, requestUserId }),
   createFavoriteRoutes({ favoriteService, requestUserId }),

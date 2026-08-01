@@ -15,6 +15,8 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL runtime contract tests failed" }
   pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/public-catalog-postgres.test.ts
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL contract tests failed" }
+  pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/account-postgres.test.ts
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL account contract tests failed" }
 
   $runtimeDirectory = Join-Path $repoRoot ".tmp\postgres-verify"
   New-Item -ItemType Directory -Force -Path $runtimeDirectory | Out-Null

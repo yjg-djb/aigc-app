@@ -1,6 +1,8 @@
 import { presentationDemoEnabled } from "../runtime/runtimeMode";
 
 let accessTokenProvider: (() => string | null | Promise<string | null>) | null = null;
+let sessionRecoveryProvider: (() => string | null | Promise<string | null>) | null = null;
+let sessionRecoveryPromise: Promise<string | null> | null = null;
 
 const configuredApiBaseUrl = String(import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
 const localStaticPreviewApiBaseUrl = typeof window !== "undefined"
@@ -14,9 +16,23 @@ export function setApiAccessTokenProvider(provider: (() => string | null | Promi
   accessTokenProvider = provider;
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const accessToken = await accessTokenProvider?.();
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+export function setApiSessionRecoveryProvider(provider: (() => string | null | Promise<string | null>) | null) {
+  sessionRecoveryProvider = provider;
+  sessionRecoveryPromise = null;
+}
+
+async function recoverSession(): Promise<string | null> {
+  if (!sessionRecoveryProvider) return null;
+  if (!sessionRecoveryPromise) {
+    sessionRecoveryPromise = Promise.resolve(sessionRecoveryProvider()).finally(() => {
+      sessionRecoveryPromise = null;
+    });
+  }
+  return sessionRecoveryPromise;
+}
+
+async function sendRequest(path: string,init: RequestInit | undefined,accessToken: string | null): Promise<Response> {
+  return fetch(`${apiBaseUrl}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -25,6 +41,14 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
       ...(init?.headers ?? {}),
     },
   });
+}
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  let response = await sendRequest(path,init,await accessTokenProvider?.() ?? null);
+  if (response.status === 401 && !presentationDemoEnabled && sessionRecoveryProvider) {
+    const recoveredToken = await recoverSession();
+    if (recoveredToken) response = await sendRequest(path,init,recoveredToken);
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(payload?.message || "服务暂时不可用，请稍后重试");

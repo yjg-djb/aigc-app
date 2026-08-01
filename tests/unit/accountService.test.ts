@@ -1,0 +1,40 @@
+import { describe,expect,it } from "vitest";
+
+import { requirePlatformAdmin,type IdentityPrincipal } from "../../server/context/account.ts";
+import { createAccountService } from "../../server/orchestration/account-service.ts";
+import { createMemoryAccountRepository } from "../../server/storage/memory/account-repository.ts";
+
+const now=Math.floor(Date.now()/1000);
+function principal(accountId: string,email: string,role: IdentityPrincipal["role"]="consumer"): IdentityPrincipal {
+  return { accountId,subject:accountId,issuer:"https://identity.example.test",email,displayName:email.split("@")[0] || "用户",avatarUrl:null,role,assuranceLevel:role==="admin"?"aal2":"aal1",authenticationMethods:[{ method:"password",timestamp:now }] };
+}
+
+describe("account service boundary",()=>{
+  it("isolates account profiles and keeps updates idempotent",async()=>{
+    const service=createAccountService(createMemoryAccountRepository());
+    const buyerA=principal("11111111-1111-4111-8111-111111111111","a@example.test");
+    const buyerB=principal("22222222-2222-4222-8222-222222222222","b@example.test");
+    const key="33333333-3333-4333-8333-333333333333";
+    const updated=await service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key });
+    await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key })).resolves.toEqual(updated);
+    await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"变更载荷",bio:null,avatar_url:null,idempotency_key:key })).rejects.toMatchObject({ statusCode:409,code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
+    await expect(service.getCenter(buyerB)).resolves.toMatchObject({ profile:{ display_name:"b" } });
+    expect((await service.getCenter(buyerB)).profile.bio).toBeNull();
+  });
+
+  it("requires recent primary authentication and blocks privileged deletion",async()=>{
+    const service=createAccountService(createMemoryAccountRepository());
+    const stale={ ...principal("44444444-4444-4444-8444-444444444444","stale@example.test"),authenticationMethods:[{ method:"token_refresh",timestamp:now }] };
+    await expect(service.requestExport(stale,{ idempotency_key:"55555555-5555-4555-8555-555555555555" })).rejects.toMatchObject({ code:"ACCOUNT_RECENT_AUTH_REQUIRED" });
+    const admin=principal("66666666-6666-4666-8666-666666666666","admin@example.test","admin");
+    await expect(service.requestDeletion(admin,{ idempotency_key:"77777777-7777-4777-8777-777777777777" })).rejects.toMatchObject({ code:"ACCOUNT_DELETION_PRIVILEGED_ACCOUNT" });
+  });
+
+  it("requires both the protected admin role and AAL2 for platform access",()=>{
+    const consumer=principal("88888888-8888-4888-8888-888888888888","buyer@example.test");
+    expect(()=>requirePlatformAdmin(consumer)).toThrowError(expect.objectContaining({ code:"PLATFORM_ADMIN_REQUIRED" }));
+    const weakAdmin={ ...principal("99999999-9999-4999-8999-999999999999","admin@example.test","admin"),assuranceLevel:"aal1" as const };
+    expect(()=>requirePlatformAdmin(weakAdmin)).toThrowError(expect.objectContaining({ code:"AAL2_REQUIRED" }));
+    expect(()=>requirePlatformAdmin({ ...weakAdmin,assuranceLevel:"aal2" })).not.toThrow();
+  });
+});

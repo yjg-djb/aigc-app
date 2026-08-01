@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate } from "react-router";
 import { useAddresses } from "./features/addresses/useAddresses";
 import { useAuthSession } from "./features/auth/useAuthSession";
+import { MfaGate } from "./features/auth/MfaGate";
 import { useCart } from "./features/cart/useCart";
 import { withSelectedVariant } from "./features/cart/viewModel";
 import { useCatalog } from "./features/catalog/useCatalog";
@@ -81,6 +82,7 @@ export default function App() {
     cloudModeEnabled,
     presentationDemo,
   });
+  const [securityReadyToken,setSecurityReadyToken] = useState<string | null>(null);
   const currentUser = authSession?.user;
   const accountId = currentUser?.id ?? null;
   const hasCloudIdentity = Boolean(authSession) || presentationDemo;
@@ -211,6 +213,9 @@ export default function App() {
       ?? "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&h=120&fit=crop&auto=format",
     ),
     isDemo: !currentUser,
+    role:currentUser?.app_metadata?.role === "admin"
+      ? "admin"
+      : merchantStore ? "merchant" : "consumer",
   };
 
   const handleSignOut = async () => {
@@ -301,6 +306,20 @@ export default function App() {
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
           <AuthGate onSession={applyAuthSession} />
+        </div>
+      </div>
+    );
+  }
+
+  if (cloudModeEnabled && !presentationDemo && authSession && securityReadyToken !== authSession.access_token) {
+    return (
+      <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
+        <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
+          <MfaGate
+            session={authSession}
+            onReady={()=>setSecurityReadyToken(authSession.access_token)}
+            onSignedOut={()=>{ setSecurityReadyToken(null);applyAuthSession(null); }}
+          />
         </div>
       </div>
     );
