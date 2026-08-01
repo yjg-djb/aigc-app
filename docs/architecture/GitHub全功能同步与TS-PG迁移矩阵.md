@@ -1,0 +1,121 @@
+# GitHub 全功能同步与 TypeScript/PostgreSQL 迁移矩阵
+
+- 日期：2026-08-02
+- 共同基线：`f2091bd`
+- 结构基线：`e8331a0` / `safety/refactor-e8331a0`
+- 功能基线：`a7d69d2` / `upstream/github-a7d69d2`
+- 集成分支：`sync/a7d69d2-ts-postgres`
+- 架构决策：`docs/adr/ADR-0002-TypeScript与PostgreSQL全功能同步.md`
+
+## 1. 已核对的输入规模
+
+| 输入 | 数量 | 说明 |
+|---|---:|---|
+| GitHub 功能提交 | 82 | `f2091bd..a7d69d2` |
+| GitHub 变更文件 | 777 | 包含源码、测试、迁移、素材和运维文件 |
+| 本地结构变更文件 | 170 | `f2091bd..e8331a0` |
+| 双方重叠文件 | 35 | 包括 App、server bootstrap、API、认证、结算和订单 |
+| GitHub 服务端路由 | 20 | `server/routes` |
+| GitHub Service 模块 | 53 | `server/services` |
+| GitHub 数据库迁移 | 85 | `supabase/migrations`，需转换为规范 PG 迁移 |
+| GitHub 变更测试文件 | 223 | 其中远端含 209 个 unit test 文件 |
+| GitHub 前端变更文件 | 215 | 页面、后台、品牌、素材和前端 API |
+| GitHub 服务端变更文件 | 86 | 路由、服务、配置、Worker 和运行生命周期 |
+
+这些数字用于检查覆盖面，不代表可以按文件批量复制。
+
+## 2. 同步规则
+
+1. 远端行为是功能验收源，本地五层结构是代码落位源。
+2. 每批必须形成“数据库 → Storage/Engine → Context → Orchestration → API → 前端 → 测试”的闭环。
+3. 不 merge 远端整棵树，不把远端 `App.tsx`、`server/index.mjs` 或聚合 API 覆盖到本地。
+4. 不使用双写同步订单、库存、退款、结算或通知。
+5. 每批独立提交；失败时回滚到上一批，不回滚整个同步项目。
+6. 远端测试不能只复制文件，必须在新接口和新 Repository 上证明同一行为。
+
+## 3. 批次矩阵
+
+| 批次 | GitHub 功能证据 | 目标 TypeScript 模块 | PostgreSQL/外部能力 | 关键验收 | 状态 |
+|---|---|---|---|---|---|
+| B0 同步与契约基线 | 质量门禁、设计令牌、路由拆分、API 域拆分、CI | `core`、共享 DTO、API contract harness | 无写入 | 双线可构建；endpoint/状态码/响应快照锁定 | 进行中 |
+| B1 运行时与数据库基础 | server config、HTTP、trace、origin/rate limit、graceful lifecycle、release probe | `bootstrap.ts`、`api/middleware`、`storage/postgres` | `DATABASE_URL`、连接池、迁移表、健康检查 | strict TS；启动/关闭/超时；空库迁移；无 Supabase 数据请求 | 待开始 |
+| B2 只读目录与市场 | catalog、category schema、market experience、discovery search、product detail consistency | `catalog`、`marketplace`、`discover` Feature；Catalog 用例 | 商品、规格、分类、市场体验只读模型和索引 | 列表/详情/搜索一致；分页稳定；刷新恢复；查询计划达标 | 待开始 |
+| B3 身份、账号与隐私 | account、profile privacy、session recovery、MFA、AAL2、role isolation、backup TOTP | `auth`、`profile`、`context/access-policy`、Identity Engine | OIDC/JWT；profile、角色、隐私生命周期；RLS 上下文 | 两买家零交叉；店主/管理员 403；会话过期恢复；MFA 门禁 | 待开始 |
+| B4 商家目录与制造 | store application、qualification、product templates、manufacturing profiles/bindings、catalog tasks/import | `merchant`、`catalog`、`production` | 店铺、模板、制造约束、任务租约、导入任务 | 申请/审核/发布闭环；店铺归属；约束只对合法商品生效 | 待开始 |
+| B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 待开始 |
+| B6 AI 创作与 Worker | design pipeline、generation jobs/worker、billing/cost、安全审计、manual tasks、three-view、try-on sessions | `ai`、`creation`、`display`、AI Engine、Worker | AI 任务、版本、额度、成本、审计、租约、私有素材 | queued→terminal；超时/取消/有限重试；不重复计费；私有素材隔离 | 待开始 |
+| B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 待开始 |
+| B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 待开始 |
+| B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 待开始 |
+| B10 平台后台与治理 | platform admin、RBAC、store/product governance、content safety、AI operations、audit、policy governance | `admin` Feature；治理和访问 Context | 角色分配、队列 read model、审计、策略版本和原子执行 | AAL2；最小权限；队列分页稳定；治理写入原子；完整审计链 | 待开始 |
+| B11 可观测性与发布 | telemetry、SLO alerts、alert outbox/operations、conversion funnel、deployment/release safeguards | `operations`、Observability/Alert Engines | 指标、告警 Outbox、隐私最小化漏斗、发布证据 | trace 可贯通；告警重试；无 PII 泄漏；发布/回滚/恢复演练 | 待开始 |
+| B12 品牌、素材与最终收口 | IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget | 前端 shared UI、assets、release gates | 对象存储路径和缓存策略 | 视觉基线通过；素材预算通过；全部 E2E/契约/架构/性能门禁通过 | 待开始 |
+
+## 4. 远端路由覆盖索引
+
+| 远端路由 | 迁移批次 |
+|---|---|
+| `account.mjs` | B3 |
+| `after-sales.mjs` | B9 |
+| `ai.mjs` | B6 |
+| `alert-delivery-operations.mjs` | B11 |
+| `catalog.mjs` | B2/B4/B5 |
+| `client-telemetry.mjs` | B11 |
+| `content-interactions.mjs` | B8 |
+| `content-publication.mjs` | B8 |
+| `content-safety.mjs` | B8/B10 |
+| `conversion-funnel.mjs` | B11 |
+| `discovery-search.mjs` | B2 |
+| `library.mjs` | B8 |
+| `market-experience.mjs` | B2 |
+| `notifications.mjs` | B7/B8 |
+| `operations.mjs` | B11 |
+| `orders.mjs` | B7/B9 |
+| `payment-webhooks.mjs` | B9 |
+| `platform-admin.mjs` | B10 |
+| `policy-governance.mjs` | B10 |
+| `settlements.mjs` | B9 |
+
+路由索引覆盖 20/20。每个路由完成迁移时，还必须核对其引用的 Service、SQL 能力和前端入口。
+
+## 5. Supabase 到 PostgreSQL 能力清单
+
+| 能力 | 当前/远端实现 | PostgreSQL 目标 | 切换门禁 |
+|---|---|---|---|
+| 表数据 | PostgREST | 参数化 SQL Repository | 契约测试与账号隔离通过 |
+| RPC | Supabase HTTP RPC | TS Orchestration + PG 事务/函数 | 幂等与并发测试通过 |
+| `auth.uid()` | Supabase JWT 注入 | RequestContext + 会话变量/RLS | 身份提供方和角色映射确认 |
+| Auth | Supabase Auth SDK | OIDC/JWT IdentityProvider | 登录/MFA/找回/注销方案验收 |
+| Storage | Supabase Storage | S3 兼容 ObjectStorage | 私有对象、签名 URL、删除与审计通过 |
+| Realtime | Supabase Realtime 或未使用 | 按用例选择事件/WebSocket Engine | 明确消费者、重放和背压策略 |
+| Service Role | 服务端密钥 | PG 最小权限账号 | 权限审计无超级权限依赖 |
+| Migration history | 两套 Supabase 迁移 | 规范 PG 迁移链 | 空库重建、升级、回滚和 schema diff 通过 |
+
+## 6. 每批统一验收模板
+
+每个批次只有同时满足以下项目才可标记完成：
+
+- [ ] 已列出对应远端提交、路由、Service、迁移、前端入口和测试。
+- [ ] 领域规则没有落入 API、组件或 Storage。
+- [ ] 新服务端代码为 strict TypeScript，无新增 `any`。
+- [ ] API 成功响应与 endpoint 保持兼容；错误使用统一模型。
+- [ ] PostgreSQL Repository 有内存实现和真实 PG 契约测试。
+- [ ] 生产/预发失败时不回退 Demo 或 Supabase。
+- [ ] 账号归属、角色权限、幂等和非法状态具有拒绝测试。
+- [ ] 前端直达、刷新、前进后退和错误恢复通过。
+- [ ] `pnpm verify`、架构门禁和该批新增测试全部通过。
+- [ ] 提交可独立回滚，数据库变更有兼容期和恢复说明。
+
+## 7. B0 当前检查点
+
+- [x] GitHub 最新 SHA 已通过 GitHub API 与 Git 对象核对为 `a7d69d2`。
+- [x] 本地结构线固定为 `safety/refactor-e8331a0`。
+- [x] 远端功能线固定为 `upstream/github-a7d69d2`。
+- [x] 集成分支建立为 `sync/a7d69d2-ts-postgres`。
+- [x] ADR-0002 明确 TypeScript、PostgreSQL、五层边界和非双写策略。
+- [ ] 生成远端 endpoint/响应契约快照。
+- [ ] 在相同环境分别构建并运行两条基线。
+- [ ] 建立首个 B1 TypeScript server 编译入口和 PostgreSQL 测试容器。
+
+下一实现任务是完成 B0 剩余三项，然后进入 B1；在这些门禁完成前不迁移业务写路径。
+
