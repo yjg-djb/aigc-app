@@ -1,0 +1,20 @@
+name: aigc-app-postgres-test
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    network_mode: bridge
+    environment:
+      POSTGRES_DB: aigc_app_test
+      POSTGRES_USER: aigc_app
+      POSTGRES_PASSWORD: aigc_app_test_only
+    ports:
+      - "127.0.0.1:55434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aigc_app -d aigc_app_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 3s

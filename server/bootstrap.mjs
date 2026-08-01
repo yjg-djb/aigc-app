@@ -42,6 +42,7 @@ import { createCatalogRepository } from "./storage/catalog-repository.mjs";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createAiEngine } from "./engines/ai-engine.mjs";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
+import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -61,8 +62,14 @@ function loadEnvFile() {
 loadEnvFile();
 
 const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
+const POSTGRES_RUNTIME_CONFIGURATION = String(process.env.DATABASE_URL || "").trim()
+  ? loadPostgresRuntimeConfiguration(process.env)
+  : null;
+const postgresRuntime = POSTGRES_RUNTIME_CONFIGURATION
+  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION)
+  : null;
 const PORT = Number(process.env.API_PORT || 8787);
-const DOUBAO_API_KEY = process.env.DOUBAO_API_KEY || "";
+const DOUBAO_API_KEY = String(process.env.DOUBAO_API_KEY || "").trim();
 const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
 const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
 const AI_TEXT_TIMEOUT_MS = Number(process.env.AI_TEXT_TIMEOUT_MS || 45000);
@@ -71,7 +78,7 @@ const DOUBAO_IMAGE_ENDPOINT = process.env.DOUBAO_IMAGE_ENDPOINT || "https://ark.
 const DOUBAO_IMAGE_MODEL = process.env.DOUBAO_IMAGE_MODEL || "doubao-seedream-5-0-pro-260628";
 const DOUBAO_IMAGE_SIZE = process.env.DOUBAO_IMAGE_SIZE || "2K";
 const DOUBAO_IMAGE_WATERMARK = String(process.env.DOUBAO_IMAGE_WATERMARK || "false").toLowerCase() === "true";
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
+const OPENAI_API_KEY = String(process.env.OPENAI_API_KEY || "").trim();
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
 const OPENAI_IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low";
 const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_KEY ? "doubao" : "openai")).toLowerCase();
@@ -96,6 +103,7 @@ const configured = {
   openai: Boolean(OPENAI_API_KEY),
   image: IMAGE_AI_PROVIDER === "doubao" ? Boolean(DOUBAO_API_KEY) : Boolean(OPENAI_API_KEY),
   database: Boolean(SUPABASE_URL.trim() && SUPABASE_SECRET_KEY.trim()),
+  postgres: Boolean(postgresRuntime),
 };
 
 if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.database) {
@@ -907,7 +915,7 @@ const orderService = createOrderService({
   orderRepository,
 });
 const dispatchApiRoute = createRouter([
-  createSystemRoutes({
+  createSystemRoutes(async () => ({
     ok: true,
     runtimeMode: APP_RUNTIME_MODE,
     configured,
@@ -916,7 +924,10 @@ const dispatchApiRoute = createRouter([
     imageProvider: IMAGE_AI_PROVIDER,
     imageModel: selectedImageModel,
     paymentConfigured: paymentGateway.configured,
-  }),
+    postgres: postgresRuntime
+      ? await postgresRuntime.health()
+      : { configured:false,reachable:false,database:null,latencyMs:null },
+  })),
   createAiRoutes({ aiEngine, requestUserId }),
   createCreationRoutes({ creationService, requestUserId }),
   createFavoriteRoutes({ favoriteService, requestUserId }),
@@ -936,7 +947,8 @@ async function handle(req, res) {
   return send(res, 404, { message: "接口不存在" });
 }
 
-export function startServer() {
+export async function startServer() {
+  if (postgresRuntime) await postgresRuntime.initialize();
   const server = http.createServer((req, res) => {
     initializeRequestContext(req, res);
     handle(req, res).catch(error => {
@@ -949,6 +961,12 @@ export function startServer() {
     console.log(`[atelier-api] http://127.0.0.1:${PORT}`);
     console.log(`[atelier-api] runtime mode: ${APP_RUNTIME_MODE}`);
     console.log(`[atelier-api] image provider: ${IMAGE_AI_PROVIDER} (${configured.image ? "live" : "demo"}); database: ${configured.database ? "Supabase" : "local JSON"}`);
+    console.log(`[atelier-api] PostgreSQL foundation: ${configured.postgres ? "configured" : "not configured"}`);
+  });
+  server.once("close", () => {
+    void postgresRuntime?.close().catch(error => {
+      console.error(`[atelier-api] PostgreSQL close failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    });
   });
   return server;
 }

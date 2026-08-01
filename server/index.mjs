@@ -1,3 +1,3 @@
 import { startServer } from "./bootstrap.mjs";
 
-startServer();
+await startServer();

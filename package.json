@@ -3,6 +3,11 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24.14 <25",
+    "pnpm": "11.9.0"
+  },
   "scripts": {
     "api": "node server/index.mjs",
     "build": "vite build",
@@ -17,6 +22,7 @@
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:unit": "vitest run",
     "typecheck": "tsc -b",
+    "verify:postgres": "powershell -ExecutionPolicy Bypass -File scripts/verify-postgres.ps1",
     "verify": "pnpm typecheck && pnpm lint && pnpm check:architecture && pnpm test:unit && pnpm build && pnpm test:e2e",
     "verify:supabase-local": "powershell -ExecutionPolicy Bypass -File scripts/verify-local-supabase.ps1",
     "verify:staging": "node scripts/verify-staging.mjs",
@@ -64,6 +70,7 @@
     "lucide-react": "0.487.0",
     "motion": "12.23.24",
     "next-themes": "0.4.6",
+    "pg": "8.16.3",
     "react-day-picker": "8.10.1",
     "react-dnd": "16.0.1",
     "react-dnd-html5-backend": "16.0.1",
@@ -87,6 +94,7 @@
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^26.1.1",
+    "@types/pg": "8.15.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "4.7.0",

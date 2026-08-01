@@ -4,13 +4,14 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const serverRoot = path.join(root, "server");
-const layerNames = new Set(["api", "orchestration", "context", "storage", "engines"]);
+const layerNames = new Set(["api", "orchestration", "context", "core", "storage", "engines"]);
 const allowedImports = {
   api: new Set(["api"]),
-  orchestration: new Set(["orchestration", "context"]),
-  context: new Set(["context"]),
-  storage: new Set(["storage", "context"]),
-  engines: new Set(["engines", "context"]),
+  orchestration: new Set(["orchestration", "context", "core"]),
+  context: new Set(["context", "core"]),
+  core: new Set(["core"]),
+  storage: new Set(["storage", "context", "core"]),
+  engines: new Set(["engines", "context", "core"]),
 };
 const importPattern = /(?:import|export)\s+(?:[^"']*?\s+from\s+)?["']([^"']+)["']/g;
 
@@ -20,7 +21,7 @@ async function sourceFiles(directory) {
   for (const entry of entries) {
     const target = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...await sourceFiles(target));
-    else if (/\.[cm]?js$/.test(entry.name)) files.push(target);
+    else if (/\.[cm]?[jt]s$/.test(entry.name)) files.push(target);
   }
   return files;
 }
