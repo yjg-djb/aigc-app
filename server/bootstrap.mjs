@@ -17,6 +17,7 @@ import { createContentCommunityRoutes } from "./api/routes/content-community-rou
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
 import { createSettlementRoutes } from "./api/routes/settlement-routes.ts";
 import { createPlatformGovernanceRoutes } from "./api/routes/platform-governance-routes.ts";
+import { createObservabilityRoutes } from "./api/routes/observability-routes.ts";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
 import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
@@ -49,6 +50,7 @@ import { createContentCommunityService } from "./orchestration/content-community
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createSettlementService } from "./orchestration/settlement-service.ts";
 import { createPlatformGovernanceService } from "./orchestration/platform-governance-service.ts";
+import { createObservabilityService } from "./orchestration/observability-service.ts";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
@@ -67,11 +69,13 @@ import { createPostgresContentRepository } from "./storage/postgres/content-comm
 import { createPostgresAfterSalesRepository } from "./storage/postgres/after-sales-repository.ts";
 import { createPostgresSettlementRepository } from "./storage/postgres/settlement-repository.ts";
 import { createPostgresPlatformGovernanceRepository } from "./storage/postgres/platform-governance-repository.ts";
+import { createPostgresObservabilityRepository } from "./storage/postgres/observability-repository.ts";
 import { createMemoryAiGenerationRepository } from "./storage/memory/ai-generation-repository.ts";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs";
 import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
+import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
@@ -113,6 +117,8 @@ const API_SHUTDOWN_TIMEOUT_MS = Number(process.env.API_SHUTDOWN_TIMEOUT_MS || 30
 const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS || 0);
 const APP_RELEASE_SHA = String(process.env.APP_RELEASE_SHA || "").trim();
 const APP_SCHEMA_VERSION = String(process.env.APP_SCHEMA_VERSION || "").trim();
+const DEPLOYMENT_SCOPE = String(process.env.DEPLOYMENT_SCOPE || process.env.APP_ENV || APP_RUNTIME_MODE).trim().slice(0,63) || "development";
+const REQUIRE_ALERT_DELIVERY = String(process.env.REQUIRE_ALERT_DELIVERY || (APP_RUNTIME_MODE === "production" ? "true" : "false")).toLowerCase() === "true";
 const DOUBAO_API_KEY = String(process.env.DOUBAO_API_KEY || "").trim();
 const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
 const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
@@ -543,6 +549,7 @@ const providerAiEngine = createProviderAiEngine({
 });
 const paymentGateway = createUnconfiguredPaymentGateway();
 const refundGateway = createStripeRefundGateway(process.env);
+const alertDeliveryEngine = createAlertDeliveryEngine(process.env);
 const catalogService = createCatalogService({
   catalogRepository,
   createId: () => crypto.randomUUID(),
@@ -581,8 +588,14 @@ const afterSalesService = postgresRuntime
 const settlementService = postgresRuntime
   ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database))
   : null;
-const platformGovernanceService = postgresRuntime
-  ? createPlatformGovernanceService(createPostgresPlatformGovernanceRepository(postgresRuntime.database))
+const platformGovernanceRepository = postgresRuntime
+  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
+  : null;
+const platformGovernanceService = platformGovernanceRepository
+  ? createPlatformGovernanceService(platformGovernanceRepository)
+  : null;
+const observabilityService = postgresRuntime && platformGovernanceRepository
+  ? createObservabilityService(createPostgresObservabilityRepository(postgresRuntime.database),platformGovernanceRepository,alertDeliveryEngine,{deploymentScope:DEPLOYMENT_SCOPE,releaseSha:APP_RELEASE_SHA||null})
   : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
@@ -601,6 +614,7 @@ const dispatchApiRoute = createRouter([
     imageModel: selectedImageModel,
     paymentConfigured: paymentGateway.configured,
     refundConfigured: refundGateway.configured,
+    alertDelivery: alertDeliveryEngine.state,
     apiContractVersion: API_CONTRACT_VERSION,
     apiContractCount: apiContracts.length,
     releaseSha: APP_RELEASE_SHA || null,
@@ -633,6 +647,7 @@ const dispatchApiRoute = createRouter([
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceService ? [createPlatformGovernanceRoutes({service:platformGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(observabilityService ? [createObservabilityRoutes({service:observabilityService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   createCreationRoutes({ creationService, requestUserId }),
   createFavoriteRoutes({ favoriteService, requestUserId }),
   createCartRoutes({ cartService, requestUserId }),
@@ -653,6 +668,7 @@ async function handle(req, res) {
 }
 
 let aiWorkerTimer = null;
+let observabilityTimer = null;
 let aiWorkerBusy = false;
 let aiWorkerLastHeartbeat = 0;
 function startInlineAiWorker() {
@@ -677,6 +693,8 @@ function startInlineAiWorker() {
   aiWorkerTimer.unref();
 }
 
+function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(15_000,Number(process.env.OBSERVABILITY_INTERVAL_MS||60_000)),workerId=`observability-${process.pid}`;const tick=()=>observabilityService.evaluateAndDeliver(workerId).catch(error=>apiLogger.warn("observability_worker_failed",{error}));void tick();observabilityTimer=setInterval(()=>void tick(),interval);observabilityTimer.unref();}
+
 export async function startServer() {
   const migrationResult = postgresRuntime
     ? await postgresRuntime.initialize()
@@ -700,30 +718,46 @@ export async function startServer() {
       const schemaCompatible = APP_SCHEMA_VERSION
         ? databaseSchemaVersion === APP_SCHEMA_VERSION
         : null;
+      const workerRelease = postgresRuntime && APP_RELEASE_SHA
+        ? (await postgresRuntime.database.query(`select count(*) filter(where heartbeat_at>now()-interval '2 minutes')::int fresh,count(*) filter(where heartbeat_at>now()-interval '2 minutes' and release_sha is distinct from $2)::int incompatible from ai_worker_heartbeats where deployment_scope=$1`,[DEPLOYMENT_SCOPE,APP_RELEASE_SHA])).rows[0]
+        : null;
+      const workerReleaseCompatible = workerRelease
+        ? Number(workerRelease.fresh) > 0 && Number(workerRelease.incompatible) === 0
+        : null;
+      const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
       const ok = (!postgresHealth || postgresHealth.reachable)
-        && schemaCompatible !== false;
+        && schemaCompatible !== false
+        && workerReleaseCompatible !== false
+        && alertDeliveryCompatible;
       return {
         ok,
         status: !postgresHealth || postgresHealth.reachable
-          ? schemaCompatible === false ? "schema_version_mismatch" : "ready"
+          ? schemaCompatible === false ? "schema_version_mismatch"
+            : workerReleaseCompatible === false ? "worker_release_mismatch"
+              : !alertDeliveryCompatible ? "alert_delivery_unavailable" : "ready"
           : "database_unavailable",
         details: {
           releaseSha: APP_RELEASE_SHA || null,
           expectedSchemaVersion: APP_SCHEMA_VERSION || null,
           databaseSchemaVersion,
           schemaCompatible,
+          workerReleaseCompatible,
+          alertDelivery:alertDeliveryEngine.state,
+          alertDeliveryRequired:REQUIRE_ALERT_DELIVERY,
           postgres: postgresHealth,
         },
       };
     },
     closeResources: async () => {
       if (aiWorkerTimer) { clearInterval(aiWorkerTimer);aiWorkerTimer=null; }
+      if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
       await (postgresRuntime?.close() ?? Promise.resolve());
     },
   });
   try {
     await runtime.start();
     startInlineAiWorker();
+    startObservabilityWorker();
   } catch (error) {
     await runtime.shutdown("startup_failure");
     throw error;
@@ -743,6 +777,7 @@ export async function startServer() {
     legacyDatabaseConfigured: configured.database,
     postgresConfigured: configured.postgres,
     paymentConfigured: paymentGateway.configured,
+    alertDeliveryReady: alertDeliveryEngine.state.ready,
     apiContractVersion: API_CONTRACT_VERSION,
     releaseSha: APP_RELEASE_SHA || null,
     databaseSchemaVersion,

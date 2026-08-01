@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "environment": "staging",
+  "releaseSha": "0000000000000000000000000000000000000000",
+  "databaseSchemaVersion": "0010_observability_release",
+  "status": "blocked",
+  "verify": { "passed": false },
+  "postgresContracts": { "passed": false },
+  "databaseBackup": { "passed": false },
+  "restoreDrill": { "passed": false },
+  "apiReadiness": { "passed": false },
+  "workerRelease": { "passed": false },
+  "alertDelivery": { "passed": false }
+}

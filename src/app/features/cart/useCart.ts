@@ -6,6 +6,8 @@ import { addCartItem, listCart, removeCartItem, updateCartItem } from "./api";
 import { apiCartItemsToCartLines, cartLineKey } from "./mapper";
 import type { CartLineState } from "./types";
 import { withSelectedVariant } from "./viewModel";
+import { recordConversionEvent } from "../../services/conversionFunnel";
+import { clientRouteGroup } from "../../services/telemetry";
 
 const EMPTY_CART_LINES: CartLineState[] = [];
 
@@ -118,6 +120,7 @@ export function useCart({
     }
     const line: CartLineState = { key, productId:item.id, variantId:variant?.id, quantity:1 };
     setLines(current => [line, ...current]);
+    recordConversionEvent({name:"cart_item_added",route_group:clientRouteGroup(),source_group:"product_detail"});
     if (!item.remoteId || !cloudModeEnabled || !hasCloudIdentity) {
       onNotice("已加入购物车（仅保存在本机）");
       return;

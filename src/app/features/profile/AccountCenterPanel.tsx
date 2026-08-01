@@ -12,6 +12,7 @@ import {
 } from "./api";
 import type { AccountCenter, AccountPreferences, ProfileIdentity } from "./types";
 import { MfaSettings } from "../auth/MfaSettings";
+import { setConversionFunnelConsent } from "../../services/conversionFunnel";
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : "账号操作失败，请稍后重试";
@@ -47,7 +48,7 @@ export function AccountCenterPanel({ identity,onIdentityChange }: {
     setLoading(true);setNotice("");
     try {
       const next = await getAccountCenter();
-      setCenter(next);setDisplayName(next.profile.display_name);setBio(next.profile.bio || "");setAvatarUrl(next.profile.avatar_url || identity.avatarUrl);
+      setCenter(next);setConversionFunnelConsent(next.preferences.analytics_consent);setDisplayName(next.profile.display_name);setBio(next.profile.bio || "");setAvatarUrl(next.profile.avatar_url || identity.avatarUrl);
     } catch (caught) { setNotice(message(caught)); }
     finally { setLoading(false); }
   },[identity.avatarUrl]);
@@ -75,6 +76,7 @@ export function AccountCenterPanel({ identity,onIdentityChange }: {
     setCenter({ ...center,preferences:{ ...previous,[key]:value } });setBusy("preferences");setNotice("");
     try {
       const preferences = await updateAccountPreferences({ ...previous,[key]:value,expected_version:previous.version,idempotency_key:crypto.randomUUID() });
+      if(key==="analytics_consent")setConversionFunnelConsent(value);
       setCenter(current=>current ? { ...current,preferences } : current);setNotice("隐私偏好已跨设备同步");
     } catch (caught) { setCenter(current=>current ? { ...current,preferences:previous } : current);setNotice(message(caught)); }
     finally { setBusy(""); }

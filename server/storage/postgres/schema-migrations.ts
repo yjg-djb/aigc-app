@@ -955,6 +955,46 @@ drop trigger if exists policy_governance_events_immutable on policy_governance_e
 `;
 const platformGovernanceMigration:PostgresMigration={id:"0009_platform_governance",checksum:createHash("sha256").update(platformGovernanceSql).digest("hex"),async up(transaction){await transaction.query(platformGovernanceSql);}};
 
+const observabilityReleaseSql=`
+create table if not exists experience_metrics(
+ id bigint generated always as identity primary key,deployment_scope text not null,release_sha text,request_id text,name text not null,route_group text not null,value numeric(14,3) not null,rating text not null,
+ api_surface text,outcome text,created_at timestamptz not null default now()
+);create index if not exists experience_metrics_window_idx on experience_metrics(deployment_scope,created_at desc,id desc);
+create table if not exists conversion_funnel_events(
+ id bigint generated always as identity primary key,deployment_scope text not null,release_sha text,event_name text not null,route_group text not null,source_group text not null,quantity integer not null check(quantity between 1 and 50),
+ trusted boolean not null default false,source_event_key text unique,created_at timestamptz not null default now()
+);create index if not exists conversion_funnel_window_idx on conversion_funnel_events(deployment_scope,created_at desc,id desc);
+create table if not exists platform_slo_states(
+ deployment_scope text not null,objective_code text not null,status text not null,actual numeric(16,3) not null,target numeric(16,3) not null,unit text not null,release_sha text,checked_at timestamptz not null,updated_at timestamptz not null default now(),primary key(deployment_scope,objective_code)
+);
+create table if not exists platform_slo_alert_events(
+ id uuid primary key default gen_random_uuid(),deployment_scope text not null,objective_code text not null,from_status text,to_status text not null,actual numeric(16,3) not null,target numeric(16,3) not null,unit text not null,release_sha text,
+ source_event_key text not null unique,created_at timestamptz not null default now()
+);create index if not exists platform_slo_alert_window_idx on platform_slo_alert_events(deployment_scope,created_at desc,id desc);
+create table if not exists platform_alert_delivery_jobs(
+ id uuid primary key default gen_random_uuid(),alert_event_id uuid not null unique references platform_slo_alert_events(id) on delete restrict,deployment_scope text not null,provider_code text not null,objective_code text not null,severity text not null,
+ status text not null default 'queued' check(status in('queued','leased','retry','delivered','dead_letter')),attempt_count integer not null default 0,max_attempts integer not null default 5,next_attempt_at timestamptz not null default now(),
+ lease_owner text,lease_expires_at timestamptz,last_error_code text,provider_reference_hash text,source_event_key text not null unique,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);create index if not exists platform_alert_delivery_queue_idx on platform_alert_delivery_jobs(deployment_scope,provider_code,status,next_attempt_at,updated_at,id);
+create table if not exists platform_alert_delivery_attempts(
+ id bigint generated always as identity primary key,job_id uuid not null references platform_alert_delivery_jobs(id) on delete restrict,attempt_no integer not null,result text not null check(result in('delivered','retry','dead_letter')),
+ error_code text,provider_reference_hash text,duration_ms integer not null,attempted_at timestamptz not null default now(),unique(job_id,attempt_no)
+);create index if not exists alert_delivery_attempts_job_idx on platform_alert_delivery_attempts(job_id,attempted_at desc,id desc);
+create table if not exists platform_alert_requeue_events(
+ id uuid primary key default gen_random_uuid(),job_id uuid not null references platform_alert_delivery_jobs(id) on delete restrict,actor_id uuid not null references profiles(id) on delete restrict,reason text not null,source_event_key text not null unique,created_at timestamptz not null default now()
+);
+drop trigger if exists platform_slo_alert_events_immutable on platform_slo_alert_events;create trigger platform_slo_alert_events_immutable before update or delete on platform_slo_alert_events for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists platform_alert_attempts_immutable on platform_alert_delivery_attempts;create trigger platform_alert_attempts_immutable before update or delete on platform_alert_delivery_attempts for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists platform_alert_requeue_immutable on platform_alert_requeue_events;create trigger platform_alert_requeue_immutable before update or delete on platform_alert_requeue_events for each row execute function prevent_financial_evidence_mutation();
+create or replace function record_order_conversion_fact() returns trigger language plpgsql as $$ begin insert into conversion_funnel_events(deployment_scope,event_name,route_group,source_group,quantity,trusted,source_event_key) values('server','order_created','checkout','checkout',1,true,'order:'||new.id::text||':created') on conflict(source_event_key) do nothing;return new;end $$;
+drop trigger if exists orders_conversion_fact on orders;create trigger orders_conversion_fact after insert on orders for each row execute function record_order_conversion_fact();
+create or replace function record_generation_conversion_fact() returns trigger language plpgsql as $$ begin if new.status='completed' and old.status is distinct from new.status then insert into conversion_funnel_events(deployment_scope,event_name,route_group,source_group,quantity,trusted,source_event_key) values('server','generation_succeeded','create','creation',1,true,'generation:'||new.id::text||':completed') on conflict(source_event_key) do nothing;end if;return new;end $$;
+drop trigger if exists ai_generation_conversion_fact on ai_generation_jobs;create trigger ai_generation_conversion_fact after update on ai_generation_jobs for each row execute function record_generation_conversion_fact();
+create or replace function record_payment_conversion_fact() returns trigger language plpgsql as $$ declare owner_id uuid;previous_count bigint;begin if new.status='succeeded' and (tg_op='INSERT' or old.status is distinct from new.status) then insert into conversion_funnel_events(deployment_scope,event_name,route_group,source_group,quantity,trusted,source_event_key) values('server','payment_confirmed','checkout','checkout',1,true,'payment:'||new.id::text||':succeeded') on conflict(source_event_key) do nothing;select user_id into owner_id from orders where id=new.order_id;select count(*) into previous_count from payments p join orders o on o.id=p.order_id where o.user_id=owner_id and p.status='succeeded' and p.id<>new.id;if previous_count>0 then insert into conversion_funnel_events(deployment_scope,event_name,route_group,source_group,quantity,trusted,source_event_key) values('server','repeat_purchase_confirmed','checkout','checkout',1,true,'payment:'||new.id::text||':repeat') on conflict(source_event_key) do nothing;end if;end if;return new;end $$;
+drop trigger if exists payments_conversion_fact on payments;create trigger payments_conversion_fact after insert or update on payments for each row execute function record_payment_conversion_fact();
+`;
+const observabilityReleaseMigration:PostgresMigration={id:"0010_observability_release",checksum:createHash("sha256").update(observabilityReleaseSql).digest("hex"),async up(transaction){await transaction.query(observabilityReleaseSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -965,4 +1005,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   contentCommunityMigration,
   afterSalesSettlementMigration,
   platformGovernanceMigration,
+  observabilityReleaseMigration,
 ];

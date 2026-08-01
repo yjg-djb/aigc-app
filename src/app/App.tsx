@@ -52,6 +52,8 @@ import {
   signOut as signOutSupabase,
 } from "./services/supabase";
 import { CheckCircle2, AlertTriangle, Package, RefreshCw } from "lucide-react";
+import { recordConversionEvent } from "./services/conversionFunnel";
+import { clientRouteGroup } from "./services/telemetry";
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
@@ -103,6 +105,7 @@ export default function App() {
 
   const goTab = (nextTab: MainTab) => {
     if (nextTab !== "create") creationTemplate.clear();
+    if (nextTab === "create") recordConversionEvent({name:"creation_started",route_group:"create",source_group:"creation"});
     navigate(`${pathForMainTab(nextTab)}${demoSearch}`);
   };
   const goProfileOrders = () => {
@@ -121,9 +124,10 @@ export default function App() {
   const pop = () => navigate(-1);
   const goCustomize = (item: ProductItem) => {
     creationTemplate.select(item);
+    recordConversionEvent({name:"creation_started",route_group:"create",source_group:"product_detail"});
     navigate(`${pathForMainTab("create")}${demoSearch}`);
   };
-  const goCheckout = (items: ProductItem[], source?: string) => push("checkout", { items, source });
+  const goCheckout = (items: ProductItem[], source?: string) => {recordConversionEvent({name:"checkout_started",route_group:"checkout",source_group:source==="market"?"catalog":source==="product"?"product_detail":"cart"});push("checkout", { items, source });};
 
   const {
     products: catalogProducts,
@@ -194,6 +198,7 @@ export default function App() {
   } = cart;
   const orders = orderController.items;
   const creationTemplate = useCreationTemplate(catalogProducts);
+  useEffect(()=>{if(catalogProducts.length)recordConversionEvent({name:"template_impression",route_group:clientRouteGroup(),source_group:"discovery",quantity:Math.min(50,catalogProducts.length)});},[catalogProducts.length]);
 
   const draftStorageKey = presentationDemo
     ? "atelier:demo:creation-draft"

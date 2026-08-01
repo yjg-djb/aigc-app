@@ -1,4 +1,5 @@
 import { presentationDemoEnabled } from "../runtime/runtimeMode";
+import { recordApiMetric } from "./telemetry";
 
 let accessTokenProvider: (() => string | null | Promise<string | null>) | null = null;
 let sessionRecoveryProvider: (() => string | null | Promise<string | null>) | null = null;
@@ -44,11 +45,15 @@ async function sendRequest(path: string,init: RequestInit | undefined,accessToke
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  let response = await sendRequest(path,init,await accessTokenProvider?.() ?? null);
+  const started=performance.now();
+  let response:Response;
+  try { response=await sendRequest(path,init,await accessTokenProvider?.() ?? null); }
+  catch(error){ recordApiMetric(path,performance.now()-started,0);throw error; }
   if (response.status === 401 && !presentationDemoEnabled && sessionRecoveryProvider) {
     const recoveredToken = await recoverSession();
     if (recoveredToken) response = await sendRequest(path,init,recoveredToken);
   }
+  recordApiMetric(path,performance.now()-started,response.status);
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(payload?.message || "服务暂时不可用，请稍后重试");

@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b10";
+export const API_CONTRACT_VERSION = "2026-08-02-b11";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -175,6 +175,13 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/admin/policy-governance/:collection",access:"admin",successStatus:201,successShape:"PolicyResource" },
   { method:"PATCH",path:"/api/admin/policy-governance/:collection/:resourceId/status",access:"admin",successStatus:200,successShape:"PolicyResource" },
   { method:"GET",path:"/api/merchant/policy-options",access:"merchant",successStatus:200,successShape:"MerchantPolicyOptions" },
+  { method:"POST",path:"/api/telemetry/client",access:"public",successStatus:202,successShape:"{ accepted: number }" },
+  { method:"POST",path:"/api/telemetry/funnel",access:"user",successStatus:202,successShape:"{ accepted: number }" },
+  { method:"GET",path:"/api/admin/operations/experience",access:"admin",successStatus:200,successShape:"ExperienceSnapshot" },
+  { method:"GET",path:"/api/admin/operations/funnel",access:"admin",successStatus:200,successShape:"ConversionFunnelSnapshot" },
+  { method:"GET",path:"/api/admin/operations/alert-delivery",access:"admin",successStatus:200,successShape:"AlertDeliveryPage" },
+  { method:"GET",path:"/api/admin/operations/alert-delivery/jobs/:jobId",access:"admin",successStatus:200,successShape:"AlertDeliveryJobDetail" },
+  { method:"POST",path:"/api/admin/operations/alert-delivery/jobs/:jobId/requeue",access:"admin",successStatus:200,successShape:"AlertDeliveryJob" },
 ];
 
 export function assertUniqueApiContracts(contracts: readonly ApiContract[]): void {

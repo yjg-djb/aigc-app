@@ -27,6 +27,7 @@
     "verify:supabase-local": "powershell -ExecutionPolicy Bypass -File scripts/verify-local-supabase.ps1",
     "verify:staging": "node scripts/verify-staging.mjs",
     "verify:image-provider": "node scripts/verify-image-provider.mjs",
+    "verify:release-evidence": "node scripts/verify-release-evidence.mjs",
     "worker": "node server/worker.ts",
     "worker:once": "node server/worker.ts --once"
   },

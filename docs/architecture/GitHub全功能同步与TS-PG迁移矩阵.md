@@ -48,7 +48,7 @@
 | B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 完成 |
 | B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 完成 |
 | B10 平台后台与治理 | platform admin、RBAC、store/product governance、content safety、AI operations、audit、policy governance | `admin` Feature；治理和访问 Context | 角色分配、队列 read model、审计、策略版本和原子执行 | AAL2；最小权限；队列分页稳定；治理写入原子；完整审计链 | 完成 |
-| B11 可观测性与发布 | telemetry、SLO alerts、alert outbox/operations、conversion funnel、deployment/release safeguards | `operations`、Observability/Alert Engines | 指标、告警 Outbox、隐私最小化漏斗、发布证据 | trace 可贯通；告警重试；无 PII 泄漏；发布/回滚/恢复演练 | 待开始 |
+| B11 可观测性与发布 | telemetry、SLO alerts、alert outbox/operations、conversion funnel、deployment/release safeguards | `operations`、Observability/Alert Engines | 指标、告警 Outbox、隐私最小化漏斗、发布证据 | trace 可贯通；告警重试；无 PII 泄漏；发布/回滚/恢复演练 | 完成 |
 | B12 品牌、素材与最终收口 | IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget | 前端 shared UI、assets、release gates | 对象存储路径和缓存策略 | 视觉基线通过；素材预算通过；全部 E2E/契约/架构/性能门禁通过 | 待开始 |
 
 ## 4. 远端路由覆盖索引
@@ -204,8 +204,6 @@ B0–B8 已完成。B9 迁移售后、物流、退款事实、结算批次与对
 - [x] 真实 PostgreSQL 契约 4/4 通过：售后隔离/幂等、对话可见性、Provider 重放与库存/退款流水、结算批次/对账/调账全链路；`verify:postgres` 的九组数据库套件与运行时探针全部通过。
 - [x] `pnpm verify` 通过：190 个单测、6 个 Playwright E2E、99 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、39 个 warning。
 
-B0–B10 已完成。B11 迁移遥测、SLO、告警投递、转化漏斗和发布保护。
-
 ## 15. B10 验收证据
 
 - PostgreSQL 迁移 `0009_platform_governance` 建立平台角色、一次性灾备接管、策略资源、策略事件和不可变审计表；旧身份提供商只负责认证声明，细粒度授权来自数据库。
@@ -214,4 +212,15 @@ B0–B10 已完成。B11 迁移遥测、SLO、告警投递、转化漏斗和发�
 - 品牌、IP 授权和敏感词规则使用幂等、带版本的原子状态变更；有效 IP 授权必须有私有证据路径且处于生效期，商家只能读取自己店铺的有效选项。
 - 新增 `PlatformAdminCenterPage`，提供队列总览、角色分配、灾备接管、策略治理和脱敏审计入口；根路由只增加稳定 URL `/admin/platform`。
 - `pnpm verify` 通过：193 个单测通过、41 个环境测试跳过、6 个 Playwright E2E 通过、生产构建通过、架构门禁检查 103 个服务端模块。
+
+## 16. B11 验收证据
+
+- PostgreSQL 迁移 `0010_observability_release` 建立体验指标、匿名转化漏斗、SLO 状态、不可变告警事件、告警投递任务、尝试与人工重排证据；客户端指标保留 7 天、漏斗事实保留 30 天并分批清理。
+- API 保持 GitHub 功能线的 `/api/telemetry/*` 与 `/api/admin/operations/*` 路径，合同版本提升为 `2026-08-02-b11`；遥测只接收白名单字段，漏斗不保存用户标识并强制分析同意。
+- SLO 状态转换和告警 Outbox 在同一数据库事务中提交；投递任务使用租约、指数退避、最大尝试、死信和幂等人工重排，供应商引用只保存 SHA-256 摘要。
+- 告警 Adapter 未配置时明确失败关闭，不伪造投递成功；生产就绪探针检查数据库 schema、Worker release 和告警通道配置。
+- 平台管理页增加体验、漏斗和告警运维视图；浏览器遥测仅采集路由分组、性能值和 API surface/outcome，不上传 URL、错误正文、token、地址或其他 PII。
+- `pnpm verify` 通过：198 个单测、6 个 Playwright E2E、108 个服务端模块架构门禁和生产构建通过；真实 PostgreSQL 的 11 组数据库套件及健康/就绪探针通过。
+
+B0–B11 已完成。B12 收口 IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget，并移除生产运行时的旧数据路径。
 - `pnpm verify:postgres` 通过：运行时、公开目录、账号、商家目录、商品治理、AI、交易、内容、售后结算及平台治理共 10 组真实 PostgreSQL 契约测试通过，健康与就绪探针通过。
