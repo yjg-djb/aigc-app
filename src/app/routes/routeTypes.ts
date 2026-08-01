@@ -10,6 +10,7 @@ export type MarketWorkspace =
   | "merchant-apply"
   | "merchant-products"
   | "merchant-orders"
+  | "merchant-settlements"
   | "admin-stores"
   | "admin-products"
   | "admin-orders";
@@ -47,6 +48,7 @@ const MARKET_WORKSPACE_PATHS: Record<Exclude<MarketWorkspace, "browse">, string>
   "merchant-apply":"/merchant/apply",
   "merchant-products":"/merchant/products",
   "merchant-orders":"/merchant/orders",
+  "merchant-settlements":"/merchant/settlements",
   "admin-stores":"/admin/stores",
   "admin-products":"/admin/products",
   "admin-orders":"/admin/orders",

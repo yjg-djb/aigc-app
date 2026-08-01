@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-08-02-b8");
+    expect(API_CONTRACT_VERSION).toBe("2026-08-02-b9");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",

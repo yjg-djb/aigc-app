@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Search, Sparkles, Heart, ShoppingCart, ChevronRight, ChevronLeft, X, Package, PackageCheck, ShieldCheck, Truck, RefreshCw, Store, ClipboardList } from "lucide-react";
+import { Search, Sparkles, Heart, ShoppingCart, ChevronRight, ChevronLeft, X, Package, PackageCheck, ShieldCheck, Truck, RefreshCw, Store, ClipboardList, Landmark } from "lucide-react";
 import type { MerchantStore } from "../merchant/types";
 import type { MarketDiscoveryCategory, MarketStoreType, ProductItem } from "../catalog/viewModel";
 import { MARKET_IPS, MARKET_STORES } from "../../demo/fixtures/marketplace";
@@ -25,6 +25,7 @@ const StoreApplicationPage = lazy(() => import("../../components/StoreApplicatio
 const StoreProductManagerPage = lazy(() => import("../../components/StoreProductManagerPage").then(module => ({ default:module.StoreProductManagerPage })));
 
 const MerchantOrderManagementPage = lazy(() => import("../../components/MerchantOrderManagementPage").then(module => ({ default:module.MerchantOrderManagementPage })));
+const MerchantSettlementPage = lazy(() => import("../after-sales/MerchantSettlementPage").then(module => ({ default:module.MerchantSettlementPage })));
 
 type MarketPrimaryFilter = "全部" | "可定制" | "热门创作" | "新品" | "品牌模板";
 
@@ -434,6 +435,8 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
 
   if (workspace === "merchant-orders" && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺订单" />}><MerchantOrderManagementPage store={merchantStore} onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
 
+  if (workspace === "merchant-settlements" && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入结算账本" />}><MerchantSettlementPage onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
+
   if (workspace === "merchant-apply") return <Suspense fallback={<AsyncPageFallback label="正在载入店铺申请" />}><StoreApplicationPage onBack={() => onWorkspaceNavigate("browse")} onStoreChanged={onStoreChanged} /></Suspense>;
 
   if (workspace === "admin-stores" && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺审核" />}><PlatformStoreReviewPage onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
@@ -500,6 +503,16 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
                 title={`${merchantStore.name} 订单管理`}
               >
                 <ClipboardList size={15} strokeWidth={1.9} />
+              </button>
+            )}
+            {merchantStore && (
+              <button
+                onClick={() => onWorkspaceNavigate("merchant-settlements")}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-100 transition-colors hover:bg-emerald-100"
+                aria-label="店铺结算账本"
+                title={`${merchantStore.name} 结算账本`}
+              >
+                <Landmark size={15} strokeWidth={1.9} />
               </button>
             )}
             {!merchantStore && (

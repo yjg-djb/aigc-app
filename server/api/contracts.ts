@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b8";
+export const API_CONTRACT_VERSION = "2026-08-02-b9";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -134,6 +134,33 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob" },
   { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard" },
   { method:"PATCH",path:"/api/admin/operations/ai/tasks/:taskId",access:"admin",successStatus:200,successShape:"AiManualTask" },
+  { method:"GET",path:"/api/after-sales",access:"user",successStatus:200,successShape:"{ items: AfterSaleRequest[] }" },
+  { method:"POST",path:"/api/after-sales",access:"user",successStatus:201,successShape:"AfterSaleRequest" },
+  { method:"POST",path:"/api/after-sales/:requestId/actions",access:"user",successStatus:200,successShape:"AfterSaleRequest" },
+  { method:"GET",path:"/api/after-sales/:requestId/messages",access:"user",successStatus:200,successShape:"AfterSaleMessagePage" },
+  { method:"POST",path:"/api/after-sales/:requestId/messages",access:"user",successStatus:201,successShape:"AfterSaleMessage" },
+  { method:"PATCH",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/merchant/after-sales",access:"merchant",successStatus:200,successShape:"{ items: AfterSaleRequest[] }" },
+  { method:"POST",path:"/api/merchant/after-sales/:requestId/actions",access:"merchant",successStatus:200,successShape:"AfterSaleRequest" },
+  { method:"GET",path:"/api/merchant/after-sales/:requestId/messages",access:"merchant",successStatus:200,successShape:"AfterSaleMessagePage" },
+  { method:"POST",path:"/api/merchant/after-sales/:requestId/messages",access:"merchant",successStatus:201,successShape:"AfterSaleMessage" },
+  { method:"PATCH",path:"/api/merchant/after-sales/:requestId/messages/read",access:"merchant",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/admin/after-sales",access:"admin",successStatus:200,successShape:"{ items: AfterSaleRequest[] }" },
+  { method:"POST",path:"/api/admin/after-sales/:requestId/actions",access:"admin",successStatus:200,successShape:"AfterSaleRequest" },
+  { method:"GET",path:"/api/admin/after-sales/:requestId/messages",access:"admin",successStatus:200,successShape:"AfterSaleMessagePage" },
+  { method:"POST",path:"/api/admin/after-sales/:requestId/messages",access:"admin",successStatus:201,successShape:"AfterSaleMessage" },
+  { method:"PATCH",path:"/api/admin/after-sales/:requestId/messages/read",access:"admin",successStatus:200,successShape:"MutationResult" },
+  { method:"POST",path:"/api/payments/webhooks/stripe",access:"public",successStatus:200,successShape:"WebhookReceipt" },
+  { method:"GET",path:"/api/merchant/settlements",access:"merchant",successStatus:200,successShape:"MerchantSettlementReport" },
+  { method:"GET",path:"/api/admin/settlement-batches",access:"admin",successStatus:200,successShape:"{ items: SettlementBatch[] }" },
+  { method:"POST",path:"/api/admin/settlement-batches",access:"admin",successStatus:201,successShape:"SettlementBatch" },
+  { method:"POST",path:"/api/admin/settlement-batches/:batchId/actions",access:"admin",successStatus:200,successShape:"SettlementBatch" },
+  { method:"GET",path:"/api/admin/settlement-reconciliations",access:"admin",successStatus:200,successShape:"{ items: SettlementReconciliation[] }" },
+  { method:"POST",path:"/api/admin/settlement-reconciliations",access:"admin",successStatus:201,successShape:"SettlementReconciliation" },
+  { method:"GET",path:"/api/admin/settlement-reconciliations/export.csv",access:"admin",successStatus:200,successShape:"CSV" },
+  { method:"GET",path:"/api/admin/settlement-adjustments",access:"admin",successStatus:200,successShape:"{ items: SettlementAdjustment[] }" },
+  { method:"POST",path:"/api/admin/settlement-adjustments",access:"admin",successStatus:201,successShape:"SettlementAdjustment" },
+  { method:"POST",path:"/api/admin/settlement-adjustments/:adjustmentId/actions",access:"admin",successStatus:200,successShape:"SettlementAdjustment" },
 ];
 
 export function assertUniqueApiContracts(contracts: readonly ApiContract[]): void {

@@ -20,6 +20,7 @@ import type {
   OrderFulfillmentStatus,
 } from "../features/orders/types";
 import type { MerchantStore } from "../features/merchant/types";
+import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
@@ -67,6 +68,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [afterSalesOpen,setAfterSalesOpen]=useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -127,12 +129,14 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
   const mainAction = selected ? primaryAction(selected.status) : null;
   const MainActionIcon = mainAction?.icon || CheckCircle2;
 
+  if(afterSalesOpen)return <AfterSalesOperationsPage role="merchant" onBack={()=>setAfterSalesOpen(false)}/>;
+
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
       <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
         <button onClick={selected ? () => setSelected(null) : onBack} className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
         <div className="min-w-0 px-2 text-center"><h1 className="truncate text-[18px] font-extrabold text-slate-950">店铺订单</h1><p className="max-w-[210px] truncate text-[10px] text-slate-400">{store.name} · 仅显示本店商品</p></div>
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-700"><ClipboardList size={17} /></div>
+        <button onClick={()=>setAfterSalesOpen(true)} aria-label="店铺售后" className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-700"><ClipboardList size={17} /></button>
       </header>
 
       <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">

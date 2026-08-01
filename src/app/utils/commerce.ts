@@ -41,6 +41,7 @@ export type DisplayOrderFulfillment = {
   id: string;
   storeName: string;
   status: string;
+  statusCode: string;
   trackingCarrier?: string;
   trackingNo?: string;
 };
@@ -102,6 +103,7 @@ export function apiOrderToDisplayOrder(
     id: fulfillment.id,
     storeName: fulfillment.store_name || "店铺",
     status: FULFILLMENT_STATUS[fulfillment.status] ?? fulfillment.status,
+    statusCode:fulfillment.status,
     trackingCarrier: fulfillment.tracking_carrier || undefined,
     trackingNo: fulfillment.tracking_no || undefined,
   }));

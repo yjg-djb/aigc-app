@@ -46,7 +46,7 @@
 | B6 AI 创作与 Worker | design pipeline、generation jobs/worker、billing/cost、安全审计、manual tasks、three-view、try-on sessions | `ai`、`creation`、`display`、AI Engine、Worker | AI 任务、版本、额度、成本、审计、租约、私有素材 | queued→terminal；超时/取消/有限重试；不重复计费；私有素材隔离 | 完成 |
 | B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 完成 |
 | B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 完成 |
-| B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 待开始 |
+| B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 完成 |
 | B10 平台后台与治理 | platform admin、RBAC、store/product governance、content safety、AI operations、audit、policy governance | `admin` Feature；治理和访问 Context | 角色分配、队列 read model、审计、策略版本和原子执行 | AAL2；最小权限；队列分页稳定；治理写入原子；完整审计链 | 待开始 |
 | B11 可观测性与发布 | telemetry、SLO alerts、alert outbox/operations、conversion funnel、deployment/release safeguards | `operations`、Observability/Alert Engines | 指标、告警 Outbox、隐私最小化漏斗、发布证据 | trace 可贯通；告警重试；无 PII 泄漏；发布/回滚/恢复演练 | 待开始 |
 | B12 品牌、素材与最终收口 | IDO 品牌、WebP 素材、可访问性、视觉回归、bundle/media budget | 前端 shared UI、assets、release gates | 对象存储路径和缓存策略 | 视觉基线通过；素材预算通过；全部 E2E/契约/架构/性能门禁通过 | 待开始 |
@@ -193,3 +193,15 @@ B0–B7 已完成。B8 将迁移内容发布、申诉、互动、举报、滥用
 - [x] `pnpm verify` 通过：186 个单测、6 个 Playwright E2E、90 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、38 个既有 warning。
 
 B0–B8 已完成。B9 迁移售后、物流、退款事实、结算批次与对账。
+
+## 14. B9 验收证据
+
+- [x] 建立 `after-sales/settlement routes → services → Context → PostgreSQL Repository ← Refund Engine` 五层切片；售后、对话、退款事实、结算和对账不再经过 Supabase。
+- [x] PostgreSQL 迁移建立售后状态/事件/消息、真实支付与退款 Provider 事件、不可变结算台账、批次、渠道对账和双人复核调账；关键证据表禁止更新或删除。
+- [x] 后台 `confirm_refund`/`fail_refund` 一律拒绝；只有 Stripe API 结果或通过 HMAC、时间窗验证的 Webhook 能写入资金结果，未配置渠道时 `prepare_refund` 不改变售后状态。
+- [x] 用户订单详情、商家/平台订单后台增加售后入口，商家工作台增加真实结算账本；演示订单因没有 `remoteId` 不发真实请求，原有演示交互不变。
+- [x] 结算按完成履约追加销售/佣金流水，退款成功追加冲销流水；批次创建可幂等重放，创建人与审批人分离，打款必须有渠道和凭证，对账差异可申请并由另一管理员复核。
+- [x] 真实 PostgreSQL 契约 4/4 通过：售后隔离/幂等、对话可见性、Provider 重放与库存/退款流水、结算批次/对账/调账全链路；`verify:postgres` 的九组数据库套件与运行时探针全部通过。
+- [x] `pnpm verify` 通过：190 个单测、6 个 Playwright E2E、99 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、39 个 warning。
+
+B0–B9 已完成。B10 迁移平台访问、角色分配、审计、策略治理和统一后台读模型。

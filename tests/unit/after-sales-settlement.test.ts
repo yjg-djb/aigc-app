@@ -1,0 +1,12 @@
+import { createHmac } from "node:crypto";
+import { describe,expect,it } from "vitest";
+import { assertAfterSaleAction,normalizeAfterSaleMessage } from "../../server/context/after-sales.ts";
+import { parseSettlementCsv } from "../../server/context/settlement.ts";
+import { createStripeRefundGateway } from "../../server/engines/refund-gateway.ts";
+
+describe("after-sale and settlement policies",()=>{
+  it("enforces role transitions and rejects manual money facts",()=>{expect(assertAfterSaleAction("merchant","pending_merchant","refund_only","accept")).toBe("pending_platform");expect(assertAfterSaleAction("platform","pending_platform","return_refund","approve")).toBe("awaiting_consumer_return");expect(()=>assertAfterSaleAction("platform","refund_processing","refund_only","confirm_refund")).toThrowError(expect.objectContaining({code:"REFUND_MANUAL_CONFIRMATION_DISABLED"}));});
+  it("keeps conversation audiences within role boundaries",()=>{expect(()=>normalizeAfterSaleMessage({body:"private",audience:"platform_internal",idempotencyKey:"90000000-0000-4000-8000-000000000001"},"consumer")).toThrowError(expect.objectContaining({code:"AFTER_SALE_MESSAGE_AUDIENCE_FORBIDDEN"}));});
+  it("parses quoted settlement statements and rejects duplicate references",()=>{expect(parseSettlementCsv('batch_no,provider_reference,amount,currency,status\n"SB-1","PAY-1",12.30,CNY,paid')).toEqual([{batch_no:"SB-1",provider_reference:"PAY-1",amount:12.3,currency:"CNY",status:"paid"}]);expect(()=>parseSettlementCsv("batch_no,provider_reference,amount,currency,status\nSB-1,PAY-1,12,CNY,paid\nSB-2,PAY-1,10,CNY,paid")).toThrow();});
+  it("verifies Stripe signatures before returning a provider fact",()=>{const secret="whsec_test",gateway=createStripeRefundGateway({STRIPE_SECRET_KEY:"sk_test",STRIPE_WEBHOOK_SECRET:secret} as NodeJS.ProcessEnv),raw=Buffer.from(JSON.stringify({id:"evt_1",type:"refund.updated",created:1700000000,data:{object:{id:"re_1",status:"succeeded",amount:1230,currency:"cny"}}})),timestamp=Math.floor(Date.now()/1000),signature=createHmac("sha256",secret).update(`${timestamp}.${raw.toString("utf8")}`).digest("hex"),verified=gateway.verifyWebhook(raw,`t=${timestamp},v1=${signature}`);expect(verified.result).toMatchObject({providerEventId:"evt_1",providerRefundId:"re_1",status:"succeeded",amount:12.3,currency:"CNY"});expect(()=>gateway.verifyWebhook(raw,`t=${timestamp},v1=bad`)).toThrowError(expect.objectContaining({code:"PAYMENT_WEBHOOK_SIGNATURE_INVALID"}));});
+});

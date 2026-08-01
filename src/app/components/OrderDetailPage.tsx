@@ -1,6 +1,7 @@
 import { Check, ChevronLeft, MessageSquare, Package, RefreshCw, Share2, Sparkles, Truck } from "lucide-react";
 import { ORDER_STEPS } from "../order";
 import type { DisplayOrder } from "../utils/commerce";
+import { ConsumerAfterSalesPanel } from "../features/after-sales/ConsumerAfterSalesPanel";
 
 const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -116,6 +117,8 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
             </div>
           </div>
         )}
+
+        <ConsumerAfterSalesPanel order={order} />
 
         <div className="mb-4 grid grid-cols-3 gap-2">
           {[

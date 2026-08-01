@@ -844,6 +844,90 @@ end $$;
 `;
 const contentCommunityMigration:PostgresMigration={id:"0007_content_community",checksum:createHash("sha256").update(contentCommunitySql).digest("hex"),async up(transaction){await transaction.query(contentCommunitySql);}};
 
+const afterSalesSettlementSql=`
+alter table stores add column if not exists commission_rate numeric(7,6) not null default 0.10 check(commission_rate between 0 and 1);
+alter table stores add column if not exists settlement_delay_days integer not null default 7 check(settlement_delay_days between 0 and 90);
+create sequence if not exists after_sale_number_sequence;create sequence if not exists refund_number_sequence;create sequence if not exists settlement_batch_number_sequence;create sequence if not exists reconciliation_number_sequence;
+create table if not exists payments(
+  id uuid primary key default gen_random_uuid(),order_id uuid not null references orders(id) on delete restrict,provider text not null,provider_payment_id text,
+  amount numeric(12,2) not null check(amount>=0),currency text not null default 'CNY',status text not null check(status in('pending','succeeded','failed','partially_refunded','refunded')),
+  source_event_key text unique,metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(provider,provider_payment_id)
+);
+create index if not exists payments_order_idx on payments(order_id,created_at desc);
+create table if not exists after_sale_requests(
+  id uuid primary key default gen_random_uuid(),request_no text not null unique,order_id uuid not null references orders(id) on delete restrict,fulfillment_id uuid not null references order_fulfillments(id) on delete restrict,
+  order_item_id uuid references order_items(id) on delete set null,user_id uuid not null references profiles(id) on delete restrict,store_id uuid not null references stores(id) on delete restrict,
+  request_type text not null check(request_type in('cancel_refund','refund_only','return_refund','exchange','reship')),status text not null default 'pending_merchant',reason_code text not null,reason text not null,
+  requested_amount numeric(12,2) not null check(requested_amount>=0),approved_amount numeric(12,2),consumer_evidence jsonb not null default '{}'::jsonb,merchant_response text not null default '',platform_decision text not null default '',
+  return_address jsonb not null default '{}'::jsonb,return_tracking_carrier text,return_tracking_no text,return_shipped_at timestamptz,return_received_at timestamptz,inspection_note text,inspected_at timestamptz,
+  replacement_tracking_carrier text,replacement_tracking_no text,replacement_shipped_at timestamptz,response_due_at timestamptz,return_due_at timestamptz,refund_due_at timestamptz,refund_requested_at timestamptz,refund_confirmed_at timestamptz,resolved_at timestamptz,
+  version bigint not null default 1,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+create unique index if not exists after_sale_active_fulfillment_idx on after_sale_requests(fulfillment_id) where status not in('refund_confirmed','resolved','rejected','withdrawn');
+create index if not exists after_sale_user_created_idx on after_sale_requests(user_id,created_at desc);create index if not exists after_sale_store_status_idx on after_sale_requests(store_id,status,updated_at desc);
+create table if not exists after_sale_events(
+  id uuid primary key default gen_random_uuid(),request_id uuid not null references after_sale_requests(id) on delete restrict,actor_id uuid references profiles(id) on delete set null,actor_role text not null,action text not null,
+  from_status text,to_status text not null,note text not null default '',evidence jsonb not null default '{}'::jsonb,source_event_key text not null unique,created_at timestamptz not null default now()
+);
+create table if not exists after_sale_idempotency(
+  actor_id uuid not null references profiles(id) on delete restrict,scope text not null,idempotency_key uuid not null,request_fingerprint text not null,response_id uuid not null,response_payload jsonb,created_at timestamptz not null default now(),primary key(actor_id,scope,idempotency_key)
+);
+create table if not exists after_sale_messages(
+  id uuid primary key default gen_random_uuid(),request_id uuid not null references after_sale_requests(id) on delete restrict,sender_id uuid not null references profiles(id) on delete restrict,sender_role text not null,
+  audience text not null check(audience in('participants','merchant_platform','platform_internal')),body text not null,attachments jsonb not null default '[]'::jsonb,source_event_key text not null unique,created_at timestamptz not null default now()
+);
+create index if not exists after_sale_messages_request_idx on after_sale_messages(request_id,created_at desc,id desc);
+create table if not exists after_sale_message_reads(request_id uuid not null references after_sale_requests(id) on delete cascade,user_id uuid not null references profiles(id) on delete cascade,last_read_at timestamptz not null default now(),primary key(request_id,user_id));
+create table if not exists payment_refunds(
+  id uuid primary key default gen_random_uuid(),refund_no text not null unique,after_sale_id uuid not null unique references after_sale_requests(id) on delete restrict,order_id uuid not null references orders(id) on delete restrict,payment_id uuid not null references payments(id) on delete restrict,
+  provider text not null,provider_refund_id text,amount numeric(12,2) not null check(amount>0),currency text not null,status text not null check(status in('pending','processing','succeeded','failed')),
+  attempt_count integer not null default 1,failure_code text,failure_message text,requested_by uuid references profiles(id) on delete set null,requested_at timestamptz not null default now(),completed_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(provider,provider_refund_id)
+);
+create table if not exists payment_refund_events(
+  id uuid primary key default gen_random_uuid(),refund_id uuid references payment_refunds(id) on delete restrict,after_sale_id uuid references after_sale_requests(id) on delete restrict,source_event_key text not null unique,event_type text not null,provider text not null,provider_event_id text,
+  signature_verified boolean not null default false,payload_hash text not null,metadata jsonb not null default '{}'::jsonb,occurred_at timestamptz not null,received_at timestamptz not null default now()
+);
+create table if not exists store_settlement_entries(
+  id uuid primary key default gen_random_uuid(),store_id uuid not null references stores(id) on delete restrict,order_id uuid references orders(id) on delete restrict,fulfillment_id uuid references order_fulfillments(id) on delete restrict,payment_refund_id uuid references payment_refunds(id) on delete restrict,
+  entry_type text not null check(entry_type in('sale','commission','refund','commission_refund','adjustment')),amount numeric(12,2) not null,currency text not null,available_at timestamptz not null,source_event_key text not null unique,metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+);
+create index if not exists settlement_entries_store_idx on store_settlement_entries(store_id,available_at,created_at desc);
+create table if not exists store_settlement_batches(
+  id uuid primary key default gen_random_uuid(),batch_no text not null unique,store_id uuid not null references stores(id) on delete restrict,status text not null default 'draft' check(status in('draft','approved','paid','failed')),
+  cutoff_at timestamptz not null,currency text not null,payable_amount numeric(12,2) not null,created_by uuid not null references profiles(id) on delete restrict,approved_by uuid references profiles(id),paid_by uuid references profiles(id),
+  payout_provider text,payout_reference text,note text not null default '',idempotency_key uuid not null,request_fingerprint text not null,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),approved_at timestamptz,paid_at timestamptz,unique(created_by,idempotency_key)
+);
+create unique index if not exists settlement_batch_payout_ref_idx on store_settlement_batches(payout_provider,payout_reference) where payout_reference is not null;
+create table if not exists store_settlement_batch_entries(batch_id uuid not null references store_settlement_batches(id) on delete restrict,settlement_entry_id uuid not null unique references store_settlement_entries(id) on delete restrict,amount numeric(12,2) not null,created_at timestamptz not null default now(),primary key(batch_id,settlement_entry_id));
+create table if not exists store_settlement_batch_events(id uuid primary key default gen_random_uuid(),batch_id uuid not null references store_settlement_batches(id) on delete restrict,actor_id uuid references profiles(id),action text not null,from_status text,to_status text not null,note text not null default '',source_event_key text not null unique,created_at timestamptz not null default now());
+create table if not exists settlement_reconciliation_imports(
+  id uuid primary key default gen_random_uuid(),import_no text not null unique,provider text not null,filename text not null,file_sha256 text not null,row_count integer not null,matched_count integer not null default 0,difference_count integer not null default 0,
+  imported_by uuid not null references profiles(id),idempotency_key uuid not null,request_fingerprint text not null,created_at timestamptz not null default now(),unique(imported_by,idempotency_key)
+);
+create table if not exists settlement_reconciliation_items(
+  id uuid primary key default gen_random_uuid(),import_id uuid not null references settlement_reconciliation_imports(id) on delete restrict,settlement_batch_id uuid references store_settlement_batches(id) on delete restrict,source_row integer,
+  provider_reference text,provider_amount numeric(12,2),internal_amount numeric(12,2),difference_amount numeric(12,2) not null default 0,provider_currency text,internal_currency text,provider_status text,internal_status text,
+  difference_type text not null check(difference_type in('matched','missing_internal','missing_provider','amount_mismatch','currency_mismatch','status_mismatch')),created_at timestamptz not null default now()
+);
+create table if not exists settlement_adjustments(
+  id uuid primary key default gen_random_uuid(),reconciliation_item_id uuid not null references settlement_reconciliation_items(id) on delete restrict,store_id uuid not null references stores(id),amount numeric(12,2) not null,reason text not null,status text not null default 'pending' check(status in('pending','approved','rejected')),
+  requested_by uuid not null references profiles(id),reviewed_by uuid references profiles(id),review_note text,idempotency_key uuid not null,request_fingerprint text not null,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),reviewed_at timestamptz,unique(requested_by,idempotency_key)
+);
+create table if not exists settlement_adjustment_events(id uuid primary key default gen_random_uuid(),adjustment_id uuid not null references settlement_adjustments(id) on delete restrict,actor_id uuid not null references profiles(id),action text not null,from_status text,to_status text not null,note text not null,source_event_key text not null unique,created_at timestamptz not null default now());
+create or replace function prevent_financial_evidence_mutation() returns trigger language plpgsql as $$ begin raise exception 'FINANCIAL_EVIDENCE_IMMUTABLE';end $$;
+drop trigger if exists after_sale_events_immutable on after_sale_events;create trigger after_sale_events_immutable before update or delete on after_sale_events for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists payment_refund_events_immutable on payment_refund_events;create trigger payment_refund_events_immutable before update or delete on payment_refund_events for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists settlement_entries_immutable on store_settlement_entries;create trigger settlement_entries_immutable before update or delete on store_settlement_entries for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists settlement_batch_entries_immutable on store_settlement_batch_entries;create trigger settlement_batch_entries_immutable before update or delete on store_settlement_batch_entries for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists settlement_reconciliation_items_immutable on settlement_reconciliation_items;create trigger settlement_reconciliation_items_immutable before update or delete on settlement_reconciliation_items for each row execute function prevent_financial_evidence_mutation();
+alter table after_sale_requests enable row level security;alter table after_sale_messages enable row level security;
+do $$ begin
+ if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='after_sale_requests' and policyname='after_sale_requests_owner') then create policy after_sale_requests_owner on after_sale_requests using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+ if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='after_sale_messages' and policyname='after_sale_messages_participant') then create policy after_sale_messages_participant on after_sale_messages using(exists(select 1 from after_sale_requests r where r.id=request_id and r.user_id=nullif(current_setting('app.account_id',true),'')::uuid));end if;
+end $$;
+`;
+const afterSalesSettlementMigration:PostgresMigration={id:"0008_after_sales_settlements",checksum:createHash("sha256").update(afterSalesSettlementSql).digest("hex"),async up(transaction){await transaction.query(afterSalesSettlementSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -852,4 +936,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGenerationMigration,
   commerceOrdersMigration,
   contentCommunityMigration,
+  afterSalesSettlementMigration,
 ];

@@ -216,6 +216,7 @@ describe("apiOrderToDisplayOrder", () => {
       id: "fulfillment-1",
       storeName: "店铺",
       status: "生产中",
+      statusCode: "processing",
       trackingCarrier: "圆通",
       trackingNo: "YT-1",
     }]);
