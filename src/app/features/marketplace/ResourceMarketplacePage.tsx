@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { Search, Sparkles, Heart, ShoppingCart, ChevronRight, ChevronLeft, X, Package, PackageCheck, ShieldCheck, Truck, RefreshCw, Store, ClipboardList, Landmark } from "lucide-react";
+import { Search, Sparkles, Heart, ShoppingCart, ChevronRight, ChevronLeft, X, Package, PackageCheck, ShieldCheck, Truck, RefreshCw, Store, ClipboardList, Landmark, KeyRound } from "lucide-react";
 import type { MerchantStore } from "../merchant/types";
 import type { MarketDiscoveryCategory, MarketStoreType, ProductItem } from "../catalog/viewModel";
 import { MARKET_IPS, MARKET_STORES } from "../../demo/fixtures/marketplace";
@@ -26,6 +26,7 @@ const StoreProductManagerPage = lazy(() => import("../../components/StoreProduct
 
 const MerchantOrderManagementPage = lazy(() => import("../../components/MerchantOrderManagementPage").then(module => ({ default:module.MerchantOrderManagementPage })));
 const MerchantSettlementPage = lazy(() => import("../after-sales/MerchantSettlementPage").then(module => ({ default:module.MerchantSettlementPage })));
+const PlatformAdminCenterPage = lazy(() => import("../admin/PlatformAdminCenterPage").then(module => ({ default:module.PlatformAdminCenterPage })));
 
 type MarketPrimaryFilter = "全部" | "可定制" | "热门创作" | "新品" | "品牌模板";
 
@@ -445,6 +446,8 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
 
   if (workspace === "admin-orders" && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入订单管理" />}><PlatformOrderManagementPage onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
 
+  if (workspace === "admin-platform" && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入平台治理" />}><PlatformAdminCenterPage onBack={() => onWorkspaceNavigate("browse")} /></Suspense>;
+
   if (workspace !== "browse") {
     return (
       <div className="flex h-full items-center justify-center bg-[#F7F8FB] px-6" data-testid="market-workspace-forbidden">
@@ -523,6 +526,16 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
                 title="申请开通店铺"
               >
                 <Store size={15} strokeWidth={1.9} />
+              </button>
+            )}
+            {canReviewStores && (
+              <button
+                onClick={() => onWorkspaceNavigate("admin-platform")}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-700 shadow-sm ring-1 ring-rose-100 transition-colors hover:bg-rose-100"
+                aria-label="平台治理中心"
+                title="平台治理中心"
+              >
+                <KeyRound size={15} strokeWidth={1.9} />
               </button>
             )}
             {canReviewStores && (

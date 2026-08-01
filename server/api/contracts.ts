@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b9";
+export const API_CONTRACT_VERSION = "2026-08-02-b10";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -161,6 +161,20 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/settlement-adjustments",access:"admin",successStatus:200,successShape:"{ items: SettlementAdjustment[] }" },
   { method:"POST",path:"/api/admin/settlement-adjustments",access:"admin",successStatus:201,successShape:"SettlementAdjustment" },
   { method:"POST",path:"/api/admin/settlement-adjustments/:adjustmentId/actions",access:"admin",successStatus:200,successShape:"SettlementAdjustment" },
+  { method:"GET",path:"/api/admin/access",access:"admin",successStatus:200,successShape:"PlatformAccess" },
+  { method:"GET",path:"/api/admin/overview",access:"admin",successStatus:200,successShape:"PlatformOverview" },
+  { method:"GET",path:"/api/admin/roles",access:"admin",successStatus:200,successShape:"PlatformRolePage" },
+  { method:"POST",path:"/api/admin/roles",access:"admin",successStatus:200,successShape:"PlatformRoleAssignment" },
+  { method:"GET",path:"/api/admin/takeover-plans",access:"admin",successStatus:200,successShape:"TakeoverPlanPage" },
+  { method:"POST",path:"/api/admin/takeover-plans",access:"admin",successStatus:200,successShape:"TakeoverPlan" },
+  { method:"GET",path:"/api/admin/takeover-eligibility",access:"user",successStatus:200,successShape:"TakeoverEligibility" },
+  { method:"POST",path:"/api/admin/takeover-activate",access:"user",successStatus:200,successShape:"TakeoverActivation" },
+  { method:"GET",path:"/api/admin/audit-events",access:"admin",successStatus:200,successShape:"PlatformAuditPage" },
+  { method:"GET",path:"/api/admin/policy-governance",access:"admin",successStatus:200,successShape:"PolicyGovernanceSummary" },
+  { method:"GET",path:"/api/admin/policy-governance/:collection",access:"admin",successStatus:200,successShape:"PolicyResourcePage" },
+  { method:"POST",path:"/api/admin/policy-governance/:collection",access:"admin",successStatus:201,successShape:"PolicyResource" },
+  { method:"PATCH",path:"/api/admin/policy-governance/:collection/:resourceId/status",access:"admin",successStatus:200,successShape:"PolicyResource" },
+  { method:"GET",path:"/api/merchant/policy-options",access:"merchant",successStatus:200,successShape:"MerchantPolicyOptions" },
 ];
 
 export function assertUniqueApiContracts(contracts: readonly ApiContract[]): void {

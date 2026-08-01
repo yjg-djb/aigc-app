@@ -13,7 +13,8 @@ export type MarketWorkspace =
   | "merchant-settlements"
   | "admin-stores"
   | "admin-products"
-  | "admin-orders";
+  | "admin-orders"
+  | "admin-platform";
 
 export type CheckoutPayload = { items: ProductItem[]; source?: string };
 
@@ -52,6 +53,7 @@ const MARKET_WORKSPACE_PATHS: Record<Exclude<MarketWorkspace, "browse">, string>
   "admin-stores":"/admin/stores",
   "admin-products":"/admin/products",
   "admin-orders":"/admin/orders",
+  "admin-platform":"/admin/platform",
 };
 
 export function pathForMarketWorkspace(workspace: MarketWorkspace): string {

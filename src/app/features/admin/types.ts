@@ -1,0 +1,9 @@
+export type PlatformRole="super_admin"|"merchant_reviewer"|"catalog_reviewer"|"catalog_operator"|"order_operator"|"finance_operator"|"content_moderator"|"ai_operator"|"auditor";
+export interface PlatformAccess{userId:string;roles:PlatformRole[];permissions:string[];source:"postgres";aal:"aal2";authenticatedAt:number|null;}
+export interface PlatformOverview{checked_at:string;queues:Record<string,number>;}
+export interface PlatformPage<T>{items:T[];has_more?:boolean;next_cursor?:string|null;nextCursor?:string|null;checked_at?:string;}
+export interface RoleAssignment{id:string;user_id:string;role:PlatformRole;status:string;display_name:string;reason:string;expires_at:string|null;created_at:string;}
+export interface TakeoverPlan{id:string;candidate_user_id:string;display_name:string;status:string;token_last4:string;reason:string;expires_at:string;created_at:string;activation_token?:string;}
+export interface AuditEvent{id:string;actor_id:string|null;permission:string;action:string;resource_type:string;resource_id:string|null;reason:string;created_at:string;}
+export interface PolicyResource{id:string;resource_type:string;status:string;name?:string;term?:string;ip_name?:string;note:string;created_at:string;}
+export interface PolicySummary{checked_at:string;summary:Record<"brands"|"licenses"|"rules",Record<string,number>>;}

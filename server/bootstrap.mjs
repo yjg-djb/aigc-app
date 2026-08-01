@@ -16,6 +16,7 @@ import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createContentCommunityRoutes } from "./api/routes/content-community-routes.ts";
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
 import { createSettlementRoutes } from "./api/routes/settlement-routes.ts";
+import { createPlatformGovernanceRoutes } from "./api/routes/platform-governance-routes.ts";
 import { createAddressRoutes } from "./api/routes/address-routes.mjs";
 import { createCartRoutes } from "./api/routes/cart-routes.mjs";
 import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
@@ -47,6 +48,7 @@ import { createCommerceService } from "./orchestration/commerce-service.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createSettlementService } from "./orchestration/settlement-service.ts";
+import { createPlatformGovernanceService } from "./orchestration/platform-governance-service.ts";
 import { createCreationRepository } from "./storage/creation-repository.mjs";
 import { createAddressRepository } from "./storage/address-repository.mjs";
 import { createCartRepository } from "./storage/cart-repository.mjs";
@@ -64,6 +66,7 @@ import { createPostgresCommerceRepository } from "./storage/postgres/commerce-re
 import { createPostgresContentRepository } from "./storage/postgres/content-community-repository.ts";
 import { createPostgresAfterSalesRepository } from "./storage/postgres/after-sales-repository.ts";
 import { createPostgresSettlementRepository } from "./storage/postgres/settlement-repository.ts";
+import { createPostgresPlatformGovernanceRepository } from "./storage/postgres/platform-governance-repository.ts";
 import { createMemoryAiGenerationRepository } from "./storage/memory/ai-generation-repository.ts";
 import { createObjectStorage } from "./engines/object-storage.mjs";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
@@ -578,6 +581,9 @@ const afterSalesService = postgresRuntime
 const settlementService = postgresRuntime
   ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database))
   : null;
+const platformGovernanceService = postgresRuntime
+  ? createPlatformGovernanceService(createPostgresPlatformGovernanceRepository(postgresRuntime.database))
+  : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
   notificationRepository,
@@ -626,6 +632,7 @@ const dispatchApiRoute = createRouter([
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(platformGovernanceService ? [createPlatformGovernanceRoutes({service:platformGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   createCreationRoutes({ creationService, requestUserId }),
   createFavoriteRoutes({ favoriteService, requestUserId }),
   createCartRoutes({ cartService, requestUserId }),

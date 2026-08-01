@@ -1,0 +1,13 @@
+import { apiRequest } from "../../services/httpClient";
+import type { AuditEvent,PlatformAccess,PlatformOverview,PlatformPage,PolicyResource,PolicySummary,RoleAssignment,TakeoverPlan } from "./types";
+export const getPlatformAccess=():Promise<PlatformAccess>=>apiRequest("/api/admin/access");
+export const getPlatformOverview=():Promise<PlatformOverview>=>apiRequest("/api/admin/overview");
+export const listPlatformRoles=():Promise<PlatformPage<RoleAssignment>>=>apiRequest("/api/admin/roles?scope=all&limit=40");
+export const changePlatformRole=(body:Readonly<Record<string,unknown>>):Promise<RoleAssignment>=>apiRequest("/api/admin/roles",{method:"POST",body:JSON.stringify({...body,idempotency_key:crypto.randomUUID()})});
+export const listTakeoverPlans=():Promise<PlatformPage<TakeoverPlan>>=>apiRequest("/api/admin/takeover-plans?scope=all&limit=20");
+export const changeTakeoverPlan=(body:Readonly<Record<string,unknown>>):Promise<TakeoverPlan>=>apiRequest("/api/admin/takeover-plans",{method:"POST",body:JSON.stringify({...body,idempotency_key:crypto.randomUUID()})});
+export const listAuditEvents=():Promise<PlatformPage<AuditEvent>>=>apiRequest("/api/admin/audit-events?limit=40");
+export const getPolicySummary=():Promise<PolicySummary>=>apiRequest("/api/admin/policy-governance");
+export const listPolicies=(collection:"brands"|"licenses"|"rules"):Promise<PlatformPage<PolicyResource>>=>apiRequest(`/api/admin/policy-governance/${collection}?scope=all&limit=40`);
+export const createPolicyRule=(body:Readonly<Record<string,unknown>>):Promise<PolicyResource>=>apiRequest("/api/admin/policy-governance/rules",{method:"POST",body:JSON.stringify({...body,resource_id:crypto.randomUUID(),idempotency_key:crypto.randomUUID()})});
+export const transitionPolicy=(collection:"brands"|"licenses"|"rules",id:string,status:string,reason:string):Promise<PolicyResource>=>apiRequest(`/api/admin/policy-governance/${collection}/${encodeURIComponent(id)}/status`,{method:"PATCH",body:JSON.stringify({status,reason,idempotency_key:crypto.randomUUID()})});

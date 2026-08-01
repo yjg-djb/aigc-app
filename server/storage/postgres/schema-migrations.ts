@@ -928,6 +928,33 @@ end $$;
 `;
 const afterSalesSettlementMigration:PostgresMigration={id:"0008_after_sales_settlements",checksum:createHash("sha256").update(afterSalesSettlementSql).digest("hex"),async up(transaction){await transaction.query(afterSalesSettlementSql);}};
 
+const platformGovernanceSql=`
+create table if not exists platform_admin_role_assignments(
+ id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete restrict,role text not null,status text not null default 'active' check(status in('active','revoked')),
+ assigned_by uuid references profiles(id),reason text not null,expires_at timestamptz,revoked_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(user_id,role)
+);create index if not exists platform_roles_queue_idx on platform_admin_role_assignments(status,created_at desc,id desc);
+create table if not exists platform_admin_audit_events(
+ id uuid primary key default gen_random_uuid(),actor_id uuid references profiles(id) on delete set null,permission text not null,action text not null,resource_type text not null,resource_id text,
+ source_event_key text not null unique,reason text not null default '',before_state jsonb not null default '{}'::jsonb,after_state jsonb not null default '{}'::jsonb,metadata jsonb not null default '{}'::jsonb,trace_id text,created_at timestamptz not null default now()
+);create index if not exists platform_audit_cursor_idx on platform_admin_audit_events(created_at desc,id desc);create index if not exists platform_audit_resource_idx on platform_admin_audit_events(resource_type,resource_id,created_at desc);
+create table if not exists platform_admin_takeover_plans(
+ id uuid primary key default gen_random_uuid(),candidate_user_id uuid not null references profiles(id) on delete restrict,status text not null default 'armed' check(status in('armed','activated','revoked','expired')),
+ token_hash text not null,token_last4 text not null,created_by uuid not null references profiles(id) on delete restrict,reason text not null,expires_at timestamptz not null,source_event_key text not null unique,
+ activated_at timestamptz,activated_by uuid references profiles(id),activation_event_key text unique,revoked_at timestamptz,revoked_by uuid references profiles(id),created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);create unique index if not exists takeover_candidate_armed_idx on platform_admin_takeover_plans(candidate_user_id) where status='armed';
+create table if not exists policy_governance_resources(
+ id uuid primary key,resource_type text not null check(resource_type in('brand','ip_license','sensitive_term')),status text not null,payload jsonb not null,version integer not null default 1,
+ created_by uuid not null references profiles(id),reviewed_by uuid references profiles(id),reviewed_at timestamptz,note text not null default '',created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(resource_type,id)
+);create index if not exists policy_resources_queue_idx on policy_governance_resources(resource_type,status,updated_at desc,id desc);
+create table if not exists policy_governance_events(
+ id uuid primary key default gen_random_uuid(),resource_type text not null,resource_id uuid not null,actor_id uuid references profiles(id),action text not null,from_status text,to_status text not null,reason text not null,
+ source_event_key text not null unique,before_state jsonb not null default '{}'::jsonb,after_state jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+);
+drop trigger if exists platform_admin_audit_immutable on platform_admin_audit_events;create trigger platform_admin_audit_immutable before update or delete on platform_admin_audit_events for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists policy_governance_events_immutable on policy_governance_events;create trigger policy_governance_events_immutable before update or delete on policy_governance_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const platformGovernanceMigration:PostgresMigration={id:"0009_platform_governance",checksum:createHash("sha256").update(platformGovernanceSql).digest("hex"),async up(transaction){await transaction.query(platformGovernanceSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -937,4 +964,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   commerceOrdersMigration,
   contentCommunityMigration,
   afterSalesSettlementMigration,
+  platformGovernanceMigration,
 ];
