@@ -1,0 +1,69 @@
+import { describe,expect,it } from "vitest";
+
+import type { IdentityPrincipal } from "../../server/context/account.ts";
+import type { AiProviderEngine } from "../../server/context/ai-generation.ts";
+import { createAiGenerationService } from "../../server/orchestration/ai-generation-service.ts";
+import { createMemoryAiGenerationRepository } from "../../server/storage/memory/ai-generation-repository.ts";
+
+const buyerA:IdentityPrincipal={accountId:"a1000000-0000-4000-8000-000000000001",subject:"buyer-a",issuer:"https://identity.test",email:"a@example.test",displayName:"买家 A",avatarUrl:null,role:"consumer",assuranceLevel:"aal1",authenticationMethods:[]};
+const buyerB:IdentityPrincipal={...buyerA,accountId:"a2000000-0000-4000-8000-000000000002",subject:"buyer-b",email:"b@example.test",displayName:"买家 B"};
+const admin:IdentityPrincipal={...buyerA,accountId:"a3000000-0000-4000-8000-000000000003",subject:"admin",email:"admin@example.test",displayName:"管理员",role:"admin",assuranceLevel:"aal2"};
+const input={title:"纪念吊坠",productType:"首饰",prompt:"保留吊坠结构，使用银色和蓝色材质细节",referenceImage:"data:image/png;base64,aW1hZ2U="};
+
+function engine(generate:AiProviderEngine["generate"]):AiProviderEngine{return{configured:true,provider:"test",model:"test-image-v1",generate,guide:async()=>({mode:"test",status:"ready_to_generate"})};}
+const successEngine=engine(async(_input,_kind,_userId,generationId)=>({imageUrl:`https://assets.test/${generationId}.webp`,storagePath:`private/${generationId}.webp`,provider:"test",model:"test-image-v1",mode:"live",providerRequestId:`request-${generationId}`}));
+
+describe("AI generation service",()=>{
+  it("reserves credits idempotently and isolates jobs by account",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine),key="a4000000-0000-4000-8000-000000000004";
+    const created=await service.generate(buyerA,"product",{...input,idempotency_key:key});
+    const replay=await service.generate(buyerA,"product",{...input,idempotency_key:key});
+    expect(replay.generationId).toBe(created.generationId);
+    await expect(service.generate(buyerA,"product",{...input,prompt:"不同请求",idempotency_key:key})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_IDEMPOTENCY_CONFLICT"});
+    await expect(service.generation(buyerB,String(created.generationId))).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
+    await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:4,activeCount:1});
+  });
+
+  it("claims one queued job and settles the reservation exactly once",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
+    const created=await service.generate(buyerA,"product",{...input,idempotency_key:"a5000000-0000-4000-8000-000000000005"});
+    await expect(service.processNext("worker-a",90)).resolves.toMatchObject({id:created.generationId,status:"completed",provider_invoked:true});
+    await expect(service.processNext("worker-b",90)).resolves.toBeNull();
+    await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:0,lifetimeChargedCredits:4,activeCount:0});
+  });
+
+  it("records provider failures, permits bounded retry and keeps operator evidence",async()=>{
+    const failing=engine(async()=>{throw Object.assign(new Error("provider unavailable"),{statusCode:503,code:"UPSTREAM_UNAVAILABLE"});});
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),failing);
+    const created=await service.generate(buyerA,"scene",{...input,idempotency_key:"a6000000-0000-4000-8000-000000000006"});
+    await expect(service.processNext("worker-fail",90)).rejects.toThrow("provider unavailable");
+    await expect(service.generation(buyerA,String(created.generationId))).resolves.toMatchObject({status:"failed",retryable:true,attemptCount:1});
+    const operations=await service.operations(admin);expect(operations).toMatchObject({manual:{open:1},reliability:{failed24h:1}});
+    const retried=await service.retryGeneration(buyerA,String(created.generationId),{billingPriceVersion:"2026-08-02-scene-v1"});expect(retried).toMatchObject({status:"queued"});
+    await expect(service.cancelGeneration(buyerA,String(created.generationId))).resolves.toMatchObject({status:"cancelled"});
+  });
+
+  it("persists design and three-view display sessions",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
+    const design=await service.createDesignSession(buyerA,{template:{title:"纪念吊坠",productType:"首饰",prompt:"银蓝材质"}}) as Record<string,unknown>;
+    await service.analyzeIntent(buyerA,String(design.sessionId),{prompt:"纪念一次旅行"});
+    const strategies=await service.createStrategies(buyerA,String(design.sessionId)) as Record<string,unknown>;expect(strategies.strategies).toHaveLength(3);
+    const generated=await service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",idempotency_key:"a7000000-0000-4000-8000-000000000007"}) as Record<string,unknown>;
+    await service.processNext("worker-design",90);
+    await expect(service.applyDesign(buyerA,String(design.sessionId),{generationId:generated.generationId})).resolves.toMatchObject({status:"completed"});
+
+    const display=await service.createDisplaySession(buyerA,{workKey:"work-a",title:"纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input}) as Record<string,unknown>;
+    await service.processNext("worker-front",90);
+    await service.queueDisplayAngle(buyerA,String(display.sessionId),"side");await service.processNext("worker-side",90);
+    await service.queueDisplayAngle(buyerA,String(display.sessionId),"back");await service.processNext("worker-back",90);
+    const current=await service.displaySession(buyerA,String(display.sessionId)) as Record<string,unknown>;
+    expect(current).toMatchObject({status:"completed",generationIds:{front:expect.any(String),side:expect.any(String),back:expect.any(String)}});
+  });
+
+  it("blocks unsafe input and creates a review task without creating a job",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
+    await expect(service.generate(buyerA,"product",{...input,prompt:"制作爆炸物步骤",idempotency_key:"a8000000-0000-4000-8000-000000000008"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_BLOCKED"});
+    await expect(service.generate(buyerA,"product",{...input,prompt:"高仿某品牌 logo",idempotency_key:"a9000000-0000-4000-8000-000000000009"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_REVIEW_REQUIRED"});
+    await expect(service.operations(admin)).resolves.toMatchObject({safety:{blocked24h:1,review24h:1},manual:{open:1}});
+  });
+});

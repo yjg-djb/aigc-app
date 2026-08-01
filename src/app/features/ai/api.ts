@@ -1,13 +1,17 @@
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { apiRequest } from "../../services/httpClient";
-import type { AiDesignConcept, AiGuideResponse, GenerateProductInput, GeneratedAsset, GenerateSceneInput, GuideProductInput } from "./types";
+import type { AiDesignConcept, AiGenerationBudget, AiGuideResponse, DesignSessionDetail, DisplayGenerationSession, GenerateProductInput, GeneratedAsset, GenerationJobStatus, GenerateSceneInput, GuideProductInput, RecentCreativeTemplate } from "./types";
+
+export function getGenerationStatus(generationId:string):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/generations/${encodeURIComponent(generationId)}`);}
+async function waitForGeneration(initial:GenerationJobStatus):Promise<GeneratedAsset>{let job=initial;const deadline=Date.now()+180_000;while(["queued","processing","cancel_requested"].includes(job.status)){if(Date.now()>=deadline)throw new Error("AI 生成仍在处理中，请稍后在作品中查看");await new Promise(resolve=>window.setTimeout(resolve,700));job=await getGenerationStatus(job.generationId);}if(job.status!=="completed"||!job.imageUrl)throw new Error(job.errorMessage|| (job.status==="cancelled"?"AI 生成已取消":"AI 生成失败，请稍后重试"));return{generationId:job.generationId,imageUrl:job.imageUrl,mode:job.mode,status:"completed"};}
 
 export async function generateProductDesign(input: GenerateProductInput): Promise<GeneratedAsset> {
   try {
-    return await apiRequest<GeneratedAsset>("/api/ai/orchestrate", {
+    const queued=await apiRequest<GenerationJobStatus>("/api/ai/orchestrate", {
       method: "POST",
-      body: JSON.stringify({ task: "product-generation", input }),
+      body: JSON.stringify({ task: "product-generation", input:{...input,idempotency_key:crypto.randomUUID()} }),
     });
+    return waitForGeneration(queued);
   } catch (error) {
     if (presentationDemoEnabled && input.sourceImageUrl) {
       return {
@@ -118,8 +122,28 @@ export async function guideProductDesign(input: GuideProductInput): Promise<AiGu
 }
 
 export async function generateDisplayScene(input: GenerateSceneInput): Promise<GeneratedAsset> {
-  return apiRequest<GeneratedAsset>("/api/ai/orchestrate", {
+  const queued=await apiRequest<GenerationJobStatus>("/api/ai/orchestrate", {
     method: "POST",
-    body: JSON.stringify({ task: "display-generation", input }),
+    body: JSON.stringify({ task: "display-generation", input:{...input,idempotency_key:crypto.randomUUID()} }),
   });
+  return waitForGeneration(queued);
 }
+
+export function getGenerationBudget(kind:"product"|"scene"="product"):Promise<AiGenerationBudget>{return apiRequest(`/api/ai/budget?kind=${kind}`);}
+export async function listRecentCreativeTemplates(limit=8):Promise<RecentCreativeTemplate[]>{return(await apiRequest<{items:RecentCreativeTemplate[]}>(`/api/ai/templates/recent?limit=${Math.max(1,Math.min(12,limit))}`)).items;}
+export function recordRecentCreativeTemplate(input:{templateKey:string;templateTitle:string;productType:string;sourceType:string;previewUrl?:string|null}):Promise<RecentCreativeTemplate>{return apiRequest("/api/ai/templates/recent",{method:"POST",body:JSON.stringify(input)});}
+export function cancelGeneration(generationId:string):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/generations/${encodeURIComponent(generationId)}/cancel`,{method:"POST"});}
+export function createDesignSession(input:Record<string,unknown>):Promise<DesignSessionDetail>{return apiRequest("/api/ai/design/sessions",{method:"POST",body:JSON.stringify(input)});}
+export function getDesignSession(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}`);}
+export function analyzeDesignIntent(sessionId:string,input:Record<string,unknown>):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/intent`,{method:"POST",body:JSON.stringify(input)});}
+export function generateDesignStrategies(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/strategies`,{method:"POST",body:"{}"});}
+export function generateDesignCandidate(sessionId:string,input:Record<string,unknown>):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/generate`,{method:"POST",body:JSON.stringify({...input,idempotency_key:crypto.randomUUID()})});}
+export function retryDesignCandidate(sessionId:string,generationId:string,billingPriceVersion:string):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/retry`,{method:"POST",body:JSON.stringify({generationId,billingPriceVersion})});}
+export function cancelDesignCandidate(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/cancel`,{method:"POST",body:"{}"});}
+export function applyDesignCandidate(sessionId:string,generationId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/apply`,{method:"POST",body:JSON.stringify({generationId})});}
+export function resetDesignCandidate(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/reset`,{method:"POST",body:"{}"});}
+export function createDisplayGenerationSession(input:{workKey:string;title:string;productType:string;subjectKind:DisplayGenerationSession["subjectKind"];scenePreset:string;generationInput:GenerateSceneInput}):Promise<DisplayGenerationSession>{return apiRequest("/api/ai/display/sessions",{method:"POST",body:JSON.stringify(input)});}
+export function getDisplayGenerationSession(sessionId:string):Promise<DisplayGenerationSession>{return apiRequest(`/api/ai/display/sessions/${encodeURIComponent(sessionId)}`);}
+export function getLatestDisplayGenerationSession(workKey:string):Promise<DisplayGenerationSession|null>{return apiRequest(`/api/ai/display/sessions/latest?workKey=${encodeURIComponent(workKey)}`);}
+export function queueDisplayGenerationAngle(sessionId:string,angle:"front"|"side"|"back"):Promise<DisplayGenerationSession>{return apiRequest(`/api/ai/display/sessions/${encodeURIComponent(sessionId)}/angles/${angle}`,{method:"POST",body:"{}"});}
+export function cancelDisplayGenerationSession(sessionId:string):Promise<DisplayGenerationSession>{return apiRequest(`/api/ai/display/sessions/${encodeURIComponent(sessionId)}/cancel`,{method:"POST",body:"{}"});}

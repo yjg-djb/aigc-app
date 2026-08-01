@@ -21,6 +21,15 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL merchant catalog contract tests failed" }
   pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/product-governance-postgres.test.ts
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL product governance contract tests failed" }
+  pnpm exec vitest run --pool=threads --maxWorkers=1 tests/integration/ai-generation-postgres.test.ts
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL AI generation contract tests failed" }
+
+  $env:DATABASE_URL = $env:TEST_DATABASE_URL
+  $env:SKIP_LOCAL_ENV_FILE = "true"
+  $env:DOUBAO_API_KEY = " "
+  $env:OPENAI_API_KEY = " "
+  pnpm worker:once
+  if ($LASTEXITCODE -ne 0) { throw "Standalone AI worker smoke test failed" }
 
   $runtimeDirectory = Join-Path $repoRoot ".tmp\postgres-verify"
   New-Item -ItemType Directory -Force -Path $runtimeDirectory | Out-Null

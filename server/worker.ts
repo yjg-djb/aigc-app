@@ -1,0 +1,69 @@
+import { existsSync,readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { createPostgresRuntime,loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
+import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
+import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
+import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
+import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
+
+function loadLocalEnvironment():void {
+  if(process.env.SKIP_LOCAL_ENV_FILE==="true")return;
+  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+  const filename=path.join(root,".env.local");
+  if(!existsSync(filename))return;
+  for(const line of readFileSync(filename,"utf8").split(/\r?\n/u)){
+    const match=line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/iu);
+    if(!match||match[1]?.startsWith("#"))continue;
+    const key=match[1];if(!key)continue;let value=match[2]??"";
+    if((value.startsWith('"')&&value.endsWith('"'))||(value.startsWith("'")&&value.endsWith("'")))value=value.slice(1,-1);
+    if(!(key in process.env))process.env[key]=value;
+  }
+}
+
+function positiveInteger(value:string|undefined,fallback:number):number {
+  const parsed=Number(value||fallback);
+  return Number.isInteger(parsed)&&parsed>0?parsed:fallback;
+}
+
+loadLocalEnvironment();
+const runtime=createPostgresRuntime(loadPostgresRuntimeConfiguration(process.env),postgresSchemaMigrations);
+const imageProvider=String(process.env.IMAGE_AI_PROVIDER||"doubao").toLowerCase()==="doubao"?"doubao":"openai";
+const engine=createProviderAiEngine({
+  imageProvider,
+  imageModel:imageProvider==="doubao"?String(process.env.DOUBAO_IMAGE_MODEL||"doubao-seedream-5-0-pro-260628"):String(process.env.OPENAI_IMAGE_MODEL||"gpt-image-2"),
+  imageEndpoint:process.env.DOUBAO_IMAGE_ENDPOINT,
+  imageApiKey:imageProvider==="doubao"?process.env.DOUBAO_API_KEY:process.env.OPENAI_API_KEY,
+  imageSize:process.env.DOUBAO_IMAGE_SIZE,
+  imageWatermark:String(process.env.DOUBAO_IMAGE_WATERMARK||"false").toLowerCase()==="true",
+  openAiQuality:process.env.OPENAI_IMAGE_QUALITY,
+  textEndpoint:process.env.DOUBAO_RESPONSES_ENDPOINT,
+  textModel:process.env.DOUBAO_TEXT_MODEL,
+  textApiKey:process.env.DOUBAO_API_KEY,
+  timeoutMs:positiveInteger(process.env.AI_IMAGE_TIMEOUT_MS,120_000),
+  allowDemo:String(process.env.ENABLE_PRESENTATION_DEMO||"false").toLowerCase()==="true",
+});
+const service=createAiGenerationService(createPostgresAiGenerationRepository(runtime.database),engine);
+const workerId=String(process.env.AI_WORKER_ID||`worker-${process.pid}`);
+const pollMs=positiveInteger(process.env.AI_WORKER_POLL_MS,1_000);
+const once=process.argv.includes("--once");
+let stopping=false;
+let lastHeartbeat=0;
+for(const signal of ["SIGINT","SIGTERM"] as const)process.once(signal,()=>{stopping=true;});
+
+try {
+  await runtime.initialize();
+  await service.recoverStale(new Date(Date.now()-120_000).toISOString());
+  do {
+    if(Date.now()-lastHeartbeat>=15_000){await service.heartbeat(workerId);lastHeartbeat=Date.now();}
+    try { await service.processNext(workerId,90); }
+    catch(error){
+      const message=error instanceof Error?error.message:"AI worker failed";
+      process.stderr.write(`${JSON.stringify({level:"error",event:"ai_worker_job_failed",workerId,message})}\n`);
+    }
+    if(!once&&!stopping)await new Promise(resolve=>setTimeout(resolve,pollMs));
+  } while(!once&&!stopping);
+} finally {
+  await runtime.close();
+}

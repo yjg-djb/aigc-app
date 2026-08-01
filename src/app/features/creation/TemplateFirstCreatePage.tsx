@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback,useEffect, useState } from "react";
 import {
   Check,
   ChevronRight,
@@ -19,9 +19,10 @@ import { PRODUCT_ASSETS } from "../../data/productAssets";
 import { TRY_ON_CREATION_TEMPLATES } from "../../data/tryOnAssets";
 import {
   generateProductDesign,
+  getGenerationBudget,
   guideProductDesign,
 } from "../ai/api";
-import type { AiDesignConcept, AiGuideMessage, AiGuideResponse } from "../ai/types";
+import type { AiDesignConcept, AiGenerationBudget, AiGuideMessage, AiGuideResponse } from "../ai/types";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
 import type { CreatedProductPayload } from "./types";
@@ -514,6 +515,9 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
   const [generating, setGenerating] = useState(false);
   const [savingCreation, setSavingCreation] = useState(false);
   const [generationError, setGenerationError] = useState("");
+  const [generationBudget,setGenerationBudget]=useState<AiGenerationBudget|null>(null);
+  const [generationBudgetLoading,setGenerationBudgetLoading]=useState(true);
+  const [generationBudgetError,setGenerationBudgetError]=useState("");
   const [generatedDesign, setGeneratedDesign] = useState<CreateDesignResult | null>(draftMatchesTemplate ? savedDraft?.generatedDesign ?? null : null);
   const [aiGuide, setAiGuide] = useState<AiGuideResponse | null>(null);
   const [aiHistory, setAiHistory] = useState<AiGuideMessage[]>([]);
@@ -530,6 +534,9 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
   const [accentTone, setAccentTone] = useState(draftMatchesTemplate ? savedDraft?.accentTone ?? defaultTemplate.attrs.accentColors?.[0]?.[0] ?? "" : defaultTemplate.attrs.accentColors?.[0]?.[0] ?? "");
   const [position, setPosition] = useState(draftMatchesTemplate ? savedDraft?.position ?? defaultTemplate.attrs.positions?.[0] ?? "" : defaultTemplate.attrs.positions?.[0] ?? "");
   const [engraving, setEngraving] = useState(draftMatchesTemplate ? savedDraft?.engraving ?? "" : "");
+
+  const refreshGenerationBudget=useCallback(async()=>{setGenerationBudgetLoading(true);setGenerationBudgetError("");try{const value=await getGenerationBudget("product");setGenerationBudget(value);return value;}catch(error){setGenerationBudgetError(error instanceof Error?error.message:"暂时无法读取 AI 额度");return null;}finally{setGenerationBudgetLoading(false);}},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>void refreshGenerationBudget(),0);return()=>window.clearTimeout(timer);},[refreshGenerationBudget]);
 
   useEffect(() => {
     if (!selectedTemplate || !draftStorageKey) return;
@@ -754,6 +761,8 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
       setGenerationError("先告诉 AI 你的设计想法");
       return;
     }
+    const budget=await refreshGenerationBudget();
+    if(!budget?.canGenerate){setGenerationError(budget?.blockedReason==="AI_CREDITS_INSUFFICIENT"?"本周期 AI 额度不足，暂时不能生成效果图":"当前 AI 任务较多，请稍后重试");return;}
     const quoteContent = quotedAiItem?.content.trim() ?? "";
     const quoteImageUrl = quotedAiItem?.imageUrl;
     if (!quoteImageUrl) setSelectedConceptId("");
@@ -826,6 +835,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
         referenceImage: quoteImageUrl || referencePreview || undefined,
         prompt: guide.generationPrompt || requestPrompt,
         attributes,
+        billingPriceVersion:budget.priceVersion,
       });
       setAiConversation(previous => [
         ...previous,
@@ -841,6 +851,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
       ].slice(-14));
       setAiStage("idle");
       setGenerating(false);
+      void refreshGenerationBudget();
     } catch (error) {
       setGenerationError(error instanceof Error ? error.message : "AI 服务暂时不可用，请稍后重试");
       setAiStage("idle");
@@ -850,6 +861,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
 
   const handleSelectConcept = async (concept: AiDesignConcept) => {
     if (!selectedTemplate || generating) return;
+    const budget=await refreshGenerationBudget();if(!budget?.canGenerate){setGenerationError("当前 AI 额度不足或任务繁忙，请稍后重试");return;}
     setSelectedConceptId(concept.id);
     setGenerating(true);
     setAiStage("generating");
@@ -876,6 +888,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
         referenceImage:referencePreview || undefined,
         prompt:concept.generationPrompt,
         attributes:buildDesignAttributes(),
+        billingPriceVersion:budget.priceVersion,
       });
       const candidateBrief = aiGuide ? {...aiGuide.brief, designElements:concept.designMoves} : undefined;
       setAiConversation(previous => [
@@ -896,6 +909,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
     } finally {
       setAiStage("idle");
       setGenerating(false);
+      void refreshGenerationBudget();
     }
   };
 
@@ -1136,6 +1150,9 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
             generating={generating}
             appliedItemId={appliedConversationId}
             selectedConceptId={selectedConceptId}
+            generationBudget={generationBudget}
+            generationBudgetLoading={generationBudgetLoading}
+            generationBudgetError={generationBudgetError}
             onPromptChange={setPrompt}
             onSubmit={() => void handleGenerate()}
             onChoose={choice => void handleGenerate(choice)}
@@ -1153,6 +1170,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
               setReferenceError("");
             }}
             onVoiceInput={handleVoiceInput}
+            onRefreshGenerationBudget={() => void refreshGenerationBudget()}
           />
         </main>
       </div>

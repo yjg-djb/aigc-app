@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b5";
+export const API_CONTRACT_VERSION = "2026-08-02-b6";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -81,9 +81,31 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/store-applications/:storeId/history",access:"admin",successStatus:200,successShape:"{ items: StoreGovernanceEvent[] }" },
   { method:"PATCH",path:"/api/admin/store-applications/:storeId/qualification",access:"admin",successStatus:200,successShape:"Store" },
   { method:"PATCH",path:"/api/admin/store-applications/:storeId",access:"admin",successStatus:200,successShape:"Store" },
-  { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide" },
-  { method:"POST",path:"/api/ai/generations",access:"user",successStatus:200,successShape:"Generation" },
-  { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:200,successShape:"Scene" },
+  { method:"GET",path:"/api/ai/budget",access:"user",successStatus:200,successShape:"GenerationBudget" },
+  { method:"GET",path:"/api/ai/templates/recent",access:"user",successStatus:200,successShape:"{ items: CreativeTemplateUsage[] }" },
+  { method:"POST",path:"/api/ai/templates/recent",access:"user",successStatus:200,successShape:"CreativeTemplateUsage" },
+  { method:"POST",path:"/api/ai/design/context",access:"user",successStatus:200,successShape:"DesignContext" },
+  { method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession" },
+  { method:"GET",path:"/api/ai/design/sessions/:sessionId",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/strategies",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/generate",access:"user",successStatus:202,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession" },
+  { method:"GET",path:"/api/ai/display/sessions/latest",access:"user",successStatus:200,successShape:"DisplayGenerationSession | null" },
+  { method:"GET",path:"/api/ai/display/sessions/:sessionId",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
+  { method:"POST",path:"/api/ai/display/sessions/:sessionId/angles/:angle",access:"user",successStatus:202,successShape:"DisplayGenerationSession" },
+  { method:"POST",path:"/api/ai/display/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
+  { method:"GET",path:"/api/ai/generations/:generationId",access:"user",successStatus:200,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide | GenerationJob" },
+  { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob" },
+  { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard" },
+  { method:"PATCH",path:"/api/admin/operations/ai/tasks/:taskId",access:"admin",successStatus:200,successShape:"AiManualTask" },
 ];
 
 export function assertUniqueApiContracts(contracts: readonly ApiContract[]): void {

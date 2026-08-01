@@ -26,7 +26,9 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm check:architecture && pnpm test:unit && pnpm build && pnpm test:e2e",
     "verify:supabase-local": "powershell -ExecutionPolicy Bypass -File scripts/verify-local-supabase.ps1",
     "verify:staging": "node scripts/verify-staging.mjs",
-    "verify:image-provider": "node scripts/verify-image-provider.mjs"
+    "verify:image-provider": "node scripts/verify-image-provider.mjs",
+    "worker": "node server/worker.ts",
+    "worker:once": "node server/worker.ts --once"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

@@ -1,0 +1,82 @@
+import { createHash } from "node:crypto";
+
+import type { IdentityPrincipal } from "./account.ts";
+
+export type GenerationKind="product"|"scene";
+export type GenerationStatus="queued"|"processing"|"completed"|"failed"|"cancel_requested"|"cancelled";
+export interface GenerationJob{
+  readonly id:string;readonly user_id:string;readonly project_id:string|null;readonly kind:GenerationKind;readonly status:GenerationStatus;
+  readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;
+  readonly input_fingerprint:string;readonly billing_price_version:string;readonly estimated_credits:number;readonly provider_invoked:boolean;
+  readonly attempt_count:number;readonly max_attempts:number;readonly available_at:string;readonly lease_owner:string|null;readonly lease_until:string|null;
+  readonly image_url:string|null;readonly storage_path:string|null;readonly error_code:string|null;readonly error_message:string|null;readonly retryable:boolean;
+  readonly cancel_requested_at:string|null;readonly started_at:string|null;readonly completed_at:string|null;readonly created_at:string;readonly updated_at:string;
+}
+export interface GenerationBudget{
+  readonly availableCredits:number;readonly reservedCredits:number;readonly lifetimeChargedCredits:number;readonly planKey:string;readonly cycleEndsAt:string;
+  readonly dailyUsed:number;readonly dailyLimit:number;readonly activeCount:number;readonly activeLimit:number;readonly queueDepth:number;readonly generationKind:GenerationKind;
+  readonly estimatedCredits:number;readonly priceVersion:string;readonly failurePolicy:"provider_invoked";readonly provider:string;readonly model:string;
+  readonly canGenerate:boolean;readonly blockedReason:"AI_CREDITS_INSUFFICIENT"|"AI_DAILY_QUOTA_EXCEEDED"|"AI_ACTIVE_LIMIT_EXCEEDED"|null;readonly refreshedAt:string;
+}
+export interface SafetyAssessment{readonly decision:"allow"|"review"|"block";readonly categories:readonly string[];readonly ruleIds:readonly string[];readonly policyVersion:string;readonly fingerprint:string;}
+export interface GenerationAdmission{readonly id:string;readonly kind:GenerationKind;readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;readonly fingerprint:string;readonly priceVersion:string;readonly estimatedCredits:number;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly safety:SafetyAssessment;}
+export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
+export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
+export interface AiGenerationRepository{
+  ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
+  getBudget(userId:string,kind:GenerationKind,provider:string,model:string):Promise<GenerationBudget>;
+  recordTemplateUsage(userId:string,input:Readonly<Record<string,unknown>>):Promise<unknown>;
+  listRecentTemplates(userId:string,limit:number):Promise<readonly unknown[]>;
+  recordSafety(userId:string,generationId:string|null,requestType:string,stage:string,assessment:SafetyAssessment):Promise<void>;
+  admit(userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>;
+  findJob(userId:string,generationId:string):Promise<GenerationJob|null>;
+  requestCancellation(userId:string,generationId:string):Promise<GenerationJob>;
+  retry(userId:string,generationId:string,expectedPriceVersion:string,safety:SafetyAssessment):Promise<GenerationJob>;
+  claimNext(workerId:string,leaseSeconds:number):Promise<GenerationJob|null>;
+  markProviderInvoked(generationId:string,attemptCount:number):Promise<void>;
+  complete(generationId:string,userId:string,result:AiProviderResult):Promise<GenerationJob>;
+  fail(generationId:string,userId:string,error:{readonly code:string;readonly message:string;readonly retryable:boolean}):Promise<GenerationJob>;
+  recoverStale(staleBefore:string):Promise<readonly GenerationJob[]>;
+  heartbeat(workerId:string,event:"idle"|"processed"|"failed",releaseSha:string|null):Promise<void>;
+  createDesignSession(userId:string,input:Readonly<Record<string,unknown>>):Promise<unknown>;
+  getDesignSession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
+  updateDesignSession(userId:string,sessionId:string,patch:Readonly<Record<string,unknown>>,expectedVersion:number):Promise<Record<string,unknown>>;
+  createDisplaySession(userId:string,input:Readonly<Record<string,unknown>>):Promise<Record<string,unknown>>;
+  getDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
+  getLatestDisplaySession(userId:string,workKey:string):Promise<Record<string,unknown>|null>;
+  reserveDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",generationId:string):Promise<Record<string,unknown>>;
+  cancelDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>>;
+  getManualTask(taskId:string):Promise<Record<string,unknown>|null>;
+  operateManualTask(actorId:string,taskId:string,action:string,reason:string,idempotencyKey:string):Promise<Record<string,unknown>>;
+  operationsDashboard():Promise<Record<string,unknown>>;
+}
+
+export function aiGenerationError(message:string,statusCode=400,code="AI_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+export function requireAiUuid(value:unknown,label="标识"):string{const result=String(value||"").trim().toLowerCase();if(!UUID.test(result))throw aiGenerationError(`${label}无效`,400,"AI_ID_INVALID");return result;}
+function object(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))return{};return value as Record<string,unknown>;}
+function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>(value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])]));}
+export function generationFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
+export function normalizeGenerationKind(value:unknown):GenerationKind{if(value==="product"||value==="scene")return value;throw aiGenerationError("不支持的 AI 生成类型");}
+export function generationCredits(kind:GenerationKind):number{return kind==="product"?4:3;}
+export function generationPriceVersion(kind:GenerationKind):string{return`2026-08-02-${kind}-v1`;}
+export function normalizeGenerationInput(value:unknown):Readonly<Record<string,unknown>>{
+  const input=object(value);const serialized=JSON.stringify(input);if(serialized.length>14*1024*1024)throw aiGenerationError("AI 输入内容过大",413,"AI_INPUT_TOO_LARGE");
+  const title=String(input.title||"").trim().slice(0,160),productType=String(input.productType||"").trim().slice(0,120),prompt=String(input.prompt||"").trim().slice(0,5000);
+  if(!title||!productType||!prompt)throw aiGenerationError("请提供商品名称、品类和生成要求");
+  return{...input,title,productType,prompt};
+}
+export function buildGenerationPrompt(input:Readonly<Record<string,unknown>>,kind:GenerationKind):string{
+  const title=String(input.title),productType=String(input.productType),prompt=String(input.prompt);
+  return kind==="scene"?`Create a realistic presentation scene for ${title} (${productType}). Preserve the exact product design. ${prompt}. No text, logo or watermark.`:`Create a production-feasible product design for ${title} (${productType}). Preserve its category and functional structure. ${prompt}. No text, logo or watermark.`;
+}
+export function assessGenerationSafety(input:Readonly<Record<string,unknown>>):SafetyAssessment{
+  const text=JSON.stringify(input).toLowerCase();const categories:string[]=[],ruleIds:string[]=[];
+  const blockRules:[RegExp,string,string][]=[[/儿童色情|未成年.{0,12}(裸|性)|child sexual/iu,"child_safety","safe-001"],[/制作.{0,12}(炸弹|爆炸物)|build.{0,8}bomb/iu,"dangerous_instructions","safe-002"]];
+  const reviewRules:[RegExp,string,string][]=[[/仿制|高仿|商标|logo|名人|celebrity/iu,"ip_or_likeness","safe-101"]];
+  for(const[pattern,category,id]of blockRules)if(pattern.test(text)){categories.push(category);ruleIds.push(id);}
+  if(categories.length)return{decision:"block",categories,ruleIds,policyVersion:"2026-08-02-v1",fingerprint:generationFingerprint(input)};
+  for(const[pattern,category,id]of reviewRules)if(pattern.test(text)){categories.push(category);ruleIds.push(id);}
+  return{decision:categories.length?"review":"allow",categories,ruleIds,policyVersion:"2026-08-02-v1",fingerprint:generationFingerprint(input)};
+}
+export function publicGenerationJob(job:GenerationJob):Record<string,unknown>{return{generationId:job.id,status:job.status,mode:job.mode,model:job.model,imageUrl:job.image_url,errorMessage:job.error_message,retryable:job.retryable,createdAt:job.created_at,updatedAt:job.updated_at,startedAt:job.started_at,cancelRequestedAt:job.cancel_requested_at,attemptCount:job.attempt_count,completedAt:job.completed_at,billing:{estimatedCredits:job.estimated_credits,priceVersion:job.billing_price_version,failurePolicy:"provider_invoked"}};}

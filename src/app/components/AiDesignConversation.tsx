@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Edit3, Heart, Image as ImageIcon, Lightbulb, MessageSquare, Mic, Palette, RefreshCw, Sparkles, Upload, Wand2, X } from "lucide-react";
 import type { AiDesignConcept } from "../features/ai/types";
+import type { AiGenerationBudget } from "../features/ai/types";
+import { GenerationBudgetStrip } from "./GenerationBudgetStrip";
 
 export type AiConversationBrief = {
   theme: string;
@@ -41,6 +43,9 @@ type Props = {
   generating: boolean;
   appliedItemId: string;
   selectedConceptId: string;
+  generationBudget: AiGenerationBudget | null;
+  generationBudgetLoading: boolean;
+  generationBudgetError: string;
   onPromptChange: (value: string) => void;
   onSubmit: () => void;
   onChoose: (choice: string) => void;
@@ -51,6 +56,7 @@ type Props = {
   onReferenceUpload: (file?: File) => void;
   onClearReference: () => void;
   onVoiceInput: () => void;
+  onRefreshGenerationBudget: () => void;
 };
 
 type DesignerIdentity = {
@@ -74,6 +80,9 @@ export function AiDesignConversation({
   generating,
   appliedItemId,
   selectedConceptId,
+  generationBudget,
+  generationBudgetLoading,
+  generationBudgetError,
   onPromptChange,
   onSubmit,
   onChoose,
@@ -84,6 +93,7 @@ export function AiDesignConversation({
   onReferenceUpload,
   onClearReference,
   onVoiceInput,
+  onRefreshGenerationBudget,
 }: Props) {
   const conversationRef = useRef<HTMLDivElement>(null);
   const designerAvatars = [
@@ -139,7 +149,7 @@ export function AiDesignConversation({
   return (
     <section className="relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_18px_48px_rgba(15,23,42,0.07)]">
       <div className="flex h-full min-h-0 flex-col">
-        <div className="flex h-11 flex-shrink-0 items-center border-b border-slate-100 px-3">
+        <div className="flex h-11 flex-shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-3">
           <button
             type="button"
             onClick={() => setIdentityOpen(true)}
@@ -151,6 +161,7 @@ export function AiDesignConversation({
             <span className="truncate text-[11px] font-extrabold text-slate-900">{designerIdentity.name}</span>
             <Edit3 size={11} className="flex-shrink-0 text-slate-400" />
           </button>
+          <GenerationBudgetStrip budget={generationBudget} loading={generationBudgetLoading} error={generationBudgetError} onRefresh={onRefreshGenerationBudget}/>
         </div>
         <div ref={conversationRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-3">
           {items.length === 0 ? (

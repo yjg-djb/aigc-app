@@ -594,9 +594,96 @@ const productGovernanceMigration: PostgresMigration = {
   async up(transaction) { await transaction.query(productGovernanceSql); },
 };
 
+const aiGenerationSql=`
+create table if not exists ai_credit_accounts (
+  user_id uuid primary key references profiles(id) on delete cascade,
+  available_credits integer not null default 100 check(available_credits>=0),reserved_credits integer not null default 0 check(reserved_credits>=0),
+  lifetime_charged_credits integer not null default 0 check(lifetime_charged_credits>=0),plan_key text not null default 'starter',
+  cycle_ends_at timestamptz not null default (now()+interval '30 days'),updated_at timestamptz not null default now()
+);
+create table if not exists ai_generation_jobs (
+  id uuid primary key,user_id uuid not null references profiles(id) on delete cascade,project_id uuid,
+  kind text not null check(kind in ('product','scene')),status text not null default 'queued' check(status in ('queued','processing','completed','failed','cancel_requested','cancelled')),
+  provider text not null,model text not null,mode text not null check(mode in ('live','demo')),prompt text not null,
+  input jsonb not null,input_fingerprint text not null check(input_fingerprint~'^[0-9a-f]{64}$'),billing_price_version text not null,
+  estimated_credits integer not null check(estimated_credits>0),provider_invoked boolean not null default false,
+  attempt_count integer not null default 0 check(attempt_count between 0 and 3),max_attempts integer not null default 3 check(max_attempts between 1 and 3),
+  available_at timestamptz not null default now(),lease_owner text,lease_until timestamptz,
+  image_url text,storage_path text,error_code text,error_message text,retryable boolean not null default true,
+  cancel_requested_at timestamptz,started_at timestamptz,completed_at timestamptz,
+  created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+create index if not exists ai_generation_queue_idx on ai_generation_jobs(status,available_at,created_at) where status='queued';
+create index if not exists ai_generation_user_created_idx on ai_generation_jobs(user_id,created_at desc);
+create table if not exists ai_credit_reservations (
+  id uuid primary key default gen_random_uuid(),generation_id uuid not null references ai_generation_jobs(id) on delete restrict,user_id uuid not null references profiles(id) on delete restrict,
+  attempt_count integer not null,credits integer not null check(credits>0),price_version text not null,status text not null check(status in ('reserved','charged','released')),
+  provider_invoked boolean not null default false,final_status text,created_at timestamptz not null default now(),settled_at timestamptz,unique(generation_id,attempt_count)
+);
+create table if not exists ai_generation_cost_events (
+  id uuid primary key default gen_random_uuid(),generation_id uuid not null references ai_generation_jobs(id) on delete restrict,user_id uuid not null references profiles(id) on delete restrict,
+  attempt_count integer not null,provider text not null,model text not null,status text not null check(status in ('started','completed','failed','timeout','cancelled')),
+  estimated_cost_micros bigint not null default 0 check(estimated_cost_micros>=0),provider_invoked boolean not null default false,
+  provider_request_id text,error_code text,started_at timestamptz not null default now(),finished_at timestamptz,unique(generation_id,attempt_count)
+);
+create table if not exists ai_generation_safety_events (
+  id uuid primary key default gen_random_uuid(),generation_id uuid,user_id uuid not null references profiles(id) on delete restrict,
+  request_type text not null,stage text not null,decision text not null check(decision in ('allow','review','block')),policy_version text not null,
+  categories text[] not null default '{}',rule_ids text[] not null default '{}',input_fingerprint text not null,created_at timestamptz not null default now()
+);
+create index if not exists ai_safety_user_created_idx on ai_generation_safety_events(user_id,created_at desc);
+create table if not exists ai_manual_tasks (
+  id uuid primary key default gen_random_uuid(),generation_id uuid references ai_generation_jobs(id) on delete set null,user_id uuid not null references profiles(id) on delete restrict,
+  task_type text not null check(task_type in ('generation_failure','safety_review','cost_anomaly','worker_incident','quota_review')),
+  source_type text not null,source_id text not null,title text not null,priority text not null check(priority in ('low','medium','high','critical')),
+  status text not null default 'open' check(status in ('open','in_progress','resolved','dismissed')),assigned_to uuid references profiles(id) on delete set null,
+  reason text not null,resolution text,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),resolved_at timestamptz,
+  unique(task_type,source_type,source_id)
+);
+create table if not exists ai_manual_task_events (
+  id uuid primary key default gen_random_uuid(),task_id uuid not null references ai_manual_tasks(id) on delete cascade,actor_id uuid references profiles(id) on delete set null,
+  action text not null,from_status text,to_status text not null,reason text not null,idempotency_key uuid,created_at timestamptz not null default now(),
+  unique(task_id,idempotency_key)
+);
+create table if not exists ai_design_sessions (
+  id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,status text not null default 'active' check(status in ('active','completed','failed','abandoned')),
+  current_stage text not null default 'intent',template jsonb not null default '{}'::jsonb,manufacturing_profile jsonb not null default '{}'::jsonb,
+  intent jsonb not null default '{}'::jsonb,strategies jsonb not null default '[]'::jsonb,final_design jsonb not null default '{}'::jsonb,
+  version integer not null default 1,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+create index if not exists ai_design_session_user_idx on ai_design_sessions(user_id,updated_at desc);
+create table if not exists ai_display_sessions (
+  id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,work_key text not null,title text not null,product_type text not null,
+  subject_kind text not null,scene_preset text not null,status text not null default 'active' check(status in ('active','completed','partial','failed','cancelled')),
+  generation_ids jsonb not null default '{}'::jsonb,generation_input jsonb not null,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),completed_at timestamptz,expires_at timestamptz not null default(now()+interval '24 hours')
+);
+create index if not exists ai_display_user_work_idx on ai_display_sessions(user_id,work_key,updated_at desc);
+create table if not exists ai_template_usage (
+  user_id uuid not null references profiles(id) on delete cascade,template_key text not null,template_title text not null,product_type text not null,source_type text not null,
+  preview_url text,use_count integer not null default 1,last_used_at timestamptz not null default now(),primary key(user_id,template_key)
+);
+create table if not exists ai_worker_heartbeats (
+  worker_id text primary key,runtime_name text not null,deployment_scope text not null,release_sha text,status text not null default 'healthy',
+  processed_count integer not null default 0,failed_count integer not null default 0,last_job_at timestamptz,last_error_at timestamptz,heartbeat_at timestamptz not null default now()
+);
+create or replace function prevent_ai_evidence_delete() returns trigger language plpgsql as $$ begin raise exception 'AI_EVIDENCE_IMMUTABLE'; end $$;
+drop trigger if exists ai_safety_evidence_immutable on ai_generation_safety_events;
+create trigger ai_safety_evidence_immutable before update or delete on ai_generation_safety_events for each row execute function prevent_ai_evidence_delete();
+drop trigger if exists ai_manual_event_immutable on ai_manual_task_events;
+create trigger ai_manual_event_immutable before update or delete on ai_manual_task_events for each row execute function prevent_ai_evidence_delete();
+alter table ai_credit_accounts enable row level security;alter table ai_generation_jobs enable row level security;alter table ai_credit_reservations enable row level security;
+alter table ai_generation_cost_events enable row level security;alter table ai_generation_safety_events enable row level security;alter table ai_design_sessions enable row level security;
+alter table ai_display_sessions enable row level security;alter table ai_template_usage enable row level security;
+do $$ declare table_name text;begin foreach table_name in array array['ai_credit_accounts','ai_generation_jobs','ai_credit_reservations','ai_generation_cost_events','ai_generation_safety_events','ai_design_sessions','ai_display_sessions','ai_template_usage'] loop
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename=table_name and policyname=table_name||'_owner') then execute format('create policy %I on %I using(user_id=nullif(current_setting(''app.account_id'',true),'''')::uuid)',table_name||'_owner',table_name);end if;
+end loop;end $$;
+`;
+const aiGenerationMigration:PostgresMigration={id:"0005_ai_generation_pipeline",checksum:createHash("sha256").update(aiGenerationSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
   merchantCatalogMigration,
   productGovernanceMigration,
+  aiGenerationMigration,
 ];
