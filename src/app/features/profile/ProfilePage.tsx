@@ -9,6 +9,7 @@ import type { CreatedProductPayload } from "../creation/types";
 import type { DisplayOrder } from "../../utils/commerce";
 import { ORDER_STEPS } from "../../order";
 import { AccountCenterPanel } from "./AccountCenterPanel";
+import { ContentPublicationPanel } from "../content/ContentPublicationPanel";
 
 const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -127,6 +128,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
         {/* ── 作品 Tab ── */}
         {section === 0 && (
           <div>
+            {!includeDemoAssets&&<ContentPublicationPanel onCreate={()=>onNavigate("create")}/>}
             <div className="flex items-center justify-between mb-3">
               <span className="text-[12px] text-muted-foreground">{profileWorks.length} 件作品</span>
               <button data-testid="profile-new-create" onClick={() => onNavigate("create")} className="flex h-9 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-[12px] font-bold text-blue-600 ring-1 ring-blue-100 transition-transform active:scale-95">

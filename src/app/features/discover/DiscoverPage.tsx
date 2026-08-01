@@ -34,6 +34,8 @@ import { CREATORS, getCreatorMeta } from "./creatorFixtures";
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { UnifiedSearchPanel } from "./UnifiedSearchPanel";
 import type { DiscoverySearchResult } from "./types";
+import { createContentComment,listPublicContentComments,listPublicContentFeed,recordContentShare,setContentFollow,setContentReaction } from "../content/api";
+import type { ContentComment,ContentFeedItem,ContentShareChannel } from "../content/types";
 
 type DiscoverDestination = "discover" | "create" | "studio" | "market" | "profile";
 type ShareKind = "product" | "scene" | "video";
@@ -47,7 +49,7 @@ export type ShareItem = {
   title: string;
   desc: string;
   creator: string;
-  creatorId: number;
+  creatorId: number | string;
   avatarImg: string;
   cover: string;
   tag: string;
@@ -84,12 +86,14 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const [cat, setCat] = useState(0);
   const [feed, setFeed] = useState<"recommend"|"following">("recommend");
   const [contentFilter, setContentFilter] = useState<ContentFilter>("all");
-  const [followed, setFollowed] = useState<Set<number>>(new Set([1, 3]));
+  const [followed, setFollowed] = useState<Set<number|string>>(new Set([1, 3]));
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set(["scene-gift", "video-tryon"]));
   const [savedStoryIds, setSavedStoryIds] = useState<Set<string>>(new Set(["video-snow-kit"]));
   const [commentOpen, setCommentOpen] = useState<ShareItem | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
   const [localComments, setLocalComments] = useState<Record<string, string[]>>({});
+  const [remoteComments, setRemoteComments] = useState<Record<string,ContentComment[]>>({});
+  const [remoteStories, setRemoteStories] = useState<ShareItem[]>([]);
   const [shareOpen, setShareOpen] = useState<ShareItem | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
   const [quickBuyItem, setQuickBuyItem] = useState<ProductItem | null>(null);
@@ -110,9 +114,10 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     { id:"scene", label:"场景" },
     { id:"video", label:"视频" },
   ];
-  const toggleFollow = (id: number) => setFollowed(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const toggleLike = (id: string) => setLikedIds(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const toggleStorySave = (id: string) => setSavedStoryIds(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const remoteId = (id:string|number) => typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/iu.test(id);
+  const toggleFollow = (id:number|string) => {const active=!followed.has(id);setFollowed(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});if(remoteId(id))void setContentFollow(String(id),active).catch(()=>setFollowed(current=>{const next=new Set(current);if(active)next.delete(id);else next.add(id);return next;}));};
+  const toggleLike = (id:string) => {const active=!likedIds.has(id);setLikedIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});if(remoteId(id))void setContentReaction(id,"like",active).catch(()=>setLikedIds(current=>{const next=new Set(current);if(active)next.delete(id);else next.add(id);return next;}));};
+  const toggleStorySave = (id:string) => {const active=!savedStoryIds.has(id);setSavedStoryIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});if(remoteId(id))void setContentReaction(id,"save",active).catch(()=>setSavedStoryIds(current=>{const next=new Set(current);if(active)next.delete(id);else next.add(id);return next;}));};
 
   const productShares: ShareItem[] = products.map((product, idx) => {
     const creator = getCreatorMeta(product.creator);
@@ -173,7 +178,30 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     };
   });
 
-  const allShares = [...sceneShares, ...videoShares, ...productShares];
+  useEffect(()=>{
+    if(presentationDemoEnabled)return;
+    let active=true;
+    void listPublicContentFeed(null,30,feed).then(page=>{
+      if(!active)return;
+      const mapItem=(item:ContentFeedItem):ShareItem|null=>{
+        const related=item.related_product_ids
+          .map(id=>products.find(product=>product.remoteId===id)||fallbackProducts.find(product=>product.remoteId===id))
+          .filter((product):product is ProductItem=>Boolean(product));
+        const product=related[0]||products[0]||fallbackProducts[0];
+        if(!product||!item.cover_url)return null;
+        const creator=getCreatorMeta(item.author.name);
+        return{id:item.id,kind:item.kind,product,title:item.title,desc:item.body,creator:item.author.name,creatorId:item.author.id,avatarImg:item.author.avatar_url||creator.avatarImg,cover:item.cover_url,tag:item.kind==="video"?"视频创作":item.kind==="scene"?"场景灵感":"社区作品",category:product.type,price:product.price,likes:item.like_count,comments:item.comment_count,height:300,videoUrl:item.video_url||undefined,relatedProductIds:related.map(value=>value.id)};
+      };
+      const mapped=page.items.map(mapItem).filter((item):item is ShareItem=>Boolean(item));
+      setRemoteStories(mapped);
+      setLikedIds(current=>new Set([...current,...page.items.filter(item=>item.viewer_liked).map(item=>item.id)]));
+      setSavedStoryIds(current=>new Set([...current,...page.items.filter(item=>item.viewer_saved).map(item=>item.id)]));
+      setFollowed(current=>new Set([...current,...page.items.filter(item=>item.viewer_following).map(item=>item.author.id)]));
+    }).catch(()=>{if(active)setRemoteStories([]);});
+    return()=>{active=false;};
+  },[fallbackProducts,feed,products]);
+
+  const allShares = [...remoteStories, ...sceneShares, ...videoShares, ...productShares];
   const selectUnifiedSearchResult = (result: DiscoverySearchResult) => {
     if (result.type === "product") {
       const product = products.find(item => item.remoteId === result.id || String(item.id) === result.id)
@@ -379,14 +407,19 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     if (item.kind === "product") onDetail(item.product);
     else setShareOpen(item);
   };
+  const openComments=(item:ShareItem)=>{setHeroSheetState("collapsed");setCommentOpen(item);if(remoteId(item.id))void listPublicContentComments(item.id).then(page=>setRemoteComments(current=>({...current,[item.id]:page.items}))).catch(()=>setRemoteComments(current=>({...current,[item.id]:[]})));};
   const commentSamples = [
     { name:"Yuki", text:"这个礼物场景很有氛围，戒指和项链放在一起比单品图更好理解。", likes:18 },
     { name:"Chen", text:"想看这条项链的上身长度，感觉配毛衣会很好看。", likes:9 },
     { name:"Mina", text:"底部同款入口挺自然，不会挡住视频主体。", likes:6 },
   ];
-  const submitComment = () => {
+  const submitComment = async () => {
     const text = commentDraft.trim();
     if (!commentOpen || !text) return;
+    if(remoteId(commentOpen.id)){
+      try{const created=await createContentComment(commentOpen.id,text);setRemoteComments(current=>({...current,[commentOpen.id]:[...(current[commentOpen.id]||[]),created]}));setRemoteStories(current=>current.map(item=>item.id===commentOpen.id?{...item,comments:item.comments+1}:item));setCommentDraft("");}catch{return;}
+      return;
+    }
     setLocalComments(comments => ({
       ...comments,
       [commentOpen.id]: [...(comments[commentOpen.id] ?? []), text],
@@ -827,7 +860,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                   <Heart size={27} fill={isCurrentLiked ? "#F43F5E" : "#fff"} className={isCurrentLiked ? "text-rose-500" : "text-white"} />
                   {formatCount(isCurrentLiked ? currentStory.likes + 1 : currentStory.likes)}
                 </button>
-                <button onClick={() => { setHeroSheetState("collapsed"); setCommentOpen(currentStory); }} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label="查看评论">
+                <button onClick={() => openComments(currentStory)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label="查看评论">
                   <MessageSquare size={26} fill="#fff" className="text-white" />
                   {currentCommentCount}
                 </button>
@@ -915,7 +948,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
             </div>
 
             <div className="max-h-[250px] space-y-3 overflow-y-auto scrollbar-hide pr-1">
-              {commentSamples.map(comment => (
+              {!remoteId(commentOpen.id)&&commentSamples.map(comment => (
                 <div key={`${comment.name}-${comment.text}`} className="flex gap-2.5">
                   <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-extrabold text-slate-600">
                     {comment.name.slice(0, 1)}
@@ -929,6 +962,12 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                     </div>
                     <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{comment.text}</p>
                   </div>
+                </div>
+              ))}
+              {(remoteComments[commentOpen.id]??[]).map(comment=>(
+                <div key={comment.id} className="flex gap-2.5">
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-extrabold text-slate-600">{comment.author.name.slice(0,1)||"用"}</div>
+                  <div className="min-w-0 flex-1"><p className="text-[12px] font-extrabold">{comment.author.name}</p><p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{comment.body}</p></div>
                 </div>
               ))}
               {(localComments[commentOpen.id] ?? []).map((text, index) => (
@@ -988,14 +1027,15 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
 
             <div className="grid grid-cols-4 gap-2">
               {[
-                { label:"微信", desc:"分享给好友", Icon:Share2 },
-                { label:"海报", desc:"生成场景卡", Icon:ImageIcon },
-                { label:"链接", desc:"复制链接", Icon:ChevronRight },
-                { label:"保存", desc:"保存视频", Icon:Download },
-              ].map(({label, desc, Icon}) => (
+                { label:"微信", desc:"分享给好友", Icon:Share2,channel:"wechat" as ContentShareChannel },
+                { label:"海报", desc:"生成场景卡", Icon:ImageIcon,channel:"poster" as ContentShareChannel },
+                { label:"链接", desc:"复制链接", Icon:ChevronRight,channel:"link" as ContentShareChannel },
+                { label:"保存", desc:"保存视频", Icon:Download,channel:"download" as ContentShareChannel },
+              ].map(({label, desc, Icon,channel}) => (
                 <button
                   key={label}
                   onClick={() => {
+                    if(remoteId(shareOpen.id))void recordContentShare(shareOpen.id,channel);
                     if (label === "链接") {
                       setShareCopied(true);
                       setTimeout(() => setShareCopied(false), 1600);

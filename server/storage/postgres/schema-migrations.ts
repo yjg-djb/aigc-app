@@ -755,6 +755,95 @@ do $$ begin if not exists(select 1 from pg_policies where schemaname=current_sch
 `;
 const commerceOrdersMigration:PostgresMigration={id:"0006_commerce_orders_outbox",checksum:createHash("sha256").update(commerceOrdersSql).digest("hex"),async up(transaction){await transaction.query(commerceOrdersSql);}};
 
+const contentCommunitySql=`
+alter table creation_projects
+  alter column id set default gen_random_uuid(),
+  add column if not exists product_id uuid references products(id) on delete set null,
+  add column if not exists title text,
+  add column if not exists payload jsonb not null default '{}'::jsonb,
+  add column if not exists status text not null default 'draft',
+  add column if not exists publication_version integer not null default 0,
+  add column if not exists video_asset_ref text,
+  add column if not exists related_product_ids uuid[] not null default '{}',
+  add column if not exists publication_policy_decision text not null default 'allow',
+  add column if not exists publication_policy_rule_ids text[] not null default '{}',
+  add column if not exists publication_review_note text,
+  add column if not exists publication_reviewed_by uuid references profiles(id) on delete set null,
+  add column if not exists publication_reviewed_at timestamptz,
+  add column if not exists moderation_reason text,
+  add column if not exists deleted_at timestamptz,
+  add column if not exists like_count integer not null default 0,
+  add column if not exists comment_count integer not null default 0,
+  add column if not exists share_count integer not null default 0;
+create index if not exists creation_projects_owner_updated_idx on creation_projects(user_id,updated_at desc,id desc);
+create index if not exists creation_projects_feed_idx on creation_projects(published_at desc,id desc) where publication_status='published' and moderation_status='active' and visibility='public';
+create table if not exists product_favorites (
+  user_id uuid not null references profiles(id) on delete cascade,product_id uuid not null references products(id) on delete cascade,created_at timestamptz not null default now(),primary key(user_id,product_id)
+);
+create table if not exists content_publication_events (
+  id uuid primary key default gen_random_uuid(),creation_id uuid not null references creation_projects(id) on delete cascade,actor_id uuid references profiles(id) on delete set null,
+  actor_role text not null,action text not null,from_status text,to_status text,from_version integer,to_version integer,reason text,
+  policy_decision text,policy_rule_ids text[] not null default '{}',source_event_key text not null unique,request_fingerprint text not null,metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+);
+create table if not exists content_publication_appeals (
+  id uuid primary key default gen_random_uuid(),creation_id uuid not null references creation_projects(id) on delete cascade,publication_version integer not null,
+  submitted_by uuid not null references profiles(id) on delete cascade,reason text not null,status text not null default 'pending' check(status in ('pending','approved','rejected','superseded')),
+  reviewed_by uuid references profiles(id) on delete set null,reviewed_at timestamptz,resolution_note text,request_fingerprint text not null,source_event_key text not null unique,
+  created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(creation_id,publication_version)
+);
+create table if not exists content_follows (
+  follower_id uuid not null references profiles(id) on delete cascade,creator_id uuid not null references profiles(id) on delete cascade,created_at timestamptz not null default now(),primary key(follower_id,creator_id),check(follower_id<>creator_id)
+);
+create table if not exists content_reactions (
+  user_id uuid not null references profiles(id) on delete cascade,creation_id uuid not null references creation_projects(id) on delete cascade,reaction_kind text not null check(reaction_kind in ('like','save')),created_at timestamptz not null default now(),primary key(user_id,creation_id,reaction_kind)
+);
+create table if not exists content_comments (
+  id uuid primary key default gen_random_uuid(),creation_id uuid not null references creation_projects(id) on delete cascade,user_id uuid not null references profiles(id) on delete cascade,
+  parent_id uuid references content_comments(id) on delete set null,body text not null,status text not null default 'published' check(status in ('published','deleted')),
+  moderation_status text not null default 'active' check(moderation_status in ('active','reviewing','hidden')),policy_decision text not null default 'allow',source_event_key text not null unique,
+  created_at timestamptz not null default now(),updated_at timestamptz not null default now(),deleted_at timestamptz
+);
+create index if not exists content_comments_creation_idx on content_comments(creation_id,created_at desc,id desc);
+create table if not exists content_share_events (
+  id uuid primary key default gen_random_uuid(),creation_id uuid not null references creation_projects(id) on delete cascade,user_id uuid not null references profiles(id) on delete cascade,
+  channel text not null,source_event_key text not null unique,created_at timestamptz not null default now()
+);
+create table if not exists content_interaction_events (
+  id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,creation_id uuid references creation_projects(id) on delete cascade,
+  target_user_id uuid references profiles(id) on delete cascade,action text not null,request_fingerprint text not null,source_event_key text not null unique,response_payload jsonb not null,created_at timestamptz not null default now()
+);
+create index if not exists content_interaction_rate_idx on content_interaction_events(user_id,action,created_at desc);
+create table if not exists content_reports (
+  id uuid primary key default gen_random_uuid(),reporter_id uuid not null references profiles(id) on delete cascade,resource_type text not null check(resource_type in ('creation','comment')),resource_id uuid not null,
+  category text not null,details text not null default '',status text not null default 'pending' check(status in ('pending','under_review','resolved','dismissed')),
+  assigned_to uuid references profiles(id) on delete set null,resolution text,request_fingerprint text not null,source_event_key text not null unique,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),resolved_at timestamptz
+);
+create unique index if not exists content_reports_pending_idx on content_reports(reporter_id,resource_type,resource_id) where status in ('pending','under_review');
+create table if not exists content_moderation_appeals (
+  id uuid primary key default gen_random_uuid(),resource_type text not null check(resource_type in ('creation','comment')),resource_id uuid not null,submitted_by uuid not null references profiles(id) on delete cascade,
+  reason text not null,status text not null default 'pending' check(status in ('pending','approved','rejected')),reviewed_by uuid references profiles(id) on delete set null,reviewed_at timestamptz,resolution_note text,
+  source_event_key text not null unique,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+);
+create unique index if not exists content_moderation_appeals_pending_idx on content_moderation_appeals(resource_type,resource_id) where status='pending';
+create table if not exists content_moderation_events (
+  id uuid primary key default gen_random_uuid(),resource_type text not null check(resource_type in ('creation','comment')),resource_id uuid not null,actor_id uuid references profiles(id) on delete set null,
+  actor_role text not null,action text not null,from_status text,to_status text not null,reason text,report_id uuid references content_reports(id) on delete set null,appeal_id uuid references content_moderation_appeals(id) on delete set null,
+  source_event_key text not null unique,metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+);
+create index if not exists content_moderation_resource_idx on content_moderation_events(resource_type,resource_id,created_at desc,id desc);
+alter table creation_projects enable row level security;alter table product_favorites enable row level security;alter table content_publication_appeals enable row level security;
+alter table content_follows enable row level security;alter table content_reactions enable row level security;alter table content_comments enable row level security;
+do $$ begin
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='creation_projects' and policyname='creation_projects_owner') then create policy creation_projects_owner on creation_projects using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='product_favorites' and policyname='product_favorites_owner') then create policy product_favorites_owner on product_favorites using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='content_publication_appeals' and policyname='content_publication_appeals_owner') then create policy content_publication_appeals_owner on content_publication_appeals using(submitted_by=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='content_follows' and policyname='content_follows_owner') then create policy content_follows_owner on content_follows using(follower_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='content_reactions' and policyname='content_reactions_owner') then create policy content_reactions_owner on content_reactions using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+  if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='content_comments' and policyname='content_comments_owner') then create policy content_comments_owner on content_comments using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;
+end $$;
+`;
+const contentCommunityMigration:PostgresMigration={id:"0007_content_community",checksum:createHash("sha256").update(contentCommunitySql).digest("hex"),async up(transaction){await transaction.query(contentCommunitySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -762,4 +851,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   productGovernanceMigration,
   aiGenerationMigration,
   commerceOrdersMigration,
+  contentCommunityMigration,
 ];

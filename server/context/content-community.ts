@@ -1,0 +1,59 @@
+import { createHash } from "node:crypto";
+
+import type { IdentityPrincipal } from "./account.ts";
+
+export type ContentResourceType="creation"|"comment";
+export interface ContentRepository{
+  ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
+  listCreations(userId:string):Promise<readonly Readonly<Record<string,unknown>>[]>;
+  saveCreation(userId:string,input:Readonly<Record<string,unknown>>):Promise<Readonly<Record<string,unknown>>>;
+  getOwnedCreation(userId:string,id:string):Promise<Readonly<Record<string,unknown>>|null>;
+  listFavorites(userId:string):Promise<readonly Readonly<Record<string,unknown>>[]>;
+  setProductFavorite(userId:string,productId:string,active:boolean):Promise<Readonly<Record<string,unknown>>>;
+  listFeed(viewerId:string|null,cursor:{readonly at:string;readonly id:string}|null,limit:number,followingOnly?:boolean):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
+  getPublicCreation(viewerId:string|null,id:string):Promise<Readonly<Record<string,unknown>>|null>;
+  listPublications(userId:string):Promise<readonly Readonly<Record<string,unknown>>[]>;
+  publish(userId:string,id:string,input:PublicationInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<Readonly<Record<string,unknown>>>;
+  withdraw(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  reviewPublication(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  submitPublicationAppeal(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  reviewPublicationAppeal(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  setFollow(userId:string,creatorId:string,active:boolean,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  setReaction(userId:string,creationId:string,kind:"like"|"save",active:boolean,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  listComments(viewerId:string|null,creationId:string,cursor:{readonly at:string;readonly id:string}|null,limit:number):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
+  createComment(userId:string,creationId:string,input:CommentInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<Readonly<Record<string,unknown>>>;
+  deleteComment(userId:string,commentId:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  recordShare(userId:string,creationId:string,channel:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  submitReport(userId:string,input:ReportInput,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  submitModerationAppeal(userId:string,input:ModerationAppealInput,key:string):Promise<Readonly<Record<string,unknown>>>;
+  listContentCases(queue:string,resourceType:string,limit:number):Promise<readonly Readonly<Record<string,unknown>>[]>;
+  listModerationEvents(resourceType:ContentResourceType,resourceId:string,limit:number):Promise<readonly Readonly<Record<string,unknown>>[]>;
+  moderate(actorId:string,resourceType:ContentResourceType,resourceId:string,input:ModerationAction,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  dispatchOutbox(limit:number):Promise<number>;
+}
+
+export interface PublicationInput{readonly expectedVersion:number;readonly contentKind:"product"|"scene"|"video";readonly title:string;readonly body:string;readonly coverAssetRef:string|null;readonly videoAssetRef:string|null;readonly relatedProductIds:readonly string[];}
+export interface CommentInput{readonly body:string;readonly parentId:string|null;}
+export interface ReportInput{readonly resourceType:ContentResourceType;readonly resourceId:string;readonly category:string;readonly details:string;}
+export interface ModerationAppealInput{readonly resourceType:ContentResourceType;readonly resourceId:string;readonly reason:string;}
+export interface ModerationAction{readonly action:"start_review"|"hide"|"dismiss"|"restore"|"appeal_reject";readonly reason:string;readonly reportId:string|null;readonly appealId:string|null;}
+
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const BLOCKED=["儿童色情","恐怖主义宣传","交易毒品"];
+const REVIEW=["仇恨","暴力","裸露","自残","诈骗"];
+function record(value:unknown):Readonly<Record<string,unknown>>{if(!value||typeof value!=="object"||Array.isArray(value))throw contentError("请求内容格式无效");return value as Readonly<Record<string,unknown>>;}
+function text(value:unknown,label:string,min:number,max:number):string{const result=String(value??"").normalize("NFKC").trim();if(result.length<min||result.length>max)throw contentError(`${label}需为 ${min} 至 ${max} 个字符`,400,"CONTENT_INPUT_INVALID");return result;}
+export function contentError(message:string,statusCode=400,code="CONTENT_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
+export function requireContentUuid(value:unknown,label="内容"):string{const id=String(value||"").trim().toLowerCase();if(!UUID.test(id))throw contentError(`${label}标识无效`,400,"CONTENT_RESOURCE_INVALID");return id;}
+export function requireContentKey(value:unknown):string{return requireContentUuid(value,"幂等键");}
+function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.entries(value).filter(([,item])=>item!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,canonical(item)]));}
+export function contentFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
+export function assessContent(value:string):"allow"|"review"|"block"{const normalized=value.normalize("NFKC").toLowerCase();if(BLOCKED.some(term=>normalized.includes(term)))return"block";if(REVIEW.some(term=>normalized.includes(term)))return"review";return"allow";}
+export function normalizeCreation(value:unknown):Readonly<Record<string,unknown>>{const body=record(value),payload=body.payload&&typeof body.payload==="object"&&!Array.isArray(body.payload)?body.payload as Readonly<Record<string,unknown>>:body;return{product_id:body.productId??body.product_id??null,title:String(body.title??payload.title??"").slice(0,120)||null,payload};}
+export function normalizePublication(value:unknown,current:Readonly<Record<string,unknown>>):PublicationInput{const body=record(value),payload=current.payload&&typeof current.payload==="object"&&!Array.isArray(current.payload)?current.payload as Readonly<Record<string,unknown>>:{},item=payload.item&&typeof payload.item==="object"&&!Array.isArray(payload.item)?payload.item as Readonly<Record<string,unknown>>:{};const contentKind=String(body.content_kind||"product") as PublicationInput["contentKind"];if(!["product","scene","video"].includes(contentKind))throw contentError("发布类型无效");const expectedVersion=Number(body.expected_version??current.publication_version??0);if(!Number.isInteger(expectedVersion)||expectedVersion<0)throw contentError("发布版本无效");const related=Array.isArray(body.related_product_ids)?body.related_product_ids.map(value=>requireContentUuid(value,"关联商品")):current.product_id?[requireContentUuid(current.product_id,"关联商品")]:[];return{expectedVersion,contentKind,title:text(body.title??current.public_title??current.title??item.title,"作品标题",1,120),body:text(body.body??current.public_body??item.story??item.desc,"作品说明",1,2000),coverAssetRef:String(body.cover_asset_ref??item.img??payload.imageUrl??"").trim()||null,videoAssetRef:String(body.video_asset_ref??item.videoUrl??payload.videoUrl??"").trim()||null,relatedProductIds:related};}
+export function normalizeComment(value:unknown):CommentInput{const body=record(value);return{body:text(body.body,"评论",1,1000),parentId:body.parent_id?requireContentUuid(body.parent_id,"父评论"):null};}
+export function normalizeReport(value:unknown):ReportInput{const body=record(value),resourceType=String(body.resource_type) as ContentResourceType,category=String(body.category||"");if(!["creation","comment"].includes(resourceType)||!["illegal","abuse","infringement","spam","privacy","misleading","harassment","hate","violence","nudity","fraud","other"].includes(category))throw contentError("举报类型无效",400,"CONTENT_REPORT_INVALID");const details=String(body.details||"").normalize("NFKC").trim().slice(0,1000);if(category==="other"&&details.length<4)throw contentError("请说明举报原因",400,"CONTENT_REPORT_INVALID");return{resourceType,resourceId:requireContentUuid(body.resource_id,"内容"),category,details};}
+export function normalizeModerationAppeal(value:unknown):ModerationAppealInput{const body=record(value),resourceType=String(body.resource_type) as ContentResourceType;if(!["creation","comment"].includes(resourceType))throw contentError("申诉资源类型无效");return{resourceType,resourceId:requireContentUuid(body.resource_id,"内容"),reason:text(body.reason,"申诉理由",4,1000)};}
+export function normalizeModerationAction(value:unknown):ModerationAction{const body=record(value),action=String(body.action) as ModerationAction["action"];if(!["start_review","hide","dismiss","restore","appeal_reject"].includes(action))throw contentError("内容治理动作无效");return{action,reason:text(body.reason,"治理结论",4,1000),reportId:body.report_id?requireContentUuid(body.report_id,"举报"):null,appealId:body.appeal_id?requireContentUuid(body.appeal_id,"申诉"):null};}
+export function parseCursor(value:unknown):{readonly at:string;readonly id:string}|null{if(!value)return null;try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,at=new Date(String(parsed.at));if(!Number.isFinite(at.getTime()))throw new Error();return{at:at.toISOString(),id:requireContentUuid(parsed.id)}}catch{throw contentError("分页游标无效",400,"CONTENT_CURSOR_INVALID");}}
+export function encodeCursor(at:unknown,id:unknown):string{return Buffer.from(JSON.stringify({at:new Date(String(at)).toISOString(),id:String(id)}),"utf8").toString("base64url");}

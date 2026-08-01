@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b7";
+export const API_CONTRACT_VERSION = "2026-08-02-b8";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -59,6 +59,26 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/favorites",access:"user",successStatus:200,successShape:"{ items: Favorite[] }" },
   { method:"POST",path:"/api/favorites",access:"user",successStatus:201,successShape:"Favorite" },
   { method:"DELETE",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/content/feed",access:"public",successStatus:200,successShape:"ContentFeedPage" },
+  { method:"GET",path:"/api/content/creations/:creationId",access:"public",successStatus:200,successShape:"PublicContent" },
+  { method:"GET",path:"/api/content/publications/mine",access:"user",successStatus:200,successShape:"{ items: PrivateContentPublication[] }" },
+  { method:"POST",path:"/api/content/publications",access:"user",successStatus:201,successShape:"PrivateContentPublication" },
+  { method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication" },
+  { method:"DELETE",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication" },
+  { method:"POST",path:"/api/content/publications/:creationId/appeals",access:"user",successStatus:201,successShape:"ContentPublicationAppeal" },
+  { method:"PATCH",path:"/api/admin/content-publications/:creationId",access:"admin",successStatus:200,successShape:"PrivateContentPublication" },
+  { method:"PATCH",path:"/api/admin/content-publication-appeals/:appealId",access:"admin",successStatus:200,successShape:"ContentPublicationAppeal" },
+  { method:"PUT",path:"/api/content/creators/:creatorId/follow",access:"user",successStatus:200,successShape:"ContentFollowState" },
+  { method:"PUT",path:"/api/content/creations/:creationId/reactions/:kind",access:"user",successStatus:200,successShape:"ContentReactionState" },
+  { method:"GET",path:"/api/content/creations/:creationId/comments",access:"public",successStatus:200,successShape:"ContentCommentPage" },
+  { method:"POST",path:"/api/content/creations/:creationId/comments",access:"user",successStatus:201,successShape:"ContentComment" },
+  { method:"DELETE",path:"/api/content/comments/:commentId",access:"user",successStatus:200,successShape:"ContentCommentDeletion" },
+  { method:"POST",path:"/api/content/creations/:creationId/shares",access:"user",successStatus:201,successShape:"ContentShareReceipt" },
+  { method:"POST",path:"/api/content/reports",access:"user",successStatus:201,successShape:"ContentReportReceipt" },
+  { method:"POST",path:"/api/content/appeals",access:"user",successStatus:201,successShape:"ContentModerationAppeal" },
+  { method:"GET",path:"/api/admin/content-cases",access:"admin",successStatus:200,successShape:"ContentCasePage" },
+  { method:"GET",path:"/api/admin/content-cases/:type/:resourceId/events",access:"admin",successStatus:200,successShape:"ContentModerationEventPage" },
+  { method:"PATCH",path:"/api/admin/content-cases/:type/:resourceId",access:"admin",successStatus:200,successShape:"ContentModerationEvent" },
   { method:"GET",path:"/api/cart",access:"user",successStatus:200,successShape:"{ items: CartItem[] }" },
   { method:"POST",path:"/api/cart",access:"user",successStatus:201,successShape:"CartItem" },
   { method:"PATCH",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem" },

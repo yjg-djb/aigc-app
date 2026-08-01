@@ -45,7 +45,7 @@
 | B5 库存与商品治理 | inventory alerts/ledger、variant merchandising、review versions、product mutation idempotency | `catalog` Context、库存/审核 Orchestration | 库存流水、告警、审核版本、幂等键和唯一约束 | 并发更新不超卖；重复操作可重放；审核历史完整 | 完成 |
 | B6 AI 创作与 Worker | design pipeline、generation jobs/worker、billing/cost、安全审计、manual tasks、three-view、try-on sessions | `ai`、`creation`、`display`、AI Engine、Worker | AI 任务、版本、额度、成本、审计、租约、私有素材 | queued→terminal；超时/取消/有限重试；不重复计费；私有素材隔离 | 完成 |
 | B7 购物车、订单与履约 | checkout consistency、order idempotency、multistore、inventory restore、atomic notifications、replay-safe actions | `cart`、`orders`、`notifications`、支付边界 | 订单/明细/履约、事务、行锁、库存恢复、Outbox | 重复键同载荷返回原单；异载荷 409；库存只扣/还一次；非法状态拒绝 | 完成 |
-| B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 待开始 |
+| B8 内容发布与互动 | publication、appeals、social interactions、comments、abuse controls、interaction notifications、library | `discover`、`creations`、`notifications`、内容安全 Context | 内容、版本、申诉、互动、举报、限流和通知 | 发布/撤回/申诉；点赞收藏幂等；越权不可见；滥用边界 | 完成 |
 | B9 售后、退款与结算 | after-sales、conversations、logistics、refund ledger/provider results/retries、settlement batches/reconciliation | `orders/after-sales`、`merchant/settlements`、Payment Engine | 售后、物流、退款、结算、对账和 Provider 事件 | webhook/退款幂等；资金事实不可后台伪造；批次可重跑；差异可追踪 | 待开始 |
 | B10 平台后台与治理 | platform admin、RBAC、store/product governance、content safety、AI operations、audit、policy governance | `admin` Feature；治理和访问 Context | 角色分配、队列 read model、审计、策略版本和原子执行 | AAL2；最小权限；队列分页稳定；治理写入原子；完整审计链 | 待开始 |
 | B11 可观测性与发布 | telemetry、SLO alerts、alert outbox/operations、conversion funnel、deployment/release safeguards | `operations`、Observability/Alert Engines | 指标、告警 Outbox、隐私最小化漏斗、发布证据 | trace 可贯通；告警重试；无 PII 泄漏；发布/回滚/恢复演练 | 待开始 |
@@ -181,3 +181,15 @@ B0–B6 已完成。B6 已将 AI 设计编排、持久任务 Worker、额度/成
 - [x] `pnpm verify` 通过：181 个单测、6 个 Playwright E2E、86 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、38 个既有 warning。
 
 B0–B7 已完成。B8 将迁移内容发布、申诉、互动、举报、滥用控制、互动通知和作品库。
+
+## 13. B8 验收证据
+
+- [x] 建立 `content-community-routes → content-community-service → content-community Context → PostgreSQL Repository` 五层切片；PostgreSQL 模式下私人作品、商品收藏、公开内容流、评论和治理不再回落 Supabase。
+- [x] PostgreSQL 迁移建立发布版本与申诉、关注/点赞/收藏/评论/分享、举报、治理事件和内容通知 Outbox；用户资源同时使用 RLS 和显式账号条件。
+- [x] 发布、撤回、平台审核与申诉均使用版本检查、事务锁和幂等指纹；重放不重复增加点赞、评论、分享计数或通知。
+- [x] 内容安全 Context 执行发布/评论预检、互动限流、自我举报拒绝和合法状态转换；管理操作继续要求管理员角色与 AAL2。
+- [x] 非演示环境的发现页读取真实内容流，点赞、收藏、关注、评论和分享调用真实 API；个人中心增加发布、修改、撤回和驳回申诉入口，演示交互保持不变。
+- [x] 真实 PostgreSQL 契约 4/4 通过：双账号私人资产隔离、发布/撤回幂等与版本冲突、互动重放不重复计数、举报/隐藏/申诉/恢复全链路。
+- [x] `pnpm verify` 通过：186 个单测、6 个 Playwright E2E、90 个服务端模块架构门禁和生产构建通过；Lint 为 0 error、38 个既有 warning。
+
+B0–B8 已完成。B9 迁移售后、物流、退款事实、结算批次与对账。
