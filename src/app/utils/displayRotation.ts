@@ -19,6 +19,12 @@ export function getNextDisplayAngle(angle: DisplayViewAngle): DisplayViewAngle {
   return DISPLAY_VIEW_ANGLES[(currentIndex + 1) % DISPLAY_VIEW_ANGLES.length].id;
 }
 
+export function shouldShowDisplayRefreshScan(
+  generatingAngles: DisplayViewAngle[],
+): boolean {
+  return generatingAngles.includes("front");
+}
+
 export function buildDisplayAnglePrompt({
   basePrompt,
   angle,

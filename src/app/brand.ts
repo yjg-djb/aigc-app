@@ -5,6 +5,8 @@ export const IDO_BRAND = {
   labStoreName: "IDO LAB 店铺",
   labSourceName: "IDO LAB",
   icon: "/brand/ido-app-icon.svg",
+  authLockup: "/brand/ido-brand-board.jpg",
+  authLockupLight: "/brand/ido-auth-original.png",
   wordmarkOnDark: "/brand/ido-wordmark-on-dark.svg",
   wordmarkOnLight: "/brand/ido-wordmark-on-light.svg",
 } as const;

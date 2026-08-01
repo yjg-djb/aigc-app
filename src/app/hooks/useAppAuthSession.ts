@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { onApiAuthRequired } from "../services/api";
 import {
   getCurrentSession,
+  invalidateCurrentAuthSession,
   onAuthStateChange,
-  signOut,
   type AuthSession,
 } from "../services/supabase";
 
@@ -85,7 +85,7 @@ export function useAppAuthSession({
       if (recoveryInProgress) return;
       recoveryInProgress = true;
       setAuthInterruptionMessage("登录状态已失效。为保护账号，请重新登录后继续。");
-      void signOut()
+      void invalidateCurrentAuthSession()
         .catch(() => undefined)
         .finally(() => {
           activateAuthSession(null);

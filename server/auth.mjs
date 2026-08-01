@@ -6,11 +6,39 @@ import {
   SUPABASE_URL,
 } from "./config.mjs";
 import { supabaseRequest } from "./repositories/data.mjs";
+import {
+  assertPlatformPermission,
+  resolvePlatformAccess,
+} from "./services/platform-access.mjs";
+import { isStoreQualificationCurrent } from "./services/store-qualification.mjs";
 
 function bearerToken(req) {
   const authorization = String(req?.headers?.authorization || "");
   if (!authorization.startsWith("Bearer ")) return null;
   return authorization.slice("Bearer ".length).trim() || null;
+}
+
+function isAccountStatusCompatibilityError(error) {
+  return ["42703","42P01","PGRST204","PGRST205"].includes(String(error?.code || ""));
+}
+
+async function assertAccountCanUseApi(user) {
+  if (!configured.database || !user?.id) return user;
+  try {
+    const rows=await supabaseRequest("profiles",{
+      query:`?select=account_status&id=eq.${encodeURIComponent(user.id)}&limit=1`,
+    });
+    const status=rows?.[0]?.account_status;
+    if (status === "deletion_executing" || status === "deleted") {
+      throw Object.assign(new Error("账号已停用"),{ statusCode:401,code:"ACCOUNT_INACTIVE",expose:true });
+    }
+    return user;
+  } catch (error) {
+    // Keep pre-migration environments operable; once the account migration is
+    // present, failures are closed rather than silently bypassing the status.
+    if (isAccountStatusCompatibilityError(error)) return user;
+    throw error;
+  }
 }
 
 export function decodeBearerClaims(req) {
@@ -49,7 +77,7 @@ export async function requestUser(req) {
     const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       headers: { apikey: SUPABASE_SECRET_KEY, Authorization: authorization },
     });
-    if (response.ok) return response.json();
+    if (response.ok) return assertAccountCanUseApi(await response.json());
   }
   if (
     configured.database
@@ -62,6 +90,12 @@ export async function requestUser(req) {
     return { id:"local-demo-user", app_metadata:{ role:"admin" } };
   }
   throw Object.assign(new Error("请先登录"), { statusCode: 401 });
+}
+
+export async function optionalRequestUser(req) {
+  const authorization = String(req?.headers?.authorization || "");
+  if (configured.database && !authorization.startsWith("Bearer ")) return null;
+  return requestUser(req);
 }
 
 export async function requestUserId(req) {
@@ -80,12 +114,19 @@ export async function requirePlatformAdmin(req) {
   );
 }
 
+export async function requirePlatformPermission(req, permission) {
+  const user = await requirePlatformAdmin(req);
+  const access = await resolvePlatformAccess(user);
+  assertPlatformPermission(access, permission);
+  return { user, access };
+}
+
 export async function findManagedStore(user) {
   if (configured.database) {
     const rows = await supabaseRequest("stores", {
-      query: `?select=id,name,slug,store_type,logo_url,description,status&owner_id=eq.${encodeURIComponent(user.id)}&status=eq.active&order=created_at.asc&limit=1`,
+      query: `?select=id,name,slug,store_type,logo_url,description,status,application,qualification_expires_at,updated_at&owner_id=eq.${encodeURIComponent(user.id)}&status=eq.active&order=created_at.asc&limit=1`,
     });
-    return rows?.[0] || null;
+    return isStoreQualificationCurrent(rows?.[0]) ? rows[0] : null;
   }
   if (process.env.NODE_ENV !== "production") {
     return {
@@ -96,6 +137,16 @@ export async function findManagedStore(user) {
       logo_url: null,
       description: "仅用于本地开发验证",
       status: "active",
+      qualification_expires_at: "2099-12-31T23:59:59.000Z",
+      application: {
+        entity_type: "company",
+        entity_name: "IDO LAB 本地演示主体",
+        contact_name: "店铺负责人",
+        contact_phone: "13800000000",
+        product_categories: ["服饰", "配饰"],
+        qualification_url: null,
+        fulfillment_note: "按订单约定完成生产、质检和发货。",
+      },
     };
   }
   return null;

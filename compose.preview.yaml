@@ -1,0 +1,76 @@
+name: ido-friends-preview
+
+services:
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?请配置 VITE_SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:?请配置 VITE_SUPABASE_PUBLISHABLE_KEY}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${IDO_HTTP_PORT:-8080}:80"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: runtime
+    command: ["node", "server/index.mjs"]
+    env_file:
+      - .env.preview.local
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 8787
+      NODE_ENV: production
+      SKIP_LOCAL_ENV_FILE: "true"
+    expose:
+      - "8787"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8787/api/health/ready').then(response=>{if(!response.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 4
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    stop_grace_period: 40s
+
+  worker:
+    build:
+      context: .
+      target: runtime
+    command: ["node", "server/worker.mjs"]
+    env_file:
+      - .env.preview.local
+    environment:
+      NODE_ENV: production
+      SKIP_LOCAL_ENV_FILE: "true"
+    depends_on:
+      api:
+        condition: service_healthy
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    stop_grace_period: 3m

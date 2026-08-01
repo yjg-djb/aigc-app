@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   legacyCartVariants: "atelier.cartVariants",
   creations: "atelier.creations",
   orders: "atelier.orders",
+  addresses: "atelier.addresses",
   marketCatalog: "atelier.marketCatalog",
   createDraft: "atelier.createDraft",
   aiDesignerIdentity: "atelier.aiDesignerIdentity",

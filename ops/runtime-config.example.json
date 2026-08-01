@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "recordedAt": "2026-08-01T00:12:00.000Z",
+  "contractSha256": "replace-with-runtime-contract-sha256",
+  "environment": "production",
+  "projectRef": "replaceproduction000",
+  "releaseSha": "replace-with-full-git-commit-sha",
+  "schemaVersion": "20260801060925",
+  "ok": false,
+  "errors": [
+    {
+      "code": "RUNTIME_CONFIG_NOT_RUN",
+      "message": "必须由 verify:runtime-config 根据目标环境生成，不能手工把模板改成通过"
+    }
+  ],
+  "summary": {
+    "checkedVariableCount": 0,
+    "selectedPaymentIds": [],
+    "aiProvider": null,
+    "alertProvider": null,
+    "sensitiveValueCount": 0
+  }
+}

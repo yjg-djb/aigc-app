@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyRound, LoaderCircle, LogOut, QrCode } from "lucide-react";
 import { IdoBrandIcon } from "./IdoBrand";
 import {
   beginTotpEnrollment,
   getMfaSecuritySnapshot,
-  signOut,
   verifyTotpFactor,
   type AuthSession,
   type TotpEnrollment,
@@ -12,6 +11,10 @@ import {
 import { isPlatformAdmin, resolveMfaRequirement } from "../domain/authSecurity";
 import { readableAuthError } from "../utils/authErrors";
 import { toQrCodeImageSource } from "../utils/mfa";
+import {
+  formatAccountSignOutFailure,
+  signOutCurrentAccount,
+} from "../orchestration/accountSignOut";
 
 type TotpFactorOption = {
   id: string;
@@ -34,6 +37,7 @@ export function MfaGate({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const factorRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const platformAdmin = isPlatformAdmin(session.user.app_metadata);
 
   const applySecuritySnapshot = useCallback((
@@ -132,9 +136,9 @@ export function MfaGate({
     setBusy(true);
     setError(null);
     try {
-      await signOut();
+      await signOutCurrentAccount();
     } catch (caught) {
-      setError(readableAuthError(caught));
+      setError(formatAccountSignOutFailure(caught));
       setBusy(false);
     }
   };
@@ -143,6 +147,19 @@ export function MfaGate({
   const qrCodeUrl = enrollment
     ? toQrCodeImageSource(enrollment.qrCode)
     : null;
+  const selectFactor = (factorId:string) => {
+    if (mode.type !== "verify") return;
+    setCode("");
+    setError(null);
+    setMode({ ...mode, factorId });
+  };
+  const moveFactorFocus = (index:number) => {
+    if (mode.type !== "verify" || mode.factors.length === 0) return;
+    const targetIndex = (index + mode.factors.length) % mode.factors.length;
+    const target = mode.factors[targetIndex];
+    selectFactor(target.id);
+    factorRefs.current[targetIndex]?.focus();
+  };
 
   return (
     <div className="flex h-full flex-col bg-[#f5f5f4] px-6 pb-8 pt-12 text-slate-950">
@@ -150,7 +167,7 @@ export function MfaGate({
       <h1 className="text-[28px] font-black tracking-tight">
         {mode.type === "enroll" ? "保护 IDO 管理员账号" : "IDO 双重验证"}
       </h1>
-      <p className="mt-2 max-w-[310px] text-[13px] leading-6 text-slate-500">
+      <p id="mfa-gate-description" className="mt-2 max-w-[310px] text-[13px] leading-6 text-slate-500">
         {mode.type === "enroll"
           ? "管理员必须绑定验证器后才能进入平台后台。二维码和密钥仅在本页展示，请勿转发。"
           : mode.type === "verify"
@@ -159,14 +176,15 @@ export function MfaGate({
       </p>
 
       {mode.type === "loading" && (
-        <div className="mt-10 flex items-center gap-2 text-[13px] font-bold text-slate-500">
-          <LoaderCircle size={17} className="animate-spin" />
+        <div role="status" aria-live="polite" className="mt-10 flex items-center gap-2 text-[13px] font-bold text-slate-500">
+          <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
           正在检查验证因子
         </div>
       )}
 
       {mode.type === "enroll" && !enrollment && (
         <button
+          type="button"
           onClick={() => void startEnrollment()}
           disabled={busy}
           className="mt-7 flex h-12 items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[14px] font-extrabold text-white disabled:opacity-60"
@@ -195,16 +213,30 @@ export function MfaGate({
       {mode.type === "verify" && mode.factors.length > 1 && (
         <div className="mt-6">
           <p className="mb-2 text-[11px] font-extrabold text-slate-600">选择当前可用的验证器</p>
-          <div className="grid gap-2" role="group" aria-label="选择身份验证器">
-            {mode.factors.map(factor => (
+          <div className="grid gap-2" role="radiogroup" aria-label="选择身份验证器">
+            {mode.factors.map((factor,index) => (
               <button
                 key={factor.id}
+                ref={element => { factorRefs.current[index] = element; }}
                 type="button"
-                aria-pressed={mode.factorId === factor.id}
-                onClick={() => {
-                  setCode("");
-                  setError(null);
-                  setMode({ ...mode, factorId: factor.id });
+                role="radio"
+                aria-checked={mode.factorId === factor.id}
+                tabIndex={mode.factorId === factor.id ? 0 : -1}
+                onClick={() => selectFactor(factor.id)}
+                onKeyDown={event => {
+                  if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                    event.preventDefault();
+                    moveFactorFocus(index + 1);
+                  } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    moveFactorFocus(index - 1);
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    moveFactorFocus(0);
+                  } else if (event.key === "End") {
+                    event.preventDefault();
+                    moveFactorFocus(mode.factors.length - 1);
+                  }
                 }}
                 className={`rounded-[13px] px-3 py-2.5 text-left text-[12px] font-extrabold ring-1 ${
                   mode.factorId === factor.id
@@ -220,35 +252,39 @@ export function MfaGate({
       )}
 
       {(mode.type === "verify" || enrollment) && (
-        <div className="mt-5">
+        <form className="mt-5" onSubmit={event => {
+          event.preventDefault();
+          void verify();
+        }}>
           <label className="flex h-12 items-center gap-3 rounded-[14px] border border-slate-200 bg-white px-4 focus-within:border-slate-400">
-            <KeyRound size={17} className="text-slate-400" />
+            <KeyRound size={17} className="text-slate-400" aria-hidden="true" />
             <input
               value={code}
               onChange={event => setCode(event.target.value.replace(/\D/gu, "").slice(0, 6))}
-              onKeyDown={event => { if (event.key === "Enter") void verify(); }}
               inputMode="numeric"
               autoComplete="one-time-code"
               aria-label="6 位身份验证码"
+              aria-describedby={`mfa-gate-description${error ? " mfa-gate-error" : ""}`}
               placeholder="6 位验证码"
               className="min-w-0 flex-1 bg-transparent text-[16px] font-bold tracking-[0.28em] outline-none placeholder:text-[13px] placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400"
             />
           </label>
           <button
-            onClick={() => void verify()}
+            type="submit"
             disabled={busy}
             className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[14px] font-extrabold text-white disabled:opacity-60"
           >
             {busy ? <LoaderCircle size={17} className="animate-spin" /> : "验证并进入"}
           </button>
-        </div>
+        </form>
       )}
 
       {error && (
-        <div role="alert" className="mt-4 rounded-[12px] bg-rose-50 px-3 py-2.5 text-[12px] text-rose-700">
+        <div id="mfa-gate-error" role="alert" className="mt-4 rounded-[12px] bg-rose-50 px-3 py-2.5 text-[12px] text-rose-700">
           <p>{error}</p>
           {mode.type === "loading" && (
             <button
+              type="button"
               onClick={() => {
                 setError(null);
                 setMode({ type: "loading" });
@@ -263,6 +299,7 @@ export function MfaGate({
       )}
 
       <button
+        type="button"
         onClick={() => void exitAccount()}
         disabled={busy}
         className="mt-auto flex items-center justify-center gap-2 text-[12px] font-bold text-slate-500 disabled:opacity-60"

@@ -77,6 +77,33 @@ describe("useCreateDraftPersistence", () => {
     expect(onSaveError).not.toHaveBeenCalled();
   });
 
+  it("does not overwrite an existing draft while the editor has no unsaved work", () => {
+    vi.useFakeTimers();
+    writeScopedStored(STORAGE_KEYS.createDraft, "user:user-a", {
+      prompt: "keep this draft",
+      material: "silver",
+      updatedAt: 1,
+    });
+
+    renderHook(() => useCreateDraftPersistence<TestDraft>({
+      storageScope: "user:user-a",
+      draft: { prompt: "", material: "gold" },
+      hasUnsavedWork: false,
+      onSaveError: vi.fn(),
+    }));
+    act(() => vi.advanceTimersByTime(500));
+
+    expect(readScopedStored<TestDraft | null>(
+      STORAGE_KEYS.createDraft,
+      "user:user-a",
+      null,
+    )).toEqual({
+      prompt: "keep this draft",
+      material: "silver",
+      updatedAt: 1,
+    });
+  });
+
   it("protects only sessions that contain unsaved work", () => {
     const addEventListener = vi.spyOn(window, "addEventListener");
     const removeEventListener = vi.spyOn(window, "removeEventListener");

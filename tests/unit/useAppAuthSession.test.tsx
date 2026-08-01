@@ -6,9 +6,9 @@ import type { AuthSession } from "../../src/app/services/supabase";
 
 const serviceMocks = vi.hoisted(() => ({
   getCurrentSession: vi.fn(),
+  invalidateCurrentAuthSession: vi.fn(),
   onApiAuthRequired: vi.fn(),
   onAuthStateChange: vi.fn(),
-  signOut: vi.fn(),
 }));
 
 vi.mock("../../src/app/services/api", () => ({
@@ -17,8 +17,8 @@ vi.mock("../../src/app/services/api", () => ({
 
 vi.mock("../../src/app/services/supabase", () => ({
   getCurrentSession: serviceMocks.getCurrentSession,
+  invalidateCurrentAuthSession: serviceMocks.invalidateCurrentAuthSession,
   onAuthStateChange: serviceMocks.onAuthStateChange,
-  signOut: serviceMocks.signOut,
 }));
 
 type AuthStateListener = (event: string, session: AuthSession | null) => void;
@@ -42,7 +42,7 @@ describe("useAppAuthSession", () => {
     authStateListener = null;
     authRequiredListener = null;
     serviceMocks.getCurrentSession.mockResolvedValue(null);
-    serviceMocks.signOut.mockResolvedValue(undefined);
+    serviceMocks.invalidateCurrentAuthSession.mockResolvedValue(undefined);
     serviceMocks.onAuthStateChange.mockImplementation((listener: AuthStateListener) => {
       authStateListener = listener;
       return vi.fn();
@@ -115,6 +115,9 @@ describe("useAppAuthSession", () => {
     const session = createSession("user-a");
     const onIdentityChange = vi.fn();
     serviceMocks.getCurrentSession.mockResolvedValue(session);
+    serviceMocks.invalidateCurrentAuthSession.mockRejectedValueOnce(
+      new Error("logout endpoint unavailable"),
+    );
 
     const { result } = renderHook(() => useAppAuthSession({
       cloudModeEnabled: true,
@@ -126,7 +129,7 @@ describe("useAppAuthSession", () => {
     act(() => authRequiredListener?.());
 
     await waitFor(() => expect(result.current.authSession).toBeNull());
-    expect(serviceMocks.signOut).toHaveBeenCalledOnce();
+    expect(serviceMocks.invalidateCurrentAuthSession).toHaveBeenCalledOnce();
     expect(result.current.authInterruptionMessage).toBe(
       "登录状态已失效。为保护账号，请重新登录后继续。",
     );

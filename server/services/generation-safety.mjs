@@ -1,10 +1,14 @@
 import crypto from "node:crypto";
 import {
   AI_CONTENT_SAFETY_MODE,
+  AI_WORKER_DEPLOYMENT_SCOPE,
+  configured,
 } from "../config.mjs";
 import {
   persistRecord,
 } from "../repositories/data.mjs";
+import { openLocalSafetyReviewTask } from "./ai-manual-tasks.mjs";
+import { evaluateSensitivePolicy, normalizePolicyText } from "./policy-governance.mjs";
 
 export const CONTENT_SAFETY_POLICY_VERSION = "2026-07-25.1";
 
@@ -219,46 +223,92 @@ function safetyError(decision) {
   );
 }
 
-export async function auditGenerationSafety(input, context) {
-  const assessment = assessGenerationSafety(input);
+export async function prepareGenerationSafety(input, context) {
+  const staticAssessment = assessGenerationSafety(input);
+  const normalizedPolicyText=normalizePolicyText(inputText(input));
+  const governed = await evaluateSensitivePolicy({ scope:"ai",text:normalizedPolicyText });
+  const governedDecision = governed.decision === "block" || governed.decision === "review"
+    ? governed.decision
+    : "allow";
+  const assessment = {
+    ...staticAssessment,
+    decision:staticAssessment.decision === "block" || governedDecision === "block"
+      ? "block"
+      : staticAssessment.decision === "review" || governedDecision === "review"
+        ? "review"
+        : "allow",
+    categories:[...new Set([...staticAssessment.categories,...(governed.ruleIds.length ? ["sensitive_term"] : [])])],
+    ruleIds:[...new Set([...staticAssessment.ruleIds,...governed.ruleIds])],
+  };
+  const event = {
+    id: crypto.randomUUID(),
+    request_id: context.requestId,
+    user_id: context.userId,
+    request_type: context.requestType,
+    stage: context.stage,
+    decision: assessment.decision,
+    enforcement_mode: AI_CONTENT_SAFETY_MODE,
+    deployment_scope: AI_WORKER_DEPLOYMENT_SCOPE,
+    policy_version: CONTENT_SAFETY_POLICY_VERSION,
+    categories: assessment.categories,
+    rule_ids: assessment.ruleIds,
+    input_fingerprint: assessment.inputFingerprint,
+    metadata: {
+      textLength: assessment.textLength,
+      hasReferenceImage: Boolean(input?.referenceImage),
+      historyItems: Array.isArray(input?.history)
+        ? Math.min(input.history.length, 8)
+        : 0,
+      productType: String(input?.productType || "").slice(0, 80),
+      sensitivePolicyVersion: governed.policyVersion,
+      sensitiveMatchedCount: governed.matchedCount,
+      sensitiveRuleIdsTruncated: governed.ruleIdsTruncated,
+    },
+    created_at: new Date().toISOString(),
+  };
+  return {
+    event,
+    assessment,
+    governed,
+    normalizedPolicyText,
+    shouldReject:AI_CONTENT_SAFETY_MODE === "enforce" && assessment.decision !== "allow",
+  };
+}
+
+export async function persistPreparedGenerationSafety(prepared) {
   const event = await persistRecord(
     "ai_content_safety_events",
     "generationSafetyEvents",
-    {
-      id: crypto.randomUUID(),
-      request_id: context.requestId,
-      user_id: context.userId,
-      request_type: context.requestType,
-      stage: context.stage,
-      decision: assessment.decision,
-      enforcement_mode: AI_CONTENT_SAFETY_MODE,
-      policy_version: CONTENT_SAFETY_POLICY_VERSION,
-      categories: assessment.categories,
-      rule_ids: assessment.ruleIds,
-      input_fingerprint: assessment.inputFingerprint,
-      metadata: {
-        textLength: assessment.textLength,
-        hasReferenceImage: Boolean(input?.referenceImage),
-        historyItems: Array.isArray(input?.history)
-          ? Math.min(input.history.length, 8)
-          : 0,
-        productType: String(input?.productType || "").slice(0, 80),
-      },
-      created_at: new Date().toISOString(),
-    },
+    prepared.event,
   );
-
-  if (
-    AI_CONTENT_SAFETY_MODE === "enforce"
-    && assessment.decision !== "allow"
-  ) {
-    const error = safetyError(assessment.decision);
+  await openLocalSafetyReviewTask(event);
+  if (prepared.shouldReject) {
+    const error = safetyError(prepared.assessment.decision);
     error.safetyEventId = event.id;
     throw error;
   }
   return {
     eventId: event.id,
-    ...assessment,
+    ...prepared.assessment,
     enforced: AI_CONTENT_SAFETY_MODE === "enforce",
+  };
+}
+
+export async function auditGenerationSafety(input, context) {
+  return persistPreparedGenerationSafety(await prepareGenerationSafety(input,context));
+}
+
+export function atomicGenerationSafetyPayload(prepared) {
+  if (!configured.database) return null;
+  const { created_at:ignoredCreatedAt,...event }=prepared.event;
+  void ignoredCreatedAt;
+  return {
+    event,
+    normalizedPolicyText:prepared.normalizedPolicyText,
+    policyDecision:prepared.governed.decision,
+    policyRuleIds:prepared.governed.ruleIds,
+    policyMatchedCount:prepared.governed.matchedCount,
+    policyRuleIdsTruncated:prepared.governed.ruleIdsTruncated,
+    policyVersion:prepared.governed.policyVersion,
   };
 }

@@ -8,12 +8,14 @@ describe("manufacturing profile normalization", () => {
       materials: ["三层防水面料"],
       process: "数码印花, 刺绣",
       limitations: "不可改变整体版型",
+      quality_checks: "图案避开压胶线，图案避开压胶线",
       status: "draft",
     }, "store-1");
 
     expect(profile.equipment).toEqual(["数码印花机", "工业绣花机"]);
     expect(profile.process).toEqual(["数码印花", "刺绣"]);
     expect(profile.shop_id).toBe("store-1");
+    expect(profile.quality_checks).toEqual(["图案避开压胶线"]);
   });
 
   it("does not allow an incomplete profile to become active", () => {

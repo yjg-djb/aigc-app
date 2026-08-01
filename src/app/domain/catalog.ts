@@ -29,6 +29,7 @@ export type ProductItem = {
   img: string;
   remoteId?: string;
   remoteStoreId?: string;
+  priceVersion?: string;
   marketMeta?: MarketCatalogMeta;
   variants?: ProductVariant[];
   selectedVariant?: ProductVariant;
@@ -47,11 +48,11 @@ export const PRODUCT_ASSETS = {
     "/product-assets/fashion-accessories/fashion-accessories-5.jpg",
   ],
   apparel: [
-    "/product-assets/fashion-collection/tee-arc-white.png",
-    "/product-assets/fashion-collection/longsleeve-lilac.png",
-    "/product-assets/fashion-collection/pajamas-deep-sea.png",
-    "/product-assets/fashion-collection/trousers-terracotta.png",
-    "/product-assets/fashion-collection/skirt-star-sand.png",
+    "/product-assets/fashion-collection/tee-arc-white.webp",
+    "/product-assets/fashion-collection/longsleeve-lilac.webp",
+    "/product-assets/fashion-collection/pajamas-deep-sea.webp",
+    "/product-assets/fashion-collection/trousers-terracotta.webp",
+    "/product-assets/fashion-collection/skirt-star-sand.webp",
   ],
   carAccessories: [
     "/product-assets/car-accessories/car-accessories-1.jpg",
@@ -75,23 +76,23 @@ export const PRODUCT_ASSETS = {
     "/product-assets/bags/bags-5.jpg",
   ],
   ski: [
-    "/product-assets/fashion-collection/ski-lava-ridge.png",
-    "/product-assets/fashion-collection/ski-polar-glacier.png",
-    "/product-assets/fashion-collection/hat-fold-beanie.png",
-    "/product-assets/fashion-collection/shoes-night-boot.png",
-    "/try-on/models/model-female-braids.png",
+    "/product-assets/fashion-collection/ski-lava-ridge.webp",
+    "/product-assets/fashion-collection/ski-polar-glacier.webp",
+    "/product-assets/fashion-collection/hat-fold-beanie.webp",
+    "/product-assets/fashion-collection/shoes-night-boot.webp",
+    "/try-on/models/model-female-braids.webp",
   ],
 };
 
 export function fallbackImageForType(type: unknown): string {
   const label = typeof type === "string" ? type : "";
-  if (label.includes("帽")) return "/product-assets/fashion-collection/hat-fold-beanie.png";
-  if (label.includes("鞋")) return "/product-assets/fashion-collection/shoes-luminous-sneaker.png";
-  if (label.includes("睡衣")) return "/product-assets/fashion-collection/pajamas-moon-grey.png";
-  if (label.includes("裙")) return "/product-assets/fashion-collection/skirt-star-sand.png";
-  if (label.includes("裤")) return "/product-assets/fashion-collection/trousers-terracotta.png";
-  if (label.includes("T恤")) return "/product-assets/fashion-collection/tee-arc-white.png";
-  if (label.includes("长袖")) return "/product-assets/fashion-collection/longsleeve-lilac.png";
+  if (label.includes("帽")) return "/product-assets/fashion-collection/hat-fold-beanie.webp";
+  if (label.includes("鞋")) return "/product-assets/fashion-collection/shoes-luminous-sneaker.webp";
+  if (label.includes("睡衣")) return "/product-assets/fashion-collection/pajamas-moon-grey.webp";
+  if (label.includes("裙")) return "/product-assets/fashion-collection/skirt-star-sand.webp";
+  if (label.includes("裤")) return "/product-assets/fashion-collection/trousers-terracotta.webp";
+  if (label.includes("T恤")) return "/product-assets/fashion-collection/tee-arc-white.webp";
+  if (label.includes("长袖")) return "/product-assets/fashion-collection/longsleeve-lilac.webp";
   if (label.includes("滑雪服") || label.includes("滑雪")) return PRODUCT_ASSETS.ski[0];
   if (label.includes("服装")) return PRODUCT_ASSETS.apparel[0];
   if (label.includes("箱包") || label.includes("包")) return PRODUCT_ASSETS.bags[0];

@@ -10,8 +10,35 @@ import {
   hydrateCreationRecord,
   parsePrivateAssetReference,
 } from "../services/asset-storage.mjs";
+import {
+  buildOwnedCreationQuery,
+  findOwnedLocalCreation,
+  privateCreationNotFoundError,
+  requireCreationResourceId,
+} from "../services/creation-access.mjs";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function normalizeAddressInput(body = {}) {
+  return {
+    recipient:String(body.recipient || "").trim(),
+    phone:String(body.phone || "").trim(),
+    province:String(body.province || "").trim(),
+    city:String(body.city || "").trim(),
+    district:String(body.district || "").trim(),
+    detail:String(body.detail || "").trim(),
+    is_default:Boolean(body.isDefault ?? body.is_default),
+  };
+}
+
+export function validateAddressInput(input) {
+  if (!input.recipient || !input.province || !input.city || !input.district || !input.detail) {
+    return "请完整填写收货人、省、市、区和详细地址";
+  }
+  if (!/^1[3-9]\d{9}$/.test(input.phone)) return "请输入有效的中国大陆手机号";
+  if (input.detail.length < 5 || input.detail.length > 100) return "详细地址请输入 5–100 个字符";
+  return "";
+}
 
 export async function handleLibraryRoutes(req, res, url) {
   if (url.pathname === "/api/creations" && req.method === "POST") {
@@ -81,6 +108,22 @@ export async function handleLibraryRoutes(req, res, url) {
     return send(res, 200, {
       items: await Promise.all((items || []).map(hydrateCreationRecord)),
     });
+  }
+  if (url.pathname.startsWith("/api/creations/") && req.method === "GET") {
+    const userId = await requestUserId(req);
+    const creationId = requireCreationResourceId(pathId(url.pathname, "/api/creations/"));
+    let creation;
+    if (configured.database) {
+      const rows = await supabaseRequest("creation_projects", {
+        query: buildOwnedCreationQuery(creationId, userId),
+      });
+      creation = rows?.[0] ?? null;
+    } else {
+      const db = await readLocalDb();
+      creation = findOwnedLocalCreation(db.creations, creationId, userId);
+    }
+    if (!creation) throw privateCreationNotFoundError();
+    return send(res, 200, await hydrateCreationRecord(creation));
   }
   if (url.pathname === "/api/favorites" && req.method === "GET") {
     const userId = await requestUserId(req);
@@ -215,9 +258,11 @@ export async function handleLibraryRoutes(req, res, url) {
   if (url.pathname === "/api/addresses" && req.method === "POST") {
     const userId = await requestUserId(req);
     const body = await readJsonBody(req);
-    if (!body.recipient || !body.phone || !body.detail) return send(res, 400, { message: "请完整填写收货人、手机号和详细地址" });
+    const input = normalizeAddressInput(body);
+    const validationError = validateAddressInput(input);
+    if (validationError) return send(res, 400, { message:validationError });
     const now = new Date().toISOString();
-    const record = { id: crypto.randomUUID(), user_id: userId, recipient: body.recipient, phone: body.phone, province: body.province || "", city: body.city || "", district: body.district || "", detail: body.detail, is_default: Boolean(body.isDefault), created_at: now, updated_at: now };
+    const record = { id:crypto.randomUUID(), user_id:userId, ...input, created_at:now, updated_at:now };
     if (configured.database) {
       if (record.is_default) {
         await supabaseRequest("addresses", { method: "PATCH", query: `?user_id=eq.${userId}&is_default=eq.true`, body: { is_default:false, updated_at:now }, prefer: "return=minimal" });
@@ -230,6 +275,63 @@ export async function handleLibraryRoutes(req, res, url) {
     db.addresses.unshift(record);
     await writeLocalDb(db);
     return send(res, 201, record);
+  }
+  const addressMatch = url.pathname.match(/^\/api\/addresses\/([^/]+)$/);
+  if (addressMatch && ["PATCH", "DELETE"].includes(req.method)) {
+    const userId = await requestUserId(req);
+    const addressId = decodeURIComponent(addressMatch[1]);
+    if (req.method === "DELETE") {
+      if (configured.database) {
+        const rows = await supabaseRequest("addresses", {
+          method:"DELETE",
+          query:`?id=eq.${encodeURIComponent(addressId)}&user_id=eq.${userId}`,
+          prefer:"return=representation",
+        });
+        if (!rows?.length) return send(res, 404, { message:"收货地址不存在" });
+        return send(res, 200, { ok:true });
+      }
+      const db = await readLocalDb();
+      const index = db.addresses.findIndex(item => item.id === addressId && item.user_id === userId);
+      if (index < 0) return send(res, 404, { message:"收货地址不存在" });
+      db.addresses.splice(index, 1);
+      await writeLocalDb(db);
+      return send(res, 200, { ok:true });
+    }
+
+    const body = await readJsonBody(req);
+    const input = normalizeAddressInput(body);
+    const validationError = validateAddressInput(input);
+    if (validationError) return send(res, 400, { message:validationError });
+    const now = new Date().toISOString();
+    if (configured.database) {
+      if (input.is_default) {
+        await supabaseRequest("addresses", {
+          method:"PATCH",
+          query:`?user_id=eq.${userId}&is_default=eq.true&id=neq.${encodeURIComponent(addressId)}`,
+          body:{ is_default:false, updated_at:now },
+          prefer:"return=minimal",
+        });
+      }
+      const rows = await supabaseRequest("addresses", {
+        method:"PATCH",
+        query:`?id=eq.${encodeURIComponent(addressId)}&user_id=eq.${userId}`,
+        body:{ ...input, updated_at:now },
+        prefer:"return=representation",
+      });
+      if (!rows?.length) return send(res, 404, { message:"收货地址不存在" });
+      return send(res, 200, rows[0]);
+    }
+    const db = await readLocalDb();
+    const index = db.addresses.findIndex(item => item.id === addressId && item.user_id === userId);
+    if (index < 0) return send(res, 404, { message:"收货地址不存在" });
+    if (input.is_default) {
+      db.addresses = db.addresses.map(item => item.user_id === userId
+        ? { ...item, is_default:false }
+        : item);
+    }
+    db.addresses[index] = { ...db.addresses[index], ...input, updated_at:now };
+    await writeLocalDb(db);
+    return send(res, 200, db.addresses[index]);
   }
   return false;
 }

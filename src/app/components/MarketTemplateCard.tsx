@@ -1,8 +1,10 @@
 import { Eye, Heart, Sparkles } from "lucide-react";
+import { OptimizedImage } from "./OptimizedImage";
 
 export type MarketTemplateCardData = {
   id: number;
   image: string;
+  fallbackImage: string;
   title: string;
   price: string;
   category: string;
@@ -39,10 +41,17 @@ function CapabilityBadge({ customizable }: { customizable: boolean }) {
 
 export function FeaturedMarketTemplateCard({ template, saved, onToggleSave, onDetail, onCustomize, onBuy }: SharedProps) {
   return (
-    <article className="w-[282px] flex-shrink-0 overflow-hidden rounded-[24px] bg-white shadow-[0_12px_30px_rgba(15,23,42,0.08)] ring-1 ring-black/[0.06]">
+    <article className="deferred-render-card w-[282px] flex-shrink-0 overflow-hidden rounded-[24px] bg-white shadow-[0_12px_30px_rgba(15,23,42,0.08)] ring-1 ring-black/[0.06]">
       <div className="relative h-[174px] overflow-hidden">
         <button onClick={onDetail} className="block h-full w-full text-left" aria-label={`查看模板：${template.title}`}>
-          <img src={template.image} alt={template.title} className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+          <OptimizedImage
+            src={template.image}
+            fallbackSrc={template.fallbackImage}
+            alt={template.title}
+            width={282}
+            height={174}
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-black/10" />
           <div className="absolute left-3 top-3">
             <CapabilityBadge customizable={template.customizable} />
@@ -86,10 +95,17 @@ export function FeaturedMarketTemplateCard({ template, saved, onToggleSave, onDe
 
 export function MarketTemplateCard({ template, saved, onToggleSave, onDetail, onCustomize, onBuy }: SharedProps) {
   return (
-    <article className="min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.065)] ring-1 ring-black/[0.055]">
+    <article className="deferred-render-card min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.065)] ring-1 ring-black/[0.055]">
       <div className="relative h-[190px] overflow-hidden">
         <button onClick={onDetail} className="block h-full w-full text-left" aria-label={`查看模板：${template.title}`}>
-          <img src={template.image} alt={template.title} className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+          <OptimizedImage
+            src={template.image}
+            fallbackSrc={template.fallbackImage}
+            alt={template.title}
+            width={190}
+            height={190}
+            className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+          />
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/38 to-transparent" />
           <div className="absolute left-2.5 top-2.5"><CapabilityBadge customizable={template.customizable} /></div>
         </button>

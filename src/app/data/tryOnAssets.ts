@@ -9,25 +9,25 @@ export const TRY_ON_MODEL_OPTIONS = [
     id:"female-bob",
     name:"凌霜",
     meta:"女 · 冷感短发 · 标准站姿",
-    img:"/try-on/models/model-female-bob.png",
+    img:"/try-on/models/model-female-bob.webp",
   },
   {
     id:"female-braids",
     name:"阿雅",
     meta:"女 · 运动气质 · 标准站姿",
-    img:"/try-on/models/model-female-braids.png",
+    img:"/try-on/models/model-female-braids.webp",
   },
   {
     id:"male-east-asian",
     name:"景川",
     meta:"男 · 都市简约 · 标准站姿",
-    img:"/try-on/models/model-male-east-asian.png",
+    img:"/try-on/models/model-male-east-asian.webp",
   },
   {
     id:"male-olive",
     name:"诺亚",
     meta:"男 · 成熟质感 · 标准站姿",
-    img:"/try-on/models/model-male-olive.png",
+    img:"/try-on/models/model-male-olive.webp",
   },
 ] as const;
 
@@ -48,7 +48,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"S-XL",
     tag:"可定制",
     story:"黑色建筑分割与冰蓝反光线构成未来感轮廓，可用 AI 重做配色、拼接比例与个人标识，再转化为可生产服装。",
-    img:"/try-on/products/technical-shell-black.png",
+    img:"/try-on/products/technical-shell-black.webp",
   },
   {
     id:42,
@@ -66,7 +66,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"S-L",
     tag:"可定制",
     story:"象牙白茧形长外套以钴蓝滚边勾勒结构，可继续设计领型、衣长、滚边颜色和专属图案。",
-    img:"/try-on/products/architectural-coat-ivory.png",
+    img:"/try-on/products/architectural-coat-ivory.webp",
   },
   {
     id:43,
@@ -84,7 +84,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"S-XL",
     tag:"可定制",
     story:"深梅紫到琥珀色的渐变与弧形绗缝形成强烈个性，可用 AI 调整色谱、蓬松度和分割纹样。",
-    img:"/try-on/products/bomber-plum-amber.png",
+    img:"/try-on/products/bomber-plum-amber.webp",
   },
   {
     id:44,
@@ -102,7 +102,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"S-XL",
     tag:"可定制",
     story:"阔腿比例、立体口袋与银色反光线适合男女穿搭，可继续设计裤长、口袋系统和反光图形。",
-    img:"/try-on/products/cargo-trousers-graphite.png",
+    img:"/try-on/products/cargo-trousers-graphite.webp",
   },
   {
     id:45,
@@ -120,7 +120,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"XS-L",
     tag:"可定制",
     story:"雕塑感单肩与斜向垂褶突出人物线条，可用 AI 改变肩部结构、裙摆层次和主题色。",
-    img:"/try-on/products/asymmetric-dress-cobalt.png",
+    img:"/try-on/products/asymmetric-dress-cobalt.webp",
   },
   {
     id:46,
@@ -138,7 +138,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"小号 / 肩带可调",
     tag:"可定制",
     story:"不对称折叠包体呈现液态金属感，可继续设计表面纹理、肩带配色和个性化五金。",
-    img:"/try-on/products/sculptural-crossbody-silver.png",
+    img:"/try-on/products/sculptural-crossbody-silver.webp",
   },
   {
     id:47,
@@ -156,7 +156,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"S-XL",
     tag:"可定制",
     story:"矿砂色短廓形与深橄榄模块拼片形成克制的建筑感，可继续设计拼片位置、滚边颜色、口袋系统与个人编号。",
-    img:"/try-on/products/cropped-jacket-sand.png",
+    img:"/try-on/products/cropped-jacket-sand.webp",
   },
   {
     id:48,
@@ -174,7 +174,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"XS-L",
     tag:"可定制",
     story:"酒红与近黑的单肩缠绕结构让针织拥有雕塑感，可用 AI 调整包裹方式、袖型、流苏长度与渐变比例。",
-    img:"/try-on/products/asymmetric-knit-crimson.png",
+    img:"/try-on/products/asymmetric-knit-crimson.webp",
   },
   {
     id:49,
@@ -192,7 +192,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"XS-L",
     tag:"可定制",
     story:"枪灰金属百褶与午夜蓝内层沿斜向开合，可继续设计裙长、褶宽、内外层配色与个性化图形。",
-    img:"/try-on/products/pleated-skirt-gunmetal.png",
+    img:"/try-on/products/pleated-skirt-gunmetal.webp",
   },
   {
     id:50,
@@ -210,7 +210,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"S-XL",
     tag:"可定制",
     story:"弧线分割、错位工装袋与蓝色明线让宽腿牛仔更具识别度，可继续设计水洗深度、分割走向和口袋布局。",
-    img:"/try-on/products/deconstructed-denim-indigo.png",
+    img:"/try-on/products/deconstructed-denim-indigo.webp",
   },
   {
     id:51,
@@ -228,7 +228,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"小号 / 双肩带",
     tag:"可定制",
     story:"半月包体、烟晶饰片与银色弧形手柄构成轻未来轮廓，可继续设计皮革颜色、饰片透明度、肩带和五金。",
-    img:"/try-on/products/crescent-bag-smoke.png",
+    img:"/try-on/products/crescent-bag-smoke.webp",
   },
   {
     id:52,
@@ -246,7 +246,7 @@ const CORE_TRY_ON_PRODUCT_CATALOG = [
     size:"38-44cm 可调",
     tag:"可定制",
     story:"交叠银色弧面围合出星轨结构，以钴蓝珐琅和不对称流苏收尾，可继续设计弧片节奏、主题色与纪念刻字。",
-    img:"/try-on/products/collar-necklace-star-orbit.png",
+    img:"/try-on/products/collar-necklace-star-orbit.webp",
   },
 ] as const;
 
@@ -277,6 +277,30 @@ export type TryOnCreationTemplate = {
     engraveLabel?: string;
   };
 };
+
+const STANDARD_APPAREL_SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+function standardSizeOptions(value: string) {
+  const normalized = value.trim().toUpperCase();
+  const [start, end, ...rest] = normalized.split("-");
+  if (!rest.length && start && end) {
+    const startIndex = STANDARD_APPAREL_SIZE_ORDER.indexOf(start);
+    const endIndex = STANDARD_APPAREL_SIZE_ORDER.indexOf(end);
+    if (startIndex >= 0 && endIndex >= startIndex) {
+      return STANDARD_APPAREL_SIZE_ORDER.slice(startIndex, endIndex + 1);
+    }
+  }
+  return value.split(/[、,，/]/).map(option => option.trim()).filter(Boolean);
+}
+
+function standardProductPositions(productType: string) {
+  if (/裤子/.test(productType)) return ["腰头", "侧缝", "前片", "裤脚"];
+  if (/半身裙/.test(productType)) return ["腰头", "前片", "后片", "裙摆"];
+  if (/鞋履/.test(productType)) return ["鞋面", "鞋侧", "后跟", "鞋舌"];
+  if (/帽子/.test(productType)) return ["帽身", "帽檐", "侧面", "后部"];
+  if (/睡衣/.test(productType)) return ["上衣前片", "上衣后片", "袖口", "裤腿"];
+  return ["领口", "胸前", "袖部", "下摆"];
+}
 
 function buildCreationTemplate(product: (typeof TRY_ON_PRODUCT_CATALOG)[number], index: number): TryOnCreationTemplate {
   const isJewelry = /项链|戒指|手链|耳饰|吊坠/.test(product.type);
@@ -309,11 +333,11 @@ function buildCreationTemplate(product: (typeof TRY_ON_PRODUCT_CATALOG)[number],
     positions:["包身", "翻盖", "肩带", "五金"],
     engraveLabel:"名字 / 包牌",
   } : {
-    materials:[product.material, "再生机能面料", "结构针织", "轻量复合织物"],
-    sizes:[product.size, "S", "M", "L", "XL"],
+    materials:[product.material],
+    sizes:standardSizeOptions(product.size),
     mainColors:[["矿砂白", "#E8E2D8"], ["午夜蓝", "#17213A"], ["深酒红", "#641C2A"], ["炭黑", "#111827"]],
     accentColors:[["钴蓝", "#1746A2"], ["橄榄绿", "#596044"], ["银灰", "#CBD5E1"], ["暗红", "#991B1B"]],
-    positions:isBottom ? ["腰头", "侧缝", "前片", "下摆"] : ["领口", "胸前", "袖部", "下摆"],
+    positions:standardProductPositions(product.type),
     engraveLabel:"名字 / 编号",
   };
   return {

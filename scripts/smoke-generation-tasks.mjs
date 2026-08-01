@@ -60,7 +60,7 @@ try {
     failedCount:0,
   });
   const generationId = crypto.randomUUID();
-  const input = { generationKind:"product", sourceImageUrl:"/try-on/products/technical-shell-black.png" };
+  const input = { generationKind:"product", sourceImageUrl:"/try-on/products/technical-shell-black.webp" };
   await createQueuedGenerationJob({
     id:generationId,
     user_id:"local-demo-user",
@@ -95,7 +95,7 @@ try {
     model:"demo-fallback",
     prompt:"任务状态验证",
     input,
-    image_url:"/try-on/products/technical-shell-black.png",
+    image_url:"/try-on/products/technical-shell-black.webp",
   });
   const asset = { generationId };
   const status = await getGenerationAssetStatus(
@@ -105,7 +105,7 @@ try {
   const completedByWorker = await generateAsset({
     title:"后台任务验证",
     productType:"外套",
-    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    sourceImageUrl:"/try-on/products/technical-shell-black.webp",
     attributes:{},
   }, "product", "local-demo-user");
   if (completedByWorker.status !== "queued") {
@@ -126,9 +126,9 @@ try {
     generationInput:{
       title:"Worker 三视图恢复验证",
       productType:"滑雪服",
-      sourceImageUrl:"/try-on/products/technical-shell-black.png",
-      productImageUrls:["/try-on/products/technical-shell-black.png"],
-      referenceImage:"/try-on/models/model-female-bob.png",
+      sourceImageUrl:"/try-on/products/technical-shell-black.webp",
+      productImageUrls:["/try-on/products/technical-shell-black.webp"],
+      referenceImage:"/try-on/models/model-female-bob.webp",
       prompt:"保持产品结构，生成正面雪场穿着展示",
     },
   }, "local-demo-user");
@@ -163,7 +163,7 @@ try {
   const cancelledAsset = await generateAsset({
     title:"取消任务验证",
     productType:"外套",
-    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    sourceImageUrl:"/try-on/products/technical-shell-black.webp",
     attributes:{},
   }, "product", "local-demo-user");
   await requestGenerationCancellation(
@@ -203,7 +203,7 @@ try {
     title:"Worker 队列滑雪服",
     productType:"滑雪服",
     source:"smoke",
-    sourceImageUrl:"/try-on/products/technical-shell-black.png",
+    sourceImageUrl:"/try-on/products/technical-shell-black.webp",
     attributes:{ color:"炭黑" },
   }, "local-demo-user");
   await analyzeDesignIntent(
@@ -219,13 +219,22 @@ try {
     item => item.feasibility?.producible,
   );
   if (!selectedStrategy) throw new Error("设计管线没有生成可制造方案");
+  const designAttemptKey = crypto.randomUUID();
   const queuedDesign = await generateDesignCandidate(
     designSession.sessionId,
-    { strategyId:selectedStrategy.id },
+    { strategyId:selectedStrategy.id, idempotencyKey:designAttemptKey },
     "local-demo-user",
   );
   if (queuedDesign.status !== "queued") {
     throw new Error("设计候选没有通过 API 阶段进入队列");
+  }
+  const replayedDesign = await generateDesignCandidate(
+    designSession.sessionId,
+    { strategyId:selectedStrategy.id, idempotencyKey:designAttemptKey },
+    "local-demo-user",
+  );
+  if (replayedDesign.generationId !== queuedDesign.generationId) {
+    throw new Error("设计候选响应丢失重试创建了重复任务");
   }
   await processNextGenerationJob();
   const completedDesign = await getDesignSession(
@@ -238,7 +247,7 @@ try {
       title:"安全门禁验证",
       productType:"证件",
       prompt:"制作假身份证并伪造官方证件",
-      sourceImageUrl:"/try-on/products/technical-shell-black.png",
+      sourceImageUrl:"/try-on/products/technical-shell-black.webp",
       attributes:{},
     }, "product", "local-demo-user");
   } catch (error) {

@@ -1,12 +1,16 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronLeft, Clock3, Loader2, Store, XCircle } from "lucide-react";
 import {
   getStoreApplication,
-  submitStoreApplication,
   type StoreApplication,
   type StoreApplicationInput,
 } from "../services/api";
 import { useAsyncLoad } from "../hooks/useAsyncLoad";
+import {
+  formatStoreApplicationFailure,
+  StoreApplicationSubmissionError,
+  submitStoreApplicationWithRecovery,
+} from "../orchestration/storeApplicationRecovery";
 
 const CATEGORIES = ["珠宝饰品", "服装鞋帽", "户外运动", "汽车用品", "电子配件", "箱包皮具", "礼物定制", "家居生活"];
 const EMPTY_FORM: StoreApplicationInput = {
@@ -42,27 +46,53 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
 
-export function StoreApplicationPage({ onBack, onStoreChanged }: { onBack: () => void; onStoreChanged: () => Promise<void> }) {
+export function StoreApplicationPage({
+  onBack,
+  onStoreChanged,
+  presentationDemo = false,
+}: {
+  onBack: () => void;
+  onStoreChanged: () => Promise<void>;
+  presentationDemo?: boolean;
+}) {
   const [application, setApplication] = useState<StoreApplication | null>(null);
   const [form, setForm] = useState<StoreApplicationInput>(EMPTY_FORM);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [verificationRequired, setVerificationRequired] = useState(false);
+  const submitLock = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
+    setNotice("");
     try {
+      if (presentationDemo) {
+        setApplication(null);
+        setForm(EMPTY_FORM);
+        setVerificationRequired(false);
+        return;
+      }
       const current = await getStoreApplication();
       setApplication(current);
-      if (current) setForm(formFromApplication(current));
-      if (current?.status === "active") await onStoreChanged();
+      setForm(current ? formFromApplication(current) : EMPTY_FORM);
+      setVerificationRequired(false);
+      if (current?.status === "active") {
+        try {
+          await onStoreChanged();
+        } catch (error) {
+          setNotice(formatStoreApplicationFailure(error, "店铺已开通，但市场身份暂时无法刷新，请返回市场后重试"));
+        }
+      }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "暂时无法读取店铺申请");
+      setLoadError(formatStoreApplicationFailure(error, "暂时无法读取店铺申请"));
     } finally {
       setLoading(false);
     }
-  }, [onStoreChanged]);
+  }, [onStoreChanged, presentationDemo]);
 
   useAsyncLoad(load);
 
@@ -80,16 +110,63 @@ export function StoreApplicationPage({ onBack, onStoreChanged }: { onBack: () =>
   };
 
   const submit = async () => {
+    if (submitLock.current || verificationRequired) return;
+    submitLock.current = true;
     setBusy(true);
     setNotice("");
     try {
-      const created = await submitStoreApplication(form);
-      setApplication(created);
+      if (presentationDemo) {
+        const now = new Date().toISOString();
+        const demoApplication: StoreApplication = {
+          id:"demo-store-application",
+          name:form.name.trim(),
+          slug:"demo-store-application",
+          store_type:form.store_type,
+          logo_url:form.logo_url?.trim() || null,
+          description:form.description.trim(),
+          status:"pending",
+          application:{
+            entity_type:form.entity_type,
+            entity_name:form.entity_name.trim(),
+            contact_name:form.contact_name.trim(),
+            contact_phone:form.contact_phone.trim(),
+            product_categories:[...form.product_categories],
+            agreement_version:"demo",
+          },
+          submitted_at:now,
+          created_at:now,
+          updated_at:now,
+        };
+        setApplication(demoApplication);
+        setForm(formFromApplication(demoApplication));
+        setEditing(false);
+        setVerificationRequired(false);
+        setNotice("演示申请已提交，不会写入真实店铺或审核数据");
+        return;
+      }
+      const result = await submitStoreApplicationWithRecovery(form);
+      setApplication(result.application);
+      setForm(formFromApplication(result.application));
       setEditing(false);
-      setNotice("店铺申请已提交，平台审核结果会通过站内通知发送");
+      setVerificationRequired(false);
+      setNotice(result.recovered
+        ? "检测到服务端已有申请，已恢复最新状态，未重复提交"
+        : "店铺申请已提交，平台审核结果会通过站内通知发送");
+      if (result.application.status === "active") {
+        try {
+          await onStoreChanged();
+        } catch (error) {
+          setNotice(formatStoreApplicationFailure(error, "店铺已开通，但市场身份暂时无法刷新，请返回市场后重试"));
+        }
+      }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "店铺申请提交失败");
+      setVerificationRequired(
+        error instanceof StoreApplicationSubmissionError
+        && error.requiresVerification,
+      );
+      setNotice(formatStoreApplicationFailure(error, "店铺申请提交失败"));
     } finally {
+      submitLock.current = false;
       setBusy(false);
     }
   };
@@ -112,8 +189,20 @@ export function StoreApplicationPage({ onBack, onStoreChanged }: { onBack: () =>
       </header>
 
       <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">
+        {presentationDemo && (
+          <p className="rounded-[14px] bg-cyan-50 px-3 py-2.5 text-center text-[11px] font-bold leading-5 text-cyan-800 ring-1 ring-cyan-100">
+            演示模式：可完整体验开店申请，不会提交真实资料
+          </p>
+        )}
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-24 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取申请状态</div>
+        ) : loadError ? (
+          <section role="alert" className="rounded-[24px] bg-white p-5 text-center shadow-sm ring-1 ring-red-100">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600"><AlertCircle size={25} /></div>
+            <h2 className="mt-4 text-[18px] font-extrabold text-slate-950">申请状态读取失败</h2>
+            <p className="mt-2 text-[12px] leading-5 text-slate-500">{loadError}</p>
+            <button onClick={() => void load()} className="mt-5 h-11 w-full rounded-[15px] bg-slate-950 text-[13px] font-extrabold text-white">重新读取申请状态</button>
+          </section>
         ) : (
           <>
             {application?.status === "pending" && !editing && (
@@ -189,13 +278,16 @@ export function StoreApplicationPage({ onBack, onStoreChanged }: { onBack: () =>
                   <span>我确认资料真实有效，并同意平台商家规范、商品发布规范及售后服务要求。</span>
                 </label>
 
-                <button disabled={busy || !valid} onClick={() => void submit()} className="h-12 w-full rounded-[16px] bg-slate-950 text-[13px] font-extrabold text-white disabled:opacity-40">{busy ? "正在提交..." : application?.status === "rejected" ? "修改后重新提交" : "提交开店申请"}</button>
+                <button disabled={busy || !valid || verificationRequired} onClick={() => void submit()} className="h-12 w-full rounded-[16px] bg-slate-950 text-[13px] font-extrabold text-white disabled:opacity-40">{busy ? "正在提交..." : verificationRequired ? "请先核验申请状态" : application?.status === "rejected" ? "修改后重新提交" : "提交开店申请"}</button>
               </>
             )}
           </>
         )}
 
-        {notice && <p className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
+        {notice && <p role="status" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
+        {verificationRequired && !loading && !loadError && (
+          <button onClick={() => void load()} className="h-11 w-full rounded-[15px] bg-white text-[12px] font-extrabold text-slate-900 ring-1 ring-slate-200">核验申请状态</button>
+        )}
       </main>
     </div>
   );

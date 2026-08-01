@@ -3,35 +3,14 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { positionalArgs } from "./lib/cli-args.mjs";
+import { parseEnvSource } from "./lib/env-file.mjs";
+
 const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const envFile = resolve(projectRoot, process.argv[2] || ".env.local");
+const [envFileArgument] = positionalArgs();
+const envFile = resolve(projectRoot, envFileArgument || ".env.local");
 const migrationsDirectory = join(projectRoot, "supabase", "migrations");
 const distDirectory = join(projectRoot, "dist");
-
-function parseEnv(source) {
-  const values = new Map();
-
-  for (const rawLine of source.split(/\r?\n/u)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-
-    const separator = line.indexOf("=");
-    if (separator < 1) continue;
-
-    const key = line.slice(0, separator).trim();
-    let value = line.slice(separator + 1).trim();
-    if (
-      value.length >= 2 &&
-      ((value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'")))
-    ) {
-      value = value.slice(1, -1);
-    }
-    values.set(key, value);
-  }
-
-  return values;
-}
 
 function listFiles(directory) {
   if (!existsSync(directory)) return [];
@@ -70,7 +49,7 @@ const add = (status, label, detail) => checks.push({ status, label, detail });
 if (!existsSync(envFile)) {
   add("FAIL", "本地环境文件", `${basename(envFile)} 不存在`);
 } else {
-  const env = parseEnv(readFileSync(envFile, "utf8"));
+  const env = parseEnvSource(readFileSync(envFile, "utf8"));
   const supabaseUrl = env.get("SUPABASE_URL") || "";
   const publicUrl = env.get("VITE_SUPABASE_URL") || "";
   const secretKey = env.get("SUPABASE_SECRET_KEY") || "";

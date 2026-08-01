@@ -6,6 +6,10 @@ import {
   type CompletedConstrainedDesignResult,
   type QueuedDesignResult,
 } from "../services/api";
+import {
+  describeApiError,
+  isApiMutationOutcomeUncertain,
+} from "../services/api/errors";
 
 export type DesignGenerationLifecycleServices = {
   start: typeof generateConstrainedProductDesign;
@@ -18,12 +22,15 @@ type StartGenerationAction = {
   sessionId: string;
   strategyId: string;
   referenceImage?: string;
+  billingPriceVersion?: string;
+  idempotencyKey: string;
 };
 
 type RetryGenerationAction = {
   type: "retry";
   sessionId: string;
   generationId: string;
+  billingPriceVersion?: string;
 };
 
 export type DesignGenerationAction =
@@ -45,6 +52,7 @@ export type DesignGenerationFailure = {
   message: string;
   generationId?: string;
   retryable: boolean;
+  outcomeUncertain: boolean;
 };
 
 export type DesignGenerationCancellation = {
@@ -77,12 +85,31 @@ export async function runCreateDesignGeneration(
   services: DesignGenerationLifecycleServices = defaultServices,
 ): Promise<DesignGenerationOutcome> {
   const result = action.type === "start"
-    ? await services.start(
-        action.sessionId,
-        action.strategyId,
-        action.referenceImage,
-      )
-    : await services.retry(action.sessionId, action.generationId);
+    ? action.billingPriceVersion
+      ? await services.start(
+          action.sessionId,
+          action.strategyId,
+          action.referenceImage,
+          action.billingPriceVersion,
+          action.idempotencyKey,
+        )
+      : await services.start(
+          action.sessionId,
+          action.strategyId,
+          action.referenceImage,
+          undefined,
+          action.idempotencyKey,
+        )
+    : action.billingPriceVersion
+      ? await services.retry(
+          action.sessionId,
+          action.generationId,
+          action.billingPriceVersion,
+        )
+      : await services.retry(
+          action.sessionId,
+          action.generationId,
+        );
 
   return result.status === "completed"
     ? { state: "completed", result }
@@ -157,15 +184,20 @@ export function describeCreateDesignGenerationFailure(
   error: unknown,
   fallbackMessage: string,
 ): DesignGenerationFailure {
+  const descriptor = describeApiError(error, fallbackMessage);
+  const outcomeUncertain = isApiMutationOutcomeUncertain(descriptor)
+    && descriptor.recoveryAction === "retry";
   if (error instanceof ApiRequestError) {
     return {
-      message: error.message,
+      message: descriptor.message,
       generationId: error.generationId,
       retryable: Boolean(error.retryable && error.generationId),
+      outcomeUncertain,
     };
   }
   return {
-    message: error instanceof Error ? error.message : fallbackMessage,
+    message: descriptor.message,
     retryable: false,
+    outcomeUncertain,
   };
 }

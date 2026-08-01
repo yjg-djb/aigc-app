@@ -6,6 +6,7 @@ import {
   setApiAccessTokenProvider,
   setApiSessionRecoveryProvider,
 } from "../../src/app/services/api";
+import { apiRequestTimeoutMs } from "../../src/app/services/api/client";
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -15,6 +16,7 @@ function jsonResponse(status: number, body: unknown) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   setApiAccessTokenProvider(null);
   setApiSessionRecoveryProvider(null);
   vi.unstubAllGlobals();
@@ -46,9 +48,9 @@ describe("API auth recovery", () => {
   });
 
   it("requests re-authentication only after the refreshed token is also rejected", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(
       jsonResponse(401, { message: "登录状态已失效", code: "AUTH_REQUIRED" }),
-    );
+    ));
     const authRequired = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     setApiAccessTokenProvider(() => "stale-token");
@@ -58,6 +60,8 @@ describe("API auth recovery", () => {
     await expect(listProducts()).rejects.toMatchObject({
       statusCode: 401,
       code: "AUTH_REQUIRED",
+      kind: "authentication",
+      recoveryAction: "sign_in",
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -88,6 +92,8 @@ describe("API auth recovery", () => {
       statusCode: 0,
       code: "SESSION_REFRESH_FAILED",
       retryable: true,
+      kind: "session",
+      recoveryAction: "retry",
     });
     expect(authRequired).not.toHaveBeenCalled();
     unsubscribe();
@@ -104,8 +110,51 @@ describe("API auth recovery", () => {
       statusCode: 0,
       code: "NETWORK_ERROR",
       retryable: true,
+      kind: "network",
+      recoveryAction: "retry",
     });
     expect(authRequired).not.toHaveBeenCalled();
+    unsubscribe();
+  });
+
+  it("aborts a stalled response body and reports an explicit retryable timeout", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => (
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        }, { once:true });
+      })
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = expect(listProducts()).rejects.toMatchObject({
+      statusCode:0,
+      code:"REQUEST_TIMEOUT",
+      retryable:true,
+      kind:"timeout",
+      recoveryAction:"retry",
+    });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(apiRequestTimeoutMs);
+    await request;
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("requests re-authentication when refresh reports no recoverable session", async () => {
+    const authRequired = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      jsonResponse(401, { message: "登录状态已失效", code: "AUTH_REQUIRED" }),
+    ));
+    setApiAccessTokenProvider(() => "stale-token");
+    setApiSessionRecoveryProvider(() => null);
+    const unsubscribe = onApiAuthRequired(authRequired);
+
+    await expect(listProducts()).rejects.toMatchObject({
+      kind: "authentication",
+      recoveryAction: "sign_in",
+    });
+    expect(authRequired).toHaveBeenCalledOnce();
     unsubscribe();
   });
 });

@@ -283,8 +283,71 @@ async function publicDisplaySession(session, userId) {
   };
 }
 
+async function listRecentDisplaySessions(
+  workKey,
+  userId,
+  { status, limit = 5 } = {},
+) {
+  if (configured.database) {
+    const now = encodeURIComponent(new Date().toISOString());
+    const statusFilter = status
+      ? `&status=eq.${encodeURIComponent(status)}`
+      : "";
+    return supabaseRequest("display_generation_sessions", {
+      query: `?select=*&user_id=eq.${encodeURIComponent(userId)}&work_key=eq.${encodeURIComponent(workKey)}&expires_at=gt.${now}${statusFilter}&order=created_at.desc&limit=${limit}`,
+    });
+  }
+
+  const db = await readLocalDb();
+  return db.displaySessions
+    .filter(item => (
+      item.user_id === userId
+      && item.work_key === workKey
+      && (!status || item.status === status)
+      && new Date(item.expires_at).getTime() > Date.now()
+    ))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    .slice(0, limit);
+}
+
+function matchesDisplayContext(session, context) {
+  if (!context) return true;
+  return session.subject_kind === context.subjectKind
+    && session.scene_preset === context.scenePreset;
+}
+
+export function hasRunningDisplayJob(session) {
+  return Object.values(session.angles || {}).some(job => (
+    job && ACTIVE_JOB_STATUSES.has(job.status)
+  ));
+}
+
+async function findReusableDisplaySession(workKey, userId, context) {
+  const candidates = await listRecentDisplaySessions(workKey, userId, {
+    status: "active",
+  });
+  for (const candidate of candidates) {
+    if (!matchesDisplayContext(candidate, context)) continue;
+    const session = await publicDisplaySession(candidate, userId);
+    if (session.generationIds.front && hasRunningDisplayJob(session)) {
+      return session;
+    }
+  }
+  return null;
+}
+
 export async function createDisplayGenerationSession(input, userId) {
   const normalized = normalizeSessionInput(input);
+  const existing = await findReusableDisplaySession(
+    normalized.workKey,
+    userId,
+    {
+      subjectKind: normalized.subjectKind,
+      scenePreset: normalized.scenePreset,
+    },
+  );
+  if (existing) return existing;
+
   const id = crypto.randomUUID();
   const now = new Date();
   const session = await persistRecord(
@@ -357,6 +420,8 @@ export async function getDisplayGenerationSession(sessionId, userId) {
 
 export async function getLatestDisplayGenerationSession(workKey, userId) {
   const normalizedWorkKey = requiredText(workKey, "作品标识", 128);
+  const active = await findReusableDisplaySession(normalizedWorkKey, userId);
+  if (active) return active;
   let session;
   if (configured.database) {
     const now = encodeURIComponent(new Date().toISOString());

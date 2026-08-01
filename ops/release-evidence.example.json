@@ -1,19 +1,19 @@
 {
   "environment": "production",
-  "projectRef": "replaceprojectref000",
+  "projectRef": "replaceproduction000",
   "releaseSha": "replace-with-full-git-commit-sha",
-  "schemaVersion": "20260726122140",
-  "remoteMigrationVersion": "20260726122140",
+  "schemaVersion": "20260801060925",
+  "remoteMigrationVersion": "20260801060925",
   "backup": {
     "mode": "external",
-    "createdAt": "2026-07-26T00:00:00.000Z",
+    "createdAt": "2026-08-01T00:00:00.000Z",
     "reference": "replace-with-immutable-backup-reference",
     "includesDatabase": true,
     "includesStorageObjects": true
   },
   "restoreDrill": {
     "status": "passed",
-    "completedAt": "2026-07-26T00:00:00.000Z",
+    "completedAt": "2026-08-01T00:00:00.000Z",
     "targetProjectRef": "replacestagingref000"
   }
 }

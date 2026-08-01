@@ -1,0 +1,48 @@
+{
+  "formatVersion": 1,
+  "environment": "production",
+  "projectRef": "replaceproduction000",
+  "productionProjectRef": "replaceproduction000",
+  "releaseSha": "replace-with-full-git-commit-sha",
+  "schemaVersion": "20260801060925",
+  "createdAt": "2026-08-01T00:15:00.000Z",
+  "retentionDays": 180,
+  "retainUntil": "2027-01-28T00:15:00.000Z",
+  "artifacts": [
+    {
+      "id": "release-evidence",
+      "path": "release-evidence.json",
+      "sha256": "replace-with-release-evidence-sha256",
+      "createdAt": "2026-08-01T00:05:00.000Z",
+      "retainUntil": "2027-01-28T00:15:00.000Z"
+    },
+    {
+      "id": "policy-enforcement-evidence",
+      "path": "policy-enforcement-evidence.json",
+      "sha256": "replace-with-policy-evidence-sha256",
+      "createdAt": "2026-08-01T00:00:00.000Z",
+      "retainUntil": "2027-01-28T00:15:00.000Z"
+    },
+    {
+      "id": "deployment-health",
+      "path": "deployment-health.json",
+      "sha256": "replace-with-deployment-health-sha256",
+      "createdAt": "2026-08-01T00:10:00.000Z",
+      "retainUntil": "2027-01-28T00:15:00.000Z"
+    },
+    {
+      "id": "external-dependencies",
+      "path": "external-dependencies.json",
+      "sha256": "replace-with-external-dependencies-sha256",
+      "createdAt": "2026-08-01T00:10:00.000Z",
+      "retainUntil": "2027-01-28T00:15:00.000Z"
+    },
+    {
+      "id": "runtime-config",
+      "path": "runtime-config.json",
+      "sha256": "replace-with-runtime-config-sha256",
+      "createdAt": "2026-08-01T00:12:00.000Z",
+      "retainUntil": "2027-01-28T00:15:00.000Z"
+    }
+  ]
+}

@@ -36,6 +36,8 @@ describe("CheckoutPage order idempotency", () => {
         onDone={onDone}
         onCustomize={vi.fn()}
         onCreateAddress={vi.fn()}
+        onDeleteAddress={vi.fn()}
+        onUpdateAddress={vi.fn()}
       />,
     );
 

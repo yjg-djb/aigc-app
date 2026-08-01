@@ -1,0 +1,17 @@
+.git
+.github
+.codex-*
+.env
+.env.*
+!.env.example
+!.env.preview.example
+node_modules
+.pnpm-store
+dist
+coverage
+outputs
+playwright-report
+test-results
+public/generated
+server/data/local-db.json
+*.log

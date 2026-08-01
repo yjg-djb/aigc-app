@@ -90,6 +90,42 @@ describe("request security", () => {
     }
   });
 
+  it("allows HTTP only for exact loopback origins in preview production", () => {
+    expect(resolveAllowedOrigins(
+      "http://127.0.0.1:8080, http://localhost:8080, http://[::1]:8080",
+      "production",
+      "preview",
+    )).toEqual([
+      "http://127.0.0.1:8080",
+      "http://localhost:8080",
+      "http://[::1]:8080",
+    ]);
+
+    for (const value of [
+      "http://127.0.0.1:8080",
+      "http://localhost:8080",
+    ]) {
+      expect(() => resolveAllowedOrigins(
+        value,
+        "production",
+        "production",
+      )).toThrow();
+    }
+
+    for (const value of [
+      "http://192.168.1.20:8080",
+      "http://10.0.0.20:8080",
+      "http://localhost.example.test:8080",
+      "http://app.example.test",
+    ]) {
+      expect(() => resolveAllowedOrigins(
+        value,
+        "production",
+        "preview",
+      )).toThrow();
+    }
+  });
+
   it("returns CORS headers only to exact allowed origins", () => {
     const headers = {};
     const response = {
@@ -262,6 +298,7 @@ describe("request security", () => {
       cwd: process.cwd(),
       env: {
         ...process.env,
+        APP_ENV: "production",
         API_PORT: String(port),
         APP_ORIGIN: "http://localhost:5173",
         NODE_ENV: "production",
@@ -283,4 +320,42 @@ describe("request security", () => {
       .toBe(false);
     expect(output.unstructuredLines).toEqual([]);
   }, 10000);
+
+  it("starts preview production with an exact loopback HTTP origin", async () => {
+    const port = await reserveAvailablePort();
+    const origin = `http://127.0.0.1:${port}`;
+    const child = spawn(process.execPath, ["server/index.mjs"], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        APP_ENV: "preview",
+        APP_ORIGIN: origin,
+        API_PORT: String(port),
+        DOUBAO_API_KEY: "",
+        IMAGE_AI_PROVIDER: "doubao",
+        NODE_ENV: "production",
+        OPENAI_API_KEY: "",
+        SKIP_LOCAL_ENV_FILE: "true",
+        SUPABASE_SECRET_KEY: "test-only-server-secret",
+        SUPABASE_URL: "http://127.0.0.1:9",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const output = collectStructuredOutput(child);
+
+    try {
+      await waitUntil(
+        () => output.records.some(record => record.event === "server_started"),
+      );
+      const response = await fetch(`${origin}/api/health`, {
+        headers: { Origin: origin },
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("access-control-allow-origin")).toBe(origin);
+      expect(output.unstructuredLines).toEqual([]);
+    } finally {
+      await stopChild(child);
+    }
+  }, 15000);
 });

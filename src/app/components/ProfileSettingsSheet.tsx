@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import {
   ACCOUNT_ROLE_LABELS,
@@ -6,7 +6,11 @@ import {
 } from "../domain/authSecurity";
 import type { ProfileIdentity } from "../domain/profile";
 import { AdminMfaRecoverySettings } from "./AdminMfaRecoverySettings";
+import { AdminBackupTakeoverSettings } from "./AdminBackupTakeoverSettings";
 import { IdoBrandWordmark } from "./IdoBrand";
+import { AccountCenterPanel } from "./AccountCenterPanel";
+import { formatAccountSignOutFailure } from "../orchestration/accountSignOut";
+import { useDialogAccessibility } from "../hooks/useDialogAccessibility";
 
 const ROLE_DESCRIPTIONS: Record<AccountRole, string> = {
   demo: "仅使用演示数据，不代表真实账号权限",
@@ -20,38 +24,52 @@ export function ProfileSettingsSheet({
   open,
   identity,
   onClose,
+  onIdentityChange,
   onSignOut,
 }: {
   open: boolean;
   identity: ProfileIdentity;
   onClose: () => void;
-  onSignOut: () => void;
+  onIdentityChange: (identity: ProfileIdentity) => void;
+  onSignOut: () => Promise<void>;
 }) {
-  const [notificationEnabled, setNotificationEnabled] = useState(true);
-  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
-  const [publicByDefault, setPublicByDefault] = useState(false);
+  const [signOutBusy, setSignOutBusy] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const signOutLock = useRef(false);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>(open, onClose);
   const roleLabel = ACCOUNT_ROLE_LABELS[identity.role];
-  const preferences: [string, string, boolean, () => void][] = [
-    ["消息提醒", "订单、互动和创作进度", notificationEnabled, () => setNotificationEnabled(value => !value)],
-    ["自动保存创作", "编辑时持续保存草稿", autoSaveEnabled, () => setAutoSaveEnabled(value => !value)],
-    ["作品默认公开", "发布时允许社区浏览", publicByDefault, () => setPublicByDefault(value => !value)],
-  ];
+
+  const handleSignOut = async () => {
+    if (signOutLock.current) return;
+    signOutLock.current = true;
+    setSignOutBusy(true);
+    setSignOutError("");
+    try {
+      await onSignOut();
+      onClose();
+    } catch (error) {
+      setSignOutError(formatAccountSignOutFailure(error));
+    } finally {
+      signOutLock.current = false;
+      setSignOutBusy(false);
+    }
+  };
 
   if (!open) {
     return null;
   }
 
   return (
-    <div className="absolute inset-0 z-40 flex items-end bg-slate-950/18 backdrop-blur-[2px]">
-      <button className="absolute inset-0 cursor-default" onClick={onClose} aria-label="关闭设置" />
-      <section className="relative max-h-[92%] w-full overflow-y-auto rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)]">
+    <div ref={dialogRef} data-dialog-layer className="absolute inset-0 z-40 flex items-end bg-slate-950/18 backdrop-blur-[2px]">
+      <button tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default" onClick={onClose} disabled={signOutBusy} aria-label="关闭设置" />
+      <section role="dialog" aria-modal="true" aria-labelledby="profile-settings-title" className="relative max-h-[92%] w-full overflow-y-auto rounded-t-[24px] bg-white px-5 pb-6 pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.16)]">
         <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200" />
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h3 className="text-[18px] font-extrabold text-slate-950">偏好设置</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">设置会自动保存在当前设备</p>
+            <h3 id="profile-settings-title" className="text-[18px] font-extrabold text-slate-950">账号与隐私</h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">资料、偏好和数据生命周期</p>
           </div>
-          <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="完成设置">
+          <button onClick={onClose} disabled={signOutBusy} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 disabled:opacity-50" aria-label="完成设置">
             <X size={14} />
           </button>
         </div>
@@ -64,13 +82,20 @@ export function ProfileSettingsSheet({
           </div>
           {!identity.isDemo && (
             <button
-              onClick={() => { onClose(); onSignOut(); }}
-              className="h-8 rounded-[10px] border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700"
+              onClick={() => void handleSignOut()}
+              disabled={signOutBusy}
+              className="h-8 rounded-[10px] border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 disabled:opacity-50"
             >
-              退出
+              {signOutBusy ? "正在退出" : "退出"}
             </button>
           )}
         </div>
+
+        {signOutError && (
+          <p role="alert" className="mb-3 rounded-[12px] bg-rose-50 px-3 py-2.5 text-[11px] leading-5 text-rose-700">
+            {signOutError}
+          </p>
+        )}
 
         <div data-testid="account-role-summary" className="mb-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3">
           <div className="flex items-center justify-between gap-3">
@@ -82,27 +107,14 @@ export function ProfileSettingsSheet({
           <p className="mt-1.5 text-[10px] leading-5 text-slate-500">{ROLE_DESCRIPTIONS[identity.role]}</p>
         </div>
 
-        {identity.role === "admin" && <AdminMfaRecoverySettings />}
+        {identity.role === "admin" && <><AdminMfaRecoverySettings /><AdminBackupTakeoverSettings /></>}
 
-        <div className="space-y-2">
-          {preferences.map(([label, description, enabled, toggle]) => (
-            <button
-              key={label}
-              onClick={toggle}
-              aria-label={`${label}：${description}`}
-              aria-pressed={enabled}
-              className="flex w-full items-center justify-between rounded-[16px] bg-slate-50 px-3.5 py-3 text-left"
-            >
-              <span>
-                <span className="block text-[13px] font-extrabold text-slate-800">{label}</span>
-                <span className="mt-0.5 block text-[10px] text-slate-500">{description}</span>
-              </span>
-              <span className={`relative h-6 w-10 rounded-full transition-colors ${enabled ? "bg-teal-500" : "bg-slate-300"}`}>
-                <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${enabled ? "translate-x-5" : "translate-x-1"}`} />
-              </span>
-            </button>
-          ))}
+        <div className="mb-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3">
+          <p className="text-[12px] font-extrabold text-slate-800">通知与隐私</p>
+          <p className="mt-1 text-[10px] leading-5 text-slate-500">前往“我的 → 通知”按账号管理关注、互动和锁屏预览偏好。</p>
         </div>
+
+        <AccountCenterPanel identity={identity} onIdentityChange={onIdentityChange} />
         <IdoBrandWordmark className="mx-auto mt-5 h-auto w-44 object-contain" />
       </section>
     </div>

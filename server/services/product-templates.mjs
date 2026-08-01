@@ -6,6 +6,8 @@ import {
   upsertLocalRecord,
 } from "../repositories/data.mjs";
 import { getManufacturingProfile } from "./manufacturing-profiles.mjs";
+import { listCategorySchemas, resolveProductCategory } from "./category-schema.mjs";
+import { evaluateManufacturingBinding } from "./manufacturing-bindings.mjs";
 
 const ACTIVE_REQUIRED_LISTS = [
   ["fixed_attributes", "固定属性"],
@@ -119,7 +121,7 @@ function ensureTemplateCanActivate(record, product, profile) {
 
 export function normalizeProductTemplateInput(
   input = {},
-  { product, storeId, current = null, profile = null },
+  { product, storeId, current = null, profile = null, category = null, variants = [], enforceBinding = false },
 ) {
   const status = input.status === "active" ? "active" : "draft";
   const record = {
@@ -163,7 +165,15 @@ export function normalizeProductTemplateInput(
     },
     status,
   };
-  if (status === "active") ensureTemplateCanActivate(record, product, profile);
+  if (status === "active") {
+    ensureTemplateCanActivate(record, product, profile);
+    if (enforceBinding) {
+      const binding = evaluateManufacturingBinding({ product, variants, profile, category, template:record });
+      if (binding.status !== "ready") {
+        throw invalid(`制造绑定未通过：${binding.issues.slice(0, 6).map(issue => issue.message).join("；")}`, 409);
+      }
+    }
+  }
   return record;
 }
 
@@ -179,16 +189,46 @@ export async function getProductTemplate(productId, storeId) {
   return items?.[0] || null;
 }
 
+async function getProductVariants(productId) {
+  if (configured.database) {
+    return await supabaseRequest("product_variants", {
+      query:`?select=*&product_id=eq.${encodeURIComponent(productId)}&order=created_at.asc`,
+    }) || [];
+  }
+  return (await readLocalDb()).productVariants.filter(item => item.product_id === productId);
+}
+
+export async function getProductTemplateBindingContext(product, storeId, overrides = {}) {
+  const [template, profile, variants, category] = await Promise.all([
+    overrides.template === undefined ? getProductTemplate(product.id, storeId) : overrides.template,
+    overrides.profile === undefined ? getManufacturingProfile(storeId) : overrides.profile,
+    overrides.variants === undefined ? getProductVariants(product.id) : overrides.variants,
+    overrides.category === undefined ? resolveProductCategory(product).catch(() => null) : overrides.category,
+  ]);
+  return {
+    template,
+    manufacturingProfile:profile,
+    variants,
+    category,
+    manufacturingBinding:evaluateManufacturingBinding({ product, variants, profile, category, template }),
+  };
+}
+
 export async function saveProductTemplate(input, product, storeId) {
-  const [current, profile] = await Promise.all([
+  const [current, profile, variants, category] = await Promise.all([
     getProductTemplate(product.id, storeId),
     getManufacturingProfile(storeId),
+    getProductVariants(product.id),
+    resolveProductCategory(product).catch(() => null),
   ]);
   const normalized = normalizeProductTemplateInput(input, {
     product,
     storeId,
     current,
     profile,
+    variants,
+    category,
+    enforceBinding:true,
   });
   const now = new Date().toISOString();
   const record = {
@@ -260,14 +300,29 @@ export function productTemplateMatchesProfile(template, profile) {
 }
 
 export async function reconcileProductTemplatesForProfile(storeId, profile) {
-  const activeTemplates = configured.database
-    ? await supabaseRequest("product_templates", {
-      query: `?select=*&store_id=eq.${encodeURIComponent(storeId)}&status=eq.active`,
-    })
-    : (await readLocalDb()).productTemplates
-      .filter(item => item.store_id === storeId && item.status === "active");
-  const incompatible = (activeTemplates || [])
-    .filter(template => !productTemplateMatchesProfile(template, profile));
+  const db = configured.database ? null : await readLocalDb();
+  const [activeTemplates, products, categories] = await Promise.all([
+    configured.database
+      ? supabaseRequest("product_templates", { query:`?select=*&store_id=eq.${encodeURIComponent(storeId)}&status=eq.active` })
+      : db.productTemplates.filter(item => item.store_id === storeId && item.status === "active"),
+    configured.database
+      ? supabaseRequest("products", { query:`?select=*&store_id=eq.${encodeURIComponent(storeId)}` })
+      : db.products.filter(item => item.store_id === storeId),
+    listCategorySchemas(),
+  ]);
+  const productIds = Array.from(new Set((activeTemplates || []).map(item => item.product_id)));
+  const variants = configured.database
+    ? productIds.length
+      ? await supabaseRequest("product_variants", { query:`?select=*&product_id=in.(${productIds.map(encodeURIComponent).join(",")})` })
+      : []
+    : db.productVariants.filter(item => productIds.includes(item.product_id));
+  const productById = new Map((products || []).map(item => [item.id, item]));
+  const incompatible = (activeTemplates || []).filter(template => {
+    const product = productById.get(template.product_id);
+    const category = product && ((categories || []).find(item => item.id === product.category_id) || (categories || []).find(item => item.name === product.category));
+    const productVariants = (variants || []).filter(item => item.product_id === template.product_id);
+    return !product || evaluateManufacturingBinding({ product, variants:productVariants, profile, category, template }).status !== "ready";
+  });
   await Promise.all(incompatible.map(template =>
     persistTemplateDeactivation(template, storeId, "draft")));
   return incompatible.length;

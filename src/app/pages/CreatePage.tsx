@@ -1,14 +1,19 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import {
+  getAiGenerationBudget,
   getProductDesignContext,
+  getRecentCreativeTemplates,
+  recordCreativeTemplateUsage,
   type AiDesignConcept,
+  type AiGenerationBudget,
   type AiGuideMessage,
   type AiGuideResponse,
   type CompletedConstrainedDesignResult,
   type ManufacturingProfile,
   type ManufacturingValidation,
   type ProductTemplateIntelligence,
+  type RecentCreativeTemplate,
   type TemplateMatchResult,
 } from "../services/api";
 import { AiDesignConversation, type AiConversationItem } from "../components/AiDesignConversation";
@@ -17,10 +22,12 @@ import { CreativeProductAttributesSheet } from "../components/CreativeProductAtt
 import { CreativeTemplatePicker } from "../components/CreativeTemplatePicker";
 import {
   buildCreativeTemplateCatalog,
+  findProductForDraftTemplate,
   previewTemplateIntelligence,
   type CreativeTemplate,
 } from "../data/createTemplates";
 import type { ProductItem } from "../domain/catalog";
+import { createActionIdempotencyStore } from "../domain/actionIdempotency";
 import { buildCompletedCreationPayload } from "../domain/createCompletion";
 import type { CreatedProductPayload } from "../domain/creation";
 import {
@@ -45,8 +52,10 @@ import {
   executeCreateDesignGenerationCancellation,
 } from "../orchestration/createDesignGenerationLifecycle";
 import { runCreateDesignStrategyPipeline } from "../orchestration/createDesignStrategyPipeline";
+import { formatCreationSaveFailure } from "../orchestration/creationSaveRecovery";
 import {
   applyCreateDesignCandidateVersion,
+  formatCreateVersionControlFailure,
   undoCreateDesignVersion,
   type CreateDesignResult,
   type CreateDesignVersion,
@@ -92,11 +101,15 @@ export function CreatePage({
   storageScope: StorageScope;
   restoreDraft?: boolean;
 }) {
-  const { incomingTemplate, baseTemplates, templates } = buildCreativeTemplateCatalog(template);
-
   const [savedDraft] = useState<CreateDraft | null>(() => (
     readInitialCreateDraft<CreateDraft>(storageScope, restoreDraft)
   ));
+  const restoredDraftProduct = template
+    ? null
+    : findProductForDraftTemplate(products, savedDraft?.templateId);
+  const { incomingTemplate, baseTemplates, templates } = buildCreativeTemplateCatalog(
+    template ?? restoredDraftProduct,
+  );
   const defaultTemplate = templates.find(item => item.id === savedDraft?.templateId)
     ?? incomingTemplate
     ?? baseTemplates[0];
@@ -128,6 +141,11 @@ export function CreatePage({
   });
   const [attrsOpen, setAttrsOpen] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [versionMutating, setVersionMutating] = useState(false);
+  const [completionBusy, setCompletionBusy] = useState(false);
+  const versionMutationLock = useRef(false);
+  const completionLock = useRef(false);
+  const [generationAttempts] = useState(createActionIdempotencyStore);
   const [generationError, setGenerationError] = useState("");
   const [generatedDesign, setGeneratedDesign] = useState<CreateDesignResult | null>(draftMatchesTemplate ? savedDraft?.generatedDesign ?? null : null);
   const [aiGuide, setAiGuide] = useState<AiGuideResponse | null>(null);
@@ -166,6 +184,39 @@ export function CreatePage({
   const [accentTone, setAccentTone] = useState(draftMatchesTemplate ? savedDraft?.accentTone ?? defaultTemplate.attrs.accentColors?.[0]?.[0] ?? "" : defaultTemplate.attrs.accentColors?.[0]?.[0] ?? "");
   const [position, setPosition] = useState(draftMatchesTemplate ? savedDraft?.position ?? defaultTemplate.attrs.positions?.[0] ?? "" : defaultTemplate.attrs.positions?.[0] ?? "");
   const [engraving, setEngraving] = useState(draftMatchesTemplate ? savedDraft?.engraving ?? "" : "");
+  const [generationBudget, setGenerationBudget] = useState<AiGenerationBudget | null>(null);
+  const [generationBudgetLoading, setGenerationBudgetLoading] = useState(true);
+  const [generationBudgetError, setGenerationBudgetError] = useState("");
+  const [recentTemplates, setRecentTemplates] = useState<RecentCreativeTemplate[]>([]);
+  const [recentTemplatesLoading, setRecentTemplatesLoading] = useState(true);
+
+  const refreshGenerationBudget = useCallback(async () => {
+    setGenerationBudgetLoading(true);
+    setGenerationBudgetError("");
+    try {
+      const budget = await getAiGenerationBudget("product");
+      setGenerationBudget(budget);
+      return budget;
+    } catch (error) {
+      setGenerationBudgetError(
+        error instanceof Error ? error.message : "暂时无法读取 AI 额度",
+      );
+      return null;
+    } finally {
+      setGenerationBudgetLoading(false);
+    }
+  }, []);
+
+  const refreshRecentTemplates = useCallback(async () => {
+    setRecentTemplatesLoading(true);
+    try {
+      setRecentTemplates(await getRecentCreativeTemplates(8));
+    } catch {
+      setRecentTemplates([]);
+    } finally {
+      setRecentTemplatesLoading(false);
+    }
+  }, []);
 
   useCreateDraftPersistence<CreateDraft>({
     storageScope,
@@ -221,6 +272,14 @@ export function CreatePage({
   });
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void refreshGenerationBudget();
+      void refreshRecentTemplates();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refreshGenerationBudget, refreshRecentTemplates, storageScope]);
+
+  useEffect(() => {
     if (!draftNotice) return;
     const timer = window.setTimeout(() => setDraftNotice(""), 3200);
     return () => window.clearTimeout(timer);
@@ -268,13 +327,6 @@ export function CreatePage({
     : designMode === "free"
       ? "先说一个故事、一种感觉或一个想留住的瞬间"
       : "选择模板后，我们一起把你的想法变成产品";
-  const aiGuideStatus = manufacturingValidation?.producible
-    ? "方案可以继续打样"
-    : aiGuide?.mode === "live"
-      ? "设计适配已完成"
-      : aiGuide
-        ? "设计方案已准备"
-        : "AI 设计团队已就绪";
   const activePipelineStage = pipelineStages.find(stage => stage.status === "active");
   const aiGuideQuestion = aiGuide?.nextQuestion || aiGuide?.reply || (selectedTemplate
     ? `已准备好为「${selectedTemplate.title}」进行设计。告诉我你想要的风格或感受，我会整理三个可以继续深化的方向。`
@@ -340,6 +392,18 @@ export function CreatePage({
     setPrompt("");
     setDraftNotice("已切换模板");
     setTemplatePickerOpen(false);
+    void recordCreativeTemplateUsage({
+      templateKey: item.id,
+      templateTitle: item.title,
+      productType: item.productType,
+      sourceType: item.sourceType,
+      previewUrl: item.img,
+    }).then(record => {
+      setRecentTemplates(current => [
+        record,
+        ...current.filter(recent => recent.templateKey !== record.templateKey),
+      ].slice(0, 8));
+    }).catch(() => undefined);
   };
 
   const buildDesignAttributes = () => ({
@@ -363,6 +427,7 @@ export function CreatePage({
     attributes: buildDesignAttributes(),
     productId: selectedTemplate!.productId,
     storeId: selectedTemplate!.storeId,
+    billingPriceVersion: generationBudget?.priceVersion,
   });
 
   useEffect(() => {
@@ -548,6 +613,27 @@ export function CreatePage({
       setGenerationError("设计会话已失效，请重新生成方案");
       return;
     }
+    const billingQuote = await refreshGenerationBudget();
+    if (!billingQuote?.canGenerate) {
+      setGenerationError(
+        billingQuote?.blockedReason === "AI_CREDITS_INSUFFICIENT"
+          ? "本周期 AI 额度不足，暂时不能生成效果图"
+          : billingQuote?.blockedReason === "AI_DAILY_QUOTA_EXCEEDED"
+            ? "今日 AI 生成次数已用完，请明日再试"
+            : billingQuote?.blockedReason === "AI_ACTIVE_LIMIT_EXCEEDED"
+              ? "已有生成任务处理中，请等待完成后再试"
+              : "暂时无法确认 AI 额度，请刷新后再试",
+      );
+      return;
+    }
+    const generationAttempt = generationAttempts.begin(
+      "design_generation",
+      designSessionId,
+      {
+        strategyId:concept.id,
+        referenceImage:referencePreview || null,
+      },
+    );
     setSelectedConceptId(concept.id);
     setGenerating(true);
     setAiStage("generating");
@@ -574,12 +660,20 @@ export function CreatePage({
         sessionId: designSessionId,
         strategyId: concept.id,
         referenceImage: referencePreview || undefined,
+        billingPriceVersion: billingQuote.priceVersion,
+        idempotencyKey:generationAttempt.idempotencyKey,
       },
       {
         fallbackMessage: "视觉草案生成失败，请稍后重试",
-        onCompleted: result => presentGeneratedCandidate(concept, result),
+        onCompleted: result => {
+          generationAttempts.complete(generationAttempt);
+          presentGeneratedCandidate(concept, result);
+          window.setTimeout(() => void refreshGenerationBudget(), 600);
+        },
         onQueued: generationId => {
+          generationAttempts.complete(generationAttempt);
           setActiveGenerationId(generationId);
+          void refreshGenerationBudget();
           setPipelineStages(current => updatePipelineStage(
             current,
             "visual_generation",
@@ -587,7 +681,15 @@ export function CreatePage({
           ));
         },
         onFailed: failure => {
-          setGenerationError(failure.message);
+          if (!failure.outcomeUncertain) {
+            generationAttempts.complete(generationAttempt);
+          }
+          setGenerationError(
+            failure.outcomeUncertain && !failure.generationId
+              ? `${failure.message}；再次选择同一方案会核对原任务，不会重复扣额度`
+              : failure.message,
+          );
+          window.setTimeout(() => void refreshGenerationBudget(), 600);
           if (failure.retryable && failure.generationId) {
             setFailedGenerationId(failure.generationId);
             setFailedStrategyId(concept.id);
@@ -617,6 +719,15 @@ export function CreatePage({
       setGenerationError("原设计方案已失效，请重新生成三个设计方向");
       return;
     }
+    const billingQuote = await refreshGenerationBudget();
+    if (!billingQuote?.canGenerate) {
+      setGenerationError(
+        billingQuote?.blockedReason === "AI_CREDITS_INSUFFICIENT"
+          ? "当前额度不足，无法为重试任务预占额度"
+          : "暂时无法为重试任务确认额度，请刷新后再试",
+      );
+      return;
+    }
 
     setGenerating(true);
     setAiStage("generating");
@@ -631,12 +742,17 @@ export function CreatePage({
         type: "retry",
         sessionId: designSessionId,
         generationId: failedGenerationId,
+        billingPriceVersion: billingQuote.priceVersion,
       },
       {
         fallbackMessage: "生成任务重试失败，请稍后再试",
-        onCompleted: result => presentGeneratedCandidate(concept, result),
+        onCompleted: result => {
+          presentGeneratedCandidate(concept, result);
+          window.setTimeout(() => void refreshGenerationBudget(), 600);
+        },
         onQueued: generationId => {
           setActiveGenerationId(generationId);
+          void refreshGenerationBudget();
           setFailedGenerationId("");
           setFailedStrategyId("");
           setPipelineStages(current => updatePipelineStage(
@@ -647,6 +763,7 @@ export function CreatePage({
         },
         onFailed: failure => {
           setGenerationError(failure.message);
+          window.setTimeout(() => void refreshGenerationBudget(), 600);
           if (failure.generationId) {
             setFailedGenerationId(failure.generationId);
           }
@@ -687,6 +804,7 @@ export function CreatePage({
               ? {...stage, status:"pending", detail:"已取消，可重新选择方案生成"}
               : stage
           )));
+          window.setTimeout(() => void refreshGenerationBudget(), 600);
         },
         onCancelRequested: () => {
           setPipelineStages(current => updatePipelineStage(
@@ -706,8 +824,11 @@ export function CreatePage({
       setGenerationError("设计会话已失效，请重新生成方案");
       return;
     }
+    if (versionMutationLock.current) return;
 
     setGenerationError("");
+    versionMutationLock.current = true;
+    setVersionMutating(true);
     try {
       const applied = await applyCreateDesignCandidateVersion({
         sessionId: designSessionId,
@@ -728,15 +849,24 @@ export function CreatePage({
       setAppliedConversationId(applied.appliedConversationId);
       setDraftNotice(applied.notice);
     } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "应用设计版本失败，请稍后重试");
+      setGenerationError(formatCreateVersionControlFailure(
+        error,
+        "应用设计版本失败，请稍后重试",
+      ));
+    } finally {
+      versionMutationLock.current = false;
+      setVersionMutating(false);
     }
   };
 
   const handleUndoDesign = async () => {
     const previous = designVersions[designVersions.length - 1];
     if (!previous) return;
+    if (versionMutationLock.current) return;
 
     setGenerationError("");
+    versionMutationLock.current = true;
+    setVersionMutating(true);
     try {
       const undone = await undoCreateDesignVersion({
         sessionId: designSessionId || undefined,
@@ -749,11 +879,18 @@ export function CreatePage({
       setAppliedConversationId(undone.appliedConversationId);
       setDraftNotice(undone.notice);
     } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "回退设计版本失败，请稍后重试");
+      setGenerationError(formatCreateVersionControlFailure(
+        error,
+        "回退设计版本失败，请稍后重试",
+      ));
+    } finally {
+      versionMutationLock.current = false;
+      setVersionMutating(false);
     }
   };
 
   const handleCompleteCreate = async () => {
+    if (completionLock.current) return;
     const selectedConcept = aiConversation
       .flatMap(item => item.concepts ?? [])
       .find(concept => concept.id === selectedConceptId);
@@ -787,11 +924,17 @@ export function CreatePage({
       }
       return;
     }
+    completionLock.current = true;
+    setCompletionBusy(true);
+    setGenerationError("");
     try {
       await onComplete(completion.payload);
       removeScopedStored(STORAGE_KEYS.createDraft, storageScope);
     } catch (error) {
-      setGenerationError(error instanceof Error ? error.message : "作品保存失败，请稍后重试");
+      setGenerationError(formatCreationSaveFailure(error));
+    } finally {
+      completionLock.current = false;
+      setCompletionBusy(false);
     }
   };
 
@@ -816,6 +959,8 @@ export function CreatePage({
             aiStage={aiStage}
             currentViewLabel={currentViewLabel}
             canUndo={designVersions.length > 0}
+            completionBusy={completionBusy}
+            versionMutating={versionMutating}
             onSelectTemplate={() => setTemplatePickerOpen(true)}
             onComplete={() => void handleCompleteCreate()}
             onCycleView={cycleViewMode}
@@ -827,7 +972,6 @@ export function CreatePage({
             storageScope={storageScope}
             items={aiConversation}
             designerRole={aiDesignerRole}
-            guideStatus={aiGuideStatus}
             guideQuestion={aiGuideQuestion}
             guideLines={aiGuideLines}
             prompt={prompt}
@@ -838,6 +982,10 @@ export function CreatePage({
             error={referenceError || voiceError || generationError}
             voiceListening={voiceListening}
             generating={generating}
+            generationBudget={generationBudget}
+            generationBudgetLoading={generationBudgetLoading}
+            generationBudgetError={generationBudgetError}
+            versionMutating={versionMutating}
             canRetryGeneration={Boolean(failedGenerationId)}
             canCancelGeneration={Boolean(activeGenerationId)}
             appliedItemId={appliedConversationId}
@@ -858,6 +1006,7 @@ export function CreatePage({
             onReferenceUpload={uploadReference}
             onClearReference={clearReference}
             onVoiceInput={startVoiceInput}
+            onRefreshGenerationBudget={() => void refreshGenerationBudget()}
           />
         </main>
       </div>
@@ -865,6 +1014,8 @@ export function CreatePage({
       <CreativeTemplatePicker
         open={templatePickerOpen}
         templates={templates}
+        recentTemplates={recentTemplates}
+        recentLoading={recentTemplatesLoading}
         onClose={() => setTemplatePickerOpen(false)}
         onSelect={selectTemplate}
       />

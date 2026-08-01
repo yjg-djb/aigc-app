@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   applyCreateDesignCandidateVersion,
+  CreateVersionControlError,
   resolveAppliedCreateDesign,
   undoCreateDesignVersion,
   type CreateDesignVersion,
 } from "../../src/app/orchestration/createDesignVersionControl";
 import type { ManufacturingValidation } from "../../src/app/domain/productDesign";
 import type { AppliedDesignResult } from "../../src/app/services/api";
+import { ApiRequestError } from "../../src/app/services/api/errors";
 
 const manufacturingValidation: ManufacturingValidation = {
   producible: true,
@@ -238,5 +240,110 @@ describe("create design version control", () => {
       },
       manufacturingValidation: olderValidation,
     });
+  });
+
+  it("recovers an applied candidate after the mutation response is lost", async () => {
+    const applyCandidate = vi.fn().mockRejectedValueOnce(new ApiRequestError(
+      "服务暂时无法连接，请检查网络后重试",
+      0,
+      { code: "NETWORK_ERROR", retryable: true },
+    ));
+    const getSession = vi.fn().mockResolvedValue({
+      finalDesign: {
+        status: "completed",
+        generationId: "generation-recovered",
+        imageUrl: "https://example.com/recovered.webp",
+        mode: "live",
+        appliedGenerationId: "generation-recovered",
+      },
+      manufacturingValidation,
+    });
+
+    const result = await applyCreateDesignCandidateVersion({
+      sessionId: "session-1",
+      generationId: "generation-recovered",
+      conversationId: "conversation-recovered",
+      currentDesign: null,
+      template: {
+        id: "template-1",
+        imageUrl: "https://example.com/template.webp",
+      },
+      versionId: "version-recovered",
+      createdAt: 789,
+    }, {
+      applyCandidate,
+      resetCandidate: vi.fn(),
+      getSession,
+    });
+
+    expect(applyCandidate).toHaveBeenCalledOnce();
+    expect(getSession).toHaveBeenCalledWith("session-1");
+    expect(result.design.generationId).toBe("generation-recovered");
+    expect(result.notice).toContain("状态已从服务端恢复");
+  });
+
+  it("recovers a reset to the initial template after the response is lost", async () => {
+    const resetCandidate = vi.fn().mockRejectedValueOnce(new ApiRequestError(
+      "服务暂时无法连接，请检查网络后重试",
+      0,
+      { code: "NETWORK_ERROR", retryable: true },
+    ));
+    const getSession = vi.fn().mockResolvedValue({
+      finalDesign: {
+        status: "completed",
+        appliedGenerationId: null,
+        versions: [],
+      },
+      manufacturingValidation: null,
+    });
+    const previousVersion: CreateDesignVersion = {
+      id: "version-template-recovery",
+      createdAt: 123,
+      label: "初始模板",
+      generationId: "template:template-1",
+      imageUrl: "https://example.com/template.webp",
+      mode: "demo",
+    };
+
+    const result = await undoCreateDesignVersion({
+      sessionId: "session-1",
+      previousVersion,
+      conversationItems: [],
+    }, {
+      applyCandidate: vi.fn(),
+      resetCandidate,
+      getSession,
+    });
+
+    expect(resetCandidate).toHaveBeenCalledOnce();
+    expect(result.source).toBe("initial_template");
+    expect(result.notice).toContain("状态已从服务端恢复");
+  });
+
+  it("reports an uncertain version result without exposing the session lookup failure", async () => {
+    const applyCandidate = vi.fn().mockRejectedValueOnce(new ApiRequestError(
+      "服务暂时无法连接，请检查网络后重试",
+      0,
+      { code: "NETWORK_ERROR", retryable: true },
+    ));
+    const getSession = vi.fn().mockRejectedValueOnce(new Error("database password leaked"));
+
+    await expect(applyCreateDesignCandidateVersion({
+      sessionId: "session-1",
+      generationId: "generation-uncertain",
+      conversationId: "conversation-uncertain",
+      currentDesign: null,
+      template: {
+        id: "template-1",
+        imageUrl: "https://example.com/template.webp",
+      },
+    }, {
+      applyCandidate,
+      resetCandidate: vi.fn(),
+      getSession,
+    })).rejects.toEqual(expect.objectContaining<CreateVersionControlError>({
+      name: "CreateVersionControlError",
+      message: expect.stringContaining("结果暂时无法确认，请勿重复操作"),
+    }));
   });
 });

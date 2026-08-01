@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "environment": "local",
+  "release_sha": "0123456789abcdef0123456789abcdef01234567",
+  "expected_schema": "20260801060925",
+  "recorded_at": "2026-08-01T04:20:00.000Z",
+  "verifications": {
+    "typecheck": "passed",
+    "eslint": "passed",
+    "unit": "passed",
+    "e2e": "passed",
+    "build": "passed",
+    "bundle_budget": "passed",
+    "supabase_static_contract": "passed",
+    "supabase_local_compile": "blocked_external"
+  },
+  "journeys": [
+    {
+      "id": "consumer_purchase_and_account",
+      "status": "passed",
+      "evidence": "tests/e2e/release-role-journeys.spec.ts"
+    },
+    {
+      "id": "merchant_catalog_fulfillment",
+      "status": "passed",
+      "evidence": "tests/e2e/release-role-journeys.spec.ts"
+    },
+    {
+      "id": "platform_governance_operations",
+      "status": "passed",
+      "evidence": "tests/e2e/release-role-journeys.spec.ts"
+    },
+    {
+      "id": "role_isolation",
+      "status": "passed",
+      "evidence": "tests/e2e/release-role-journeys.spec.ts"
+    }
+  ],
+  "blockers": [
+    { "id": "generation_policy", "owner": "product", "status": "open", "blocks_public_launch": true, "resolution": "确认正式额度、并发、冷却和付费方案", "evidence_required": "业务负责人签署的生成政策" },
+    { "id": "ai_pricing", "owner": "finance-ai", "status": "open", "blocks_public_launch": true, "resolution": "确认模型价格、币种、失败计费和账单口径", "evidence_required": "供应商报价与服务端成本配置验收" },
+    { "id": "content_ip_policy", "owner": "trust-legal", "status": "open", "blocks_public_launch": true, "resolution": "确认内容、肖像、品牌、二创、复核与留存政策", "evidence_required": "内容与知识产权政策签署记录" },
+    { "id": "trademark_clearance", "owner": "legal", "status": "open", "blocks_public_launch": true, "resolution": "确认 IDO 在目标类别和地区的使用边界", "evidence_required": "商标代理或法务书面结论" },
+    { "id": "independent_staging", "owner": "platform", "status": "blocked_external", "blocks_public_launch": true, "resolution": "建立隔离预发布并从零重放 85 条迁移", "evidence_required": "预发布项目、迁移、权限、查询计划与恢复证据" },
+    { "id": "password_protection", "owner": "security", "status": "blocked_external", "blocks_public_launch": true, "resolution": "启用泄露密码保护并完成正反向测试", "evidence_required": "Supabase 控制台与登录测试证据" },
+    { "id": "production_smtp", "owner": "platform", "status": "open", "blocks_public_launch": true, "resolution": "配置生产 SMTP 和发件域名", "evidence_required": "确认、重置、退信和限流收发记录" },
+    { "id": "production_domain", "owner": "platform", "status": "open", "blocks_public_launch": true, "resolution": "配置生产 HTTPS 域名、来源和代理拓扑", "evidence_required": "域名、证书、CORS、代理与健康探针证据" },
+    { "id": "payment_adapters", "owner": "payments", "status": "open", "blocks_public_launch": true, "resolution": "选择并实现微信支付或支付宝真实支付退款适配器", "evidence_required": "签名、回调、幂等、退款和对账沙箱证据" },
+    { "id": "alerting_provider", "owner": "sre", "status": "open", "blocks_public_launch": true, "resolution": "接入真实告警供应商与接收方", "evidence_required": "投递、重复、限流、死信、禁用和恢复演练" },
+    { "id": "backup_recovery", "owner": "data-platform", "status": "blocked_external", "blocks_public_launch": true, "resolution": "配置数据库与 Storage 备份并完成恢复演练", "evidence_required": "备份、PITR 或等效方案和恢复报告" },
+    { "id": "legal_protocols", "owner": "legal-product", "status": "open", "blocks_public_launch": true, "resolution": "补齐协议、隐私、AI 标识、上传授权、交易和商家合规确认", "evidence_required": "五个关键节点的协议与授权验收" },
+    { "id": "real_auth_mfa_e2e", "owner": "security-qa", "status": "open", "blocks_public_launch": true, "resolution": "在隔离账号补真实登录、MFA、备用接管和因子重置自动化", "evidence_required": "不含凭据的真实认证 E2E 报告" },
+    { "id": "github_quality_gate", "owner": "engineering", "status": "open", "blocks_public_launch": true, "resolution": "绑定远端并把 Quality Gate 设置为主分支必需检查", "evidence_required": "首次远端成功运行与分支保护截图" },
+    { "id": "physical_device_acceptance", "owner": "mobile-qa", "status": "open", "blocks_public_launch": true, "resolution": "在真实 iOS 和 Android 设备复核安全区、键盘和系统动态字体", "evidence_required": "设备矩阵、版本、截图和问题结论" }
+  ],
+  "conclusion": "blocked"
+}

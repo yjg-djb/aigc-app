@@ -26,6 +26,8 @@ import { ACTION_GRADIENT as AG } from "../styles/tokens";
 import { selectProfileWorks, type ProfileIdentity } from "../domain/profile";
 import { ProfileIdentityHeader } from "../components/ProfileIdentityHeader";
 import { ProfileSettingsSheet } from "../components/ProfileSettingsSheet";
+import { NotificationCenter } from "../components/NotificationCenter";
+import type { NotificationTarget } from "../services/api/types";
 
 // ── Profile ───────────────────────────────────────────────────────────────────
 type WorkStatus = "创作中"|"已生成场景"|"待发布"|"已发布"|"已购买";
@@ -37,18 +39,6 @@ const MY_WORKS: (typeof PRODUCTS[0] & { status: WorkStatus })[] = [
   { ...PRODUCTS[3], status:"已发布"     },
   { ...PRODUCTS[4], status:"待发布"     },
   { ...PRODUCTS[5], status:"已生成场景" },
-];
-
-export const MESSAGES = [
-  { cat:"订单", icon:"📦", title:"猫爪银戒已进入制作阶段", sub:"制作方已确认，预计 7 个工作日完成", time:"刚刚", unread:true },
-  { cat:"订单", icon:"🚚", title:"星月项链已发货", sub:"顺丰快递 SF1234567890，预计明天到达", time:"1小时前", unread:true },
-  { cat:"创作建议", icon:"✨", title:"作品可以继续优化", sub:"你的草稿「星月吊坠」有一条新的视觉建议", time:"昨天", unread:true },
-  { cat:"作品", icon:"✅", title:"作品已发布", sub:"「猫爪银戒 · 极简版」已出现在你的展示空间", time:"昨天", unread:false },
-  { cat:"互动", icon:"🎨", title:"有人定制了你的作品", sub:"Li Ming 基于「猫爪银戒」定制了新版本", time:"昨天", unread:false },
-  { cat:"互动", icon:"🛒", title:"有人购买了你的作品", sub:"Chen Xiao 购买了「极简耳饰套装」¥560", time:"2天前", unread:false },
-  { cat:"互动", icon:"❤️", title:"Zhang Wei 收藏了你的作品", sub:"猫爪银戒 · 极简版 被收藏了", time:"2天前", unread:false },
-  { cat:"通知", icon:"🔔", title:"平台公告", sub:"新增树脂材质支持，快去试试吧！", time:"3天前", unread:false },
-  { cat:"客服", icon:"💬", title:"客服回复", sub:"关于您咨询的戒指尺寸问题已有答复", time:"3天前", unread:false },
 ];
 
 const CREATOR_SALES = [
@@ -63,12 +53,16 @@ type ProfilePageProps = {
   products: ProductItem[];
   initialSection: number;
   onOrder: (order: DisplayOrder) => void;
+  onCreation: (creation: CreatedProductPayload) => void;
   onCustomize: (item: ProductItem) => void;
   onNavigate: (tab: MainTab) => void;
   savedIds: Set<number>;
   onToggleSave: (id: number) => void;
   identity: ProfileIdentity;
-  onSignOut: () => void;
+  onSignOut: () => Promise<void>;
+  notificationUnreadCount?:number;
+  onNotificationUnreadChange?:(count:number)=>void;
+  onOpenNotification?:(target:NotificationTarget)=>void | Promise<void>;
 };
 
 function WorkStatusBadge({ status }: { status: WorkStatus }) {
@@ -88,18 +82,22 @@ export function ProfilePage({
   products,
   initialSection,
   onOrder,
+  onCreation,
   onCustomize,
   onNavigate,
   savedIds,
   onToggleSave,
   identity,
   onSignOut,
+  notificationUnreadCount=0,
+  onNotificationUnreadChange=()=>undefined,
+  onOpenNotification=()=>undefined,
 }: ProfilePageProps) {
   const [section, setSection] = useState(initialSection);
-  const [msgCat, setMsgCat]   = useState("全部");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [displayIdentity,setDisplayIdentity]=useState(identity);
+  const unreadCount=notificationUnreadCount;
   const sections = ["作品","订单","收藏","通知"];
-  const msgCats  = ["全部","订单","创作建议","作品","互动","通知","客服"];
 
   const orderStatusCls = (s: string) =>
     s==="已完成"||s==="已签收" ? "bg-emerald-100 text-emerald-700"
@@ -108,8 +106,6 @@ export function ProfilePage({
     : s==="制作中"||s==="生产中" ? "bg-violet-100 text-violet-700"
     : "bg-gray-100 text-gray-600";
 
-  const filteredMsgs = msgCat === "全部" ? MESSAGES : MESSAGES.filter(m => m.cat === msgCat);
-  const unreadCount  = MESSAGES.filter(m => m.unread).length;
   const generatedProfileWorks: (typeof PRODUCTS[0] & { status: WorkStatus })[] = createdProducts.filter(isValidCreationPayload).map(payload => ({
     ...payload.item,
     status:"创作中",
@@ -117,19 +113,24 @@ export function ProfilePage({
   const profileWorks = selectProfileWorks({
     accountWorks: generatedProfileWorks,
     demoWorks: MY_WORKS,
-    includeDemoSeed: identity.isDemo,
+    includeDemoSeed: displayIdentity.isDemo,
   });
+  const creationByItemId = new Map(
+    createdProducts
+      .filter(isValidCreationPayload)
+      .map(payload => [payload.item.id, payload]),
+  );
 
   return (
     <div className="premium-profile relative h-full overflow-y-auto scrollbar-hide">
 
       <ProfileIdentityHeader
-        identity={identity}
+        identity={displayIdentity}
         unreadCount={unreadCount}
         workCount={profileWorks.length}
         orderCount={orders.length}
         savedCount={savedIds.size}
-        onOpenMessages={() => { setSection(3); setMsgCat("互动"); }}
+        onOpenMessages={() => setSection(3)}
         onOpenSettings={() => setSettingsOpen(true)}
         onSelectStat={setSection}
       />
@@ -163,7 +164,17 @@ export function ProfilePage({
             </div>
             <div className="grid grid-cols-2 gap-3">
               {profileWorks.map(item => (
-                <div key={item.id} className="overflow-hidden rounded-[18px] bg-card shadow-sm ring-1 ring-slate-100">
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={!creationByItemId.has(item.id)}
+                  onClick={() => {
+                    const creation = creationByItemId.get(item.id);
+                    if (creation) onCreation(creation);
+                  }}
+                  aria-label={creationByItemId.has(item.id) ? `打开作品：${item.title}` : undefined}
+                  className="overflow-hidden rounded-[18px] bg-card text-left shadow-sm ring-1 ring-slate-100 disabled:cursor-default"
+                >
                   <div className="relative h-40">
                     <img
                       src={item.img}
@@ -179,7 +190,7 @@ export function ProfilePage({
                     <p className="truncate text-[13px] font-bold leading-snug">{item.title}</p>
                     <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.type} · {item.material}</p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -270,42 +281,12 @@ export function ProfilePage({
 
         {/* ── 消息 Tab ── */}
         {section === 3 && (
-          <div>
-            {/* Category filter */}
-            <div className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-5 px-5 mb-4">
-              {msgCats.map(c => (
-                <button key={c} onClick={() => setMsgCat(c)}
-                  className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all"
-                  style={msgCat===c
-                    ? {background:AG,color:"#fff",borderColor:"transparent"}
-                    : {background:"#fff",color:"#6B7280",borderColor:"rgba(8,12,26,0.1)"}}>
-                  {c}
-                  {c === "全部" && unreadCount > 0 && ` (${unreadCount})`}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-2.5">
-              {filteredMsgs.map((m, i) => (
-                <div key={i}
-                  className={`flex gap-3 bg-card rounded-2xl border p-3.5 shadow-sm ${m.unread ? "border-blue-200" : "border-border"}`}>
-                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 text-[18px] ${m.unread ? "bg-blue-50" : "bg-muted"}`}>
-                    {m.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-0.5">
-                      <p className={`text-[13px] font-bold leading-snug ${m.unread ? "text-foreground" : "text-muted-foreground"}`}>{m.title}</p>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {m.unread && <span className="w-1.5 h-1.5 rounded-full" style={{background:AG}} />}
-                        <span className="text-[9px] text-muted-foreground">{m.time}</span>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">{m.sub}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <NotificationCenter
+            demo={identity.isDemo}
+            initialUnreadCount={unreadCount}
+            onOpenTarget={onOpenNotification}
+            onUnreadChange={onNotificationUnreadChange}
+          />
         )}
 
         {/* ── 创作者 Tab ── */}
@@ -381,8 +362,9 @@ export function ProfilePage({
 
       <ProfileSettingsSheet
         open={settingsOpen}
-        identity={identity}
+        identity={displayIdentity}
         onClose={() => setSettingsOpen(false)}
+        onIdentityChange={setDisplayIdentity}
         onSignOut={onSignOut}
       />
     </div>

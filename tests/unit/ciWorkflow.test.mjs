@@ -42,6 +42,9 @@ describe("CI quality gate", () => {
 
   it("runs every required gate and retains Playwright failure evidence", () => {
     for (const command of [
+      "pnpm exec supabase start",
+      "pnpm run verify:supabase-types",
+      "pnpm exec supabase stop --no-backup",
       "pnpm run typecheck",
       "pnpm run lint",
       "pnpm run test:unit",

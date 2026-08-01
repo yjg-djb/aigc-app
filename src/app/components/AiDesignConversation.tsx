@@ -13,6 +13,9 @@ import {
   type StorageScope,
 } from "../persistence/localStorage";
 import { CREATE_REFERENCE_IMAGE_ACCEPT } from "../hooks/useCreateMediaInput";
+import { useDialogAccessibility } from "../hooks/useDialogAccessibility";
+import type { AiGenerationBudget } from "../services/api";
+import { GenerationBudgetStrip } from "./GenerationBudgetStrip";
 
 export type AiConversationBrief = {
   theme: string;
@@ -43,7 +46,6 @@ type Props = {
   storageScope: StorageScope;
   items: AiConversationItem[];
   designerRole: string;
-  guideStatus: string;
   guideQuestion: string;
   guideLines: string[];
   prompt: string;
@@ -54,6 +56,10 @@ type Props = {
   error: string;
   voiceListening: boolean;
   generating: boolean;
+  generationBudget: AiGenerationBudget | null;
+  generationBudgetLoading: boolean;
+  generationBudgetError: string;
+  versionMutating?: boolean;
   canRetryGeneration: boolean;
   canCancelGeneration: boolean;
   appliedItemId: string;
@@ -71,13 +77,13 @@ type Props = {
   onReferenceUpload: (file?: File) => void;
   onClearReference: () => void;
   onVoiceInput: () => void;
+  onRefreshGenerationBudget: () => void;
 };
 
 export function AiDesignConversation({
   storageScope,
   items,
   designerRole,
-  guideStatus,
   guideQuestion,
   guideLines,
   prompt,
@@ -88,6 +94,10 @@ export function AiDesignConversation({
   error,
   voiceListening,
   generating,
+  generationBudget,
+  generationBudgetLoading,
+  generationBudgetError,
+  versionMutating = false,
   canRetryGeneration,
   canCancelGeneration,
   appliedItemId,
@@ -105,13 +115,14 @@ export function AiDesignConversation({
   onReferenceUpload,
   onClearReference,
   onVoiceInput,
+  onRefreshGenerationBudget,
 }: Props) {
   const conversationRef = useRef<HTMLDivElement>(null);
   const designerAvatars = [
-    "/try-on/models/model-female-bob.png",
-    "/try-on/models/model-female-braids.png",
-    "/try-on/models/model-male-east-asian.png",
-    "/try-on/models/model-male-olive.png",
+    "/try-on/models/model-female-bob.webp",
+    "/try-on/models/model-female-braids.webp",
+    "/try-on/models/model-male-east-asian.webp",
+    "/try-on/models/model-male-olive.webp",
   ];
   const [designerIdentity, setDesignerIdentity] = useState<{ name: string; avatar: string }>(() => {
     const fallback = {name:"AI设计师", avatar:designerAvatars[0]};
@@ -128,6 +139,13 @@ export function AiDesignConversation({
     };
   });
   const [identityOpen, setIdentityOpen] = useState(false);
+  const identityDialogRef = useDialogAccessibility<HTMLDivElement>(
+    identityOpen,
+    () => setIdentityOpen(false),
+  );
+  const generationBlocked = generationBudgetLoading
+    || Boolean(generationBudgetError && !generationBudget)
+    || generationBudget?.canGenerate === false;
 
   const persistDesignerIdentity = () => {
     const next = {...designerIdentity, name:designerIdentity.name.trim() || "AI设计师"};
@@ -154,12 +172,6 @@ export function AiDesignConversation({
   }, [items, generating]);
 
   const activePipelineStage = pipelineStages.find(stage => stage.status === "active");
-  const blockedPipelineStage = pipelineStages.find(stage => stage.status === "blocked");
-  const completedStageCount = pipelineStages.filter(stage => stage.status === "completed").length;
-  const pipelineSummary = blockedPipelineStage
-    ? `${blockedPipelineStage.label}需要处理`
-    : activePipelineStage?.detail
-      || (completedStageCount === pipelineStages.length ? "设计方案已完成" : "AI 设计团队已就绪");
 
   return (
     <section className="relative min-h-0 flex-1 overflow-hidden rounded-[26px] bg-white shadow-[0_18px_48px_rgba(15,23,42,0.07)]">
@@ -177,45 +189,12 @@ export function AiDesignConversation({
             <Edit3 size={11} className="flex-shrink-0 text-slate-400" />
           </button>
         </div>
-        <div
-          data-testid="ai-design-pipeline"
-          role="status"
-          aria-live="polite"
-          className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[9px] font-extrabold text-slate-700">
-              {activePipelineStage?.label || blockedPipelineStage?.label || "AI 设计团队"}
-            </p>
-            <p className="truncate text-[8px] font-semibold text-slate-400">{pipelineSummary}</p>
-          </div>
-          <div className="flex flex-shrink-0 items-center gap-1" aria-label={`已完成 ${completedStageCount} 个设计阶段`}>
-            {pipelineStages.map((stage, index) => (
-              <span
-                key={stage.id}
-                title={`${index + 1}. ${stage.label}：${stage.detail}`}
-                className={`h-1.5 rounded-full transition-all ${
-                  stage.status === "active"
-                    ? "w-4 bg-cyan-500"
-                    : stage.status === "completed"
-                      ? "w-1.5 bg-emerald-500"
-                      : stage.status === "blocked"
-                        ? "w-4 bg-amber-500"
-                        : "w-1.5 bg-slate-200"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
         <div ref={conversationRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-3">
           {items.length === 0 ? (
             <div className="flex gap-2.5">
               <img src={designerIdentity.avatar} alt="" className="h-8 w-8 flex-shrink-0 rounded-[12px] object-cover shadow-sm ring-1 ring-slate-200" />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[12px] font-extrabold text-slate-950">{designerIdentity.name}<span className="ml-1 text-[10px] font-bold text-slate-400">· {designerRole}</span></p>
-                  <p className="text-[10px] font-bold text-slate-400">{guideStatus}</p>
-                </div>
+                <p className="text-[12px] font-extrabold text-slate-950">{designerIdentity.name}<span className="ml-1 text-[10px] font-bold text-slate-400">· {designerRole}</span></p>
                 <p className="mt-1 text-[12px] font-bold leading-5 text-slate-700">{guideQuestion}</p>
                 {!prompt.trim() && (
                   <div data-testid="ai-quick-starts">
@@ -318,7 +297,7 @@ export function AiDesignConversation({
                                   key={concept.id}
                                   type="button"
                                   onClick={() => onSelectConcept(concept)}
-                                  disabled={generating}
+                                  disabled={generating || generationBlocked}
                                   aria-pressed={selected}
                                   className={`w-full rounded-[16px] p-3 text-left transition-all disabled:cursor-wait disabled:opacity-60 ${selected ? "bg-slate-950 text-white ring-2 ring-cyan-300" : "bg-slate-50 text-slate-800 ring-1 ring-slate-200 hover:bg-slate-100"}`}
                                 >
@@ -419,10 +398,10 @@ export function AiDesignConversation({
                           <button
                             type="button"
                             onClick={() => onApply(item)}
-                            disabled={isApplied}
-                            className={`ml-auto h-7 rounded-full px-3 text-[10px] font-extrabold ${isApplied ? "bg-emerald-50 text-emerald-600" : "bg-slate-950 text-white"}`}
+                            disabled={isApplied || versionMutating}
+                            className={`ml-auto h-7 rounded-full px-3 text-[10px] font-extrabold disabled:cursor-wait disabled:opacity-60 ${isApplied ? "bg-emerald-50 text-emerald-600" : "bg-slate-950 text-white"}`}
                           >
-                            {isApplied ? "已应用" : "应用到产品"}
+                            {isApplied ? "已应用" : versionMutating ? "正在同步" : "应用到产品"}
                           </button>
                         )}
                       </div>
@@ -473,13 +452,13 @@ export function AiDesignConversation({
             </div>
           )}
           {error && (
-            <div className="mb-1 flex items-center justify-between gap-2">
+            <div role="alert" aria-live="assertive" className="mb-1 flex items-center justify-between gap-2">
               <p className="min-w-0 text-[10px] font-bold text-rose-500">{error}</p>
               {canRetryGeneration && (
                 <button
                   type="button"
                   onClick={onRetryGeneration}
-                  disabled={generating}
+                  disabled={generating || generationBlocked}
                   className="flex h-6 flex-shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 text-[9px] font-extrabold text-rose-600 disabled:opacity-50"
                 >
                   <RefreshCw size={10} className={generating ? "animate-spin" : ""} />
@@ -489,13 +468,23 @@ export function AiDesignConversation({
             </div>
           )}
           <div className="rounded-[18px] bg-slate-50/90 px-2.5 pb-2 pt-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-slate-200 transition-all focus-within:bg-white focus-within:ring-2 focus-within:ring-cyan-200">
-            <textarea
-              value={prompt}
-              onChange={event => onPromptChange(event.target.value.slice(0, 240))}
-              placeholder={quotedItem ? "不用说设计术语，直接告诉我哪里不像你、想怎样调整" : placeholder}
-              aria-label="描述创作想法"
-              className="h-[52px] min-h-[52px] w-full resize-none bg-transparent px-1 text-[11px] leading-[17px] text-slate-800 outline-none placeholder:text-slate-400"
-            />
+            <div className="relative">
+              <textarea
+                value={prompt}
+                onChange={event => onPromptChange(event.target.value.slice(0, 240))}
+                placeholder={quotedItem ? "不用说设计术语，直接告诉我哪里不像你、想怎样调整" : placeholder}
+                aria-label="描述创作想法"
+                aria-describedby="create-prompt-count"
+                className="h-[52px] min-h-[52px] w-full resize-none bg-transparent px-1 pb-4 text-[11px] leading-[17px] text-slate-800 outline-none placeholder:text-slate-400"
+              />
+              <span
+                id="create-prompt-count"
+                aria-live="polite"
+                className="pointer-events-none absolute bottom-0 right-1 text-[8px] font-semibold tabular-nums text-slate-400"
+              >
+                {prompt.length}/240
+              </span>
+            </div>
             <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-200/80 pt-1.5">
               <div className="flex min-w-0 flex-1 items-center gap-1">
                 <label className="flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-[10px] font-extrabold text-slate-600 transition-colors hover:bg-white">
@@ -523,7 +512,12 @@ export function AiDesignConversation({
                 </button>
               </div>
               <div className="flex flex-shrink-0 items-center gap-1.5 text-[9px] font-semibold text-slate-400">
-                <span>{prompt.length}/240</span>
+                <GenerationBudgetStrip
+                  budget={generationBudget}
+                  loading={generationBudgetLoading}
+                  error={generationBudgetError}
+                  onRefresh={onRefreshGenerationBudget}
+                />
                 <button
                   type="button"
                   onClick={onSubmit}
@@ -539,13 +533,13 @@ export function AiDesignConversation({
         </div>
       </div>
       {identityOpen && (
-        <div className="absolute inset-0 z-[60] flex items-start justify-center bg-slate-950/28 px-3 pt-3 backdrop-blur-[2px]">
-          <button type="button" className="absolute inset-0 cursor-default" onClick={() => setIdentityOpen(false)} aria-label="关闭 AI 设计师设置" />
-          <div className="relative w-full rounded-[20px] bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.22)]">
+        <div ref={identityDialogRef} data-dialog-layer className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/28 px-3 py-4 backdrop-blur-[2px]">
+          <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default" onClick={() => setIdentityOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="ai-designer-dialog-title" aria-describedby="ai-designer-dialog-description" className="relative max-h-[calc(100dvh-2rem)] w-full max-w-[390px] overflow-y-auto rounded-[20px] bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.22)] scrollbar-hide">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-[14px] font-extrabold text-slate-950">自定义 AI 设计师</h3>
-                <p className="mt-0.5 text-[9px] text-slate-400">名称与头像只改变你的创作空间</p>
+                <h3 id="ai-designer-dialog-title" className="text-[14px] font-extrabold text-slate-950">自定义 AI 设计师</h3>
+                <p id="ai-designer-dialog-description" className="mt-0.5 text-[9px] font-semibold text-slate-600">名称与头像只改变你的创作空间</p>
               </div>
               <button type="button" onClick={() => setIdentityOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600" aria-label="关闭">
                 <X size={14} />
@@ -564,13 +558,14 @@ export function AiDesignConversation({
               </label>
             </div>
             <div className="mt-3 grid grid-cols-5 gap-2">
-              {designerAvatars.map(avatar => (
+              {designerAvatars.map((avatar, index) => (
                 <button
                   key={avatar}
                   type="button"
                   onClick={() => setDesignerIdentity(current => ({...current, avatar}))}
                   className={`relative aspect-square overflow-hidden rounded-[12px] ${designerIdentity.avatar === avatar ? "ring-2 ring-slate-950 ring-offset-1" : "ring-1 ring-slate-200"}`}
-                  aria-label="选择 AI 设计师头像"
+                  aria-label={`选择 AI 设计师头像 ${index + 1}`}
+                  aria-pressed={designerIdentity.avatar === avatar}
                 >
                   <img src={avatar} alt="" className="h-full w-full object-cover" />
                   {designerIdentity.avatar === avatar && <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950 text-white"><Check size={10} /></span>}

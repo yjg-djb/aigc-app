@@ -9,6 +9,7 @@ import {
   type TemplateMatchResult,
 } from "../domain/productDesign";
 import { getProductDesignSession } from "../services/api";
+import { describeApiError, formatApiErrorMessage } from "../services/api/errors";
 import { resolveAppliedCreateDesign } from "../orchestration/createDesignVersionControl";
 import { createClientId } from "../utils/clientId";
 
@@ -217,9 +218,10 @@ export function useDesignSessionRecovery({
       } catch (error) {
         if (!cancelled) {
           setGenerationError(
-            error instanceof Error
-              ? error.message
-              : "设计任务恢复失败，请稍后重试",
+            formatApiErrorMessage(describeApiError(
+              error,
+              "设计任务恢复失败，请稍后重试",
+            )),
           );
           if (watchGenerationId) {
             pollTimer = window.setTimeout(syncSession, 2500);

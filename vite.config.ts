@@ -19,7 +19,7 @@ function figmaAssetResolver() {
 export default defineConfig({
   server: {
     proxy: {
-      '/api': 'http://127.0.0.1:8787',
+      '/api': process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8787',
     },
   },
   plugins: [
@@ -36,6 +36,7 @@ export default defineConfig({
     },
   },
   build: {
+    manifest: true,
     rollupOptions: {
       output: {
         manualChunks(id) {

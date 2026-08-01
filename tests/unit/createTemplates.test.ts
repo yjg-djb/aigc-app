@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCreativeTemplateCatalog,
+  findProductForDraftTemplate,
   previewTemplateIntelligence,
 } from "../../src/app/data/createTemplates";
 import { productById, type ProductItem } from "../../src/app/domain/catalog";
@@ -61,5 +62,33 @@ describe("creative template catalog", () => {
     expect(intelligence.title).toBe(template.title);
     expect(intelligence.source).toBe("catalog");
     expect(intelligence.editableAttributes.length).toBeGreaterThan(0);
+  });
+
+  it("finds a catalog product again from a persisted incoming template id", () => {
+    const first = productById(1);
+    const savedProduct = productById(53);
+
+    expect(findProductForDraftTemplate(
+      [first, savedProduct],
+      `incoming-${savedProduct.id}`,
+    )).toBe(savedProduct);
+    expect(findProductForDraftTemplate([first, savedProduct], "ring-star")).toBeNull();
+    expect(findProductForDraftTemplate([first], `incoming-${savedProduct.id}`)).toBeNull();
+  });
+
+  it("keeps an incoming T-shirt limited to its real material and expanded sizes", () => {
+    const product = productById(53);
+    const catalog = buildCreativeTemplateCatalog(product);
+    const incoming = catalog.incomingTemplate;
+    const standard = catalog.baseTemplates.find(template => template.id === "standard-53");
+
+    expect(incoming?.attrs.materials).toEqual([product.material]);
+    expect(incoming?.attrs.materials).not.toContain("三层防水布");
+    expect(incoming?.attrs.materials).not.toContain("抓绒内胆");
+    expect(incoming?.attrs.sizes).toEqual(["XS", "S", "M", "L", "XL", "XXL"]);
+    expect(incoming?.attrs.sizes).not.toContain("XS-XXL");
+    expect(standard?.attrs.materials).toEqual([product.material]);
+    expect(standard?.attrs.sizes).toEqual(["XS", "S", "M", "L", "XL", "XXL"]);
+    expect(standard?.attrs.positions).toEqual(["领口", "胸前", "袖部", "下摆"]);
   });
 });

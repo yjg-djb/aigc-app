@@ -3,6 +3,7 @@ import {
   AI_DAILY_GENERATION_LIMIT,
   AI_MAX_ACTIVE_GENERATIONS,
   AI_MIN_GENERATION_INTERVAL_MS,
+  AI_WORKER_DEPLOYMENT_SCOPE,
   configured,
 } from "../config.mjs";
 import {
@@ -12,6 +13,12 @@ import {
   upsertRecord,
   writeLocalDb,
 } from "../repositories/data.mjs";
+import { openLocalGenerationFailureTask } from "./ai-manual-tasks.mjs";
+import {
+  normalizeGenerationBillingError,
+  reserveLocalGenerationCredits,
+  settleGenerationCredits,
+} from "./generation-billing.mjs";
 
 const ACTIVE_STATUSES = new Set(["queued", "processing", "cancel_requested"]);
 const CANCELLABLE_STATUSES = new Set(["queued", "processing"]);
@@ -20,6 +27,9 @@ const ADMISSION_ERROR_MESSAGES = {
   AI_ACTIVE_LIMIT_EXCEEDED: "已有生成任务正在处理中，请等待完成后再试",
   AI_REQUEST_TOO_FAST: "操作过快，请稍后再试",
   AI_RETRY_NOT_ALLOWED: "当前生成任务不能重试",
+  AI_ADMISSION_IDEMPOTENCY_CONFLICT: "生成请求标识已用于其他内容，请刷新后重试",
+  POLICY_SNAPSHOT_CHANGED: "平台策略已更新，请重新确认生成内容",
+  AI_SAFETY_EVENT_INVALID: "AI 安全审计数据不完整，请稍后重试",
 };
 let localAdmissionQueue = Promise.resolve();
 
@@ -40,7 +50,9 @@ function createAdmissionError(code, details) {
   return Object.assign(
     new Error(ADMISSION_ERROR_MESSAGES[code] || "AI 生成请求暂时无法受理"),
     {
-      statusCode: code === "AI_RETRY_NOT_ALLOWED" ? 409 : 429,
+      statusCode: ["AI_RETRY_NOT_ALLOWED","AI_ADMISSION_IDEMPOTENCY_CONFLICT","POLICY_SNAPSHOT_CHANGED"].includes(code)
+        ? 409
+        : code === "AI_SAFETY_EVENT_INVALID" ? 503 : 429,
       code,
       publicMessage: ADMISSION_ERROR_MESSAGES[code],
       ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
@@ -49,9 +61,9 @@ function createAdmissionError(code, details) {
 }
 
 export function normalizeGenerationAdmissionError(error) {
-  const code = Object.hasOwn(ADMISSION_ERROR_MESSAGES, error?.message)
-    ? error.message
-    : error?.code;
+  const message=String(error?.message || "");
+  const code = Object.keys(ADMISSION_ERROR_MESSAGES).find(item => message.includes(item))
+    || error?.code;
   if (!Object.hasOwn(ADMISSION_ERROR_MESSAGES, code)) return error;
   return createAdmissionError(code, error?.details);
 }
@@ -117,25 +129,39 @@ export function publicGenerationJob(job) {
     cancelRequestedAt: job.cancel_requested_at,
     attemptCount: Number(job.attempt_count || 0),
     completedAt: job.completed_at,
+    ...(job.input?.billingPriceVersion
+      ? { billing: {
+          estimatedCredits: Number(job.input.billingCredits || 0),
+          priceVersion: job.input.billingPriceVersion,
+          failurePolicy: job.input.billingFailurePolicy || "provider_invoked",
+        } }
+      : {}),
   };
 }
 
 export async function getGenerationJob(jobId, userId) {
   if (configured.database) {
     const rows = await supabaseRequest("generation_jobs", {
-      query: `?select=*&id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
+      query: `?select=*&id=eq.${encodeURIComponent(jobId)}&deployment_scope=eq.${encodeURIComponent(AI_WORKER_DEPLOYMENT_SCOPE)}&user_id=eq.${encodeURIComponent(userId)}&limit=1`,
     });
     return rows?.[0] || null;
   }
   const db = await readLocalDb();
   return db.generations.find(
-    item => item.id === jobId && item.user_id === userId,
+    item => (
+      item.id === jobId
+      && item.user_id === userId
+      && (item.deployment_scope || AI_WORKER_DEPLOYMENT_SCOPE)
+        === AI_WORKER_DEPLOYMENT_SCOPE
+    ),
   ) || null;
 }
 
 export async function createQueuedGenerationJob(record) {
   return upsertRecord("generation_jobs", "generations", {
     ...record,
+    deployment_scope: record.deployment_scope
+      || AI_WORKER_DEPLOYMENT_SCOPE,
     status: "queued",
     image_url: null,
     error_message: null,
@@ -147,14 +173,52 @@ export async function createQueuedGenerationJob(record) {
   });
 }
 
-export async function admitQueuedGenerationJob(record) {
+function atomicSafetyArgs(safety) {
+  if (!safety?.event || !safety.policyVersion) {
+    throw createAdmissionError("AI_SAFETY_EVENT_INVALID");
+  }
+  return {
+    p_normalized_policy_text:safety.normalizedPolicyText,
+    p_policy_decision:safety.policyDecision,
+    p_policy_rule_ids:safety.policyRuleIds,
+    p_policy_matched_count:safety.policyMatchedCount,
+    p_policy_rule_ids_truncated:safety.policyRuleIdsTruncated,
+    p_policy_version:safety.policyVersion,
+    p_safety_event:safety.event,
+  };
+}
+
+export async function getGenerationAdmissionReplay(jobId,userId,stage,safety) {
+  if (!configured.database) return null;
+  try {
+    const rows=await supabaseRpc("get_ai_generation_admission_replay_v3",{
+      p_generation_id:jobId,
+      p_user_id:userId,
+      p_stage:stage,
+      p_input_fingerprint:safety?.event?.input_fingerprint || "",
+    });
+    return rows?.[0] || null;
+  } catch (error) {
+    throw normalizeGenerationBillingError(normalizeGenerationAdmissionError(error));
+  }
+}
+
+export async function admitQueuedGenerationJob(record,safety=null) {
+  const scopedRecord = {
+    ...record,
+    provider: record.provider,
+    deployment_scope: record.deployment_scope
+      || AI_WORKER_DEPLOYMENT_SCOPE,
+  };
   if (configured.database) {
     try {
-      const rows = await supabaseRpc("admit_new_ai_generation_job", {
-        p_job: record,
+      const rows = await supabaseRpc("admit_new_ai_generation_job_v3", {
+        p_job: scopedRecord,
         p_daily_limit: AI_DAILY_GENERATION_LIMIT,
         p_active_limit: AI_MAX_ACTIVE_GENERATIONS,
         p_min_interval_ms: AI_MIN_GENERATION_INTERVAL_MS,
+        p_expected_price_version: record.input?.billingPriceVersion || null,
+        ...atomicSafetyArgs(safety),
       });
       if (!rows?.[0]) {
         throw Object.assign(new Error("AI 生成任务未能入队"), {
@@ -163,7 +227,9 @@ export async function admitQueuedGenerationJob(record) {
       }
       return rows[0];
     } catch (error) {
-      throw normalizeGenerationAdmissionError(error);
+      throw normalizeGenerationBillingError(
+        normalizeGenerationAdmissionError(error),
+      );
     }
   }
 
@@ -172,7 +238,7 @@ export async function admitQueuedGenerationJob(record) {
     const now = new Date();
     assertLocalAdmission(db, record.user_id, now);
     const job = {
-      ...record,
+      ...scopedRecord,
       status: "queued",
       image_url: null,
       error_message: null,
@@ -182,6 +248,12 @@ export async function admitQueuedGenerationJob(record) {
       updated_at: now.toISOString(),
       completed_at: null,
     };
+    reserveLocalGenerationCredits(
+      db,
+      job,
+      record.input?.billingPriceVersion,
+      1,
+    );
     db.generations = [
       job,
       ...(db.generations || []).filter(item => item.id !== job.id),
@@ -212,7 +284,7 @@ async function transitionGenerationJob(jobId, userId, fromStatuses, patch) {
       : `status=in.(${fromStatuses.join(",")})`;
     const rows = await supabaseRequest("generation_jobs", {
       method: "PATCH",
-      query: `?id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(userId)}&${statusFilter}`,
+      query: `?id=eq.${encodeURIComponent(jobId)}&deployment_scope=eq.${encodeURIComponent(AI_WORKER_DEPLOYMENT_SCOPE)}&user_id=eq.${encodeURIComponent(userId)}&${statusFilter}`,
       body: nextPatch,
       prefer: "return=representation",
     });
@@ -226,7 +298,12 @@ async function transitionGenerationJob(jobId, userId, fromStatuses, patch) {
 
   const db = await readLocalDb();
   const index = db.generations.findIndex(
-    item => item.id === jobId && item.user_id === userId,
+    item => (
+      item.id === jobId
+      && item.user_id === userId
+      && (item.deployment_scope || AI_WORKER_DEPLOYMENT_SCOPE)
+        === AI_WORKER_DEPLOYMENT_SCOPE
+    ),
   );
   if (index < 0 || !fromStatuses.includes(db.generations[index].status)) {
     throw Object.assign(new Error("生成任务状态已变化，请刷新后重试"), {
@@ -280,20 +357,29 @@ export async function requeueFailedGenerationJob(jobId, userId) {
   });
 }
 
-export async function admitRetryGenerationJob(jobId, userId) {
+export async function admitRetryGenerationJob(
+  jobId,
+  userId,
+  expectedPriceVersion,
+  safety=null,
+) {
   if (configured.database) {
     try {
-      const rows = await supabaseRpc("admit_retry_ai_generation_job", {
+      const rows = await supabaseRpc("admit_retry_ai_generation_job_v3", {
         p_generation_id: jobId,
         p_user_id: userId,
         p_daily_limit: AI_DAILY_GENERATION_LIMIT,
         p_active_limit: AI_MAX_ACTIVE_GENERATIONS,
         p_min_interval_ms: AI_MIN_GENERATION_INTERVAL_MS,
+        p_expected_price_version: expectedPriceVersion || null,
+        ...atomicSafetyArgs(safety),
       });
       if (!rows?.[0]) throw createAdmissionError("AI_RETRY_NOT_ALLOWED");
       return rows[0];
     } catch (error) {
-      throw normalizeGenerationAdmissionError(error);
+      throw normalizeGenerationBillingError(
+        normalizeGenerationAdmissionError(error),
+      );
     }
   }
 
@@ -313,6 +399,12 @@ export async function admitRetryGenerationJob(jobId, userId) {
     }
     const now = new Date();
     assertLocalAdmission(db, userId, now);
+    reserveLocalGenerationCredits(
+      db,
+      job,
+      expectedPriceVersion,
+      Number(job.attempt_count || 0) + 1,
+    );
     const queued = {
       ...job,
       status: "queued",
@@ -346,12 +438,16 @@ export async function listQueuedGenerationJobs(limit = 25) {
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 25));
   if (configured.database) {
     return supabaseRequest("generation_jobs", {
-      query: `?select=*&status=eq.queued&order=created_at.asc&limit=${safeLimit}`,
+      query: `?select=*&deployment_scope=eq.${encodeURIComponent(AI_WORKER_DEPLOYMENT_SCOPE)}&status=eq.queued&order=created_at.asc&limit=${safeLimit}`,
     });
   }
   const db = await readLocalDb();
   return db.generations
-    .filter(item => item.status === "queued")
+    .filter(item => (
+      item.status === "queued"
+      && (item.deployment_scope || AI_WORKER_DEPLOYMENT_SCOPE)
+        === AI_WORKER_DEPLOYMENT_SCOPE
+    ))
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
     .slice(0, safeLimit);
 }
@@ -382,11 +478,20 @@ export async function requestGenerationCancellation(jobId, userId) {
     });
   }
   const now = new Date().toISOString();
-  return transitionGenerationJob(jobId, userId, [job.status], {
+  const cancelled = await transitionGenerationJob(jobId, userId, [job.status], {
     status: job.status === "queued" ? "cancelled" : "cancel_requested",
     cancel_requested_at: now,
     completed_at: job.status === "queued" ? now : null,
   });
+  if (job.status === "queued") {
+    await settleGenerationCredits({
+      generationId: jobId,
+      attemptCount: Number(job.attempt_count || 0) + 1,
+      providerInvoked: false,
+      finalStatus: "cancelled",
+    });
+  }
+  return cancelled;
 }
 
 export function cancelRequestedGenerationJob(jobId, userId) {
@@ -416,7 +521,7 @@ export async function failGenerationJob(jobId, userId, error) {
     ? error.message.slice(0, 500)
     : "图片生成失败";
   const retryable = isRetryableGenerationFailure(error);
-  return transitionGenerationJob(jobId, userId, [job.status], {
+  const failed = await transitionGenerationJob(jobId, userId, [job.status], {
     status: "failed",
     error_message: message,
     input: {
@@ -425,6 +530,8 @@ export async function failGenerationJob(jobId, userId, error) {
     },
     completed_at: new Date().toISOString(),
   });
+  await openLocalGenerationFailureTask(failed);
+  return failed;
 }
 
 export async function recoverStaleGenerationJobs(staleBefore) {
@@ -434,12 +541,14 @@ export async function recoverStaleGenerationJobs(staleBefore) {
   let jobs;
   if (configured.database) {
     jobs = await supabaseRequest("generation_jobs", {
-      query: `?select=*&status=in.(processing,cancel_requested)&started_at=lt.${encodeURIComponent(threshold)}&order=started_at.asc&limit=100`,
+      query: `?select=*&deployment_scope=eq.${encodeURIComponent(AI_WORKER_DEPLOYMENT_SCOPE)}&status=in.(processing,cancel_requested)&started_at=lt.${encodeURIComponent(threshold)}&order=started_at.asc&limit=100`,
     });
   } else {
     const db = await readLocalDb();
     jobs = db.generations.filter(item => (
       (item.status === "processing" || item.status === "cancel_requested")
+      && (item.deployment_scope || AI_WORKER_DEPLOYMENT_SCOPE)
+        === AI_WORKER_DEPLOYMENT_SCOPE
       && item.started_at
       && item.started_at < threshold
     ));

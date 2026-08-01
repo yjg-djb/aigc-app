@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -7,17 +7,22 @@ import {
   ChevronUp,
   CircleCheckBig,
   Download,
+  Flag,
   Gem,
   Heart,
   Image as ImageIcon,
   Images,
+  Loader2,
   MessageSquare,
   Pause,
   Play,
   Plus,
+  Reply,
   Search,
   Share2,
   Star,
+  ShieldAlert,
+  Trash2,
   Video,
   X,
 } from "lucide-react";
@@ -27,9 +32,128 @@ import { PRODUCTS, productById, type ProductItem } from "../domain/catalog";
 import { getCreatorMeta, type ShareItem } from "../domain/content";
 import type { MainTab } from "../navigation/routes";
 import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
-import { IdoBrandIcon } from "../components/IdoBrand";
+import { OptimizedImage } from "../components/OptimizedImage";
+import { useDialogAccessibility } from "../hooks/useDialogAccessibility";
+import { describeApiError, formatApiErrorMessage } from "../services/api/errors";
+import {
+  createContentComment,
+  deleteContentComment,
+  listPublicContentComments,
+  recordContentShare,
+  setContentFollow,
+  setContentReaction,
+} from "../services/api/contentInteractions";
+import { submitContentReport } from "../services/api/contentSafety";
+import type { ContentComment, ContentReportCategory, ContentShareChannel, DiscoverySearchResult, DiscoverySearchType } from "../services/api/types";
+
+const ConsumerContentPublicationPanel = lazy(() => import("../components/ConsumerContentPublicationPanel").then(module => ({ default:module.ConsumerContentPublicationPanel })));
+const DiscoverSearchPanel = lazy(() => import("../components/DiscoverSearchPanel").then(module => ({ default:module.DiscoverSearchPanel })));
 
 type SheetState = "collapsed" | "half" | "full";
+
+type CommentSample = { name: string; text: string; likes: number };
+
+const COMMENT_REPORT_OPTIONS: Array<{ value:ContentReportCategory;label:string }> = [
+  { value:"spam",label:"垃圾信息" },
+  { value:"abuse",label:"辱骂攻击" },
+  { value:"misleading",label:"虚假误导" },
+  { value:"infringement",label:"侵权" },
+  { value:"privacy",label:"泄露隐私" },
+  { value:"other",label:"其他" },
+];
+
+export function matchesDiscoverSearch(item: ShareItem, value: string) {
+  const query = value.trim().toLowerCase();
+  if (!query) return true;
+  return [item.title, item.desc, item.creator, item.tag, item.category, item.product.title]
+    .some(field => String(field).toLowerCase().includes(query));
+}
+
+export function commentSamplesFor(story: ShareItem): CommentSample[] {
+  const category = `${story.category} ${story.product.type}`;
+  if (/滑雪|户外/.test(category)) {
+    return [
+      { name:"Yuki", text:"这套雪场配色辨识度很高，想看看背面编号和反光细节。", likes:18 },
+      { name:"Northbound", text:"高速动作里版型依然很清楚，白黑和熔岩红两套都很适合继续定制。", likes:12 },
+      { name:"Mina", text:"关联的两件滑雪模板很准确，希望增加雪况和保暖等级说明。", likes:7 },
+    ];
+  }
+  if (/戒指|项链|手链|耳饰|吊坠|珠宝/.test(category)) {
+    return [
+      { name:"Yuki", text:"细节特写很清楚，刻字位置和金属颜色比单品图更容易理解。", likes:18 },
+      { name:"Chen", text:"想看上身比例和不同长度的对比，送礼前会更好选择。", likes:9 },
+      { name:"Mina", text:"定制入口和作品故事放在一起很自然。", likes:6 },
+    ];
+  }
+  if (/汽车/.test(category)) {
+    return [
+      { name:"Drift", text:"安装位置和车内比例表达得很直观，适配车型再明确一些会更好。", likes:14 },
+      { name:"Chen", text:"希望补一个夜间灯光下的材质效果。", likes:8 },
+      { name:"Mina", text:"颜色和内饰搭配得很协调。", likes:5 },
+    ];
+  }
+  if (/电子|手机|耳机/.test(category)) {
+    return [
+      { name:"Circuit", text:"设备型号和开孔位置展示得很清楚。", likes:13 },
+      { name:"Chen", text:"想看磁吸和保护边框的细节特写。", likes:8 },
+      { name:"Mina", text:"这套配色很适合日常使用。", likes:5 },
+    ];
+  }
+  return [
+    { name:"Yuki", text:"动态里能看清服装轮廓和面料垂坠，比静态单品图更有参考价值。", likes:18 },
+    { name:"Chen", text:"想看看不同身高和尺码的上身效果。", likes:9 },
+    { name:"Mina", text:"底部同款入口很自然，不会挡住主体。", likes:6 },
+  ];
+}
+
+function CommentThreadItem({ comment,busy,onReply,onDeleteRequest,onReport }: {
+  comment:ContentComment;
+  busy:boolean;
+  onReply:(comment:ContentComment)=>void;
+  onDeleteRequest:(comment:ContentComment)=>void;
+  onReport:(comment:ContentComment)=>void;
+}) {
+  const unavailable=comment.presentation_state === "hidden" || comment.presentation_state === "deleted";
+  return (
+    <div className={comment.parent_id ? "ml-5 pl-3" : ""} style={comment.parent_id ? {borderLeft:"2px solid rgba(99,102,241,0.24)"} : undefined}>
+      <div className="flex gap-2.5">
+        {comment.author.avatar_url && !unavailable ? (
+          <OptimizedImage src={comment.author.avatar_url} alt={comment.author.name} className="h-8 w-8 flex-shrink-0 rounded-full object-cover" />
+        ) : (
+          <div className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-extrabold ${unavailable ? "text-slate-400" : "text-slate-600"}`}>
+            {unavailable ? <ShieldAlert size={13} /> : comment.author.name.slice(0,1)}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className={`text-[12px] font-extrabold ${unavailable ? "text-muted-foreground" : ""}`}>{comment.author.name}</p>
+            {comment.moderation_status === "reviewing" && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-extrabold text-amber-700">审核中</span>}
+          </div>
+          {comment.parent_author && !unavailable && (
+            <p className="mt-0.5 text-[10px] font-bold" style={{color:"#6366f1"}}>回复 @{comment.parent_author.name}</p>
+          )}
+          <p className={`mt-1 whitespace-pre-wrap break-words text-[12px] leading-relaxed ${unavailable ? "text-slate-400" : "text-muted-foreground"}`}>{comment.body}</p>
+          {!unavailable && comment.moderation_status === "active" && (
+            <div className="mt-1.5 flex items-center gap-3 text-[10px] font-extrabold text-slate-400">
+              <button type="button" onClick={() => onReply(comment)} className="flex items-center gap-1" aria-label={`回复 ${comment.author.name}`}>
+                <Reply size={11} /> 回复
+              </button>
+              {comment.viewer_can_delete ? (
+                <button type="button" onClick={() => onDeleteRequest(comment)} disabled={busy} className="flex items-center gap-1 disabled:opacity-50" aria-label={`删除 ${comment.author.name}的评论`}>
+                  {busy ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />} 删除
+                </button>
+              ) : (
+                <button type="button" onClick={() => onReport(comment)} disabled={busy} className="flex items-center gap-1 disabled:opacity-50" aria-label={`举报 ${comment.author.name}的评论`}>
+                  <Flag size={11} /> 举报
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function nextSheetState(state: SheetState): SheetState {
   return state === "collapsed" ? "half" : state === "half" ? "full" : "half";
@@ -150,7 +274,7 @@ function RelatedProductSheet({
                     }}
                     aria-label={`切换到${product.title}`}
                   >
-                    <img src={product.img} alt={product.title} className="h-full w-full object-cover" />
+                    <OptimizedImage src={product.img} alt={product.title} className="h-full w-full object-cover" />
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-8 text-left text-[10px] font-extrabold text-white">
                       {product.title}
                     </span>
@@ -163,7 +287,7 @@ function RelatedProductSheet({
                 className={`product-turn-card relative z-10 w-[256px] overflow-hidden rounded-[22px] bg-white shadow-sm ring-1 ring-slate-200/80 ${productTurn.direction === 1 ? "product-turn-next" : "product-turn-prev"}`}
               >
                 <button onClick={() => onDetail(activeProduct)} className="block w-full text-left">
-                  <img src={activeProduct.img} alt={activeProduct.title} className="h-[170px] w-full object-cover" />
+                  <OptimizedImage src={activeProduct.img} alt={activeProduct.title} className="h-[170px] w-full object-cover" />
                   <span className="block px-3 py-2">
                     <span className="flex items-center justify-between gap-2">
                       <span className="min-w-0">
@@ -209,7 +333,7 @@ function RelatedProductSheet({
               {products.map(product => (
                 <div key={`${variant}-${product.id}`} className="flex gap-2 rounded-[14px] bg-slate-50 p-2 ring-1 ring-slate-200/70">
                   <button onClick={() => onDetail(product)} className="flex flex-1 gap-2 text-left">
-                    <img src={product.img} alt={product.title} className="h-14 w-14 flex-shrink-0 rounded-[10px] object-cover" />
+                    <OptimizedImage src={product.img} alt={product.title} className="h-14 w-14 flex-shrink-0 rounded-[10px] object-cover" />
                     <span className="block min-w-0 flex-1">
                       <span className="block truncate text-[12px] font-extrabold">{product.title}</span>
                       <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{product.material}</span>
@@ -229,46 +353,127 @@ function RelatedProductSheet({
     );
   }
 
-export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDetail }: { products: ProductItem[]; onNavigate: (t: MainTab) => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCreatorDetail: (item: ShareItem) => void }) {
+export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCreatorDetail,presentationDemo = false }: { products: ProductItem[]; onNavigate: (t: MainTab) => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCreatorDetail: (item: ShareItem) => void; presentationDemo?:boolean }) {
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchContentIds,setSearchContentIds]=useState<Set<string> | null>(null);
   const [feed, setFeed] = useState<"recommend"|"following">("recommend");
-  const [followed, setFollowed] = useState<Set<number>>(new Set([1, 3]));
+  const [followed, setFollowed] = useState<Set<number | string>>(new Set([1, 3]));
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set(["scene-gift", "video-tryon"]));
   const [savedStoryIds, setSavedStoryIds] = useState<Set<string>>(new Set(["video-snow-kit"]));
   const [commentOpen, setCommentOpen] = useState<ShareItem | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
-  const [localComments, setLocalComments] = useState<Record<string, string[]>>({});
+  const [localComments, setLocalComments] = useState<Record<string, ContentComment[]>>({});
   const [shareOpen, setShareOpen] = useState<ShareItem | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
+  const [remoteComments,setRemoteComments]=useState<ContentComment[]>([]);
+  const [remoteCommentsLoading,setRemoteCommentsLoading]=useState(false);
+  const [remoteCommentsLoadingMore,setRemoteCommentsLoadingMore]=useState(false);
+  const [remoteCommentsNextCursor,setRemoteCommentsNextCursor]=useState<string | null>(null);
+  const [remoteCommentsError,setRemoteCommentsError]=useState("");
+  const [commentSubmitting,setCommentSubmitting]=useState(false);
+  const [replyingTo,setReplyingTo]=useState<ContentComment | null>(null);
+  const [deleteTarget,setDeleteTarget]=useState<ContentComment | null>(null);
+  const [reportTarget,setReportTarget]=useState<ContentComment | null>(null);
+  const [reportCategory,setReportCategory]=useState<ContentReportCategory>("spam");
+  const [reportDetails,setReportDetails]=useState("");
+  const [reportSubmitting,setReportSubmitting]=useState(false);
+  const [interactionBusy,setInteractionBusy]=useState<Set<string>>(new Set());
+  const [interactionNotice,setInteractionNotice]=useState("");
   const [quickBuyItem, setQuickBuyItem] = useState<ProductItem | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [remoteFeed,setRemoteFeed]=useState<ShareItem[]>([]);
+  const [remoteFeedLoading,setRemoteFeedLoading]=useState(!presentationDemo);
+  const [remoteFeedLoadingMore,setRemoteFeedLoadingMore]=useState(false);
+  const [remoteFeedNextCursor,setRemoteFeedNextCursor]=useState<string | null>(null);
+  const [remoteFeedError,setRemoteFeedError]=useState("");
+  const [remoteFeedReloadKey,setRemoteFeedReloadKey]=useState(0);
   const [heroSheetState, setHeroSheetState] = useState<SheetState>("collapsed");
   const [currentIndex, setCurrentIndex] = useState(0);
   const [pausedStoryIds, setPausedStoryIds] = useState<Set<string>>(new Set());
   const [pageHidden, setPageHidden] = useState(() => typeof document !== "undefined" && document.hidden);
   const [gestureStart, setGestureStart] = useState<{ x: number; y: number } | null>(null);
+  const commentDialogRef = useDialogAccessibility<HTMLDivElement>(Boolean(commentOpen), () => setCommentOpen(null));
+  const commentInputRef=useRef<HTMLInputElement | null>(null);
+  const shareDialogRef = useDialogAccessibility<HTMLDivElement>(Boolean(shareOpen), () => {
+    setShareOpen(null);
+    setShareCopied(false);
+  });
+  const quickBuyDialogRef = useDialogAccessibility<HTMLDivElement>(Boolean(quickBuyItem), () => setQuickBuyItem(null));
+  const publishDialogRef = useDialogAccessibility<HTMLDivElement>(publishOpen, () => setPublishOpen(false));
   const gestureMovedRef = useRef(false);
   const wheelLockRef = useRef(0);
   const storyVideoRef = useRef<HTMLVideoElement>(null);
-  const toggleFollow = (id: number) => setFollowed(current => {
+  const interactionKeysRef=useRef(new Map<string,{ signature:string;key:string }>());
+  const noticeTimerRef=useRef<number | null>(null);
+  const toggleDemoFollow = (id: number | string) => setFollowed(current => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     return next;
   });
-  const toggleLike = (id: string) => setLikedIds(current => {
+  const toggleDemoLike = (id: string) => setLikedIds(current => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     return next;
   });
-  const toggleStorySave = (id: string) => setSavedStoryIds(current => {
+  const toggleDemoStorySave = (id: string) => setSavedStoryIds(current => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     return next;
   });
+  useEffect(() => {
+    let cancelled=false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (presentationDemo) {
+        setRemoteFeed([]);
+        setRemoteFeedLoading(false);
+        setRemoteFeedLoadingMore(false);
+        setRemoteFeedNextCursor(null);
+        setRemoteFeedError("");
+        return;
+      }
+      setRemoteFeedLoading(true);
+      setRemoteFeedError("");
+      void import("../services/contentFeed").then(module => module.loadMappedContentFeed(products,null,20,feed))
+        .then(page => {
+          if (cancelled) return;
+          setRemoteFeed(page.items);
+          setRemoteFeedNextCursor(page.nextCursor);
+        })
+        .catch(error => {
+          if (cancelled) return;
+          setRemoteFeed([]);
+          setRemoteFeedError(formatApiErrorMessage(describeApiError(error,"真实内容流暂时无法读取")));
+        })
+        .finally(() => { if (!cancelled) setRemoteFeedLoading(false); });
+    });
+    return () => { cancelled=true; };
+  },[presentationDemo,products,remoteFeedReloadKey,feed]);
+
+  const loadMoreRemoteFeed=async () => {
+    if (presentationDemo || !remoteFeedNextCursor || remoteFeedLoadingMore) return false;
+    setRemoteFeedLoadingMore(true);
+    setRemoteFeedError("");
+    try {
+      const page=await import("../services/contentFeed").then(module => module.loadMappedContentFeed(products,remoteFeedNextCursor,20,feed));
+      const mapped=page.items;
+      setRemoteFeed(current => {
+        const existing=new Set(current.map(item => item.id));
+        return [...current,...mapped.filter(item => !existing.has(item.id))];
+      });
+      setRemoteFeedNextCursor(page.nextCursor);
+      return mapped.length > 0;
+    } catch (error) {
+      setRemoteFeedError(formatApiErrorMessage(describeApiError(error,"更多内容暂时无法读取")));
+      return false;
+    } finally {
+      setRemoteFeedLoadingMore(false);
+    }
+  };
 
   const standardTryOnShares: ShareItem[] = TRY_ON_SHARE_STORIES.flatMap(story => {
     const product = products.find(candidate => candidate.id === story.productId) ?? PRODUCTS.find(candidate => candidate.id === story.productId);
@@ -295,7 +500,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
     { id:"scene-cafe", kind:"scene", product:productById(3), title:"周末咖啡店手链实拍", desc:"手腕活动时不硌手，拍照也有自然的线条感。", creator:"Wang Fang", creatorId:3, avatarImg:getCreatorMeta("Wang Fang").avatarImg, cover:"https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=900&h=1100&fit=crop&auto=format", tag:"使用场景", category:"手链", price:productById(3).price, likes:274, comments:31, height:240, location:"周末咖啡店" },
   ];
 
-  const videoShares: ShareItem[] = HOME_VIDEO_STORIES.map(story => {
+  const videoShares: ShareItem[] = HOME_VIDEO_STORIES.slice(1).map(story => {
     const product = productById(story.productId);
     const creator = getCreatorMeta(story.creatorMetaName);
     return {
@@ -346,22 +551,22 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
     return [primary, ...companions].slice(0, 3);
   };
 
-  const flowStories = [
+  const standardTryOnStoryIds = new Set(standardTryOnShares.map(item => item.id));
+  const demoFeedStories = [
     spotlightVideo,
     ...standardTryOnShares,
     ...videoShares,
-    ...sceneShares.filter(item => !item.id.startsWith("standard-style-")),
+    ...sceneShares.filter(item => !standardTryOnStoryIds.has(item.id)),
   ]
     .map(item => {
       const product = products.find(candidate => candidate.id === item.product.id) ?? item.product;
       return { ...item, product, price: product.price };
-    })
-    .filter(item => feed === "recommend" || followed.has(item.creatorId))
-    .filter(item => {
-      const q = search.trim().toLowerCase();
-      if (!q) return true;
-      return [item.title, item.desc, item.creator, item.tag, item.category, item.product.title].some(value => String(value).toLowerCase().includes(q));
     });
+  const feedStories = (presentationDemo ? demoFeedStories : remoteFeed)
+    .filter(item => feed === "recommend" || (presentationDemo ? followed.has(item.creatorId) : item.viewerFollowing));
+  const flowStories = searchContentIds
+    ? feedStories.filter(item=>searchContentIds.has(item.id))
+    : feedStories.filter(item => matchesDiscoverSearch(item, search));
   const safeIndex = flowStories.length ? Math.min(currentIndex, flowStories.length - 1) : 0;
   const currentStory = flowStories[safeIndex] ?? spotlightVideo;
   const mappedProducts = (currentStory.relatedProductIds ?? [])
@@ -372,17 +577,59 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
     : currentStory.id === spotlightVideo.id
       ? spotlightProducts
       : buildRelatedProducts(currentStory.product);
-  const isCurrentSaved = savedStoryIds.has(currentStory.id);
-  const isCurrentLiked = likedIds.has(currentStory.id);
-  const isFollowingCurrentCreator = followed.has(currentStory.creatorId);
+  const isCurrentSaved = presentationDemo ? savedStoryIds.has(currentStory.id) : Boolean(currentStory.viewerSaved);
+  const isCurrentLiked = presentationDemo ? likedIds.has(currentStory.id) : Boolean(currentStory.viewerLiked);
+  const isFollowingCurrentCreator = presentationDemo ? followed.has(currentStory.creatorId) : Boolean(currentStory.viewerFollowing);
   const isCurrentPaused = pausedStoryIds.has(currentStory.id);
-  const currentCommentCount = currentStory.comments + (localComments[currentStory.id]?.length ?? 0);
-  const hasFlowOverlay = Boolean(commentOpen || shareOpen || quickBuyItem || publishOpen || heroSheetState !== "collapsed");
+  const currentCommentCount = currentStory.comments + (presentationDemo ? (localComments[currentStory.id]?.filter(comment => comment.presentation_state === "active").length ?? 0) : 0);
+  const hasFlowOverlay = Boolean(searchOpen || commentOpen || shareOpen || quickBuyItem || publishOpen || heroSheetState !== "collapsed");
+  const commentOpenId=commentOpen?.id || null;
   useEffect(() => {
     const handleVisibilityChange = () => setPageHidden(document.hidden);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
+  useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  },[]);
+  useEffect(() => {
+    let cancelled=false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (!commentOpenId || presentationDemo) {
+        setRemoteComments([]);
+        setRemoteCommentsLoading(false);
+        setRemoteCommentsLoadingMore(false);
+        setRemoteCommentsNextCursor(null);
+        setRemoteCommentsError("");
+        return;
+      }
+      setRemoteCommentsLoading(true);
+      setRemoteCommentsError("");
+      void listPublicContentComments(commentOpenId,null,20)
+        .then(page => {
+          if (cancelled) return;
+          setRemoteComments(page.items);
+          setRemoteCommentsNextCursor(page.next_cursor || null);
+        })
+        .catch(error => {
+          if (cancelled) return;
+          setRemoteComments([]);
+          setRemoteCommentsError(formatApiErrorMessage(describeApiError(error,"评论暂时无法读取")));
+        })
+        .finally(() => { if (!cancelled) setRemoteCommentsLoading(false); });
+    });
+    return () => { cancelled=true; };
+  },[commentOpenId,presentationDemo]);
+  useEffect(() => {
+    queueMicrotask(() => {
+      setReplyingTo(null);
+      setDeleteTarget(null);
+      setReportTarget(null);
+      setReportCategory("spam");
+      setReportDetails("");
+    });
+  },[commentOpenId]);
   useEffect(() => {
     const video = storyVideoRef.current;
     if (!video) return;
@@ -403,10 +650,17 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
   };
 
   const goNextStory = () => {
-    if (flowStories.length < 2) return;
+    if (!flowStories.length) return;
     setCommentOpen(null);
     setShareOpen(null);
     setHeroSheetState("collapsed");
+    if (!presentationDemo && safeIndex === flowStories.length - 1 && remoteFeedNextCursor) {
+      void loadMoreRemoteFeed().then(hasNew => {
+        if (hasNew) setCurrentIndex(index => index + 1);
+      });
+      return;
+    }
+    if (flowStories.length < 2) return;
     setCurrentIndex(index => (index + 1) % flowStories.length);
   };
 
@@ -450,39 +704,334 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
   };
   const resetFilters = () => {
     setSearch("");
+    setSearchContentIds(null);
     setSearchOpen(false);
   };
+  const openSearch = () => {
+    setSearchOpen(true);
+  };
+  const resolveSearchContent=async (contentId:string) => {
+    const existing=feedStories.find(item=>item.id === contentId);
+    if (existing || presentationDemo) return existing || null;
+    return import("../services/contentFeed").then(module=>module.loadMappedContentItem(products,contentId));
+  };
+  const handleApplyDiscoverySearch=async (query:string,type:DiscoverySearchType,items:DiscoverySearchResult[]) => {
+    if (!["all","content"].includes(type)) return;
+    const contentIds=items.filter(item=>item.type === "content").map(item=>item.id);
+    if (!contentIds.length) return;
+    if (presentationDemo) {
+      setSearch(query);
+      setSearchContentIds(new Set(contentIds));
+    } else {
+      const mapped=(await Promise.all(contentIds.map(id=>resolveSearchContent(id).catch(()=>null))))
+        .filter((item):item is ShareItem=>Boolean(item));
+      if (!mapped.length) {
+        showInteractionNotice("结果已找到，但关联商品暂时不可展示");
+        return;
+      }
+      setRemoteFeed(mapped);
+      setRemoteFeedNextCursor(null);
+      setSearch(query);
+      setSearchContentIds(new Set(mapped.map(item=>item.id)));
+    }
+    setCurrentIndex(0);
+    setHeroSheetState("collapsed");
+    setSearchOpen(false);
+  };
+  const handleDiscoveryResult=async (result:DiscoverySearchResult,query:string) => {
+    if (result.type === "product") {
+      const product=products.find(item=>item.remoteId === result.id || String(item.id) === result.id);
+      setSearchOpen(false);
+      if (product) onDetail(product);
+      else onNavigate("market");
+      return;
+    }
+    if (result.type === "store") {
+      setSearchOpen(false);
+      onNavigate("market");
+      return;
+    }
+    const contentId=result.type === "content" ? result.id : result.content_id;
+    const story=contentId
+      ? await resolveSearchContent(contentId).catch(()=>null)
+      : feedStories.find(item=>String(item.creatorId) === result.id) || null;
+    if (!story) {
+      showInteractionNotice("该结果暂时无法打开，请稍后重试");
+      return;
+    }
+    setSearch(query);
+    setSearchContentIds(new Set([story.id]));
+    setCurrentIndex(0);
+    setHeroSheetState("collapsed");
+    setSearchOpen(false);
+    if (!presentationDemo && !remoteFeed.some(item=>item.id === story.id)) {
+      setRemoteFeed([story]);
+      setRemoteFeedNextCursor(null);
+    }
+    if (result.type === "creator") onCreatorDetail(story);
+  };
   const formatCount = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : String(n);
-  const commentSamples = [
-    { name:"Yuki", text:"这个礼物场景很有氛围，戒指和项链放在一起比单品图更好理解。", likes:18 },
-    { name:"Chen", text:"想看这条项链的上身长度，感觉配毛衣会很好看。", likes:9 },
-    { name:"Mina", text:"底部同款入口挺自然，不会挡住视频主体。", likes:6 },
-  ];
-  const submitComment = () => {
+  const commentSamples = commentOpen ? commentSamplesFor(commentOpen) : [];
+  const demoCommentRecords:ContentComment[]=commentOpen ? [
+    ...commentSamples.map((comment,index) => ({
+      id:`${commentOpen.id}-sample-${index}`,
+      creation_id:commentOpen.id,
+      parent_id:null,
+      author:{ id:`demo-author-${index}`,name:comment.name,avatar_url:null },
+      parent_author:null,
+      body:comment.text,
+      moderation_status:"active" as const,
+      presentation_state:"active" as const,
+      viewer_can_delete:false,
+      created_at:`2026-07-30T0${Math.max(0,7-index)}:00:00.000Z`,
+    })),
+    ...(localComments[commentOpen.id] || []),
+  ] : [];
+  const displayedComments=presentationDemo ? demoCommentRecords : remoteComments;
+  const activeCommentStory=commentOpen
+    ? (presentationDemo ? commentOpen : remoteFeed.find(item => item.id === commentOpen.id) || commentOpen)
+    : null;
+  const showInteractionNotice=(message:string) => {
+    setInteractionNotice(message);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current=window.setTimeout(() => setInteractionNotice(""),2200);
+  };
+  const interactionKey=(scope:string,signature:string) => {
+    const existing=interactionKeysRef.current.get(scope);
+    if (existing?.signature === signature) return existing.key;
+    const key=crypto.randomUUID();
+    interactionKeysRef.current.set(scope,{ signature,key });
+    return key;
+  };
+  const clearInteractionKey=(scope:string) => interactionKeysRef.current.delete(scope);
+  const setBusy=(scope:string,busy:boolean) => setInteractionBusy(current => {
+    const next=new Set(current);
+    if (busy) next.add(scope); else next.delete(scope);
+    return next;
+  });
+  const patchRemoteStories=(predicate:(item:ShareItem)=>boolean,patch:(item:ShareItem)=>ShareItem) => {
+    setRemoteFeed(current => current.map(item => predicate(item) ? patch(item) : item));
+  };
+  const handleToggleFollow=async () => {
+    if (presentationDemo) return toggleDemoFollow(currentStory.creatorId);
+    const creatorId=String(currentStory.creatorId);
+    const active=!isFollowingCurrentCreator;
+    const scope=`follow:${creatorId}`;
+    if (interactionBusy.has(scope)) return;
+    const signature=String(active);
+    const key=interactionKey(scope,signature);
+    setBusy(scope,true);
+    patchRemoteStories(item => String(item.creatorId) === creatorId,item => ({ ...item,viewerFollowing:active }));
+    try {
+      await setContentFollow(creatorId,active,key);
+      clearInteractionKey(scope);
+      showInteractionNotice(active ? "已关注，后续作品会出现在关注流" : "已取消关注");
+    } catch (error) {
+      patchRemoteStories(item => String(item.creatorId) === creatorId,item => ({ ...item,viewerFollowing:!active }));
+      showInteractionNotice(formatApiErrorMessage(describeApiError(error,"关注状态更新失败，已恢复原状态")));
+    } finally { setBusy(scope,false); }
+  };
+  const handleToggleReaction=async (kind:"like" | "save") => {
+    if (presentationDemo) return kind === "like" ? toggleDemoLike(currentStory.id) : toggleDemoStorySave(currentStory.id);
+    const active=kind === "like" ? !isCurrentLiked : !isCurrentSaved;
+    const scope=`${kind}:${currentStory.id}`;
+    if (interactionBusy.has(scope)) return;
+    const key=interactionKey(scope,String(active));
+    setBusy(scope,true);
+    patchRemoteStories(item => item.id === currentStory.id,item => kind === "like"
+      ? { ...item,viewerLiked:active,likes:Math.max(0,item.likes + (active ? 1 : -1)) }
+      : { ...item,viewerSaved:active });
+    try {
+      await setContentReaction(currentStory.id,kind,active,key);
+      clearInteractionKey(scope);
+      showInteractionNotice(kind === "like" ? (active ? "已点赞" : "已取消点赞") : (active ? "已收藏到当前账号" : "已取消收藏"));
+    } catch (error) {
+      patchRemoteStories(item => item.id === currentStory.id,item => kind === "like"
+        ? { ...item,viewerLiked:!active,likes:Math.max(0,item.likes + (active ? -1 : 1)) }
+        : { ...item,viewerSaved:!active });
+      showInteractionNotice(formatApiErrorMessage(describeApiError(error,"互动失败，已恢复原状态")));
+    } finally { setBusy(scope,false); }
+  };
+  const loadMoreComments=async () => {
+    if (!commentOpen || !remoteCommentsNextCursor || remoteCommentsLoadingMore) return;
+    setRemoteCommentsLoadingMore(true);
+    try {
+      const page=await listPublicContentComments(commentOpen.id,remoteCommentsNextCursor,20);
+      setRemoteComments(current => {
+        const ids=new Set(current.map(item => item.id));
+        return [...current,...page.items.filter(item => !ids.has(item.id))];
+      });
+      setRemoteCommentsNextCursor(page.next_cursor || null);
+    } catch (error) {
+      setRemoteCommentsError(formatApiErrorMessage(describeApiError(error,"更多评论暂时无法读取")));
+    } finally { setRemoteCommentsLoadingMore(false); }
+  };
+  const beginReply=(comment:ContentComment) => {
+    setReplyingTo(comment);
+    setDeleteTarget(null);
+    setReportTarget(null);
+    window.setTimeout(() => commentInputRef.current?.focus(),0);
+  };
+  const submitComment = async () => {
     const text = commentDraft.trim();
-    if (!commentOpen || !text) return;
-    setLocalComments(comments => ({
-      ...comments,
-      [commentOpen.id]: [...(comments[commentOpen.id] ?? []), text],
-    }));
+    if (!commentOpen || !text || commentSubmitting) return;
+    const parentId=replyingTo?.id || null;
+    const parentAuthor=replyingTo ? { id:replyingTo.author.id,name:replyingTo.author.name } : null;
+    if (presentationDemo) {
+      const created:ContentComment={
+        id:`demo-comment-${crypto.randomUUID()}`,
+        creation_id:commentOpen.id,
+        parent_id:parentId,
+        author:{ id:"current-user",name:"我",avatar_url:null },
+        parent_author:parentAuthor,
+        body:text,
+        moderation_status:"active",
+        presentation_state:"active",
+        viewer_can_delete:true,
+        created_at:new Date().toISOString(),
+      };
+      setLocalComments(comments => ({ ...comments,[commentOpen.id]:[...(comments[commentOpen.id] ?? []),created] }));
+      setCommentDraft("");
+      setReplyingTo(null);
+      return;
+    }
+    const scope=`comment:${commentOpen.id}:${parentId || "root"}`;
+    const key=interactionKey(scope,text);
+    const temporaryId=`pending-${key}`;
+    const optimistic:ContentComment={ id:temporaryId,creation_id:commentOpen.id,parent_id:parentId,author:{ id:"current-user",name:"我" },parent_author:parentAuthor,body:text,moderation_status:"active",presentation_state:"active",viewer_can_delete:true,created_at:new Date().toISOString() };
+    setCommentSubmitting(true);
+    setRemoteComments(current => [optimistic,...current]);
+    patchRemoteStories(item => item.id === commentOpen.id,item => ({ ...item,comments:item.comments + 1 }));
     setCommentDraft("");
+    try {
+      const created=await createContentComment(commentOpen.id,text,parentId,key);
+      clearInteractionKey(scope);
+      setRemoteComments(current => current.map(item => item.id === temporaryId ? created : item));
+      setReplyingTo(null);
+      if (created.moderation_status === "reviewing") {
+        patchRemoteStories(item => item.id === commentOpen.id,item => ({ ...item,comments:Math.max(0,item.comments - 1) }));
+        showInteractionNotice("评论已提交，审核通过后公开");
+      } else showInteractionNotice("评论已发布");
+    } catch (error) {
+      setRemoteComments(current => current.filter(item => item.id !== temporaryId));
+      patchRemoteStories(item => item.id === commentOpen.id,item => ({ ...item,comments:Math.max(0,item.comments - 1) }));
+      setCommentDraft(text);
+      showInteractionNotice(formatApiErrorMessage(describeApiError(error,"评论发布失败，内容已保留")));
+    } finally { setCommentSubmitting(false); }
+  };
+  const confirmDeleteComment=async () => {
+    const target=deleteTarget;
+    if (!commentOpen || !target) return;
+    const scope=`comment-delete:${target.id}`;
+    if (interactionBusy.has(scope)) return;
+    if (presentationDemo) {
+      setLocalComments(current => ({ ...current,[commentOpen.id]:(current[commentOpen.id] || []).map(comment => comment.id === target.id ? { ...comment,body:"该评论已删除",presentation_state:"deleted",viewer_can_delete:false } : comment) }));
+      setDeleteTarget(null);
+      showInteractionNotice("评论已删除");
+      return;
+    }
+    const key=interactionKey(scope,"delete");
+    const counted=target.presentation_state === "active";
+    setBusy(scope,true);
+    setRemoteComments(current => current.map(comment => comment.id === target.id ? { ...comment,author:{ id:"",name:"评论作者",avatar_url:null },body:"该评论已删除",presentation_state:"deleted",viewer_can_delete:false } : comment));
+    if (counted) patchRemoteStories(item => item.id === commentOpen.id,item => ({ ...item,comments:Math.max(0,item.comments-1) }));
+    try {
+      await deleteContentComment(target.id,key);
+      clearInteractionKey(scope);
+      setDeleteTarget(null);
+      if (replyingTo?.id === target.id) setReplyingTo(null);
+      showInteractionNotice("评论已删除");
+    } catch (error) {
+      setRemoteComments(current => current.map(comment => comment.id === target.id ? target : comment));
+      if (counted) patchRemoteStories(item => item.id === commentOpen.id,item => ({ ...item,comments:item.comments+1 }));
+      showInteractionNotice(formatApiErrorMessage(describeApiError(error,"评论删除失败，已恢复原内容")));
+    } finally { setBusy(scope,false); }
+  };
+  const beginReport=(comment:ContentComment) => {
+    setReportTarget(comment);
+    setReportCategory("spam");
+    setReportDetails("");
+    setDeleteTarget(null);
+    setReplyingTo(null);
+  };
+  const submitCommentReport=async () => {
+    if (!reportTarget || reportSubmitting) return;
+    const details=reportDetails.trim();
+    if (reportCategory === "other" && details.length < 4) return;
+    if (presentationDemo) {
+      setReportTarget(null);
+      setReportDetails("");
+      showInteractionNotice("举报已提交，平台会尽快处理");
+      return;
+    }
+    const scope=`comment-report:${reportTarget.id}`;
+    const signature=`${reportCategory}:${details}`;
+    const key=interactionKey(scope,signature);
+    setReportSubmitting(true);
+    try {
+      await submitContentReport({ resource_type:"comment",resource_id:reportTarget.id,category:reportCategory,details },key);
+      clearInteractionKey(scope);
+      setReportTarget(null);
+      setReportDetails("");
+      showInteractionNotice("举报已提交，平台会尽快处理");
+    } catch (error) {
+      showInteractionNotice(formatApiErrorMessage(describeApiError(error,"举报提交失败，请稍后重试")));
+    } finally { setReportSubmitting(false); }
+  };
+  const handleShare=async (channel:ContentShareChannel) => {
+    if (!shareOpen) return;
+    if (presentationDemo) {
+      if (channel === "link") {
+        setShareCopied(true);
+        window.setTimeout(() => setShareCopied(false),1600);
+      }
+      return;
+    }
+    const scope=`share:${shareOpen.id}:${channel}`;
+    if (interactionBusy.has(scope)) return;
+    const key=interactionKey(scope,channel);
+    const incrementsCount=channel !== "download";
+    setBusy(scope,true);
+    if (incrementsCount) patchRemoteStories(item => item.id === shareOpen.id,item => ({ ...item,shares:(item.shares || 0) + 1 }));
+    try {
+      await recordContentShare(shareOpen.id,channel,key);
+      clearInteractionKey(scope);
+      if (channel === "link") {
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+          await navigator.clipboard.writeText(`${window.location.origin}/?tab=home&creation=${encodeURIComponent(shareOpen.id)}`);
+          setShareCopied(true);
+          window.setTimeout(() => setShareCopied(false),1600);
+        } catch {
+          showInteractionNotice("分享已记录，但浏览器未允许复制链接");
+        }
+      }
+      else showInteractionNotice(channel === "download" ? "保存操作已记录" : "分享操作已记录");
+    } catch (error) {
+      if (incrementsCount) patchRemoteStories(item => item.id === shareOpen.id,item => ({ ...item,shares:Math.max(0,(item.shares || 0) - 1) }));
+      showInteractionNotice(formatApiErrorMessage(describeApiError(error,"分享记录失败，已恢复原状态")));
+    } finally { setBusy(scope,false); }
   };
 
   return (
-    <div className="premium-discover flex h-full flex-col overflow-hidden bg-background">
+    <div className="premium-discover relative flex h-full flex-col overflow-hidden bg-background">
       <div className="min-h-0 flex-1 overflow-hidden bg-slate-950">
         {flowStories.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-[24px] bg-card p-8 text-center shadow-sm" style={{border:SOFT_BORDER}}>
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-              <Search size={18} className="text-muted-foreground" />
+              {remoteFeedLoading ? <Loader2 size={18} className="animate-spin text-muted-foreground" /> : <Search size={18} className="text-muted-foreground" />}
             </div>
-            <p className="text-[15px] font-extrabold">暂时没有匹配内容</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">换一个关键词，或者回到推荐内容流。</p>
-            <button onClick={() => { setFeed("recommend"); resetFilters(); setCurrentIndex(0); }}
+            <p className="text-[15px] font-extrabold">{remoteFeedLoading ? "正在同步真实内容" : remoteFeedError ? "内容暂时无法加载" : search || feed === "following" ? "暂时没有匹配内容" : "还没有公开作品"}</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{remoteFeedLoading ? "正在读取经过发布与内容安全校验的作品。" : remoteFeedError || (search || feed === "following") ? remoteFeedError || "换一个关键词，或者回到推荐内容流。" : "完成创作后，你可以成为第一位发布者。"}</p>
+            {!remoteFeedLoading && <button onClick={() => {
+              if (remoteFeedError) setRemoteFeedReloadKey(value => value + 1);
+              else if (search || feed === "following") { setFeed("recommend");resetFilters();setCurrentIndex(0); }
+              else setPublishOpen(true);
+            }}
               className="mt-4 rounded-full px-4 py-2 text-[12px] font-bold text-white"
               style={{background:AG}}>
-              回到推荐
-            </button>
+              {remoteFeedError ? "重新加载" : search || feed === "following" ? "回到推荐" : "发布第一件作品"}
+            </button>}
           </div>
         ) : (
           <section className="h-full">
@@ -516,7 +1065,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                     className="h-full w-full object-cover opacity-95"
                   />
                 ) : (
-                  <img src={currentStory.cover} alt={currentStory.title} className="h-full w-full object-cover opacity-95 transition-transform duration-500" />
+                  <OptimizedImage priority src={currentStory.cover} alt={currentStory.title} className="h-full w-full object-cover opacity-95 transition-transform duration-500" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/18" />
                 {currentStory.kind === "video" && isCurrentPaused && (
@@ -537,7 +1086,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                     {(["recommend","following"] as const).map(tab => (
                       <button
                         key={tab}
-                        onClick={() => { setFeed(tab); setCurrentIndex(0); setHeroSheetState("collapsed"); }}
+                        onClick={() => { setFeed(tab); setSearch(""); setSearchContentIds(null); setSearchOpen(false); setCurrentIndex(0); setHeroSheetState("collapsed"); }}
                         className={`relative inline-flex min-h-11 items-center pb-1 text-[20px] font-extrabold leading-none tracking-tight transition-colors ${feed===tab ? "text-white" : "text-white/52"}`}
                         aria-pressed={feed === tab}
                       >
@@ -547,31 +1096,30 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                     ))}
                   </div>
                   <div className="flex items-center gap-2">
-                    <IdoBrandIcon className="h-10 w-10 flex-shrink-0 rounded-[12px] object-cover shadow-[0_6px_20px_rgba(0,0,0,0.28)]" />
                     <button
-                      onClick={() => setSearchOpen(open => !open)}
-                      className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white shadow-sm backdrop-blur-xl transition-transform active:scale-95 ${searchOpen ? "bg-white/24" : "bg-black/24"}`}
+                      onClick={() => searchOpen ? setSearchOpen(false) : openSearch()}
+                      className={`relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-white/20 backdrop-blur-xl transition-transform active:scale-95 ${searchOpen ? "bg-white/28" : "bg-black/28"}`}
                       aria-label="搜索内容"
+                      aria-expanded={searchOpen}
+                      aria-controls="discover-search-panel"
                     >
                       <Search size={18} />
+                      {search && !searchOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-cyan-300 ring-2 ring-slate-900/40" />}
                     </button>
                   </div>
                 </div>
                 {searchOpen && (
-                  <div className="pointer-events-auto mt-4 flex items-center gap-2.5 rounded-full bg-white/18 px-3.5 py-2.5 text-white shadow-sm ring-1 ring-white/22 backdrop-blur-2xl">
-                    <Search size={15} className="flex-shrink-0 text-white/80" />
-                    <input
-                      value={search}
-                      onChange={e => { setSearch(e.target.value); setCurrentIndex(0); setHeroSheetState("collapsed"); }}
-                      placeholder="搜索作品、主题、创作者"
-                      className="min-w-0 flex-1 bg-transparent text-[13px] font-semibold outline-none placeholder:text-white/62"
+                  <Suspense fallback={<div className="pointer-events-auto mt-3 flex items-center justify-center gap-2 rounded-[24px] bg-white/96 py-8 text-[11px] font-bold text-slate-400 shadow-sm"><Loader2 size={16} className="animate-spin" />正在载入搜索</div>}>
+                    <DiscoverSearchPanel
+                      stories={feedStories}
+                      products={products}
+                      presentationDemo={presentationDemo}
+                      initialQuery={search}
+                      onClose={()=>setSearchOpen(false)}
+                      onApply={handleApplyDiscoverySearch}
+                      onSelect={handleDiscoveryResult}
                     />
-                    {search && (
-                      <button onClick={() => { setSearch(""); setCurrentIndex(0); }} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/18 transition-transform active:scale-95" aria-label="清空搜索">
-                        <X size={12} />
-                      </button>
-                    )}
-                  </div>
+                  </Suspense>
                 )}
               </div>
 
@@ -581,10 +1129,11 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
               >
                 <div className="flex flex-col items-center">
                   <button onClick={() => onCreatorDetail(currentStory)} className="transition-transform active:scale-95" aria-label="进入作者主页">
-                    <img src={currentStory.avatarImg} alt={currentStory.creator} className="h-11 w-11 rounded-full border-2 border-cyan-200 object-cover shadow-sm" />
+                    <OptimizedImage src={currentStory.avatarImg} alt={currentStory.creator} className="h-11 w-11 rounded-full border-2 border-cyan-200 object-cover shadow-sm" />
                   </button>
                   <button
-                    onClick={() => toggleFollow(currentStory.creatorId)}
+                    onClick={() => void handleToggleFollow()}
+                    disabled={interactionBusy.has(`follow:${String(currentStory.creatorId)}`)}
                     className="-mt-3 flex h-11 w-11 items-center justify-center transition-transform active:scale-90"
                     aria-label={isFollowingCurrentCreator ? "取消关注作者" : "关注作者"}
                     aria-pressed={isFollowingCurrentCreator}
@@ -597,15 +1146,15 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                     </span>
                   </button>
                 </div>
-                <button onClick={() => toggleLike(currentStory.id)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label={isCurrentLiked ? "取消点赞" : "点赞"} aria-pressed={isCurrentLiked}>
+                <button onClick={() => void handleToggleReaction("like")} disabled={interactionBusy.has(`like:${currentStory.id}`)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95 disabled:opacity-60" aria-label={isCurrentLiked ? "取消点赞" : "点赞"} aria-pressed={isCurrentLiked}>
                   <Heart size={27} fill={isCurrentLiked ? "#F43F5E" : "#fff"} className={isCurrentLiked ? "text-rose-500" : "text-white"} />
-                  {formatCount(isCurrentLiked ? currentStory.likes + 1 : currentStory.likes)}
+                  {formatCount(presentationDemo && isCurrentLiked ? currentStory.likes + 1 : currentStory.likes)}
                 </button>
                 <button onClick={() => { setHeroSheetState("collapsed"); setCommentOpen(currentStory); }} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label="查看评论">
                   <MessageSquare size={26} fill="#fff" className="text-white" />
                   {currentCommentCount}
                 </button>
-                <button onClick={() => toggleStorySave(currentStory.id)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label={isCurrentSaved ? "取消收藏内容" : "收藏内容"} aria-pressed={isCurrentSaved}>
+                <button onClick={() => void handleToggleReaction("save")} disabled={interactionBusy.has(`save:${currentStory.id}`)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95 disabled:opacity-60" aria-label={isCurrentSaved ? "取消收藏内容" : "收藏内容"} aria-pressed={isCurrentSaved}>
                   <Star size={27} fill={isCurrentSaved ? "#FACC15" : "#fff"} className={isCurrentSaved ? "text-amber-300" : "text-white"} />
                   {isCurrentSaved ? "已收藏" : "收藏"}
                 </button>
@@ -615,7 +1164,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                   aria-label="分享视频"
                 >
                   <Share2 size={25} className="text-white" />
-                  分享
+                  {!presentationDemo && (currentStory.shares || 0) > 0 ? formatCount(currentStory.shares || 0) : "分享"}
                 </button>
               </div>
 
@@ -638,7 +1187,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                 style={{bottom: heroSheetState === "collapsed" ? 102 : 348}}
               >
                 <button onClick={() => onCreatorDetail(currentStory)} className="mb-2 flex min-h-9 max-w-full items-center gap-2 rounded-full bg-white/16 px-2 py-1.5 text-left shadow-sm backdrop-blur-md transition-transform active:scale-95">
-                  <img src={currentStory.avatarImg} alt={currentStory.creator} className="h-[22px] w-[22px] rounded-full border border-white/40 object-cover" />
+                  <OptimizedImage src={currentStory.avatarImg} alt={currentStory.creator} className="h-[22px] w-[22px] rounded-full border border-white/40 object-cover" />
                   <span className="truncate text-[11px] font-extrabold">{currentStory.creator}</span>
                   <span className="rounded-full bg-white/18 px-1.5 py-0.5 text-[9px] font-bold text-white/76">创作者</span>
                   <ChevronRight size={12} />
@@ -661,18 +1210,26 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
         )}
       </div>
 
+      {interactionNotice && (
+        <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-20 z-[70] max-w-[82%] -translate-x-1/2 rounded-full border border-white/65 bg-slate-950/82 px-4 py-2 text-center text-[11px] font-extrabold text-white shadow-[0_12px_30px_rgba(15,23,42,0.24)] backdrop-blur-xl">
+          {interactionNotice}
+        </div>
+      )}
+
       {commentOpen && (
         <div
+          ref={commentDialogRef}
+          data-dialog-layer
           className="absolute inset-0 z-50 flex items-end"
           style={{background:"linear-gradient(180deg, rgba(248,250,252,0.02) 0%, rgba(8,12,26,0.08) 46%, rgba(8,12,26,0.22) 100%)"}}
         >
-          <div className="w-full rounded-t-[26px] bg-card/98 px-5 pt-3 pb-6 shadow-[0_-20px_52px_rgba(15,23,42,0.22)] ring-1 ring-white/70 backdrop-blur-2xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="discover-comments-title" className="w-full rounded-t-[26px] bg-card/98 px-5 pt-3 pb-6 shadow-[0_-20px_52px_rgba(15,23,42,0.22)] ring-1 ring-white/70 backdrop-blur-2xl">
             <span className="mx-auto mb-3 block h-1.5 w-11 rounded-full bg-slate-300" />
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[17px] font-extrabold leading-tight">评论</p>
+                <p id="discover-comments-title" className="text-[17px] font-extrabold leading-tight">评论</p>
                 <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  {commentOpen.title} · {commentOpen.comments + (localComments[commentOpen.id]?.length ?? 0)} 条
+                  {commentOpen.title} · {(activeCommentStory?.comments || 0) + (presentationDemo ? (localComments[commentOpen.id]?.filter(comment => comment.presentation_state === "active").length ?? 0) : 0)} 条
                 </p>
               </div>
               <button onClick={() => setCommentOpen(null)} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-muted" aria-label="关闭评论">
@@ -681,62 +1238,106 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
             </div>
 
             <div className="max-h-[250px] space-y-3 overflow-y-auto scrollbar-hide pr-1">
-              {commentSamples.map(comment => (
-                <div key={`${comment.name}-${comment.text}`} className="flex gap-2.5">
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-extrabold text-slate-600">
-                    {comment.name.slice(0, 1)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[12px] font-extrabold">{comment.name}</p>
-                      <button className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
-                        <Heart size={11} /> {comment.likes}
-                      </button>
-                    </div>
-                    <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{comment.text}</p>
-                  </div>
+              {!presentationDemo && remoteCommentsLoading && (
+                <div className="flex items-center justify-center gap-2 py-8 text-[12px] font-bold text-muted-foreground">
+                  <Loader2 size={15} className="animate-spin" /> 正在读取评论
                 </div>
-              ))}
-              {(localComments[commentOpen.id] ?? []).map((text, index) => (
-                <div key={`local-${index}`} className="flex gap-2.5">
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white" style={{background:AG}}>
-                    我
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-extrabold">我</p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{text}</p>
-                  </div>
+              )}
+              {!presentationDemo && !remoteCommentsLoading && remoteCommentsError && (
+                <div className="rounded-[14px] bg-rose-50 px-3 py-3 text-center text-[11px] font-bold text-rose-700">
+                  {remoteCommentsError}
                 </div>
+              )}
+              {!remoteCommentsLoading && !remoteCommentsError && displayedComments.length === 0 && (
+                <div className="py-8 text-center text-[12px] font-bold text-muted-foreground">还没有评论，来说说你的想法</div>
+              )}
+              {displayedComments.map(comment => (
+                <CommentThreadItem
+                  key={comment.id}
+                  comment={comment}
+                  busy={interactionBusy.has(`comment-delete:${comment.id}`) || (reportSubmitting && reportTarget?.id === comment.id)}
+                  onReply={beginReply}
+                  onDeleteRequest={target => { setDeleteTarget(target);setReportTarget(null);setReplyingTo(null); }}
+                  onReport={beginReport}
+                />
               ))}
+              {!presentationDemo && remoteCommentsNextCursor && (
+                <button type="button" onClick={() => void loadMoreComments()} disabled={remoteCommentsLoadingMore} className="mx-auto flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-[10px] font-extrabold text-muted-foreground disabled:opacity-60">
+                  {remoteCommentsLoadingMore && <Loader2 size={11} className="animate-spin" />} 加载更多
+                </button>
+              )}
             </div>
 
-            <div className="mt-4 flex items-center gap-2 rounded-[18px] bg-muted/60 p-2 shadow-inner">
-              <input
-                value={commentDraft}
-                onChange={event => setCommentDraft(event.target.value)}
-                placeholder="说说你对这个场景的想法"
-                className="min-w-0 flex-1 bg-transparent px-2 text-[13px] outline-none placeholder:text-muted-foreground/60"
-              />
-              <button
-                onClick={submitComment}
-                className="rounded-full px-4 py-2 text-[12px] font-extrabold text-white disabled:opacity-40"
-                style={{background:AG}}
-                disabled={!commentDraft.trim()}
-              >
-                发布
-              </button>
-            </div>
+            {deleteTarget && (
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-[16px] bg-rose-50 px-3 py-2.5">
+                <p className="text-[11px] font-bold text-rose-700">删除后正文不可恢复，回复关系会保留占位。</p>
+                <div className="flex flex-shrink-0 gap-1.5">
+                  <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-full bg-white px-3 py-1.5 text-[10px] font-extrabold text-slate-600">取消</button>
+                  <button type="button" onClick={() => void confirmDeleteComment()} disabled={interactionBusy.has(`comment-delete:${deleteTarget.id}`)} className="rounded-full bg-rose-600 px-3 py-1.5 text-[10px] font-extrabold text-white disabled:opacity-50">确认删除</button>
+                </div>
+              </div>
+            )}
+
+            {reportTarget ? (
+              <div className="mt-3 rounded-[18px] bg-amber-50 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[12px] font-extrabold text-slate-900">举报 @{reportTarget.author.name} 的评论</p>
+                    <p className="mt-0.5 text-[10px] text-slate-500">平台只会收到举报理由，不会在事件日志复制评论正文。</p>
+                  </div>
+                  <button type="button" onClick={() => setReportTarget(null)} className="flex h-7 w-7 items-center justify-center rounded-full bg-white" aria-label="取消举报"><X size={12} /></button>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {COMMENT_REPORT_OPTIONS.map(option => (
+                    <button key={option.value} type="button" onClick={() => setReportCategory(option.value)} aria-pressed={reportCategory === option.value} className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${reportCategory === option.value ? "bg-slate-950 text-white" : "bg-white text-slate-600"}`}>
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <textarea value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={1000} rows={2} placeholder={reportCategory === "other" ? "请至少说明 4 个字符" : "补充说明（选填）"} className="mt-2 w-full resize-none rounded-[12px] bg-white px-3 py-2 text-[11px] outline-none ring-1 ring-slate-200" />
+                <button type="button" onClick={() => void submitCommentReport()} disabled={reportSubmitting || (reportCategory === "other" && reportDetails.trim().length < 4)} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-950 py-2 text-[11px] font-extrabold text-white disabled:opacity-40">
+                  {reportSubmitting && <Loader2 size={12} className="animate-spin" />} 提交举报
+                </button>
+              </div>
+            ) : (
+              <>
+                {replyingTo && (
+                  <div className="mt-3 flex items-center justify-between rounded-[14px] bg-slate-50 px-3 py-2 text-[10px] font-extrabold" style={{color:"#4f46e5"}}>
+                    <span className="truncate">正在回复 @{replyingTo.author.name}</span>
+                    <button type="button" onClick={() => setReplyingTo(null)} className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-white" aria-label="取消回复"><X size={11} /></button>
+                  </div>
+                )}
+                <div className="mt-3 flex items-center gap-2 rounded-[18px] bg-muted/60 p-2 shadow-inner">
+                  <input
+                    ref={commentInputRef}
+                    value={commentDraft}
+                    onChange={event => setCommentDraft(event.target.value)}
+                    maxLength={1000}
+                    placeholder={replyingTo ? `回复 @${replyingTo.author.name}` : "说说你对这个场景的想法"}
+                    className="min-w-0 flex-1 bg-transparent px-2 text-[13px] outline-none placeholder:text-muted-foreground/60"
+                  />
+                  <button
+                    onClick={() => void submitComment()}
+                    className="rounded-full px-4 py-2 text-[12px] font-extrabold text-white disabled:opacity-40"
+                    style={{background:AG}}
+                    disabled={!commentDraft.trim() || commentSubmitting}
+                  >
+                    {commentSubmitting ? <Loader2 size={14} className="animate-spin" /> : replyingTo ? "回复" : "发布"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
       {shareOpen && (
-        <div className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.24)"}}>
-          <div className="w-full rounded-t-[26px] bg-card/98 px-5 pt-3 pb-7 shadow-[0_-20px_52px_rgba(15,23,42,0.22)] ring-1 ring-white/70 backdrop-blur-2xl">
+        <div ref={shareDialogRef} data-dialog-layer className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.24)"}}>
+          <div role="dialog" aria-modal="true" aria-labelledby="discover-share-title" className="w-full rounded-t-[26px] bg-card/98 px-5 pt-3 pb-7 shadow-[0_-20px_52px_rgba(15,23,42,0.22)] ring-1 ring-white/70 backdrop-blur-2xl">
             <span className="mx-auto mb-3 block h-1.5 w-11 rounded-full bg-slate-300" />
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[17px] font-extrabold leading-tight">分享视频</p>
+                <p id="discover-share-title" className="text-[17px] font-extrabold leading-tight">分享视频</p>
                 <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{shareOpen.title} · 分享场景和同款产品</p>
               </div>
               <button onClick={() => { setShareOpen(null); setShareCopied(false); }} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-muted" aria-label="关闭分享">
@@ -745,7 +1346,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
             </div>
 
             <div className="mb-4 flex items-center gap-3 rounded-[18px] bg-muted/45 p-2.5">
-              <img src={shareOpen.cover} alt={shareOpen.title} className="h-16 w-16 flex-shrink-0 rounded-[14px] object-cover" />
+              <OptimizedImage src={shareOpen.cover} alt={shareOpen.title} className="h-16 w-16 flex-shrink-0 rounded-[14px] object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-extrabold">{shareOpen.title}</p>
                 <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">{shareOpen.desc}</p>
@@ -754,20 +1355,16 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
 
             <div className="grid grid-cols-4 gap-2">
               {[
-                { label:"微信", desc:"分享给好友", Icon:Share2 },
-                { label:"海报", desc:"生成场景卡", Icon:ImageIcon },
-                { label:"链接", desc:"复制链接", Icon:ChevronRight },
-                { label:"保存", desc:"保存视频", Icon:Download },
-              ].map(({label, desc, Icon}) => (
+                { label:"微信", desc:"分享给好友", Icon:Share2,channel:"wechat" as const },
+                { label:"海报", desc:"生成场景卡", Icon:ImageIcon,channel:"poster" as const },
+                { label:"链接", desc:"复制链接", Icon:ChevronRight,channel:"link" as const },
+                { label:"保存", desc:"保存视频", Icon:Download,channel:"download" as const },
+              ].map(({label, desc, Icon,channel}) => (
                 <button
                   key={label}
-                  onClick={() => {
-                    if (label === "链接") {
-                      setShareCopied(true);
-                      setTimeout(() => setShareCopied(false), 1600);
-                    }
-                  }}
-                  className="rounded-[16px] bg-background p-3 text-center shadow-sm ring-1 ring-slate-200/70 transition-transform active:scale-95"
+                  onClick={() => void handleShare(channel)}
+                  disabled={interactionBusy.has(`share:${shareOpen.id}:${channel}`)}
+                  className="rounded-[16px] bg-background p-3 text-center shadow-sm ring-1 ring-slate-200/70 transition-transform active:scale-95 disabled:opacity-60"
                 >
                   <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full text-white" style={{background:AG}}>
                     <Icon size={16} />
@@ -788,12 +1385,12 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
       )}
 
       {quickBuyItem && (
-        <div className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.36)"}}>
-          <div className="w-full bg-card rounded-t-[24px] px-5 pt-5 pb-7" style={{boxShadow:"0 -12px 40px rgba(8,12,26,0.18)"}}>
+        <div ref={quickBuyDialogRef} data-dialog-layer className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.36)"}}>
+          <div role="dialog" aria-modal="true" aria-labelledby="discover-buy-title" className="w-full bg-card rounded-t-[24px] px-5 pt-5 pb-7" style={{boxShadow:"0 -12px 40px rgba(8,12,26,0.18)"}}>
             <div className="flex items-start gap-3 mb-4">
-              <img src={quickBuyItem.img} alt={quickBuyItem.title} className="w-14 h-14 rounded-[12px] object-cover border border-border" />
+              <OptimizedImage src={quickBuyItem.img} alt={quickBuyItem.title} className="w-14 h-14 rounded-[12px] object-cover border border-border" />
               <div className="flex-1 min-w-0">
-                <p className="font-extrabold text-[16px] leading-tight">{quickBuyItem.title}</p>
+                <p id="discover-buy-title" className="font-extrabold text-[16px] leading-tight">{quickBuyItem.title}</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">{quickBuyItem.material} · {quickBuyItem.size} · 现货同款</p>
               </div>
               <button onClick={() => setQuickBuyItem(null)} className="w-8 h-8 rounded-full bg-muted flex items-center justify-center" aria-label="关闭">
@@ -824,18 +1421,18 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
       )}
 
       {publishOpen && (
-        <div className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.36)"}}>
-          <div className="w-full bg-card rounded-t-[24px] px-5 pt-5 pb-7" style={{boxShadow:"0 -12px 40px rgba(8,12,26,0.18)"}}>
+        <div ref={publishDialogRef} data-dialog-layer className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.36)"}}>
+          <div role="dialog" aria-modal="true" aria-labelledby="discover-publish-title" className="max-h-[86vh] w-full overflow-y-auto rounded-t-[24px] bg-card px-5 pb-7 pt-5 scrollbar-hide" style={{boxShadow:"0 -12px 40px rgba(8,12,26,0.18)"}}>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-[16px] font-extrabold">发布作品</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">选择你想分享的内容类型</p>
+                <p id="discover-publish-title" className="text-[16px] font-extrabold">发布作品</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{presentationDemo ? "选择你想分享的内容类型" : "从私人作品中提交真实公开内容"}</p>
               </div>
               <button onClick={() => setPublishOpen(false)} className="w-8 h-8 rounded-full bg-muted flex items-center justify-center" aria-label="关闭发布方式">
                 <X size={14} />
               </button>
             </div>
-            <div className="space-y-2">
+            {presentationDemo ? <div className="space-y-2">
               {[
                 { label:"发布产品", desc:"发布设计作品本身，适合购买和定制", Icon:Gem },
                 { label:"发布场景图", desc:"分享佩戴、穿搭、使用或送礼场景", Icon:Images },
@@ -853,7 +1450,7 @@ export function DiscoverPage({ products, onNavigate, onDetail, onCustomize, onCr
                   <ChevronRight size={16} className="text-muted-foreground" />
                 </button>
               ))}
-            </div>
+            </div> : <Suspense fallback={<div className="flex items-center justify-center gap-2 py-12 text-[12px] font-bold text-muted-foreground"><Loader2 size={16} className="animate-spin" />正在载入发布管理</div>}><ConsumerContentPublicationPanel onCreate={() => { setPublishOpen(false);onNavigate("create"); }} onPublished={() => setRemoteFeedReloadKey(value => value + 1)} /></Suspense>}
           </div>
         </div>
       )}

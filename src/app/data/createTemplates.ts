@@ -313,6 +313,69 @@ function uniqueTemplateValues(
   return Array.from(new Set(values.filter((value): value is string => Boolean(value))));
 }
 
+const APPAREL_SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+
+function expandSizeExpression(value: string): string[] {
+  const normalized = value.trim();
+  if (!normalized) return [];
+
+  const apparelRange = normalized.match(/^([A-Z0-9]{1,3})\s*-\s*([A-Z0-9]{1,3})$/i);
+  if (apparelRange) {
+    const start = APPAREL_SIZE_ORDER.indexOf(apparelRange[1].toUpperCase());
+    const end = APPAREL_SIZE_ORDER.indexOf(apparelRange[2].toUpperCase());
+    if (start >= 0 && end >= start) return APPAREL_SIZE_ORDER.slice(start, end + 1);
+  }
+
+  const numericRange = normalized.match(/^(\d{2})\s*-\s*(\d{2})$/);
+  if (numericRange) {
+    const start = Number(numericRange[1]);
+    const end = Number(numericRange[2]);
+    if (end >= start && end - start <= 16) {
+      return Array.from({ length:end - start + 1 }, (_, index) => String(start + index));
+    }
+  }
+
+  const grouped = normalized.split(/[、，,]/).map(item => item.trim()).filter(Boolean);
+  return grouped.length > 1 ? grouped : [normalized];
+}
+
+function variantAttributeValues(template: ProductItem, pattern: RegExp) {
+  return (template.variants ?? []).flatMap(variant => (
+    Object.entries(variant.attributes ?? {})
+      .filter(([key]) => pattern.test(key))
+      .map(([, value]) => String(value).trim())
+  ));
+}
+
+function incomingMaterialOptions(template: ProductItem, incomingMaterial: string) {
+  return uniqueTemplateValues([
+    incomingMaterial,
+    ...variantAttributeValues(template, /材质|material/i),
+  ]);
+}
+
+function incomingSizeOptions(template: ProductItem, incomingSize: string) {
+  const variantSizes = variantAttributeValues(template, /尺寸|尺码|size/i);
+  const variantNames = variantSizes.length > 0
+    ? []
+    : (template.variants ?? []).map(variant => variant.name);
+  return Array.from(new Set(
+    [incomingSize, ...variantSizes, ...variantNames]
+      .flatMap(value => expandSizeExpression(String(value ?? "")))
+      .filter(Boolean),
+  ));
+}
+
+function clothingPositions(productType: string) {
+  if (/裤/.test(productType)) return ["左裤腿", "右裤腿", "膝部", "后腰"];
+  if (/裙/.test(productType)) return ["前片", "侧片", "后腰", "下摆"];
+  if (/鞋/.test(productType)) return ["鞋面外侧", "鞋舌", "后跟", "鞋底边"];
+  if (/帽/.test(productType)) return ["帽身正面", "侧面", "后侧", "帽檐"];
+  if (/箱包|包/.test(productType)) return ["包身正面", "侧袋", "肩带", "内牌"];
+  if (/睡衣/.test(productType)) return ["胸前", "袖口", "后背", "裤腿"];
+  return ["胸前", "袖口", "后背", "下摆"];
+}
+
 function buildIncomingTemplate(
   template?: ProductItem | null,
 ): CreativeTemplate | null {
@@ -323,6 +386,8 @@ function buildIncomingTemplate(
     .find(([key]) => pattern.test(key))?.[1];
   const incomingMaterial = String(incomingAttributeValue(/材质|material/i) ?? template.material ?? "");
   const incomingSize = String(incomingAttributeValue(/尺寸|尺码|size/i) ?? template.size ?? template.selectedVariant?.name ?? "");
+  const materialOptions = incomingMaterialOptions(template, incomingMaterial);
+  const sizeOptions = incomingSizeOptions(template, incomingSize);
 
   return {
     id: `incoming-${template.id}`,
@@ -357,29 +422,29 @@ function buildIncomingTemplate(
           ? ["日常穿搭", "户外运动", "滑雪场景", "街头风格", "上传参考图"]
           : ["宠物纪念", "名字刻字", "情侣礼物", "上传参考图"],
     attrs: template.type === "滑雪板" ? {
-      materials: uniqueTemplateValues([incomingMaterial, "枫木芯", "碳纤加强", "玻纤复合"]),
-      sizes: uniqueTemplateValues([incomingSize, "148cm", "152cm", "156cm", "160cm"]),
+      materials: materialOptions,
+      sizes: sizeOptions,
       mainColors: [["极光蓝", "#0EA5E9"], ["雪雾白", "#F8FAFC"], ["夜幕黑", "#111827"], ["冰川绿", "#14B8A6"]],
       accentColors: [["荧光绿", "#84CC16"], ["落日橙", "#F97316"], ["银灰", "#CBD5E1"], ["玫红", "#E11D48"]],
       positions: ["板头", "板尾", "板面中央", "固定器区"],
       engraveLabel: "名字 / 板号",
     } : template.type === "滑雪头盔" ? {
-      materials: uniqueTemplateValues([incomingMaterial, "PC外壳", "EPS缓冲", "MIPS结构"]),
-      sizes: uniqueTemplateValues([incomingSize, "M", "L", "可调节"]),
+      materials: materialOptions,
+      sizes: sizeOptions,
       mainColors: [["雪白", "#F8FAFC"], ["夜幕黑", "#111827"], ["冰蓝", "#BFE3F8"], ["信号红", "#DC2626"]],
       accentColors: [["镜片蓝", "#0EA5E9"], ["镜片金", "#D9B46E"], ["荧光绿", "#84CC16"], ["银灰", "#CBD5E1"]],
       positions: ["左侧", "右侧", "后脑", "雪镜边缘"],
       engraveLabel: "名字 / 队伍编号",
     } : CLOTHING_PRODUCT_TYPES.has(template.type) ? {
-      materials: uniqueTemplateValues([incomingMaterial, "三层防水布", "再生尼龙", "抓绒内胆"]),
-      sizes: uniqueTemplateValues([incomingSize, "S", "M", "L", "XL"]),
+      materials: materialOptions,
+      sizes: sizeOptions,
       mainColors: [["雪白", "#F8FAFC"], ["冰蓝", "#BFE3F8"], ["炭黑", "#111827"], ["雾灰", "#9CA3AF"]],
       accentColors: [["电光蓝", "#0EA5E9"], ["荧光绿", "#84CC16"], ["橙色", "#F97316"], ["银灰", "#CBD5E1"]],
-      positions: ["胸前", "袖口", "后背", "下摆"],
+      positions: clothingPositions(template.type),
       engraveLabel: "名字 / 编号",
     } : {
-      materials: uniqueTemplateValues([incomingMaterial, "925银", "18K金"]),
-      sizes: uniqueTemplateValues([incomingSize, "12号", "14号", "自定义"]),
+      materials: materialOptions,
+      sizes: sizeOptions,
       colors: [["银白", "#DDE3EA"], ["玫瑰金", "#E8B4A2"], ["暖金", "#D9B46E"], ["黑银", "#4B5563"]],
       engraveLabel: "刻字",
     },
@@ -400,6 +465,14 @@ export function buildCreativeTemplateCatalog(
     baseTemplates,
     templates: incomingTemplate ? [incomingTemplate, ...baseTemplates] : baseTemplates,
   };
+}
+
+export function findProductForDraftTemplate(
+  products: ProductItem[],
+  templateId?: string,
+): ProductItem | null {
+  if (!templateId?.startsWith("incoming-")) return null;
+  return products.find(product => `incoming-${product.id}` === templateId) ?? null;
 }
 
 export function previewTemplateIntelligence(

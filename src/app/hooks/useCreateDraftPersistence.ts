@@ -41,7 +41,7 @@ export function useCreateDraftPersistence<T extends TimestampedDraft>({
   const serializedDraft = draft ? JSON.stringify(draft) : "";
 
   useEffect(() => {
-    if (!serializedDraft) return;
+    if (!serializedDraft || !hasUnsavedWork) return;
     const timer = window.setTimeout(() => {
       const nextDraft = {
         ...JSON.parse(serializedDraft) as Omit<T, "updatedAt">,
@@ -52,7 +52,7 @@ export function useCreateDraftPersistence<T extends TimestampedDraft>({
       }
     }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [delayMs, onSaveError, serializedDraft, storageScope]);
+  }, [delayMs, hasUnsavedWork, onSaveError, serializedDraft, storageScope]);
 
   useEffect(() => {
     if (!hasUnsavedWork) return;

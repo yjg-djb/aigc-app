@@ -1,10 +1,16 @@
 import type { ManufacturingValidation } from "../domain/productDesign";
 import {
   applyProductDesignCandidate,
+  getProductDesignSession,
   resetProductDesignCandidate,
   type AppliedDesignResult,
   type DesignSessionDetail,
 } from "../services/api";
+import {
+  describeApiError,
+  formatApiErrorMessage,
+  isApiMutationOutcomeUncertain,
+} from "../services/api/errors";
 import { createClientId } from "../utils/clientId";
 
 export type CreateDesignResult = {
@@ -22,6 +28,7 @@ export type CreateDesignVersion = CreateDesignResult & {
 type VersionControlServices = {
   applyCandidate: typeof applyProductDesignCandidate;
   resetCandidate: typeof resetProductDesignCandidate;
+  getSession?: typeof getProductDesignSession;
 };
 
 type ApplyCandidateInput = {
@@ -70,7 +77,23 @@ export type ResolvedAppliedCreateDesign = {
 const defaultServices: VersionControlServices = {
   applyCandidate: applyProductDesignCandidate,
   resetCandidate: resetProductDesignCandidate,
+  getSession: getProductDesignSession,
 };
+
+export class CreateVersionControlError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CreateVersionControlError";
+  }
+}
+
+export function formatCreateVersionControlFailure(
+  error: unknown,
+  fallbackMessage: string,
+) {
+  if (error instanceof CreateVersionControlError) return error.message;
+  return formatApiErrorMessage(describeApiError(error, fallbackMessage));
+}
 
 function designResultFromApplied(
   applied: AppliedDesignResult,
@@ -80,6 +103,72 @@ function designResultFromApplied(
     generationId: applied.finalDesign.generationId,
     mode: applied.finalDesign.mode,
   };
+}
+
+async function loadSessionAfterUncertainMutation(
+  sessionId: string,
+  originalError: unknown,
+  actionLabel: string,
+  services: VersionControlServices,
+) {
+  const failure = describeApiError(originalError, `${actionLabel}失败，请稍后重试`);
+  if (!isApiMutationOutcomeUncertain(failure)) throw originalError;
+  try {
+    return await (services.getSession ?? getProductDesignSession)(sessionId);
+  } catch {
+    throw new CreateVersionControlError(
+      `${formatApiErrorMessage(failure)}；${actionLabel}结果暂时无法确认，请勿重复操作，稍后重新同步设计会话`,
+    );
+  }
+}
+
+async function applyCandidateWithRecovery(
+  sessionId: string,
+  generationId: string,
+  actionLabel: string,
+  services: VersionControlServices,
+): Promise<{
+  design: CreateDesignResult;
+  manufacturingValidation: ManufacturingValidation;
+  recovered: boolean;
+}> {
+  try {
+    const applied = await services.applyCandidate(sessionId, generationId);
+    return {
+      design: designResultFromApplied(applied),
+      manufacturingValidation: applied.manufacturingValidation,
+      recovered: false,
+    };
+  } catch (error) {
+    const detail = await loadSessionAfterUncertainMutation(
+      sessionId,
+      error,
+      actionLabel,
+      services,
+    );
+    const resolved = resolveAppliedCreateDesign(detail);
+    if (resolved?.design.generationId !== generationId) throw error;
+    return { ...resolved, recovered: true };
+  }
+}
+
+async function resetCandidateWithRecovery(
+  sessionId: string,
+  services: VersionControlServices,
+) {
+  try {
+    await services.resetCandidate(sessionId);
+    return { recovered:false };
+  } catch (error) {
+    const detail = await loadSessionAfterUncertainMutation(
+      sessionId,
+      error,
+      "回退初始模板",
+      services,
+    );
+    if (detail.finalDesign.appliedGenerationId) throw error;
+    return { recovered:true };
+  }
 }
 
 export function resolveAppliedCreateDesign(
@@ -130,7 +219,12 @@ export async function applyCreateDesignCandidateVersion(
   }: ApplyCandidateInput,
   services: VersionControlServices = defaultServices,
 ): Promise<AppliedCreateDesignVersion> {
-  const applied = await services.applyCandidate(sessionId, generationId);
+  const applied = await applyCandidateWithRecovery(
+    sessionId,
+    generationId,
+    "应用设计版本",
+    services,
+  );
   const previousVersion: CreateDesignVersion = currentDesign
     ? {
         ...currentDesign,
@@ -149,10 +243,12 @@ export async function applyCreateDesignCandidateVersion(
 
   return {
     previousVersion,
-    design: designResultFromApplied(applied),
+    design: applied.design,
     manufacturingValidation: applied.manufacturingValidation,
     appliedConversationId: conversationId,
-    notice: "方案已应用并保存，可随时回退",
+    notice: applied.recovered
+      ? "方案已应用，状态已从服务端恢复，可随时回退"
+      : "方案已应用并保存，可随时回退",
   };
 }
 
@@ -166,33 +262,39 @@ export async function undoCreateDesignVersion(
 ): Promise<UndoneCreateDesignVersion> {
   if (previousVersion.generationId.startsWith("template:")) {
     if (!sessionId) {
-      throw new Error("设计会话已失效，无法同步回到初始模板");
+      throw new CreateVersionControlError("设计会话已失效，无法同步回到初始模板");
     }
-    await services.resetCandidate(sessionId);
+    const reset = await resetCandidateWithRecovery(sessionId, services);
     return {
       design: null,
       manufacturingValidation: null,
       appliedConversationId: "",
-      notice: "已回到初始模板",
+      notice: reset.recovered
+        ? "已回到初始模板，状态已从服务端恢复"
+        : "已回到初始模板",
       source: "initial_template",
     };
   }
   if (!sessionId) {
-    throw new Error("设计会话已失效，无法同步回退版本");
+    throw new CreateVersionControlError("设计会话已失效，无法同步回退版本");
   }
 
-  const applied = await services.applyCandidate(
+  const applied = await applyCandidateWithRecovery(
     sessionId,
     previousVersion.generationId,
+    "回退设计版本",
+    services,
   );
   const appliedConversationId = conversationItems.find(
-    item => item.generationId === applied.finalDesign.generationId,
+    item => item.generationId === applied.design.generationId,
   )?.id ?? "";
   return {
-    design: designResultFromApplied(applied),
+    design: applied.design,
     manufacturingValidation: applied.manufacturingValidation,
     appliedConversationId,
-    notice: "已回到上一版，服务端应用版本已同步",
+    notice: applied.recovered
+      ? "已回到上一版，状态已从服务端恢复"
+      : "已回到上一版，服务端应用版本已同步",
     source: "generated_version",
   };
 }

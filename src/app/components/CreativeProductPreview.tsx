@@ -19,6 +19,8 @@ type CreativeProductPreviewProps = {
   aiStage: "idle" | "understanding" | "generating";
   currentViewLabel: string;
   canUndo: boolean;
+  completionBusy?: boolean;
+  versionMutating?: boolean;
   onSelectTemplate: () => void;
   onComplete: () => void;
   onCycleView: () => void;
@@ -34,6 +36,8 @@ export function CreativeProductPreview({
   aiStage,
   currentViewLabel,
   canUndo,
+  completionBusy = false,
+  versionMutating = false,
   onSelectTemplate,
   onComplete,
   onCycleView,
@@ -78,6 +82,11 @@ export function CreativeProductPreview({
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/12 to-transparent" />
             {generating && (
               <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-slate-950/48 text-center text-white backdrop-blur-[3px]">
+                <div
+                  aria-hidden="true"
+                  className="ai-refresh-scan"
+                  data-testid="create-refresh-scan"
+                />
                 <div className="relative mb-4 flex h-20 w-20 items-center justify-center">
                   <span className="absolute inset-0 animate-ping rounded-full border border-white/35" />
                   <span className="absolute inset-2 animate-spin rounded-full border-2 border-white/25 border-t-white" />
@@ -113,11 +122,12 @@ export function CreativeProductPreview({
               <button
                 type="button"
                 onClick={onComplete}
-                className="compact-icon-action compact-icon-tooltip-down-left flex h-8 w-8 items-center justify-center rounded-full text-white shadow-[0_12px_24px_rgba(20,184,166,0.28)] ring-1 ring-white/35 backdrop-blur-md transition-transform active:scale-95"
+                disabled={completionBusy}
+                className="compact-icon-action compact-icon-tooltip-down-left flex h-8 w-8 items-center justify-center rounded-full text-white shadow-[0_12px_24px_rgba(20,184,166,0.28)] ring-1 ring-white/35 backdrop-blur-md transition-transform active:scale-95 disabled:cursor-wait disabled:opacity-60"
                 style={{ background: AG }}
-                aria-label="完成创作"
-                title="完成创作"
-                data-tooltip="完成创作"
+                aria-label={completionBusy ? "正在保存作品" : "完成创作"}
+                title={completionBusy ? "正在保存作品" : "完成创作"}
+                data-tooltip={completionBusy ? "正在保存作品" : "完成创作"}
               >
                 <CircleCheckBig size={15} />
               </button>
@@ -147,10 +157,11 @@ export function CreativeProductPreview({
                 <button
                   type="button"
                   onClick={onUndo}
-                  aria-label="回到上一版"
-                  title="回到上一版"
-                  className="compact-icon-action compact-icon-tooltip-up-right flex h-8 w-8 items-center justify-center rounded-full bg-white/92 text-slate-800 shadow-sm backdrop-blur-md transition-transform active:scale-95"
-                  data-tooltip="回到上一版"
+                  disabled={versionMutating}
+                  aria-label={versionMutating ? "正在同步设计版本" : "回到上一版"}
+                  title={versionMutating ? "正在同步设计版本" : "回到上一版"}
+                  className="compact-icon-action compact-icon-tooltip-up-right flex h-8 w-8 items-center justify-center rounded-full bg-white/92 text-slate-800 shadow-sm backdrop-blur-md transition-transform active:scale-95 disabled:cursor-wait disabled:opacity-60"
+                  data-tooltip={versionMutating ? "正在同步设计版本" : "回到上一版"}
                 >
                   <Undo2 size={14} />
                 </button>

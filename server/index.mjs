@@ -1,6 +1,7 @@
 import http from "node:http";
 import {
   AI_CONTENT_SAFETY_MODE,
+  API_HOST,
   APP_RELEASE_SHA,
   APP_SCHEMA_VERSION,
   API_RATE_LIMIT_MAX,
@@ -17,10 +18,25 @@ import {
 } from "./config.mjs";
 import { send } from "./http.mjs";
 import { handleAiRoutes } from "./routes/ai.mjs";
+import { handleAfterSaleRoutes } from "./routes/after-sales.mjs";
+import { handleAlertDeliveryOperationsRoutes } from "./routes/alert-delivery-operations.mjs";
+import { handleAccountRoutes } from "./routes/account.mjs";
 import { handleCatalogRoutes } from "./routes/catalog.mjs";
+import { handleClientTelemetryRoutes } from "./routes/client-telemetry.mjs";
+import { handleConversionFunnelRoutes } from "./routes/conversion-funnel.mjs";
+import { handleContentSafetyRoutes } from "./routes/content-safety.mjs";
+import { handleContentInteractionRoutes } from "./routes/content-interactions.mjs";
+import { handleContentPublicationRoutes } from "./routes/content-publication.mjs";
+import { handleDiscoverySearchRoutes } from "./routes/discovery-search.mjs";
 import { handleLibraryRoutes } from "./routes/library.mjs";
+import { handleMarketExperienceRoutes } from "./routes/market-experience.mjs";
+import { handleNotificationRoutes } from "./routes/notifications.mjs";
 import { handleOperationsRoutes } from "./routes/operations.mjs";
 import { handleOrderRoutes } from "./routes/orders.mjs";
+import { handlePaymentWebhookRoutes } from "./routes/payment-webhooks.mjs";
+import { handlePlatformAdminRoutes } from "./routes/platform-admin.mjs";
+import { handlePolicyGovernanceRoutes } from "./routes/policy-governance.mjs";
+import { handleSettlementRoutes } from "./routes/settlements.mjs";
 import {
   getAiOperationsHealth,
 } from "./services/operations.mjs";
@@ -48,9 +64,24 @@ import {
 import { getReleaseReadiness } from "./release-readiness.mjs";
 
 const routeHandlers = [
+  handlePaymentWebhookRoutes,
+  handleClientTelemetryRoutes,
+  handleConversionFunnelRoutes,
+  handleAlertDeliveryOperationsRoutes,
+  handleAccountRoutes,
+  handlePolicyGovernanceRoutes,
+  handlePlatformAdminRoutes,
   handleOperationsRoutes,
   handleAiRoutes,
+  handleContentInteractionRoutes,
+  handleContentPublicationRoutes,
+  handleDiscoverySearchRoutes,
+  handleMarketExperienceRoutes,
+  handleContentSafetyRoutes,
+  handleNotificationRoutes,
   handleLibraryRoutes,
+  handleAfterSaleRoutes,
+  handleSettlementRoutes,
   handleOrderRoutes,
   handleCatalogRoutes,
 ];
@@ -218,10 +249,10 @@ function startServer(allowedOrigins) {
     shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
   });
 
-  server.listen(PORT, "127.0.0.1", () => {
+  server.listen(PORT, API_HOST, () => {
     lifecycle.markReady();
     apiLogger.info("server_started", {
-      host: "127.0.0.1",
+      host: API_HOST,
       port: PORT,
       allowed_origins: allowedOrigins,
       trusted_proxy_hops: TRUST_PROXY_HOPS,

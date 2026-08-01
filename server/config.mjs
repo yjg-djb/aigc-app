@@ -32,7 +32,40 @@ function boundedInteger(value, fallback, minimum, maximum) {
   return Math.min(maximum, Math.max(minimum, Math.round(parsed)));
 }
 
-export const PORT = Number(process.env.API_PORT || 8787);
+export function resolveApiHost(environment = process.env) {
+  const configuredHost = String(environment.API_HOST || "").trim();
+  if (configuredHost) return configuredHost;
+  return environment.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+}
+
+export function resolveApiPort(environment = process.env) {
+  const configuredPort = environment.API_PORT || environment.PORT || 8787;
+  const parsedPort = Number(configuredPort);
+  if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
+    throw new Error("API_PORT/PORT 必须是 1–65535 之间的整数。");
+  }
+  return parsedPort;
+}
+
+export function resolveWorkerDeploymentScope(environment = process.env) {
+  const fallback = environment.NODE_ENV === "production"
+    ? "production"
+    : "development";
+  const scope = String(
+    environment.AI_WORKER_DEPLOYMENT_SCOPE
+      || environment.APP_ENV
+      || fallback,
+  ).trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{0,62}$/u.test(scope)) {
+    throw new Error(
+      "AI_WORKER_DEPLOYMENT_SCOPE/APP_ENV 必须是 1–63 位小写字母、数字、下划线或连字符。",
+    );
+  }
+  return scope;
+}
+
+export const API_HOST = resolveApiHost();
+export const PORT = resolveApiPort();
 export const DOUBAO_API_KEY = process.env.DOUBAO_API_KEY || "";
 export const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
 export const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
@@ -45,6 +78,30 @@ export const AI_WORKER_POLL_MS = Math.min(
 export const AI_WORKER_RECOVERY_MS = Math.min(
   300000,
   Math.max(5000, Number(process.env.AI_WORKER_RECOVERY_MS || 30000)),
+);
+export const CATALOG_TASK_CHUNK_SIZE = boundedInteger(
+  process.env.CATALOG_TASK_CHUNK_SIZE,
+  25,
+  1,
+  100,
+);
+export const CATALOG_TASK_LEASE_MS = boundedInteger(
+  process.env.CATALOG_TASK_LEASE_MS,
+  180000,
+  30000,
+  15 * 60 * 1000,
+);
+export const CATALOG_TASK_MAX_ATTEMPTS = boundedInteger(
+  process.env.CATALOG_TASK_MAX_ATTEMPTS,
+  5,
+  1,
+  20,
+);
+export const PAYMENT_REFUND_RETRY_LEASE_MS = boundedInteger(
+  process.env.PAYMENT_REFUND_RETRY_LEASE_MS,
+  180000,
+  30000,
+  15 * 60 * 1000,
 );
 export const AI_WORKER_HEARTBEAT_MS = boundedInteger(
   process.env.AI_WORKER_HEARTBEAT_MS,
@@ -75,6 +132,30 @@ export const AI_FAILURE_ALERT_COUNT = boundedInteger(
   5,
   1,
   10000,
+);
+export const ALERT_EVALUATION_INTERVAL_MS = boundedInteger(
+  process.env.ALERT_EVALUATION_INTERVAL_MS,
+  60000,
+  30000,
+  5 * 60 * 1000,
+);
+export const ALERT_DELIVERY_LEASE_MS = boundedInteger(
+  process.env.ALERT_DELIVERY_LEASE_MS,
+  120000,
+  30000,
+  15 * 60 * 1000,
+);
+export const ALERT_DELIVERY_RATE_LIMIT_PER_MINUTE = boundedInteger(
+  process.env.ALERT_DELIVERY_RATE_LIMIT_PER_MINUTE,
+  30,
+  1,
+  1000,
+);
+export const ALERT_DELIVERY_TIMEOUT_MS = boundedInteger(
+  process.env.ALERT_DELIVERY_TIMEOUT_MS,
+  10000,
+  1000,
+  60000,
 );
 export const API_RATE_LIMIT_WINDOW_MS = boundedInteger(
   process.env.API_RATE_LIMIT_WINDOW_MS,
@@ -126,6 +207,7 @@ export const AI_WORKER_RUNTIME_NAME = String(
 export const AI_WORKER_RELEASE_SHA = String(
   process.env.AI_WORKER_RELEASE_SHA || APP_RELEASE_SHA || "",
 ).trim().slice(0, 64);
+export const AI_WORKER_DEPLOYMENT_SCOPE = resolveWorkerDeploymentScope();
 export const AI_DAILY_GENERATION_LIMIT = boundedInteger(
   process.env.AI_DAILY_GENERATION_LIMIT,
   20,
@@ -143,6 +225,24 @@ export const AI_MIN_GENERATION_INTERVAL_MS = boundedInteger(
   3000,
   0,
   60000,
+);
+export const AI_STARTER_CREDITS = boundedInteger(
+  process.env.AI_STARTER_CREDITS,
+  120,
+  1,
+  1000000,
+);
+export const AI_PRODUCT_GENERATION_CREDITS = boundedInteger(
+  process.env.AI_PRODUCT_GENERATION_CREDITS,
+  8,
+  1,
+  1000000,
+);
+export const AI_SCENE_GENERATION_CREDITS = boundedInteger(
+  process.env.AI_SCENE_GENERATION_CREDITS,
+  6,
+  1,
+  1000000,
 );
 const configuredContentSafetyMode = String(
   process.env.AI_CONTENT_SAFETY_MODE || "enforce",

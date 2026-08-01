@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import {
   AI_COST_CURRENCY,
+  AI_WORKER_DEPLOYMENT_SCOPE,
   configured,
   IMAGE_AI_PROVIDER,
   selectedImageEstimatedCostMicros,
@@ -10,6 +11,7 @@ import {
   supabaseRequest,
   writeLocalDb,
 } from "../repositories/data.mjs";
+import { settleGenerationCredits } from "./generation-billing.mjs";
 
 function eventPatch(details = {}) {
   return Object.fromEntries(
@@ -66,6 +68,7 @@ export async function startGenerationCostEvent(job) {
     provider_request_id: null,
     estimated_cost_micros: 0,
     currency: AI_COST_CURRENCY,
+    deployment_scope: AI_WORKER_DEPLOYMENT_SCOPE,
     metadata: {
       generationKind: job.input?.generationKind || "unknown",
       designSessionId: job.input?.designSessionId || null,
@@ -106,11 +109,13 @@ export async function startGenerationCostEvent(job) {
   return record;
 }
 
-export function markGenerationProviderInvoked(event) {
-  return updateCostEvent(event, {
+export async function markGenerationProviderInvoked(event) {
+  const updated = await updateCostEvent(event, {
     provider_invoked: true,
     estimated_cost_micros: selectedImageEstimatedCostMicros,
   });
+  Object.assign(event, updated);
+  return event;
 }
 
 export function finishGenerationCostEvent(event, status, details = {}) {
@@ -122,5 +127,35 @@ export function finishGenerationCostEvent(event, status, details = {}) {
       ...(details.errorCode ? { errorCode: details.errorCode } : {}),
     },
     completed_at: new Date().toISOString(),
+  });
+}
+
+export async function reconcileRecoveredGenerationCost(job) {
+  let event;
+  if (configured.database) {
+    const rows = await supabaseRequest("generation_cost_events", {
+      query: `?select=*&generation_id=eq.${encodeURIComponent(job.id)}&attempt_count=eq.${Number(job.attempt_count || 0)}&status=eq.started&limit=1`,
+    });
+    event = rows?.[0] || null;
+  } else {
+    const db = await readLocalDb();
+    event = (db.generationCostEvents || []).find(item => (
+      item.generation_id === job.id
+      && Number(item.attempt_count) === Number(job.attempt_count || 0)
+      && item.status === "started"
+    )) || null;
+  }
+
+  const finalStatus = job.status === "cancelled" ? "cancelled" : "timeout";
+  if (event) {
+    await finishGenerationCostEvent(event, finalStatus, {
+      errorCode: finalStatus === "timeout" ? "WORKER_STALE_TIMEOUT" : undefined,
+    });
+  }
+  return settleGenerationCredits({
+    generationId: job.id,
+    attemptCount: Number(job.attempt_count || 0) || null,
+    providerInvoked: Boolean(event?.provider_invoked),
+    finalStatus,
   });
 }

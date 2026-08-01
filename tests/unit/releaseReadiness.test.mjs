@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { evaluateReleaseReadiness } from "../../server/release-readiness.mjs";
-import { validateDeploymentHealth } from "../../scripts/verify-deployment-health.mjs";
+import {
+  createDeploymentHealthEvidence,
+  validateDeploymentHealth,
+  validateDeploymentHealthEvidence,
+} from "../../scripts/verify-deployment-health.mjs";
 import { validateReleaseEvidence } from "../../scripts/release-evidence.mjs";
 
 const releaseSha = "a".repeat(40);
@@ -72,6 +76,42 @@ describe("release readiness", () => {
       expectedReleaseSha: releaseSha,
       expectedSchemaVersion: schemaVersion,
     })).toMatchObject({ ok: false, errors: ["WORKER_RELEASE_MISMATCH"] });
+  });
+
+  it("captures a fresh deployment health artifact without credentials", () => {
+    const recordedAt = "2026-07-26T11:55:00.000Z";
+    const projectRef = "c".repeat(20);
+    const evidence = createDeploymentHealthEvidence({
+      environment: "staging",
+      projectRef,
+      releaseSha,
+      schemaVersion,
+      recordedAt,
+      readinessHttpStatus: 200,
+      workerHttpStatus: 200,
+      readiness: {
+        ok: true,
+        releaseSha,
+        expectedSchemaVersion: schemaVersion,
+        databaseSchemaVersion: schemaVersion,
+        schemaCompatible: true,
+      },
+      worker: {
+        ok: true,
+        releaseSha,
+        expectedWorkerReleaseSha: releaseSha,
+        workerReleaseCompatible: true,
+      },
+    });
+
+    expect(validateDeploymentHealthEvidence(evidence, {
+      now: Date.parse("2026-07-26T12:00:00.000Z"),
+      expectedEnvironment: "staging",
+      expectedProjectRef: projectRef,
+      expectedReleaseSha: releaseSha,
+      expectedSchemaVersion: schemaVersion,
+    })).toEqual({ ok: true, errors: [] });
+    expect(JSON.stringify(evidence)).not.toMatch(/(?:secret|password|token)/iu);
   });
 
   it("blocks production evidence without recent database, Storage and restore proof", () => {

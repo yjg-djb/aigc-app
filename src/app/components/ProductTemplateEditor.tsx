@@ -11,11 +11,13 @@ import {
   getMerchantProductTemplate,
   saveMerchantProductTemplate,
   type MarketApiProduct,
+  type ManufacturingBindingReport,
   type MerchantManufacturingProfile,
   type MerchantProductTemplate,
   type MerchantProductTemplateInput,
   type MerchantTemplateAttribute,
 } from "../services/api";
+import { describeApiError, formatApiErrorMessage } from "../services/api/errors";
 
 type ProductTemplateForm = {
   title: string;
@@ -120,21 +122,25 @@ export function ProductTemplateEditor({
   const [product, setProduct] = useState(initialProduct);
   const [template, setTemplate] = useState<MerchantProductTemplate | null>(null);
   const [profile, setProfile] = useState<MerchantManufacturingProfile | null>(null);
+  const [binding, setBinding] = useState<ManufacturingBindingReport | null>(null);
   const [form, setForm] = useState<ProductTemplateForm>(() => templateToForm(null, initialProduct));
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const context = await getMerchantProductTemplate(initialProduct.id);
       setProduct(context.product);
       setTemplate(context.template);
       setProfile(context.manufacturingProfile);
+      setBinding(context.manufacturingBinding || null);
       setForm(templateToForm(context.template, context.product));
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "无法读取商品模板");
+      setLoadError(formatApiErrorMessage(describeApiError(error, "无法读取商品模板")));
     } finally {
       setLoading(false);
     }
@@ -184,17 +190,21 @@ export function ProductTemplateEditor({
       .map(attribute => attribute.label)
       .filter(label => fixedLabels.has(label));
     if (overlap.length) issues.push(`属性冲突：${overlap.join("、")}`);
+    const persistedForm = template ? templateToForm(template, product) : null;
+    const formMatchesSavedTemplate = persistedForm && JSON.stringify(persistedForm) === JSON.stringify(form);
+    if (binding?.status === "blocked" && formMatchesSavedTemplate) {
+      issues.push(...binding.issues.map(issue => issue.message));
+    }
     return Array.from(new Set(issues));
   }, [
     draftIssues,
     editableAttributes,
     fixedAttributes,
-    form.allowedProcesses,
-    form.forbiddenChanges,
-    form.qualityChecks,
-    form.requiredMaterials,
     product,
     profile,
+    binding,
+    form,
+    template,
   ]);
 
   const updateForm = <K extends keyof ProductTemplateForm>(
@@ -222,12 +232,16 @@ export function ProductTemplateEditor({
       const result = await saveMerchantProductTemplate(product.id, input);
       setProduct(result.product);
       setTemplate(result.template);
+      setProfile(result.manufacturingProfile ?? profile);
+      setBinding(result.manufacturingBinding || null);
       setForm(templateToForm(result.template, result.product));
       setNotice(status === "active"
         ? "商品模板已启用，AI 创作会严格使用这套产品边界"
         : "商品模板已保存为草稿，不会被 AI 创作读取");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "商品模板保存失败");
+      const failure = describeApiError(error, "商品模板保存失败");
+      setNotice(formatApiErrorMessage(failure));
+      if (failure.recoveryAction === "refresh") await load();
     } finally {
       setBusy(false);
     }
@@ -235,6 +249,17 @@ export function ProductTemplateEditor({
 
   if (loading) {
     return <div className="flex items-center justify-center gap-2 py-16 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取商品模板</div>;
+  }
+
+  if (loadError) {
+    return (
+      <section role="alert" className="rounded-[22px] bg-rose-50 px-4 py-8 text-center ring-1 ring-rose-100">
+        <p className="text-[12px] font-extrabold text-rose-700">{loadError}</p>
+        <button onClick={() => void load()} className="mt-3 h-9 rounded-full bg-white px-4 text-[11px] font-extrabold text-rose-700 ring-1 ring-rose-200">
+          重新加载
+        </button>
+      </section>
+    );
   }
 
   return (
@@ -272,6 +297,30 @@ export function ProductTemplateEditor({
             </p>
           </div>
         </div>
+      </section>
+
+      <section data-testid="manufacturing-binding-report" className={`rounded-[22px] p-4 shadow-sm ring-1 ${binding?.status === "ready" ? "bg-emerald-50 ring-emerald-100" : "bg-amber-50 ring-amber-100"}`}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2"><Factory size={17} className={binding?.status === "ready" ? "text-emerald-700" : "text-amber-700"} /><h2 className="text-[15px] font-extrabold text-slate-950">制造一致性检查</h2></div>
+            <p className="mt-1 text-[9px] font-bold leading-4 text-slate-500">平台类目、店铺能力、每个 SKU 与 AI 模板必须使用同一套可制造边界。</p>
+          </div>
+          <span className={`flex-shrink-0 rounded-full px-2.5 py-1 text-[9px] font-extrabold ${binding?.status === "ready" ? "bg-white text-emerald-700" : "bg-white text-amber-700"}`}>{binding?.status === "ready" ? "校验通过" : binding ? "需要处理" : "等待检查"}</span>
+        </div>
+        {binding ? (
+          <>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {[
+                ["类目要求", binding.required.limitations.length + binding.required.quality_checks.length],
+                ["SKU 绑定", `${binding.variants.filter(item => item.status === "ready").length}/${binding.variants.length}`],
+                ["异常项", binding.issues.length],
+              ].map(([label, value]) => <div key={label} className="rounded-[13px] bg-white/80 p-2.5 text-center ring-1 ring-black/5"><p className="text-[9px] font-bold text-slate-400">{label}</p><p className="mt-1 text-[13px] font-extrabold text-slate-900">{value}</p></div>)}
+            </div>
+            {binding.issues.length ? (
+              <div className="mt-3 space-y-1.5">{binding.issues.slice(0, 5).map((issue, index) => <p key={`${issue.code}-${issue.variant_id || index}`} className="rounded-[12px] bg-white/80 px-3 py-2 text-[9px] font-bold leading-4 text-amber-800">{issue.variant_name ? `${issue.variant_name}：` : ""}{issue.message}</p>)}</div>
+            ) : <p className="mt-3 rounded-[13px] bg-white/80 px-3 py-2.5 text-[10px] font-bold leading-4 text-emerald-800">全部 SKU 的制造规格均符合平台类目，店铺能力与模板规则已完整覆盖。</p>}
+          </>
+        ) : <p className="mt-3 rounded-[13px] bg-white/70 px-3 py-2.5 text-[9px] font-bold leading-4 text-amber-700">保存模板后会生成逐 SKU 一致性报告；服务端仍会在启用时执行最终校验。</p>}
       </section>
 
       <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">

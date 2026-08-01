@@ -1,4 +1,7 @@
-const baseUrl = process.argv[2] || "http://127.0.0.1:8787";
+import { positionalArgs } from "./lib/cli-args.mjs";
+
+const [baseUrlArgument] = positionalArgs();
+const baseUrl = baseUrlArgument || "http://127.0.0.1:8787";
 
 async function request(path, init) {
   const response = await fetch(`${baseUrl}${path}`, {

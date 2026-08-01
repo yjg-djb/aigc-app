@@ -25,8 +25,43 @@ import {
   retryDesignCandidate,
   resetAppliedDesignCandidate,
 } from "../services/design-pipeline.mjs";
+import {
+  getGenerationBudget,
+  listRecentCreativeTemplates,
+  recordCreativeTemplateUsage,
+} from "../services/generation-billing.mjs";
 
 export async function handleAiRoutes(req, res, url) {
+  if (req.method === "GET" && url.pathname === "/api/ai/budget") {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await getGenerationBudget(userId, url.searchParams.get("kind")),
+    );
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/ai/templates/recent") {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await listRecentCreativeTemplates(
+        userId,
+        url.searchParams.get("limit"),
+      ),
+    );
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/ai/templates/recent") {
+    const userId = await requestUserId(req);
+    return send(
+      res,
+      200,
+      await recordCreativeTemplateUsage(userId, await readJsonBody(req)),
+    );
+  }
+
   if (req.method === "POST" && url.pathname === "/api/ai/display/sessions") {
     const userId = await requestUserId(req);
     return send(

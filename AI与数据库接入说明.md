@@ -68,10 +68,10 @@ AI_ASSET_BUCKET=ai-assets
 - `PATCH /api/admin/store-applications/:id`：平台管理员通过或驳回待审核申请。
 - `GET /api/merchant/store`：检查当前账号是否拥有已审核通过的店铺。
 - `GET /api/merchant/products`：读取当前店铺全部商品（包括草稿和归档）。
-- `PATCH /api/merchant/products/:id`：编辑、上下架或归档当前店铺商品。
+- `PATCH /api/merchant/products/:id`：编辑、上下架或归档当前店铺商品；请求必须携带稳定 UUIDv4 `idempotency_key` 和列表返回的 `expected_updated_at`，响应丢失后保持原内容重试会回放原结果，版本变化则返回冲突。
 - `GET/POST /api/merchant/products/:id/variants`：读取或新增当前店铺商品的规格、SKU、价格与库存。
 - `PATCH/DELETE /api/merchant/products/:id/variants/:variantId`：更新或删除当前店铺商品规格。
-- `POST /api/products`：已开店商家上架商品，服务端强制绑定当前店铺。
+- `POST /api/products`：已开店商家创建或提审商品，服务端强制绑定当前店铺；请求必须携带稳定 UUIDv4 `idempotency_key`，同一账号/店铺/请求指纹只创建一次。
 - `POST /api/products/assets`：已开店商家上传商品主图到本店 Storage 目录。
 - `POST /api/products/import`：批量导入当前店铺商品。
 - `GET/POST/DELETE /api/favorites`：收藏管理。

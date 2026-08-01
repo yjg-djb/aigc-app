@@ -13,6 +13,7 @@ import {
   retryGenerationAsset,
 } from "./generation.mjs";
 import {
+  getGenerationJob,
   requestGenerationCancellation,
 } from "./generation-jobs.mjs";
 import {
@@ -29,6 +30,20 @@ import {
 
 const ephemeralSessions = new Map();
 let warnedAboutMissingSchema = false;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+export function requireDesignGenerationIdempotencyKey(value) {
+  const key = String(value || "").trim().toLowerCase();
+  if (UUID_PATTERN.test(key)) return key;
+  throw Object.assign(
+    new Error("生成请求标识无效，请刷新创作页后重试"),
+    {
+      statusCode:400,
+      code:"DESIGN_GENERATION_IDEMPOTENCY_KEY_INVALID",
+      expose:true,
+    },
+  );
+}
 
 const uniqueStrings = values => Array.from(new Set(
   (Array.isArray(values) ? values : [])
@@ -1022,7 +1037,67 @@ export async function generateDesignCandidate(sessionId, input, userId) {
     throw Object.assign(new Error("该方案尚未通过制造约束检查，不能进入生图"), { statusCode: 422 });
   }
 
-  const generationId = crypto.randomUUID();
+  const generationId = requireDesignGenerationIdempotencyKey(input?.idempotencyKey);
+  const existingJob = await getGenerationJob(generationId, userId);
+  if (existingJob) {
+    const matchesRequest = existingJob.input?.designSessionId === session.id
+      && existingJob.input?.strategyId === strategy.id;
+    const replayVersion = designVersionHistory(session.final_design)
+      .find(version => version.generationId === generationId);
+    const trackedBySession = replayVersion
+      || (
+        [
+          session.final_design?.activeGenerationId,
+          session.final_design?.failedGenerationId,
+          session.final_design?.cancelledGenerationId,
+        ].includes(generationId)
+        && session.final_design?.pendingStrategyId === strategy.id
+      );
+    if (!matchesRequest || !trackedBySession) {
+      throw Object.assign(
+        new Error("该生成请求标识已用于其他内容，请刷新创作页后重试"),
+        {
+          statusCode:409,
+          code:"DESIGN_GENERATION_IDEMPOTENCY_CONFLICT",
+          expose:true,
+        },
+      );
+    }
+    const replay = await getGenerationAssetStatus(generationId, userId);
+    if (replay.status === "failed") {
+      throw Object.assign(
+        new Error(replay.errorMessage || "商品效果图生成失败"),
+        {
+          statusCode:503,
+          code:"DESIGN_GENERATION_FAILED",
+          expose:true,
+          generationId,
+          retryable:replay.retryable,
+        },
+      );
+    }
+    if (["cancel_requested", "cancelled"].includes(replay.status)) {
+      throw Object.assign(
+        new Error("原生成任务已取消，请重新选择方案生成"),
+        {
+          statusCode:409,
+          code:"DESIGN_GENERATION_CANCELLED",
+          expose:true,
+        },
+      );
+    }
+    return {
+      ...replay,
+      sessionId:session.id,
+      strategy,
+      ...(replay.status === "completed"
+        ? {
+            manufacturingValidation:replayVersion?.manufacturingValidation
+              || session.manufacturing_validation,
+          }
+        : {}),
+    };
+  }
   const activeSession = await saveSession({
     ...session,
     current_stage: "visual_generation",
@@ -1048,6 +1123,7 @@ export async function generateDesignCandidate(sessionId, input, userId) {
       source: session.input.source,
       sourceImageUrl: session.input.sourceImageUrl,
       referenceImage: input.referenceImage || undefined,
+      billingPriceVersion: input.billingPriceVersion,
       prompt: strategy.generationPrompt,
       attributes: session.input.attributes,
       constraints: {
@@ -1103,7 +1179,11 @@ export async function retryDesignCandidate(sessionId, input, userId) {
     completed_at: null,
   });
   try {
-    const job = await retryGenerationAsset(generationId, userId);
+    const job = await retryGenerationAsset(
+      generationId,
+      userId,
+      input.billingPriceVersion,
+    );
     return {
       ...job,
       sessionId: activeSession.id,

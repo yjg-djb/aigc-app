@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   designVersionHistory,
+  requireDesignGenerationIdempotencyKey,
   resetAppliedDesignState,
 } from "../../server/services/design-pipeline.mjs";
 
 describe("design pipeline persistence", () => {
+  it("requires a canonical UUID before a billable design generation can start", () => {
+    expect(requireDesignGenerationIdempotencyKey(
+      "11111111-1111-4111-8111-111111111111",
+    )).toBe("11111111-1111-4111-8111-111111111111");
+    expect(() => requireDesignGenerationIdempotencyKey("same-click"))
+      .toThrow("生成请求标识无效");
+  });
+
   it("upgrades a legacy final design into a resumable version history", () => {
     const versions = designVersionHistory({
       generationId: "generation-1",

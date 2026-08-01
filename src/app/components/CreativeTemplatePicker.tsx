@@ -2,9 +2,13 @@ import { useState } from "react";
 import {
   ChevronRight,
   Image as ImageIcon,
+  Search,
   X,
 } from "lucide-react";
 import type { CreativeTemplate } from "../data/createTemplates";
+import type { RecentCreativeTemplate } from "../services/api";
+import { useDialogAccessibility } from "../hooks/useDialogAccessibility";
+import { OptimizedImage } from "./OptimizedImage";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
 const TEMPLATE_TABS: [CreativeTemplate["category"], string][] = [
@@ -121,26 +125,53 @@ function ProductIcon({
 export function CreativeTemplatePicker({
   open,
   templates,
+  recentTemplates = [],
+  recentLoading = false,
   onClose,
   onSelect,
 }: {
   open: boolean;
   templates: CreativeTemplate[];
+  recentTemplates?: RecentCreativeTemplate[];
+  recentLoading?: boolean;
   onClose: () => void;
   onSelect: (template: CreativeTemplate) => void;
 }) {
   const [activeTab, setActiveTab] = useState<CreativeTemplate["category"]>("recommended");
+  const [search, setSearch] = useState("");
+  const [productType, setProductType] = useState("全部");
+  const [visibleLimit, setVisibleLimit] = useState(8);
+  const dialogRef = useDialogAccessibility<HTMLDivElement>(open, onClose);
 
   if (!open) return null;
 
-  const shownTemplates = templates.filter(template => template.category === activeTab);
+  const tabTemplates = templates.filter(template => template.category === activeTab);
+  const productTypes = ["全部", ...new Set(tabTemplates.map(template => template.productType))];
+  const query = search.trim().toLowerCase();
+  const shownTemplates = tabTemplates.filter(template => (
+    (productType === "全部" || template.productType === productType)
+    && (!query || [template.title, template.productType, template.source, template.sourceType, ...template.tags]
+      .some(value => value.toLowerCase().includes(query)))
+  ));
+  const renderedTemplates = shownTemplates.slice(0, visibleLimit);
+  const remainingCount = Math.max(0, shownTemplates.length - renderedTemplates.length);
+  const recentItems = recentTemplates
+    .map(recent => ({
+      recent,
+      template: templates.find(item => item.id === recent.templateKey),
+    }))
+    .filter((item): item is {
+      recent: RecentCreativeTemplate;
+      template: CreativeTemplate;
+    } => Boolean(item.template))
+    .slice(0, 6);
 
   return (
-    <div data-testid="creative-template-picker" className="absolute inset-0 z-40 bg-[#F7F8FB]">
+    <div ref={dialogRef} data-testid="creative-template-picker" data-dialog-layer role="dialog" aria-modal="true" aria-labelledby="creative-template-picker-title" className="absolute inset-0 z-40 bg-[#F7F8FB]">
       <div className="flex h-full flex-col px-4 pb-4 pt-5">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-[25px] font-extrabold text-slate-950">选择其他模板</h2>
+            <h2 id="creative-template-picker-title" className="text-[25px] font-extrabold text-slate-950">选择其他模板</h2>
             <p className="mt-0.5 text-[12px] text-slate-500">当前已推荐默认商品模板，也可以切换其他来源</p>
           </div>
           <button
@@ -152,11 +183,59 @@ export function CreativeTemplatePicker({
           </button>
         </div>
 
+        {(recentLoading || recentItems.length > 0) && (
+          <section aria-label="最近使用模板" className="mb-3">
+            <div className="mb-1.5 flex items-center justify-between px-1">
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                最近使用
+              </p>
+              <p className="text-[9px] font-bold text-slate-400">仅当前账号可见</p>
+            </div>
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hide">
+              {recentLoading && recentItems.length === 0
+                ? [0, 1, 2].map(item => (
+                    <div
+                      key={item}
+                      className="h-20 w-28 flex-shrink-0 animate-pulse rounded-2xl bg-slate-200"
+                    />
+                  ))
+                : recentItems.map(({ recent, template }) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      onClick={() => onSelect(template)}
+                      className="flex w-36 flex-shrink-0 items-center gap-2 rounded-2xl bg-white p-1.5 text-left shadow-sm ring-1 ring-slate-200"
+                    >
+                      <OptimizedImage
+                        src={template.img}
+                        alt=""
+                        width={56}
+                        height={64}
+                        className="h-16 w-14 flex-shrink-0 rounded-xl object-cover"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[11px] font-extrabold text-slate-900">
+                          {template.title}
+                        </span>
+                        <span className="mt-1 block truncate text-[9px] font-bold text-slate-400">
+                          {recent.useCount} 次使用
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+            </div>
+          </section>
+        )}
+
         <div className="mb-3 grid grid-cols-4 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200">
           {TEMPLATE_TABS.map(([id, label]) => (
             <button
               key={id}
-              onClick={() => setActiveTab(id)}
+              onClick={() => {
+                setActiveTab(id);
+                setProductType("全部");
+                setVisibleLimit(8);
+              }}
               aria-pressed={activeTab === id}
               className={`h-9 rounded-full text-[12px] font-extrabold ${activeTab === id ? "text-white" : "text-slate-500"}`}
               style={activeTab === id ? {background:AG} : undefined}
@@ -166,15 +245,45 @@ export function CreativeTemplatePicker({
           ))}
         </div>
 
+        <div className="mb-2.5 flex h-10 items-center gap-2 rounded-[14px] bg-white px-3 shadow-sm ring-1 ring-slate-200">
+          <Search size={15} className="flex-shrink-0 text-slate-400" />
+          <input
+            value={search}
+            onChange={event => { setSearch(event.target.value); setVisibleLimit(8); }}
+            placeholder="搜索模板、品类、店铺或风格"
+            aria-label="搜索创作模板"
+            className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-slate-400"
+          />
+          {search && <button type="button" onClick={() => setSearch("")} aria-label="清空模板搜索" className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-400"><X size={12} /></button>}
+        </div>
+
+        <div className="mb-2.5 -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-hide" aria-label="模板品类筛选">
+          {productTypes.map(type => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => { setProductType(type); setVisibleLimit(8); }}
+              aria-pressed={productType === type}
+              className={`h-7 flex-shrink-0 rounded-full px-2.5 text-[10px] font-extrabold ${productType === type ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="mb-2 flex items-center justify-between px-1 text-[10px] font-bold text-slate-400">
+            <span>{shownTemplates.length} 个匹配模板</span>
+            {(query || productType !== "全部") && <button type="button" onClick={() => { setSearch(""); setProductType("全部"); setVisibleLimit(8); }} className="text-slate-600">清除筛选</button>}
+          </div>
           <div className="grid gap-3">
-            {shownTemplates.length ? shownTemplates.map(item => (
+            {renderedTemplates.length ? renderedTemplates.map(item => (
               <button
                 key={item.id}
                 onClick={() => onSelect(item)}
                 className="flex gap-3 rounded-[24px] bg-white p-2 text-left shadow-[0_12px_34px_rgba(15,23,42,0.08)] ring-1 ring-slate-100"
               >
-                <img src={item.img} alt={item.title} className="h-[122px] w-[128px] flex-shrink-0 rounded-[20px] object-cover" />
+                <OptimizedImage src={item.img} alt={item.title} width={128} height={122} className="h-[122px] w-[128px] flex-shrink-0 rounded-[20px] object-cover" />
                 <div className="flex min-w-0 flex-1 flex-col py-1 pr-1">
                   <div className="mb-2 flex items-center gap-2">
                     <ProductIcon type={item.icon} size={32} />
@@ -194,9 +303,20 @@ export function CreativeTemplatePicker({
             )) : (
               <div className="flex h-56 flex-col items-center justify-center rounded-[24px] bg-white text-center shadow-sm">
                 <ImageIcon size={34} className="mb-3 text-slate-300" />
-                <p className="text-[15px] font-extrabold text-slate-800">这里还没有模板</p>
-                <p className="mt-1 text-[12px] text-slate-500">可以先从推荐模板开始</p>
+                <p className="text-[15px] font-extrabold text-slate-800">{query || productType !== "全部" ? "没有匹配的模板" : "这里还没有模板"}</p>
+                <p className="mt-1 text-[12px] text-slate-500">{query || productType !== "全部" ? "换个关键词或品类试试" : "可以先从推荐模板开始"}</p>
+                {(query || productType !== "全部") && <button type="button" onClick={() => { setSearch(""); setProductType("全部"); }} className="mt-3 h-8 rounded-full bg-slate-950 px-4 text-[10px] font-extrabold text-white">查看当前来源全部模板</button>}
               </div>
+            )}
+            {remainingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setVisibleLimit(limit => limit + 8)}
+                className="h-11 rounded-[15px] bg-white text-[11px] font-extrabold text-slate-700 shadow-sm ring-1 ring-slate-200"
+                aria-label={`加载更多模板，剩余 ${remainingCount} 个`}
+              >
+                加载更多模板 · 还有 {remainingCount} 个
+              </button>
             )}
           </div>
         </div>

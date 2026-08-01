@@ -3,6 +3,7 @@ import {
   buildDisplayAnglePrompt,
   getDisplayAngleLabel,
   getNextDisplayAngle,
+  shouldShowDisplayRefreshScan,
 } from "../../src/app/utils/displayRotation";
 
 describe("display rotation", () => {
@@ -17,5 +18,12 @@ describe("display rotation", () => {
 
     expect(prompt).toContain("保留服装细节");
     expect(prompt).toContain(getDisplayAngleLabel("side"));
+  });
+
+  it("shows the refresh scan only while the front view is generating", () => {
+    expect(shouldShowDisplayRefreshScan(["front"])).toBe(true);
+    expect(shouldShowDisplayRefreshScan(["side"])).toBe(false);
+    expect(shouldShowDisplayRefreshScan(["back"])).toBe(false);
+    expect(shouldShowDisplayRefreshScan([])).toBe(false);
   });
 });

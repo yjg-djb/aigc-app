@@ -82,6 +82,7 @@ describe("CreativeProductPreview", () => {
       "src",
       "/generated.png",
     );
+    expect(screen.getByTestId("create-refresh-scan")).toBeInTheDocument();
     expect(screen.getByText("生成效果")).toBeInTheDocument();
     expect(screen.getByText("正在渲染可制造方案")).toBeInTheDocument();
 

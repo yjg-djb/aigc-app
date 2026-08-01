@@ -6,6 +6,7 @@ import type { CartLineState } from "../../src/app/domain/cart";
 import { PRODUCTS, type ProductItem } from "../../src/app/domain/catalog";
 import { useFavoriteCartActions } from "../../src/app/hooks/useFavoriteCartActions";
 import type { ProductVariant } from "../../src/app/services/api";
+import { ApiRequestError } from "../../src/app/services/api/errors";
 
 const serviceMocks = vi.hoisted(() => ({
   addCartItem: vi.fn(),
@@ -165,6 +166,21 @@ describe("useFavoriteCartActions", () => {
     expect(showNotice).toHaveBeenLastCalledWith("购物车同步失败，操作已撤销，请稍后重试");
   });
 
+  it("surfaces a classified API message while preserving optimistic rollback", async () => {
+    serviceMocks.addCartItem.mockRejectedValue(new ApiRequestError(
+      "操作过于频繁，请稍后再试",
+      429,
+      { code: "RATE_LIMITED", retryable: true, retryAfterSeconds: 10 },
+    ));
+    const showNotice = vi.fn();
+    const { result } = renderHook(() => useActionsHarness({ showNotice }));
+
+    await act(async () => result.current.addToCart(remoteProduct));
+
+    expect(result.current.cartLines).toEqual([]);
+    expect(showNotice).toHaveBeenLastCalledWith("操作过于频繁，请稍后再试");
+  });
+
   it("restores a removed cart line when cloud deletion fails", async () => {
     serviceMocks.removeCartItem.mockRejectedValue(new Error("offline"));
     const previous: CartLineState = {
@@ -211,6 +227,6 @@ describe("useFavoriteCartActions", () => {
       customization: variant.attributes,
     });
     expect(result.current.cartLines).toEqual([previous]);
-    expect(showNotice).toHaveBeenLastCalledWith("数量服务暂时不可用");
+    expect(showNotice).toHaveBeenLastCalledWith("数量更新失败，已恢复原数量");
   });
 });

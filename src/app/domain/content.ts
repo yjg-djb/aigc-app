@@ -9,7 +9,7 @@ export type ShareItem = {
   title: string;
   desc: string;
   creator: string;
-  creatorId: number;
+  creatorId: number | string;
   avatarImg: string;
   cover: string;
   tag: string;
@@ -17,11 +17,16 @@ export type ShareItem = {
   price: string;
   likes: number;
   comments: number;
+  shares?: number;
+  viewerLiked?: boolean;
+  viewerSaved?: boolean;
+  viewerFollowing?: boolean;
   height: number;
   duration?: string;
   location?: string;
   videoUrl?: string;
   relatedProductIds?: readonly number[];
+  focusCommentId?:string | null;
 };
 
 export const CREATORS = [

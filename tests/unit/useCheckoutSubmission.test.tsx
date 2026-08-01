@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CartLineState } from "../../src/app/domain/cart";
 import { PRODUCTS, type ProductItem } from "../../src/app/domain/catalog";
 import { useCheckoutSubmission } from "../../src/app/hooks/useCheckoutSubmission";
-import type { ApiOrder, ProductVariant } from "../../src/app/services/api";
+import type { ApiOrder, CheckoutPreflight, ProductVariant } from "../../src/app/services/api";
+import { ApiRequestError } from "../../src/app/services/api/errors";
 import type { DisplayOrder } from "../../src/app/utils/commerce";
 
 const serviceMocks = vi.hoisted(() => ({
@@ -91,6 +92,32 @@ const serverOrder: ApiOrder = {
   }],
 };
 const idempotencyKey = "11111111-1111-4111-8111-111111111111";
+const checkoutPreflight: CheckoutPreflight = {
+  ready:true,
+  checked_at:"2026-07-30T12:00:00.000Z",
+  currency:"CNY",
+  subtotal:1360,
+  shipping_fee:0,
+  total:1360,
+  lines:[{
+    line_key:"cart-line-purchased",
+    product_id:product.remoteId as string,
+    variant_id:variant.id,
+    status:"ready",
+    code:null,
+    message:null,
+    quantity:2,
+    unit_price:680,
+    line_total:1360,
+    stock:8,
+    price_version:"22222222-2222-4222-8222-222222222222",
+    delivery_min_days:7,
+    delivery_max_days:14,
+    after_sales_summary:"质量问题可申请售后复核",
+    shipping_method:"标准可追踪配送",
+    shipping_fee:0,
+  }],
+};
 
 type HarnessOptions = {
   cloudModeEnabled?: boolean;
@@ -141,6 +168,7 @@ describe("useCheckoutSubmission", () => {
         "address-checkout",
         "wechat",
         idempotencyKey,
+        checkoutPreflight,
       );
     });
 
@@ -153,7 +181,11 @@ describe("useCheckoutSubmission", () => {
   });
 
   it("keeps orders and cart intact when the server rejects creation", async () => {
-    serviceMocks.createOrder.mockRejectedValue(new Error("服务端库存已变化"));
+    serviceMocks.createOrder.mockRejectedValue(new ApiRequestError(
+      "服务端库存已变化",
+      409,
+      { code: "ORDER_STATE_CONFLICT" },
+    ));
     const showNotice = vi.fn();
     const onOrderCompleted = vi.fn();
     const { result } = renderHook(() => useCheckoutHarness({
@@ -169,6 +201,7 @@ describe("useCheckoutSubmission", () => {
         "address-checkout",
         "wechat",
         idempotencyKey,
+        checkoutPreflight,
       );
     });
 
@@ -177,6 +210,52 @@ describe("useCheckoutSubmission", () => {
     expect(result.current.cartLines).toEqual(initialCartLines);
     expect(onOrderCompleted).not.toHaveBeenCalled();
     expect(showNotice).toHaveBeenCalledWith("服务端库存已变化");
+  });
+
+  it("keeps the cart after response loss and safely reconciles with the same order key", async () => {
+    serviceMocks.createOrder
+      .mockRejectedValueOnce(new ApiRequestError(
+        "请求等待时间过长，服务器可能仍在处理",
+        0,
+        { code:"REQUEST_TIMEOUT", retryable:true },
+      ))
+      .mockResolvedValueOnce(serverOrder);
+    const showNotice = vi.fn();
+    const onOrderCompleted = vi.fn();
+    const { result } = renderHook(() => useCheckoutHarness({
+      onOrderCompleted,
+      showNotice,
+    }));
+
+    await act(async () => {
+      expect(await result.current.completeCheckout(
+        localOrder,
+        [product],
+        "address-checkout",
+        "wechat",
+        idempotencyKey,
+        checkoutPreflight,
+      )).toBe(false);
+    });
+    expect(result.current.cartLines).toEqual(initialCartLines);
+    expect(showNotice).toHaveBeenLastCalledWith(
+      "请求等待时间过长，服务器可能仍在处理；再次提交会核对原订单，不会重复下单",
+    );
+
+    await act(async () => {
+      expect(await result.current.completeCheckout(
+        localOrder,
+        [product],
+        "address-checkout",
+        "wechat",
+        idempotencyKey,
+        checkoutPreflight,
+      )).toBe(true);
+    });
+    expect(serviceMocks.createOrder).toHaveBeenCalledTimes(2);
+    expect(serviceMocks.createOrder.mock.calls[0]?.[0].idempotencyKey).toBe(idempotencyKey);
+    expect(serviceMocks.createOrder.mock.calls[1]?.[0].idempotencyKey).toBe(idempotencyKey);
+    expect(result.current.cartLines).toEqual([initialCartLines[1]]);
   });
 
   it("uses the server-priced order and clears only purchased cart lines", async () => {
@@ -195,6 +274,7 @@ describe("useCheckoutSubmission", () => {
         "address-checkout",
         "wechat",
         idempotencyKey,
+        checkoutPreflight,
       );
     });
 
@@ -204,6 +284,7 @@ describe("useCheckoutSubmission", () => {
         product_id: product.remoteId,
         variant_id: variant.id,
         quantity: 2,
+        expected_price_version:"22222222-2222-4222-8222-222222222222",
         customization: {
           material: product.material,
           size: "M",
@@ -244,6 +325,7 @@ describe("useCheckoutSubmission", () => {
         "local-address",
         "alipay",
         idempotencyKey,
+        checkoutPreflight,
       );
     });
 

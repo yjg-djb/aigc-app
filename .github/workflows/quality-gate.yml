@@ -20,7 +20,7 @@ jobs:
   quality-gate:
     name: Type, lint, unit, E2E and build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       CI: "true"
 
@@ -44,6 +44,16 @@ jobs:
       - name: Install dependencies from lockfile
         run: pnpm install --frozen-lockfile
 
+      - name: Start isolated Supabase for schema verification
+        run: pnpm exec supabase start
+
+      - name: Verify generated Supabase database types
+        run: pnpm run verify:supabase-types
+
+      - name: Stop isolated Supabase
+        if: always()
+        run: pnpm exec supabase stop --no-backup
+
       - name: TypeScript
         run: pnpm run typecheck
 
@@ -52,6 +62,9 @@ jobs:
 
       - name: Unit tests
         run: pnpm run test:unit
+
+      - name: Verify APP release readiness contract
+        run: pnpm run verify:app-readiness
 
       - name: Production build
         run: pnpm run build

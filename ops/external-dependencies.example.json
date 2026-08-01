@@ -1,0 +1,246 @@
+{
+  "formatVersion": 1,
+  "environment": "production",
+  "projectRef": "replaceproduction000",
+  "releaseSha": "replace-with-full-git-commit-sha",
+  "schemaVersion": "20260801060925",
+  "recordedAt": "2026-08-01T00:10:00.000Z",
+  "unresolvedDecisionIds": [
+    "select-payment-providers",
+    "select-smtp-provider",
+    "approve-backup-and-alerting-services"
+  ],
+  "exceptionIds": [],
+  "dependencies": [
+    {
+      "id": "payment-wechat",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "finance-operations",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "WECHAT_PAYMENT_NOT_READY",
+      "credential": {
+        "source": "deployment-vault",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "merchant-account", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "signature-verification", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "webhook-replay", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "refund", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "reconciliation", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "payment-alipay",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "finance-operations",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "ALIPAY_PAYMENT_NOT_READY",
+      "credential": {
+        "source": "deployment-vault",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "merchant-account", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "signature-verification", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "webhook-replay", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "refund", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "reconciliation", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "smtp-auth",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "identity-operations",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "AUTH_EMAIL_NOT_READY",
+      "credential": {
+        "source": "deployment-vault",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "sender-domain", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "spf-dkim-dmarc", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "delivery", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "bounce", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "rate-limit", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "ai-provider",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "ai-operations",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "AI_PROVIDER_NOT_READY",
+      "credential": {
+        "source": "deployment-vault",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "pricing-version", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "model-availability", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "safety", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "timeout-retry", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "cost-limit", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "alerting",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "site-reliability",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "ALERTING_NOT_READY",
+      "credential": {
+        "source": "deployment-vault",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "receiver", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "severity-routing", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "outbox-idempotency", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "lease-recovery", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "rate-limit", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "dead-letter", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "delivery", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "escalation", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "silence-expiry", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "database-backup",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "database-operations",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "DATABASE_RECOVERY_NOT_READY",
+      "credential": {
+        "source": "managed-provider",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "backup", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "restore", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "rpo-rto", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "encryption", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "retention", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "storage-backup",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "storage-operations",
+      "providerCode": "replace-provider",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "STORAGE_RECOVERY_NOT_READY",
+      "credential": {
+        "source": "deployment-vault",
+        "referenceHash": "replace-with-reference-sha256",
+        "verifiedAt": "2026-08-01T00:00:00.000Z",
+        "rotationDueAt": "2026-11-01T00:00:00.000Z",
+        "rotationRunbookHash": "replace-with-runbook-sha256"
+      },
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "object-backup", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "restore", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "encryption", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "retention", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "orphan-reconciliation", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    },
+    {
+      "id": "compliance",
+      "required": true,
+      "status": "blocked",
+      "ownerRole": "legal-operations",
+      "providerCode": "internal-legal-review",
+      "decisionHash": "replace-with-decision-sha256",
+      "stopConditionCode": "COMPLIANCE_APPROVAL_NOT_READY",
+      "credential": null,
+      "recovery": {
+        "status": "blocked",
+        "completedAt": "2026-08-01T00:00:00.000Z",
+        "evidenceHash": "replace-with-recovery-evidence-sha256"
+      },
+      "checks": [
+        { "id": "terms", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "privacy", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "content-policy", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "merchant-agreement", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "copyright", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-check-evidence-sha256" },
+        { "id": "runtime-config", "status": "blocked", "completedAt": "2026-08-01T00:00:00.000Z", "evidenceHash": "replace-with-runtime-config-evidence-sha256" }
+      ]
+    }
+  ]
+}

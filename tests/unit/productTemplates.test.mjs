@@ -16,6 +16,8 @@ const profile = {
   status: "active",
   process: ["数码印花", "刺绣"],
   materials: ["三层防水面料"],
+  limitations: ["不可改变整体版型"],
+  quality_checks: ["图案避开压胶线"],
 };
 
 const completeInput = {
@@ -78,6 +80,32 @@ describe("merchant product template normalization", () => {
       storeId: "store-1",
       profile,
     })).toThrow("制造档案未声明支持这些工艺：激光切割");
+  });
+
+  it("enforces the unified category, SKU, profile, and template binding", () => {
+    const template = normalizeProductTemplateInput({ ...completeInput, status:"active" }, {
+      product,
+      storeId:"store-1",
+      profile,
+      category:{ manufacturing_requirements:{
+        allowed_materials:["三层防水面料"],
+        allowed_processes:["数码印花"],
+        required_limitations:["不可改变整体版型"],
+        required_quality_checks:["图案避开压胶线"],
+      } },
+      variants:[{
+        id:"variant-1",
+        name:"M / 雾岩灰",
+        manufacturing_spec:{
+          materials:["三层防水面料"],
+          processes:["数码印花"],
+          limitations:["不可改变整体版型"],
+          quality_checks:["图案避开压胶线"],
+        },
+      }],
+      enforceBinding:true,
+    });
+    expect(template.status).toBe("active");
   });
 
   it("rejects ambiguous fixed and editable boundaries", () => {

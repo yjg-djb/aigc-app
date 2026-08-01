@@ -13,6 +13,8 @@ import {
   type QueuedDesignResult,
 } from "../../src/app/services/api";
 
+const idempotencyKey = "11111111-1111-4111-8111-111111111111";
+
 const completedResult = {
   status: "completed",
   generationId: "generation-completed",
@@ -55,12 +57,15 @@ describe("create design generation lifecycle", () => {
       sessionId: "session-1",
       strategyId: "strategy-1",
       referenceImage: "https://example.com/reference.webp",
+      idempotencyKey,
     }, lifecycleServices);
 
     expect(lifecycleServices.start).toHaveBeenCalledWith(
       "session-1",
       "strategy-1",
       "https://example.com/reference.webp",
+      undefined,
+      idempotencyKey,
     );
     expect(lifecycleServices.retry).not.toHaveBeenCalled();
     expect(outcome).toEqual({
@@ -103,10 +108,12 @@ describe("create design generation lifecycle", () => {
       message: "模型调用超时",
       generationId: "generation-timeout",
       retryable: true,
+      outcomeUncertain: true,
     });
     expect(describeCreateDesignGenerationFailure(null, "生成失败")).toEqual({
       message: "生成失败",
       retryable: false,
+      outcomeUncertain: false,
     });
   });
 
@@ -171,6 +178,7 @@ describe("create design generation lifecycle", () => {
       type: "start",
       sessionId: "session-1",
       strategyId: "strategy-1",
+      idempotencyKey,
     }, {
       fallbackMessage: "生成失败",
       onCompleted: vi.fn(),
@@ -183,6 +191,7 @@ describe("create design generation lifecycle", () => {
       message: "仍可重试",
       generationId: "generation-retryable",
       retryable: true,
+      outcomeUncertain: true,
     });
   });
 
@@ -206,8 +215,23 @@ describe("create design generation lifecycle", () => {
 
     expect(state).toBe("failed");
     expect(onFailed).toHaveBeenCalledWith({
-      message: "取消服务不可用",
+      message: "取消失败",
       retryable: false,
+      outcomeUncertain: false,
+    });
+  });
+
+  it("marks a lost start response as uncertain so the caller preserves its idempotency key", () => {
+    expect(describeCreateDesignGenerationFailure(
+      new ApiRequestError("请求等待时间过长", 0, {
+        code:"REQUEST_TIMEOUT",
+        retryable:true,
+      }),
+      "生成失败",
+    )).toEqual({
+      message:"请求等待时间过长",
+      retryable:false,
+      outcomeUncertain:true,
     });
   });
 });

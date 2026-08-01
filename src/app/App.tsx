@@ -1,131 +1,70 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import {
-  getMerchantStore,
-  listProducts,
-  type ApiAddress,
-  type MerchantStore,
-} from "./services/api";
-import { DiscoverPage } from "./pages/DiscoverPage";
-import { CreatePage } from "./pages/CreatePage";
-import { DisplayPage } from "./pages/DisplayPage";
-import {
-  ContentDetailView,
-  CreatedProductView,
-  CreatorDetailView,
-} from "./pages/ContentDetailPages";
-import {
-  apiProductToItem,
-  AsyncPageFallback,
-  getMarketMeta,
-  ResourceMarketplacePage,
-} from "./pages/MarketplacePage";
-import { MESSAGES, ProfilePage } from "./pages/ProfilePage";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ProfileIdentity } from "./domain/profile";
-import { AuthGate } from "./components/AuthGate";
-import { MfaGate } from "./components/MfaGate";
-import { PasswordRecoveryGate } from "./components/PasswordRecoveryGate";
-import type { DisplayOrder } from "./utils/commerce";
-import { useNavigationStack } from "./navigation/useNavigationStack";
-import { type AppRoute, type MainTab } from "./navigation/routes";
-import { useAsyncLoad } from "./hooks/useAsyncLoad";
+import { AppAccessBoundary } from "./components/AppAccessBoundary";
+import { DetailRouteLayer } from "./components/DetailRouteLayer";
+import { MainTabLayer } from "./components/MainTabLayer";
+import { MerchantWorkbenchRoute } from "./components/MerchantWorkbenchRoute";
+import { PlatformAdminRoute } from "./components/PlatformAdminRoute";
+import { ResourceRouteBoundary } from "./components/ResourceRouteBoundary";
+import { createDemoOrders } from "./data/demoOrders";
+import { useAppNavigation } from "./navigation/useAppNavigation";
+import type { MainTab, MerchantWorkbenchSection, PlatformAdminSection } from "./navigation/routes";
 import { useAccountCompletionActions } from "./hooks/useAccountCompletionActions";
 import { useAccountDataSync } from "./hooks/useAccountDataSync";
+import { useAccountScopedState } from "./hooks/useAccountScopedState";
 import { useAppAuthSession } from "./hooks/useAppAuthSession";
+import { useCatalogReadModel } from "./hooks/useCatalogReadModel";
 import { useCheckoutSubmission } from "./hooks/useCheckoutSubmission";
 import { useFavoriteCartActions } from "./hooks/useFavoriteCartActions";
-import { ACTION_GRADIENT as AG } from "./styles/tokens";
+import { useMerchantStoreReadModel } from "./hooks/useMerchantStoreReadModel";
 import {
-  PRODUCTS,
   productById,
   withSelectedVariant,
   type ProductItem,
 } from "./domain/catalog";
-import type { CartLineState } from "./domain/cart";
 import type { CreatedProductPayload } from "./domain/creation";
 import {
-  CREATOR_IMGS,
-} from "./domain/content";
-import {
-  readInitialCartLines,
-  readInitialCatalog,
-  readInitialOrders,
-  readValidCreations,
-} from "./persistence/appLocalState";
-import {
-  readScopedStored,
-  STORAGE_KEYS,
-  writeScopedStored,
   type StorageScope,
 } from "./persistence/localStorage";
 import {
   isSupabaseConfigured,
-  signOut as signOutSupabase,
 } from "./services/supabase";
-import {
-  Home, Wand2, Box, ShoppingBag, User,
-  CheckCircle2,
-  RefreshCw,
-} from "lucide-react";
+import { signOutCurrentAccount } from "./orchestration/accountSignOut";
+import { CheckCircle2 } from "lucide-react";
 import { isPresentationDemoMode } from "./utils/runtimeMode";
+import type { DisplayOrder } from "./utils/commerce";
 import {
   resolveAccountRole,
-  type StoreIdentityStatus,
 } from "./domain/authSecurity";
+import { getAccountPreferences } from "./services/api/account";
+import {
+  conversionFunnelConsentSnapshot,
+  recordConversionEvent,
+  setConversionFunnelConsent,
+  subscribeConversionFunnelConsent,
+  type ConversionSourceGroup,
+} from "./services/conversionFunnel";
+import { clientRouteGroup } from "./services/telemetry";
 
-const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
-const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
-const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
+const ORDERS = createDemoOrders();
 
-const ORDERS: DisplayOrder[] = [
-  { id:"#2026-0342", title:"猫爪银戒 · 12号", status:"制作中", step:3, date:"2026-07-05", delivery:"预计 2026-07-19 到达", price:"¥680", material:"925银", size:"12号", tracking:"SF1234567890", itemIds:[1], img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=200&h=200&fit=crop&auto=format" },
-  { id:"#2026-0287", title:"星月项链 · 45cm", status:"已发货", step:5, date:"2026-06-28", delivery:"预计 2026-07-13 到达", price:"¥1,280", material:"18K金", size:"45cm", tracking:"SF0987654321", itemIds:[2], img:"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=200&h=200&fit=crop&auto=format" },
-  { id:"#2026-0201", title:"极简耳饰套装", status:"已完成", step:6, date:"2026-06-16", delivery:"2026-06-29 已签收", price:"¥560", material:"925银", size:"1.2cm", tracking:"SF1122334455", itemIds:[4], img:"https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=200&h=200&fit=crop&auto=format" },
-];
-
-// ── Order Detail ──────────────────────────────────────────────────────────────
-function BottomNav({ active, onNavigate, cartCount }: { active: MainTab; onNavigate: (t: MainTab) => void; cartCount: number }) {
-  const unreadCount = MESSAGES.filter(message => message.unread).length;
-  const tabs: { id: MainTab; label: string; Icon: typeof Home }[] = [
-    { id:"discover", label:"首页", Icon:Home },
-    { id:"create",   label:"创作", Icon:Wand2 },
-    { id:"studio",   label:"展示", Icon:Box },
-    { id:"market",   label:"市场", Icon:ShoppingBag },
-    { id:"profile",  label:"我的", Icon:User },
-  ];
-  return (
-    <div className="soft-bottom-nav flex-shrink-0 bg-card/95 backdrop-blur-2xl border-t border-border">
-      <div className="flex py-2 px-1 pb-3">
-        {tabs.map(({ id, label, Icon }) => {
-          const isA = active===id;
-          return (
-            <button key={id} onClick={() => onNavigate(id)} aria-label={label} aria-current={isA ? "page" : undefined}
-              className="flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 transition-all active:scale-95">
-              <div className={`relative w-8 h-8 rounded-[10px] flex items-center justify-center transition-all ${isA?"scale-105":""}`}
-                style={isA?{background:AG}:{}}>
-                <Icon size={16} strokeWidth={isA?2.2:1.7} className={isA?"text-white":"text-muted-foreground"} />
-                {id === "market" && cartCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-500 px-1 text-[8px] font-extrabold text-white ring-2 ring-[#EEF4F8]">
-                    {cartCount > 99 ? "99+" : cartCount}
-                  </span>
-                )}
-                {id === "profile" && unreadCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-950 px-1 text-[8px] font-extrabold text-white ring-2 ring-[#EEF4F8]">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </div>
-              <span className={`text-[10px] font-bold ${isA?"text-blue-600":"text-muted-foreground"}`}>{label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+function currentConversionSource():ConversionSourceGroup {
+  const routeGroup=clientRouteGroup();
+  if (routeGroup==="market") return "catalog";
+  if (routeGroup==="product_detail") return "product_detail";
+  if (routeGroup==="create") return "creation";
+  if (routeGroup==="checkout") return "checkout";
+  if (routeGroup==="display" || routeGroup==="home") return "discovery";
+  if (routeGroup==="profile") return "cart";
+  return "unknown";
 }
 
 // ── App root ──────────────────────────────────────────────────────────────────
 export default function App() {
   const presentationDemo = isPresentationDemoMode();
+  const platformPresentationDemo = presentationDemo
+    && typeof window !== "undefined"
+    && new URLSearchParams(window.location.search).get("platform") === "1";
   const cloudModeEnabled = isSupabaseConfigured;
   const initialDataScope: StorageScope | null = presentationDemo
     ? "demo"
@@ -133,86 +72,43 @@ export default function App() {
   const catalogStorageScope: StorageScope = presentationDemo
     ? "demo"
     : cloudModeEnabled ? "cloud" : "local";
-  const initialStateOptions = initialDataScope ? {
-    scope: initialDataScope,
-    includeDemoSeed: true,
-    allowLegacyFallback: true,
-  } : null;
-  const [tab, setTab] = useState<MainTab>("discover");
   const {
+    activeDataScope,
+    addresses,
+    cartLines,
+    changeIdentity: changeAccountIdentity,
+    createdProducts,
+    orders,
+    savedIds,
+    setCartLines,
+    setAddresses,
+    setCreatedProducts,
+    setOrders,
+    setSavedIds,
+  } = useAccountScopedState({
+    demoOrders: ORDERS,
+    initialScope: initialDataScope,
+  });
+  const {
+    tab,
     route,
-    push: pushRoute,
-    replace: replaceRoute,
-    pop: popRoute,
-    clear: clearRoute,
-  } = useNavigationStack<AppRoute>();
+    navigateTab,
+    pushRoute,
+    replaceRoute,
+    popRoute,
+  } = useAppNavigation(activeDataScope);
   const [createTemplate, setCreateTemplate] = useState<ProductItem | null>(productById(53));
   const [createTemplateIsExplicit, setCreateTemplateIsExplicit] = useState(false);
   const [profileInitialSection, setProfileInitialSection] = useState(0);
-  const [activeDataScope, setActiveDataScope] = useState<StorageScope | null>(initialDataScope);
-  const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(
-    initialStateOptions
-      ? readScopedStored<number[]>(
-          STORAGE_KEYS.savedProductIds,
-          initialStateOptions.scope,
-          [1, 4, 6],
-          { allowLegacyFallback: true },
-        )
-      : [],
-  ));
-  const [cartLines, setCartLines] = useState<CartLineState[]>(() => (
-    initialStateOptions ? readInitialCartLines(initialStateOptions) : []
-  ));
-  const [createdProducts, setCreatedProducts] = useState<CreatedProductPayload[]>(() => (
-    initialStateOptions ? readValidCreations(initialStateOptions) : []
-  ));
-  const [orders, setOrders] = useState<DisplayOrder[]>(() => (
-    initialStateOptions ? readInitialOrders(ORDERS, initialStateOptions) : []
-  ));
-  const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
-  const [merchantStore, setMerchantStore] = useState<MerchantStore | null>(null);
-  const [storeIdentityStatus, setStoreIdentityStatus] = useState<StoreIdentityStatus>("loading");
-  const [catalogProducts, setCatalogProducts] = useState<ProductItem[]>(() => (
-    readInitialCatalog(
-      presentationDemo || !cloudModeEnabled ? PRODUCTS : [],
-      {
-        scope: catalogStorageScope,
-        includeDemoSeed: presentationDemo || !cloudModeEnabled,
-        allowLegacyFallback: presentationDemo || !cloudModeEnabled,
-      },
-    )
-  ));
-  const [catalogLoading, setCatalogLoading] = useState(true);
   const handleIdentityChange = useCallback((nextIdentityId: string | null) => {
-    setAddresses([]);
-    setMerchantStore(null);
-    setStoreIdentityStatus("loading");
-    clearRoute();
-    setTab("discover");
     setProfileInitialSection(0);
 
-    if (!nextIdentityId) {
-      setActiveDataScope(null);
-      setSavedIds(new Set());
-      setCartLines([]);
-      setCreatedProducts([]);
-      setOrders([]);
-      return;
-    }
-
-    const nextScope: StorageScope = `user:${nextIdentityId}`;
-    const nextStateOptions = { scope: nextScope };
-    setActiveDataScope(nextScope);
-    setSavedIds(new Set(readScopedStored<number[]>(
-      STORAGE_KEYS.savedProductIds,
-      nextScope,
-      [],
-    )));
-    setCartLines(readInitialCartLines(nextStateOptions));
-    setCreatedProducts(readValidCreations(nextStateOptions));
-    setOrders(readInitialOrders([], nextStateOptions));
-  }, [clearRoute]);
+    changeAccountIdentity(nextIdentityId);
+  }, [
+    changeAccountIdentity,
+    setProfileInitialSection,
+  ]);
   const {
     activateAuthSession,
     authInterruptionMessage,
@@ -227,13 +123,16 @@ export default function App() {
     presentationDemo,
     onIdentityChange: handleIdentityChange,
   });
-  const selectedCreateTemplate = createTemplate
-    ? catalogProducts.find(product => product.id === createTemplate.id) ?? createTemplate
-    : null;
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const marketExposureKeyRef = useRef("");
   const hasCloudIdentity = Boolean(
     authSession && authSecurityReadyForUserId === authSession.user.id,
   ) || presentationDemo;
+  const analyticsConsent = useSyncExternalStore(
+    subscribeConversionFunnelConsent,
+    conversionFunnelConsentSnapshot,
+    () => false,
+  );
   const cartIds = [...new Set(cartLines.map(line => line.productId))];
 
   const showNotice = useCallback((message: string) => {
@@ -242,25 +141,70 @@ export default function App() {
     noticeTimer.current = setTimeout(() => setNotice(null), 1800);
   }, []);
 
-  useEffect(() => {
-    if (!activeDataScope) return;
-    writeScopedStored(STORAGE_KEYS.savedProductIds, activeDataScope, [...savedIds]);
-  }, [activeDataScope, savedIds]);
-  useEffect(() => {
-    if (!activeDataScope) return;
-    writeScopedStored(STORAGE_KEYS.cartLines, activeDataScope, cartLines);
-  }, [activeDataScope, cartLines]);
-  useEffect(() => {
-    if (!activeDataScope) return;
-    writeScopedStored(STORAGE_KEYS.creations, activeDataScope, createdProducts);
-  }, [activeDataScope, createdProducts]);
-  useEffect(() => {
-    if (!activeDataScope) return;
-    writeScopedStored(STORAGE_KEYS.orders, activeDataScope, orders);
-  }, [activeDataScope, orders]);
+  const {
+    products: catalogProducts,
+    loading: catalogLoading,
+    unavailable: catalogUnavailable,
+    refresh: loadCatalog,
+  } = useCatalogReadModel({
+    cloudModeEnabled,
+    enabled: authReady && (!cloudModeEnabled || hasCloudIdentity),
+    presentationDemo,
+    showNotice,
+    storageScope: catalogStorageScope,
+  });
+  const {
+    store: merchantStore,
+    status: storeIdentityStatus,
+    refresh: refreshMerchantStore,
+  } = useMerchantStoreReadModel({
+    enabled: authReady && (!cloudModeEnabled || hasCloudIdentity),
+    identityScope: activeDataScope,
+  });
+  const selectedCreateTemplate = createTemplate
+    ? catalogProducts.find(product => product.id === createTemplate.id) ?? createTemplate
+    : null;
+
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }, []);
+
+  useEffect(() => {
+    let cancelled=false;
+    setConversionFunnelConsent(false);
+    if (!authReady || !cloudModeEnabled || !hasCloudIdentity || !authSession || presentationDemo) {
+      return () => { cancelled=true; };
+    }
+    void getAccountPreferences()
+      .then(preferences => {
+        if (!cancelled) setConversionFunnelConsent(preferences.analytics_consent);
+      })
+      .catch(() => {
+        if (!cancelled) setConversionFunnelConsent(false);
+      });
+    return () => {
+      cancelled=true;
+      setConversionFunnelConsent(false);
+    };
+  }, [authReady, authSession, cloudModeEnabled, hasCloudIdentity, presentationDemo]);
+
+  useEffect(() => {
+    if (!analyticsConsent || catalogLoading || tab !== "market" || route !== null) {
+      if (tab !== "market" || route !== null) marketExposureKeyRef.current="";
+      return;
+    }
+    const quantity=Math.min(50,catalogProducts.filter(product=>product.canProduce).length);
+    if (!quantity) return;
+    const exposureKey=`${activeDataScope || "pending"}:${quantity}`;
+    if (marketExposureKeyRef.current===exposureKey) return;
+    marketExposureKeyRef.current=exposureKey;
+    recordConversionEvent({
+      name:"template_impression",
+      route_group:"market",
+      source_group:"catalog",
+      quantity,
+    });
+  }, [activeDataScope, analyticsConsent, catalogLoading, catalogProducts, route, tab]);
 
   useAccountDataSync({
     authReady,
@@ -278,53 +222,6 @@ export default function App() {
     setSavedIds,
     showNotice,
   });
-
-  const refreshMerchantStore = useCallback(async () => {
-    if (!authReady || (cloudModeEnabled && !hasCloudIdentity)) {
-      setMerchantStore(null);
-      setStoreIdentityStatus("loading");
-      return;
-    }
-    setStoreIdentityStatus("loading");
-    try {
-      setMerchantStore(await getMerchantStore());
-      setStoreIdentityStatus("ready");
-    } catch {
-      setMerchantStore(null);
-      setStoreIdentityStatus("unavailable");
-    }
-  }, [authReady, cloudModeEnabled, hasCloudIdentity]);
-
-  useAsyncLoad(refreshMerchantStore, true, authSession?.user.id);
-
-  const loadCatalog = useCallback(async () => {
-    setCatalogLoading(true);
-    try {
-      const remoteProducts = (await listProducts()).map(apiProductToItem);
-      setCatalogProducts(remoteProducts);
-      writeScopedStored(STORAGE_KEYS.marketCatalog, catalogStorageScope, remoteProducts);
-    } catch {
-      const fallbackProducts = presentationDemo || !cloudModeEnabled
-        ? readInitialCatalog(PRODUCTS, {
-            scope: catalogStorageScope,
-            includeDemoSeed: true,
-            allowLegacyFallback: true,
-          })
-        : readInitialCatalog([], { scope: catalogStorageScope });
-      setCatalogProducts(current => current.length ? current : fallbackProducts);
-      if (cloudModeEnabled && !presentationDemo) {
-        showNotice("商品目录加载失败，未使用演示商品替代");
-      }
-    } finally {
-      setCatalogLoading(false);
-    }
-  }, [catalogStorageScope, cloudModeEnabled, presentationDemo, showNotice]);
-
-  useAsyncLoad(
-    loadCatalog,
-    authReady && (!cloudModeEnabled || hasCloudIdentity),
-    authSession?.user.id,
-  );
 
   const currentUser = authSession?.user;
   const isDemoIdentity = presentationDemo || !cloudModeEnabled;
@@ -350,41 +247,54 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    try {
-      await signOutSupabase();
-      activateAuthSession(null);
-      showNotice("已退出登录");
-    } catch (error) {
-      showNotice(error instanceof Error ? error.message : "退出失败，请重试");
-    }
+    await signOutCurrentAccount();
+    activateAuthSession(null);
+    showNotice("已退出登录");
   };
 
   const goTab = (t: MainTab) => {
     if (t === "profile") setProfileInitialSection(0);
-    setTab(t);
-    clearRoute();
+    navigateTab(t);
     setCreateTemplateIsExplicit(false);
     if (t !== "create") setCreateTemplate(null);
   };
   const goProfileOrders = () => {
     setProfileInitialSection(1);
-    setTab("profile");
-    clearRoute();
+    navigateTab("profile");
+  };
+  const goProfileWorks = () => {
+    setProfileInitialSection(0);
+    navigateTab("profile");
   };
   const goCustomize = (item: ProductItem) => {
+    recordConversionEvent({
+      name:"creation_started",
+      route_group:clientRouteGroup(),
+      source_group:currentConversionSource(),
+    });
     setCreateTemplate(item);
     setCreateTemplateIsExplicit(true);
-    setTab("create");
-    clearRoute();
+    navigateTab("create");
   };
   const goCheckout = (items: ProductItem[], source?: string) => {
+    recordConversionEvent({
+      name:"checkout_started",
+      route_group:clientRouteGroup(),
+      source_group:"checkout",
+    });
     pushRoute({ view: "checkout", data: { items, source } });
+  };
+  const changeMerchantWorkbenchSection = (section: MerchantWorkbenchSection) => {
+    replaceRoute({ view:"merchantWorkbench", data:{ section } });
+  };
+  const changePlatformAdminSection = (section: PlatformAdminSection) => {
+    replaceRoute({ view:"platformAdmin", data:{ section } });
   };
   const openProductDetail = useCallback((item: ProductItem) => {
     pushRoute({ view: "productDetail", data: item });
   }, [pushRoute]);
   const {
-    addToCart,
+    addToCart: addToCartAction,
     removeFromCart,
     toggleSave,
     updateCartQuantity,
@@ -399,14 +309,27 @@ export default function App() {
     setSavedIds,
     showNotice,
   });
+  const addToCart = useCallback(async (item:ProductItem) => {
+    const added=await addToCartAction(item);
+    if (added) {
+      recordConversionEvent({
+        name:"cart_item_added",
+        route_group:clientRouteGroup(),
+        source_group:currentConversionSource(),
+      });
+    }
+  },[addToCartAction]);
   const openCompletedCreation = useCallback((payload: CreatedProductPayload) => {
     pushRoute({ view: "createdProduct", data: payload });
   }, [pushRoute]);
   const {
     completeCreation,
     createCheckoutAddress,
+    deleteCheckoutAddress,
+    updateCheckoutAddress,
   } = useAccountCompletionActions({
     onCreationCompleted: openCompletedCreation,
+    presentationDemo,
     setAddresses,
     setCreatedProducts,
     showNotice,
@@ -435,64 +358,22 @@ export default function App() {
     })
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
-  if (cloudModeEnabled && !presentationDemo && !authReady) {
-    return (
-      <div className="app-soft-ui min-h-screen flex justify-center items-start">
-        <div className="app-soft-ui-shell flex h-screen w-full max-w-[414px] items-center justify-center overflow-hidden bg-background shadow-2xl">
-          <div className="flex items-center gap-2 text-[13px] font-bold text-slate-500">
-            <RefreshCw size={16} className="animate-spin" />
-            正在恢复账号
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (cloudModeEnabled && !presentationDemo && !authSession) {
-    return (
-      <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
-        <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <AuthGate
-            onSession={activateAuthSession}
-            interruptionMessage={authInterruptionMessage}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (cloudModeEnabled && !presentationDemo && authSession && passwordRecovery) {
-    return (
-      <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
-        <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <PasswordRecoveryGate onCompleted={completePasswordRecovery} />
-        </div>
-      </div>
-    );
-  }
-
-  if (
-    cloudModeEnabled &&
-    !presentationDemo &&
-    authSession &&
-    authSecurityReadyForUserId !== authSession.user.id
-  ) {
-    return (
-      <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
-        <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <MfaGate
-            session={authSession}
-            onReady={completeAuthSecurity}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="app-soft-ui min-h-screen flex justify-center items-start">
-      <div className="app-soft-ui-shell w-full max-w-[414px] h-screen bg-background flex flex-col overflow-hidden relative"
-        style={{fontFamily:"'Inter','Plus Jakarta Sans',system-ui,sans-serif"}}>
+    <AppAccessBoundary
+      authReady={authReady}
+      authSecurityReadyForUserId={authSecurityReadyForUserId}
+      authSession={authSession}
+      cloudModeEnabled={cloudModeEnabled}
+      passwordRecovery={passwordRecovery}
+      presentationDemo={presentationDemo}
+      authInterruptionMessage={authInterruptionMessage}
+      onSession={activateAuthSession}
+      onPasswordRecoveryCompleted={completePasswordRecovery}
+      onSecurityReady={completeAuthSecurity}
+    >
+      <div className="app-soft-ui min-h-screen flex justify-center items-start">
+        <div className={`app-soft-ui-shell h-screen w-full bg-background flex flex-col overflow-hidden relative ${route?.view === "merchantWorkbench" || route?.view === "platformAdmin" ? "max-w-[1180px]" : "max-w-[414px]"}`}
+          style={{fontFamily:"'Inter','Plus Jakarta Sans',system-ui,sans-serif"}}>
 
         {notice && (
           <div className="pointer-events-none absolute left-1/2 top-4 z-[100] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-slate-950/88 px-4 py-2.5 text-[12px] font-extrabold text-white shadow-[0_14px_32px_rgba(15,23,42,0.24)] backdrop-blur-xl">
@@ -502,164 +383,91 @@ export default function App() {
         )}
 
         {/* sub-views render over main content, full screen */}
-        {route?.view === "productDetail" && (
-          <Suspense fallback={<AsyncPageFallback label="正在载入商品详情" />}>
-            <ProductDetailPage
-              key={route.data.id}
-              item={route.data}
-              customizable={getMarketMeta(route.data).resource === "支持定制"}
-              creationCount={Math.max(getMarketMeta(route.data).customCount, route.data.remixes)}
-              source={getMarketMeta(route.data).source}
-              creatorImage={CREATOR_IMGS[route.data.creator] ?? CREATOR_IMGS["Zhang Wei"]}
-              onBack={popRoute}
-              onCustomize={item => goCustomize(item as ProductItem)}
-              onAddToCart={item => addToCart(item as ProductItem)}
-              onCheckout={items => goCheckout(items as ProductItem[], "product")}
-              savedIds={savedIds}
-              onToggleSave={toggleSave}
-            />
-          </Suspense>
-        )}
-        {route?.view === "createdProduct" && (
-          <CreatedProductView
-            payload={route.data}
-            onBack={() => goTab("create")}
-            onBuy={item => goCheckout([item], "created")}
-            onStudio={() => goTab("studio")}
-            onAddToCart={addToCart}
-            inCart={cartIds.includes(route.data.item.id)}
-          />
-        )}
-        {route?.view === "contentDetail" && (
-          <ContentDetailView
-            item={route.data}
-            onBack={popRoute}
-            onProduct={item => pushRoute({ view: "productDetail", data: item })}
-            onCustomize={goCustomize}
-            onBuy={item => goCheckout([item], "content")}
-          />
-        )}
-        {route?.view === "creatorDetail" && (
-          <CreatorDetailView
-            item={route.data}
-            onBack={popRoute}
-            onProduct={item => pushRoute({ view: "productDetail", data: item })}
-            onContent={item => pushRoute({ view: "contentDetail", data: item })}
-            onCustomize={goCustomize}
-          />
-        )}
-        {route?.view === "orderDetail" && (
-          <Suspense fallback={<AsyncPageFallback label="正在载入订单详情" />}>
-            <OrderDetailPage
-              order={route.data}
-              onBack={goProfileOrders}
-              onSupport={() => showNotice("在线客服已接入，请描述你的问题")}
-              onShare={() => showNotice("订单分享链接已准备")}
-              onBuyAgain={() => {
-                const currentOrder = route.data;
-                const lineItems = (currentOrder.lines ?? []).flatMap(line => {
-                  const product = line.productId ? catalogProducts.find(item => item.id === line.productId) : undefined;
-                  if (!product) return [];
-                  const variant = line.variantId ? product.variants?.find(item => item.id === line.variantId) : undefined;
-                  if (line.variantId && !variant) return [];
-                  const selected = variant ? withSelectedVariant(product, variant) : product;
-                  return [{ ...selected, quantity:line.quantity }];
-                });
-                const repeatItems = lineItems.length ? lineItems : (currentOrder.itemIds ?? [])
-                  .map(id => catalogProducts.find(product => product.id === id))
-                  .filter((item): item is ProductItem => Boolean(item));
-                if (repeatItems.length) goCheckout(repeatItems, "reorder");
-                else goTab("market");
-              }}
-            />
-          </Suspense>
-        )}
-        {route?.view === "checkout" && (
-          <Suspense fallback={<AsyncPageFallback label="正在载入结算页面" />}>
-            <CheckoutPage
-              payload={route.data}
-              fallbackItem={PRODUCTS[0]}
-              addresses={addresses}
-              onBack={popRoute}
-              onDone={(order, addressId, paymentMethod, idempotencyKey) => completeCheckout(order, route.data.items, addressId, paymentMethod, idempotencyKey)}
-              onCustomize={item => goCustomize(item as ProductItem)}
-              onCreateAddress={createCheckoutAddress}
-            />
-          </Suspense>
-        )}
+        <ResourceRouteBoundary
+          route={route}
+          replaceRoute={replaceRoute}
+          catalogProducts={catalogProducts}
+          catalogLoading={catalogLoading}
+          catalogUnavailable={catalogUnavailable}
+          onRefreshCatalog={loadCatalog}
+          privateReadsEnabled={authReady && (!cloudModeEnabled || hasCloudIdentity)}
+          identityScope={activeDataScope}
+          onBackProduct={popRoute}
+          onBackOrder={goProfileOrders}
+          onBackCreation={goProfileWorks}
+        />
+        <DetailRouteLayer
+          route={route}
+          catalogProducts={catalogProducts}
+          addresses={addresses}
+          savedIds={savedIds}
+          cartIds={cartIds}
+          onBack={popRoute}
+          onProfileOrders={goProfileOrders}
+          onPushRoute={pushRoute}
+          onNavigateTab={goTab}
+          onCustomize={goCustomize}
+          onCheckout={goCheckout}
+          onAddToCart={addToCart}
+          onToggleSave={toggleSave}
+          onShowNotice={showNotice}
+          onCompleteCheckout={completeCheckout}
+          onCreateAddress={createCheckoutAddress}
+          onDeleteAddress={deleteCheckoutAddress}
+          onUpdateAddress={updateCheckoutAddress}
+        />
+        <MerchantWorkbenchRoute
+          route={route}
+          store={merchantStore}
+          storeStatus={storeIdentityStatus}
+          presentationDemo={presentationDemo}
+          onBack={popRoute}
+          onRefreshCatalog={loadCatalog}
+          onRetryStore={refreshMerchantStore}
+          onSectionChange={changeMerchantWorkbenchSection}
+          onStoreChanged={refreshMerchantStore}
+        />
+        <PlatformAdminRoute
+          route={route}
+          canAccess={platformPresentationDemo || authSession?.user.app_metadata?.role === "admin"}
+          presentationDemo={presentationDemo}
+          onBack={popRoute}
+          onRefreshCatalog={loadCatalog}
+          onSectionChange={changePlatformAdminSection}
+        />
 
-        {/* Keep the current tab mounted behind detail views so return restores its exact state. */}
-        <div className={`${route === null ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
-            <div className="flex-1 overflow-hidden relative">
-              {tab === "discover" && (
-                <DiscoverPage
-                  products={catalogProducts}
-                  onNavigate={goTab}
-                  onDetail={item => pushRoute({ view: "productDetail", data: item })}
-                  onCustomize={goCustomize}
-                  onCreatorDetail={item => pushRoute({ view: "creatorDetail", data: item })}
-                />
-              )}
-              {tab === "create" && activeDataScope && (
-                <CreatePage
-                  key={activeDataScope}
-                  onComplete={completeCreation}
-                  template={selectedCreateTemplate}
-                  products={catalogProducts}
-                  storageScope={activeDataScope}
-                  restoreDraft={!createTemplateIsExplicit}
-                />
-              )}
-              {tab === "studio"  && (
-                <DisplayPage
-                  createdProducts={createdProducts}
-                  cartItems={cartItems}
-                  cartIds={cartIds}
-                  onNavigate={goTab}
-                  onAddToCart={addToCart}
-                  onBuy={items => goCheckout(items, "studio")}
-                />
-              )}
-              {tab === "market"  && (
-                <ResourceMarketplacePage
-                  products={catalogProducts}
-                  catalogLoading={catalogLoading}
-                  merchantStore={merchantStore}
-                  canReviewStores={authSession?.user.app_metadata?.role === "admin"}
-                  onStoreChanged={refreshMerchantStore}
-                  onRefreshCatalog={loadCatalog}
-                  onDetail={item => pushRoute({ view: "productDetail", data: item })}
-                  onNavigate={goTab}
-                  onCustomize={goCustomize}
-                  onCheckout={items => goCheckout(items, "market")}
-                  savedIds={savedIds}
-                  onToggleSave={toggleSave}
-                  cartIds={cartIds}
-                  cartItems={cartItems}
-                  onAddToCart={addToCart}
-                  onRemoveFromCart={removeFromCart}
-                  onQuantityChange={updateCartQuantity}
-                />
-              )}
-              {tab === "profile" && (
-                <ProfilePage
-                  orders={orders}
-                  createdProducts={createdProducts}
-                  products={catalogProducts}
-                  initialSection={profileInitialSection}
-                  onOrder={order => pushRoute({ view: "orderDetail", data: order })}
-                  onCustomize={goCustomize}
-                  onNavigate={goTab}
-                  savedIds={savedIds}
-                  onToggleSave={toggleSave}
-                  identity={profileIdentity}
-                  onSignOut={() => void handleSignOut()}
-                />
-              )}
-            </div>
-            <BottomNav active={tab} onNavigate={goTab} cartCount={cartItems.reduce((sum, item) => sum + (item.quantity ?? 1), 0)} />
+        <MainTabLayer
+          visible={route === null}
+          tab={tab}
+          activeDataScope={activeDataScope}
+          catalogProducts={catalogProducts}
+          catalogLoading={catalogLoading}
+          createTemplate={selectedCreateTemplate}
+          restoreCreateDraft={!createTemplateIsExplicit}
+          createdProducts={createdProducts}
+          orders={orders}
+          savedIds={savedIds}
+          cartIds={cartIds}
+          cartItems={cartItems}
+          merchantStore={merchantStore}
+          canReviewStores={platformPresentationDemo || authSession?.user.app_metadata?.role === "admin"}
+          profileIdentity={profileIdentity}
+          profileInitialSection={profileInitialSection}
+          presentationDemo={presentationDemo}
+          onNavigate={goTab}
+          onPushRoute={pushRoute}
+          onCustomize={goCustomize}
+          onCheckout={goCheckout}
+          onCompleteCreation={completeCreation}
+          onAddToCart={addToCart}
+          onRemoveFromCart={removeFromCart}
+          onQuantityChange={updateCartQuantity}
+          onToggleSave={toggleSave}
+          onRefreshCatalog={loadCatalog}
+          onSignOut={handleSignOut}
+        />
         </div>
       </div>
-    </div>
+    </AppAccessBoundary>
   );
 }

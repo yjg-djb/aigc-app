@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { positionalArgs } from "./lib/cli-args.mjs";
+
 const projectRoot = resolve(process.cwd());
 const migrationDirectory = resolve(projectRoot, "supabase", "migrations");
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -123,7 +125,7 @@ function isMainModule() {
 }
 
 if (isMainModule()) {
-  const evidencePath = process.argv[2];
+  const [evidencePath] = positionalArgs();
   if (!evidencePath) {
     console.error("用法：pnpm run verify:release-evidence -- <证据 JSON 路径>");
     process.exitCode = 1;

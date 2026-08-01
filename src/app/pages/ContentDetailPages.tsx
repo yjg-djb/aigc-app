@@ -1,3 +1,4 @@
+import { useCallback,useEffect,useState } from "react";
 import {
   Sparkles,
   Box,
@@ -7,11 +8,27 @@ import {
   CheckCircle2,
   Share2,
   Play,
+  Loader2,
+  MessageCircleMore,
+  RefreshCw,
 } from "lucide-react";
 import { PRODUCTS, type ProductItem } from "../domain/catalog";
 import type { CreatedProductPayload } from "../domain/creation";
 import { getCreatorMeta, type ShareItem } from "../domain/content";
 import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
+import { listPublicContentComments } from "../services/api/contentInteractions";
+import type { ContentComment } from "../services/api/types";
+import { describeApiError,formatApiErrorMessage } from "../services/api/errors";
+
+function ContentDetailComments({ creationId,focusCommentId }:{ creationId:string;focusCommentId?:string | null }) {
+  const [comments,setComments]=useState<ContentComment[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const load=useCallback(async()=>{setLoading(true);setError("");try{setComments((await listPublicContentComments(creationId,null,20)).items);}catch(loadError){setError(formatApiErrorMessage(describeApiError(loadError,"评论暂时无法读取")));}finally{setLoading(false);}},[creationId]);
+  useEffect(()=>{const timer=window.setTimeout(()=>void load(),0);return()=>window.clearTimeout(timer);},[load]);
+  const focused=focusCommentId ? comments.some(comment=>comment.id===focusCommentId) : true;
+  return <section aria-label="作品评论" className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm"><div className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-1.5 text-[15px] font-extrabold"><MessageCircleMore size={15} className="text-blue-600"/>评论</h2><span className="text-[10px] font-bold text-muted-foreground">{comments.length} 条近期评论</span></div>{loading?<div className="flex h-20 items-center justify-center gap-2 text-[10px] font-bold text-slate-400"><Loader2 size={13} className="animate-spin"/>正在定位评论</div>:error?<button type="button" onClick={()=>void load()} className="flex h-20 w-full items-center justify-center gap-2 rounded-[12px] bg-rose-50 px-3 text-[10px] font-bold text-rose-700"><RefreshCw size={13}/>{error} · 点击重试</button>:comments.length===0?<p className="rounded-[12px] bg-slate-50 px-3 py-4 text-center text-[10px] text-slate-500">还没有公开评论</p>:<div className="space-y-2">{focusCommentId&&!focused&&<p className="rounded-[12px] bg-amber-50 px-3 py-2 text-[9px] leading-4 text-amber-700">通知对应的评论可能已删除、被隐藏，或不在近期列表中。</p>}{comments.slice(0,6).map(comment=><article id={`comment-${comment.id}`} key={comment.id} className={`rounded-[13px] px-3 py-2.5 ${comment.id===focusCommentId?"bg-blue-50 ring-1 ring-blue-200":"bg-slate-50"}`}><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-extrabold text-slate-800">{comment.author.name}</p>{comment.id===focusCommentId&&<span className="rounded-full bg-blue-600 px-2 py-0.5 text-[8px] font-extrabold text-white">通知定位</span>}</div>{comment.parent_author&&<p className="mt-1 text-[8px] font-bold text-blue-600">回复 @{comment.parent_author.name}</p>}<p className="mt-1 text-[10px] leading-5 text-slate-600">{comment.body}</p></article>)}</div>}</section>;
+}
 
 // ── Content Detail ───────────────────────────────────────────────────────────
 export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustomize }: { item: ShareItem; onBack: () => void; onProduct: (item: ProductItem) => void; onContent: (item: ShareItem) => void; onCustomize: (item: ProductItem) => void }) {
@@ -192,6 +209,8 @@ export function ContentDetailView({ item, onBack, onProduct, onCustomize, onBuy 
             </div>
           </button>
         </div>
+
+        <ContentDetailComments creationId={item.id} focusCommentId={item.focusCommentId}/>
 
         <div className="mt-4 rounded-2xl bg-card border border-border p-4 shadow-sm">
           <h2 className="text-[15px] font-extrabold mb-2">{isVideo ? "动态展示亮点" : "场景搭配亮点"}</h2>

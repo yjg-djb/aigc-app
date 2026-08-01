@@ -7,7 +7,7 @@ import {
   purchasedCartLineKeys,
   validateCheckoutSubmission,
 } from "../../src/app/domain/checkoutSubmission";
-import type { ProductVariant } from "../../src/app/services/api";
+import type { CheckoutPreflight, ProductVariant } from "../../src/app/services/api";
 
 const variant: ProductVariant = {
   id: "variant-checkout",
@@ -26,6 +26,32 @@ const remoteProduct: ProductItem & { remoteId: string } = {
   cartLineId: "cart-line-explicit",
 };
 const idempotencyKey = "11111111-1111-4111-8111-111111111111";
+const preflight: CheckoutPreflight = {
+  ready:true,
+  checked_at:"2026-07-30T12:00:00.000Z",
+  currency:"CNY",
+  subtotal:1998,
+  shipping_fee:0,
+  total:1998,
+  lines:[{
+    line_key:"cart-line-explicit",
+    product_id:remoteProduct.remoteId,
+    variant_id:variant.id,
+    status:"ready",
+    code:null,
+    message:null,
+    quantity:2,
+    unit_price:999,
+    line_total:1998,
+    stock:5,
+    price_version:"22222222-2222-4222-8222-222222222222",
+    delivery_min_days:7,
+    delivery_max_days:14,
+    after_sales_summary:"质量问题可申请售后复核",
+    shipping_method:"标准可追踪配送",
+    shipping_fee:0,
+  }],
+};
 
 describe("checkout submission rules", () => {
   it("blocks cart issues before every other checkout condition", () => {
@@ -82,6 +108,7 @@ describe("checkout submission rules", () => {
       "address-checkout",
       "alipay",
       idempotencyKey,
+      preflight,
     );
 
     expect(request).toEqual({
@@ -89,6 +116,7 @@ describe("checkout submission rules", () => {
         product_id: remoteProduct.remoteId,
         variant_id: variant.id,
         quantity: 2,
+        expected_price_version:"22222222-2222-4222-8222-222222222222",
         customization: {
           material: "钛合金",
           size: remoteProduct.size,

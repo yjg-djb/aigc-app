@@ -639,9 +639,10 @@ try {
         name: `${marker}-product`,
         category: "服装",
         description: "角色隔离验收临时商品",
-        cover_url: "/product-assets/fashion-collection/ski-lava-ridge.png",
+        cover_url: "/product-assets/fashion-collection/ski-lava-ridge.webp",
         base_price: 199,
         status: "pending_review",
+        idempotency_key:crypto.randomUUID(),
       },
     }),
     201,
@@ -656,7 +657,11 @@ try {
       `/api/merchant/products/${encodeURIComponent(favoriteProduct.id)}`,
       {
         method: "PATCH",
-        body: { description: "越权修改" },
+        body: {
+          description:"越权修改",
+          expected_updated_at:favoriteProduct.updated_at || favoriteProduct.created_at,
+          idempotency_key:crypto.randomUUID(),
+        },
       },
     ),
     404,
@@ -672,7 +677,9 @@ try {
     200,
     "管理员读取商品审核",
   );
-  assert(reviews.items.some(item => item.id === product.id), "管理员看不到待审核商品");
+  const productReview = reviews.items.find(item => item.id === product.id);
+  assert(productReview, "管理员看不到待审核商品");
+  assert(productReview.review_version?.id, "待审核商品缺少固定审核版本");
   const approvedProduct = expectStatus(
     await apiRequest(
       api.baseUrl,
@@ -681,6 +688,7 @@ try {
       {
         method: "PATCH",
         body: {
+          review_version_id: productReview.review_version.id,
           decision: "approve",
           reason: "角色隔离验收临时上架",
         },
@@ -751,6 +759,7 @@ try {
         cover_url: "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
         base_price: 299,
         status: "pending_review",
+        idempotency_key:crypto.randomUUID(),
       },
     }),
     201,
@@ -758,6 +767,13 @@ try {
   );
   createdProductIds.push(secondaryProduct.id);
   assert(secondaryProduct.store_id === secondaryStore.id, "第二个测试商品绑定了错误店铺");
+  const secondaryReviews = expectStatus(
+    await apiRequest(api.baseUrl, admin, "/api/admin/product-reviews"),
+    200,
+    "管理员读取第二个商品审核版本",
+  );
+  const secondaryProductReview = secondaryReviews.items.find(item => item.id === secondaryProduct.id);
+  assert(secondaryProductReview?.review_version?.id, "第二个待审核商品缺少固定审核版本");
   const approvedSecondaryProduct = expectStatus(
     await apiRequest(
       api.baseUrl,
@@ -766,6 +782,7 @@ try {
       {
         method: "PATCH",
         body: {
+          review_version_id: secondaryProductReview.review_version.id,
           decision: "approve",
           reason: "多店履约验收临时上架",
         },
@@ -782,7 +799,11 @@ try {
       `/api/merchant/products/${encodeURIComponent(secondaryProduct.id)}`,
       {
         method: "PATCH",
-        body: { description:"跨店越权修改" },
+        body: {
+          description:"跨店越权修改",
+          expected_updated_at:secondaryProduct.updated_at || secondaryProduct.created_at,
+          idempotency_key:crypto.randomUUID(),
+        },
       },
     ),
     404,

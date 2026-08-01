@@ -11,13 +11,15 @@ describe("frontend API service boundaries", () => {
   it("keeps api.ts as a small backwards-compatible public barrel", () => {
     const source = readProjectFile("src/app/services/api.ts");
 
-    expect(source.trim().split(/\r?\n/)).toHaveLength(11);
+    expect(source.trim().split(/\r?\n/).length).toBeLessThanOrEqual(20);
     expect(source).toContain('export * from "./api/types"');
     expect(source).toContain('from "./api/client"');
     expect(source).toContain('export * from "./api/ai"');
     expect(source).toContain('export * from "./api/catalog"');
     expect(source).toContain('export * from "./api/commerce"');
     expect(source).toContain('export * from "./api/creations"');
+    expect(source).toContain('export * from "./api/platformAdmin"');
+    expect(source).toContain('export * from "./api/policyGovernance"');
     expect(source).not.toMatch(/fetch\s*\(|["'`]\/api\//);
   });
 

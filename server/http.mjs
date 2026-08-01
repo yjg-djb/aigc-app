@@ -1,4 +1,4 @@
-export async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
+export async function readRawBody(req, maxBytes = 12 * 1024 * 1024) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -6,9 +6,14 @@ export async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
     if (size > maxBytes) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
     chunks.push(chunk);
   }
-  if (!chunks.length) return {};
+  return Buffer.concat(chunks);
+}
+
+export async function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
+  const rawBody = await readRawBody(req, maxBytes);
+  if (!rawBody.length) return {};
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return JSON.parse(rawBody.toString("utf8"));
   } catch (error) {
     if (error instanceof SyntaxError) {
       throw Object.assign(new Error("请求内容不是有效的 JSON"), {
@@ -29,6 +34,17 @@ export function send(res, status, payload) {
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   });
   res.end(JSON.stringify(payload));
+}
+
+export function sendCsv(res, filename, csv) {
+  const safeFilename = String(filename || "export.csv").replace(/[^a-zA-Z0-9._-]/gu, "_");
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename="${safeFilename}"`,
+    "Cache-Control": "no-store",
+    "Access-Control-Expose-Headers": "Content-Disposition, X-Request-Id",
+  });
+  res.end(csv);
 }
 
 export function pathId(pathname, prefix) {

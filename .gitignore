@@ -10,6 +10,7 @@ outputs/
 coverage/
 playwright-report/
 test-results/
+release-evidence/
 .vite/
 
 *.log

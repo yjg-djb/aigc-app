@@ -42,6 +42,7 @@ import {
   completeGenerationJob,
   failGenerationJob,
   getGenerationJob,
+  getGenerationAdmissionReplay,
   isRetryableGenerationFailure,
   publicGenerationJob,
   requestGenerationCancellation,
@@ -53,7 +54,15 @@ import {
   startGenerationCostEvent,
 } from "./generation-costs.mjs";
 import {
+  getGenerationBudget,
+  recordCreativeTemplateUsage,
+  settleGenerationCredits,
+} from "./generation-billing.mjs";
+import {
+  atomicGenerationSafetyPayload,
   auditGenerationSafety,
+  persistPreparedGenerationSafety,
+  prepareGenerationSafety,
 } from "./generation-safety.mjs";
 import {
   apiLogger,
@@ -61,6 +70,7 @@ import {
   shouldIncludeErrorStack,
   workerLogger,
 } from "../observability.mjs";
+import { recordTrustedConversionEvent } from "./conversion-funnel-store.mjs";
 
 const MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024;
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -850,6 +860,16 @@ async function processClaimedGeneration(input, kind, userId, id, costEvent) {
       input,
       image_url: storedImageUrl,
     });
+    await recordTrustedConversionEvent({
+      eventName:"generation_succeeded",
+      userId,
+      sourceId:id,
+      sourceType:"generation",
+    }).catch(error => {
+      workerLogger.warn("generation_conversion_funnel_persistence_failed", {
+        error_code:error?.code || "unknown",
+      });
+    });
     const result = withInternalProviderRequestId({
       generationId: id,
       imageUrl: generated.storedAsset.imageUrl,
@@ -908,25 +928,70 @@ async function processClaimedGeneration(input, kind, userId, id, costEvent) {
 
 async function enqueueGenerationAsset(input, kind, userId, options = {}) {
   const id = options.generationId || crypto.randomUUID();
-  await auditGenerationSafety(input, {
+  const preparedSafety=await prepareGenerationSafety(input, {
     requestId: id,
     userId,
     requestType: `${kind}_generation`,
     stage: "preflight",
   });
-  const prompt = kind === "scene" ? scenePrompt(input) : productPrompt(input);
+  const atomicSafety=atomicGenerationSafetyPayload(preparedSafety);
+  let quotedBudget=null;
+  if (!configured.database) {
+    // Local persistence is not transactional. Validate the budget before
+    // writing a safety event so a failed quote cannot leave orphan evidence.
+    quotedBudget=await getGenerationBudget(userId, kind);
+  }
+  if (configured.database) {
+    const replay=await getGenerationAdmissionReplay(id,userId,"preflight",atomicSafety);
+    if (replay) return publicGenerationJob(replay);
+    if (preparedSafety.shouldReject) await persistPreparedGenerationSafety(preparedSafety);
+  } else {
+    await persistPreparedGenerationSafety(preparedSafety);
+  }
+  if (!quotedBudget) quotedBudget=await getGenerationBudget(userId, kind);
+  const billableInput = {
+    ...input,
+    billingPriceVersion: input.billingPriceVersion || quotedBudget.priceVersion,
+  };
+  const prompt = kind === "scene"
+    ? scenePrompt(billableInput)
+    : productPrompt(billableInput);
   await admitQueuedGenerationJob({
     id,
     user_id: userId,
-    project_id: input.projectId || input.project_id || null,
+    project_id: billableInput.projectId || billableInput.project_id || null,
+    provider: IMAGE_AI_PROVIDER,
     mode: configured.image ? "live" : "demo",
     model: IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL,
     prompt,
-    input: redactedGenerationInput(input, kind),
+    input: redactedGenerationInput(billableInput, kind),
     created_at: new Date().toISOString(),
-  });
+  },atomicSafety);
+  if (
+    billableInput.templateId
+    && billableInput.title
+    && billableInput.productType
+  ) {
+    await recordCreativeTemplateUsage(userId, {
+      templateKey: billableInput.templateId,
+      templateTitle: billableInput.title,
+      productType: billableInput.productType,
+      sourceType: billableInput.sourceType || billableInput.source || "创作模板",
+      previewUrl: billableInput.sourceImageUrl,
+    }).catch(error => {
+      apiLogger.warn("generation_template_usage_not_recorded", {
+        generation_id: id,
+        error: serializeError(error),
+      });
+    });
+  }
   try {
-    const prepared = await prepareGenerationInput(input, kind, id, userId);
+    const prepared = await prepareGenerationInput(
+      billableInput,
+      kind,
+      id,
+      userId,
+    );
     const queued = await updateQueuedGenerationJob(id, userId, {
       input: prepared,
       prompt: kind === "scene" ? scenePrompt(prepared) : productPrompt(prepared),
@@ -934,6 +999,19 @@ async function enqueueGenerationAsset(input, kind, userId, options = {}) {
     return publicGenerationJob(queued);
   } catch (error) {
     await failGenerationJob(id, userId, error).catch(() => undefined);
+    await settleGenerationCredits({
+      generationId: id,
+      attemptCount: 1,
+      providerInvoked: false,
+      finalStatus: "failed",
+    }).catch(settlementError => {
+      apiLogger.error("generation_credit_release_failed", {
+        generation_id: id,
+        error: serializeError(settlementError, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
+    });
     throw attachGenerationFailure(error, id);
   }
 }
@@ -986,6 +1064,19 @@ export async function processQueuedGenerationAsset(job) {
         }),
       });
     });
+    await settleGenerationCredits({
+      generationId: job.id,
+      attemptCount: Number(job.attempt_count),
+      providerInvoked: Boolean(costEvent.provider_invoked),
+      finalStatus: result.status === "cancelled" ? "cancelled" : "completed",
+    }).catch(error => {
+      workerLogger.error("generation_credit_settlement_failed", {
+        generation_id: job.id,
+        error: serializeError(error, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
+    });
     return result;
   } catch (error) {
     const timedOut = error?.name === "TimeoutError"
@@ -1006,6 +1097,19 @@ export async function processQueuedGenerationAsset(job) {
         }),
       });
     });
+    await settleGenerationCredits({
+      generationId: job.id,
+      attemptCount: Number(job.attempt_count),
+      providerInvoked: Boolean(costEvent.provider_invoked),
+      finalStatus: timedOut ? "timeout" : "failed",
+    }).catch(settlementError => {
+      workerLogger.error("generation_credit_settlement_failed", {
+        generation_id: job.id,
+        error: serializeError(settlementError, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
+    });
     throw error;
   }
 }
@@ -1019,29 +1123,44 @@ export async function generateAsset(input, kind, userId, options = {}) {
   return enqueueGenerationAsset(input, kind, userId, options);
 }
 
-export async function retryGenerationAsset(generationId, userId) {
+export async function retryGenerationAsset(
+  generationId,
+  userId,
+  expectedPriceVersion,
+) {
   const job = await getGenerationJob(generationId, userId);
   if (!job) {
     throw Object.assign(new Error("生成任务不存在或无权访问"), {
       statusCode: 404,
     });
   }
-  if (
-    job.status !== "failed"
-    || job.input?.generationKind !== "product"
-    || job.input?.retryable === false
-  ) {
-    throw Object.assign(new Error("当前生成任务不能重试"), {
-      statusCode: 409,
-    });
-  }
-  await auditGenerationSafety(job.input, {
+  const preparedSafety=await prepareGenerationSafety(job.input, {
     requestId: generationId,
     userId,
     requestType: "product_retry",
     stage: "retry",
   });
-  const queued = await admitRetryGenerationJob(generationId, userId);
+  const atomicSafety=atomicGenerationSafetyPayload(preparedSafety);
+  if (configured.database) {
+    const replay=await getGenerationAdmissionReplay(generationId,userId,"retry",atomicSafety);
+    if (replay) return publicGenerationJob(replay);
+  }
+  if (job.status !== "failed" || job.input?.generationKind !== "product" || job.input?.retryable === false) {
+    throw Object.assign(new Error("当前生成任务不能重试"), {
+      statusCode: 409,
+    });
+  }
+  if (configured.database) {
+    if (preparedSafety.shouldReject) await persistPreparedGenerationSafety(preparedSafety);
+  } else {
+    await persistPreparedGenerationSafety(preparedSafety);
+  }
+  const queued = await admitRetryGenerationJob(
+    generationId,
+    userId,
+    expectedPriceVersion,
+    atomicSafety,
+  );
   return publicGenerationJob(queued);
 }
 

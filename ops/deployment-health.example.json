@@ -1,0 +1,23 @@
+{
+  "environment": "production",
+  "projectRef": "replaceproduction000",
+  "releaseSha": "replace-with-full-git-commit-sha",
+  "schemaVersion": "20260801060925",
+  "recordedAt": "2026-08-01T00:10:00.000Z",
+  "readinessHttpStatus": 200,
+  "workerHttpStatus": 200,
+  "readiness": {
+    "ok": true,
+    "status": "ready",
+    "releaseSha": "replace-with-full-git-commit-sha",
+    "expectedSchemaVersion": "20260801060925",
+    "databaseSchemaVersion": "20260801060925",
+    "schemaCompatible": true
+  },
+  "worker": {
+    "ok": true,
+    "releaseSha": "replace-with-full-git-commit-sha",
+    "expectedWorkerReleaseSha": "replace-with-full-git-commit-sha",
+    "workerReleaseCompatible": true
+  }
+}

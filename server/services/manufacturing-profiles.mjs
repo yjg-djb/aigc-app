@@ -6,7 +6,7 @@ import {
   upsertLocalRecord,
 } from "../repositories/data.mjs";
 
-const PROFILE_FIELDS = ["equipment", "materials", "process", "limitations"];
+const PROFILE_FIELDS = ["equipment", "materials", "process", "limitations", "quality_checks"];
 
 function normalizeList(value, label) {
   const source = Array.isArray(value)
@@ -33,13 +33,14 @@ export function normalizeManufacturingProfileInput(input = {}, shopId) {
     materials: normalizeList(input.materials, "材料"),
     process: normalizeList(input.process, "工艺"),
     limitations: normalizeList(input.limitations, "生产限制"),
+    quality_checks: normalizeList(input.quality_checks, "质检能力"),
     status: input.status === "active" ? "active" : "draft",
   };
   if (profile.status === "active") {
     const missing = PROFILE_FIELDS.filter(field => profile[field].length === 0);
     if (missing.length) {
       throw Object.assign(
-        new Error("启用制造档案前必须完整填写设备、材料、工艺和生产限制"),
+        new Error("启用制造档案前必须完整填写设备、材料、工艺、生产限制和质检能力"),
         { statusCode: 400 },
       );
     }
@@ -53,7 +54,10 @@ export async function getManufacturingProfile(shopId) {
       query: `?select=*&shop_id=eq.${encodeURIComponent(shopId)}&limit=1`,
     })
     : (await readLocalDb()).manufacturingProfiles.filter(item => item.shop_id === shopId).slice(0, 1);
-  return items?.[0] || null;
+  return items?.[0] ? {
+    ...items[0],
+    quality_checks:Array.isArray(items[0].quality_checks) ? items[0].quality_checks : [],
+  } : null;
 }
 
 export async function saveManufacturingProfile(input, shopId) {

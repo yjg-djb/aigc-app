@@ -1,5 +1,6 @@
 import { Check, X } from "lucide-react";
 import type { CreativeTemplate } from "../data/createTemplates";
+import { useDialogAccessibility } from "../hooks/useDialogAccessibility";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
 
 type ColorOption = [string, string];
@@ -45,16 +46,17 @@ export function CreativeProductAttributesSheet({
   onEngravingChange: (value: string) => void;
   onClose: () => void;
 }) {
+  const dialogRef = useDialogAccessibility<HTMLDivElement>(open && Boolean(template), onClose);
   if (!open || !template) return null;
 
   return (
-    <div data-testid="creative-product-attributes" className="absolute inset-0 z-50 flex items-end bg-slate-950/24 backdrop-blur-[2px]">
-      <button className="absolute inset-0 cursor-default" onClick={onClose} aria-label="关闭属性设置" />
-      <div className="relative max-h-[78%] w-full overflow-y-auto rounded-t-[30px] bg-white px-4 pb-4 pt-3 shadow-[0_-18px_52px_rgba(15,23,42,0.18)] scrollbar-hide">
+    <div ref={dialogRef} data-testid="creative-product-attributes" data-dialog-layer className="absolute inset-0 z-50 flex items-end bg-slate-950/24 backdrop-blur-[2px]">
+      <button tabIndex={-1} aria-hidden="true" className="absolute inset-0 cursor-default" onClick={onClose} aria-label="关闭属性设置" />
+      <div role="dialog" aria-modal="true" aria-labelledby="creative-attributes-title" className="relative max-h-[78%] w-full overflow-y-auto rounded-t-[30px] bg-white px-4 pb-4 pt-3 shadow-[0_-18px_52px_rgba(15,23,42,0.18)] scrollbar-hide">
         <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-200" />
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-[18px] font-extrabold text-slate-950">属性设置</h3>
+            <h3 id="creative-attributes-title" className="text-[18px] font-extrabold text-slate-950">属性设置</h3>
             <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{template.title}</p>
             <p className="mt-1 text-[9px] font-bold text-cyan-700">
               {[activeMaterial, activeTone?.[0], activeSize].filter(Boolean).join(" · ")}

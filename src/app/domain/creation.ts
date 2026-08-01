@@ -3,6 +3,7 @@ import type { ManufacturingValidation } from "./productDesign";
 
 export type CreatedProductPayload = {
   item: ProductItem;
+  projectId?: string;
   generationId?: string;
   aiMode?: "live" | "demo";
   designSessionId?: string;

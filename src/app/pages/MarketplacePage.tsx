@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import {
   Search,
   Sparkles,
@@ -7,240 +7,62 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
-  Package,
-  PackageCheck,
   ShieldCheck,
-  Truck,
-  RefreshCw,
   Store,
-  ClipboardList,
 } from "lucide-react";
-import type { MarketApiProduct, MerchantStore } from "../services/api";
+import type { MerchantStore } from "../services/api";
 import { CartQuantityControl } from "../components/CartQuantityControl";
+import { OptimizedImage } from "../components/OptimizedImage";
 import {
   FeaturedMarketTemplateCard,
   MarketTemplateCard,
   type MarketTemplateCardData,
 } from "../components/MarketTemplateCard";
 import {
-  PRODUCT_ASSETS,
   PRODUCTS,
-  type MarketCatalogMeta,
+  fallbackImageForType,
   type ProductItem,
 } from "../domain/catalog";
-import { CREATOR_IMGS } from "../domain/content";
+import { getMarketMeta } from "../domain/marketplaceMeta";
+import { useMarketExperience } from "../hooks/useMarketExperience";
+import type { MarketExperienceItem } from "../services/api";
 import type { MainTab } from "../navigation/routes";
 import { ACTION_GRADIENT as AG } from "../styles/tokens";
 import { IDO_BRAND, IDO_BRAND_SIGNATURE } from "../brand";
 
-const PlatformStoreReviewPage = lazy(() => import("../components/PlatformStoreReviewPage").then(module => ({ default:module.PlatformStoreReviewPage })));
-const PlatformProductReviewPage = lazy(() => import("../components/PlatformProductReviewPage").then(module => ({ default:module.PlatformProductReviewPage })));
-const PlatformOrderManagementPage = lazy(() => import("../components/PlatformOrderManagementPage").then(module => ({ default:module.PlatformOrderManagementPage })));
-const StoreApplicationPage = lazy(() => import("../components/StoreApplicationPage").then(module => ({ default:module.StoreApplicationPage })));
-const StoreProductManagerPage = lazy(() => import("../components/StoreProductManagerPage").then(module => ({ default:module.StoreProductManagerPage })));
-const MerchantOrderManagementPage = lazy(() => import("../components/MerchantOrderManagementPage").then(module => ({ default:module.MerchantOrderManagementPage })));
-
-type MarketResourceType = "全部" | "支持定制" | "直接购买";
 type MarketPrimaryFilter = "全部" | "可定制" | "热门创作" | "新品" | "品牌模板";
 type MarketDiscoveryCategory = "全部" | "戒指" | "项链" | "耳饰" | "服装" | "鞋履" | "潮玩" | "家居";
-type MarketCategory = MarketDiscoveryCategory | "手链" | "滑雪装备" | "服装配饰" | "汽车配饰" | "电子饰品" | "箱包" | "礼物推荐";
 type MarketStoreType = "品牌" | "创作者" | "商家";
 
-const MARKET_PRIMARY_FILTERS: MarketPrimaryFilter[] = ["全部", "可定制", "热门创作", "新品", "品牌模板"];
-const MARKET_DISCOVERY_CATEGORIES: MarketDiscoveryCategory[] = ["全部", "戒指", "项链", "耳饰", "服装", "鞋履", "潮玩", "家居"];
-const MARKET_CATEGORIES: MarketCategory[] = [...MARKET_DISCOVERY_CATEGORIES, "手链", "滑雪装备", "服装配饰", "汽车配饰", "电子饰品", "箱包", "礼物推荐"];
+const DEFAULT_MARKET_PRIMARY_FILTERS: MarketPrimaryFilter[] = ["全部", "可定制", "热门创作", "新品", "品牌模板"];
+const DEFAULT_MARKET_DISCOVERY_CATEGORIES: MarketDiscoveryCategory[] = ["全部", "戒指", "项链", "耳饰", "服装", "鞋履", "潮玩", "家居"];
+const MARKET_PRODUCT_PAGE_SIZE = 16;
+type MarketStoreView = { id:string;storeId:string | null;name:string;type:MarketStoreType;desc:string;logo:string;tint:string;products:string };
+type MarketTopicView = { id:string;name:string;mark:string;theme:string;categories:string[];storeIds:string[];tint:string;accent:string };
 
-const MARKET_STORES: Array<{ id: number; name: string; type: MarketStoreType; desc: string; logo: string; tint: string; products: string }> = [
-  {
-    id: 1,
-    name: "Aurora Jewelry",
-    type: "品牌",
-    desc: "提供戒指、项链和节日礼物商品",
-    logo: "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?w=160&h=160&fit=crop&auto=format",
-    tint: "#EEF2FF",
-    products: "128 款商品",
-  },
-  {
-    id: 2,
-    name: "Zhang Wei Studio",
-    type: "创作者",
-    desc: "纪念饰品设计与宠物主题定制",
-    logo: CREATOR_IMGS["Zhang Wei"],
-    tint: "#FFF7ED",
-    products: "46 款商品",
-  },
-  {
-    id: 3,
-    name: "Northline Lab",
-    type: "商家",
-    desc: "户外服装、滑雪装备和雪场场景方案",
-    logo: "https://images.unsplash.com/photo-1551524559-8af4e6624178?w=160&h=160&fit=crop&auto=format",
-    tint: "#ECFDF5",
-    products: "72 款商品",
-  },
-  {
-    id: 4,
-    name: "Snowline Gear",
-    type: "品牌",
-    desc: "滑雪板、固定器和雪场装备",
-    logo: "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=160&h=160&fit=crop&auto=format",
-    tint: "#E0F2FE",
-    products: "38 款装备",
-  },
-  {
-    id: 5,
-    name: "Drift Auto Lab",
-    type: "商家",
-    desc: "车载香氛、钥匙扣和车内饰品",
-    logo: PRODUCT_ASSETS.carAccessories[0],
-    tint: "#F0FDFA",
-    products: "55 款车品",
-  },
-  {
-    id: 6,
-    name: "Circuit Case",
-    type: "品牌",
-    desc: "手机壳、耳机套和桌面电子配件",
-    logo: PRODUCT_ASSETS.electronics[0],
-    tint: "#EEF2FF",
-    products: "84 款电子饰品",
-  },
-  {
-    id: 7,
-    name: "Bag Atelier",
-    type: "创作者",
-    desc: "托特包、斜挎包和礼物包装定制",
-    logo: PRODUCT_ASSETS.bags[0],
-    tint: "#FFF7ED",
-    products: "49 款箱包",
-  },
-];
-
-const MARKET_IPS: Array<{
-  id: string;
-  name: string;
-  mark: string;
-  theme: string;
-  categories: string[];
-  storeIds: number[];
-  tint: string;
-  accent: string;
-}> = [
-  {
-    id: "momo-orbit",
-    name: "MOMO 星球探险家",
-    mark: "MO",
-    theme: "太空探索 · 机能萌趣",
-    categories: ["服装", "鞋履", "潮玩"],
-    storeIds: [6, 7],
-    tint: "linear-gradient(145deg,#EEF4FF 0%,#F7F4FF 100%)",
-    accent: "#4F6FD8",
-  },
-  {
-    id: "snow-pals",
-    name: "雪粒同伴",
-    mark: "SN",
-    theme: "冰雪运动 · 户外陪伴",
-    categories: ["滑雪服", "帽子", "配饰"],
-    storeIds: [3, 4],
-    tint: "linear-gradient(145deg,#ECFEFF 0%,#EFF6FF 100%)",
-    accent: "#0F8AA8",
-  },
-  {
-    id: "orbit-gem",
-    name: "星轨秘宝",
-    mark: "OG",
-    theme: "星象符号 · 纪念设计",
-    categories: ["戒指", "项链", "礼物"],
-    storeIds: [1, 2],
-    tint: "linear-gradient(145deg,#FFF8ED 0%,#F8F5FF 100%)",
-    accent: "#9B6B38",
-  },
-];
-
-const RESOURCE_MARKET_META: Record<number, {
-  resource: string;
-  category: Exclude<MarketCategory, "全部">;
-  source: string;
-  sourceType: MarketStoreType;
-  label: string;
-  customCount: number;
-}> = {
-  1: { resource:"创作者店铺", category:"戒指", source:"Zhang Wei Studio", sourceType:"创作者", label:"热门", customCount:234 },
-  2: { resource:"品牌店铺", category:"项链", source:"Aurora Jewelry", sourceType:"品牌", label:"新品", customCount:89 },
-  3: { resource:"商家模板", category:"手链", source:"Wang Fang Studio", sourceType:"创作者", label:"商家模板", customCount:45 },
-  4: { resource:"品牌店铺", category:"耳饰", source:"Aurora Jewelry", sourceType:"品牌", label:"礼物推荐", customCount:312 },
-  5: { resource:"商品元素", category:"礼物推荐", source:"Liu Yang Studio", sourceType:"商家", label:"商品元素", customCount:67 },
-  6: { resource:"商家模板", category:"戒指", source:"Ma Lin Studio", sourceType:"商家", label:"情侣模板", customCount:156 },
-  7: { resource:"商家模板", category:"服装", source:"Northline Lab", sourceType:"商家", label:"机能外套", customCount:178 },
-  8: { resource:"商家模板", category:"滑雪装备", source:"Northline Lab", sourceType:"商家", label:"滑雪服模板", customCount:246 },
-  9: { resource:"品牌店铺", category:"滑雪装备", source:"Snowline Gear", sourceType:"品牌", label:"滑雪板模板", customCount:132 },
-  10: { resource:"品牌店铺", category:"服装配饰", source:"Aurora Atelier", sourceType:"品牌", label:"新品", customCount:76 },
-  11: { resource:"创作者店铺", category:"服装配饰", source:"Wang Fang Studio", sourceType:"创作者", label:"热门", customCount:91 },
-  12: { resource:"创作者店铺", category:"服装配饰", source:"Chen Xiao Studio", sourceType:"创作者", label:"精选", customCount:118 },
-  13: { resource:"商品元素", category:"服装配饰", source:"Liu Yang Studio", sourceType:"商家", label:"商品元素", customCount:64 },
-  14: { resource:"商家模板", category:"服装配饰", source:"Aurora Atelier", sourceType:"商家", label:"肩带模板", customCount:83 },
-  15: { resource:"商家模板", category:"服装", source:"Northline Lab", sourceType:"商家", label:"机能外套", customCount:138 },
-  16: { resource:"商家模板", category:"服装", source:"Northline Lab", sourceType:"商家", label:"户外马甲", customCount:104 },
-  17: { resource:"创作者店铺", category:"服装", source:"Zhang Wei Studio", sourceType:"创作者", label:"热门", customCount:97 },
-  18: { resource:"品牌店铺", category:"服装", source:"Aurora Atelier", sourceType:"品牌", label:"精选", customCount:72 },
-  19: { resource:"创作者店铺", category:"服装", source:"Wang Fang Studio", sourceType:"创作者", label:"礼物推荐", customCount:58 },
-  20: { resource:"商家模板", category:"汽车配饰", source:"Drift Auto Lab", sourceType:"商家", label:"车载香氛", customCount:112 },
-  21: { resource:"商家模板", category:"汽车配饰", source:"Drift Auto Lab", sourceType:"商家", label:"礼物推荐", customCount:86 },
-  22: { resource:"商家模板", category:"汽车配饰", source:"Ma Lin Studio", sourceType:"商家", label:"车内挂件", customCount:71 },
-  23: { resource:"商家模板", category:"汽车配饰", source:"Drift Auto Lab", sourceType:"商家", label:"车型适配", customCount:65 },
-  24: { resource:"品牌店铺", category:"汽车配饰", source:"Aurora Atelier", sourceType:"品牌", label:"热门", customCount:54 },
-  25: { resource:"品牌店铺", category:"电子饰品", source:"Circuit Case", sourceType:"品牌", label:"热门", customCount:184 },
-  26: { resource:"品牌店铺", category:"电子饰品", source:"Circuit Case", sourceType:"品牌", label:"新品", customCount:98 },
-  27: { resource:"品牌店铺", category:"电子饰品", source:"Aurora Atelier", sourceType:"品牌", label:"精选", customCount:77 },
-  28: { resource:"商品元素", category:"电子饰品", source:"Liu Yang Studio", sourceType:"商家", label:"商品元素", customCount:51 },
-  29: { resource:"商家模板", category:"电子饰品", source:"Circuit Case", sourceType:"商家", label:"桌面模板", customCount:121 },
-  30: { resource:"创作者店铺", category:"箱包", source:"Bag Atelier", sourceType:"创作者", label:"新品", customCount:146 },
-  31: { resource:"创作者店铺", category:"箱包", source:"Bag Atelier", sourceType:"创作者", label:"热门", customCount:118 },
-  32: { resource:"商家模板", category:"箱包", source:"Northline Lab", sourceType:"商家", label:"旅行收纳", customCount:87 },
-  33: { resource:"商家模板", category:"箱包", source:"Northline Lab", sourceType:"商家", label:"户外", customCount:93 },
-  34: { resource:"品牌店铺", category:"箱包", source:"Aurora Atelier", sourceType:"品牌", label:"礼物推荐", customCount:69 },
-  35: { resource:"商家模板", category:"滑雪装备", source:"Northline Lab", sourceType:"商家", label:"滑雪裤模板", customCount:168 },
-  36: { resource:"品牌店铺", category:"滑雪装备", source:"Snowline Gear", sourceType:"品牌", label:"头盔模板", customCount:126 },
-};
-
-const DIRECT_PURCHASE_PRODUCT_IDS = new Set([4, 5, 10, 12, 18, 21, 25, 26, 29, 30]);
-
-function normalizeMarketLabel(label: string, purchaseMode: Exclude<MarketResourceType, "全部">) {
-  return /(模板|元素)/.test(label) ? purchaseMode : label;
+function payloadText(item:MarketExperienceItem,key:string,fallback:string) {
+  const value=item.payload[key];
+  return typeof value === "string" && value.trim() ? value : fallback;
 }
 
-function normalizeMarketCategory(productType: string): Exclude<MarketCategory, "全部"> {
-  if (/T恤|长袖|裤子|半身裙|裙子|睡衣|帽子|服装/.test(productType)) return "服装";
-  if (/鞋/.test(productType)) return "鞋履";
-  if (/滑雪/.test(productType)) return "滑雪装备";
-  if (MARKET_CATEGORIES.includes(productType as MarketCategory) && productType !== "全部") {
-    return productType as Exclude<MarketCategory, "全部">;
-  }
-  return "礼物推荐";
+function toMarketStore(item:MarketExperienceItem):MarketStoreView {
+  const rawType=payloadText(item,"type","商家");
+  return {
+    id:item.item_key,storeId:item.store_id,name:item.title,
+    type:rawType === "品牌" || rawType === "创作者" ? rawType : "商家",
+    desc:item.subtitle,logo:item.asset_url || "/brand/ido-app-icon.svg",
+    tint:payloadText(item,"tint","#EEF2FF"),products:payloadText(item,"product_label","认证店铺"),
+  };
 }
 
-export function getMarketMeta(product: ProductItem): MarketCatalogMeta {
-  if (product.marketMeta) {
-    const storedMode = String(product.marketMeta.resource);
-    const resource: Exclude<MarketResourceType, "全部"> = storedMode === "直接购买" || storedMode === "支持定制"
-      ? storedMode
-      : DIRECT_PURCHASE_PRODUCT_IDS.has(product.id) ? "直接购买" : "支持定制";
-    return { ...product.marketMeta, resource, label:normalizeMarketLabel(product.marketMeta.label, resource) };
-  }
-  const legacy = RESOURCE_MARKET_META[product.id];
-  if (!legacy) {
-    return {
-      resource:"支持定制",
-      category:normalizeMarketCategory(product.type),
-      source:product.creator,
-      sourceType:"商家",
-      label:normalizeMarketLabel(product.tag || "可定制", "支持定制"),
-      customCount:product.remixes,
-    };
-  }
-  const resource: Exclude<MarketResourceType, "全部"> = DIRECT_PURCHASE_PRODUCT_IDS.has(product.id) ? "直接购买" : "支持定制";
-  return { ...legacy, resource, label:normalizeMarketLabel(legacy.label, resource) };
+function toMarketTopic(item:MarketExperienceItem):MarketTopicView {
+  return {
+    id:item.item_key,name:item.title,mark:payloadText(item,"mark",item.title.slice(0,2).toUpperCase()),
+    theme:item.subtitle,categories:Array.isArray(item.payload.categories) ? item.payload.categories.map(String).slice(0,8) : [],
+    storeIds:Array.isArray(item.payload.store_ids) ? item.payload.store_ids.map(String).slice(0,12) : [],
+    tint:payloadText(item,"tint","linear-gradient(145deg,#EEF4FF 0%,#F7F4FF 100%)"),
+    accent:payloadText(item,"accent","#4F6FD8"),
+  };
 }
 
 function toMarketTemplateCardData(product: ProductItem): MarketTemplateCardData {
@@ -248,6 +70,7 @@ function toMarketTemplateCardData(product: ProductItem): MarketTemplateCardData 
   return {
     id:product.id,
     image:product.img,
+    fallbackImage:fallbackImageForType(product.type),
     title:product.title,
     price:product.price,
     category:meta.category,
@@ -258,54 +81,12 @@ function toMarketTemplateCardData(product: ProductItem): MarketTemplateCardData 
   };
 }
 
-function stableCatalogId(value: string) {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) hash = ((hash << 5) - hash + value.charCodeAt(index)) | 0;
-  return 100000 + Math.abs(hash);
-}
-
-export function apiProductToItem(product: MarketApiProduct): ProductItem {
-  const sourceType: MarketStoreType = product.metadata?.source_type === "brand" ? "品牌" : product.metadata?.source_type === "creator" ? "创作者" : "商家";
-  const resource: Exclude<MarketResourceType, "全部"> = product.customizable === false ? "直接购买" : "支持定制";
-  const category = normalizeMarketCategory(product.category);
-  const legacyId = Number(product.metadata?.legacy_id);
-  return {
-    id: Number.isFinite(legacyId) && legacyId > 0 ? legacyId : stableCatalogId(product.id),
-    remoteId: product.id,
-    remoteStoreId: product.store_id ?? undefined,
-    title: product.name,
-    type: product.category,
-    creator: product.metadata?.source || "平台商家",
-    lvl: "",
-    canProduce: true,
-    custom: Number(product.metadata?.custom_score ?? 88),
-    price: `¥${Number(product.base_price || 0).toLocaleString("zh-CN")}`,
-    remixes: Number(product.metadata?.custom_count ?? 0),
-    rating: Number(product.metadata?.rating ?? 4.8),
-    reviews: Number(product.metadata?.reviews ?? 0),
-    material: product.metadata?.material || "可选材质",
-    size: product.metadata?.size || "多规格",
-    tag: normalizeMarketLabel(product.metadata?.label || resource, resource),
-    story: product.description || "支持在原有商品基础上进行个性化定制。",
-    img: product.cover_url || "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
-    variants: product.product_variants ?? [],
-    marketMeta: {
-      resource,
-      category,
-      source: product.metadata?.source || "平台商家",
-      sourceType,
-      label: normalizeMarketLabel(product.metadata?.label || resource, resource),
-      customCount: Number(product.metadata?.custom_count ?? 0),
-    },
-  };
-}
-
 function StoreTypePill({ type }: { type: MarketStoreType }) {
   void type;
   return <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">店铺</span>;
 }
 
-function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, cartIds, followed, onToggleFollow }: { store: (typeof MARKET_STORES)[number]; products: ProductItem[]; onBack: () => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; cartIds: number[]; followed: boolean; onToggleFollow: () => void }) {
+function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, cartIds, followed, onToggleFollow }: { store: MarketStoreView; products: ProductItem[]; onBack: () => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; cartIds: number[]; followed: boolean; onToggleFollow: () => void }) {
   const directProducts = products.filter(product => {
     const meta = getMarketMeta(product);
     return meta.source === store.name || product.creator === store.name;
@@ -327,11 +108,11 @@ function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onChe
 
         <section className="overflow-hidden rounded-[28px] bg-white shadow-[0_16px_42px_rgba(15,23,42,0.09)] ring-1 ring-slate-100">
           <div className="relative h-[178px]">
-            <img src={heroProduct.img} alt={heroProduct.title} className="h-full w-full object-cover" />
+            <OptimizedImage priority src={heroProduct.img} fallbackSrc={fallbackImageForType(heroProduct.type)} alt={heroProduct.title} width={374} height={178} className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/72 via-slate-950/12 to-transparent" />
             <div className="absolute left-4 top-4 flex items-center gap-3">
               <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-white/90 p-1 shadow-sm backdrop-blur">
-                <img src={store.logo} alt={store.name} className="h-full w-full rounded-[16px] object-cover" />
+                <OptimizedImage src={store.logo} alt={store.name} width={56} height={56} className="h-full w-full rounded-[16px] object-cover" />
               </div>
               <div>
                 <h1 className="text-[20px] font-extrabold text-white drop-shadow">{store.name}</h1>
@@ -390,10 +171,10 @@ function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, saved
   const requiresVariantSelection = Boolean(p.variants?.length);
 
   return (
-    <article className="overflow-hidden rounded-[20px] bg-white shadow-[0_10px_28px_rgba(15,23,42,0.07)] ring-1 ring-slate-100">
+    <article className="deferred-render-card overflow-hidden rounded-[20px] bg-white shadow-sm ring-1 ring-slate-100">
       <div className="relative h-[205px]">
         <button onClick={onDetail} className="block h-full w-full text-left">
-          <img src={p.img} alt={p.title} className="h-full w-full object-cover" />
+          <OptimizedImage src={p.img} fallbackSrc={fallbackImageForType(p.type)} alt={p.title} width={190} height={205} className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/22 via-transparent to-slate-950/10" />
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <span className="rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-extrabold text-slate-700 backdrop-blur">店铺</span>
@@ -506,10 +287,10 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
               const unitPrice = Number(item.price.replace(/[^\d.]/g, "")) || 0;
               const quantityLabel = `${item.title}${item.selectedVariant ? ` ${item.selectedVariant.name}` : ""}`;
               return (
-                <article key={item.cartLineId ?? item.id} className="rounded-[24px] bg-white p-3 shadow-[0_12px_32px_rgba(15,23,42,0.08)] ring-1 ring-slate-100">
+                <article key={item.cartLineId ?? item.id} className="deferred-render-card rounded-[24px] bg-white p-3 shadow-[0_12px_32px_rgba(15,23,42,0.08)] ring-1 ring-slate-100">
                   <div className="flex gap-3">
                     <button onClick={() => onDetail(item)} className="relative h-[104px] w-[104px] flex-shrink-0 overflow-hidden rounded-[20px] bg-slate-100 text-left">
-                      <img src={item.img} alt={item.title} className="h-full w-full object-cover" />
+                      <OptimizedImage src={item.img} fallbackSrc={fallbackImageForType(item.type)} alt={item.title} width={104} height={104} className="h-full w-full object-cover" />
                       <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-extrabold text-slate-700 backdrop-blur">{meta.category}</span>
                     </button>
                     <div className="min-w-0 flex-1">
@@ -574,32 +355,31 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
   );
 }
 
-export function AsyncPageFallback({ label = "正在载入页面" }: { label?: string }) {
-  return (
-    <div className="flex h-full items-center justify-center bg-[#F7F8FB]">
-      <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[12px] font-extrabold text-slate-500 shadow-sm ring-1 ring-slate-100">
-        <RefreshCw size={14} className="animate-spin text-teal-500" /> {label}
-      </div>
-    </div>
-  );
-}
-
-export function ResourceMarketplacePage({ products, catalogLoading, merchantStore, canReviewStores, onStoreChanged, onRefreshCatalog, onDetail, onNavigate, onCustomize, onCheckout, savedIds, onToggleSave, cartIds, cartItems, onAddToCart, onRemoveFromCart, onQuantityChange }: { products: ProductItem[]; catalogLoading: boolean; merchantStore: MerchantStore | null; canReviewStores: boolean; onStoreChanged: () => Promise<void>; onRefreshCatalog: () => Promise<void>; onDetail: (item: ProductItem) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; cartIds: number[]; cartItems: ProductItem[]; onAddToCart: (item: ProductItem) => void; onRemoveFromCart: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
+export function ResourceMarketplacePage({ products, catalogLoading, merchantStore, canReviewStores, onOpenMerchantWorkbench, onOpenPlatformAdmin = () => undefined, onRefreshCatalog, onDetail, onNavigate, onCustomize, onCheckout, savedIds, onToggleSave, cartIds, cartItems, onAddToCart, onRemoveFromCart, onQuantityChange }: { products: ProductItem[]; catalogLoading: boolean; merchantStore: MerchantStore | null; canReviewStores: boolean; onOpenMerchantWorkbench: () => void; onOpenPlatformAdmin?: () => void; onRefreshCatalog: () => Promise<void>; onDetail: (item: ProductItem) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; cartIds: number[]; cartItems: ProductItem[]; onAddToCart: (item: ProductItem) => void; onRemoveFromCart: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
+  void onRefreshCatalog;
+  const { experience,loading:experienceLoading,error:experienceError,reload:reloadExperience }=useMarketExperience();
   const [primaryFilter, setPrimaryFilter] = useState<MarketPrimaryFilter>("全部");
   const [category, setCategory] = useState<MarketDiscoveryCategory>("全部");
   const [search, setSearch] = useState("");
-  const [followedStores, setFollowedStores] = useState<Set<number>>(new Set());
-  const [storeOpen, setStoreOpen] = useState<(typeof MARKET_STORES)[number] | null>(null);
+  const [followedStores, setFollowedStores] = useState<Set<string>>(new Set());
+  const [storeOpen, setStoreOpen] = useState<MarketStoreView | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [managerOpen, setManagerOpen] = useState(false);
-  const [merchantOrdersOpen, setMerchantOrdersOpen] = useState(false);
-  const [applicationOpen, setApplicationOpen] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [productReviewOpen, setProductReviewOpen] = useState(false);
-  const [orderManagementOpen, setOrderManagementOpen] = useState(false);
+  const [visibleProductLimit, setVisibleProductLimit] = useState(MARKET_PRODUCT_PAGE_SIZE);
   const marketProducts = products;
+  const experienceItems=experience?.items || [];
+  const marketStores=experienceItems.filter(item=>item.item_type === "store").map(toMarketStore);
+  const marketTopics=experienceItems.filter(item=>item.item_type === "topic").map(toMarketTopic);
+  const discoverySection=experienceItems.find(item=>item.item_type === "section" && item.item_key === "discovery-controls");
+  const configuredPrimaryFilters=Array.isArray(discoverySection?.payload.primary_filters)
+    ? discoverySection.payload.primary_filters.filter((value):value is MarketPrimaryFilter=>typeof value === "string" && DEFAULT_MARKET_PRIMARY_FILTERS.includes(value as MarketPrimaryFilter))
+    : [];
+  const configuredCategories=Array.isArray(discoverySection?.payload.categories)
+    ? discoverySection.payload.categories.filter((value):value is MarketDiscoveryCategory=>typeof value === "string" && DEFAULT_MARKET_DISCOVERY_CATEGORIES.includes(value as MarketDiscoveryCategory))
+    : [];
+  const marketPrimaryFilters=configuredPrimaryFilters.length ? configuredPrimaryFilters : DEFAULT_MARKET_PRIMARY_FILTERS;
+  const marketDiscoveryCategories=configuredCategories.length ? configuredCategories : DEFAULT_MARKET_DISCOVERY_CATEGORIES;
 
-  const toggleStore = (id: number) => setFollowedStores(s => {
+  const toggleStore = (id: string) => setFollowedStores(s => {
     const next = new Set(s);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -639,11 +419,14 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
     ? filteredProducts
     : filteredProducts.filter(product => !featuredProductIds.has(product.id));
   const visibleProducts = distinctHotProducts.length > 0 ? distinctHotProducts : filteredProducts;
+  const renderedProducts = visibleProducts.slice(0, visibleProductLimit);
+  const remainingProductCount = Math.max(0, visibleProducts.length - renderedProducts.length);
 
   const resetFilters = () => {
     setPrimaryFilter("全部");
     setCategory("全部");
     setSearch("");
+    setVisibleProductLimit(MARKET_PRODUCT_PAGE_SIZE);
   };
 
   if (cartOpen) {
@@ -660,18 +443,6 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
       />
     );
   }
-
-  if (managerOpen && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入商品管理" />}><StoreProductManagerPage store={merchantStore} onBack={() => setManagerOpen(false)} onChanged={onRefreshCatalog} /></Suspense>;
-
-  if (merchantOrdersOpen && merchantStore) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺订单" />}><MerchantOrderManagementPage store={merchantStore} onBack={() => setMerchantOrdersOpen(false)} /></Suspense>;
-
-  if (applicationOpen) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺申请" />}><StoreApplicationPage onBack={() => setApplicationOpen(false)} onStoreChanged={onStoreChanged} /></Suspense>;
-
-  if (reviewOpen && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入店铺审核" />}><PlatformStoreReviewPage onBack={() => setReviewOpen(false)} /></Suspense>;
-
-  if (productReviewOpen && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入商品审核" />}><PlatformProductReviewPage onBack={() => setProductReviewOpen(false)} onChanged={onRefreshCatalog} /></Suspense>;
-
-  if (orderManagementOpen && canReviewStores) return <Suspense fallback={<AsyncPageFallback label="正在载入订单管理" />}><PlatformOrderManagementPage onBack={() => setOrderManagementOpen(false)} /></Suspense>;
 
   if (storeOpen) {
     return (
@@ -701,64 +472,22 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
             <p className="mt-0.5 text-[9px] font-bold tracking-[0.08em] text-slate-400">{IDO_BRAND_SIGNATURE}</p>
           </div>
           <div className="flex flex-shrink-0 items-center gap-1.5">
-            {merchantStore && (
-              <button
-                onClick={() => setManagerOpen(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
-                aria-label="店铺商品管理"
-                title={`${merchantStore.name} 商品管理`}
-              >
-                <Package size={15} strokeWidth={1.9} />
-              </button>
-            )}
-            {merchantStore && (
-              <button
-                onClick={() => setMerchantOrdersOpen(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-indigo-100 transition-colors hover:bg-indigo-100"
-                aria-label="店铺订单管理"
-                title={`${merchantStore.name} 订单管理`}
-              >
-                <ClipboardList size={15} strokeWidth={1.9} />
-              </button>
-            )}
-            {!merchantStore && (
-              <button
-                onClick={() => setApplicationOpen(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
-                aria-label="申请开通店铺"
-                title="申请开通店铺"
-              >
-                <Store size={15} strokeWidth={1.9} />
-              </button>
-            )}
+            <button
+              onClick={onOpenMerchantWorkbench}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-slate-50"
+              aria-label="商家工作台"
+              title={merchantStore ? `${merchantStore.name} 商家工作台` : "进入商家工作台"}
+            >
+              <Store size={15} strokeWidth={1.9} />
+            </button>
             {canReviewStores && (
               <button
-                onClick={() => setReviewOpen(true)}
+                onClick={onOpenPlatformAdmin}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 shadow-sm ring-1 ring-indigo-100 transition-colors hover:bg-indigo-100"
-                aria-label="平台店铺审核"
-                title="平台店铺审核"
+                aria-label="平台管理中心"
+                title="平台管理中心"
               >
                 <ShieldCheck size={15} strokeWidth={1.9} />
-              </button>
-            )}
-            {canReviewStores && (
-              <button
-                onClick={() => setOrderManagementOpen(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan-50 text-cyan-700 shadow-sm ring-1 ring-cyan-100 transition-colors hover:bg-cyan-100"
-                aria-label="平台订单管理"
-                title="平台订单管理"
-              >
-                <Truck size={15} strokeWidth={1.9} />
-              </button>
-            )}
-            {canReviewStores && (
-              <button
-                onClick={() => setProductReviewOpen(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 shadow-sm ring-1 ring-emerald-100 transition-colors hover:bg-emerald-100"
-                aria-label="平台商品审核"
-                title="平台商品审核"
-              >
-                <PackageCheck size={15} strokeWidth={1.9} />
               </button>
             )}
             <button
@@ -776,15 +505,23 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
           <Search size={15} className="flex-shrink-0 text-slate-400" />
           <input
             value={search}
-            onChange={e => setSearch(e.target.value)}
+          onChange={e => {
+            setSearch(e.target.value);
+            setVisibleProductLimit(MARKET_PRODUCT_PAGE_SIZE);
+          }}
             placeholder="搜索产品模板、风格或品牌"
             className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400"
           />
-          {search && <button onClick={() => setSearch("")} className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-label="清空搜索"><X size={12} /></button>}
+          {search && <button onClick={() => { setSearch(""); setVisibleProductLimit(MARKET_PRODUCT_PAGE_SIZE); }} className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-label="清空搜索"><X size={12} /></button>}
         </div>
       </div>
 
       <div className="px-5 pb-10 pt-2.5">
+        {experienceError && (
+          <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-[16px] bg-amber-50 px-3 py-2.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-100">
+            <span>{experienceError}</span><button onClick={reloadExperience} className="flex-shrink-0 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold ring-1 ring-amber-200">重试</button>
+          </div>
+        )}
         {!hasActiveDiscoveryFilter && featuredProducts.length > 0 && (
           <section className="mb-3">
             <div className="mb-2 flex items-center justify-between">
@@ -816,10 +553,10 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
             {hasActiveDiscoveryFilter && <button onClick={resetFilters} className="text-[10px] font-bold text-slate-400">清除筛选</button>}
           </div>
           <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 scrollbar-hide">
-            {MARKET_PRIMARY_FILTERS.map(item => (
+            {marketPrimaryFilters.map(item => (
               <button
                 key={item}
-                onClick={() => setPrimaryFilter(item)}
+                onClick={() => { setPrimaryFilter(item); setVisibleProductLimit(MARKET_PRODUCT_PAGE_SIZE); }}
                 aria-pressed={primaryFilter === item}
                 className={`h-8 flex-shrink-0 rounded-full px-3 text-[11px] font-extrabold transition-all ${primaryFilter === item ? "bg-slate-950 text-white" : "bg-slate-100 text-slate-500"}`}
               >
@@ -828,10 +565,10 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
             ))}
           </div>
           <div className="-mx-1 mt-1.5 flex gap-1 overflow-x-auto px-1 scrollbar-hide">
-            {MARKET_DISCOVERY_CATEGORIES.map(item => (
+            {marketDiscoveryCategories.map(item => (
               <button
                 key={item}
-                onClick={() => setCategory(item)}
+                onClick={() => { setCategory(item); setVisibleProductLimit(MARKET_PRODUCT_PAGE_SIZE); }}
                 aria-pressed={category === item}
                 className={`h-7 flex-shrink-0 rounded-full px-2.5 text-[10px] font-bold transition-all ${category === item ? "bg-slate-200 text-slate-950 ring-1 ring-slate-300" : "text-slate-400"}`}
               >
@@ -841,7 +578,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
           </div>
         </section>
 
-        {!hasActiveDiscoveryFilter && (
+        {!hasActiveDiscoveryFilter && marketTopics.length > 0 && (
           <section className="mb-3">
             <div className="mb-2 flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5">
@@ -851,15 +588,15 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
               <span className="text-[9px] font-bold text-slate-400">官方授权 · 店铺绑定</span>
             </div>
             <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1 scrollbar-hide">
-              {MARKET_IPS.map(ip => {
+              {marketTopics.map(ip => {
                 const authorizedStores = ip.storeIds
-                  .map(storeId => MARKET_STORES.find(store => store.id === storeId))
-                  .filter((store): store is (typeof MARKET_STORES)[number] => Boolean(store));
+                  .map(storeId => marketStores.find(store => store.id === storeId || store.storeId === storeId))
+                  .filter((store): store is MarketStoreView => Boolean(store));
 
                 return (
                   <article
                     key={ip.id}
-                    className="w-[270px] flex-shrink-0 overflow-hidden rounded-[20px] p-3 shadow-[0_8px_24px_rgba(15,23,42,0.06)] ring-1 ring-black/[0.055]"
+                    className="deferred-render-card w-[270px] flex-shrink-0 overflow-hidden rounded-[20px] p-3 shadow-[0_8px_24px_rgba(15,23,42,0.06)] ring-1 ring-black/[0.055]"
                     style={{ background:ip.tint }}
                   >
                     <div className="flex items-start gap-2.5">
@@ -899,7 +636,7 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
                             className="flex h-7 max-w-[128px] items-center gap-1.5 rounded-full bg-white/88 pl-1 pr-2 text-left shadow-sm ring-1 ring-black/[0.04]"
                             aria-label={`进入 ${store.name}，查看 ${ip.name} 授权产品`}
                           >
-                            <img src={store.logo} alt="" className="h-5 w-5 flex-shrink-0 rounded-full object-cover" />
+                            <OptimizedImage src={store.logo} alt="" width={20} height={20} className="h-5 w-5 flex-shrink-0 rounded-full object-cover" />
                             <span className="truncate text-[8px] font-extrabold text-slate-700">{store.name}</span>
                           </button>
                         ))}
@@ -921,8 +658,8 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
             <span className="flex-shrink-0 text-[10px] font-semibold text-slate-400">{visibleProducts.length} 个创作起点</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {visibleProducts.map(product => (
+          <div data-testid="market-product-grid" className="grid grid-cols-2 gap-2.5">
+            {renderedProducts.map(product => (
               <MarketTemplateCard
                 key={product.id}
                 template={toMarketTemplateCardData(product)}
@@ -934,6 +671,16 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
               />
             ))}
           </div>
+
+          {remainingProductCount > 0 && (
+            <button
+              onClick={() => setVisibleProductLimit(limit => limit + MARKET_PRODUCT_PAGE_SIZE)}
+              className="mt-3 flex h-11 w-full items-center justify-center rounded-[15px] bg-white text-[11px] font-extrabold text-slate-700 shadow-sm ring-1 ring-slate-200"
+              aria-label={`加载更多模板，剩余 ${remainingProductCount} 个`}
+            >
+              加载更多模板 · 还有 {remainingProductCount} 个
+            </button>
+          )}
 
           {visibleProducts.length === 0 && (
             <div className="flex h-44 flex-col items-center justify-center rounded-[24px] bg-white text-center shadow-sm ring-1 ring-slate-100">
@@ -951,11 +698,11 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
             <p className="mt-0.5 text-[10px] font-semibold text-slate-400">从认证店铺发现更多创作模板</p>
           </div>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-hide">
-            {MARKET_STORES.map(store => (
-              <article key={store.id} className="w-[208px] flex-shrink-0 rounded-[18px] bg-white p-2.5 shadow-[0_7px_20px_rgba(15,23,42,0.05)] ring-1 ring-black/[0.055]">
+            {marketStores.map(store => (
+              <article key={store.id} className="deferred-render-card w-[208px] flex-shrink-0 rounded-[18px] bg-white p-2.5 shadow-[0_7px_20px_rgba(15,23,42,0.05)] ring-1 ring-black/[0.055]">
                 <button onClick={() => setStoreOpen(store)} className="flex w-full items-center gap-2.5 text-left" aria-label={`进入店铺：${store.name}`}>
                   <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[14px] p-1" style={{background:store.tint}}>
-                    <img src={store.logo} alt={store.name} className="h-9 w-9 rounded-[11px] object-cover" />
+                    <OptimizedImage src={store.logo} alt={store.name} width={36} height={36} className="h-9 w-9 rounded-[11px] object-cover" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-[12px] font-extrabold text-slate-950">{store.name}</h3>
@@ -965,6 +712,11 @@ export function ResourceMarketplacePage({ products, catalogLoading, merchantStor
                 </button>
               </article>
             ))}
+            {marketStores.length === 0 && (
+              <div className="flex h-20 w-full items-center justify-center rounded-[18px] bg-white text-[10px] font-bold text-slate-400 ring-1 ring-slate-100">
+                {experienceLoading ? "正在核验平台推荐店铺" : "当前没有符合资质的推荐店铺"}
+              </div>
+            )}
           </div>
         </section>
       </div>

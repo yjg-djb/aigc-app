@@ -1,0 +1,168 @@
+---
+config:
+  theme: base
+  flowchart:
+    curve: basis
+    htmlLabels: true
+    nodeSpacing: 38
+    rankSpacing: 58
+  themeVariables:
+    fontFamily: "Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Arial, sans-serif"
+    fontSize: 17px
+    primaryColor: "#F7FAFF"
+    primaryTextColor: "#13213C"
+    primaryBorderColor: "#2764C7"
+    lineColor: "#315B9C"
+    secondaryColor: "#F2FBF9"
+    tertiaryColor: "#FFF8EE"
+    clusterBkg: "#FBFCFE"
+    clusterBorder: "#9EB3CF"
+    edgeLabelBackground: "#FFFFFF"
+---
+flowchart TB
+    subgraph CLIENTS["调用端"]
+        WEB["React / Vite Web"]
+        MOBILE["Capacitor / Android / iOS<br/>尚未创建"]
+        CALLBACK["外部支付回调方"]
+    end
+
+    subgraph ENTRY["HTTP 入口层"]
+        PROXY["Vite 开发代理 / Nginx 预览配置<br/>生产入口尚未部署"]
+        API["Node.js 原生 HTTP API<br/>server/index.mjs"]
+        PIPELINE["公共请求管线<br/>Request ID · 结构化日志 · CORS<br/>内存限流 · 错误归一化 · 优雅停机"]
+        ROUTER["顺序路由分派<br/>20 个 Route Handler"]
+        HEALTH["运行门禁<br/>Liveness · Readiness · Worker<br/>Release SHA · Schema Version"]
+        AUTHZ["按路由执行的认证授权<br/>用户 · 有效店铺 · 平台 RBAC<br/>平台敏感操作要求 AAL2 / MFA"]
+    end
+
+    WEB --> PROXY
+    MOBILE -.->|"尚未接入"| PROXY
+    PROXY --> API
+    CALLBACK -->|"Stripe Refund Webhook"| API
+    API --> PIPELINE
+    PIPELINE --> ROUTER
+    API --> HEALTH
+    AUTHZ -.->|"保护对应路由"| ROUTER
+
+    subgraph ROUTES["路由与业务用例"]
+        CONSUMER["C 端域<br/>账户 · 商品 · 搜索 · 内容流<br/>互动 · 收藏 · 购物车 · 地址 · 通知"]
+        COMMERCE["交易域<br/>下单预检 · 幂等订单 · 库存<br/>履约 · 售后 · 退款 · 结算"]
+        AIROUTE["AI 域<br/>设计会话 · 展示会话 · 生成任务<br/>额度预留 · 成本 · 内容安全"]
+        MERCHANT["商家域<br/>入驻 · 店铺 · 商品 · 规格<br/>库存 · 导入批处理 · 制造约束"]
+        PLATFORM["平台域<br/>RBAC · 店铺/商品审核 · 内容治理<br/>政策治理 · 审计 · 接管 · 运营告警"]
+        TELEMETRY["运行数据域<br/>客户端遥测 · 转化漏斗<br/>体验指标 · AI/Worker 运维"]
+    end
+
+    ROUTER --> CONSUMER
+    ROUTER --> COMMERCE
+    ROUTER --> AIROUTE
+    ROUTER --> MERCHANT
+    ROUTER --> PLATFORM
+    ROUTER --> TELEMETRY
+
+    subgraph CORE["领域逻辑与数据访问"]
+        SERVICES["领域服务<br/>状态机 · 一致性 · 资源访问边界<br/>幂等 · 治理 · 计费 · 通知"]
+        REPOSITORY["数据适配层<br/>supabaseRequest / supabaseRpc<br/>或本地 JSON 回退"]
+        EVENTS["审计与运行事件<br/>订单/治理事件 · 心跳 · SLO<br/>告警 Outbox · 漏斗事件"]
+        QUEUES["数据库任务队列<br/>任务认领 · Lease · 重试<br/>死信/恢复 · 幂等状态"]
+    end
+
+    CONSUMER --> SERVICES
+    COMMERCE --> SERVICES
+    AIROUTE --> SERVICES
+    MERCHANT --> SERVICES
+    PLATFORM --> SERVICES
+    TELEMETRY --> SERVICES
+
+    ROUTER -.->|"部分路由仍直接访问仓储"| REPOSITORY
+    SERVICES --> REPOSITORY
+    SERVICES --> EVENTS
+    SERVICES -->|"入队"| QUEUES
+
+    subgraph WORKER["独立 Node Worker"]
+        POLLER["轮询调度器<br/>心跳 · 恢复过期 Lease · 安全停止"]
+        AIJOB["AI 图片生成任务"]
+        CATALOGJOB["商品导入/批处理任务"]
+        REFUNDJOB["退款重试任务"]
+        ACCOUNTJOB["账户导出/注销任务"]
+        ALERTJOB["SLO 计算与告警投递任务"]
+    end
+
+    QUEUES -->|"轮询认领"| POLLER
+    POLLER --> AIJOB
+    POLLER --> CATALOGJOB
+    POLLER --> REFUNDJOB
+    POLLER --> ACCOUNTJOB
+    POLLER --> ALERTJOB
+    AIJOB --> REPOSITORY
+    CATALOGJOB --> REPOSITORY
+    REFUNDJOB --> REPOSITORY
+    ACCOUNTJOB --> REPOSITORY
+    ALERTJOB --> REPOSITORY
+
+    subgraph SUPABASE["当前持久化基础设施"]
+        SAUTH["Supabase Auth<br/>密码登录 · Session · TOTP"]
+        REST["Supabase REST / RPC<br/>后端使用 Service Role"]
+        PG["Supabase PostgreSQL<br/>85 条迁移 · RLS · SQL RPC"]
+        STORAGE["Supabase Storage<br/>AI 私有素材 · 商品素材<br/>头像 · 账户导出文件"]
+        LOCAL["本地 JSON + public/generated<br/>仅开发/演示回退"]
+    end
+
+    WEB -->|"登录、Session、TOTP"| SAUTH
+    WEB -->|"头像直传"| STORAGE
+    AUTHZ -->|"/auth/v1/user 验证 Bearer Token"| SAUTH
+    REPOSITORY -->|"数据库已配置"| REST
+    REST --> PG
+    REPOSITORY -.->|"非生产未配置数据库"| LOCAL
+    QUEUES --> PG
+    EVENTS --> PG
+    SERVICES --> STORAGE
+    AIJOB --> STORAGE
+    ACCOUNTJOB --> STORAGE
+
+    subgraph EXTERNAL["外部依赖"]
+        DOUBAO["豆包<br/>文本编排 + 可选图片生成"]
+        OPENAI["OpenAI<br/>可选图片生成"]
+        STRIPE["Stripe<br/>退款 API + 验签 Webhook"]
+        CN_PAY["微信支付 / 支付宝<br/>适配器尚未实现"]
+        ALERT_PROVIDER["外部告警供应商<br/>适配器注册表目前为空"]
+    end
+
+    AIROUTE --> DOUBAO
+    AIJOB --> DOUBAO
+    AIJOB --> OPENAI
+    REFUNDJOB --> STRIPE
+    STRIPE --> CALLBACK
+    COMMERCE -.-> CN_PAY
+    ALERTJOB -.-> ALERT_PROVIDER
+
+    subgraph TARGET["已确定但尚未接入的阿里云目标"]
+        ECS["ECS<br/>静态前端 + API + Worker"]
+        RDS["RDS PostgreSQL"]
+        OSS["OSS + CDN"]
+        SCALE["后续扩容<br/>Redis · SLB · 多实例"]
+    end
+
+    API -.->|"尚未部署"| ECS
+    POLLER -.->|"尚未部署"| ECS
+    PG -.->|"需更换数据访问适配层"| RDS
+    STORAGE -.->|"需实现 OSS 适配与签名 URL"| OSS
+    PIPELINE -.->|"多实例前需集中式限流"| SCALE
+    QUEUES -.->|"按实测决定是否引入 Redis"| SCALE
+
+    classDef client fill:#F7FAFF,stroke:#2764C7,stroke-width:2px,color:#13213C;
+    classDef entry fill:#EDF4FF,stroke:#2764C7,stroke-width:2px,color:#13213C;
+    classDef route fill:#F4F7FC,stroke:#5876A7,stroke-width:1.6px,color:#13213C;
+    classDef core fill:#F1FBF8,stroke:#168E82,stroke-width:2px,color:#102E2A;
+    classDef worker fill:#EEF8FF,stroke:#1877B7,stroke-width:2px,color:#102638;
+    classDef store fill:#EEFBF8,stroke:#14927F,stroke-width:2px,color:#102E2A;
+    classDef external fill:#FFF7EB,stroke:#E87817,stroke-width:2px,color:#3B2614;
+    classDef future fill:#F8F2FF,stroke:#7E49B6,stroke-width:2px,color:#2C1742,stroke-dasharray:6 4;
+    class WEB,MOBILE,CALLBACK client;
+    class PROXY,API,PIPELINE,ROUTER,HEALTH,AUTHZ entry;
+    class CONSUMER,COMMERCE,AIROUTE,MERCHANT,PLATFORM,TELEMETRY route;
+    class SERVICES,REPOSITORY,EVENTS,QUEUES core;
+    class POLLER,AIJOB,CATALOGJOB,REFUNDJOB,ACCOUNTJOB,ALERTJOB worker;
+    class SAUTH,REST,PG,STORAGE,LOCAL store;
+    class DOUBAO,OPENAI,STRIPE,CN_PAY,ALERT_PROVIDER external;
+    class ECS,RDS,OSS,SCALE future;

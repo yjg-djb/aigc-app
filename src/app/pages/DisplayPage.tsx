@@ -6,6 +6,7 @@ import {
   Plus,
   RefreshCw,
   RotateCw,
+  Search,
   Share2,
   ShoppingCart,
   Sparkles,
@@ -24,18 +25,26 @@ import {
   type GenerationJobStatus,
 } from "../services/api";
 import {
-  TRY_ON_MODEL_OPTIONS,
-  TRY_ON_STANDARD_WORK_IDS,
-  TRY_ON_STANDARD_WORKS,
-} from "../data/tryOnAssets";
+  describeDisplayTaskFailure,
+  DisplayTaskError,
+  displayRecoveryMessage,
+  matchesPendingDisplaySubmission,
+  type PendingDisplaySubmission,
+} from "../orchestration/displayGenerationRecovery";
+import { SwipeRevealAction } from "../components/SwipeRevealAction";
+import { OptimizedImage } from "../components/OptimizedImage";
 import { IDO_BRAND } from "../brand";
 import {
   fallbackImageForType,
-  PRODUCT_ASSETS,
-  PRODUCTS,
   type ProductItem,
 } from "../domain/catalog";
-import { isValidCreationPayload, type CreatedProductPayload } from "../domain/creation";
+import type { CreatedProductPayload } from "../domain/creation";
+import {
+  buildDisplayWorkCollections,
+  DISPLAY_SUBJECT_OPTIONS,
+  resolveDisplayProduct,
+  type DisplayWork,
+} from "../domain/displayCatalog";
 import type { MainTab } from "../navigation/routes";
 import {
   areDisplayProductsCompatible,
@@ -51,15 +60,16 @@ import {
   DISPLAY_VIEW_ANGLES,
   getDisplayAngleLabel,
   getNextDisplayAngle,
+  shouldShowDisplayRefreshScan,
   type DisplayViewAngle,
 } from "../utils/displayRotation";
 import { ACTION_GRADIENT as AG, SOFT_BORDER } from "../styles/tokens";
 
-type DisplayWork = { id: number; title: string; type: string; tag: string; desc: string; img: string; product?: ProductItem };
 type CompletedDisplayGeneration = GenerationJobStatus & {
   status: "completed";
   imageUrl: string;
 };
+type DisplaySessionRecoveryResult = "none" | "restored";
 
 const DISPLAY_GENERATION_POLL_MS = 1250;
 const DISPLAY_GENERATION_MAX_POLLS = 240;
@@ -72,6 +82,7 @@ export function DisplayPage({
   createdProducts,
   cartItems,
   cartIds,
+  presentationDemo = false,
   onNavigate,
   onAddToCart,
   onBuy,
@@ -79,6 +90,7 @@ export function DisplayPage({
   createdProducts: CreatedProductPayload[];
   cartItems: ProductItem[];
   cartIds: number[];
+  presentationDemo?: boolean;
   onNavigate: (tab: MainTab) => void;
   onAddToCart: (item: ProductItem) => void;
   onBuy: (items: ProductItem[]) => void;
@@ -86,7 +98,10 @@ export function DisplayPage({
   type DisplayTab = "created"|"saved"|"cart";
   type DisplaySource = "system"|"self";
   const [tab, setTab] = useState<DisplayTab>("created");
-  const [hero, setHero] = useState(0);
+  const [workSearch, setWorkSearch] = useState("");
+  const [workType, setWorkType] = useState("全部");
+  const [visibleWorkLimit, setVisibleWorkLimit] = useState(12);
+  const [heroWorkId, setHeroWorkId] = useState<number | null | undefined>(undefined);
   const [previewPickerOpen, setPreviewPickerOpen] = useState(false);
   const [selectedWorkIds, setSelectedWorkIds] = useState<number[]>([]);
   const [displaySource, setDisplaySource] = useState<DisplaySource>("system");
@@ -107,6 +122,8 @@ export function DisplayPage({
   const [sceneGeneratingAngles, setSceneGeneratingAngles] = useState<DisplayViewAngle[]>([]);
   const [sceneGenerating, setSceneGenerating] = useState(false);
   const [sceneError, setSceneError] = useState("");
+  const [sceneRecoveryWorkIds, setSceneRecoveryWorkIds] = useState<Record<number, true>>({});
+  const [sceneRecovering, setSceneRecovering] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
   const [matchedProductsOpen, setMatchedProductsOpen] = useState(false);
   const modelUploadRef = useRef<HTMLInputElement>(null);
@@ -114,6 +131,7 @@ export function DisplayPage({
   const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeDisplaySessionId = useRef("");
   const sceneCancellationRequested = useRef(false);
+  const pendingDisplaySubmissions = useRef<Record<number, PendingDisplaySubmission>>({});
   const sceneGenerationLock = useRef<{
     token: number;
     source: "manual" | "recovery";
@@ -123,209 +141,61 @@ export function DisplayPage({
   );
   const displayFlowToken = useRef(0);
   const recoveredWorkKeys = useRef(new Set<string>());
-  const resumeDisplaySession = useRef<(workId: number) => Promise<void>>(
-    async () => undefined,
+  const resumeDisplaySession = useRef<(
+    workId: number,
+  ) => Promise<DisplaySessionRecoveryResult>>(
+    async () => "none",
   );
   const selectHero = (index: number) => {
-    setHero(index);
+    setHeroWorkId(activeList[index]?.id ?? null);
     setDisplayAngle("front");
   };
 
-  const systemModels = [
-    ...TRY_ON_MODEL_OPTIONS,
-    {id:"ski", name:"雪场运动模特", meta:"滑雪 · 真人穿搭", img:PRODUCT_ASSETS.ski[4]},
-  ];
-  const vehicleSubjects = [
-    {id:"vehicle-city", name:"城市轿跑", meta:"外观 · 城市出行", img:PRODUCT_ASSETS.carAccessories[0]},
-    {id:"vehicle-premium", name:"高级座舱", meta:"内饰 · 近景搭配", img:"https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900&h=1200&fit=crop&auto=format"},
-  ];
-  const deviceSubjects = [
-    {id:"device-desk", name:"创意桌面", meta:"数码设备 · 桌面使用", img:"https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900&h=1200&fit=crop&auto=format"},
-    {id:"device-mobile", name:"移动设备", meta:"手机 · 随身使用", img:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&h=1200&fit=crop&auto=format"},
-  ];
-  const sportSubjects = [
-    {id:"sport-slope", name:"雪场运动主体", meta:"滑雪 · 动态展示", img:PRODUCT_ASSETS.ski[4]},
-    {id:"sport-gear", name:"雪山装备场", meta:"装备 · 完整陈列", img:PRODUCT_ASSETS.ski[3]},
-  ];
-  const sceneSubjects = [
-    {id:"scene-lifestyle", name:"生活方式空间", meta:"自然光 · 高级日常", img:"https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=900&h=1200&fit=crop&auto=format"},
-    {id:"scene-gift", name:"礼物展示台", meta:"暖光 · 仪式感", img:"https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=900&h=1200&fit=crop&auto=format"},
-  ];
-
-  const baseCreatedWorks: DisplayWork[] = [
-    ...TRY_ON_STANDARD_WORKS,
-    {
-      id:2,
-      title:"星月故事项链",
-      type:"项链",
-      tag:"搭配展示",
-      desc:"暖光下的项链佩戴氛围",
-      img:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=900&h=1100&fit=crop&auto=format",
-    },
-    {
-      id:3,
-      title:"流云轻叠手链",
-      type:"手链",
-      tag:"生活方式",
-      desc:"适合叠戴的轻盈手腕细节",
-      img:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=900&h=1100&fit=crop&auto=format",
-    },
-    {
-      id:4,
-      title:"冬日礼物灵感",
-      type:"礼物",
-      tag:"场景展示",
-      desc:"礼盒、首饰和故事感的组合",
-      img:"https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=900&h=1100&fit=crop&auto=format",
-    },
-    {
-      id:8,
-      title:"曜石丝巾扣",
-      type:"服装配饰",
-      tag:"搭配展示",
-      desc:"丝巾、包带和外套领口都能使用的配饰模板",
-      img:PRODUCT_ASSETS.fashionAccessories[0],
-    },
-    {
-      id:9,
-      title:"星环车载香氛",
-      type:"汽车配饰",
-      tag:"车内场景",
-      desc:"车内氛围、名字缩写和香型标签的展示图",
-      img:PRODUCT_ASSETS.carAccessories[0],
-    },
-    {
-      id:10,
-      title:"透明磁吸手机壳",
-      type:"电子饰品",
-      tag:"电子饰品",
-      desc:"手机壳图案、磁吸环和桌面搭配效果",
-      img:PRODUCT_ASSETS.electronics[0],
-    },
-    {
-      id:11,
-      title:"云朵托特包",
-      type:"箱包",
-      tag:"生活方式",
-      desc:"通勤、礼物和包带定制的场景展示",
-      img:PRODUCT_ASSETS.bags[0],
-    },
-  ];
-
-  const retiredDisplayTitles = new Set(["雪线定制滑雪服", "极光自由式滑雪板", "雪峰机能滑雪裤", "极镜一体滑雪头盔", "云境机能冲锋衣", "山野机能外套"]);
-  const generatedWorks: DisplayWork[] = createdProducts
-    .filter(isValidCreationPayload)
-    .filter(payload => !retiredDisplayTitles.has(payload.item.title))
-    .map(payload => ({
-    id:10000 + payload.item.id,
-    title:payload.item.title,
-    type:payload.item.type,
-    tag:"AI 定制作品",
-    desc:payload.attrs.prompt || `已完成${payload.attrs.material || payload.item.material}版本，可继续生成佩戴或场景展示`,
-    img:payload.item.img,
-    product:payload.item,
-  }));
-  const createdWorks = [
-    ...generatedWorks,
-    ...baseCreatedWorks.filter(work => !generatedWorks.some(created => created.title === work.title)),
-  ].sort((left, right) => {
-    const skiTypes = ["滑雪服", "滑雪裤", "滑雪头盔", "滑雪板"];
-    return Number(right.id >= 10000) - Number(left.id >= 10000)
-      || Number(TRY_ON_STANDARD_WORK_IDS.has(right.id)) - Number(TRY_ON_STANDARD_WORK_IDS.has(left.id))
-      || Number(skiTypes.includes(right.type)) - Number(skiTypes.includes(left.type));
-  });
-
-  const savedWorks: DisplayWork[] = [
-    {
-      id:11,
-      title:"极简耳饰套装",
-      type:"耳饰",
-      tag:"收藏作品",
-      desc:"干净的镜面工艺与通勤穿搭",
-      img:"https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=900&h=1100&fit=crop&auto=format",
-    },
-    {
-      id:12,
-      title:"礼盒佩戴记录",
-      type:"场景",
-      tag:"收藏场景",
-      desc:"适合发布的送礼氛围图",
-      img:"https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=900&h=1100&fit=crop&auto=format",
-    },
-    {
-      id:13,
-      title:"珍珠叠戴灵感",
-      type:"穿搭",
-      tag:"生活方式",
-      desc:"柔和白色系的配饰展示",
-      img:"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=900&h=1100&fit=crop&auto=format",
-    },
-    {
-      id:16,
-      title:"珍珠链条腰饰",
-      type:"服装配饰",
-      tag:"收藏搭配",
-      desc:"适合礼物和穿搭内容的配饰灵感",
-      img:PRODUCT_ASSETS.fashionAccessories[1],
-    },
-    {
-      id:18,
-      title:"皮革钥匙扣",
-      type:"汽车配饰",
-      tag:"收藏车品",
-      desc:"车钥匙、包挂和送礼场景都适合",
-      img:PRODUCT_ASSETS.carAccessories[1],
-    },
-    {
-      id:19,
-      title:"星轨耳机保护套",
-      type:"电子饰品",
-      tag:"收藏电子饰品",
-      desc:"情侣款和礼物款电子小配件",
-      img:PRODUCT_ASSETS.electronics[1],
-    },
-    {
-      id:20,
-      title:"城市通勤斜挎包",
-      type:"箱包",
-      tag:"收藏箱包",
-      desc:"包身主色、肩带图案和挂饰搭配",
-      img:PRODUCT_ASSETS.bags[1],
-    },
-  ];
-
-  const cartWorks: DisplayWork[] = cartItems
-    .filter(item => !retiredDisplayTitles.has(item.title))
-    .map(item => ({
-    id:20000 + item.id,
-    title:item.title,
-    type:item.type,
-    tag:"购物车 · 可生成场景",
-    desc:`已加入购物车，可直接生成${["服装", "滑雪服", "滑雪裤", "滑雪头盔"].includes(item.type) ? "穿搭" : "使用"}场景或继续定制`,
-    img:item.img,
-    product:item,
-  }));
+  const { createdWorks,savedWorks,cartWorks }=buildDisplayWorkCollections(
+    createdProducts,
+    cartItems,
+  );
   const activeList = tab === "created" ? createdWorks : tab === "saved" ? savedWorks : cartWorks;
-  const heroWork = activeList[hero] ?? activeList[0] ?? null;
+  const activeWorkTypes = ["全部", ...new Set(activeList.map(work => work.type))];
+  const workQuery = workSearch.trim().toLowerCase();
+  const filteredActiveList = activeList.filter(work => (
+    (workType === "全部" || work.type === workType)
+    && (!workQuery || [work.title, work.type, work.tag, work.desc]
+      .some(value => value.toLowerCase().includes(workQuery)))
+  ));
+  const renderedActiveList = filteredActiveList.slice(0, visibleWorkLimit);
+  const remainingWorkCount = Math.max(0, filteredActiveList.length - renderedActiveList.length);
+  const heroWork = heroWorkId === null
+    ? null
+    : heroWorkId === undefined
+      ? activeList[0] ?? null
+      : activeList.find(work => work.id === heroWorkId) ?? activeList[0] ?? null;
   const selectedWorks = activeList.filter(work => selectedWorkIds.includes(work.id));
   const previewWorks = heroWork
     ? [heroWork, ...selectedWorks.filter(work => work.id !== heroWork.id)].slice(0, 4)
     : selectedWorks.slice(0, 4);
   const primaryWork = heroWork ?? previewWorks[0] ?? null;
   const primaryWorkId = primaryWork?.id ?? null;
+  const sceneRecoveryRequired = primaryWorkId !== null
+    && Boolean(sceneRecoveryWorkIds[primaryWorkId]);
+  const setSceneRecoveryRequiredForWork = (workId: number, required: boolean) => {
+    setSceneRecoveryWorkIds(current => {
+      if (required) return current[workId] ? current : { ...current, [workId]:true };
+      if (!current[workId]) return current;
+      const next = { ...current };
+      delete next[workId];
+      return next;
+    });
+  };
+  const clearPendingDisplaySubmission = (workId: number) => {
+    delete pendingDisplaySubmissions.current[workId];
+  };
   const subjectKind = primaryWork ? getDisplaySubjectKind(primaryWork.type) : "scene";
   const isVirtualTryOn = subjectKind === "person";
   const hasSkiProduct = previewWorks.some(work => /滑雪服|滑雪裤|滑雪头盔/.test(work.type));
   const availableScenes = getDisplayScenes(subjectKind, hasSkiProduct);
   const effectiveScenePreset = availableScenes.includes(scenePreset) ? scenePreset : availableScenes[0];
-  const subjectOptionsByKind: Record<DisplaySubjectKind, typeof systemModels> = {
-    person:systemModels,
-    vehicle:vehicleSubjects,
-    device:deviceSubjects,
-    sport:sportSubjects,
-    scene:sceneSubjects,
-  };
-  const subjectOptions = subjectOptionsByKind[subjectKind];
+  const subjectOptions = DISPLAY_SUBJECT_OPTIONS[subjectKind];
   const selectedSubject = subjectOptions.find(subject => subject.id === selectedSubjectIds[subjectKind]) ?? subjectOptions[0];
   const subjectImage = isVirtualTryOn && displaySource === "self" && uploadedModel
     ? uploadedModel
@@ -349,9 +219,7 @@ export function DisplayPage({
   const subjectLabel = getDisplaySubjectLabel(subjectKind);
   const linkedProducts = previewWorks.map(work => ({
     work,
-    product: work.product
-      ?? PRODUCTS.find(product => product.title === work.title)
-      ?? PRODUCTS.find(product => product.type === work.type),
+    product:resolveDisplayProduct(work),
   }));
 
   const toggleWorkSelection = (work: DisplayWork) => {
@@ -457,6 +325,20 @@ export function DisplayPage({
     });
   };
 
+  const removeWorkFromDisplay = (workId: number) => {
+    const currentIds = selectedWorkIds.length > 0
+      ? selectedWorkIds
+      : previewWorks.map(work => work.id);
+    const nextIds = currentIds.filter(id => id !== workId);
+    clearGeneratedPreviews(currentIds);
+    setSelectedWorkIds(nextIds);
+    if (primaryWork?.id === workId) {
+      setHeroWorkId(nextIds[0] ?? null);
+    }
+    if (nextIds.length === 0) setMatchedProductsOpen(false);
+    setSceneError("");
+  };
+
   const handleModelUpload = (file?: File) => {
     if (!validatePreviewImage(file) || !file) return;
     const reader = new FileReader();
@@ -522,19 +404,22 @@ export function DisplayPage({
     let job = initialJob;
     for (let poll = 0; poll < DISPLAY_GENERATION_MAX_POLLS; poll += 1) {
       if (job.status === "completed") {
-        if (!job.imageUrl) throw new Error("AI 已完成任务，但没有返回可用图片");
+        if (!job.imageUrl) throw new DisplayTaskError("AI 已完成任务，但没有返回可用图片");
         return job as CompletedDisplayGeneration;
       }
       if (job.status === "failed") {
-        throw new Error(job.errorMessage || "AI 场景生成失败，请稍后重试");
+        throw new DisplayTaskError(job.errorMessage || "AI 场景生成失败，请稍后重试");
       }
       if (job.status === "cancelled") {
-        throw new Error("已取消当前生成任务");
+        throw new DisplayTaskError("已取消当前生成任务");
       }
       await waitForDisplayPoll();
       job = await getGenerationStatus(job.generationId);
     }
-    throw new Error("AI 任务仍在后台处理中，可稍后返回展示页继续查看");
+    throw new DisplayTaskError(
+      "AI 任务仍在后台处理中，可稍后返回展示页继续查看",
+      true,
+    );
   };
 
   const applyCompletedDisplayAngle = (
@@ -543,7 +428,7 @@ export function DisplayPage({
     result: CompletedDisplayGeneration,
   ) => {
     if (result.mode !== "live") {
-      throw new Error(`${getDisplayAngleLabel(angle)}视图生成服务暂未连接`);
+      throw new DisplayTaskError(`${getDisplayAngleLabel(angle)}视图生成服务暂未连接`);
     }
     if (angle === "front") {
       setSceneOverrides(current => ({
@@ -576,7 +461,10 @@ export function DisplayPage({
       await waitForDisplayPoll();
       session = await getDisplayGenerationSession(session.sessionId);
     }
-    throw new Error(`${getDisplayAngleLabel(angle)}视图任务创建超时`);
+    throw new DisplayTaskError(
+      `${getDisplayAngleLabel(angle)}视图任务创建超时`,
+      true,
+    );
   };
 
   const continueDisplaySession = async (
@@ -598,7 +486,7 @@ export function DisplayPage({
         let job = session.angles[angle];
         if (!job || job.status === "failed" || job.status === "cancelled") {
           if (angle === "front") {
-            throw new Error("正面展示任务不可恢复，请重新生成");
+            throw new DisplayTaskError("正面展示任务不可恢复，请重新生成");
           }
           session = await queueDisplayGenerationAngle(
             session.sessionId,
@@ -614,6 +502,14 @@ export function DisplayPage({
         }
       } catch (error) {
         if (sceneCancellationRequested.current) break;
+        const failure = describeDisplayTaskFailure(
+          error,
+          `${getDisplayAngleLabel(angle)}视图生成失败，请稍后重试`,
+          true,
+        );
+        if (failure.recoveryRequired) {
+          throw new DisplayTaskError(failure.message, true);
+        }
         if (angle === "front") throw error;
         failedAngles.push(getDisplayAngleLabel(angle));
         break;
@@ -625,6 +521,7 @@ export function DisplayPage({
 
   const handleGenerateScene = async () => {
     if (!primaryWork || manualSceneGenerationActive()) return;
+    setHeroWorkId(primaryWork.id);
     const flowToken = displayFlowToken.current + 1;
     displayFlowToken.current = flowToken;
     sceneGenerationLock.current = { token:flowToken, source:"manual" };
@@ -632,6 +529,13 @@ export function DisplayPage({
     setSceneGenerating(true);
     setSceneGeneratingAngles(["front"]);
     setSceneError("");
+    setSceneRecoveryRequiredForWork(primaryWork.id, false);
+    pendingDisplaySubmissions.current[primaryWork.id] = {
+      workId: primaryWork.id,
+      previousSessionId: activeDisplaySessionId.current,
+      subjectKind,
+      scenePreset: effectiveScenePreset,
+    };
     try {
       const titles = previewWorks.map(work => work.title).join("、");
       const types = previewWorks.map(work => work.type).join("、");
@@ -671,8 +575,19 @@ export function DisplayPage({
       } else if (outcome.failedAngles.length) {
         setSceneError(`正面已完成，${outcome.failedAngles.join("、")}生成失败；点击缺失角度可单独重试`);
       }
+      setSceneRecoveryRequiredForWork(primaryWork.id, false);
+      clearPendingDisplaySubmission(primaryWork.id);
     } catch (error) {
-      setSceneError(error instanceof Error ? error.message : "场景生成失败，请稍后重试");
+      const failure = describeDisplayTaskFailure(
+        error,
+        "场景生成失败，请稍后重试",
+        true,
+      );
+      setSceneRecoveryRequiredForWork(primaryWork.id, failure.recoveryRequired);
+      if (!failure.recoveryRequired) clearPendingDisplaySubmission(primaryWork.id);
+      setSceneError(failure.recoveryRequired
+        ? displayRecoveryMessage(failure.message)
+        : failure.message);
     } finally {
       if (flowToken === displayFlowToken.current) {
         setSceneGenerating(false);
@@ -695,9 +610,17 @@ export function DisplayPage({
       }
     } catch (error) {
       sceneCancellationRequested.current = false;
-      setSceneError(
-        error instanceof Error ? error.message : "取消生成失败，请稍后重试",
+      const failure = describeDisplayTaskFailure(
+        error,
+        "取消生成失败，请稍后重试",
+        true,
       );
+      if (primaryWork) {
+        setSceneRecoveryRequiredForWork(primaryWork.id, failure.recoveryRequired);
+      }
+      setSceneError(failure.recoveryRequired
+        ? displayRecoveryMessage(`取消结果暂时无法确认：${failure.message}`)
+        : failure.message);
     }
   };
 
@@ -729,7 +652,7 @@ export function DisplayPage({
       let session = activeDisplaySessionId.current
         ? await getDisplayGenerationSession(activeDisplaySessionId.current)
         : await getLatestDisplayGenerationSession(String(primaryWork.id));
-      if (!session) throw new Error("没有可恢复的三视图会话，请重新生成");
+      if (!session) throw new DisplayTaskError("没有可恢复的三视图会话，请重新生成");
       activeDisplaySessionId.current = session.sessionId;
       session = await queueDisplayGenerationAngle(session.sessionId, angle);
       const queued = await waitForSessionAngle(session, angle);
@@ -738,7 +661,15 @@ export function DisplayPage({
       await getDisplayGenerationSession(session.sessionId);
       setDisplayAngle(angle);
     } catch (error) {
-      setSceneError(error instanceof Error ? error.message : `${getDisplayAngleLabel(angle)}视图生成失败，请稍后重试`);
+      const failure = describeDisplayTaskFailure(
+        error,
+        `${getDisplayAngleLabel(angle)}视图生成失败，请稍后重试`,
+        true,
+      );
+      setSceneRecoveryRequiredForWork(primaryWork.id, failure.recoveryRequired);
+      setSceneError(failure.recoveryRequired
+        ? displayRecoveryMessage(failure.message)
+        : failure.message);
     } finally {
       if (sceneGenerationLock.current?.token === flowToken) {
         sceneGenerationLock.current = null;
@@ -750,11 +681,19 @@ export function DisplayPage({
 
   useEffect(() => {
     resumeDisplaySession.current = async workId => {
-      if (manualSceneGenerationActive()) return;
+      if (manualSceneGenerationActive()) return "none";
       const flowToken = displayFlowToken.current + 1;
       displayFlowToken.current = flowToken;
       const session = await getLatestDisplayGenerationSession(String(workId));
-      if (!session || flowToken !== displayFlowToken.current) return;
+      if (!session || flowToken !== displayFlowToken.current) return "none";
+      const pendingSubmission = pendingDisplaySubmissions.current[workId];
+      if (pendingSubmission?.workId === workId) {
+        if (!matchesPendingDisplaySubmission(session, pendingSubmission, workId)) {
+          clearPendingDisplaySubmission(workId);
+          return "none";
+        }
+      }
+      setSceneRecovering(false);
       activeDisplaySessionId.current = session.sessionId;
       for (const angle of ["front", "side", "back"] as DisplayViewAngle[]) {
         const job = session.angles[angle];
@@ -772,7 +711,9 @@ export function DisplayPage({
       }
       if (session.status === "completed") {
         setSceneError("");
-        return;
+        setSceneRecoveryRequiredForWork(workId, false);
+        clearPendingDisplaySubmission(workId);
+        return "restored";
       }
       if (session.status !== "active") {
         setSceneError(
@@ -780,9 +721,11 @@ export function DisplayPage({
             ? "上次三视图生成已取消，已完成的视图仍可使用"
             : "上次三视图只完成了一部分，点击缺失视角可单独重试",
         );
-        return;
+        setSceneRecoveryRequiredForWork(workId, false);
+        clearPendingDisplaySubmission(workId);
+        return "restored";
       }
-      if (manualSceneGenerationActive()) return;
+      if (manualSceneGenerationActive()) return "none";
       sceneGenerationLock.current = { token:flowToken, source:"recovery" };
       sceneCancellationRequested.current = false;
       setSceneGenerating(true);
@@ -796,10 +739,19 @@ export function DisplayPage({
         if (outcome.failedAngles.length) {
           setSceneError(`已恢复上次任务，${outcome.failedAngles.join("、")}仍需单独重试`);
         }
+        setSceneRecoveryRequiredForWork(workId, false);
+        clearPendingDisplaySubmission(workId);
       } catch (error) {
-        setSceneError(
-          error instanceof Error ? error.message : "恢复展示任务失败",
+        const failure = describeDisplayTaskFailure(
+          error,
+          "恢复展示任务失败",
+          true,
         );
+        setSceneRecoveryRequiredForWork(workId, failure.recoveryRequired);
+        if (!failure.recoveryRequired) clearPendingDisplaySubmission(workId);
+        setSceneError(failure.recoveryRequired
+          ? displayRecoveryMessage(failure.message)
+          : failure.message);
       } finally {
         if (sceneGenerationLock.current?.token === flowToken) {
           sceneGenerationLock.current = null;
@@ -809,6 +761,7 @@ export function DisplayPage({
           setSceneGeneratingAngles([]);
         }
       }
+      return "restored";
     };
   });
 
@@ -817,19 +770,54 @@ export function DisplayPage({
     const workKey = String(primaryWorkId);
     if (recoveredWorkKeys.current.has(workKey)) return;
     recoveredWorkKeys.current.add(workKey);
+    activeDisplaySessionId.current = "";
     let disposed = false;
-    void resumeDisplaySession.current(primaryWorkId).catch(error => {
-      recoveredWorkKeys.current.delete(workKey);
-      if (!disposed) {
-        setSceneError(
-          error instanceof Error ? error.message : "读取上次展示任务失败",
-        );
-      }
-    });
+    void resumeDisplaySession.current(primaryWorkId)
+      .then(result => {
+        if (!disposed && result === "restored") {
+          setSceneRecoveryRequiredForWork(primaryWorkId, false);
+        }
+      })
+      .catch(error => {
+        recoveredWorkKeys.current.delete(workKey);
+        if (!disposed && !presentationDemo) {
+          const failure = describeDisplayTaskFailure(
+            error,
+            "读取上次展示任务失败",
+            false,
+          );
+          setSceneRecoveryRequiredForWork(primaryWorkId, true);
+          setSceneError(displayRecoveryMessage(failure.message));
+        }
+      });
     return () => {
       disposed = true;
     };
-  }, [primaryWorkId]);
+  }, [presentationDemo, primaryWorkId]);
+
+  const handleRecoverSceneGeneration = async () => {
+    if (!primaryWork || sceneGenerating || sceneRecovering) return;
+    setSceneRecovering(true);
+    setSceneError("");
+    try {
+      const result = await resumeDisplaySession.current(primaryWork.id);
+      if (result === "none") {
+        setSceneRecoveryRequiredForWork(primaryWork.id, false);
+        clearPendingDisplaySubmission(primaryWork.id);
+        setSceneError("未发现仍在运行的展示任务，可以重新生成");
+      }
+    } catch (error) {
+      const failure = describeDisplayTaskFailure(
+        error,
+        "暂时无法核验展示任务状态",
+        false,
+      );
+      setSceneRecoveryRequiredForWork(primaryWork.id, true);
+      setSceneError(displayRecoveryMessage(failure.message));
+    } finally {
+      setSceneRecovering(false);
+    }
+  };
 
   const handleRotateDisplay = () => {
     void handleSelectDisplayAngle(getNextDisplayAngle(displayAngle));
@@ -861,13 +849,23 @@ export function DisplayPage({
       <div className="px-2 pb-1.5 pt-2">
         {primaryWork ? (
           <section data-testid="display-hero" className="relative h-[455px] overflow-hidden rounded-[24px] bg-white shadow-[0_14px_38px_rgba(15,23,42,0.1)]">
-              <img
+              <OptimizedImage
+                priority
                 src={previewImage}
+                fallbackSrc={fallbackImageForType(primaryWork.type)}
                 alt={`${previewWorks.map(work => work.title).join("、")}${displayModeLabel}预览`}
+                width={398}
+                height={455}
                 className={`h-full w-full object-cover ${isVirtualTryOn ? "object-top" : ""}`}
-                onError={event => { event.currentTarget.src = fallbackImageForType(primaryWork.type); }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-slate-950/12" />
+              {shouldShowDisplayRefreshScan(sceneGeneratingAngles) && (
+                <div
+                  aria-hidden="true"
+                  className="ai-refresh-scan z-10"
+                  data-testid="display-refresh-scan"
+                />
+              )}
 
               <button
                 onClick={() => setPreviewPickerOpen(true)}
@@ -909,14 +907,14 @@ export function DisplayPage({
                   className="compact-icon-action compact-icon-tooltip-up-right flex h-9 w-9 items-center justify-center rounded-full bg-slate-950/78 text-white shadow-sm backdrop-blur-xl"
                   aria-label={`查看当前搭配商品，${displayModeLabel}，${previewWorks.length} 件作品，已关联 ${previewContextLabel}`}
                   title={`查看当前搭配商品 · ${previewWorks.length} 件`}
-                  data-tooltip={`查看搭配商品 · ${previewWorks.length} 件 · ${sceneError ? "生成异常" : sceneGenerating ? "正在生成" : hasGeneratedPreview ? `已生成${displayAngleLabel}` : "等待生成"}`}
+                  data-tooltip={`查看搭配商品 · ${previewWorks.length} 件 · ${sceneRecovering ? "正在核验" : sceneRecoveryRequired ? "状态待核验" : sceneError ? "生成异常" : sceneGenerating ? "正在生成" : hasGeneratedPreview ? `已生成${displayAngleLabel}` : "等待生成"}`}
                 >
-                  <img src={previewWorks[0]?.img} alt="" className="h-7 w-7 rounded-full object-cover ring-1 ring-white/55" />
+                  <OptimizedImage src={previewWorks[0]?.img} fallbackSrc={fallbackImageForType(previewWorks[0]?.type)} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover ring-1 ring-white/55" />
                   <span
-                    className={`absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[8px] font-extrabold text-white ring-2 ring-white ${sceneError ? "bg-rose-500" : sceneGenerating ? "bg-cyan-500" : hasGeneratedPreview ? "bg-emerald-500" : "bg-slate-950"}`}
+                    className={`absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[8px] font-extrabold text-white ring-2 ring-white ${sceneRecovering || sceneGenerating ? "bg-cyan-500" : sceneRecoveryRequired || sceneError ? "bg-rose-500" : hasGeneratedPreview ? "bg-emerald-500" : "bg-slate-950"}`}
                     aria-label={`${previewWorks.length} 件搭配商品`}
                   >
-                    {sceneError ? <X size={9} strokeWidth={3} /> : sceneGenerating ? <RefreshCw size={9} className="animate-spin" strokeWidth={3} /> : previewWorks.length}
+                    {sceneRecovering || sceneGenerating ? <RefreshCw size={9} className="animate-spin" strokeWidth={3} /> : sceneRecoveryRequired || sceneError ? <X size={9} strokeWidth={3} /> : previewWorks.length}
                   </span>
                 </button>
               </div>
@@ -926,13 +924,16 @@ export function DisplayPage({
                   data-testid="display-generate-action"
                   onClick={() => sceneGenerating
                     ? void handleCancelSceneGeneration()
-                    : void handleGenerateScene()}
+                    : sceneRecoveryRequired
+                      ? void handleRecoverSceneGeneration()
+                      : void handleGenerateScene()}
+                  disabled={sceneRecovering}
                   className="compact-icon-action compact-icon-tooltip-up-left flex h-9 w-9 items-center justify-center rounded-full bg-slate-950 text-white shadow-[0_8px_24px_rgba(15,23,42,0.28)]"
-                  aria-label={sceneGenerating ? "取消当前生成" : `生成${displayModeLabel}`}
-                  title={sceneGenerating ? "取消生成" : hasGeneratedPreview ? "重新生成三视图（共使用 3 次额度）" : isVirtualTryOn ? "开始试穿并生成三视图（共使用 3 次额度）" : "生成三视图（共使用 3 次额度）"}
-                  data-tooltip={sceneGenerating ? "取消生成" : hasGeneratedPreview ? "重新生成 · 三视图共 3 次额度" : isVirtualTryOn ? "开始试穿 · 三视图共 3 次额度" : "生成效果 · 三视图共 3 次额度"}
+                  aria-label={sceneGenerating ? "取消当前生成" : sceneRecovering ? "正在核验生成状态" : sceneRecoveryRequired ? "核验上次生成状态" : `生成${displayModeLabel}`}
+                  title={sceneGenerating ? "取消生成" : sceneRecovering ? "正在核验生成状态" : sceneRecoveryRequired ? "先核验上次任务，避免重复扣除额度" : hasGeneratedPreview ? "重新生成三视图（共使用 3 次额度）" : isVirtualTryOn ? "开始试穿并生成三视图（共使用 3 次额度）" : "生成三视图（共使用 3 次额度）"}
+                  data-tooltip={sceneGenerating ? "取消生成" : sceneRecovering ? "正在核验生成状态" : sceneRecoveryRequired ? "核验上次任务 · 不会重复生成" : hasGeneratedPreview ? "重新生成 · 三视图共 3 次额度" : isVirtualTryOn ? "开始试穿 · 三视图共 3 次额度" : "生成效果 · 三视图共 3 次额度"}
                 >
-                  {sceneGenerating ? <X size={15} /> : <Sparkles size={15} />}
+                  {sceneGenerating ? <X size={15} /> : sceneRecovering || sceneRecoveryRequired ? <RefreshCw size={15} className={sceneRecovering ? "animate-spin" : ""} /> : <Sparkles size={15} />}
                 </button>
               </div>
 
@@ -954,10 +955,12 @@ export function DisplayPage({
                 </div>
               )}
 
-              {sceneGenerating && (
+              {(sceneGenerating || sceneRecovering) && (
                 <div className="absolute bottom-16 right-4 flex items-center justify-center gap-2 rounded-full bg-slate-950/76 px-4 py-2.5 text-[11px] font-extrabold text-white backdrop-blur-xl">
                   <RefreshCw size={14} className="animate-spin" />
-                  {sceneGeneratingAngles.length > 1
+                  {sceneRecovering
+                    ? "正在核验上次生成任务 · 不会重复提交"
+                    : sceneGeneratingAngles.length > 1
                     ? "AI 正在生成侧面与背面视图"
                     : sceneGeneratingAngles[0] && sceneGeneratingAngles[0] !== "front"
                       ? `AI 正在生成${getDisplayAngleLabel(sceneGeneratingAngles[0])}视图 · 三视图分别计额度`
@@ -966,8 +969,11 @@ export function DisplayPage({
               )}
               {sceneError && (
                 <button
-                  onClick={() => setSceneError("")}
+                  onClick={() => sceneRecoveryRequired && !sceneGenerating
+                    ? void handleRecoverSceneGeneration()
+                    : setSceneError("")}
                   aria-live="polite"
+                  aria-label={sceneRecoveryRequired && !sceneGenerating ? `${sceneError}，点击核验任务状态` : `${sceneError}，点击关闭提示`}
                   className="absolute inset-x-4 bottom-20 rounded-full bg-rose-600/90 px-4 py-2.5 text-[11px] font-extrabold text-white backdrop-blur-xl"
                 >
                   {sceneError}
@@ -988,11 +994,19 @@ export function DisplayPage({
             <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-slate-100 text-slate-400 shadow-inner">
               <ShoppingCart size={25} />
             </div>
-            <h2 className="mt-4 text-[18px] font-extrabold text-slate-900">还没有可预览的作品</h2>
-            <p className="mt-1.5 max-w-[250px] text-[12px] leading-5 text-slate-500">先创建作品或把商品加入购物车，再回来生成穿搭与场景预览。</p>
-            <button onClick={() => onNavigate("market")} className="mt-5 h-10 rounded-full px-6 text-[12px] font-extrabold text-white" style={{background:AG}}>
-              去市场挑选
-            </button>
+            <h2 className="mt-4 text-[18px] font-extrabold text-slate-900">
+              {activeList.length ? "还没有选择展示商品" : "还没有可预览的作品"}
+            </h2>
+            <p className="mt-1.5 max-w-[250px] text-[12px] leading-5 text-slate-500">
+              {activeList.length
+                ? "从下方选择一件作品，继续生成穿搭或场景预览。"
+                : "先创建作品或把商品加入购物车，再回来生成穿搭与场景预览。"}
+            </p>
+            {!activeList.length && (
+              <button onClick={() => onNavigate("market")} className="mt-5 h-10 rounded-full px-6 text-[12px] font-extrabold text-white" style={{background:AG}}>
+                去市场挑选
+              </button>
+            )}
           </section>
         )}
       </div>
@@ -1008,9 +1022,13 @@ export function DisplayPage({
               key={id}
               onClick={() => {
                 setTab(id as DisplayTab);
-                selectHero(0);
+                setHeroWorkId(undefined);
+                setDisplayAngle("front");
                 setSelectedWorkIds([]);
                 setSceneError("");
+                setWorkSearch("");
+                setWorkType("全部");
+                setVisibleWorkLimit(12);
               }}
               className={`flex h-9 items-center justify-center gap-1 rounded-[12px] text-[11px] font-extrabold transition-all ${tab === id ? "text-white shadow-sm" : "text-slate-500"}`}
               style={tab === id ? {background:AG} : undefined}
@@ -1022,24 +1040,57 @@ export function DisplayPage({
           ))}
         </div>
 
+        <div className="mt-1.5 flex h-9 flex-shrink-0 items-center gap-2 rounded-[13px] bg-white px-3 shadow-sm" style={{border:SOFT_BORDER}}>
+          <Search size={14} className="flex-shrink-0 text-slate-400" />
+          <input
+            value={workSearch}
+            onChange={event => { setWorkSearch(event.target.value); setVisibleWorkLimit(12); }}
+            placeholder="搜索作品名称、类型或标签"
+            aria-label="搜索展示作品"
+            className="min-w-0 flex-1 bg-transparent text-[11px] outline-none placeholder:text-slate-400"
+          />
+          {workSearch && <button type="button" onClick={() => setWorkSearch("")} aria-label="清空作品搜索" className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-400"><X size={11} /></button>}
+        </div>
+
+        <div className="mt-1.5 flex flex-shrink-0 gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide" aria-label="展示作品类型筛选">
+          {activeWorkTypes.map(type => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => { setWorkType(type); setVisibleWorkLimit(12); }}
+              aria-pressed={workType === type}
+              className={`h-7 flex-shrink-0 rounded-full px-2.5 text-[9px] font-extrabold ${workType === type ? "bg-slate-950 text-white" : "bg-white text-slate-500"}`}
+              style={workType === type ? undefined : {border:SOFT_BORDER}}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+
         <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto scrollbar-hide">
+          <div className="mb-1.5 flex items-center justify-between px-1 text-[9px] font-bold text-slate-400">
+            <span>{filteredActiveList.length} 个匹配作品</span>
+            {(workQuery || workType !== "全部") && <button type="button" onClick={() => { setWorkSearch(""); setWorkType("全部"); setVisibleWorkLimit(12); }} className="text-slate-600">清除筛选</button>}
+          </div>
           <div className="grid grid-cols-2 gap-2 pb-3">
-            {activeList.map(work => {
+            {renderedActiveList.map(work => {
               const selected = selectedWorkIds.includes(work.id) || (selectedWorkIds.length === 0 && primaryWork?.id === work.id);
               return (
                 <button
                   key={work.id}
                   onClick={() => toggleWorkSelection(work)}
-                  className={`overflow-hidden rounded-[18px] bg-white text-left shadow-sm transition-all ${selected ? "ring-2 ring-slate-900 ring-offset-1" : ""}`}
+                  className={`deferred-render-card overflow-hidden rounded-[18px] bg-white text-left shadow-sm transition-all ${selected ? "ring-2 ring-slate-900 ring-offset-1" : ""}`}
                   style={{border:SOFT_BORDER}}
                   aria-pressed={selected}
                 >
                   <div className="relative h-[128px] overflow-hidden bg-slate-100">
-                    <img
+                    <OptimizedImage
                       src={work.img}
+                      fallbackSrc={fallbackImageForType(work.type)}
                       alt={work.title}
+                      width={190}
+                      height={128}
                       className="h-full w-full object-cover"
-                      onError={event => { event.currentTarget.src = fallbackImageForType(work.type); }}
                     />
                     <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[9px] font-extrabold text-slate-800 backdrop-blur-xl">
                       {work.type}
@@ -1060,6 +1111,25 @@ export function DisplayPage({
                 </button>
               );
             })}
+            {filteredActiveList.length === 0 && (
+              <div className="col-span-2 flex h-36 flex-col items-center justify-center rounded-[18px] bg-white text-center" style={{border:SOFT_BORDER}}>
+                <Search size={24} className="mb-2 text-slate-300" />
+                <p className="text-[13px] font-extrabold text-slate-800">没有匹配的展示作品</p>
+                <p className="mt-1 text-[10px] text-slate-500">换个关键词或类型试试</p>
+                <button type="button" onClick={() => { setWorkSearch(""); setWorkType("全部"); }} className="mt-2 h-7 rounded-full bg-slate-950 px-3 text-[9px] font-extrabold text-white">查看全部作品</button>
+              </div>
+            )}
+            {remainingWorkCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setVisibleWorkLimit(limit => limit + 12)}
+                className="col-span-2 h-10 rounded-[14px] bg-white text-[10px] font-extrabold text-slate-700"
+                style={{border:SOFT_BORDER}}
+                aria-label={`加载更多展示作品，剩余 ${remainingWorkCount} 个`}
+              >
+                加载更多作品 · 还有 {remainingWorkCount} 个
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1101,46 +1171,56 @@ export function DisplayPage({
               {linkedProducts.map(({work, product}) => {
                 const inCart = Boolean(product && cartIds.includes(product.id));
                 return (
-                  <div key={work.id} className="flex items-center gap-3 rounded-[18px] bg-slate-50 p-2.5" style={{border:SOFT_BORDER}}>
-                    <img
-                      src={work.img}
-                      alt={work.title}
-                      className="h-16 w-16 flex-shrink-0 rounded-[14px] object-cover"
-                      onError={event => { event.currentTarget.src = fallbackImageForType(work.type); }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-extrabold text-slate-950">{work.title}</p>
-                      <p className="mt-1 text-[10px] text-slate-500">{work.type}{product ? ` · ${product.material}` : ""}</p>
-                      <p className="mt-1 text-[12px] font-extrabold text-slate-950">{product?.price ?? "前往市场查看"}</p>
-                    </div>
-                    <div className="flex flex-shrink-0 flex-col gap-1.5">
-                      {product ? (
-                        <>
+                  <SwipeRevealAction
+                    key={work.id}
+                    actionLabel="移除展示"
+                    disabled={sceneGenerating || sceneRecovering}
+                    onAction={() => removeWorkFromDisplay(work.id)}
+                    testId={`display-product-row-${work.id}`}
+                  >
+                    <div className="flex items-center gap-3 rounded-[18px] p-2.5" style={{border:SOFT_BORDER}}>
+                      <OptimizedImage
+                        src={work.img}
+                        fallbackSrc={fallbackImageForType(work.type)}
+                        alt={work.title}
+                        width={64}
+                        height={64}
+                        className="h-16 w-16 flex-shrink-0 rounded-[14px] object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] font-extrabold text-slate-950">{work.title}</p>
+                        <p className="mt-1 text-[10px] text-slate-500">{work.type}{product ? ` · ${product.material}` : ""}</p>
+                        <p className="mt-1 text-[12px] font-extrabold text-slate-950">{product?.price ?? "前往市场查看"}</p>
+                      </div>
+                      <div className="flex flex-shrink-0 flex-col gap-1.5">
+                        {product ? (
+                          <>
+                            <button
+                              onClick={() => onBuy([product])}
+                              className="h-8 rounded-full bg-slate-950 px-3 text-[10px] font-extrabold text-white"
+                            >
+                              购买
+                            </button>
+                            <button
+                              onClick={() => onAddToCart(product)}
+                              disabled={inCart}
+                              className="h-8 rounded-full bg-white px-3 text-[10px] font-extrabold text-slate-700 disabled:text-slate-400"
+                              style={{border:SOFT_BORDER}}
+                            >
+                              {inCart ? "已加购" : "加购物车"}
+                            </button>
+                          </>
+                        ) : (
                           <button
-                            onClick={() => onBuy([product])}
+                            onClick={() => onNavigate("market")}
                             className="h-8 rounded-full bg-slate-950 px-3 text-[10px] font-extrabold text-white"
                           >
-                            购买
+                            去市场
                           </button>
-                          <button
-                            onClick={() => onAddToCart(product)}
-                            disabled={inCart}
-                            className="h-8 rounded-full bg-white px-3 text-[10px] font-extrabold text-slate-700 disabled:text-slate-400"
-                            style={{border:SOFT_BORDER}}
-                          >
-                            {inCart ? "已加购" : "加购物车"}
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          onClick={() => onNavigate("market")}
-                          className="h-8 rounded-full bg-slate-950 px-3 text-[10px] font-extrabold text-white"
-                        >
-                          去市场
-                        </button>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </SwipeRevealAction>
                 );
               })}
             </div>
@@ -1203,7 +1283,7 @@ export function DisplayPage({
 
                 {displaySource === "system" ? (
                   <div className="mt-3 grid grid-cols-2 gap-2.5">
-                    {systemModels.map(model => (
+                    {DISPLAY_SUBJECT_OPTIONS.person.map(model => (
                       <button
                         key={model.id}
                         onClick={() => {
@@ -1213,7 +1293,7 @@ export function DisplayPage({
                         }}
                         className={`overflow-hidden rounded-[16px] bg-slate-50 text-left ${selectedSubjectIds.person === model.id ? "ring-2 ring-slate-950" : ""}`}
                       >
-                        <img src={model.img} alt={model.name} className="h-36 w-full object-cover object-top" />
+                        <OptimizedImage src={model.img} alt={model.name} width={172} height={144} className="h-36 w-full object-cover object-top" />
                         <div className="p-2">
                           <p className="truncate text-[10px] font-extrabold text-slate-900">{model.name}</p>
                           <p className="mt-0.5 truncate text-[8px] text-slate-500">{model.meta}</p>
@@ -1227,7 +1307,7 @@ export function DisplayPage({
                     className="mt-3 flex w-full items-center gap-3 rounded-[18px] border border-dashed border-slate-300 bg-slate-50 p-3 text-left"
                   >
                     {uploadedModel ? (
-                      <img src={uploadedModel} alt="本人照片预览" className="h-16 w-14 rounded-[12px] object-cover object-top" />
+                      <OptimizedImage src={uploadedModel} alt="本人照片预览" width={56} height={64} className="h-16 w-14 rounded-[12px] object-cover object-top" />
                     ) : (
                       <span className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-white text-slate-700 shadow-sm"><Upload size={19} /></span>
                     )}
@@ -1258,7 +1338,7 @@ export function DisplayPage({
                     }}
                     className={`overflow-hidden rounded-[16px] bg-slate-50 text-left ${!uploadedSubjectImages[subjectKind] && selectedSubject.id === subject.id ? "ring-2 ring-slate-950" : ""}`}
                   >
-                    <img src={subject.img} alt={subject.name} className="h-28 w-full object-cover" />
+                    <OptimizedImage src={subject.img} alt={subject.name} width={172} height={112} className="h-28 w-full object-cover" />
                     <div className="p-2.5">
                       <p className="truncate text-[10px] font-extrabold text-slate-900">{subject.name}</p>
                       <p className="mt-0.5 truncate text-[8px] text-slate-500">{subject.meta}</p>

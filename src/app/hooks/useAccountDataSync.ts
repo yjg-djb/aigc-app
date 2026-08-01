@@ -117,7 +117,9 @@ export function useAccountDataSync({
         });
       })
       .catch(() => {
-        if (active) showNotice("云端收藏与购物车暂时无法同步，已保留本机数据");
+        if (active && !presentationDemo) {
+          showNotice("云端收藏与购物车暂时无法同步，已保留本机数据");
+        }
       });
 
     return () => { active = false; };
@@ -151,7 +153,9 @@ export function useAccountDataSync({
           : cloudOrders);
       })
       .catch(() => {
-        if (active) showNotice("云端地址与订单暂时无法同步，已保留本机订单");
+        if (active && !presentationDemo) {
+          showNotice("云端地址与订单暂时无法同步，已保留本机订单");
+        }
       });
 
     return () => { active = false; };

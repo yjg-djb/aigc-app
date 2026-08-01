@@ -9,6 +9,8 @@ import {
 } from "../services/api";
 import { createActionIdempotencyStore } from "../domain/actionIdempotency";
 import { useAsyncLoad } from "../hooks/useAsyncLoad";
+import { describeApiError, formatApiErrorMessage } from "../services/api/errors";
+import { PlatformAfterSalesPage } from "./PlatformAfterSalesPage";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",
@@ -53,6 +55,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [afterSalesOpen, setAfterSalesOpen] = useState(false);
   const [actionAttempts] = useState(createActionIdempotencyStore);
 
   const load = useCallback(async () => {
@@ -63,7 +66,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
       setOrders(rows);
       setSelected(current => current ? rows.find(order => order.id === current.id) || null : null);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "无法读取平台订单");
+      setLoadError(formatApiErrorMessage(describeApiError(error, "无法读取平台订单")));
     } finally {
       setLoading(false);
     }
@@ -113,7 +116,9 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
       setNotice(action === "ship" ? "订单已发货并通知用户" : action === "refund" ? "退款结果已记录并通知用户" : "订单状态已更新");
       await load();
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "订单处理失败");
+      const failure = describeApiError(error, "订单处理失败");
+      setNotice(formatApiErrorMessage(failure));
+      if (failure.recoveryAction === "refresh") await load();
     } finally {
       setBusy(false);
     }
@@ -121,6 +126,8 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
 
   const mainAction = selected ? primaryAction(selected.status) : null;
   const MainActionIcon = mainAction?.icon || CheckCircle2;
+
+  if (afterSalesOpen) return <PlatformAfterSalesPage onBack={() => setAfterSalesOpen(false)} />;
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
@@ -133,6 +140,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
       <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">
         {!selected && (
           <>
+            <button type="button" onClick={() => setAfterSalesOpen(true)} className="flex w-full items-center justify-between rounded-[18px] bg-slate-950 p-4 text-left text-white"><span><strong className="block text-[13px]">平台售后裁决</strong><span className="mt-1 block text-[9px] text-white/55">争议复核 · 金额审批 · 实际退款确认</span></span><CircleDollarSign size={18} className="text-amber-300" /></button>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {([['all','全部'],['pending_payment','待付款'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} onClick={() => setStatus(value)} className={`h-8 flex-shrink-0 rounded-full px-3 text-[10px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
             </div>
@@ -187,7 +195,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
               <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
                 <h3 className="mb-3 text-[14px] font-extrabold text-slate-900">处理订单</h3>
                 {selected.status === "processing" && <div className="mb-2 grid grid-cols-2 gap-2"><input value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="物流公司 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /><input value={trackingNo} onChange={event => setTrackingNo(event.target.value)} placeholder="运单号 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /></div>}
-                <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="处理备注；取消或退款时必须填写具体原因" className="h-20 w-full resize-none rounded-[14px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
+                <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="平台内部客服备注，买家和商家不可见；取消或退款时必须填写具体原因" className="h-20 w-full resize-none rounded-[14px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
                 <button disabled={busy || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))} onClick={() => void runAction(mainAction.action)} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[12px] font-extrabold text-white disabled:opacity-35"><MainActionIcon size={15} />{busy ? "正在处理..." : mainAction.label}</button>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {selected.status === "pending_payment" && <button disabled={busy || note.trim().length < 4} onClick={() => void runAction("cancel")} className="flex h-10 items-center justify-center gap-1.5 rounded-[13px] bg-slate-100 text-[11px] font-extrabold text-slate-600 disabled:opacity-35"><Ban size={14} />取消订单</button>}

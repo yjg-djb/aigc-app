@@ -1,0 +1,18 @@
+import { useCallback, useRef, useState } from "react";
+import { KeyRound, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+
+import { useAsyncLoad } from "../hooks/useAsyncLoad";
+import { activatePlatformTakeover, listTakeoverEligibility, type PlatformAdminTakeoverEligibility } from "../services/api";
+import { describeApiError, formatApiErrorMessage } from "../services/api/errors";
+
+function formatDate(value:string){return new Intl.DateTimeFormat("zh-CN",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(value));}
+
+export function AdminBackupTakeoverSettings(){
+  const [plans,setPlans]=useState<PlatformAdminTakeoverEligibility[]>([]); const [token,setToken]=useState("");
+  const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
+  const retryKey=useRef<string|null>(null);
+  const load=useCallback(async()=>{setLoading(true);setMessage("");try{setPlans(await listTakeoverEligibility());}catch(error){setMessage(formatApiErrorMessage(describeApiError(error,"无法检查备用接管资格")));}finally{setLoading(false);}},[]);
+  useAsyncLoad(load);
+  const activate=async()=>{if(busy||!plans.length||token.trim().length!==43)return;if(!window.confirm("接管成功后当前账号将获得超级管理员权限，且本凭证永久失效。确认继续吗？"))return;retryKey.current ||= crypto.randomUUID();setBusy(true);setMessage("");try{await activatePlatformTakeover({activation_token:token.trim(),idempotency_key:retryKey.current});setToken("");setPlans([]);retryKey.current=null;setMessage("备用接管已完成；重新进入平台管理中心后超级管理员权限生效");}catch(error){setMessage(formatApiErrorMessage(describeApiError(error,"备用接管失败")));}finally{setBusy(false);}};
+  return <section className="mb-3 rounded-[16px] border border-slate-200 bg-white px-3.5 py-3"><div className="flex items-start justify-between gap-3"><div><h3 className="text-[12px] font-extrabold text-slate-800">备用管理员接管</h3><p className="mt-1 text-[10px] leading-5 text-slate-500">仅使用预授权的一次性凭证；仍需当前管理员账号和双重验证。</p></div><button onClick={()=>void load()} disabled={loading||busy} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="刷新接管资格"><RotateCcw size={13} className={loading?"animate-spin":""}/></button></div>{loading?<p className="mt-3 flex items-center gap-2 text-[10px] font-bold text-slate-400"><Loader2 size={13} className="animate-spin"/>正在检查接管资格</p>:plans.length?<><div className="mt-3 rounded-[12px] bg-emerald-50 px-3 py-2"><p className="flex items-center gap-2 text-[10px] font-extrabold text-emerald-700"><ShieldCheck size={13}/>已有 {plans.length} 个有效预授权</p><p className="mt-1 text-[9px] text-emerald-700">最近到期：{formatDate(plans[0].expires_at)} · 凭证尾号 {plans[0].token_last4}</p></div><input value={token} onChange={event=>{setToken(event.target.value);retryKey.current=null;}} maxLength={43} autoComplete="off" spellCheck={false} placeholder="输入 43 位一次性接管凭证" aria-label="一次性接管凭证" className="mt-3 h-10 w-full rounded-[11px] bg-slate-50 px-3 font-mono text-[10px] outline-none ring-1 ring-slate-200"/><button onClick={()=>void activate()} disabled={busy||token.trim().length!==43} className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-[11px] bg-slate-950 text-[10px] font-extrabold text-white disabled:opacity-35"><KeyRound size={13}/>{busy?"正在安全接管":"验证凭证并接管"}</button></>:<p className="mt-3 rounded-[12px] bg-slate-50 px-3 py-2 text-[10px] leading-5 text-slate-500">当前账号没有有效接管计划。如需接管，请由现任超级管理员预先创建并通过独立安全渠道交付凭证。</p>}{message&&<p role="status" className="mt-3 rounded-[12px] bg-slate-100 px-3 py-2 text-[10px] leading-5 text-slate-700">{message}</p>}</section>;
+}

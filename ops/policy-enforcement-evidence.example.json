@@ -1,0 +1,144 @@
+{
+  "environment": "staging",
+  "projectRef": "replaceprojectref000",
+  "productionProjectRef": "replaceproduction000",
+  "releaseSha": "replace-with-full-git-commit-sha",
+  "schemaVersion": "20260801060925",
+  "recordedAt": "2026-08-01T00:00:00.000Z",
+  "preflightSqlSha256": "replace-with-ops-sql-sha256",
+  "migrationReplay": {
+    "status": "passed",
+    "fromScratch": true,
+    "observedMigrationVersion": "20260801060925",
+    "appliedMigrations": [
+      "20260731161303",
+      "20260731163743",
+      "20260731170548"
+    ],
+    "missingMigrationVersions": []
+  },
+  "databaseContract": {
+    "expectedFunctionCount": 22,
+    "discoveredFunctionCount": 22,
+    "missingSignatures": [],
+    "securityDefinerSignatures": [],
+    "unsafeSearchPathSignatures": [],
+    "publicExecutableSignatures": [],
+    "anonExecutableSignatures": [],
+    "authenticatedExecutableSignatures": [],
+    "serviceRoleMissingSignatures": [],
+    "expectedConstraintCount": 4,
+    "discoveredConstraintCount": 4,
+    "missingConstraints": [],
+    "unvalidatedConstraints": []
+  },
+  "postgrest": {
+    "schemaReloaded": true,
+    "functionDiscoveryPassed": true,
+    "browserDeniedPassed": true,
+    "serviceRoleAllowedPassed": true
+  },
+  "concurrency": {
+    "markerHash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "cleanupRemainingRows": 0,
+    "deadlocksBefore": 0,
+    "deadlocksAfter": 0,
+    "lockWaitBudgetMs": 2000,
+    "maxObservedLockWaitMs": 0,
+    "scenarios": [
+      {
+        "id": "policy-vs-product-submit",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      },
+      {
+        "id": "policy-vs-product-batch-review",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      },
+      {
+        "id": "policy-vs-content-publish",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      },
+      {
+        "id": "policy-vs-comment-create",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      },
+      {
+        "id": "policy-vs-ai-new-admission",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      },
+      {
+        "id": "policy-vs-ai-retry-admission",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      },
+      {
+        "id": "repeated-operator-ai-retry",
+        "status": "passed",
+        "attempts": 5,
+        "consistencyViolations": 0
+      }
+    ]
+  },
+  "performance": {
+    "pgStatStatementsReviewed": true,
+    "regressions": 0,
+    "plans": [
+      {
+        "id": "sensitive-policy-empty",
+        "status": "passed",
+        "analyze": true,
+        "buffers": true,
+        "planHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "executionTimeMs": 0,
+        "budgetMs": 200
+      },
+      {
+        "id": "sensitive-policy-1000-plus-rules",
+        "status": "passed",
+        "analyze": true,
+        "buffers": true,
+        "planHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "executionTimeMs": 0,
+        "budgetMs": 500
+      },
+      {
+        "id": "product-rights-expiry-boundary",
+        "status": "passed",
+        "analyze": true,
+        "buffers": true,
+        "planHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "executionTimeMs": 0,
+        "budgetMs": 200
+      },
+      {
+        "id": "product-review-batch-50",
+        "status": "passed",
+        "analyze": true,
+        "buffers": true,
+        "planHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "executionTimeMs": 0,
+        "budgetMs": 1000
+      }
+    ]
+  },
+  "typeGeneration": {
+    "status": "passed",
+    "drift": false,
+    "generatedAt": "2026-08-01T00:00:00.000Z"
+  },
+  "securityAdvisor": {
+    "errors": 0,
+    "unreviewedWarnings": 0
+  }
+}

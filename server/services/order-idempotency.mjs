@@ -3,6 +3,13 @@ import crypto from "node:crypto";
 const IDEMPOTENCY_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATABASE_CONFLICT_MESSAGE = "ORDER_IDEMPOTENCY_CONFLICT";
 const ACTION_DATABASE_CONFLICT_MESSAGE = "ORDER_ACTION_IDEMPOTENCY_CONFLICT";
+const CHECKOUT_DATABASE_ERRORS = {
+  CHECKOUT_PRICE_CHANGED:"商品价格已变化，请重新确认结算信息",
+  CHECKOUT_STOCK_SHORTAGE:"所选规格库存不足，请调整数量后重试",
+  CHECKOUT_VARIANT_UNAVAILABLE:"所选规格已失效，请重新选择",
+  CHECKOUT_VARIANT_REQUIRED:"请先选择商品规格",
+  CHECKOUT_PRODUCT_UNAVAILABLE:"商品已下架或商家当前不可交易",
+};
 
 function publicError(message, statusCode, code) {
   return Object.assign(new Error(message), {
@@ -52,6 +59,7 @@ export function orderRequestFingerprint({ items, addressId, note }) {
     address_id: addressId || null,
     items: (items || []).map(item => ({
       customization: item?.customization || {},
+      expected_price_version: item?.expected_price_version || null,
       product_id: item?.product_id || null,
       quantity: item?.quantity ?? 1,
       variant_id: item?.variant_id || null,
@@ -70,11 +78,15 @@ export function orderActionRequestFingerprint({
   storeId,
   action,
   note,
+  internalNote,
+  consumerNote,
   trackingCarrier,
   trackingNo,
 }) {
   const normalized = canonicalize({
     action: String(action || ""),
+    consumer_note: consumerNote === undefined ? undefined : String(consumerNote || ""),
+    internal_note: internalNote === undefined ? undefined : String(internalNote || ""),
     note: String(note || ""),
     scope: String(scope || ""),
     store_id: storeId || null,
@@ -97,8 +109,12 @@ export function orderIdempotencyConflict() {
 }
 
 export function normalizeOrderIdempotencyError(error) {
-  if (String(error?.message || "").includes(DATABASE_CONFLICT_MESSAGE)) {
+  const message = String(error?.message || "");
+  if (message.includes(DATABASE_CONFLICT_MESSAGE)) {
     return orderIdempotencyConflict();
+  }
+  for (const [code, publicMessage] of Object.entries(CHECKOUT_DATABASE_ERRORS)) {
+    if (message.includes(code)) return publicError(publicMessage, 409, code);
   }
   return error;
 }

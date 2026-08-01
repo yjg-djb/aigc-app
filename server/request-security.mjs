@@ -15,7 +15,14 @@ function configurationError(message, code) {
   return Object.assign(new Error(message), { code });
 }
 
-function normalizeOrigin(value, production) {
+function isPreviewLoopbackOrigin(parsed, appEnv) {
+  const hostname = parsed.hostname.replace(/^\[|\]$/gu, "").toLowerCase();
+  return appEnv === "preview"
+    && parsed.protocol === "http:"
+    && ["localhost", "127.0.0.1", "::1"].includes(hostname);
+}
+
+function normalizeOrigin(value, production, appEnv) {
   if (!value || value === "*") {
     throw configurationError(
       "APP_ORIGIN 必须配置为明确的 HTTPS 来源，不能使用通配符",
@@ -44,9 +51,13 @@ function normalizeOrigin(value, production) {
       "INVALID_APP_ORIGIN",
     );
   }
-  if (production && parsed.protocol !== "https:") {
+  if (
+    production
+    && parsed.protocol !== "https:"
+    && !isPreviewLoopbackOrigin(parsed, appEnv)
+  ) {
     throw configurationError(
-      "生产 APP_ORIGIN 必须使用 HTTPS",
+      "生产 APP_ORIGIN 必须使用 HTTPS；preview 仅允许本机回环 HTTP",
       "INSECURE_APP_ORIGIN",
     );
   }
@@ -56,8 +67,10 @@ function normalizeOrigin(value, production) {
 export function resolveAllowedOrigins(
   configuredOrigins,
   nodeEnv = process.env.NODE_ENV,
+  appEnv = process.env.APP_ENV,
 ) {
   const production = nodeEnv === "production";
+  const normalizedAppEnv = String(appEnv || "").trim().toLowerCase();
   const rawOrigins = String(configuredOrigins || "").trim();
   if (production && !rawOrigins) {
     throw configurationError(
@@ -75,7 +88,11 @@ export function resolveAllowedOrigins(
     );
   }
   return [...new Set(
-    candidates.map(value => normalizeOrigin(value, production)),
+    candidates.map(value => normalizeOrigin(
+      value,
+      production,
+      normalizedAppEnv,
+    )),
   )];
 }
 

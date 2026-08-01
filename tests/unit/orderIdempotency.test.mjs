@@ -18,6 +18,7 @@ const baseRequest = {
     product_id: "product-1",
     variant_id: "variant-1",
     quantity: 2,
+    expected_price_version:"22222222-2222-4222-8222-222222222222",
     customization: { size: "M", color: "蓝色" },
   }],
   note: "支付偏好：微信支付",
@@ -44,10 +45,15 @@ describe("order idempotency", () => {
       ...baseRequest,
       items: [{ ...baseRequest.items[0], quantity: 3 }],
     });
+    const changedPriceVersion = orderRequestFingerprint({
+      ...baseRequest,
+      items:[{ ...baseRequest.items[0], expected_price_version:"33333333-3333-4333-8333-333333333333" }],
+    });
 
     expect(first).toMatch(/^[0-9a-f]{64}$/);
     expect(reorderedObject).toBe(first);
     expect(changedQuantity).not.toBe(first);
+    expect(changedPriceVersion).not.toBe(first);
   });
 
   it("returns the original local order only for the same request", () => {
@@ -89,6 +95,18 @@ describe("order idempotency", () => {
       code: "ORDER_IDEMPOTENCY_CONFLICT",
       expose: true,
     });
+  });
+
+  it("maps stale server price versions to a recoverable checkout conflict", () => {
+    const error = normalizeOrderIdempotencyError(
+      new Error("database: CHECKOUT_PRICE_CHANGED"),
+    );
+    expect(error).toMatchObject({
+      statusCode:409,
+      code:"CHECKOUT_PRICE_CHANGED",
+      expose:true,
+    });
+    expect(error.message).toBe("商品价格已变化，请重新确认结算信息");
   });
 
   it("validates and fingerprints platform/store action attempts", () => {

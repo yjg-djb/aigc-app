@@ -18,12 +18,21 @@ import {
   shouldIncludeErrorStack,
   workerLogger,
 } from "../observability.mjs";
+import { reconcileRecoveredGenerationCost } from "./generation-costs.mjs";
 
 export async function recoverStaleDesignGenerationJobs(now = Date.now()) {
   const recovered = await recoverStaleGenerationJobs(
     new Date(now - AI_JOB_STALE_MS),
   );
   for (const job of recovered) {
+    await reconcileRecoveredGenerationCost(job).catch(error => {
+      workerLogger.error("recovered_job_billing_reconciliation_failed", {
+        generation_id: job.id,
+        error: serializeError(error, {
+          includeStack: shouldIncludeErrorStack(),
+        }),
+      });
+    });
     await reconcileRecoveredDesignGeneration(job).catch(error => {
       workerLogger.error("recovered_job_reconciliation_failed", {
         generation_id: job.id,

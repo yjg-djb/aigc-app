@@ -39,10 +39,16 @@ export type DisplayOrderLine = {
 
 export type DisplayOrderFulfillment = {
   id: string;
+  storeId?: string;
   storeName: string;
   status: string;
+  statusCode: ApiOrder["status"];
+  subtotal: number;
   trackingCarrier?: string;
   trackingNo?: string;
+  productionStage?: string;
+  productionStageLabel?: string;
+  consumerNote?: string;
 };
 
 const ORDER_STATUS: Record<ApiOrder["status"], { label: string; step: number; delivery: string }> = {
@@ -63,6 +69,18 @@ const FULFILLMENT_STATUS: Record<string, string> = {
   completed: "已完成",
   cancelled: "已取消",
   refunded: "已退款",
+};
+
+const FULFILLMENT_STAGE: Record<string, string> = {
+  awaiting_materials:"待备料",
+  materials_ready:"备料完成",
+  in_production:"生产中",
+  quality_check:"质检中",
+  ready_to_ship:"待发货",
+  shipped:"已发货",
+  completed:"已完成",
+  cancelled:"已取消",
+  refunded:"已退款",
 };
 
 function itemCustomization(item: ApiOrder["order_items"][number] | undefined, key: string) {
@@ -100,10 +118,16 @@ export function apiOrderToDisplayOrder(
   });
   const fulfillments: DisplayOrderFulfillment[] = (order.order_fulfillments ?? []).map(fulfillment => ({
     id: fulfillment.id,
+    storeId: fulfillment.store_id,
     storeName: fulfillment.store_name || "店铺",
     status: FULFILLMENT_STATUS[fulfillment.status] ?? fulfillment.status,
+    statusCode:fulfillment.status,
+    subtotal:Number(fulfillment.subtotal || 0),
     trackingCarrier: fulfillment.tracking_carrier || undefined,
     trackingNo: fulfillment.tracking_no || undefined,
+    productionStage:fulfillment.production_stage,
+    productionStageLabel:fulfillment.production_stage ? FULFILLMENT_STAGE[fulfillment.production_stage] : undefined,
+    consumerNote:fulfillment.consumer_note || undefined,
   }));
   const trackedFulfillments = fulfillments.filter(fulfillment => fulfillment.trackingNo);
   const tracking = order.tracking_no

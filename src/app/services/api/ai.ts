@@ -7,6 +7,7 @@ import {
 } from "../../domain/productDesign";
 import type {
   AiDesignConcept,
+  AiGenerationBudget,
   AiGuideMessage,
   AiGuideResponse,
   AppliedDesignResult,
@@ -21,6 +22,7 @@ import type {
   GenerateProductInput,
   GeneratedAsset,
   GenerationJobStatus,
+  RecentCreativeTemplate,
   ResetAppliedDesignResult,
   TemplateMatchResult,
 } from "./types";
@@ -36,6 +38,74 @@ type GenerateSceneInput = {
   referenceImage?: string;
   prompt?: string;
 };
+
+export async function getAiGenerationBudget(
+  kind: "product" | "scene" = "product",
+): Promise<AiGenerationBudget> {
+  try {
+    return await apiRequest<AiGenerationBudget>(
+      `/api/ai/budget?kind=${encodeURIComponent(kind)}`,
+    );
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    return {
+      availableCredits: 120,
+      reservedCredits: 0,
+      lifetimeChargedCredits: 0,
+      planKey: "starter",
+      cycleEndsAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+      dailyUsed: 0,
+      dailyLimit: 20,
+      activeCount: 0,
+      activeLimit: 2,
+      queueDepth: 0,
+      generationKind: kind,
+      estimatedCredits: kind === "scene" ? 6 : 8,
+      priceVersion: kind === "scene" ? "credits-v1-scene" : "credits-v1-product",
+      failurePolicy: "provider_invoked",
+      provider: "demo",
+      model: "presentation-fallback",
+      canGenerate: true,
+      blockedReason: null,
+      refreshedAt: new Date().toISOString(),
+    };
+  }
+}
+
+export async function getRecentCreativeTemplates(
+  limit = 8,
+): Promise<RecentCreativeTemplate[]> {
+  try {
+    return await apiRequest<RecentCreativeTemplate[]>(
+      `/api/ai/templates/recent?limit=${Math.min(12, Math.max(1, limit))}`,
+    );
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    return [];
+  }
+}
+
+export async function recordCreativeTemplateUsage(input: {
+  templateKey: string;
+  templateTitle: string;
+  productType: string;
+  sourceType: string;
+  previewUrl?: string | null;
+}): Promise<RecentCreativeTemplate> {
+  try {
+    return await apiRequest<RecentCreativeTemplate>("/api/ai/templates/recent", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  } catch (error) {
+    if (!presentationDemoRequest) throw error;
+    return {
+      ...input,
+      useCount: 1,
+      lastUsedAt: new Date().toISOString(),
+    };
+  }
+}
 
 export async function generateProductDesign(input: GenerateProductInput): Promise<GeneratedAsset> {
   try {
@@ -214,13 +284,20 @@ export async function generateConstrainedProductDesign(
   sessionId: string,
   strategyId: string,
   referenceImage?: string,
+  billingPriceVersion?: string,
+  idempotencyKey: string = crypto.randomUUID(),
 ): Promise<ConstrainedDesignResult> {
   try {
     return await apiRequest<ConstrainedDesignResult>(
       `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/generate`,
       {
         method: "POST",
-        body: JSON.stringify({ strategyId, referenceImage }),
+        body: JSON.stringify({
+          strategyId,
+          referenceImage,
+          billingPriceVersion,
+          idempotencyKey,
+        }),
       },
     );
   } catch (error) {
@@ -263,12 +340,13 @@ export function getGenerationStatus(
 export function retryConstrainedProductDesign(
   sessionId: string,
   generationId: string,
+  billingPriceVersion?: string,
 ): Promise<ConstrainedDesignResult> {
   return apiRequest<ConstrainedDesignResult>(
     `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/retry`,
     {
       method: "POST",
-      body: JSON.stringify({ generationId }),
+      body: JSON.stringify({ generationId, billingPriceVersion }),
     },
   );
 }

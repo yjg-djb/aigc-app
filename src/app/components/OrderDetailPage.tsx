@@ -2,6 +2,7 @@ import { Check, ChevronLeft, MessageSquare, Package, RefreshCw, Share2, Sparkles
 import { ORDER_STEPS } from "../order";
 import type { DisplayOrder } from "../utils/commerce";
 import { ACTION_GRADIENT } from "../styles/tokens";
+import { ConsumerAfterSalesPanel } from "./ConsumerAfterSalesPanel";
 
 export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain }: {
   order: DisplayOrder;
@@ -11,17 +12,17 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
   onBuyAgain: () => void;
 }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background">
-      <div className="flex-shrink-0 border-b border-border bg-[#F6F7FB]/92 px-5 pb-3 pt-12 backdrop-blur-2xl">
-        <button onClick={onBack} className="mb-2 flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
+    <div className="flex h-full flex-col overflow-hidden bg-background" data-testid="order-detail-page">
+      <div className="app-safe-top flex-shrink-0 border-b border-border bg-[#F6F7FB]/92 px-5 pb-3 backdrop-blur-2xl">
+        <button type="button" onClick={onBack} className="mb-2 flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
           <ChevronLeft size={15} /> 我的订单
         </button>
         <h1 className="text-[20px] font-extrabold" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>订单详情</h1>
         <p className="text-[12px] text-muted-foreground">{order.id}</p>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 pb-24 pt-4 scrollbar-hide">
-        <div className="mb-4 flex items-center gap-3 rounded-2xl p-4 text-white" style={{background:ACTION_GRADIENT}}>
+      <div className="app-safe-scroll-bottom flex-1 overflow-y-auto px-5 pt-4 scrollbar-hide">
+        <div role="status" className="mb-4 flex items-center gap-3 rounded-2xl p-4 text-white" style={{background:ACTION_GRADIENT}}>
           <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
             {order.step <= 2 ? <Package size={18} className="text-white" /> : order.step <= 4 ? <Sparkles size={18} className="text-white" /> : <Truck size={18} className="text-white" />}
           </div>
@@ -32,13 +33,13 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
         </div>
 
         <div className="mb-4 rounded-2xl border border-border bg-card p-4">
-          <h3 className="mb-4 text-[14px] font-bold">制作进度</h3>
-          <div className="space-y-0">
+          <h2 className="mb-4 text-[14px] font-bold">制作进度</h2>
+          <div className="space-y-0" role="list" aria-label="订单制作进度">
             {ORDER_STEPS.map((step, index) => {
               const done = index < order.step;
               const current = index === order.step;
               return (
-                <div key={step} className="flex gap-3">
+                <div key={step} className="flex gap-3" role="listitem" aria-current={current ? "step" : undefined}>
                   <div className="flex flex-col items-center">
                     <div className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full ${done || current ? "" : "bg-muted"}`} style={done ? {background:ACTION_GRADIENT} : current ? {background:ACTION_GRADIENT,boxShadow:"0 0 0 4px rgba(0,0,0,0.1)"} : {background:"#EAECF4"}}>
                       {done ? <Check size={11} className="text-white" /> : <span className="text-[10px] font-bold" style={{color:current ? "#fff" : "#9CA3AF"}}>{index + 1}</span>}
@@ -57,7 +58,7 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
         </div>
 
         <div className="mb-4 rounded-2xl border border-border bg-card p-4">
-          <h3 className="mb-3 text-[14px] font-bold">商品明细</h3>
+          <h2 className="mb-3 text-[14px] font-bold">商品明细</h2>
           {order.lines?.length ? (
             <div className="mb-3 space-y-3">
               {order.lines.map(line => (
@@ -97,14 +98,15 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
 
         {Boolean(order.fulfillments?.length) && (
           <div className="mb-4 rounded-2xl border border-border bg-card p-4">
-            <h3 className="mb-3 text-[14px] font-bold">店铺配送</h3>
+            <h2 className="mb-3 text-[14px] font-bold">店铺配送</h2>
             <div className="space-y-2">
               {order.fulfillments?.map(fulfillment => (
                 <div key={fulfillment.id} className="rounded-xl bg-slate-50 px-3 py-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <span className="truncate text-[12px] font-bold text-slate-800">{fulfillment.storeName}</span>
-                    <span className="flex-shrink-0 text-[11px] font-bold text-slate-500">{fulfillment.status}</span>
+                    <span className="flex-shrink-0 text-[11px] font-bold text-slate-500">{fulfillment.productionStageLabel || fulfillment.status}</span>
                   </div>
+                  {fulfillment.consumerNote && <p className="mt-1 rounded-xl bg-white px-2 py-1.5 text-[11px] font-medium leading-5 text-slate-600">进度说明：{fulfillment.consumerNote}</p>}
                   <p className="mt-1 text-[11px] text-slate-500">
                     {fulfillment.trackingNo
                       ? [fulfillment.trackingCarrier, fulfillment.trackingNo].filter(Boolean).join(" · ")
@@ -116,13 +118,15 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
           </div>
         )}
 
+        <ConsumerAfterSalesPanel order={order} />
+
         <div className="mb-4 grid grid-cols-3 gap-2">
           {[
             {icon:MessageSquare,label:"联系客服",action:onSupport},
             {icon:Share2,label:"分享订单",action:onShare},
             {icon:RefreshCw,label:"再次购买",action:onBuyAgain},
           ].map(({icon:Icon,label,action}) => (
-            <button key={label} onClick={action} className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card py-3.5 transition-colors active:bg-slate-50">
+            <button type="button" key={label} onClick={action} className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card py-3.5 transition-colors active:bg-slate-50">
               <Icon size={16} className="text-blue-500" />
               <span className="text-[11px] font-semibold">{label}</span>
             </button>

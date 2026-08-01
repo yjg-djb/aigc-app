@@ -9,6 +9,7 @@ import {
   removeFavorite,
   updateCartItem,
 } from "../services/api";
+import { describeApiError } from "../services/api/errors";
 
 type UseFavoriteCartActionsOptions = {
   cartLines: CartLineState[];
@@ -49,14 +50,17 @@ export function useFavoriteCartActions({
     try {
       await (removing ? removeFavorite(product.remoteId) : addFavorite(product.remoteId));
       showNotice(removing ? "已取消收藏并同步" : "已加入收藏并同步");
-    } catch {
+    } catch (caught) {
       setSavedIds(current => {
         const next = new Set(current);
         if (removing) next.add(id);
         else next.delete(id);
         return next;
       });
-      showNotice("收藏同步失败，操作已撤销，请稍后重试");
+      showNotice(describeApiError(
+        caught,
+        "收藏同步失败，操作已撤销，请稍后重试",
+      ).message);
     }
   }, [
     catalogProducts,
@@ -72,16 +76,16 @@ export function useFavoriteCartActions({
     if (item.variants?.length && !variant) {
       showNotice("请先选择颜色、尺码等商品规格");
       onProductDetail(item);
-      return;
+      return false;
     }
     if (variant && variant.stock <= 0) {
       showNotice("当前规格暂时缺货");
-      return;
+      return false;
     }
     const key = cartLineKey(item.id, variant?.id);
     if (cartLines.some(line => line.key === key)) {
       showNotice("该规格已在购物车中，可在购物车调整数量");
-      return;
+      return false;
     }
     const line: CartLineState = {
       key,
@@ -92,7 +96,7 @@ export function useFavoriteCartActions({
     setCartLines(lines => [line, ...lines]);
     if (!item.remoteId || !cloudModeEnabled || !hasCloudIdentity) {
       showNotice("已加入购物车（仅保存在本机）");
-      return;
+      return true;
     }
     try {
       const created = await addCartItem({
@@ -105,9 +109,14 @@ export function useFavoriteCartActions({
         current.key === key ? { ...current, remoteCartId: created.id } : current
       )));
       showNotice("已加入购物车并同步");
-    } catch {
+      return true;
+    } catch (caught) {
       setCartLines(lines => lines.filter(current => current.key !== key));
-      showNotice("购物车同步失败，操作已撤销，请稍后重试");
+      showNotice(describeApiError(
+        caught,
+        "购物车同步失败，操作已撤销，请稍后重试",
+      ).message);
+      return false;
     }
   }, [
     cartLines,
@@ -130,9 +139,12 @@ export function useFavoriteCartActions({
     try {
       await removeCartItem(previous.remoteCartId);
       showNotice("已移出购物车并同步");
-    } catch {
+    } catch (caught) {
       setCartLines(lines => lines.some(line => line.key === key) ? lines : [previous, ...lines]);
-      showNotice("购物车同步失败，操作已撤销，请稍后重试");
+      showNotice(describeApiError(
+        caught,
+        "购物车同步失败，操作已撤销，请稍后重试",
+      ).message);
     }
   }, [cartLines, cloudModeEnabled, hasCloudIdentity, setCartLines, showNotice]);
 
@@ -165,7 +177,7 @@ export function useFavoriteCartActions({
       )));
     } catch (caught) {
       setCartLines(lines => lines.map(line => line.key === key ? previous : line));
-      showNotice(caught instanceof Error ? caught.message : "数量更新失败，已恢复原数量");
+      showNotice(describeApiError(caught, "数量更新失败，已恢复原数量").message);
     }
   }, [cartLines, cloudModeEnabled, hasCloudIdentity, setCartLines, showNotice]);
 

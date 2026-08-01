@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const authMocks = vi.hoisted(() => ({
   beginTotpEnrollment: vi.fn(),
   getMfaSecuritySnapshot: vi.fn(),
+  isTransientAuthRecoveryError: vi.fn(),
   sendPasswordResetEmail: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
@@ -32,6 +33,11 @@ function sessionWithRole(role?: string) {
 }
 
 describe("AuthGate", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authMocks.signInWithPassword.mockResolvedValue({ session:sessionWithRole() });
+  });
+
   it("explains why an interrupted session requires another login", () => {
     render(
       <AuthGate
@@ -41,6 +47,55 @@ describe("AuthGate", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent("登录状态已失效");
+  });
+
+  it("uses mobile-friendly autocomplete contracts and submits the form with Enter", async () => {
+    const user = userEvent.setup();
+    const onSession = vi.fn();
+    render(<AuthGate onSession={onSession} />);
+
+    const email = screen.getByRole("textbox", { name:"邮箱" });
+    const password = screen.getByLabelText("密码");
+    expect(email).toHaveAttribute("autocomplete", "email");
+    expect(password).toHaveAttribute("autocomplete", "current-password");
+
+    await user.type(email, "creator@example.com");
+    await user.type(password, "StrongPass!2026{Enter}");
+
+    await waitFor(() => {
+      expect(authMocks.signInWithPassword).toHaveBeenCalledWith(
+        "creator@example.com",
+        "StrongPass!2026",
+      );
+    });
+    expect(onSession).toHaveBeenCalledOnce();
+  });
+
+  it("announces local validation errors without calling the auth service", async () => {
+    const user = userEvent.setup();
+    render(<AuthGate onSession={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name:"进入应用" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("请填写邮箱和密码");
+    expect(authMocks.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("switches cleanly between login and registration and exposes password visibility", async () => {
+    const user = userEvent.setup();
+    render(<AuthGate onSession={vi.fn()} />);
+
+    const password = screen.getByLabelText("密码");
+    expect(password).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name:"显示密码" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name:"隐藏密码" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(screen.getByRole("button", { name:"注册" }));
+    expect(screen.getByRole("textbox", { name:"昵称" })).toHaveAttribute("autocomplete", "name");
+    expect(screen.getByLabelText("密码")).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.getByLabelText("密码")).toHaveAttribute("type", "password");
+    expect(screen.getByRole("button", { name:"创建账号" })).toBeEnabled();
   });
 });
 
@@ -80,6 +135,9 @@ describe("MfaGate", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMocks.signOut.mockResolvedValue(undefined);
+    authMocks.isTransientAuthRecoveryError.mockImplementation(
+      (error: unknown) => error instanceof TypeError,
+    );
     authMocks.verifyTotpFactor.mockResolvedValue({});
   });
 
@@ -169,12 +227,61 @@ describe("MfaGate", () => {
 
     render(<MfaGate session={sessionWithRole("admin")} onReady={vi.fn()} />);
 
-    await user.click(await screen.findByRole("button", { name: "备用验证器" }));
+    await user.click(await screen.findByRole("radio", { name: "备用验证器" }));
     await user.type(screen.getByLabelText("6 位身份验证码"), "654321");
     await user.click(screen.getByRole("button", { name: "验证并进入" }));
 
     await waitFor(() => {
       expect(authMocks.verifyTotpFactor).toHaveBeenCalledWith("factor-backup", "654321");
     });
+  });
+
+  it("supports arrow-key selection across available TOTP factors", async () => {
+    authMocks.getMfaSecuritySnapshot.mockResolvedValue({
+      allFactors: [],
+      verifiedTotpFactors: [
+        { id: "factor-primary", friendly_name: "主要验证器" },
+        { id: "factor-backup", friendly_name: "备用验证器" },
+      ],
+      currentLevel: "aal1",
+      nextLevel: "aal2",
+    });
+    const user = userEvent.setup();
+
+    render(<MfaGate session={sessionWithRole("admin")} onReady={vi.fn()} />);
+
+    const primary = await screen.findByRole("radio", { name:"主要验证器" });
+    const backup = screen.getByRole("radio", { name:"备用验证器" });
+    primary.focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(backup).toHaveFocus();
+    expect(backup).toHaveAttribute("aria-checked", "true");
+    expect(primary).toHaveAttribute("aria-checked", "false");
+
+    await user.type(screen.getByLabelText("6 位身份验证码"), "654321");
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(authMocks.verifyTotpFactor).toHaveBeenCalledWith("factor-backup", "654321");
+    });
+  });
+
+  it("keeps the MFA gate open with a safe message when sign-out fails", async () => {
+    authMocks.getMfaSecuritySnapshot.mockResolvedValue({
+      allFactors: [],
+      verifiedTotpFactors: [],
+      currentLevel: "aal1",
+      nextLevel: "aal1",
+    });
+    authMocks.signOut.mockRejectedValueOnce(new Error("internal auth secret"));
+    const user = userEvent.setup();
+
+    render(<MfaGate session={sessionWithRole("admin")} onReady={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "退出当前账号" }));
+
+    expect(await screen.findByText("暂时无法退出，当前账号仍保持登录，请稍后重试"))
+      .toBeInTheDocument();
+    expect(screen.queryByText(/internal auth secret/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "退出当前账号" })).toBeEnabled();
   });
 });

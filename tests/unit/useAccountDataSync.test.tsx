@@ -118,6 +118,25 @@ describe("useAccountDataSync", () => {
     Object.values(serviceMocks).forEach(mock => expect(mock).not.toHaveBeenCalled());
   });
 
+  it("keeps presentation demo data local without surfacing cloud failures", async () => {
+    Object.values(serviceMocks).forEach(mock => mock.mockRejectedValue(new Error("offline")));
+    const showNotice = vi.fn();
+    const { result } = renderHook(() => useSyncHarness({
+      presentationDemo: true,
+      showNotice,
+    }));
+
+    await waitFor(() => {
+      Object.values(serviceMocks).forEach(mock => expect(mock).toHaveBeenCalledOnce());
+    });
+    expect(result.current.createdProducts).toEqual([existingCreation]);
+    expect(result.current.orders).toEqual([existingOrder]);
+    expect(result.current.addresses).toEqual([existingAddress]);
+    expect(result.current.cartLines[0]?.key).toBe("local-cart");
+    expect([...result.current.savedIds]).toEqual([999]);
+    expect(showNotice).not.toHaveBeenCalled();
+  });
+
   it("drops a stale creations response after the identity changes", async () => {
     const firstRequest = deferred<CreatedProductPayload[]>();
     const secondRequest = deferred<CreatedProductPayload[]>();
