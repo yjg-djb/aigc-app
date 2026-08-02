@@ -17,6 +17,7 @@
     "demo:mobile": "vite --host 0.0.0.0 --port 5174",
     "dev": "vite",
     "dev:staging": "vite --mode staging",
+    "export:supabase": "node --env-file=.env.local scripts/export-supabase-legacy.ts",
     "lint": "eslint .",
     "migrate:legacy": "node scripts/migrate-legacy-export.ts",
     "prepare:staging-evidence": "powershell -ExecutionPolicy Bypass -File scripts/prepare-staging-evidence.ps1",
