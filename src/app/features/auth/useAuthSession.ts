@@ -3,7 +3,7 @@ import {
   getCurrentSession,
   onAuthStateChange,
   type AuthSession,
-} from "../../services/supabase";
+} from "../../services/identity";
 
 type AuthSessionOptions = {
   cloudModeEnabled: boolean;
@@ -33,7 +33,7 @@ export function useAuthSession({ cloudModeEnabled, presentationDemo }: AuthSessi
         if (active) setReady(true);
       });
 
-    const unsubscribe = onAuthStateChange((_event, nextSession) => {
+    const unsubscribe = onAuthStateChange(nextSession => {
       if (!active) return;
       applySession(nextSession);
       setReady(true);

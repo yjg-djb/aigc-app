@@ -1,0 +1,191 @@
+import Keycloak, { type KeycloakTokenParsed } from "keycloak-js";
+
+import { setApiAccessTokenProvider, setApiSessionRecoveryProvider } from "./httpClient";
+
+export type AuthRole = "consumer" | "merchant" | "admin";
+
+export interface AuthUser {
+  readonly id: string;
+  readonly email?: string;
+  readonly user_metadata: {
+    readonly display_name?: string;
+    readonly full_name?: string;
+    readonly avatar_url?: string;
+  };
+  readonly app_metadata: { readonly role: AuthRole };
+}
+
+export interface AuthSession {
+  readonly access_token: string;
+  readonly assuranceLevel: "aal1" | "aal2";
+  readonly authenticationMethods: readonly string[];
+  readonly user: AuthUser;
+}
+
+type IdoToken = KeycloakTokenParsed & {
+  readonly account_id?: string;
+  readonly acr?: string | number;
+  readonly amr?: readonly string[];
+  readonly name?: string;
+  readonly picture?: string;
+  readonly preferred_username?: string;
+  readonly realm_access?: { readonly roles?: readonly string[] };
+};
+
+const identityUrl = import.meta.env.VITE_OIDC_URL?.trim().replace(/\/+$/u, "");
+const identityRealm = import.meta.env.VITE_OIDC_REALM?.trim();
+const identityClientId = import.meta.env.VITE_OIDC_CLIENT_ID?.trim();
+
+export const isIdentityConfigured = Boolean(identityUrl && identityRealm && identityClientId);
+
+const client = isIdentityConfigured
+  ? new Keycloak({ url: identityUrl!, realm: identityRealm!, clientId: identityClientId! })
+  : null;
+
+const listeners = new Set<(session: AuthSession | null) => void>();
+let initialization: Promise<boolean> | null = null;
+
+function requireIdentity() {
+  if (!client) throw new Error("OIDC 身份服务尚未配置");
+  return client;
+}
+
+function roleFor(token: IdoToken): AuthRole {
+  const roles = new Set(token.realm_access?.roles ?? []);
+  if (roles.has("admin")) return "admin";
+  if (roles.has("merchant")) return "merchant";
+  return "consumer";
+}
+
+function methodsFor(token: IdoToken): readonly string[] {
+  return Array.isArray(token.amr)
+    ? token.amr.map(value => String(value).toLowerCase()).filter(Boolean)
+    : [];
+}
+
+function assuranceFor(token: IdoToken, methods: readonly string[]): "aal1" | "aal2" {
+  const acr = String(token.acr ?? "").toLowerCase();
+  return ["2", "aal2", "gold"].includes(acr)
+    || methods.some(method => ["otp", "totp", "mfa", "hwk"].includes(method))
+    ? "aal2"
+    : "aal1";
+}
+
+function sessionFromClient(): AuthSession | null {
+  if (!client?.authenticated || !client.token || !client.tokenParsed?.sub) return null;
+  const token = client.tokenParsed as IdoToken;
+  const methods = methodsFor(token);
+  const email = token.email ? String(token.email) : undefined;
+  const displayName = String(token.name || token.preferred_username || email?.split("@")[0] || "用户");
+  return {
+    access_token: client.token,
+    assuranceLevel: assuranceFor(token, methods),
+    authenticationMethods: methods,
+    user: {
+      id: String(token.account_id || token.sub),
+      ...(email ? { email } : {}),
+      user_metadata: {
+        display_name: displayName,
+        full_name: displayName,
+        ...(token.picture ? { avatar_url:String(token.picture) } : {}),
+      },
+      app_metadata: { role:roleFor(token) },
+    },
+  };
+}
+
+function emitSession() {
+  const session = sessionFromClient();
+  listeners.forEach(listener => listener(session));
+  return session;
+}
+
+async function ensureInitialized(): Promise<boolean> {
+  const identity = requireIdentity();
+  initialization ??= identity.init({
+    onLoad: "check-sso",
+    checkLoginIframe: false,
+    pkceMethod: "S256",
+    silentCheckSsoFallback: false,
+  }).then(authenticated => {
+    identity.onAuthSuccess = emitSession;
+    identity.onAuthRefreshSuccess = emitSession;
+    identity.onAuthLogout = () => emitSession();
+    identity.onAuthError = () => emitSession();
+    identity.onTokenExpired = () => {
+      void identity.updateToken(30).then(emitSession).catch(() => emitSession());
+    };
+    return authenticated;
+  });
+  return initialization;
+}
+
+export function initializeIdentityAuth() {
+  setApiAccessTokenProvider(async () => {
+    if (!client) return null;
+    await ensureInitialized();
+    if (!client.authenticated) return null;
+    await client.updateToken(30);
+    return client.token ?? null;
+  });
+  setApiSessionRecoveryProvider(client ? async () => {
+    await ensureInitialized();
+    if (!client.authenticated) return null;
+    await client.updateToken(-1);
+    emitSession();
+    return client.token ?? null;
+  } : null);
+  return client ? ensureInitialized() : Promise.resolve(false);
+}
+
+export async function getCurrentSession(): Promise<AuthSession | null> {
+  if (!client) return null;
+  await ensureInitialized();
+  if (client.authenticated) await client.updateToken(30);
+  return sessionFromClient();
+}
+
+export async function signIn(loginHint?: string) {
+  const identity = requireIdentity();
+  await ensureInitialized();
+  return identity.login({
+    redirectUri: window.location.href,
+    ...(loginHint?.trim() ? { loginHint:loginHint.trim() } : {}),
+  });
+}
+
+export async function signUp() {
+  const identity = requireIdentity();
+  await ensureInitialized();
+  return identity.register({ redirectUri:window.location.href });
+}
+
+export async function startPasswordRecovery(loginHint?: string) {
+  return signIn(loginHint);
+}
+
+export async function requestMfa() {
+  const identity = requireIdentity();
+  await ensureInitialized();
+  return identity.login({
+    acr: { essential:true,values:["2"] },
+    redirectUri: window.location.href,
+  });
+}
+
+export async function manageIdentity() {
+  const identity = requireIdentity();
+  await ensureInitialized();
+  return identity.accountManagement();
+}
+
+export async function signOut() {
+  const identity = requireIdentity();
+  await ensureInitialized();
+  return identity.logout({ redirectUri:window.location.origin });
+}
+
+export function onAuthStateChange(callback: (session: AuthSession | null) => void) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}

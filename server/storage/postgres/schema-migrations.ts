@@ -995,6 +995,34 @@ drop trigger if exists payments_conversion_fact on payments;create trigger payme
 `;
 const observabilityReleaseMigration:PostgresMigration={id:"0010_observability_release",checksum:createHash("sha256").update(observabilityReleaseSql).digest("hex"),async up(transaction){await transaction.query(observabilityReleaseSql);}};
 
+const legacyDataContinuitySql=`
+create table if not exists generation_jobs(
+  id uuid primary key,project_id uuid references creation_projects(id) on delete set null,user_id uuid references profiles(id) on delete set null,
+  status text not null default 'queued',mode text not null default 'live',model text not null,prompt text not null,input jsonb not null default '{}'::jsonb,
+  image_url text,error_message text,created_at timestamptz not null default now(),completed_at timestamptz
+);
+create index if not exists generation_jobs_project_idx on generation_jobs(project_id,created_at desc);
+create table if not exists creation_assets(
+  id uuid primary key,project_id uuid references creation_projects(id) on delete cascade,asset_type text not null,url text not null,
+  metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+);
+create table if not exists display_scenes(
+  id uuid primary key,project_id uuid references creation_projects(id) on delete set null,user_id uuid references profiles(id) on delete set null,
+  title text,status text not null default 'completed',mode text not null default 'live',model text not null,prompt text not null,input jsonb not null default '{}'::jsonb,
+  image_url text not null,created_at timestamptz not null default now()
+);
+create index if not exists display_scenes_project_idx on display_scenes(project_id,created_at desc);
+create table if not exists legacy_import_runs(
+  id uuid primary key,source text not null,source_manifest_sha256 text not null,started_at timestamptz not null,completed_at timestamptz,
+  status text not null check(status in('running','completed','failed')),row_counts jsonb not null default '{}'::jsonb,storage_counts jsonb not null default '{}'::jsonb
+);
+create table if not exists legacy_import_records(
+  run_id uuid not null references legacy_import_runs(id) on delete restrict,source_table text not null,source_id text not null,payload jsonb not null,
+  imported_at timestamptz not null default now(),primary key(run_id,source_table,source_id)
+);
+`;
+const legacyDataContinuityMigration:PostgresMigration={id:"0011_legacy_data_continuity",checksum:createHash("sha256").update(legacyDataContinuitySql).digest("hex"),async up(transaction){await transaction.query(legacyDataContinuitySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1006,4 +1034,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   afterSalesSettlementMigration,
   platformGovernanceMigration,
   observabilityReleaseMigration,
+  legacyDataContinuityMigration,
 ];

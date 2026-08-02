@@ -1,105 +1,40 @@
-# AI 与数据库接入说明
+# AI、身份、数据库与对象存储接入说明
 
-## 1. 本地开发与显式演示
+## 1. 环境文件
 
-1. 将 `.env.example` 复制为 `.env.local`。
-2. 启动 API：`pnpm run api`。
-3. 真实账号联调启动前端：`pnpm run dev:staging`；无远端配置的普通开发使用 `pnpm run dev`。
-4. 打开 `http://localhost:5173/`。
+所有服务端密钥只放在未跟踪的 `.env.local` 或部署平台密钥管理中。浏览器只允许出现 OIDC 公共客户端配置，不得把数据库、S3 或 AI 密钥放进 `VITE_*`。
 
-`development` 模式未填写 Supabase 密钥时允许使用本地 JSON 适配器，但不会自动注入演示账号资产，也不会把未配置的 AI 请求伪装为成功。
+完整变量模板见 `.env.example`。本地可以运行 `pnpm configure:secrets` 生成配置。
 
-如需完整 UI 演示，前后端必须都显式设置为 `demo`，并通过带 `?demo=1` 的页面进入。`production` 与 `staging` 缺少 Supabase 配置时会拒绝启动或构建。
+## 2. AI Provider
 
-## 2. OpenAI 接入
+`IMAGE_AI_PROVIDER` 支持 `doubao` 或 `openai`。API 根据 Provider 读取对应服务端 Key；未配置、超时或供应商失败时返回结构化错误，不伪造生成成功。AI 结果对象应写入 `PRIVATE_ASSET_BUCKET`，数据库只保存私有 `s3://` 引用或受控派生地址。
 
-服务端变量：
+## 3. PostgreSQL
 
-```env
-OPENAI_API_KEY=
-OPENAI_IMAGE_MODEL=gpt-image-2
-OPENAI_IMAGE_QUALITY=low
-```
+`DATABASE_URL` 是 staging/production 必填项。服务启动时按 `app_schema_migrations` 的 id 与 checksum 应用 migration；已应用 migration 的 checksum 变化会使启动失败。
 
-真实 Key 只能保存在服务端 `.env.local` 或部署平台的密钥管理中，不能写入前端代码，也不能使用 `VITE_` 前缀。
+API 通过请求上下文把账号 ID、角色和认证级别写入数据库事务会话。Repository 直接访问 PostgreSQL，不通过 REST 表接口或远程 RPC。生产和预发布连接失败时不回退 Demo/JSON。
 
-接口：
+## 4. Keycloak OIDC
 
-- `POST /api/ai/generations`：生成产品初版，并写入 `generation_jobs`。
-- `POST /api/ai/scenes`：生成数字化展示场景，并写入 `display_scenes`。
+前端使用授权码 + PKCE 跳转到 Keycloak。Keycloak 负责注册、邮箱验证、密码重置、暴力破解保护和 TOTP；API 只验证 JWT 的 issuer、audience、签名与时效，并读取 `account_id`、realm role、ACR/AMR。
 
-两类记录都会绑定当前用户；请求带 `projectId` 时，服务端会验证项目归属。
+迁移账号保留原 `account_id`，但不迁移密码哈希，统一设置 `UPDATE_PASSWORD` 和 `CONFIGURE_TOTP` required actions。管理员接口仍要求 `admin` 角色和 AAL2。
 
-## 3. Supabase 接入
+## 5. S3 对象存储
 
-服务端变量：
+`ProductAssetStorage` 使用 AWS S3 SDK 的标准协议。当前本地 Compose 使用 SeaweedFS；以后可只改环境变量切换到 AWS S3、R2 或其他兼容服务。
 
-```env
-SUPABASE_URL=
-SUPABASE_SECRET_KEY=
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-DEMO_USER_ID=
-AI_ASSET_BUCKET=ai-assets
-```
+- `product-assets`：通过审核的商品/品牌公开素材，可由 CDN 缓存。
+- `ai-assets`：用户上传、AI 结果和生产文件，保持私有，按需生成短时访问地址。
 
-- `SUPABASE_SECRET_KEY` 仅供后端使用。
-- `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_PUBLISHABLE_KEY` 供浏览器执行 Supabase Auth；Publishable Key 不能替代服务端 Secret Key。
-- 正式账号请求通过当前 Supabase session 的 access token 鉴权，服务端再校验用户并按 `user_id` 读写。
-- `DEMO_USER_ID` 仅允许显式 `demo` 模式连接 Supabase 时使用，不能进入 production/staging 配置。
+上传时校验声明 MIME、文件签名和 6 MB 上限。迁移工具为公开对象写入长期缓存头，为私有对象写入 `private, no-store`。
 
-前端未来只允许使用浏览器安全的项目 URL 与 Publishable/Anon Key；这些值不能替代服务端 Secret Key。
+## 6. 本地邮件
 
-## 4. 数据库结构
+Keycloak 本地 SMTP 指向 Mailpit，邮件可在 `http://127.0.0.1:8025` 查看。生产环境必须改为真实 SMTP，并验证 SPF、DKIM、DMARC、退信和限流策略。
 
-迁移文件位于 `supabase/migrations`，包括：
+## 7. 健康检查
 
-- 用户资料与店铺。
-- 商品、规格与商品元数据。
-- 创作项目、AI 生成任务和展示场景。
-- 收藏、购物车、地址、订单、订单明细、支付记录与通知。
-- RLS、安全授权和外键索引加固。
-
-生成的 TypeScript 数据库类型位于 `src/app/types/database.ts`。
-
-## 5. 核心 API
-
-- `GET /api/health`：检查 OpenAI 与 Supabase 配置状态。
-- `GET/POST /api/creations`：读取或保存当前用户的创作项目。
-- `GET /api/products`：读取已上架商品。
-- `GET /api/store-application`：读取当前用户的开店申请及审核状态。
-- `POST /api/store-application`：提交或重新提交开店申请。
-- `GET /api/admin/store-applications`：平台管理员读取店铺审核队列。
-- `PATCH /api/admin/store-applications/:id`：平台管理员通过或驳回待审核申请。
-- `GET /api/merchant/store`：检查当前账号是否拥有已审核通过的店铺。
-- `GET /api/merchant/products`：读取当前店铺全部商品（包括草稿和归档）。
-- `PATCH /api/merchant/products/:id`：编辑、上下架或归档当前店铺商品。
-- `GET/POST /api/merchant/products/:id/variants`：读取或新增当前店铺商品的规格、SKU、价格与库存。
-- `PATCH/DELETE /api/merchant/products/:id/variants/:variantId`：更新或删除当前店铺商品规格。
-- `POST /api/products`：已开店商家上架商品，服务端强制绑定当前店铺。
-- `POST /api/products/assets`：已开店商家上传商品主图到本店 Storage 目录。
-- `POST /api/products/import`：批量导入当前店铺商品。
-- `GET/POST/DELETE /api/favorites`：收藏管理。
-- `GET/POST/PATCH/DELETE /api/cart`：购物车管理。
-- `GET/POST /api/orders`：当前用户订单管理；创建订单必须携带 `Idempotency-Key`，同一请求重试返回原订单。
-
-## 6. 安全原则
-
-- 私有数据表全部启用 RLS。
-- 匿名用户只能读取公开商品和店铺，不可读取购物车、订单或个人创作。
-- 开店申请中的主体、联系人和电话等资料不授予浏览器公开读取权限，只能通过已鉴权的服务端接口访问。
-- 平台审核权限使用服务端验证过的 `app_metadata.role=admin`，与店铺经营者权限相互独立。
-- 后端即使使用 Secret Key 绕过 RLS，也必须显式写入和过滤 `user_id`。
-- Storage 不允许匿名枚举对象；公开展示只能通过已知资源 URL 访问。
-- 商品管理以 `stores.owner_id` 和店铺 `active` 状态为准；普通用户、待审核店铺和已停用店铺都无权进入。
-- 商品写入、编辑和图片目录均由服务端绑定当前店铺，不接受客户端伪造 `store_id`，也不能跨店铺修改。
-- 规格接口会同时校验商品与店铺归属；数据库约束禁止负数价格、负库存、空规格名称和非对象属性数据。
-- 数据库下单函数只授予服务端角色执行，浏览器用户不能绕过 API 伪造订单归属。
-- Supabase Secret Key 只保存在 API 服务端，商品图片写入也只经过已鉴权的服务端接口。
-
-## 7. 下一步
-
-1. 配置真实 OpenAI、Supabase 服务端密钥及浏览器 Publishable Key。
-2. 先对齐本地与远端迁移历史，再在预发布环境验证迁移；不要直接覆盖远端已有的订单幂等 RPC。
-3. 接入支付服务、验签回调、退款和对账；当前“微信/支付宝”仍只是支付偏好。
-4. 完成生产部署、监控、备份与安全审计。
+`GET /api/health` 返回运行模式、PostgreSQL 可达性、OIDC、AI、对象存储和支付配置状态。支付在接入前必须保持 `paymentConfigured:false`。

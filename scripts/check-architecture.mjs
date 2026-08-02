@@ -87,7 +87,7 @@ for (const file of files) {
   }
   graph.set(file, dependencies);
   if (["api", "orchestration", "context"].includes(fromLayer)
-    && /\b(?:supabaseRequest|readLocalDb|writeLocalDb)\b/.test(source)) {
+    && /\b(?:readLocalDb|writeLocalDb)\b/.test(source)) {
     violations.push(`${relativeName(file)}: API/Core/Orchestration 不得直接访问数据库适配器`);
   }
 }

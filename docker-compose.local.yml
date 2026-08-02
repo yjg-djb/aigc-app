@@ -1,0 +1,82 @@
+name: aigc-app-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    network_mode: bridge
+    environment:
+      POSTGRES_DB: aigc_app
+      POSTGRES_USER: aigc_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aigc_app_local_only}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak_local_only}
+    ports:
+      - "127.0.0.1:55435:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./ops/local/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aigc_app -d aigc_app"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.30.5
+    network_mode: bridge
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    volumes:
+      - mailpit-data:/data
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.0
+    network_mode: bridge
+    command: start-dev --import-realm --health-enabled=true --metrics-enabled=true
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://host.docker.internal:55435/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak_local_only}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-keycloak-admin-change-me}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - ./ops/local/keycloak/ido-realm.json:/opt/keycloak/data/import/ido-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.29
+    network_mode: bridge
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-ido-local-access}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-ido-local-secret-change-me}
+      S3_BUCKET: ${S3_BUCKETS:-product-assets,ai-assets}
+    ports:
+      - "127.0.0.1:8333:8333"
+      - "127.0.0.1:9333:9333"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:23646:23646"
+    volumes:
+      - seaweedfs-data:/data
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  mailpit-data:
+  seaweedfs-data:

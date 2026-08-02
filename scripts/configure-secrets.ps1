@@ -6,51 +6,56 @@ $envPath = Join-Path $projectRoot ".env.local"
 function Read-SecretValue([string]$Prompt) {
   $secure = Read-Host $Prompt -AsSecureString
   $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-  try {
-    return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
-  }
-  finally {
-    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
-  }
+  try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
 }
 
-Write-Host "Doubao Ark key: https://console.volcengine.com/ark"
-Write-Host "OpenAI key: https://platform.openai.com/api-keys"
-Write-Host "Supabase project keys: Dashboard > Project Settings > API Keys"
-Write-Host "Values are stored only in .env.local, which is excluded from Git."
+Write-Host "This configures PostgreSQL, Keycloak/OIDC and S3-compatible storage."
+Write-Host "Server secrets are stored only in the Git-ignored .env.local file."
 Write-Host ""
 
 $provider = (Read-Host "Image provider (doubao/openai, default: doubao)").Trim().ToLowerInvariant()
 if ([string]::IsNullOrWhiteSpace($provider)) { $provider = "doubao" }
 if ($provider -notin @("doubao", "openai")) { throw "Image provider must be doubao or openai." }
-
 $doubaoKey = ""
 $openAiKey = ""
-if ($provider -eq "doubao") {
-  $doubaoKey = Read-SecretValue "Paste DOUBAO_API_KEY"
-  if ([string]::IsNullOrWhiteSpace($doubaoKey)) { throw "DOUBAO_API_KEY cannot be empty." }
-}
-else {
-  $openAiKey = Read-SecretValue "Paste OPENAI_API_KEY"
-  if ([string]::IsNullOrWhiteSpace($openAiKey)) { throw "OPENAI_API_KEY cannot be empty." }
-}
-$supabaseUrl = (Read-Host "Paste SUPABASE_URL (https://your-project.supabase.co)").Trim().TrimEnd("/")
-$supabaseSecret = Read-SecretValue "Paste SUPABASE_SECRET_KEY (server-side secret key)"
-$supabasePublishable = Read-SecretValue "Paste VITE_SUPABASE_PUBLISHABLE_KEY (browser-safe publishable key)"
+if ($provider -eq "doubao") { $doubaoKey = Read-SecretValue "Paste DOUBAO_API_KEY" }
+else { $openAiKey = Read-SecretValue "Paste OPENAI_API_KEY" }
 
-if ($supabaseUrl -notmatch '^https://[a-z0-9-]+\.supabase\.co$') { throw "SUPABASE_URL format is invalid." }
-if ([string]::IsNullOrWhiteSpace($supabaseSecret)) { throw "SUPABASE_SECRET_KEY cannot be empty." }
-if ([string]::IsNullOrWhiteSpace($supabasePublishable)) { throw "VITE_SUPABASE_PUBLISHABLE_KEY cannot be empty." }
-
-$rotationConfirmation = (Read-Host "Type ROTATED after revoking the previously exposed Supabase, AI-provider, and administrator secrets").Trim()
-if ($rotationConfirmation -cne "ROTATED") { throw "Credential rotation must be completed before staging is restarted." }
-$rotationTimestamp = (Get-Date).ToUniversalTime().ToString("o")
+$databaseUrl = (Read-Host "DATABASE_URL (default: local Docker PostgreSQL)").Trim()
+if ([string]::IsNullOrWhiteSpace($databaseUrl)) { $databaseUrl = "postgresql://aigc_app:aigc_app_local_only@127.0.0.1:55435/aigc_app" }
+$oidcBaseUrl = (Read-Host "Keycloak base URL (default: http://127.0.0.1:8080)").Trim().TrimEnd("/")
+if ([string]::IsNullOrWhiteSpace($oidcBaseUrl)) { $oidcBaseUrl = "http://127.0.0.1:8080" }
+$oidcRealm = (Read-Host "Keycloak realm (default: ido)").Trim()
+if ([string]::IsNullOrWhiteSpace($oidcRealm)) { $oidcRealm = "ido" }
+$s3Endpoint = (Read-Host "S3 endpoint (default: http://127.0.0.1:8333)").Trim().TrimEnd("/")
+if ([string]::IsNullOrWhiteSpace($s3Endpoint)) { $s3Endpoint = "http://127.0.0.1:8333" }
+$s3AccessKey = (Read-Host "S3 access key (default: ido-local-access)").Trim()
+if ([string]::IsNullOrWhiteSpace($s3AccessKey)) { $s3AccessKey = "ido-local-access" }
+$s3SecretKey = Read-SecretValue "S3 secret key (leave empty for the local-only default)"
+if ([string]::IsNullOrWhiteSpace($s3SecretKey)) { $s3SecretKey = "ido-local-secret-change-me" }
 
 @"
 # Server-only secrets. Never rename these to VITE_* variables.
-APP_RUNTIME_MODE=staging
-VITE_APP_RUNTIME_MODE=staging
-STAGING_SECRET_ROTATED_AT=$rotationTimestamp
+APP_RUNTIME_MODE=development
+VITE_APP_RUNTIME_MODE=development
+
+DATABASE_URL=$databaseUrl
+OIDC_ISSUER_URL=$oidcBaseUrl/realms/$oidcRealm
+OIDC_AUDIENCE=ido-web
+OIDC_VERIFIER_CLIENT_ID=ido-staging-verifier
+VITE_OIDC_URL=$oidcBaseUrl
+VITE_OIDC_REALM=$oidcRealm
+VITE_OIDC_CLIENT_ID=ido-web
+
+S3_ENDPOINT=$s3Endpoint
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=$s3AccessKey
+S3_SECRET_ACCESS_KEY=$s3SecretKey
+S3_FORCE_PATH_STYLE=true
+S3_PUBLIC_BASE_URL=$s3Endpoint/product-assets
+PRODUCT_ASSET_BUCKET=product-assets
+PRIVATE_ASSET_BUCKET=ai-assets
 
 IMAGE_AI_PROVIDER=$provider
 DOUBAO_API_KEY=$doubaoKey
@@ -60,22 +65,13 @@ DOUBAO_IMAGE_ENDPOINT=https://ark.cn-beijing.volces.com/api/v3/images/generation
 DOUBAO_IMAGE_MODEL=doubao-seedream-5-0-pro-260628
 DOUBAO_IMAGE_SIZE=2K
 DOUBAO_IMAGE_WATERMARK=false
-
 OPENAI_API_KEY=$openAiKey
 OPENAI_IMAGE_MODEL=gpt-image-2
 OPENAI_IMAGE_QUALITY=low
-
-SUPABASE_URL=$supabaseUrl
-SUPABASE_SECRET_KEY=$supabaseSecret
-VITE_SUPABASE_URL=$supabaseUrl
-VITE_SUPABASE_PUBLISHABLE_KEY=$supabasePublishable
-AI_ASSET_BUCKET=ai-assets
-PRODUCT_ASSET_BUCKET=product-assets
 
 API_PORT=8787
 APP_ORIGIN=http://localhost:5173
 VITE_API_BASE_URL=http://127.0.0.1:8787
 "@ | Set-Content -LiteralPath $envPath -Encoding utf8
 
-Write-Host ""
-Write-Host "Credentials saved securely to .env.local. Restart the API server to apply them."
+Write-Host "Configuration saved to .env.local. Restart the API and frontend to apply it."

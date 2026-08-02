@@ -7,6 +7,8 @@ $apiProcess = $null
 
 Push-Location $repoRoot
 try {
+  docker compose -f $composeFile down --remove-orphans
+  if ($LASTEXITCODE -ne 0) { throw "Unable to reset the disposable PostgreSQL test container" }
   docker compose -f $composeFile up -d --wait postgres
   if ($LASTEXITCODE -ne 0) { throw "PostgreSQL test container failed to start" }
 
@@ -47,11 +49,6 @@ try {
   $env:API_PORT = "18787"
   $env:APP_RUNTIME_MODE = "development"
   $env:NODE_ENV = "test"
-  # A single space is preserved by Windows child-process inheritance and keeps
-  # the local env loader from injecting real service credentials.
-  $env:SUPABASE_URL = " "
-  $env:SUPABASE_SECRET_KEY = " "
-  $env:SUPABASE_SERVICE_ROLE_KEY = " "
   $env:DOUBAO_API_KEY = " "
   $env:OPENAI_API_KEY = " "
   $apiProcess = Start-Process `

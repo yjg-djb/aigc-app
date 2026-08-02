@@ -1,0 +1,10 @@
+[
+  {
+    "sourceUrl": "https://legacy.example.test/storage/private/reference.txt",
+    "targetBucket": "ai-assets",
+    "targetKey": "migrated/10000000-0000-4000-8000-000000000001/reference.txt",
+    "contentType": "text/plain",
+    "dataBase64": "aGVsbG8=",
+    "visibility": "private"
+  }
+]

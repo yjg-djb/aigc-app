@@ -21,8 +21,9 @@ export default defineConfig({
     command: 'pnpm exec vite --host 127.0.0.1 --port 4173',
     env: {
       VITE_APP_RUNTIME_MODE: 'demo',
-      VITE_SUPABASE_URL: '',
-      VITE_SUPABASE_PUBLISHABLE_KEY: '',
+      VITE_OIDC_URL: '',
+      VITE_OIDC_REALM: '',
+      VITE_OIDC_CLIENT_ID: '',
       VITE_API_BASE_URL: '',
     },
     url: 'http://127.0.0.1:4173',

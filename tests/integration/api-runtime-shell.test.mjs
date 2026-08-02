@@ -39,7 +39,7 @@ describe("isolated TypeScript API shell", () => {
     let stderr="";
     const child=spawn(process.execPath,["server/index.mjs"],{
       cwd:process.cwd(),
-      env:{...process.env,API_PORT:String(port),APP_RUNTIME_MODE:"staging",DATABASE_URL:"",NODE_ENV:"test",SKIP_LOCAL_ENV_FILE:"true",SUPABASE_SECRET_KEY:"legacy-test-secret",SUPABASE_URL:"http://127.0.0.1:9"},
+      env:{...process.env,API_PORT:String(port),APP_RUNTIME_MODE:"staging",DATABASE_URL:"",NODE_ENV:"test",SKIP_LOCAL_ENV_FILE:"true",OIDC_CLIENT_SECRET:"test-only-secret"},
       stdio:["ignore","ignore","pipe"],
     });
     child.stderr.setEncoding("utf8");
@@ -47,7 +47,7 @@ describe("isolated TypeScript API shell", () => {
     const exitCode=await new Promise(resolve=>child.once("exit",resolve));
     expect(exitCode).not.toBe(0);
     expect(stderr).toContain("必须配置 DATABASE_URL");
-    expect(stderr).not.toContain("legacy-test-secret");
+    expect(stderr).not.toContain("test-only-secret");
   });
 
   it("starts without local secrets and enforces runtime contracts", async () => {
@@ -71,8 +71,6 @@ describe("isolated TypeScript API shell", () => {
         NODE_ENV: "test",
         OPENAI_API_KEY: "",
         SKIP_LOCAL_ENV_FILE: "true",
-        SUPABASE_SECRET_KEY: "test-only-not-a-real-secret",
-        SUPABASE_URL: "http://127.0.0.1:9",
       },
       stdio: ["ignore", "pipe", "pipe"],
     });

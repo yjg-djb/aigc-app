@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "source": "legacy-export-simulation",
+  "exportedAt": "2026-08-02T00:00:00.000Z",
+  "usersFile": "auth-users.json",
+  "tablesFile": "tables.json",
+  "storageFile": "storage.json"
+}

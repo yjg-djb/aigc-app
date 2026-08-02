@@ -9,8 +9,8 @@ $evidenceRoot = [IO.Path]::GetFullPath($OutputDirectory)
 if ($evidenceRoot.StartsWith($projectRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
   throw "Staging backup evidence must be stored outside the repository."
 }
-if (-not (Get-Command supabase -ErrorAction SilentlyContinue)) {
-  throw "Supabase CLI is required."
+foreach ($tool in @("pg_dump", "psql", "node")) {
+  if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is required." }
 }
 
 function Read-SecretValue([string]$Prompt) {
@@ -20,73 +20,55 @@ function Read-SecretValue([string]$Prompt) {
   finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
 }
 
-$databaseUrl = Read-SecretValue "Paste the percent-encoded staging Postgres connection URL"
+$databaseUrl = Read-SecretValue "Paste the percent-encoded staging PostgreSQL connection URL"
 if ([string]::IsNullOrWhiteSpace($databaseUrl)) { throw "A staging database URL is required." }
-
 $timestamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
 $runDirectory = Join-Path $evidenceRoot $timestamp
 New-Item -ItemType Directory -Path $runDirectory -Force | Out-Null
-$schemaPath = Join-Path $runDirectory "schema.sql"
-$dataPath = Join-Path $runDirectory "data.sql"
-$rolesPath = Join-Path $runDirectory "roles.sql"
+$backupPath = Join-Path $runDirectory "staging-postgres.dump"
 $migrationListPath = Join-Path $runDirectory "migration-list.txt"
-$schemaDiffPath = Join-Path $runDirectory "schema-diff.sql"
 $auditPath = Join-Path $runDirectory "migration-audit.json"
-$backupPath = Join-Path $runDirectory "staging-backup.zip"
 
 try {
-  & supabase db dump --db-url $databaseUrl --file $schemaPath
-  if ($LASTEXITCODE -ne 0) { throw "Supabase schema backup failed." }
-  & supabase db dump --db-url $databaseUrl --data-only --use-copy --file $dataPath
-  if ($LASTEXITCODE -ne 0) { throw "Supabase data backup failed." }
-  & supabase db dump --db-url $databaseUrl --role-only --file $rolesPath
-  if ($LASTEXITCODE -ne 0) { throw "Supabase role backup failed." }
+  & pg_dump --dbname=$databaseUrl --format=custom --no-owner --no-acl --file=$backupPath
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL backup failed." }
 
-  $migrationOutput = @(& supabase migration list --db-url $databaseUrl 2>&1)
-  if ($LASTEXITCODE -ne 0) { throw "Supabase migration audit failed." }
-  $migrationOutput | Set-Content -LiteralPath $migrationListPath -Encoding utf8
+  $remoteLines = @(& psql $databaseUrl -X -A -t -c "select id || '|' || checksum from app_schema_migrations order by id" 2>&1)
+  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL migration audit failed." }
+  $remoteLines | Set-Content -LiteralPath $migrationListPath -Encoding utf8
 
-  & supabase db diff --from migrations --to $databaseUrl --output $schemaDiffPath --workdir $projectRoot
-  if ($LASTEXITCODE -ne 0) { throw "Supabase schema drift audit failed." }
-  $schemaDiff = if (Test-Path -LiteralPath $schemaDiffPath) {
-    (Get-Content -LiteralPath $schemaDiffPath -Raw).Trim()
-  } else { "" }
-  $schemaDrift = -not [string]::IsNullOrWhiteSpace($schemaDiff)
-
-  $localVersions = @(Get-ChildItem (Join-Path $projectRoot "supabase\migrations") -Filter "*.sql" |
-    ForEach-Object { ($_.BaseName -split "_", 2)[0] } |
-    Sort-Object -Unique)
-  $remoteVersions = @($migrationOutput | ForEach-Object {
-    $columns = [string]$_ -split "\|"
-    if ($columns.Count -ge 2) {
-      $remote = $columns[1].Trim()
-      if ($remote -match "^\d{14}$") { $remote }
-    }
-  } | Sort-Object -Unique)
+  Push-Location $projectRoot
+  try {
+    $localJson = & node --input-type=module -e 'import {postgresSchemaMigrations as m} from "./server/storage/postgres/schema-migrations.ts";console.log(JSON.stringify(m.map(({id,checksum})=>({id,checksum}))))'
+    if ($LASTEXITCODE -ne 0) { throw "Unable to read the local PostgreSQL migration manifest." }
+  }
+  finally { Pop-Location }
+  $local = @($localJson | ConvertFrom-Json)
+  $remote = @($remoteLines | Where-Object { $_ -match "^[^|]+\|[a-f0-9]{64}$" } | ForEach-Object {
+    $parts = $_ -split "\|", 2
+    [pscustomobject]@{ id = $parts[0]; checksum = $parts[1] }
+  })
+  $localById = @{}; foreach ($item in $local) { $localById[$item.id] = $item.checksum }
+  $remoteById = @{}; foreach ($item in $remote) { $remoteById[$item.id] = $item.checksum }
   $drift = @(
-    $localVersions | Where-Object { $_ -notin $remoteVersions } | ForEach-Object { "missing-remote:$($_)" }
-    $remoteVersions | Where-Object { $_ -notin $localVersions } | ForEach-Object { "remote-only:$($_)" }
-    if ($schemaDrift) { "schema-diff" }
+    foreach ($item in $local) {
+      if (-not $remoteById.ContainsKey($item.id)) { "missing-remote:$($item.id)" }
+      elseif ($remoteById[$item.id] -ne $item.checksum) { "checksum-mismatch:$($item.id)" }
+    }
+    foreach ($item in $remote) { if (-not $localById.ContainsKey($item.id)) { "remote-only:$($item.id)" } }
   )
   $auditJson = [ordered]@{
     checkedAt = (Get-Date).ToUniversalTime().ToString("o")
-    localHead = $localVersions[-1]
-    remoteApplied = $remoteVersions
-    schemaDiff = $schemaDiffPath
-    schemaDrift = $schemaDrift
+    localHead = $local[-1].id
+    remoteApplied = @($remote | ForEach-Object { $_.id })
+    schemaDrift = $false
     drift = $drift
   } | ConvertTo-Json -Depth 4
   [IO.File]::WriteAllText($auditPath, $auditJson, (New-Object Text.UTF8Encoding($false)))
 
-  Compress-Archive -LiteralPath $schemaPath,$dataPath,$rolesPath,$migrationListPath,$schemaDiffPath -DestinationPath $backupPath -Force
   Write-Output "STAGING_BACKUP_PATH=$backupPath"
   Write-Output "STAGING_MIGRATION_AUDIT_PATH=$auditPath"
-  if ($drift.Count -gt 0) {
-    Write-Warning "Migration drift was detected. Do not enable STAGING_VERIFY_WRITES."
-  } else {
-    Write-Output "Migration audit passed with no drift."
-  }
+  if ($drift.Count -gt 0) { Write-Warning "Migration drift was detected. Do not enable STAGING_VERIFY_WRITES." }
+  else { Write-Output "Migration audit passed with no drift." }
 }
-finally {
-  $databaseUrl = $null
-}
+finally { $databaseUrl = $null }

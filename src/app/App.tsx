@@ -47,10 +47,7 @@ import {
   presentationDemoEnabled,
   requiresCloudConfiguration,
 } from "./runtime/runtimeMode";
-import {
-  isSupabaseConfigured,
-  signOut as signOutSupabase,
-} from "./services/supabase";
+import { isIdentityConfigured,signOut } from "./services/identity";
 import { CheckCircle2, AlertTriangle, Package, RefreshCw } from "lucide-react";
 import { recordConversionEvent } from "./services/conversionFunnel";
 import { clientRouteGroup } from "./services/telemetry";
@@ -63,7 +60,7 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const presentationDemo = presentationDemoEnabled;
-  const cloudModeEnabled = isSupabaseConfigured;
+  const cloudModeEnabled = isIdentityConfigured;
   const cloudConfigurationRequired = requiresCloudConfiguration(appRuntimeMode);
   const runtimeConfigurationValid = !cloudConfigurationRequired || cloudModeEnabled;
   const catalogStorageKey = buildEnvironmentStorageKey(appRuntimeMode, "catalog-cache");
@@ -225,7 +222,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     try {
-      await signOutSupabase();
+      await signOut();
       applyAuthSession(null);
       showNotice("已退出登录");
     } catch (error) {
@@ -285,7 +282,7 @@ export default function App() {
             <AlertTriangle size={28} className="mx-auto text-amber-500" />
             <h1 className="mt-3 text-[17px] font-extrabold text-slate-950">运行环境配置不完整</h1>
             <p className="mt-2 text-[12px] leading-5 text-slate-500">
-              {appRuntimeMode} 模式必须配置 Supabase 地址与公开密钥，系统已停止加载演示账号和本机订单。
+              {appRuntimeMode} 模式必须配置 OIDC 身份服务，系统已停止加载演示账号和本机订单。
             </p>
           </div>
         </div>
@@ -310,7 +307,7 @@ export default function App() {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <AuthGate onSession={applyAuthSession} />
+          <AuthGate />
         </div>
       </div>
     );

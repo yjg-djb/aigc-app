@@ -1,15 +1,37 @@
+import { PutObjectCommand,S3Client } from "@aws-sdk/client-s3";
 import type { ProductAssetStorage } from "../context/product-assets.ts";
 
+function trimTrailingSlash(value:string):string{return value.replace(/\/+$/u,"");}
+function encodeObjectKey(value:string):string{return value.split("/").map(encodeURIComponent).join("/");}
+
 export function createProductAssetStorage(environment:NodeJS.ProcessEnv=process.env):ProductAssetStorage{
-  const endpoint=String(environment.SUPABASE_URL||"").replace(/\/$/u,""),secret=String(environment.SUPABASE_SECRET_KEY||environment.SUPABASE_SERVICE_ROLE_KEY||""),bucket=String(environment.PRODUCT_ASSET_BUCKET||"product-assets"),configured=Boolean(endpoint&&secret&&bucket);
+  const endpoint=trimTrailingSlash(String(environment.S3_ENDPOINT||""));
+  const region=String(environment.S3_REGION||"us-east-1").trim();
+  const accessKeyId=String(environment.S3_ACCESS_KEY_ID||"").trim();
+  const secretAccessKey=String(environment.S3_SECRET_ACCESS_KEY||"").trim();
+  const bucket=String(environment.PRODUCT_ASSET_BUCKET||"product-assets").trim();
+  const publicBaseUrl=trimTrailingSlash(String(environment.S3_PUBLIC_BASE_URL||`${endpoint}/${bucket}`));
+  const forcePathStyle=String(environment.S3_FORCE_PATH_STYLE||"true").toLowerCase()!=="false";
+  const configured=Boolean(endpoint&&region&&accessKeyId&&secretAccessKey&&bucket&&publicBaseUrl);
+  const client=configured?new S3Client({endpoint,region,forcePathStyle,credentials:{accessKeyId,secretAccessKey}}):null;
+
   return{
     configured,
-    provider:configured?"supabase-storage":"unconfigured",
+    provider:configured?"s3":"unconfigured",
     async store(input){
-      if(!configured)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED",retryable:false,expose:true});
-      const response=await fetch(`${endpoint}/storage/v1/object/${encodeURIComponent(bucket)}/${input.key}`,{method:"POST",headers:{apikey:secret,Authorization:`Bearer ${secret}`,"Content-Type":input.contentType,"Cache-Control":"3600","x-upsert":"false"},body:Uint8Array.from(input.bytes)});
-      if(!response.ok)throw Object.assign(new Error(`商品图片上传失败 (${response.status})`),{statusCode:response.status>=500?503:response.status,code:"OBJECT_STORAGE_UPLOAD_FAILED",retryable:response.status>=500,expose:true});
-      return{path:input.key,url:`${endpoint}/storage/v1/object/public/${encodeURIComponent(bucket)}/${input.key}`};
+      if(!client)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED",retryable:false,expose:true});
+      try{
+        await client.send(new PutObjectCommand({
+          Bucket:bucket,
+          Key:input.key,
+          Body:input.bytes,
+          ContentType:input.contentType,
+          CacheControl:"public, max-age=31536000, immutable",
+        }));
+      }catch(cause){
+        throw Object.assign(new Error("商品图片上传失败",{cause}),{statusCode:503,code:"OBJECT_STORAGE_UPLOAD_FAILED",retryable:true,expose:true});
+      }
+      return{path:input.key,url:`${publicBaseUrl}/${encodeObjectKey(input.key)}`};
     },
   };
 }

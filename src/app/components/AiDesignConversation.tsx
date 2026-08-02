@@ -175,7 +175,7 @@ export function AiDesignConversation({
                 <p className="mt-1 text-[12px] font-bold leading-5 text-slate-700">{guideQuestion}</p>
                 {!prompt.trim() && (
                   <div data-testid="ai-quick-starts">
-                    <p className="mt-2 text-[10px] font-bold text-slate-400">不知道怎么说？可以从一句接近你的话开始：</p>
+                    <p className="mt-2 text-[10px] font-bold text-slate-600">不知道怎么说？可以从一句接近你的话开始：</p>
                     <div className="mt-1.5 grid gap-1.5">
                       {guideLines.slice(0, 3).map(line => (
                         <button

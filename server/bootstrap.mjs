@@ -78,6 +78,7 @@ import { createUnconfiguredPaymentGateway } from "./engines/payment-gateway.mjs"
 import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
 import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
 import { createProductAssetStorage } from "./engines/product-asset-storage.ts";
+import { normalizeProductAsset } from "./context/product-assets.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
@@ -133,12 +134,9 @@ const OPENAI_API_KEY = String(process.env.OPENAI_API_KEY || "").trim();
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
 const OPENAI_IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low";
 const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_KEY ? "doubao" : "openai")).toLowerCase();
-const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
-const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const OIDC_ISSUER_URL = String(process.env.OIDC_ISSUER_URL || (SUPABASE_URL ? `${SUPABASE_URL}/auth/v1` : "")).replace(/\/$/,"");
-const OIDC_AUDIENCE = String(process.env.OIDC_AUDIENCE || "authenticated").trim();
+const OIDC_ISSUER_URL = String(process.env.OIDC_ISSUER_URL || "").replace(/\/$/,"");
+const OIDC_AUDIENCE = String(process.env.OIDC_AUDIENCE || "ido-web").trim();
 const OIDC_JWKS_URL = String(process.env.OIDC_JWKS_URL || "").trim();
-const PRODUCT_ASSET_BUCKET = process.env.PRODUCT_ASSET_BUCKET || "product-assets";
 const DEMO_USER_ID = process.env.DEMO_USER_ID || "";
 const PRESENTATION_DEMO_ENABLED = isPresentationDemoAllowed(APP_RUNTIME_MODE);
 const localDbPath = process.env.LOCAL_DB_PATH
@@ -155,7 +153,6 @@ const configured = {
   language: Boolean(DOUBAO_API_KEY),
   openai: Boolean(OPENAI_API_KEY),
   image: IMAGE_AI_PROVIDER === "doubao" ? Boolean(DOUBAO_API_KEY) : Boolean(OPENAI_API_KEY),
-  database: Boolean(SUPABASE_URL.trim() && SUPABASE_SECRET_KEY.trim()),
   postgres: Boolean(postgresRuntime),
   identity: Boolean(OIDC_ISSUER_URL && OIDC_AUDIENCE),
 };
@@ -164,7 +161,7 @@ assertUniqueApiContracts(apiContracts);
 const apiLogger = createJsonLogger("atelier-api");
 
 if (requiresCloudDatabase(APP_RUNTIME_MODE) && !configured.postgres) {
-  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 DATABASE_URL；业务数据不允许回退 Supabase 或本地 JSON`);
+  throw new Error(`${APP_RUNTIME_MODE} 运行模式必须配置 DATABASE_URL；业务数据不允许回退本地 JSON`);
 }
 
 const identityProvider = configured.identity
@@ -248,81 +245,22 @@ async function writeLocalProducts(records) {
   return records;
 }
 
-async function supabaseRequest(table, { method = "GET", query = "", body, prefer } = {}) {
-  if (!configured.database) return null;
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}${query}`, {
-    method,
-    headers: {
-      apikey: SUPABASE_SECRET_KEY,
-      Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
-      "Content-Type": "application/json",
-      Prefer: prefer || (method === "POST" ? "return=representation" : "count=exact"),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null);
-    const error = new Error(payload?.message || payload?.details || `数据库请求失败 (${response.status})`);
-    error.statusCode = response.status;
-    throw error;
-  }
-  if (response.status === 204) return [];
-  const responseText = await response.text();
-  if (!responseText.trim()) return [];
-  return JSON.parse(responseText);
-}
-
-async function requestUser(req) {
-  const authorization = req.headers.authorization || "";
-  if (configured.database && authorization.startsWith("Bearer ")) {
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: SUPABASE_SECRET_KEY, Authorization: authorization },
-    });
-    if (response.ok) return response.json();
-  }
-  if (
-    configured.database
-    && PRESENTATION_DEMO_ENABLED
-    && DEMO_USER_ID
-    && req.headers["x-zdy-presentation-demo"] === "1"
-  ) return { id:DEMO_USER_ID, app_metadata:{ presentation_demo:true } };
-  if (!configured.database && isLocalAdapterAllowed(APP_RUNTIME_MODE)) {
-    return { id:`local-${APP_RUNTIME_MODE}-user`, app_metadata:{ role:"admin", runtime_mode:APP_RUNTIME_MODE } };
-  }
-  throw Object.assign(new Error("请先登录"), { statusCode: 401 });
-}
-
-function bearerClaims(req) {
-  const token = String(req.headers.authorization || "").match(/^Bearer\s+([^\s]+)$/iu)?.[1];
-  const payload = token?.split(".")[1];
-  if (!payload) return {};
-  try { return JSON.parse(Buffer.from(payload,"base64url").toString("utf8")); }
-  catch { return {}; }
+function localDemoPrincipal() {
+  const accountId=DEMO_USER_ID||"10000000-0000-4000-8000-000000000001";
+  return{accountId,subject:accountId,issuer:"local-demo",email:null,displayName:"演示管理员",avatarUrl:null,role:"admin",assuranceLevel:"aal2",authenticationMethods:[{method:"demo",timestamp:0}]};
 }
 
 async function authenticateIdentity(req) {
-  if (identityProvider) {
-    try { return await identityProvider.authenticate(req.headers.authorization); }
-    catch (error) {
-      if (!configured.database || !["IDENTITY_PROVIDER_UNAVAILABLE","AUTH_TOKEN_ALGORITHM_UNSUPPORTED"].includes(error?.code)) throw error;
-    }
-  }
-  const user = await requestUser(req);
-  const claims = bearerClaims(req);
-  const role = ["admin","merchant"].includes(user?.app_metadata?.role) ? user.app_metadata.role : "consumer";
-  return {
-    accountId:user.id,
-    subject:user.id,
-    issuer:OIDC_ISSUER_URL || "supabase-userinfo",
-    email:user.email || null,
-    displayName:String(user?.user_metadata?.display_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "用户").slice(0,40),
-    avatarUrl:user?.user_metadata?.avatar_url || null,
-    role,
-    assuranceLevel:claims.aal === "aal2" ? "aal2" : claims.aal === "aal1" ? "aal1" : null,
-    authenticationMethods:Array.isArray(claims.amr)
-      ? claims.amr.filter(item => item?.method && Number.isFinite(Number(item.timestamp))).map(item => ({ method:String(item.method),timestamp:Number(item.timestamp) }))
-      : [],
-  };
+  const authorization=String(req.headers.authorization||"");
+  const explicitDemo=PRESENTATION_DEMO_ENABLED&&req.headers["x-zdy-presentation-demo"]==="1";
+  if(!authorization&&(explicitDemo||isLocalAdapterAllowed(APP_RUNTIME_MODE)))return localDemoPrincipal();
+  if(!identityProvider)throw Object.assign(new Error("身份服务尚未配置"),{statusCode:503,code:"IDENTITY_PROVIDER_NOT_CONFIGURED",retryable:false,expose:true});
+  return identityProvider.authenticate(authorization);
+}
+
+async function requestUser(req) {
+  const principal=await authenticateIdentity(req);
+  return{id:principal.accountId,email:principal.email,app_metadata:{role:principal.role},user_metadata:{display_name:principal.displayName,avatar_url:principal.avatarUrl}};
 }
 
 async function optionalAuthenticateIdentity(req) {
@@ -352,116 +290,27 @@ async function requireStoreManager(req) {
   return { user, store };
 }
 
-async function resolvePurchasableSelection(productId, variantId, quantity) {
-  if (configured.database) {
-    const products = await supabaseRequest("products", {
-      query: `?select=id,name,sku,base_price,cover_url,status&id=eq.${encodeURIComponent(productId)}&status=eq.active&limit=1`,
-    });
-    const product = products?.[0];
-    if (!product) throw Object.assign(new Error("商品不存在或已下架"), { statusCode: 400 });
-    const variants = await supabaseRequest("product_variants", {
-      query: `?select=id,product_id,name,sku,attributes,price,stock&product_id=eq.${encodeURIComponent(productId)}`,
-    });
-    if (variants?.length && !variantId) throw Object.assign(new Error("请选择商品规格"), { statusCode: 400 });
-    const variant = variantId ? variants?.find(item => item.id === String(variantId)) : null;
-    if (variantId && !variant) throw Object.assign(new Error("商品规格不存在或已失效"), { statusCode: 400 });
-    if (variant && Number(variant.stock) < quantity) throw Object.assign(new Error("当前规格库存不足"), { statusCode: 409 });
-    return { product, variant };
-  }
-  return null;
-}
-
-async function persistRecord(table, localCollection, record) {
-  if (configured.database) {
-    const rows = await supabaseRequest(table, { method: "POST", body: record });
-    return rows?.[0] ?? record;
-  }
+async function persistRecord(_table, localCollection, record) {
   return writeLocalRecord(localCollection, record);
 }
 
-function imageFileInfo(contentType = "image/png") {
-  const normalized = contentType.toLowerCase();
-  if (normalized.includes("jpeg") || normalized.includes("jpg")) return { extension: "jpg", contentType: "image/jpeg" };
-  if (normalized.includes("webp")) return { extension: "webp", contentType: "image/webp" };
-  return { extension: "png", contentType: "image/png" };
-}
-
-function validateUploadedImage(bytes, contentType) {
-  const isJpeg = contentType === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const isPng = contentType === "image/png" && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  const isWebp = contentType === "image/webp" && bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WEBP";
-  if (!isJpeg && !isPng && !isWebp) {
-    throw Object.assign(new Error("图片内容与文件类型不匹配"), { statusCode: 400 });
-  }
-}
-
-async function ensureProductAssetBucket() {
-  const headers = { apikey:SUPABASE_SECRET_KEY, Authorization:`Bearer ${SUPABASE_SECRET_KEY}` };
-  const current = await fetch(`${SUPABASE_URL}/storage/v1/bucket/${PRODUCT_ASSET_BUCKET}`, { headers });
-  if (current.ok) return;
-  if (current.status !== 404) throw new Error(`商品图片存储检查失败 (${current.status})`);
-
-  const created = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
-    method: "POST",
-    headers: { ...headers, "Content-Type":"application/json" },
-    body: JSON.stringify({
-      id: PRODUCT_ASSET_BUCKET,
-      name: PRODUCT_ASSET_BUCKET,
-      public: true,
-      file_size_limit: 6 * 1024 * 1024,
-      allowed_mime_types: ["image/jpeg", "image/png", "image/webp"],
-    }),
-  });
-  if (!created.ok && created.status !== 409) throw new Error(`商品图片存储创建失败 (${created.status})`);
-}
-
 async function storeProductImage({ dataBase64, contentType }, storeId) {
-  const normalizedContentType = String(contentType || "").toLowerCase();
-  if (!["image/jpeg", "image/png", "image/webp"].includes(normalizedContentType)) {
-    throw Object.assign(new Error("仅支持 JPG、PNG 或 WebP 图片"), { statusCode: 400 });
-  }
-  if (!dataBase64 || !/^[a-z0-9+/]+={0,2}$/i.test(dataBase64)) {
-    throw Object.assign(new Error("图片数据格式不正确"), { statusCode: 400 });
-  }
-  const bytes = Buffer.from(dataBase64, "base64");
-  if (!bytes.length || bytes.length > 6 * 1024 * 1024) {
-    throw Object.assign(new Error("商品图片不能超过 6 MB"), { statusCode: 413 });
-  }
-  validateUploadedImage(bytes, normalizedContentType);
-  const file = imageFileInfo(normalizedContentType);
-  const objectPath = `stores/${storeId}/products/${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${file.extension}`;
-
-  if (configured.database) {
-    await ensureProductAssetBucket();
-    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${PRODUCT_ASSET_BUCKET}/${objectPath}`, {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_SECRET_KEY,
-        Authorization: `Bearer ${SUPABASE_SECRET_KEY}`,
-        "Content-Type": file.contentType,
-      },
-      body: bytes,
-    });
-    if (!response.ok) throw new Error(`商品图片上传失败 (${response.status})`);
-    return { path:objectPath, url:`${SUPABASE_URL}/storage/v1/object/public/${PRODUCT_ASSET_BUCKET}/${objectPath}` };
-  }
-
-  const localName = `product-${crypto.randomUUID()}.${file.extension}`;
+  const asset=normalizeProductAsset({dataBase64,contentType});
+  const objectPath = `stores/${storeId}/products/${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${asset.extension}`;
+  if(productAssetStorage.configured)return productAssetStorage.store({key:objectPath,contentType:asset.contentType,bytes:asset.bytes});
+  if(!isLocalAdapterAllowed(APP_RUNTIME_MODE))return productAssetStorage.store({key:objectPath,contentType:asset.contentType,bytes:asset.bytes});
+  const localName = `product-${crypto.randomUUID()}.${asset.extension}`;
   await mkdir(generatedDir, { recursive:true });
-  await writeFile(path.join(generatedDir, localName), bytes);
+  await writeFile(path.join(generatedDir, localName), asset.bytes);
   return { path:`generated/${localName}`, url:`/generated/${localName}` };
 }
 
 const creationRepository = createCreationRepository({
-  databaseConfigured: configured.database,
   persistRecord,
   readLocalDb,
-  supabaseRequest,
 });
 const favoriteRepository = createFavoriteRepository({
-  databaseConfigured: configured.database,
   readLocalDb,
-  supabaseRequest,
   writeLocalDb,
 });
 const creationService = createCreationService({
@@ -474,10 +323,7 @@ const favoriteService = createFavoriteService({
   now: () => new Date().toISOString(),
 });
 const cartRepository = createCartRepository({
-  databaseConfigured: configured.database,
   readLocalDb,
-  resolveRemoteSelection: resolvePurchasableSelection,
-  supabaseRequest,
   writeLocalDb,
 });
 const cartService = createCartService({
@@ -486,9 +332,7 @@ const cartService = createCartService({
   now: () => new Date().toISOString(),
 });
 const addressRepository = createAddressRepository({
-  databaseConfigured: configured.database,
   readLocalDb,
-  supabaseRequest,
   writeLocalDb,
 });
 const addressService = createAddressService({
@@ -498,26 +342,20 @@ const addressService = createAddressService({
 });
 const orderRepository = createOrderRepository({
   createId: () => crypto.randomUUID(),
-  databaseConfigured: configured.database,
   now: () => new Date().toISOString(),
   orderNumber: () => `OD${Date.now()}`,
   readLocalDb,
-  supabaseRequest,
   withLocalOrderLock,
   writeLocalDb,
 });
 const notificationRepository = createNotificationRepository({
-  databaseConfigured: configured.database,
   readLocalDb,
-  supabaseRequest,
   writeLocalDb,
 });
 const notificationService = createNotificationService({ notificationRepository });
 const storeRepository = createStoreRepository({
-  databaseConfigured: configured.database,
   localAdapterAllowed: isLocalAdapterAllowed(APP_RUNTIME_MODE),
   readLocalDb,
-  supabaseRequest,
   writeLocalDb,
 });
 const storeService = createStoreService({
@@ -528,9 +366,7 @@ const storeService = createStoreService({
   storeRepository,
 });
 const catalogRepository = createCatalogRepository({
-  databaseConfigured: configured.database,
   readLocalDb,
-  supabaseRequest,
   writeLocalDb,
   writeLocalProducts,
 });
@@ -787,7 +623,6 @@ export async function startServer() {
     runtimeMode: APP_RUNTIME_MODE,
     imageProvider: IMAGE_AI_PROVIDER,
     imageConfigured: configured.image,
-    legacyDatabaseConfigured: configured.database,
     postgresConfigured: configured.postgres,
     paymentConfigured: paymentGateway.configured,
     alertDeliveryReady: alertDeliveryEngine.state.ready,

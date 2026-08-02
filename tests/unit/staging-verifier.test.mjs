@@ -12,8 +12,8 @@ function verificationEnv(overrides = {}) {
   return {
     APP_RUNTIME_MODE:"staging",
     STAGING_API_BASE_URL:"http://api.test",
-    STAGING_SUPABASE_URL:"https://project.supabase.co",
-    STAGING_SUPABASE_PUBLISHABLE_KEY:"public-key",
+    STAGING_OIDC_ISSUER_URL:"https://identity.example.test/realms/ido",
+    STAGING_OIDC_VERIFIER_CLIENT_ID:"ido-staging-verifier",
     STAGING_BUYER_A_EMAIL:"buyer-a@example.test",
     STAGING_BUYER_A_PASSWORD:"buyer-a-secret",
     STAGING_BUYER_B_EMAIL:"buyer-b@example.test",
@@ -34,6 +34,11 @@ function json(status, payload) {
   });
 }
 
+function accessToken(role){
+  const claims={sub:`user-${role}`,account_id:`user-${role}`,realm_access:{roles:role==="admin"?["admin"]:role==="merchant"?["merchant"]:["consumer"]}};
+  return `header.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`;
+}
+
 function readonlyFetch() {
   const roleByEmail = {
     "buyer-a@example.test":"buyerA",
@@ -43,21 +48,19 @@ function readonlyFetch() {
   };
   return vi.fn(async (input, init = {}) => {
     const url = new URL(String(input));
-    if (url.hostname === "project.supabase.co") {
-      const { email } = JSON.parse(String(init.body));
+    if (url.hostname === "identity.example.test") {
+      const email = new URLSearchParams(String(init.body)).get("username");
       const role = roleByEmail[email];
-      return json(200, {
-        access_token:`token-${role}`,
-        user:{ id:`user-${role}`, app_metadata:role === "admin" ? { role:"admin" } : {} },
-      });
+      return json(200,{access_token:accessToken(role)});
     }
     const authorization = new Headers(init.headers).get("Authorization");
-    const role = authorization?.replace("Bearer token-", "") || "anonymous";
+    const role = authorization ? Object.keys(roleByEmail).map(email=>roleByEmail[email]).find(candidate=>authorization===`Bearer ${accessToken(candidate)}`)||"anonymous" : "anonymous";
     if (url.pathname === "/api/health") return json(200, {
       ok:true,
       runtimeMode:"staging",
-      configured:{ postgres:true, doubao:true },
+      configured:{ postgres:true, doubao:true, identity:true },
       postgres:{ configured:true,reachable:true },
+      objectStorage:{ configured:true,provider:"s3" },
       imageProvider:"doubao",
       paymentConfigured:false,
     });
@@ -85,13 +88,14 @@ function writableFetch() {
   return vi.fn(async (input, init = {}) => {
     const url = new URL(String(input));
     const method = init.method || "GET";
-    const body = init.body ? JSON.parse(String(init.body)) : null;
-    if (url.hostname === "project.supabase.co") {
-      const role = roleByEmail[body.email];
-      return json(200, { access_token:`token-${role}`, user:{ id:`user-${role}`, app_metadata:role === "admin" ? { role:"admin" } : {} } });
+    const body = init.body && url.hostname !== "identity.example.test" ? JSON.parse(String(init.body)) : null;
+    if (url.hostname === "identity.example.test") {
+      const role=roleByEmail[new URLSearchParams(String(init.body)).get("username")];
+      return json(200,{access_token:accessToken(role)});
     }
-    const role = new Headers(init.headers).get("Authorization")?.replace("Bearer token-", "") || "anonymous";
-    if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ postgres:true, doubao:true }, postgres:{ configured:true,reachable:true }, imageProvider:"doubao", paymentConfigured:false });
+    const authorization=new Headers(init.headers).get("Authorization");
+    const role=authorization?Object.keys(roleByEmail).map(email=>roleByEmail[email]).find(candidate=>authorization===`Bearer ${accessToken(candidate)}`)||"anonymous":"anonymous";
+    if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ postgres:true, doubao:true, identity:true }, postgres:{ configured:true,reachable:true }, objectStorage:{ configured:true,provider:"s3" }, imageProvider:"doubao", paymentConfigured:false });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
@@ -158,8 +162,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"202607280001",
-        remoteApplied:["202607280001"],
+        localHead:"0011_legacy_data_continuity",
+        remoteApplied:["0011_legacy_data_continuity"],
         schemaDrift:false,
         drift:[],
       }));
@@ -193,8 +197,9 @@ describe("staging verifier", () => {
       if (url.pathname === "/api/health") return json(200, {
         ok:true,
         runtimeMode:"staging",
-        configured:{ postgres:true, doubao:true },
+        configured:{ postgres:true, doubao:true, identity:true },
         postgres:{ configured:true,reachable:true },
+        objectStorage:{ configured:true,provider:"s3" },
         imageProvider:"doubao",
       });
       throw new Error("Authentication must not run after a failed health gate");
@@ -213,8 +218,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"202607280001",
-        remoteApplied:["202607280001"],
+        localHead:"0011_legacy_data_continuity",
+        remoteApplied:["0011_legacy_data_continuity"],
         schemaDrift:false,
         drift:[],
       }));

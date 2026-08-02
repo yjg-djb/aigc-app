@@ -17,13 +17,20 @@ interface JwtClaims {
   readonly iss?: string;
   readonly aud?: string | readonly string[];
   readonly exp?: number;
+  readonly iat?: number;
+  readonly auth_time?: number;
   readonly nbf?: number;
   readonly email?: string;
   readonly name?: string;
+  readonly preferred_username?: string;
+  readonly picture?: string;
+  readonly account_id?: string;
   readonly user_metadata?: Record<string,unknown>;
   readonly app_metadata?: Record<string,unknown>;
   readonly aal?: string;
-  readonly amr?: readonly { readonly method?: string; readonly timestamp?: number }[];
+  readonly acr?: string | number;
+  readonly amr?: readonly (string | { readonly method?: string; readonly timestamp?: number })[];
+  readonly realm_access?: { readonly roles?: readonly string[] };
 }
 
 interface JwkSet {
@@ -73,18 +80,25 @@ function accountIdForSubject(subject: string): string {
 
 function resolveRole(claims: JwtClaims): AccountRole {
   const role = String(claims.app_metadata?.role || "").toLowerCase();
-  return role === "admin" || role === "merchant" ? role : "consumer";
+  const realmRoles = new Set(claims.realm_access?.roles?.map(value => String(value).toLowerCase()) ?? []);
+  if (role === "admin" || realmRoles.has("admin")) return "admin";
+  if (role === "merchant" || realmRoles.has("merchant")) return "merchant";
+  return "consumer";
 }
 
-function resolveAal(value: string | undefined): AuthenticatorAssuranceLevel {
-  return value === "aal2" ? "aal2" : value === "aal1" ? "aal1" : null;
+function resolveAal(claims: JwtClaims): AuthenticatorAssuranceLevel {
+  const explicit = String(claims.aal || claims.acr || "").toLowerCase();
+  if (["2","aal2","gold"].includes(explicit)) return "aal2";
+  const methods = claims.amr ?? [];
+  if (methods.some(item => ["otp","totp","mfa","hwk"].includes(typeof item === "string" ? item.toLowerCase() : String(item.method || "").toLowerCase()))) return "aal2";
+  return explicit === "1" || explicit === "aal1" || claims.sub ? "aal1" : null;
 }
 
-function resolveMethods(value: JwtClaims["amr"]): readonly AuthenticationMethod[] {
+function resolveMethods(value: JwtClaims["amr"],fallbackTimestamp: number): readonly AuthenticationMethod[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap(item => {
-    const method = String(item?.method || "").trim();
-    const timestamp = Number(item?.timestamp || 0);
+    const method = String(typeof item === "string" ? item : item?.method || "").trim();
+    const timestamp = Number(typeof item === "string" ? fallbackTimestamp : item?.timestamp || fallbackTimestamp);
     return method && Number.isFinite(timestamp) && timestamp > 0 ? [{ method,timestamp }] : [];
   });
 }
@@ -157,15 +171,15 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
         || claims.exp < now-clockToleranceSeconds
         || Number(claims.nbf || 0) > now+clockToleranceSeconds) throw identityError();
       return {
-        accountId:accountIdForSubject(claims.sub),
+        accountId:accountIdForSubject(claims.account_id || claims.sub),
         subject:claims.sub,
         issuer,
         email:claims.email ? String(claims.email).slice(0,320) : null,
-        displayName:String(claims.user_metadata?.display_name || claims.user_metadata?.full_name || claims.name || claims.email?.split("@")[0] || "用户").slice(0,40),
-        avatarUrl:claims.user_metadata?.avatar_url ? String(claims.user_metadata.avatar_url).slice(0,2048) : null,
+        displayName:String(claims.user_metadata?.display_name || claims.user_metadata?.full_name || claims.name || claims.preferred_username || claims.email?.split("@")[0] || "用户").slice(0,40),
+        avatarUrl:claims.user_metadata?.avatar_url || claims.picture ? String(claims.user_metadata?.avatar_url || claims.picture).slice(0,2048) : null,
         role:resolveRole(claims),
-        assuranceLevel:resolveAal(claims.aal),
-        authenticationMethods:resolveMethods(claims.amr),
+        assuranceLevel:resolveAal(claims),
+        authenticationMethods:resolveMethods(claims.amr,Number(claims.auth_time || claims.iat || now)),
       };
     },
   };

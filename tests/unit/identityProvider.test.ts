@@ -40,4 +40,21 @@ describe("OIDC JWT identity provider",()=>{
       await expect(provider.authenticate(`Bearer ${signed.token}`)).rejects.toMatchObject({ statusCode:401,code:"AUTHENTICATION_REQUIRED" });
     }
   });
+
+  it("maps Keycloak realm roles, preserved account ids and OTP assurance",async()=>{
+    const now=Math.floor(Date.now()/1000);
+    const signed=tokenFor({
+      sub:"7a41df7b-e002-4ac7-ac66-efde0907f79c",
+      account_id:"22222222-2222-4222-8222-222222222222",
+      iss:"http://identity.test/realms/ido",aud:["account","ido-web"],exp:now+600,iat:now,auth_time:now,
+      email:"merchant@example.test",preferred_username:"merchant@example.test",name:"迁移商家",
+      realm_access:{ roles:["consumer","merchant"] },acr:"2",amr:["pwd","otp"],
+    });
+    const provider=createJwtIdentityProvider({ issuer:"http://identity.test/realms/ido",audience:"ido-web",fetch:async()=>new Response(JSON.stringify({ keys:[signed.jwk] })) });
+    await expect(provider.authenticate(`Bearer ${signed.token}`)).resolves.toMatchObject({
+      accountId:"22222222-2222-4222-8222-222222222222",subject:"7a41df7b-e002-4ac7-ac66-efde0907f79c",
+      role:"merchant",assuranceLevel:"aal2",displayName:"迁移商家",
+      authenticationMethods:[{method:"pwd",timestamp:now},{method:"otp",timestamp:now}],
+    });
+  });
 });

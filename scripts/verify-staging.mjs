@@ -1,15 +1,15 @@
 import crypto from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { postgresSchemaMigrations } from "../server/storage/postgres/schema-migrations.ts";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SAFE_LOCAL_KEYS = new Set([
   "APP_RUNTIME_MODE",
   "STAGING_SECRET_ROTATED_AT",
-  "SUPABASE_URL",
-  "VITE_SUPABASE_URL",
-  "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "OIDC_ISSUER_URL",
+  "OIDC_VERIFIER_CLIENT_ID",
   "VITE_API_BASE_URL",
 ]);
 const ACCOUNT_ENV = {
@@ -51,12 +51,7 @@ function requireRecentTimestamp(value, label, now = Date.now()) {
 }
 
 function latestLocalMigration() {
-  const migrationsDir = path.join(rootDir, "supabase", "migrations");
-  return readdirSync(migrationsDir)
-    .filter(name => name.endsWith(".sql"))
-    .sort()
-    .at(-1)
-    ?.split("_")[0] || "";
+  return postgresSchemaMigrations.at(-1)?.id || "";
 }
 
 function writeEvidence(env, now) {
@@ -87,12 +82,12 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   const missing = [];
   const runtimeMode = String(env.APP_RUNTIME_MODE || "").trim().toLowerCase();
   const apiBaseUrl = baseUrl(env.STAGING_API_BASE_URL || env.VITE_API_BASE_URL || "http://127.0.0.1:8787");
-  const supabaseUrl = baseUrl(env.STAGING_SUPABASE_URL || env.SUPABASE_URL || env.VITE_SUPABASE_URL);
-  const publishableKey = String(env.STAGING_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || "").trim();
+  const issuerUrl = baseUrl(env.STAGING_OIDC_ISSUER_URL || env.OIDC_ISSUER_URL);
+  const verifierClientId = String(env.STAGING_OIDC_VERIFIER_CLIENT_ID || env.OIDC_VERIFIER_CLIENT_ID || "ido-staging-verifier").trim();
   const rotatedAt = requireRecentTimestamp(env.STAGING_SECRET_ROTATED_AT, "STAGING_SECRET_ROTATED_AT", now);
   if (runtimeMode !== "staging") missing.push("APP_RUNTIME_MODE=staging");
-  if (!supabaseUrl) missing.push("STAGING_SUPABASE_URL or SUPABASE_URL");
-  if (!publishableKey) missing.push("STAGING_SUPABASE_PUBLISHABLE_KEY or VITE_SUPABASE_PUBLISHABLE_KEY");
+  if (!issuerUrl) missing.push("STAGING_OIDC_ISSUER_URL or OIDC_ISSUER_URL");
+  if (!verifierClientId) missing.push("STAGING_OIDC_VERIFIER_CLIENT_ID or OIDC_VERIFIER_CLIENT_ID");
   for (const keys of Object.values(ACCOUNT_ENV)) {
     for (const key of keys) if (!String(env[key] || "").trim()) missing.push(key);
   }
@@ -100,8 +95,8 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   const verifyWrites = String(env.STAGING_VERIFY_WRITES || "").toLowerCase() === "true";
   return {
     apiBaseUrl,
-    publishableKey,
-    supabaseUrl,
+    issuerUrl,
+    verifierClientId,
     rotatedAt,
     verifyWrites,
     writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
@@ -145,15 +140,22 @@ async function requestJson(fetchImpl, url, {
 
 async function signIn(fetchImpl, config, role) {
   const account = config.accounts[role];
-  const { payload } = await requestJson(fetchImpl, `${config.supabaseUrl}/auth/v1/token?grant_type=password`, {
-    body:{ email:account.email, password:account.password },
-    expected:[200],
-    headers:{ apikey:config.publishableKey },
-    label:`${role} authentication`,
+  const response=await fetchImpl(`${config.issuerUrl}/protocol/openid-connect/token`,{
     method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body:new URLSearchParams({grant_type:"password",client_id:config.verifierClientId,username:account.email,password:account.password}),
   });
-  assert(payload?.access_token && payload?.user?.id, `${role} authentication returned an incomplete session`);
-  return { id:String(payload.user.id), role:payload.user.app_metadata?.role, token:String(payload.access_token) };
+  const payload=await responsePayload(response);
+  if(response.status!==200)throw new StagingVerificationError(`${role} authentication returned HTTP ${response.status}`);
+  const token=String(payload?.access_token||""),encodedClaims=token.split(".")[1];
+  assert(token&&encodedClaims,`${role} authentication returned an incomplete session`);
+  let claims;
+  try{claims=JSON.parse(Buffer.from(encodedClaims,"base64url").toString("utf8"));}
+  catch{throw new StagingVerificationError(`${role} authentication returned an invalid access token`);}
+  const roles=Array.isArray(claims?.realm_access?.roles)?claims.realm_access.roles:[];
+  const resolvedRole=roles.includes("admin")?"admin":roles.includes("merchant")?"merchant":"consumer";
+  assert(claims?.sub,`${role} authentication token is missing sub`);
+  return{id:String(claims.account_id||claims.sub),role:resolvedRole,token};
 }
 
 async function api(fetchImpl, config, pathname, options = {}) {
@@ -363,6 +365,8 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   assert(health?.ok === true, "Health check is not OK");
   assert(health.runtimeMode === "staging", "API is not running in staging mode");
   assert(health.configured?.postgres === true && health.postgres?.reachable === true, "API does not report a reachable PostgreSQL business database");
+  assert(health.configured?.identity === true, "API does not report a configured OIDC identity provider");
+  assert(health.objectStorage?.configured === true && health.objectStorage?.provider === "s3", "API does not report configured S3 object storage");
   assert(health.configured?.doubao === true && health.imageProvider === "doubao", "API does not report a configured Doubao image provider");
   assert(health.paymentConfigured === false, "Payment must remain explicitly unconfigured during staging closure");
   logger.log("PASS health and fail-closed runtime policy");

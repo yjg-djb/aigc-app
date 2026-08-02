@@ -6,7 +6,7 @@ export type SyncableCatalogItem = {
 /**
  * Cloud records are authoritative for products that exist in the remote catalog.
  * Demo/local-only products remain on the device because they cannot be represented
- * by a Supabase product UUID yet.
+ * by a PostgreSQL product UUID yet.
  */
 export function mergeCloudProductIds(
   currentIds: number[],

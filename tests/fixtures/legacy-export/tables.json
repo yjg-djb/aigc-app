@@ -1,0 +1,51 @@
+{
+  "profiles": [
+    { "id": "10000000-0000-4000-8000-000000000001", "display_name": "迁移买家", "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" },
+    { "id": "10000000-0000-4000-8000-000000000002", "display_name": "迁移店主", "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "stores": [
+    { "id": "20000000-0000-4000-8000-000000000001", "owner_id": "10000000-0000-4000-8000-000000000002", "name": "迁移店铺", "slug": "migrated-store", "store_type": "merchant", "status": "active", "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "products": [
+    { "id": "30000000-0000-4000-8000-000000000001", "store_id": "20000000-0000-4000-8000-000000000001", "sku": "MIGRATED-1", "name": "迁移商品", "category": "测试", "resource_type": "product", "gallery": [], "base_price": 99, "currency": "CNY", "customizable": true, "customization_schema": {}, "status": "active", "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "product_variants": [
+    { "id": "40000000-0000-4000-8000-000000000001", "product_id": "30000000-0000-4000-8000-000000000001", "name": "默认", "sku": "MIGRATED-1-DEFAULT", "attributes": {}, "price": 99, "stock": 9, "created_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "creation_projects": [
+    { "id": "50000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "title": "迁移作品", "status": "completed", "payload": { "reference": "https://legacy.example.test/storage/private/reference.txt" }, "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "generation_jobs": [
+    { "id": "60000000-0000-4000-8000-000000000001", "project_id": "50000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "status": "completed", "mode": "live", "model": "legacy-model", "prompt": "迁移提示词", "input": {}, "image_url": "https://legacy.example.test/storage/private/reference.txt", "created_at": "2026-07-01T00:00:00.000Z", "completed_at": "2026-07-01T00:01:00.000Z" }
+  ],
+  "creation_assets": [
+    { "id": "70000000-0000-4000-8000-000000000001", "project_id": "50000000-0000-4000-8000-000000000001", "asset_type": "reference", "url": "https://legacy.example.test/storage/private/reference.txt", "metadata": {}, "created_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "display_scenes": [
+    { "id": "80000000-0000-4000-8000-000000000001", "project_id": "50000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "title": "迁移场景", "status": "completed", "mode": "live", "model": "legacy-model", "prompt": "场景提示词", "input": {}, "image_url": "https://legacy.example.test/storage/private/reference.txt", "created_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "addresses": [
+    { "id": "90000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "recipient": "测试用户", "phone": "18800000000", "province": "测试省", "city": "测试市", "district": "测试区", "detail": "仅用于迁移测试", "is_default": true, "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "cart_items": [
+    { "id": "a0000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "product_id": "30000000-0000-4000-8000-000000000001", "variant_id": "40000000-0000-4000-8000-000000000001", "quantity": 1, "customization": {}, "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "orders": [
+    { "id": "b0000000-0000-4000-8000-000000000001", "order_no": "MIGRATED-ORDER-1", "user_id": "10000000-0000-4000-8000-000000000001", "address_id": "90000000-0000-4000-8000-000000000001", "status": "pending_payment", "payment_status": "unpaid", "currency": "CNY", "subtotal": 99, "shipping_fee": 0, "discount": 0, "total": 99, "note": "迁移订单", "metadata": {}, "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "order_fulfillments": [
+    { "id": "c0000000-0000-4000-8000-000000000001", "order_id": "b0000000-0000-4000-8000-000000000001", "store_id": "20000000-0000-4000-8000-000000000001", "store_name": "迁移店铺", "status": "pending_payment", "subtotal": 99, "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "order_items": [
+    { "id": "d0000000-0000-4000-8000-000000000001", "order_id": "b0000000-0000-4000-8000-000000000001", "fulfillment_id": "c0000000-0000-4000-8000-000000000001", "product_id": "30000000-0000-4000-8000-000000000001", "variant_id": "40000000-0000-4000-8000-000000000001", "store_id": "20000000-0000-4000-8000-000000000001", "product_name": "迁移商品", "sku": "MIGRATED-1-DEFAULT", "unit_price": 99, "quantity": 1, "customization": {}, "line_total": 99, "created_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "payments": [
+    { "id": "e0000000-0000-4000-8000-000000000001", "order_id": "b0000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "provider": "manual", "status": "pending", "amount": 99, "currency": "CNY", "metadata": {}, "created_at": "2026-07-01T00:00:00.000Z", "updated_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "notifications": [
+    { "id": "f0000000-0000-4000-8000-000000000001", "user_id": "10000000-0000-4000-8000-000000000001", "type": "order", "title": "迁移通知", "body": "测试", "data": {}, "is_read": false, "created_at": "2026-07-01T00:00:00.000Z" }
+  ],
+  "favorites": [
+    { "user_id": "10000000-0000-4000-8000-000000000001", "product_id": "30000000-0000-4000-8000-000000000001", "created_at": "2026-07-01T00:00:00.000Z" }
+  ]
+}

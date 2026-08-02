@@ -1,0 +1,16 @@
+[
+  {
+    "id": "10000000-0000-4000-8000-000000000001",
+    "email": "buyer@example.test",
+    "email_confirmed_at": "2026-07-01T00:00:00.000Z",
+    "raw_user_meta_data": { "display_name": "迁移买家" },
+    "raw_app_meta_data": { "role": "consumer" }
+  },
+  {
+    "id": "10000000-0000-4000-8000-000000000002",
+    "email": "merchant@example.test",
+    "email_confirmed_at": "2026-07-01T00:00:00.000Z",
+    "raw_user_meta_data": { "display_name": "迁移店主" },
+    "raw_app_meta_data": { "role": "merchant" }
+  }
+]

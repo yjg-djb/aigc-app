@@ -1,76 +1,77 @@
 # AI 个性化定制平台
 
-移动端演示应用，覆盖场景内容、AI 创作、数字化展示、商品市场、购物车、订单与个人中心。
+移动端应用，覆盖 AI 创作、数字化展示、商品市场、购物车、订单、店铺和平台治理。
 
-## 本地运行
+## 当前运行架构
 
-```bash
+- 前端：React + TypeScript + Vite
+- API：Node.js + 严格 TypeScript，五层依赖边界
+- 业务数据：PostgreSQL，是唯一事实源
+- 身份：Keycloak OIDC，浏览器使用 Authorization Code + PKCE
+- 对象存储：标准 S3 接口；本地使用 SeaweedFS
+- 本地邮件：Mailpit；生产环境替换为标准 SMTP
+- 支付：边界已建立但仍明确未配置，不会伪造支付成功
+
+运行时代码不再依赖第三方一体化后端 SDK、PostgREST 或远程 RPC。
+
+## 本地启动
+
+```powershell
 pnpm install
-pnpm run api
-pnpm run dev
-# 已配置真实 Supabase、需要账号与订单联调时改用：
-pnpm run dev:staging
+pnpm verify:local-stack
+Copy-Item .env.example .env.local
+pnpm api
+pnpm dev
 ```
 
-- 前端：`http://localhost:5173`
+- 前端：`http://127.0.0.1:5173`
 - API：`http://127.0.0.1:8787`
-- 默认运行模式为 `development`。未配置 AI 时会返回明确错误，不会伪造已完成结果；本地数据适配器只允许 `development` 或 `demo`。
+- Keycloak：`http://127.0.0.1:8080`
+- Mailpit：`http://127.0.0.1:8025`
+- SeaweedFS S3：`http://127.0.0.1:8333`
+- PostgreSQL：`127.0.0.1:55435`
+
+也可以运行 `pnpm configure:secrets`，交互式生成未跟踪的 `.env.local`。不要覆盖仍需备份的旧本地配置。
 
 ## 运行模式
 
-- `production`：必须配置 Supabase；禁止 Demo 请求和本地 JSON 降级。
-- `staging`：与生产一样要求 Supabase，用于真实账号和订单联调。
-- `development`：允许本地 API 适配器，但不会自动注入演示账号资产或 AI 成功结果。
-- `demo`：前后端都必须显式配置为 `demo`，且前端 URL 必须包含 `?demo=1` 才启用演示数据和请求头。
+- `production` / `staging`：必须配置 `DATABASE_URL`；禁止 Demo 和本地 JSON 降级。
+- `development`：允许显式本地适配器，Provider 未配置时返回真实错误。
+- `demo`：前后端均须设置为 `demo`，且页面 URL 必须包含 `?demo=1`。
 
-默认 `vite build` 只允许 `production` 运行模式；错误配置会在生成产物前失败。
+真实登录所需的浏览器配置为 `VITE_OIDC_URL`、`VITE_OIDC_REALM`、`VITE_OIDC_CLIENT_ID`。API 使用 `OIDC_ISSUER_URL`、`OIDC_AUDIENCE` 和可选 `OIDC_JWKS_URL` 验证令牌。密码、重置邮件和 TOTP 均由 Keycloak 处理，应用不接收密码或验证器密钥。
 
-## 配置 OpenAI 与 Supabase
+对象存储使用 `S3_ENDPOINT`、`S3_REGION`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`、`PRODUCT_ASSET_BUCKET` 和 `PRIVATE_ASSET_BUCKET`。公开商品素材返回公开 URL；用户、AI 与生产素材保存为私有对象引用。
 
-1. 复制 `.env.example` 为 `.env.local`，真实密钥不得提交到代码仓库。
-2. 填写服务端环境变量：
-   - `APP_RUNTIME_MODE`：服务端运行模式。
-   - `VITE_APP_RUNTIME_MODE`：可选的前端运行模式覆盖；本地真实联调优先使用 `pnpm dev:staging`，避免影响 production build。
-   - `OPENAI_API_KEY`：OpenAI 项目 API Key。
-   - `SUPABASE_URL`：Supabase 项目 URL。
-   - `SUPABASE_SECRET_KEY`：仅服务端使用的 Secret/Service Role Key，禁止使用 `VITE_` 前缀。
-   - `DEMO_USER_ID`：仅在 `demo` 模式连接 Supabase 时使用的演示用户 UUID。
-3. 重启 API 服务。
+## 数据迁移
 
-也可以运行 `pnpm run configure:secrets`，在本机交互式生成 `.env.local`。
+规范 PostgreSQL migration 位于 [schema-migrations.ts](server/storage/postgres/schema-migrations.ts)。离线迁移工具不会连接旧平台：
 
-## 数据库
+```powershell
+# 仅检查导出包并生成 Keycloak 用户导入文件与报告
+pnpm migrate:legacy -- --input D:\secure-export --output D:\migration-report
 
-迁移文件位于 `supabase/migrations`。线上项目已包含商品、店铺、创作、AI 任务、购物车、订单、通知与展示场景等表，并启用 RLS。
+# 在维护窗口内写入目标 PostgreSQL 和 S3
+pnpm migrate:legacy -- --input D:\secure-export --output D:\migration-report --apply
+```
 
-数据库类型文件：`src/app/types/database.ts`。
+导入包由 `manifest.json`、账号导出、业务表 JSON 和对象清单组成。账号 ID 与角色保留，密码不迁移；用户首次登录必须重置密码并配置 TOTP。所有源行都会写入 `legacy_import_records` 留存原始 JSON 审计副本，数据库约束冲突会使整批数据库写入回滚。
 
-## 已预留能力
+仓库内的 `tests/fixtures/legacy-export` 只包含虚构数据，用于模拟迁移，不包含任何真实账号或密钥。
 
-- OpenAI 产品图与场景图生成。
-- Supabase 商品目录、店铺、创作项目、收藏、购物车、地址、订单和通知。
-- 用户可提交开店申请，由平台管理员在独立审核入口中通过或驳回；审核通过后才开放本店商品管理。
-- 已开通店铺的商家可管理本店商品：单条上架、批量导入、编辑、上下架、归档，以及颜色/尺寸规格、规格 SKU、价格与库存。
-- 市场统一展示为“店铺”和“商品”，商品只区分“支持定制”与“直接购买”。
-- Supabase Auth 登录、注册、登出和会话恢复；access token 通过 `setApiAccessTokenProvider` 注入 API 请求。
-- 仅在显式演示会话中启用的本地演示适配器。
+## 验证
+
+```powershell
+pnpm verify
+pnpm verify:postgres
+pnpm verify:staging
+```
+
+`verify:staging` 默认只读验证健康、OIDC 登录、账号隔离和角色边界。开启写入验证前，须先用 `prepare:staging-evidence` 在仓库外生成 PostgreSQL 备份和 migration checksum 审计；订单保持 `pending_payment/unpaid`。
 
 ## 上线前仍需完成
 
-- 配置真实 OpenAI 与 Supabase 服务端密钥。
-- 接入支付创建、回调验签、退款和对账。
-- 将生产素材迁移到 Supabase Storage/CDN。
-- 配置生产域名、HTTPS、日志监控、限流、备份和密钥托管。
-
-## Staging 收口验收
-
-1. 在 Supabase、火山引擎和管理员密钥来源撤销已公开的旧密钥，再运行 `pnpm configure:secrets`。只有输入 `ROTATED` 后，脚本才会记录 `STAGING_SECRET_ROTATED_AT` 并生成完整的 staging 前后端配置。
-2. 使用具备数据库连接权限的新凭据，在仓库外生成备份、迁移版本和 schema/function/RLS 差异报告：`pnpm prepare:staging-evidence -OutputDirectory D:\secure-backups\aigc-staging`。发现任何漂移时禁止开启写入验收，脚本不会覆盖远端。
-3. 四个测试账号密码只通过当前进程的 `STAGING_BUYER_A_*`、`STAGING_BUYER_B_*`、`STAGING_MERCHANT_*`、`STAGING_ADMIN_*` 环境变量注入，不写入仓库或日志。
-4. 提交并确认工作树干净后，使用 `pnpm restart:staging -ExpectedApiPid <pid> -ExpectedFrontendPid <pid>` 安全替换已核对的旧进程。重启成功的健康响应必须包含 staging、数据库、豆包配置以及 `paymentConfigured:false`。
-5. 默认运行 `pnpm verify:staging`，只执行健康、认证、账号归属和角色权限检查。
-6. 备份和迁移审计通过后，再设置 `STAGING_VERIFY_WRITES=true`、`STAGING_BACKUP_PATH` 和 `STAGING_MIGRATION_AUDIT_PATH`，执行店铺申请/审核、商品发布、账号资产隔离及待支付订单幂等验收。merchant 必须是没有店铺或申请记录的专用新账号；订单保持 `pending_payment/unpaid`，不会确认付款、退款或履约。
-
-备份和迁移审计包含数据库结构及可能的业务数据，只能保存在访问受控的仓库外目录，不得上传到 Git。
-
-不使用远端密钥时，可先运行本地 Supabase 全链路验收：`pnpm verify:supabase-local`。如果 Docker 地址池已耗尽，可指定一个现有且可信的 Docker 网络：`pnpm verify:supabase-local -NetworkId <network>`。该命令会重建本地数据库、检查迁移与 schema 漂移、创建四个临时 Auth 用户、执行待支付订单验收，并在结束时删除本地数据；它不能替代远端 staging 验收。
+- 撤销此前公开过的旧数据库、AI 和管理员密钥；当前本地开发可以继续，但不得带旧密钥上线。
+- 使用真实域名/HTTPS、生产 SMTP、密钥托管、备份恢复和监控告警配置单机 Docker Compose。
+- 完成真实账号的密码重置与 TOTP 引导验收。
+- 接入支付创建、Webhook 验签、退款、对账和资金审计。
