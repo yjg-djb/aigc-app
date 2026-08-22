@@ -1,0 +1,23 @@
+{
+  "name": "@fcztcx/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "main": "expo/AppEntry",
+  "scripts": {
+    "check:config": "node scripts/check-config.mjs",
+    "test:contracts": "node --test scripts/mobile-contracts.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "verify": "pnpm check:config && pnpm test:contracts && pnpm typecheck"
+  },
+  "dependencies": {
+    "expo": "57.0.10",
+    "react": "19.2.3",
+    "react-native": "0.86.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "typescript": "5.9.3"
+  }
+}

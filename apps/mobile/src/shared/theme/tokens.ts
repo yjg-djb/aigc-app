@@ -1,0 +1,69 @@
+import { Platform } from "react-native";
+
+export const colors = {
+  canvas: "#F2F2F2",
+  surface: "#FFFFFF",
+  raisedSurface: "#F7F7F7",
+  ink: "#111111",
+  secondaryInk: "#303030",
+  muted: "#707070",
+  quiet: "#A8A8A8",
+  softFill: "#ECECEC",
+  subduedFill: "#E8E8E8",
+  line: "rgba(0,0,0,0.09)",
+  strongLine: "rgba(0,0,0,0.15)",
+  scrim: "rgba(0,0,0,0.38)",
+  deepScrim: "rgba(0,0,0,0.72)",
+  imageShade: "rgba(0,0,0,0.24)",
+  imageShadeStrong: "rgba(0,0,0,0.58)",
+  inverseMuted: "rgba(255,255,255,0.72)",
+  inverseQuiet: "rgba(255,255,255,0.56)",
+  glass: "rgba(255,255,255,0.92)",
+  darkGlass: "rgba(17,17,17,0.82)",
+  inverse: "#FFFFFF",
+  signal: "#B7B7B7",
+  info: "#2563EB",
+  infoSoft: "#EFF6FF",
+  teal: "#14B8A6",
+  rose: "#E11D48",
+  roseSoft: "#FFF1F2",
+  success: "#17705A",
+  warning: "#8A5B12",
+} as const;
+
+export const spacing = { xxs: 4, xs: 6, sm: 10, md: 16, lg: 20, xl: 28, xxl: 40 } as const;
+export const radii = { xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 28, pill: 999 } as const;
+
+const bodyFont = Platform.select({ ios: "PingFang SC", android: "sans-serif", default: "sans-serif" });
+
+export const typography = {
+  display: { fontFamily: bodyFont, fontSize: 30, lineHeight: 36, fontWeight: "800" as const, letterSpacing: -0.7 },
+  title: { fontFamily: bodyFont, fontSize: 22, lineHeight: 28, fontWeight: "800" as const, letterSpacing: -0.35 },
+  heading: { fontFamily: bodyFont, fontSize: 16, lineHeight: 22, fontWeight: "700" as const },
+  body: { fontFamily: bodyFont, fontSize: 14, lineHeight: 21, fontWeight: "400" as const },
+  small: { fontFamily: bodyFont, fontSize: 12, lineHeight: 18, fontWeight: "400" as const },
+  label: { fontFamily: bodyFont, fontSize: 10, lineHeight: 15, fontWeight: "700" as const, letterSpacing: 0.2 },
+  utility: {
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
+    fontSize: 9,
+    lineHeight: 14,
+    letterSpacing: 0.25,
+  },
+} as const;
+
+export const shadows = {
+  card: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.055,
+    shadowRadius: 24,
+    elevation: 2,
+  },
+  navigation: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+} as const;

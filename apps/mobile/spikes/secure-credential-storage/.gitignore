@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+.tmp-*/
+.local-tools/
+android/
+ios/
+dist/
+*.log

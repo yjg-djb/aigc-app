@@ -1,0 +1,28 @@
+{
+  "cli": {
+    "appVersionSource": "local",
+    "version": "21.5.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "MOBILE_SPIKE_ENV": "development",
+        "MOBILE_SPIKE_IOS_BUNDLE_ID": "com.fcztcx.spike.devbuild",
+        "MOBILE_SPIKE_ANDROID_APPLICATION_ID": "com.fcztcx.spike.devbuild"
+      }
+    },
+    "release-evidence": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "MOBILE_SPIKE_ENV": "release-evidence",
+        "MOBILE_SPIKE_IOS_BUNDLE_ID": "com.fcztcx.spike.devbuild",
+        "MOBILE_SPIKE_ANDROID_APPLICATION_ID": "com.fcztcx.spike.devbuild"
+      }
+    }
+  }
+}

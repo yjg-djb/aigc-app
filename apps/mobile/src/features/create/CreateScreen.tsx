@@ -1,0 +1,225 @@
+import { useMemo, useState } from "react";
+import { Image, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+
+import { zhCN } from "../../shared/messages/zh-CN";
+import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { RoundButton } from "../../shared/ui/Primitives";
+import {
+  createConcepts,
+  CreateConversation,
+  type CreateConcept,
+  type CreateConversationItem,
+} from "./CreateConversation";
+import {
+  AttributePanel,
+  type AttributeState,
+  createTemplates,
+  DesignerPanel,
+  ReferencePanel,
+  TemplatePicker,
+  type TemplateCategory,
+  type CreateTemplate,
+  VoicePanel,
+} from "./CreatePanels";
+
+const copy = zhCN.entries.create;
+const candidateImages = [
+  require("../../../assets/ski-lava-ridge.webp"),
+  require("../../../assets/ski-polar-glacier.webp"),
+  require("../../../assets/technical-shell-black.webp"),
+] as const;
+
+type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
+
+export function CreateScreen({ onComplete }: { onComplete: () => void }) {
+  const { height } = useWindowDimensions();
+  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(createTemplates[0]!);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
+  const [panel, setPanel] = useState<UtilityPanel>(null);
+  const [viewMode, setViewMode] = useState(0);
+  const [prompt, setPrompt] = useState("");
+  const [items, setItems] = useState<CreateConversationItem[]>([]);
+  const [quotedItem, setQuotedItem] = useState<CreateConversationItem>();
+  const [selectedConceptId, setSelectedConceptId] = useState("");
+  const [appliedItemId, setAppliedItemId] = useState("");
+  const [appliedImage, setAppliedImage] = useState<number>();
+  const [generating, setGenerating] = useState(false);
+  const [budgetRefreshing, setBudgetRefreshing] = useState(false);
+  const [stageLabel, setStageLabel] = useState("AI 正在把你的表达翻译成可设计的产品语言…");
+  const [draftNotice, setDraftNotice] = useState("");
+  const [referenceName, setReferenceName] = useState("");
+  const [referenceError, setReferenceError] = useState(false);
+  const [voiceState, setVoiceState] = useState<"permission" | "listening" | "error">("permission");
+  const [designerName, setDesignerName] = useState("AI 设计师");
+  const [designerAvatar, setDesignerAvatar] = useState<number>(require("../../../assets/ido-auth-original.png"));
+  const [attributes, setAttributes] = useState<AttributeState>({ material: "防水尼龙", tone: "黑 / 白", accent: "冷白", size: "M", engraving: "", position: "胸前" });
+  const heroHeight = Math.max(304, Math.min(390, Math.round(height * 0.43)));
+  const viewLabels = ["正面", "侧面", "细节", "佩戴"] as const;
+  const quickStarts = useMemo(() => copy.quickPrompts, []);
+
+  const showNotice = (message: string) => {
+    setDraftNotice(message);
+    setTimeout(() => setDraftNotice(""), 1900);
+  };
+
+  const selectTemplate = (template: CreateTemplate) => {
+    setSelectedTemplate(template);
+    setAppliedImage(undefined);
+    setItems([]);
+    setPrompt("");
+    setQuotedItem(undefined);
+    setSelectedConceptId("");
+    setAppliedItemId("");
+    setTemplatePickerOpen(false);
+    showNotice("已切换模板");
+  };
+
+  const submitPrompt = (override?: string) => {
+    const text = (override ?? prompt).trim();
+    if (!text || generating) return;
+    const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
+    setItems((current) => [...current, userItem]);
+    setPrompt("");
+    setQuotedItem(undefined);
+    setGenerating(true);
+    setStageLabel("AI 正在理解你真正想表达的内容…");
+    setTimeout(() => {
+      const stamp = Date.now();
+      setItems((current) => [
+        ...current,
+        { id: `brief-${stamp}`, role: "assistant", kind: "understanding", content: "我理解到你希望它能在真实场景里使用，同时留下只属于自己的线索。我把这种表达翻译成了清晰的结构、配色和个人标识。" },
+        { id: `concepts-${stamp}`, role: "assistant", kind: "concepts", content: "基于刚才的理解，我先给出三个可生产的设计方向。选一个最接近你的，我们再做视觉草案。", concepts: createConcepts },
+      ]);
+      setGenerating(false);
+    }, 760);
+  };
+
+  const selectConcept = (concept: CreateConcept) => {
+    if (generating) return;
+    const conceptIndex = Math.max(0, createConcepts.findIndex((item) => item.id === concept.id));
+    setSelectedConceptId(concept.id);
+    setItems((current) => [...current, { id: `choice-${Date.now()}`, role: "user", content: `我选择「${concept.title}」方向，请先做一版视觉草案。` }]);
+    setGenerating(true);
+    setStageLabel("AI 正在结合你的故事、偏好与产品结构形成第一版…");
+    setTimeout(() => {
+      setItems((current) => [...current, {
+        id: `candidate-${Date.now()}`,
+        role: "assistant",
+        kind: "candidate",
+        content: "我先把我们刚才确认的方向做成了一张视觉草案。它不是最终答案——你可以直接告诉我哪里像你、哪里还不够像你。",
+        image: candidateImages[conceptIndex] ?? candidateImages[0],
+      }]);
+      setGenerating(false);
+    }, 900);
+  };
+
+  const applyCandidate = (item: Extract<CreateConversationItem, { kind: "candidate" }>) => {
+    setAppliedItemId(item.id);
+    setAppliedImage(item.image);
+    showNotice("视觉草案已应用到产品");
+  };
+
+  const completeCreation = () => {
+    showNotice("创作已保存");
+    setTimeout(onComplete, 160);
+  };
+
+  const refreshBudget = () => {
+    if (budgetRefreshing) return;
+    setBudgetRefreshing(true);
+    setTimeout(() => {
+      setBudgetRefreshing(false);
+      showNotice("AI 额度已刷新，当前可用 12 次");
+    }, 420);
+  };
+
+  return (
+    <View style={styles.screen}>
+      {draftNotice ? <View style={styles.notice}><Text style={styles.noticeText}>✓ {draftNotice}</Text></View> : null}
+      <View style={styles.content}>
+        <View style={[styles.hero, { height: heroHeight }]}>
+          <Image source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} />
+          <View style={styles.heroShade} />
+          {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>先理解故事、感受和使用场景，再讨论设计语言</Text></View> : null}
+
+          <View style={styles.heroTop}>
+            <RoundButton label="切换模板" onPress={() => setTemplatePickerOpen(true)}>▦</RoundButton>
+            <RoundButton label="完成创作" onPress={completeCreation} dark>✓</RoundButton>
+          </View>
+          <View style={styles.heroBottom}>
+            <View style={styles.heroBottomLeft}>
+              <RoundButton label="产品属性" onPress={() => setPanel("attributes")}>☷</RoundButton>
+              {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={`切换产品视角，当前${viewLabels[viewMode]}`} onPress={() => setViewMode((value) => (value + 1) % viewLabels.length)} style={styles.viewButton}><Text style={styles.viewButtonText}>◉</Text><Text style={styles.viewLabel}>{viewLabels[viewMode]}</Text></Pressable>
+          </View>
+        </View>
+
+        <CreateConversation
+          designerName={designerName}
+          designerAvatar={designerAvatar}
+          designerRole={selectedTemplate.productType.includes("服装") || selectedTemplate.productType.includes("滑雪") ? "服装设计师" : "产品设计师"}
+          prompt={prompt}
+          items={items}
+          quickStarts={quickStarts}
+          selectedConceptId={selectedConceptId}
+          appliedItemId={appliedItemId}
+          quotedItem={quotedItem}
+          referenceName={referenceName}
+          generating={generating}
+          budgetRefreshing={budgetRefreshing}
+          stageLabel={stageLabel}
+          onEditDesigner={() => setPanel("designer")}
+          onBudgetRefresh={refreshBudget}
+          onPromptChange={setPrompt}
+          onSubmit={submitPrompt}
+          onSelectConcept={selectConcept}
+          onQuote={(item) => setQuotedItem(item)}
+          onClearQuote={() => setQuotedItem(undefined)}
+          onApply={applyCandidate}
+          onReference={() => { setReferenceError(false); setPanel("reference"); }}
+          onClearReference={() => setReferenceName("")}
+          onVoice={() => { setVoiceState("permission"); setPanel("voice"); }}
+        />
+      </View>
+
+      <Modal animationType="fade" onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>
+        <TemplatePicker activeCategory={templateCategory} selectedId={selectedTemplate.id} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
+      </Modal>
+
+      <Modal animationType="slide" onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
+        <View style={styles.modalRoot}>
+          <Pressable accessibilityLabel="关闭创作面板" onPress={() => setPanel(null)} style={styles.scrim} />
+          {panel === "attributes" ? <AttributePanel value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice("属性已应用"); }} /> : null}
+          {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
+          {panel === "voice" ? <VoicePanel state={voiceState} onAllow={() => setVoiceState("listening")} onStop={() => setVoiceState("error")} onRetry={() => setVoiceState("permission")} /> : null}
+          {panel === "designer" ? <DesignerPanel name={designerName} avatar={designerAvatar} onName={setDesignerName} onAvatar={setDesignerAvatar} onClose={() => setPanel(null)} /> : null}
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  content: { flex: 1, paddingHorizontal: 10, paddingTop: Platform.OS === "android" ? 6 : 2, paddingBottom: 6, gap: 7 },
+  hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xxl, backgroundColor: colors.surface, padding: spacing.sm, justifyContent: "space-between", ...shadows.card },
+  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.13)" },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroBottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  heroBottomLeft: { flexDirection: "row", gap: 7 },
+  viewButton: { minHeight: 36, borderRadius: 18, backgroundColor: colors.glass, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 },
+  viewButtonText: { color: colors.ink, fontSize: 14 },
+  viewLabel: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900" },
+  generatingOverlay: { ...StyleSheet.absoluteFill, zIndex: 10, backgroundColor: "rgba(15,23,42,0.58)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  generatingOrb: { width: 68, height: 68, borderRadius: 34, borderWidth: 10, borderColor: "rgba(255,255,255,0.18)", backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  generatingOrbText: { color: colors.inverse, fontSize: 24 },
+  generatingTitle: { ...typography.heading, color: colors.inverse, textAlign: "center", marginTop: 13 },
+  generatingBody: { ...typography.utility, color: colors.inverseMuted, textAlign: "center", marginTop: 5 },
+  notice: { position: "absolute", top: 6, left: "26%", right: "26%", zIndex: 90, minHeight: 34, borderRadius: radii.pill, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  noticeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
+  modalRoot: { flex: 1, justifyContent: "flex-end" },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+});

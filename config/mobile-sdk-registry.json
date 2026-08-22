@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "lastReviewedAt": "2026-08-03",
+  "packages": [
+    {
+      "name": "expo",
+      "status": "approved",
+      "versionPolicy": "expo-aligned",
+      "directImportAllowed": true,
+      "reason": "Selected mobile runtime and development-build toolchain."
+    },
+    {
+      "name": "react-native",
+      "status": "approved",
+      "versionPolicy": "expo-aligned",
+      "directImportAllowed": true,
+      "reason": "Selected native UI runtime."
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "wechat-open-sdk",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "modules/wechat",
+      "implementationPolicy": "Official native SDK behind an owned local Expo Module; community wrapper requires separate approval.",
+      "officialDocs": [
+        "https://pay.wechatpay.cn/doc/v3/merchant/4015478291",
+        "https://pay.wechatpay.cn/doc/v3/merchant/4012075249"
+      ],
+      "fallback": "Keep browsing, creation and cart available; disable WeChat-specific login/share/payment entry with an observable provider-unavailable error. Never fake payment success.",
+      "reviewTriggers": ["WeChat OpenSDK major update", "Expo/RN baseline change", "package name, signature, Bundle ID or Universal Links change"],
+      "requiredEvidence": [
+        "login on signed Release builds",
+        "share return on cold and warm start",
+        "APP payment return plus authoritative server query",
+        "Android package/signature and iOS Bundle ID/Universal Links match production registrations"
+      ]
+    },
+    {
+      "id": "alipay-app-sdk",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "modules/alipay",
+      "implementationPolicy": "Official native SDK behind an owned adapter unless an officially maintained compatible wrapper is approved.",
+      "officialDocs": [
+        "https://open.alipay.com/module/webApp"
+      ],
+      "fallback": "Keep the unpaid order and offer another approved physical-goods payment method; never mark the order paid from a client return.",
+      "reviewTriggers": ["Alipay SDK major update", "Expo/RN baseline change", "app scheme, signing or merchant configuration change"],
+      "requiredEvidence": [
+        "cancel, failure and success return paths",
+        "cold-start return",
+        "duplicate callback handling",
+        "authoritative server verification and order idempotency"
+      ]
+    },
+    {
+      "id": "china-mobile-push",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "modules/china-push",
+      "implementationPolicy": "Use an officially maintained RN plugin or owned adapter covering APNs and selected Android OEM channels.",
+      "officialDocs": [
+        "https://help.aliyun.com/en/document_detail/434783.html"
+      ],
+      "fallback": "In-app message center and foreground polling remain authoritative; push unavailability must not lose orders or AI results.",
+      "reviewTriggers": ["APNs or Android OEM policy change", "push SDK/plugin update", "new Android target API or iOS entitlement requirement"],
+      "requiredEvidence": [
+        "APNs development and production",
+        "Huawei/Honor, Xiaomi, OPPO and vivo target-device delivery",
+        "foreground, background, killed-process and permission-denied behavior",
+        "validated deep link followed by server re-fetch"
+      ]
+    },
+    {
+      "id": "storekit-digital-entitlements",
+      "priority": "P0-if-digital-goods-are-sold",
+      "status": "spike-required",
+      "platforms": ["ios"],
+      "ownedModulePath": "modules/storekit",
+      "implementationPolicy": "StoreKit adapter is required for in-app digital goods; physical-goods payment remains a separate strategy.",
+      "officialDocs": [
+        "https://developer.apple.com/documentation/storekit/in-app-purchase",
+        "https://developer.apple.com/app-store/review/guidelines/"
+      ],
+      "fallback": "Do not sell in-app digital entitlements on iOS until StoreKit and server verification are approved; physical-goods checkout stays separate.",
+      "reviewTriggers": ["digital-goods business model change", "App Review guideline change", "StoreKit API or server-notification update"],
+      "requiredEvidence": [
+        "sandbox purchase",
+        "pending and cancelled transactions",
+        "restore purchases",
+        "server transaction verification and entitlement idempotency"
+      ]
+    },
+    {
+      "id": "short-video-feed",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "modules/video-extension",
+      "implementationPolicy": "Start with Expo Video; create native extensions only after measured gaps.",
+      "officialDocs": [
+        "https://docs.expo.dev/versions/latest/sdk/video/"
+      ],
+      "fallback": "Show the CDN cover with explicit retry and preserve feed navigation; do not keep leaking or failed players mounted.",
+      "reviewTriggers": ["expo-video or native player major update", "media format/CDN strategy change", "measured target-device regression"],
+      "requiredEvidence": [
+        "30-item continuous swipe",
+        "current/previous/next player window",
+        "first-frame, memory, heat and weak-network measurements",
+        "background, audio focus and decoder cleanup"
+      ]
+    },
+    {
+      "id": "camera-gallery-upload",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "modules/media-extension",
+      "implementationPolicy": "Use Expo-compatible camera/media modules and signed direct upload; native extension only for measured missing behavior.",
+      "officialDocs": [
+        "https://docs.expo.dev/versions/latest/sdk/imagepicker/",
+        "https://docs.expo.dev/versions/latest/sdk/camera/"
+      ],
+      "fallback": "Preserve the draft and allow retry, gallery/file selection, or text-only creation according to the denied/failed capability.",
+      "reviewTriggers": ["Android/iOS permission model change", "Expo camera/image picker update", "upload protocol or maximum asset size change"],
+      "requiredEvidence": [
+        "just-in-time permission flow",
+        "camera and gallery on real devices",
+        "large-file retry and app restart recovery",
+        "no Base64 payload or business data in AsyncStorage"
+      ]
+    },
+    {
+      "id": "secure-credential-storage",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "modules/secure-credentials-extension",
+      "implementationPolicy": "Use Keychain/Keystore-backed storage through an approved Expo-compatible adapter; API and merchant secrets remain server-side.",
+      "officialDocs": [
+        "https://docs.expo.dev/versions/v55.0.0/sdk/securestore/",
+        "https://docs.expo.dev/guides/authentication/"
+      ],
+      "fallback": "If secure credentials are missing, invalidated or unreadable, clear the local session and require authentication again.",
+      "reviewTriggers": ["secure-store or OS keychain/keystore behavior change", "biometric policy change", "authentication/session model change"],
+      "requiredEvidence": [
+        "access and refresh token read/write/delete on Release builds",
+        "logout, account switch and reinstall behavior",
+        "device-lock and biometric policy where enabled",
+        "no token or key leakage to logs, AsyncStorage, crash reports or backups"
+      ]
+    }
+  ]
+}

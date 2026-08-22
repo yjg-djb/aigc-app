@@ -1,0 +1,233 @@
+{
+  "runId": "ido-mobile-v2-2026-08-20",
+  "phase": "complete",
+  "step": "figma-cloud-ui-architecture-complete",
+  "activeRefinement": {
+    "date": "2026-08-21",
+    "scope": "Market and Profile layout/icon refinement from supplied mobile references",
+    "phase": "complete",
+    "completedSteps": [
+      "P0.a-ledger-and-node-audit",
+      "P0.b-design-system-and-font-audit",
+      "P0.c-reference-layout-map",
+      "P0.d-scope-lock",
+      "P0.e-professional-ui-audit",
+      "P1.a-market-scroll-foundation",
+      "P1.a-market-header-actions",
+      "P1.b-market-search-and-featured-carousel",
+      "P1.c-market-two-level-categories",
+      "P1.d-market-ip-store-carousel",
+      "P1.e-market-interactions",
+      "P1.market-screenshot-validated",
+      "P2.a-profile-identity-and-header-actions",
+      "P2.b-profile-stats",
+      "P2.c-profile-segmented-navigation",
+      "P2.d-profile-works-grid",
+      "P2.e-profile-card-and-status-alignment",
+      "P2.profile-screenshot-validated",
+      "P3.a-safe-area-audit",
+      "P3.b-touch-target-audit",
+      "P3.c-vector-icon-audit",
+      "P3.d-scroll-direction-audit",
+      "P3.e-typography-and-clipping-audit"
+    ],
+    "entities": {
+      "marketScroll": "90:167",
+      "marketStack": "90:168",
+      "marketHeader": "92:166",
+      "marketStoreAction": "92:169",
+      "marketCartAction": "92:175",
+      "marketSearch": "93:166",
+      "marketFeaturedCarousel": "94:166",
+      "marketFeaturedCardPrimary": "94:167",
+      "marketFeaturedCardSecondary": "95:355",
+      "marketCategoryCard": "96:166",
+      "marketIpCarousel": "98:173",
+      "marketIpStorePrimary": "98:174",
+      "marketIpStoreSecondary": "99:166",
+      "profileScroll": "101:166",
+      "profileStack": "101:167",
+      "profileHeader": "102:162",
+      "profileMessageAction": "103:163",
+      "profileSettingsAction": "103:168",
+      "profileStats": "104:162",
+      "profileTabs": "105:162",
+      "profileNewCreationAction": "106:164",
+      "profileWorksGrid": "107:162"
+    },
+    "pendingValidations": []
+  },
+  "subpageRefinement": {
+    "date": "2026-08-21",
+    "scope": "Consumer subpage, overlay, state and prototype interaction refinement",
+    "phase": "complete",
+    "installedSkill": "ui-ux-pro-max",
+    "completedSteps": [
+      "Content search, content detail, creator detail, comments and share layout refinement",
+      "Product detail, cart, checkout, order detail, after-sales, store, specification and address refinement",
+      "AI results, created product, quality check, publishing, template picker, attribute panel and subject privacy refinement",
+      "Account center Web preference parity, status bar, scroll layout and 44px control refinement",
+      "Related-product collapsed, half-screen and full-screen state refinement with explicit transitions",
+      "Loading, empty, error, success and pending-payment customer-facing state copy refinement",
+      "Main-screen legacy prototype sources consolidated into accessible 44px touch zones",
+      "All consumer pages audited for internal placeholders, interaction source sizing and clickable route coverage"
+    ],
+    "nodeLinks": {
+      "search": "14:4",
+      "contentDetail": "14:53",
+      "creatorDetail": "14:85",
+      "productDetail": "15:4",
+      "cart": "15:30",
+      "checkout": "15:74",
+      "orderDetail": "15:115",
+      "afterSales": "15:164",
+      "aiResults": "16:4",
+      "createdProduct": "16:48",
+      "productionCheck": "16:87",
+      "publishing": "17:4",
+      "accountCenter": "17:56",
+      "comments": "19:4",
+      "share": "19:19",
+      "relatedCollapsed": "19:38",
+      "relatedHalf": "19:41",
+      "relatedFull": "19:57",
+      "templatePicker": "19:82",
+      "attributePanel": "19:111",
+      "subjectPrivacy": "19:148",
+      "storeDetail": "19:163",
+      "specification": "19:186",
+      "address": "19:206",
+      "stateMatrix": "19:221"
+    },
+    "pendingValidations": []
+  },
+  "alignmentRefinement": {
+    "date": "2026-08-21",
+    "scope": "System-wide control label centering and text-box geometry audit",
+    "phase": "complete",
+    "fixedControls": 60,
+    "auditedPages": [
+      "03 · Main Entries",
+      "04 · Content & Creator",
+      "05 · Commerce",
+      "06 · Creation & AI",
+      "07 · Account & Settings",
+      "08 · Overlays & States"
+    ],
+    "checks": {
+      "remainingMisalignedControlLabels": 0,
+      "clippedControlLabels": 0,
+      "validatedFontFamilies": [
+        "Inter",
+        "Noto Sans SC",
+        "Roboto Mono"
+      ]
+    }
+  },
+  "lastRefinement": {
+    "date": "2026-08-21",
+    "sourceOfTruth": "http://127.0.0.1:5173/?demo=1",
+    "scope": "Web-matched main-entry refinement",
+    "completed": [
+      "Bottom navigation renamed to 首页 / 创作 / 展示 / 市场 / 我的 with exact Web Lucide icons",
+      "Discover search, creator avatar and follow control, lower content typography, and compact related-product guide",
+      "Create full image canvas, canvas controls, AI budget, designer header, prompt attachments, voice, and generate action",
+      "Studio fixed model stage, subject / share / matched-product / generate controls, counted tabs, and independent two-column works scroll",
+      "Discover feed action rail and content hierarchy refined from the supplied Douyin mobile references: direct filled icons, open spacing, lightweight top tabs, and bottom-aligned author / title / body",
+      "Create lower panel rebuilt from the supplied mobile layout reference: fixed designer header, independent vertical suggestion scroll, and fixed multi-row composer with non-overlapping reference image, voice, counter, and generate controls",
+      "Create canvas controls aligned to the Web flow: switch-template entry, clickable creation confirmation to AI results, and a plain upward-arrow text send action",
+      "Create canvas z-order corrected so imagery stays below all controls; four canvas actions normalized to mirrored 44px touch targets with centered 36px visual circles and 18px icons",
+      "Studio safe-area and hierarchy corrected: the model stage begins below the status bar, rotate was removed, and subject / share / matched-product / generate actions now use mirrored 44px touch targets with 36px visual circles; the matched-product control is thumbnail-only and opens the existing product half-sheet",
+      "Five main-entry layout audit completed: status bars remain unobstructed, bottom navigation instances share the same 390x82 geometry and baseline, and icon placement / typography rhythm were checked as a single system",
+      "Market rebuilt from the supplied mobile reference with a 44px safe-area scroll region, store/cart header actions, search, featured-template horizontal carousel, two-level category filters, IP store carousel, and preserved search/cart/store/product/create routes",
+      "Profile rebuilt from the supplied mobile reference with creator identity, message/settings actions, aligned work/order/favorite metrics, segmented works/orders/favorites/notifications navigation, new-creation action, and a two-column scrollable works grid",
+      "Market and Profile professional QA passed: no clipped text, no clickable target below 44px, vector icons remain 12–20px visual size, both content stacks scroll beneath fixed 390×82 bottom navigation, and status bars remain unobstructed"
+    ],
+    "uploadedImageHashes": {
+      "skiLavaRidge": "3d4c7afe3f0f9594cb6d2635ca4e4ac39cc950eb"
+    }
+  },
+  "figma": {
+    "fileKey": "bpoJi41zjHK1yU0kFtkpKI",
+    "fileUrl": "https://www.figma.com/design/bpoJi41zjHK1yU0kFtkpKI",
+    "team": "IDO_app_ui",
+    "whoami": {
+      "handle": "19926587929",
+      "email": "19926587929@163.com"
+    }
+  },
+  "variables": {
+    "total": 68,
+    "collections": {
+      "color": "VariableCollectionId:3:11",
+      "spacing": "VariableCollectionId:3:40",
+      "radius": "VariableCollectionId:3:48",
+      "typography": "VariableCollectionId:3:56",
+      "layout": "VariableCollectionId:3:75"
+    }
+  },
+  "components": {
+    "button": "4:15",
+    "iconButton": "4:22",
+    "chip": "4:27",
+    "input": "4:34",
+    "toggle": "4:39",
+    "navigationItem": "4:48",
+    "softCard": "4:49",
+    "productRow": "4:52",
+    "stateFeedback": "4:58",
+    "detailHeader": "4:62",
+    "bottomEntryBar": "4:69",
+    "bottomSheet": "4:92"
+  },
+  "screens": {
+    "discover": "12:4",
+    "create": "12:62",
+    "studio": "12:119",
+    "market": "12:174",
+    "profile": "12:227",
+    "search": "14:4",
+    "contentDetail": "14:53",
+    "creatorDetail": "14:85",
+    "productDetail": "15:4",
+    "cart": "15:30",
+    "checkout": "15:74",
+    "orderDetail": "15:115",
+    "afterSales": "15:164",
+    "aiResults": "16:4",
+    "createdProduct": "16:48",
+    "productionCheck": "16:87",
+    "contentPublishing": "17:4",
+    "accountCenter": "17:56"
+  },
+  "overlays": {
+    "comments": "19:4",
+    "share": "19:19",
+    "relatedCollapsed": "19:38",
+    "relatedHalf": "19:41",
+    "relatedFull": "19:57",
+    "templatePicker": "19:82",
+    "attributePanel": "19:111",
+    "subjectPrivacy": "19:148",
+    "storeDetail": "19:163",
+    "specification": "19:186",
+    "address": "19:206",
+    "stateMatrix": "19:221"
+  },
+  "validation": {
+    "pages": 10,
+    "consumerScreens": 18,
+    "componentInstances": 66,
+    "reactionSources": 158,
+    "variableBoundNodes": 1205,
+    "imageFillFrames": 11,
+    "badTextGeometry": 0,
+    "touchTargetsBelow44": 0,
+    "internalCopyFindings": 0,
+    "subpageScreenshotValidated": true,
+    "controlLabelAlignmentValidated": true,
+    "mobileSourceChanged": false,
+    "realDevice": "not_started",
+    "internalRelease": "not_requested"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "initialPath": "/discover",
+  "tabs": [
+    { "key": "discover", "label": "首页", "path": "/discover" },
+    { "key": "create", "label": "创作", "path": "/create" },
+    { "key": "studio", "label": "展示", "path": "/studio" },
+    { "key": "market", "label": "市场", "path": "/market" },
+    { "key": "profile", "label": "我的", "path": "/profile" }
+  ],
+  "publicPathPatterns": [
+    "^/(discover|create|studio|market|profile)$",
+    "^/product/[a-zA-Z0-9_-]+$",
+    "^/result/[a-zA-Z0-9_-]+$",
+    "^/route-check$"
+  ],
+  "protectedPathPatterns": ["^/orders$"] ,
+  "stateBearingPathPatterns": ["^/orders$", "^/result/[a-zA-Z0-9_-]+$"],
+  "deepLinks": {
+    "schemes": ["ido-nav-spike:"],
+    "hosts": ["", "app"],
+    "allowedPathPrefixes": ["/discover", "/create", "/studio", "/market", "/profile", "/product/", "/result/", "/orders", "/route-check"]
+  }
+}

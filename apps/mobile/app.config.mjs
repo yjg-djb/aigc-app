@@ -1,0 +1,58 @@
+const ENVIRONMENTS = new Set(["development", "staging", "production"]);
+const IOS_IDENTIFIER = /^[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/;
+const ANDROID_IDENTIFIER = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
+const APP_SCHEME = /^[a-z][a-z0-9+.-]*$/;
+const EAS_PROJECT_ID = "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3";
+
+function required(environment, key, pattern) {
+  const value = String(environment[key] || "").trim();
+  if (!value) throw new Error(`${key} is required for a mobile build.`);
+  if (!pattern.test(value)) throw new Error(`${key} is invalid.`);
+  if (value.includes(".spike.")) throw new Error(`${key} must not reuse an isolated Spike identifier.`);
+  return value;
+}
+
+export function createConfig(environment = process.env) {
+  const mobileEnvironment = String(environment.MOBILE_ENV || "").trim();
+  if (!ENVIRONMENTS.has(mobileEnvironment)) {
+    throw new Error(`MOBILE_ENV must be one of: ${[...ENVIRONMENTS].join(", ")}`);
+  }
+
+  const bundleIdentifier = required(environment, "MOBILE_IOS_BUNDLE_ID", IOS_IDENTIFIER);
+  const androidPackage = required(environment, "MOBILE_ANDROID_APPLICATION_ID", ANDROID_IDENTIFIER);
+  const scheme = required(environment, "MOBILE_APP_SCHEME", APP_SCHEME);
+
+  return {
+    name: "AI 个性化平台",
+    slug: "ai-personalization-mobile",
+    owner: "ido_pp",
+    version: "0.1.0",
+    scheme,
+    orientation: "portrait",
+    platforms: ["ios", "android"],
+    newArchEnabled: true,
+    jsEngine: "hermes",
+    updates: { enabled: false },
+    ios: {
+      bundleIdentifier,
+      buildNumber: "1",
+      supportsTablet: false,
+      infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    },
+    android: {
+      package: androidPackage,
+      versionCode: 1,
+    },
+    plugins: [],
+    extra: {
+      eas: { projectId: EAS_PROJECT_ID },
+      publicRuntime: {
+        environment: mobileEnvironment,
+        productShell: "five-entry-foundation",
+        nativeCapabilitiesEnabled: [],
+      },
+    },
+  };
+}
+
+export default createConfig();

@@ -1,0 +1,18 @@
+# Keep the EAS upload limited to this isolated Spike project.
+node_modules/
+.expo/
+.expo-cli-home/
+.eas-inspect-archive/
+.eas-artifacts/
+.tmp-*/
+android/
+ios/
+dist/
+.env
+.env.*.local
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+credentials.json
+*.log

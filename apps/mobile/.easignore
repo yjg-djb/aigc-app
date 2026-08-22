@@ -1,0 +1,9 @@
+node_modules/
+.pnpm-store/
+.expo/
+.tmp/
+.local-tools/
+spikes/
+*.log
+
+# Formal builds own only the production package and public source assets.

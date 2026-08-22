@@ -1,0 +1,267 @@
+import { useMemo, useState } from "react";
+import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+
+import { zhCN } from "../../shared/messages/zh-CN";
+import { colors, radii, shadows, typography } from "../../shared/theme/tokens";
+import { RoundButton } from "../../shared/ui/Primitives";
+import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
+
+const copy = zhCN.entries.studio;
+const angles = ["front", "side", "back"] as const;
+type DisplayAngle = (typeof angles)[number];
+type WorkCard = MatchedProduct & { tag: string; action: string };
+
+const workCards: readonly WorkCard[] = [
+  { id: "lava", title: copy.works[0], type: "滑雪服", tag: "雪山系列", action: "加入试穿", material: "三层防水", price: "¥1,280", source: require("../../../assets/ski-lava-ridge.webp") },
+  { id: "polar", title: copy.works[1], type: "滑雪服", tag: "极地系列", action: "加入试穿", material: "防风复合面料", price: "¥1,080", source: require("../../../assets/ski-polar-glacier.webp") },
+  { id: "shell", title: copy.works[2], type: "服装", tag: "城市机能", action: "加入试穿", material: "轻量防泼水", price: "¥880", source: require("../../../assets/technical-shell-black.webp") },
+] as const;
+const favoriteCards: readonly WorkCard[] = [
+  { id: "coat", title: "蓝线建筑廓形长外套", type: "服装", tag: "收藏作品", action: "加入试穿", material: "羊毛混纺", price: "¥1,680", source: require("../../../assets/architectural-coat-ivory.webp") },
+  { id: "lilac", title: "雾紫轻量内搭", type: "服装", tag: "收藏作品", action: "加入试穿", material: "亲肤针织", price: "¥520", source: require("../../../assets/longsleeve-lilac.webp") },
+  { id: "bag", title: "烟雾新月手袋", type: "配饰", tag: "收藏作品", action: "加入搭配", material: "磨砂皮革", price: "¥760", source: require("../../../assets/crescent-bag-smoke.webp") },
+] as const;
+const cartCards: readonly WorkCard[] = [
+  { id: "lava", title: "熔岩雪脊滑雪服", type: "滑雪服", tag: "购物车", action: "加入试穿", material: "黑红 · M", price: "¥1,280", source: require("../../../assets/ski-lava-ridge.webp") },
+  { id: "polar", title: "极昼冰川滑雪服", type: "滑雪服", tag: "购物车", action: "加入试穿", material: "冰川白 · S", price: "¥1,080", source: require("../../../assets/ski-polar-glacier.webp") },
+  { id: "frost", title: "银线阔腿机能裤", type: "服装", tag: "购物车", action: "加入试穿", material: "雾灰 · M", price: "¥680", source: require("../../../assets/trousers-frost-grey.webp") },
+  { id: "bag", title: "烟雾新月手袋", type: "配饰", tag: "购物车", action: "加入搭配", material: "烟灰 · 标准", price: "¥760", source: require("../../../assets/crescent-bag-smoke.webp") },
+] as const;
+
+export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void }) {
+  const { height } = useWindowDimensions();
+  const [activeTab, setActiveTab] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [productsOpen, setProductsOpen] = useState(false);
+  const [subjectId, setSubjectId] = useState(studioSubjects[0]!.id);
+  const [scene, setScene] = useState("生活方式");
+  const [sourceMode, setSourceMode] = useState<"system" | "self">("system");
+  const [uploadError, setUploadError] = useState("");
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [hasSelfPhoto, setHasSelfPhoto] = useState(false);
+  const [displayAngle, setDisplayAngle] = useState<DisplayAngle>("front");
+  const [generationState, setGenerationState] = useState<"idle" | "generating" | "generated" | "error">("idle");
+  const [notice, setNotice] = useState("");
+  const heroHeight = Math.max(332, Math.min(438, Math.round(height * 0.47)));
+  const visibleCards = activeTab === 0 ? workCards : activeTab === 1 ? favoriteCards : cartCards.filter((item) => cartIds.includes(item.id));
+  const tabCounts = [35, 7, cartIds.length] as const;
+  const primaryWork = visibleCards.find((item) => selectedIds.includes(item.id)) ?? visibleCards[0];
+  const previewWorks = useMemo(() => {
+    const selected = visibleCards.filter((item) => selectedIds.includes(item.id));
+    return selected.length ? selected.slice(0, 4) : primaryWork ? [primaryWork] : [];
+  }, [primaryWork, selectedIds, visibleCards]);
+  const selectedSubject = studioSubjects.find((item) => item.id === subjectId) ?? studioSubjects[0]!;
+  const heroSource: ImageSourcePropType = selectedSubject.source;
+
+  const flash = (message: string) => {
+    setNotice(message);
+    setTimeout(() => setNotice(""), 1800);
+  };
+  const changeTab = (index: number) => {
+    setActiveTab(index);
+    setSelectedIds([]);
+    setDisplayAngle("front");
+    setGenerationState("idle");
+  };
+  const toggleWork = (work: WorkCard) => {
+    setGenerationState("idle");
+    setDisplayAngle("front");
+    setSelectedIds((current) => {
+      if (current.includes(work.id)) return current.filter((id) => id !== work.id);
+      if (current.length >= 4) {
+        flash("一次最多搭配 4 件作品");
+        return current;
+      }
+      return [...current, work.id];
+    });
+  };
+  const generate = () => {
+    if (!primaryWork || generationState === "generating") return;
+    if (sourceMode === "self") {
+      setGenerationState("error");
+      setNotice(privacyAccepted ? "请先上传本人全身照片" : "请先阅读并同意本人照片隐私说明");
+      return;
+    }
+    setGenerationState("generating");
+    setNotice("AI 正在完成虚拟试衣");
+    setTimeout(() => {
+      setGenerationState("generated");
+      setNotice("正面、侧面与背面视图已生成");
+      setTimeout(() => setNotice(""), 1900);
+    }, 950);
+  };
+  const rotate = () => {
+    if (generationState !== "generated") {
+      flash("请先生成试穿效果");
+      return;
+    }
+    setDisplayAngle(angles[(angles.indexOf(displayAngle) + 1) % angles.length] ?? "front");
+  };
+  const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.hero, { height: heroHeight }]}>
+        <Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
+        <View style={styles.heroBackdropTint} />
+        <Image source={heroSource} resizeMode="contain" style={styles.heroImage} />
+        <View style={styles.heroShade} />
+        <View style={styles.heroTop}>
+          <RoundButton label="切换数字人" onPress={() => setPickerOpen(true)}>◎</RoundButton>
+          <View style={styles.heroTopActions}>
+            <RoundButton label={`360度旋转，当前${angleLabel}`} onPress={rotate}>↻</RoundButton>
+            <RoundButton label="分享当前预览" onPress={() => flash("分享面板已打开")}>↗</RoundButton>
+          </View>
+        </View>
+        {generationState === "generated" ? (
+          <View accessibilityRole="tablist" style={styles.angleTabs}>
+            {angles.map((angle) => (
+              <Pressable key={angle} accessibilityRole="tab" accessibilityState={{ selected: angle === displayAngle }} onPress={() => setDisplayAngle(angle)} style={[styles.angleTab, angle === displayAngle && styles.angleTabActive]}>
+                <Text style={[styles.angleText, angle === displayAngle && styles.angleTextActive]}>{angle === "front" ? "正面" : angle === "side" ? "侧面" : "背面"}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {notice ? <Pressable onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+        {generationState === "error" ? <Pressable onPress={() => setGenerationState("idle")} style={styles.error}><Text style={styles.errorText}>场景生成失败，请稍后重试</Text></Pressable> : null}
+        <View style={styles.heroBottom}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setProductsOpen(true)} style={styles.matchButton}>
+            <Image source={primaryWork?.source} style={styles.matchImage} />
+            <View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
+              <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
+            </View>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={generationState === "generated" ? "重新生成" : "开始试穿"} accessibilityState={{ disabled: generationState === "generating" }} disabled={generationState === "generating"} onPress={generate} style={styles.generateButton}>
+            <Text style={styles.generateIcon}>{generationState === "generating" ? "↻" : "✦"}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View accessibilityRole="tablist" style={styles.tabs}>
+        {copy.tabs.map((tab, index) => (
+          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, index === activeTab && styles.tabActive]}>
+            <Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>
+            <Text style={[styles.tabCount, index === activeTab && styles.tabCountActive]}>{tabCounts[index]}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <FlatList<WorkCard>
+        data={visibleCards}
+        numColumns={2}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        style={styles.workScroller}
+        contentContainerStyle={styles.workList}
+        columnWrapperStyle={styles.workRow}
+        ListEmptyComponent={<View style={styles.emptyCart}><View style={styles.emptyCartIcon}><Text style={styles.emptyCartGlyph}>▱</Text></View><Text style={styles.emptyCartTitle}>购物车还是空的</Text><Text style={styles.emptyCartBody}>先去市场加入商品，再回来生成场景展示。</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.emptyCartButton}><Text style={styles.emptyCartButtonText}>去市场看看</Text></Pressable></View>}
+        renderItem={({ item }) => {
+          const selected = selectedIds.includes(item.id) || (!selectedIds.length && item.id === primaryWork?.id);
+          return (
+            <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, selected && styles.workCardActive]}>
+              <View style={styles.workImageWrap}>
+                <Image source={item.source} resizeMode="cover" style={styles.workImage} />
+                <View style={styles.workType}><Text style={styles.workTypeText}>{item.type}</Text></View>
+                <View style={[styles.selectMark, selected && styles.selectMarkActive]}><Text style={[styles.selectMarkText, selected && styles.selectMarkTextActive]}>{selected ? "✓" : "+"}</Text></View>
+              </View>
+              <View style={styles.workFooter}>
+                <Text numberOfLines={1} style={styles.workTitle}>{item.title}</Text>
+                <View style={styles.workMetaRow}>
+                  <Text numberOfLines={1} style={styles.workMeta}>{item.tag}</Text>
+                  <Text style={styles.workAction}>{selected ? "已加入试穿" : item.action}</Text>
+                </View>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+
+      <StudioPreviewPicker
+        visible={pickerOpen}
+        subjectId={subjectId}
+        scene={scene}
+        sourceMode={sourceMode}
+        uploadError={uploadError}
+        privacyAccepted={privacyAccepted}
+        hasSelfPhoto={hasSelfPhoto}
+        onClose={() => setPickerOpen(false)}
+        onDeleteSelfPhoto={() => { setHasSelfPhoto(false); setSourceMode("system"); setGenerationState("idle"); setUploadError(""); flash("本人照片已从当前试穿会话移除"); }}
+        onSelectSubject={(id) => { setSubjectId(id); setSourceMode("system"); setGenerationState("idle"); }}
+        onSelectScene={(value) => { setScene(value); setGenerationState("idle"); }}
+        onSelectSource={(value) => { setSourceMode(value); setUploadError(""); }}
+        onTogglePrivacy={() => { setPrivacyAccepted((value) => !value); setUploadError(""); }}
+        onUpload={() => setUploadError(privacyAccepted ? "当前开发构建尚未接入媒体适配器，不会伪造照片选择成功" : "请先阅读并同意本人照片隐私说明")}
+      />
+      <MatchedProductsSheet
+        visible={productsOpen}
+        products={previewWorks}
+        cartIds={cartIds}
+        onClose={() => setProductsOpen(false)}
+        onBuy={(product) => { setProductsOpen(false); onCheckout(product.id); }}
+        onAddToCart={(product) => onAddToCart(product.id)}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, paddingHorizontal: 8, paddingTop: Platform.OS === "android" ? 5 : 0, backgroundColor: colors.canvas },
+  hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: 10, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
+  heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },
+  heroBackdropTint: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(196,197,201,0.48)" },
+  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.08)" },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroTopActions: { flexDirection: "row", gap: 7 },
+  angleTabs: { position: "absolute", left: 54, top: 11, flexDirection: "row", borderRadius: radii.pill, backgroundColor: colors.darkGlass, padding: 3 },
+  angleTab: { minWidth: 43, height: 28, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
+  angleTabActive: { backgroundColor: colors.surface },
+  angleText: { ...typography.utility, color: colors.inverseMuted, fontWeight: "800" },
+  angleTextActive: { color: colors.ink },
+  notice: { position: "absolute", top: 58, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.darkGlass, paddingHorizontal: 13, paddingVertical: 8 },
+  noticeText: { ...typography.label, color: colors.inverse },
+  error: { position: "absolute", bottom: 68, left: 16, right: 16, borderRadius: radii.pill, backgroundColor: "rgba(225,29,72,0.92)", padding: 10 },
+  errorText: { ...typography.label, color: colors.inverse, textAlign: "center" },
+  heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  matchButton: { width: 44, height: 44, borderRadius: 22, padding: 4, backgroundColor: colors.darkGlass },
+  matchImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.softFill },
+  matchBadge: { position: "absolute", right: -3, bottom: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 3, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  matchBadgeDone: { backgroundColor: colors.success },
+  matchBadgeLoading: { backgroundColor: colors.teal },
+  matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
+  generateButton: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", ...shadows.card },
+  generateIcon: { color: colors.inverse, fontSize: 17, lineHeight: 19 },
+  tabs: { marginTop: 7, minHeight: 44, borderRadius: radii.md, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", ...shadows.card },
+  tab: { flex: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
+  tabActive: { backgroundColor: colors.ink },
+  tabText: { ...typography.label, color: colors.muted },
+  tabTextActive: { color: colors.inverse },
+  tabCount: { ...typography.utility, color: colors.quiet },
+  tabCountActive: { color: colors.inverseMuted },
+  workScroller: { flex: 1 },
+  workList: { paddingTop: 8, paddingBottom: 10 },
+  workRow: { gap: 8, marginBottom: 8 },
+  workCard: { width: "48.8%", borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  workCardActive: { borderWidth: 2, borderColor: colors.ink },
+  emptyCart: { minHeight: 230, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
+  emptyCartIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
+  emptyCartGlyph: { color: colors.quiet, fontSize: 23, lineHeight: 27 },
+  emptyCartTitle: { ...typography.heading, color: colors.ink, marginTop: 12 },
+  emptyCartBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 4 },
+  emptyCartButton: { minHeight: 38, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 13 },
+  emptyCartButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
+  workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill },
+  workImage: { width: "100%", height: "100%" },
+  workType: { position: "absolute", left: 8, top: 8, borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: 8, paddingVertical: 4 },
+  workTypeText: { ...typography.utility, color: colors.ink, fontWeight: "900" },
+  selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
+  selectMarkActive: { backgroundColor: colors.ink },
+  selectMarkText: { fontSize: 16, color: colors.ink, fontWeight: "800" },
+  selectMarkTextActive: { color: colors.inverse },
+  workFooter: { minHeight: 54, padding: 9 },
+  workTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
+  workMetaRow: { marginTop: 4, flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  workMeta: { ...typography.utility, color: colors.muted, flex: 1 },
+  workAction: { ...typography.utility, color: colors.ink, fontWeight: "900" },
+});

@@ -1,0 +1,14 @@
+packages:
+  - '.'
+
+enableGlobalVirtualStore: false
+
+allowBuilds:
+  dtrace-provider: false
+
+# Retain the repository seven-day package quarantine in this isolated Spike.
+minimumReleaseAge: 10080
+
+overrides:
+  expo-constants: 57.0.10
+  expo-linking: 57.0.5

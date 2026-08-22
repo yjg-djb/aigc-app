@@ -1,0 +1,21 @@
+{
+  "cli": {
+    "appVersionSource": "local",
+    "version": "21.5.0"
+  },
+  "build": {
+    "internal-release": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "MOBILE_ENV": "staging",
+        "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
+        "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
+        "MOBILE_APP_SCHEME": "fcztcx"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+packages:
+  - '.'
+
+enableGlobalVirtualStore: false
+
+allowBuilds:
+  dtrace-provider: false
+
+# Keep the repository-wide seven-day package quarantine for this isolated Spike.
+minimumReleaseAge: 10080

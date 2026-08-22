@@ -1,0 +1,125 @@
+{
+  "fileKey": "bpoJi41zjHK1yU0kFtkpKI",
+  "fileName": "IDO_app_ui",
+  "account": "19926587929@163.com",
+  "source": {
+    "webPreview": "http://127.0.0.1:5173/?demo=1",
+    "routes": [
+      "/merchant/apply",
+      "/merchant/products",
+      "/merchant/orders",
+      "/merchant/settlements",
+      "/admin/stores",
+      "/admin/products",
+      "/admin/orders",
+      "/admin/platform"
+    ]
+  },
+  "scope": {
+    "merchant": [
+      "overview",
+      "store-application",
+      "products",
+      "product-editor",
+      "orders",
+      "order-fulfillment",
+      "inventory",
+      "manufacturing",
+      "after-sales",
+      "settlement"
+    ],
+    "platform": [
+      "overview",
+      "store-review",
+      "store-review-detail",
+      "product-review",
+      "product-review-detail",
+      "order-operations",
+      "after-sales",
+      "roles",
+      "emergency-takeover",
+      "policies",
+      "observability",
+      "audit"
+    ]
+  },
+  "figma": {
+    "systemPage": "521:2",
+    "merchantPage": "521:3",
+    "platformPage": "521:4",
+    "foundationsSection": "521:62",
+    "architectureSection": "543:2",
+    "architectureFrame": "543:3",
+    "merchantSection": "529:2",
+    "platformSection": "533:2",
+    "variables": {
+      "primitives": "VariableCollectionId:521:5",
+      "semantic": "VariableCollectionId:521:26",
+      "spacing": "VariableCollectionId:521:39",
+      "radius": "VariableCollectionId:521:48"
+    },
+    "styles": {
+      "display": "S:290f5f63e83b2a2465267184be99a065c4627914,",
+      "h1": "S:318881183f45a352382a046a71ccf34a158c43fa,",
+      "h2": "S:1742be062a2feed2bc47d19da80fdfba758d4d99,",
+      "body": "S:5074723a109cab94147ddad4a783300743b8f377,",
+      "label": "S:a165980675c9504eb6e51716738f962b472cdbce,",
+      "caption": "S:8274d35c27cd03b32974b3f91f9f7cfcb23fd8bb,"
+    },
+    "components": {
+      "buttonSet": "522:8",
+      "statusBadgeSet": "523:17",
+      "navItemSet": "524:14",
+      "searchAndFilters": "525:2",
+      "statCard": "526:2",
+      "tableRowSet": "527:28"
+    },
+    "frames": {
+      "merchant": {
+        "M00": "529:3",
+        "M01": "529:138",
+        "M02": "529:266",
+        "M03": "529:371",
+        "M04": "529:488",
+        "M05": "531:2",
+        "M06": "531:126",
+        "M07": "531:238",
+        "M08": "532:2",
+        "M09": "532:129"
+      },
+      "platform": {
+        "P00": "533:3",
+        "P01": "533:155",
+        "P02": "533:276",
+        "P03": "533:396",
+        "P04": "533:517",
+        "P05": "533:630",
+        "P06": "534:2",
+        "P07": "534:114",
+        "P08": "534:236",
+        "P09": "534:315",
+        "P10": "534:427",
+        "P11": "534:576"
+      }
+    },
+    "prototype": {
+      "merchantStart": "529:3",
+      "platformStart": "533:3",
+      "transition": "DISSOLVE 180ms EASE_OUT",
+      "drilldowns": [
+        "merchant recent order -> order detail",
+        "merchant product row -> product editor",
+        "merchant order row -> order detail",
+        "platform store row -> store review detail",
+        "platform product row -> product review detail"
+      ]
+    },
+    "audit": {
+      "screenCount": 22,
+      "missingFonts": 0,
+      "outOfScreenNodes": 0,
+      "hotspotsValidated": true,
+      "auditedAt": "2026-08-22"
+    }
+  }
+}

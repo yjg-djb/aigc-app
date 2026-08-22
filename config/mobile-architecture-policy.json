@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "decision": "react-native-expo-development-build",
+  "mobileRoot": "apps/mobile",
+  "sdkRegistry": "config/mobile-sdk-registry.json",
+  "requiredDependencies": [
+    "expo",
+    "react-native"
+  ],
+  "requiredCapabilityCards": [
+    "wechat-open-sdk",
+    "alipay-app-sdk",
+    "china-mobile-push",
+    "storekit-digital-entitlements",
+    "short-video-feed",
+    "camera-gallery-upload",
+    "secure-credential-storage"
+  ],
+  "forbiddenDependencies": [
+    "@capacitor/core",
+    "cordova",
+    "cordova-android",
+    "cordova-ios",
+    "react-native-cordova-plugin"
+  ],
+  "stateDependencyCandidates": [
+    "zustand",
+    "@reduxjs/toolkit",
+    "redux",
+    "mobx",
+    "mobx-react-lite",
+    "recoil",
+    "jotai",
+    "xstate"
+  ],
+  "approvedGlobalStateDependencies": [],
+  "nativeDependencyPatterns": [
+    "^expo(?:$|-)",
+    "^react-native(?:$|-)",
+    "^@react-native/",
+    "^@sentry/react-native$"
+  ],
+  "sourceRoots": [
+    "app",
+    "src",
+    "modules",
+    "plugins"
+  ],
+  "nativeAdapterRoot": "src/platform",
+  "ownedModuleRoot": "modules",
+  "spikeRoot": "spikes",
+  "networkClientRoots": [
+    "src/shared/api",
+    "src/platform/network"
+  ],
+  "mobileSourceReviewLines": 500,
+  "mobileSourceHardLimit": 900,
+  "allowedRegistryStatuses": [
+    "proposed",
+    "spike-required",
+    "approved",
+    "deprecated",
+    "rejected"
+  ]
+}
