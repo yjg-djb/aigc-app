@@ -11,9 +11,9 @@ import { authPolicy } from "./authPolicy";
 
 WebBrowser.maybeCompleteAuthSession();
 
-const localOnlyDiscovery: DiscoveryDocument = {
-  authorizationEndpoint: "https://identity.invalid/protocol/openid-connect/auth",
-  tokenEndpoint: "https://identity.invalid/protocol/openid-connect/token"
+const approvedDiscoveryShape: DiscoveryDocument = {
+  authorizationEndpoint: `${authPolicy.issuer}/protocol/openid-connect/auth`,
+  tokenEndpoint: `${authPolicy.issuer}/protocol/openid-connect/token`
 };
 
 export type PkceProbeResult = {
@@ -30,19 +30,19 @@ export async function runLocalPkceProbe(): Promise<PkceProbeResult> {
     path: authPolicy.callbackPath
   });
   const request = new AuthRequest({
-    clientId: "local-policy-probe-not-a-client",
+    clientId: authPolicy.clientId,
     redirectUri,
     responseType: ResponseType.Code,
     scopes: ["openid"],
     usePKCE: true,
     codeChallengeMethod: CodeChallengeMethod.S256
   });
-  const authorizationUrl = await request.makeAuthUrlAsync(localOnlyDiscovery);
+  const authorizationUrl = await request.makeAuthUrlAsync(approvedDiscoveryShape);
   const parsed = new URL(authorizationUrl);
   return {
     method: "S256",
     challengePresent: Boolean(parsed.searchParams.get("code_challenge")),
-    redirectSchemeValid: redirectUri.startsWith(`${authPolicy.redirectScheme}://`),
+    redirectSchemeValid: redirectUri === authPolicy.redirectUri,
     openedIdentityProvider: false
   };
 }

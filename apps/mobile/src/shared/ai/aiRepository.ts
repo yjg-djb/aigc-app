@@ -1,0 +1,220 @@
+import type { MobileApiClient } from "../../platform/network/apiClient.ts";
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import {
+  decodeAiDesignSession,
+  decodeAiDisplaySession,
+  decodeAiGenerationBudget,
+  decodeAiGenerationJob,
+  decodeNullableAiDisplaySession,
+} from "./aiDecoder.ts";
+import type {
+  AiDesignSession,
+  AiDisplayAngle,
+  AiDisplaySession,
+  AiDisplaySessionInput,
+  AiGenerationBudget,
+  AiGenerationInput,
+  AiGenerationJob,
+  AiGenerationKind,
+} from "./aiTypes.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+export interface AiRepository {
+  getBudget(kind: AiGenerationKind): Promise<AiGenerationBudget>;
+  createGeneration(kind: AiGenerationKind, input: AiGenerationInput, idempotencyKey: string): Promise<AiGenerationJob>;
+  getGeneration(generationId: string): Promise<AiGenerationJob>;
+  requestGenerationCancellation(generationId: string): Promise<AiGenerationJob>;
+  createDesignSession(input: Readonly<Record<string, unknown>>): Promise<AiDesignSession>;
+  getDesignSession(sessionId: string): Promise<AiDesignSession>;
+  createDisplaySession(input: AiDisplaySessionInput): Promise<AiDisplaySession>;
+  getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
+  getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
+  queueDisplayAngle(sessionId: string, angle: AiDisplayAngle): Promise<AiDisplaySession>;
+  cancelDisplaySession(sessionId: string): Promise<AiDisplaySession>;
+}
+
+export type CreateAiRepositoryOptions = {
+  readonly allowDemoMode?: boolean;
+};
+
+function configurationError(code: string, message: string): MobileApiError {
+  return new MobileApiError({ kind: "configuration", code, message });
+}
+
+function uuid(value: string, label: string): string {
+  const normalized = value.trim().toLowerCase();
+  if (!UUID.test(normalized)) throw configurationError("AI_ID_INVALID", `${label}无效。`);
+  return normalized;
+}
+
+function limitedText(value: string, label: string, maximum: number): string {
+  const normalized = value.trim();
+  if (!normalized || normalized.length > maximum) {
+    throw configurationError("AI_INPUT_INVALID", `${label}不能为空且不能超过 ${maximum} 个字符。`);
+  }
+  return normalized;
+}
+
+function safeHttpsUrl(value: string | undefined, label: string): string | undefined {
+  if (value === undefined) return undefined;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password) throw new Error("unsafe URL");
+    return url.toString();
+  } catch {
+    throw configurationError("AI_MEDIA_REFERENCE_INVALID", `${label}必须是安全的 HTTPS 素材引用。`);
+  }
+}
+
+function serializableRecord(value: Readonly<Record<string, unknown>>, label: string): Readonly<Record<string, unknown>> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw configurationError("AI_INPUT_INVALID", `${label}格式无效。`);
+  }
+  try {
+    const serialized = JSON.stringify(value);
+    if (/data:(?:image|video|audio)\//iu.test(serialized)) {
+      throw configurationError("AI_EMBEDDED_MEDIA_FORBIDDEN", "AI 输入不能包含 Base64 媒体，请使用服务端素材引用。");
+    }
+    if (serialized.length > 256 * 1024) {
+      throw configurationError("AI_INPUT_TOO_LARGE", "AI 输入摘要过大，请改用服务端素材引用。");
+    }
+  } catch (error) {
+    if (error instanceof MobileApiError) throw error;
+    throw configurationError("AI_INPUT_INVALID", `${label}无法序列化。`);
+  }
+  return value;
+}
+
+function generationBody(input: AiGenerationInput): Readonly<Record<string, unknown>> {
+  const extra = serializableRecord(input.extra ?? {}, "AI 附加输入");
+  const sourceImageUrl = safeHttpsUrl(input.sourceImageUrl, "源素材");
+  const referenceImageUrl = safeHttpsUrl(input.referenceImageUrl, "参考素材");
+  return {
+    ...extra,
+    title: limitedText(input.title, "作品名称", 160),
+    productType: limitedText(input.productType, "产品类型", 120),
+    prompt: limitedText(input.prompt, "生成要求", 5_000),
+    billingPriceVersion: limitedText(input.billingPriceVersion, "AI 价格版本", 160),
+    ...(input.templateId ? { templateId: limitedText(input.templateId, "模板标识", 200) } : {}),
+    ...(sourceImageUrl ? { sourceImageUrl } : {}),
+    ...(referenceImageUrl ? { referenceImage: referenceImageUrl } : {}),
+    ...(input.attributes ? { attributes: serializableRecord(input.attributes, "产品属性") } : {}),
+  };
+}
+
+function liveJob(job: AiGenerationJob, allowDemoMode: boolean): AiGenerationJob {
+  if (!allowDemoMode && job.mode === "demo") {
+    throw new MobileApiError({
+      kind: "server",
+      code: "AI_PROVIDER_DEMO_MODE_FORBIDDEN",
+      message: "真实 AI Provider 尚未配置，当前构建不能使用 Demo 结果。",
+      status: 503,
+      retryable: false,
+    });
+  }
+  return job;
+}
+
+function liveDesignSession(session: AiDesignSession, allowDemoMode: boolean): AiDesignSession {
+  if (session.generationJob) liveJob(session.generationJob, allowDemoMode);
+  return session;
+}
+
+function liveDisplaySession(session: AiDisplaySession, allowDemoMode: boolean): AiDisplaySession {
+  for (const angle of ["front", "side", "back"] as const) {
+    const job = session.angles[angle];
+    if (job) liveJob(job, allowDemoMode);
+  }
+  return session;
+}
+
+function liveNullableDisplaySession(
+  session: AiDisplaySession | null,
+  allowDemoMode: boolean,
+): AiDisplaySession | null {
+  return session ? liveDisplaySession(session, allowDemoMode) : null;
+}
+
+export function createAiRepository(client: MobileApiClient, options: CreateAiRepositoryOptions = {}): AiRepository {
+  const allowDemoMode = options.allowDemoMode ?? false;
+  return {
+    async getBudget(kind) {
+      return decodeAiGenerationBudget(await client.request<unknown>(`/api/ai/budget?kind=${kind}`, { auth: "required" }));
+    },
+    async createGeneration(kind, input, idempotencyKeyInput) {
+      const idempotencyKey = uuid(idempotencyKeyInput, "生成幂等键");
+      const endpoint = kind === "product" ? "/api/ai/generations" : "/api/ai/scenes";
+      return liveJob(decodeAiGenerationJob(await client.request<unknown>(endpoint, {
+        method: "POST",
+        auth: "required",
+        idempotencyKey,
+        body: generationBody(input),
+      })), allowDemoMode);
+    },
+    async getGeneration(generationId) {
+      return liveJob(decodeAiGenerationJob(await client.request<unknown>(
+        `/api/ai/generations/${encodeURIComponent(uuid(generationId, "生成任务"))}`,
+        { auth: "required" },
+      )), allowDemoMode);
+    },
+    async requestGenerationCancellation(generationId) {
+      return liveJob(decodeAiGenerationJob(await client.request<unknown>(
+        `/api/ai/generations/${encodeURIComponent(uuid(generationId, "生成任务"))}/cancel`,
+        { method: "POST", auth: "required", replayPolicy: "never" },
+      )), allowDemoMode);
+    },
+    async createDesignSession(input) {
+      return liveDesignSession(decodeAiDesignSession(await client.request<unknown>("/api/ai/design/sessions", {
+        method: "POST",
+        auth: "required",
+        replayPolicy: "never",
+        body: serializableRecord(input, "设计会话"),
+      })), allowDemoMode);
+    },
+    async getDesignSession(sessionId) {
+      return liveDesignSession(decodeAiDesignSession(await client.request<unknown>(
+        `/api/ai/design/sessions/${encodeURIComponent(uuid(sessionId, "设计会话"))}`,
+        { auth: "required" },
+      )), allowDemoMode);
+    },
+    async createDisplaySession(input) {
+      const body = {
+        workKey: limitedText(input.workKey, "展示作品标识", 200),
+        title: limitedText(input.title, "展示名称", 160),
+        productType: limitedText(input.productType, "产品类型", 120),
+        subjectKind: input.subjectKind,
+        scenePreset: limitedText(input.scenePreset, "场景预设", 120),
+        generationInput: generationBody(input.generationInput),
+      };
+      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>("/api/ai/display/sessions", {
+        method: "POST", auth: "required", replayPolicy: "never", body,
+      })), allowDemoMode);
+    },
+    async getDisplaySession(sessionId) {
+      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
+        `/api/ai/display/sessions/${encodeURIComponent(uuid(sessionId, "展示会话"))}`,
+        { auth: "required" },
+      )), allowDemoMode);
+    },
+    async getLatestDisplaySession(workKey) {
+      const key = limitedText(workKey, "展示作品标识", 200);
+      return liveNullableDisplaySession(decodeNullableAiDisplaySession(await client.request<unknown>(
+        `/api/ai/display/sessions/latest?workKey=${encodeURIComponent(key)}`,
+        { auth: "required" },
+      )), allowDemoMode);
+    },
+    async queueDisplayAngle(sessionId, angle) {
+      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
+        `/api/ai/display/sessions/${encodeURIComponent(uuid(sessionId, "展示会话"))}/angles/${angle}`,
+        { method: "POST", auth: "required", replayPolicy: "never" },
+      )), allowDemoMode);
+    },
+    async cancelDisplaySession(sessionId) {
+      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
+        `/api/ai/display/sessions/${encodeURIComponent(uuid(sessionId, "展示会话"))}/cancel`,
+        { method: "POST", auth: "required", replayPolicy: "never" },
+      )), allowDemoMode);
+    },
+  };
+}

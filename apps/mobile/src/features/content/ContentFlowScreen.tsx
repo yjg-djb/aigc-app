@@ -2,37 +2,41 @@ import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
+import { ShareSheet } from "../../shared/ui/ShareSheet";
+import { CreatorDetailScreen, type CreatorDetailState } from "./CreatorDetailScreen";
+import { PublicSearchScreen } from "./PublicSearchScreen.tsx";
 
 const cover = require("../../../assets/ski-campaign.webp");
 const product = require("../../../assets/ski-lava-ridge.webp");
 const creator = require("../../../assets/model-male-east-asian.webp");
 
-const creatorWorks = [
-  { title: "雪线跃迁：极昼×熔岩", tag: "MOTION STUDY 01", image: cover },
-  { title: "熔岩雪脊佩戴细节", tag: "雪场实拍", image: product },
-  { title: "极昼冰川计划", tag: "动态展示", image: require("../../../assets/ski-polar-glacier.webp") },
-] as const;
-
 type Props = {
+  creatorState: CreatorDetailState;
   route: ConsumerRoute;
   onBack: () => void;
+  onCreatorStateChange: (next: CreatorDetailState) => void;
   onCheckout: () => void;
-  onOpenProduct: () => void;
+  onOpenContent: (id: string) => void;
+  onOpenProduct: (id?: string) => void;
+  onOpenStore: () => void;
   onPush: (route: ConsumerRoute) => void;
   onNavigate: (entry: ProductEntryKey) => void;
 };
 
-export function ContentFlowScreen({ route, onBack, onCheckout, onOpenProduct, onPush, onNavigate }: Props) {
-  if (route === "search") return <SearchScreen onBack={onBack} onProduct={onOpenProduct} onContent={() => onPush("content-detail")} onCreator={() => onPush("creator-detail")} onStore={() => onNavigate("market")} />;
-  if (route === "creator-detail") return <CreatorDetail onBack={onBack} onContent={() => onPush("content-detail")} onProduct={onOpenProduct} onCustomize={() => onNavigate("create")} />;
+export function ContentFlowScreen({ creatorState, route, onBack, onCreatorStateChange, onCheckout, onOpenContent, onOpenProduct, onOpenStore, onPush, onNavigate }: Props) {
+  if (route === "search") return mobileApiConfiguration.status === "configured"
+    ? <PublicSearchScreen onBack={onBack} onOpenContent={onOpenContent} onOpenProduct={(id) => onOpenProduct(id)} />
+    : <PreviewSearchScreen onBack={onBack} onProduct={onOpenProduct} onContent={() => onPush("content-detail")} onCreator={() => onPush("creator-detail")} onStore={onOpenStore} />;
+  if (route === "creator-detail") return <CreatorDetailScreen state={creatorState} onBack={onBack} onChangeState={onCreatorStateChange} onOpenContent={() => onPush("content-detail")} onOpenProduct={onOpenProduct} />;
   return <ContentDetail onBack={onBack} onCreator={() => onPush("creator-detail")} onProduct={onOpenProduct} onCustomize={() => onNavigate("create")} onBuy={onCheckout} />;
 }
 
-function SearchScreen({ onBack, onProduct, onContent, onCreator, onStore }: { onBack: () => void; onProduct: () => void; onContent: () => void; onCreator: () => void; onStore: () => void }) {
+function PreviewSearchScreen({ onBack, onProduct, onContent, onCreator, onStore }: { onBack: () => void; onProduct: () => void; onContent: () => void; onCreator: () => void; onStore: () => void }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -55,12 +59,12 @@ function SearchScreen({ onBack, onProduct, onContent, onCreator, onStore }: { on
       <ScrollView contentContainerStyle={styles.searchContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.searchInput}>
           <SearchGlyph />
-          <TextInput autoFocus maxLength={80} value={query} onChangeText={setQuery} placeholder="搜索作品、商品、店铺或创作者" placeholderTextColor={colors.quiet} style={styles.searchTextInput} />
+          <TextInput accessibilityLabel="搜索作品、商品、店铺或创作者" autoFocus maxLength={80} value={query} onChangeText={setQuery} placeholder="搜索作品、商品、店铺或创作者" placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchTextInput} />
           <Text style={styles.searchCounter}>{query.length}/80</Text>
-          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" onPress={() => setQuery("")} style={styles.clearButton}><Text style={styles.clearText}>×</Text></Pressable> : null}
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={styles.clearButton}><Text style={styles.clearText}>×</Text></Pressable> : null}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>{["全部", "作品", "商品", "店铺", "创作者"].map((item, index) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: type === index }} onPress={() => setType(index)} style={[styles.filterChip, type === index && styles.filterChipActive]}><Text style={[styles.filterText, type === index && styles.filterTextActive]}>{item}</Text></Pressable>)}</ScrollView>
-        {!normalized ? <View style={styles.suggestionSection}><SectionHeading title="搜索建议" /><View style={styles.suggestions}>{["滑雪服", "极昼机能", "Z.D.Y LAB", "可定制外套"].map((item) => <Pressable key={item} onPress={() => setQuery(item)} style={styles.suggestion}><Text style={styles.suggestionText}>{item}</Text><Text style={styles.suggestionArrow}>›</Text></Pressable>)}</View></View> : null}
+        {!normalized ? <View style={styles.suggestionSection}><SectionHeading title="搜索建议" /><View style={styles.suggestions}>{["滑雪服", "极昼机能", "Z.D.Y LAB", "可定制外套"].map((item) => <Pressable key={item} accessibilityRole="button" onPress={() => setQuery(item)} style={styles.suggestion}><Text style={styles.suggestionText}>{item}</Text><Text style={styles.suggestionArrow}>›</Text></Pressable>)}</View></View> : null}
         {loading ? <View style={styles.loadingState}><Text style={styles.loadingGlyph}>↻</Text><Text style={styles.loadingText}>正在搜索作品、商品、店铺和创作者</Text></View> : null}
         {error ? <StateCard symbol="!" title="搜索暂时不可用" body="请检查网络后重试。当前界面未使用静默回退。" action="重试" onPress={() => setQuery("滑雪服")} /> : null}
         {empty ? <StateCard symbol="⌕" title="没有找到相关结果" body="换一个关键词，或减少筛选条件后再试。" action="清空搜索" onPress={() => setQuery("")} /> : null}
@@ -86,18 +90,43 @@ function SearchResult({ image, type, title, meta, onPress }: { image: number; ty
 
 function ContentDetail({ onBack, onCreator, onProduct, onCustomize, onBuy }: { onBack: () => void; onCreator: () => void; onProduct: () => void; onCustomize: () => void; onBuy: () => void }) {
   const [followed, setFollowed] = useState(false);
-  const [shared, setShared] = useState(false);
-  return <View style={styles.screen}><ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}><View style={styles.contentHero}><Image source={cover} style={styles.heroImage} /><View style={styles.heroShade} /><View style={styles.heroHeader}><CircleButton label="返回" onPress={onBack}>‹</CircleButton><CircleButton label="分享" onPress={() => { setShared(true); setTimeout(() => setShared(false), 1400); }}>↗</CircleButton></View>{shared ? <View style={styles.shareToast}><Text style={styles.shareToastText}>链接已复制</Text></View> : null}<View style={styles.heroCopy}><View style={styles.heroTags}><Tag label="视频内容" /><Tag label="MOTION STUDY 01" dark /></View><Text style={styles.heroTitle}>雪线跃迁：极昼×熔岩</Text><Text style={styles.heroBody}>真实运动员完成雪场与高速切割，记录极昼与熔岩两套雪服在运动中的比例和层次。</Text></View></View><Pressable accessibilityRole="button" onPress={onCreator} style={styles.creatorCard}><Image source={creator} style={styles.creatorAvatar} /><View style={styles.creatorCopy}><Text style={styles.creatorName}>Z.D.Y LAB 店铺</Text><Text style={styles.creatorMeta}>上海 · 1.6k 喜欢 · 168 评论</Text></View><Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); setFollowed((value) => !value); }} style={[styles.followButton, followed && styles.followButtonActive]}><Text style={[styles.followText, followed && styles.followTextActive]}>{followed ? "已关注" : "关注"}</Text></Pressable></Pressable><View style={styles.relatedCard}><SectionHeading title="关联产品" action="滑雪服" /><Pressable accessibilityRole="button" onPress={onProduct} style={styles.relatedProduct}><Image source={product} style={styles.relatedImage} /><View style={styles.relatedCopy}><Text style={styles.relatedTitle}>熔岩雪脊滑雪服</Text><Text numberOfLines={2} style={styles.relatedBody}>三层防水机能尼龙，支持配色、图案与个人标识定制。</Text><View style={styles.relatedBottom}><Text style={styles.relatedPrice}>¥1,280</Text><Text style={styles.relatedLink}>查看详情</Text></View></View></Pressable></View><View style={styles.highlightCard}><Text style={styles.highlightTitle}>动态展示亮点</Text><View style={styles.highlightGrid}>{[["真实效果", "动作中看比例"], ["可承接", "关联同款产品"], ["可定制", "支持改材质尺寸"]].map(([title, body]) => <View key={title} style={styles.highlightItem}><Text style={styles.highlightItemTitle}>{title}</Text><Text style={styles.highlightItemBody}>{body}</Text></View>)}</View></View></ScrollView><View style={styles.contentFooter}><Pressable onPress={onBuy} style={styles.contentSecondary}><Text style={styles.contentSecondaryText}>▱ 购买</Text></Pressable><Pressable onPress={onCustomize} style={styles.contentPrimary}><Text style={styles.contentPrimaryText}>✦ 定制同款</Text></Pressable></View></View>;
+  const [shareVisible, setShareVisible] = useState(false);
+  const title = "雪线跃迁：极昼×熔岩";
+  return (
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.detailContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.contentHero}>
+          <Image source={cover} style={styles.heroImage} />
+          <View style={styles.heroShade} />
+          <View style={styles.heroHeader}>
+            <CircleButton label="返回" onPress={onBack}>‹</CircleButton>
+            <CircleButton label="分享内容" onPress={() => setShareVisible(true)}>↗</CircleButton>
+          </View>
+          <View style={styles.heroCopy}>
+            <View style={styles.heroTags}><Tag label="视频内容" /><Tag label="MOTION STUDY 01" dark /></View>
+            <Text style={styles.heroTitle}>{title}</Text>
+            <Text style={styles.heroBody}>真实运动员完成雪场与高速切割，记录极昼与熔岩两套雪服在运动中的比例和层次。</Text>
+          </View>
+        </View>
+        <Pressable accessibilityRole="button" onPress={onCreator} style={styles.creatorCard}>
+          <Image source={creator} style={styles.creatorAvatar} />
+          <View style={styles.creatorCopy}><Text style={styles.creatorName}>Z.D.Y LAB 店铺</Text><Text style={styles.creatorMeta}>上海 · 1.6k 喜欢 · 168 评论</Text></View>
+          <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); setFollowed((value) => !value); }} style={[styles.followButton, followed && styles.followButtonActive]}><Text style={[styles.followText, followed && styles.followTextActive]}>{followed ? "已关注" : "关注"}</Text></Pressable>
+        </Pressable>
+        <View style={styles.relatedCard}>
+          <SectionHeading title="关联产品" action="滑雪服" />
+          <Pressable accessibilityRole="button" onPress={onProduct} style={styles.relatedProduct}><Image source={product} style={styles.relatedImage} /><View style={styles.relatedCopy}><Text style={styles.relatedTitle}>熔岩雪脊滑雪服</Text><Text numberOfLines={2} style={styles.relatedBody}>三层防水机能尼龙，支持配色、图案与个人标识定制。</Text><View style={styles.relatedBottom}><Text style={styles.relatedPrice}>¥1,280</Text><Text style={styles.relatedLink}>查看详情</Text></View></View></Pressable>
+        </View>
+        <View style={styles.highlightCard}><Text style={styles.highlightTitle}>动态展示亮点</Text><View style={styles.highlightGrid}>{[["真实效果", "动作中看比例"], ["可承接", "关联同款产品"], ["可定制", "支持改材质尺寸"]].map(([highlightTitle, body]) => <View key={highlightTitle} style={styles.highlightItem}><Text style={styles.highlightItemTitle}>{highlightTitle}</Text><Text style={styles.highlightItemBody}>{body}</Text></View>)}</View></View>
+      </ScrollView>
+      <View style={styles.contentFooter}><Pressable accessibilityRole="button" onPress={onBuy} style={styles.contentSecondary}><Text style={styles.contentSecondaryText}>▱ 购买</Text></Pressable><Pressable accessibilityRole="button" onPress={onCustomize} style={styles.contentPrimary}><Text style={styles.contentPrimaryText}>✦ 定制同款</Text></Pressable></View>
+      <ShareSheet onClose={() => setShareVisible(false)} title={title} visible={shareVisible} />
+    </View>
+  );
 }
 
-function CreatorDetail({ onBack, onContent, onProduct, onCustomize }: { onBack: () => void; onContent: () => void; onProduct: () => void; onCustomize: () => void }) {
-  const [followed, setFollowed] = useState(false);
-  const [shared, setShared] = useState(false);
-  return <ScrollView contentContainerStyle={styles.creatorDetailContent} showsVerticalScrollIndicator={false}><View style={styles.creatorHero}><Image source={cover} style={styles.heroImage} /><View style={styles.heroShade} /><View style={styles.heroHeader}><CircleButton label="返回" onPress={onBack}>‹</CircleButton><CircleButton label="分享作者" onPress={() => { setShared(true); setTimeout(() => setShared(false), 1400); }}>↗</CircleButton></View>{shared ? <View style={styles.shareToast}><Text style={styles.shareToastText}>分享信息已准备</Text></View> : null}<View style={styles.creatorHeroIdentity}><Image source={creator} style={styles.creatorHeroAvatar} /><View style={styles.creatorHeroCopy}><Text style={styles.creatorHeroName}>Z.D.Y LAB 店铺</Text><Text style={styles.creatorHeroMeta}>生活方式定制创作者 · Lv.4</Text></View><Pressable onPress={() => setFollowed((value) => !value)} style={[styles.creatorHeroFollow, followed && styles.creatorHeroFollowActive]}><Text style={[styles.creatorHeroFollowText, followed && styles.creatorHeroFollowTextActive]}>{followed ? "已关注" : "关注"}</Text></Pressable></View></View><View style={styles.creatorDetailBody}><View style={styles.creatorBio}><Text style={styles.creatorBioText}>专注把真实运动、雪场场景和可定制产品结合起来，作品强调动态辨识度与可生产结构。</Text><View style={styles.creatorStats}>{[["作品", "42"], ["粉丝", "1.8万"], ["风格", "机能"]].map(([label, value]) => <View key={label} style={styles.creatorStat}><Text style={styles.creatorStatValue}>{value}</Text><Text style={styles.creatorStatLabel}>{label}</Text></View>)}</View></View><View style={styles.creatorSection}><SectionHeading title="场景内容" action="3 条" /><View style={styles.creatorWorkGrid}>{creatorWorks.map((work) => <Pressable key={work.title} onPress={onContent} style={styles.creatorWork}><View style={styles.creatorWorkImageWrap}><Image source={work.image} style={styles.creatorWorkImage} /><View style={styles.creatorWorkTag}><Text style={styles.creatorWorkTagText}>{work.tag}</Text></View></View><Text numberOfLines={1} style={styles.creatorWorkTitle}>{work.title}</Text></Pressable>)}</View></View><View style={styles.creatorSection}><SectionHeading title="产品作品" action="3 件" />{creatorWorks.slice(1).map((work) => <View key={`product-${work.title}`} style={styles.creatorProduct}><Pressable onPress={onProduct}><Image source={work.image} style={styles.creatorProductImage} /></Pressable><View style={styles.creatorProductCopy}><Pressable onPress={onProduct}><Text numberOfLines={1} style={styles.creatorProductTitle}>{work.title}</Text><Text style={styles.creatorProductMeta}>防水机能面料 · 滑雪服</Text></Pressable><View style={styles.creatorProductBottom}><Text style={styles.creatorProductPrice}>¥1,280</Text><View style={styles.creatorProductActions}><Pressable onPress={onProduct} style={styles.creatorProductSecondary}><Text style={styles.creatorProductSecondaryText}>看同款</Text></Pressable><Pressable onPress={onCustomize} style={styles.creatorProductPrimary}><Text style={styles.creatorProductPrimaryText}>定制同款</Text></Pressable></View></View></View></View>)}</View></View></ScrollView>;
-}
-
-function StateCard({ symbol, title, body, action, onPress }: { symbol: string; title: string; body: string; action: string; onPress: () => void }) { return <View style={styles.stateCard}><Text style={styles.stateSymbol}>{symbol}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable onPress={onPress} style={styles.stateAction}><Text style={styles.stateActionText}>{action}</Text></Pressable></View>; }
-function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.circleButton}><Text style={styles.circleButtonText}>{children}</Text></Pressable>; }
+function StateCard({ symbol, title, body, action, onPress }: { symbol: string; title: string; body: string; action: string; onPress: () => void }) { return <View style={styles.stateCard}><Text style={styles.stateSymbol}>{symbol}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.stateAction}><Text style={styles.stateActionText}>{action}</Text></Pressable></View>; }
+function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={touchTargets.compactIconHitSlop} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}><Text style={styles.circleButtonText}>{children}</Text></Pressable>; }
 function Tag({ label, dark = false }: { label: string; dark?: boolean }) { return <View style={[styles.tag, dark && styles.tagDark]}><Text style={[styles.tagText, dark && styles.tagTextDark]}>{label}</Text></View>; }
 
 const styles = StyleSheet.create({
@@ -105,11 +134,11 @@ const styles = StyleSheet.create({
   searchContent: { padding: spacing.lg, paddingBottom: 28 },
   searchInput: { minHeight: 48, borderRadius: 16, backgroundColor: colors.surface, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 8, ...shadows.card },
   searchTextInput: { flex: 1, ...typography.body, color: colors.ink },
-  searchCounter: { ...typography.utility, color: colors.quiet },
+  searchCounter: { ...typography.utility, color: colors.muted },
   clearButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   clearText: { color: colors.muted, fontSize: 18, lineHeight: 20 },
   filterRow: { gap: 7, paddingVertical: 13 },
-  filterChip: { minHeight: 32, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 13, alignItems: "center", justifyContent: "center" },
+  filterChip: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 13, alignItems: "center", justifyContent: "center" },
   filterChipActive: { backgroundColor: colors.ink },
   filterText: { ...typography.small, color: colors.muted, fontWeight: "700" },
   filterTextActive: { color: colors.inverse },
@@ -125,7 +154,7 @@ const styles = StyleSheet.create({
   stateSymbol: { color: colors.ink, fontSize: 30, lineHeight: 34, fontWeight: "900" },
   stateTitle: { ...typography.heading, color: colors.ink, marginTop: 10 },
   stateBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 5 },
-  stateAction: { minHeight: 38, borderRadius: 13, backgroundColor: colors.ink, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  stateAction: { minHeight: touchTargets.minimum, borderRadius: 13, backgroundColor: colors.ink, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", marginTop: 14 },
   stateActionText: { ...typography.small, color: colors.inverse, fontWeight: "800" },
   results: { gap: 10 },
   resultCount: { ...typography.small, color: colors.muted, marginBottom: 2 },
@@ -146,8 +175,6 @@ const styles = StyleSheet.create({
   heroHeader: { position: "absolute", top: 12, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   circleButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center", ...shadows.card },
   circleButtonText: { color: colors.ink, fontSize: 20, lineHeight: 23, fontWeight: "800" },
-  shareToast: { position: "absolute", top: 58, right: 16, borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: 11, paddingVertical: 6 },
-  shareToastText: { ...typography.label, color: colors.success },
   heroCopy: { position: "absolute", left: 20, right: 20, bottom: 18 },
   heroTags: { flexDirection: "row", gap: 7, marginBottom: 9 },
   tag: { alignSelf: "flex-start", borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: 10, paddingVertical: 5 },
@@ -161,7 +188,7 @@ const styles = StyleSheet.create({
   creatorCopy: { flex: 1, minWidth: 0, marginLeft: 10 },
   creatorName: { ...typography.small, color: colors.ink, fontWeight: "900" },
   creatorMeta: { ...typography.utility, color: colors.muted, marginTop: 3 },
-  followButton: { minHeight: 36, borderRadius: 12, backgroundColor: colors.ink, paddingHorizontal: 15, alignItems: "center", justifyContent: "center" },
+  followButton: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.ink, paddingHorizontal: 15, alignItems: "center", justifyContent: "center" },
   followButtonActive: { backgroundColor: colors.softFill },
   followText: { ...typography.small, color: colors.inverse, fontWeight: "800" },
   followTextActive: { color: colors.muted },
@@ -185,42 +212,5 @@ const styles = StyleSheet.create({
   contentSecondaryText: { ...typography.body, color: colors.secondaryInk, fontWeight: "900" },
   contentPrimary: { flex: 1, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   contentPrimaryText: { ...typography.body, color: colors.inverse, fontWeight: "900" },
-  creatorDetailContent: { paddingBottom: 28, backgroundColor: colors.canvas },
-  creatorHero: { height: 250, backgroundColor: colors.ink },
-  creatorHeroIdentity: { position: "absolute", left: 20, right: 20, bottom: 18, flexDirection: "row", alignItems: "flex-end" },
-  creatorHeroAvatar: { width: 64, height: 64, borderRadius: 20, borderWidth: 2, borderColor: colors.surface },
-  creatorHeroCopy: { flex: 1, minWidth: 0, marginLeft: 11, marginBottom: 2 },
-  creatorHeroName: { fontSize: 22, lineHeight: 27, fontWeight: "900", color: colors.inverse },
-  creatorHeroMeta: { ...typography.small, color: colors.inverseMuted, marginTop: 2 },
-  creatorHeroFollow: { minHeight: 36, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", marginBottom: 3 },
-  creatorHeroFollowActive: { backgroundColor: colors.glass },
-  creatorHeroFollowText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
-  creatorHeroFollowTextActive: { color: colors.muted },
-  creatorDetailBody: { paddingHorizontal: spacing.lg, paddingTop: 14 },
-  creatorBio: { borderRadius: 19, backgroundColor: colors.surface, padding: 15, ...shadows.card },
-  creatorBioText: { ...typography.body, color: colors.muted },
-  creatorStats: { flexDirection: "row", gap: 7, marginTop: 13 },
-  creatorStat: { flex: 1, borderRadius: 13, backgroundColor: colors.softFill, padding: 9, alignItems: "center" },
-  creatorStatValue: { ...typography.heading, color: colors.ink },
-  creatorStatLabel: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  creatorSection: { marginTop: 18 },
-  creatorWorkGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10, marginTop: 9 },
-  creatorWork: { width: "48.5%", borderRadius: 16, overflow: "hidden", backgroundColor: colors.surface, ...shadows.card },
-  creatorWorkImageWrap: { height: 148 },
-  creatorWorkImage: { width: "100%", height: "100%" },
-  creatorWorkTag: { position: "absolute", top: 8, left: 8, borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: 8, paddingVertical: 4 },
-  creatorWorkTagText: { ...typography.utility, color: colors.ink },
-  creatorWorkTitle: { ...typography.small, color: colors.ink, fontWeight: "900", padding: 10 },
-  creatorProduct: { minHeight: 108, borderRadius: 17, backgroundColor: colors.surface, padding: 11, marginTop: 9, flexDirection: "row", ...shadows.card },
-  creatorProductImage: { width: 86, height: 86, borderRadius: 14 },
-  creatorProductCopy: { flex: 1, minWidth: 0, marginLeft: 10 },
-  creatorProductTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  creatorProductMeta: { ...typography.utility, color: colors.muted, marginTop: 4 },
-  creatorProductBottom: { flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  creatorProductPrice: { ...typography.heading, color: colors.teal },
-  creatorProductActions: { flexDirection: "row", gap: 5 },
-  creatorProductSecondary: { minHeight: 29, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 9, alignItems: "center", justifyContent: "center" },
-  creatorProductSecondaryText: { ...typography.utility, color: colors.secondaryInk, fontWeight: "800" },
-  creatorProductPrimary: { minHeight: 29, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 9, alignItems: "center", justifyContent: "center" },
-  creatorProductPrimaryText: { ...typography.utility, color: colors.inverse, fontWeight: "800" },
+  pressed: { opacity: 0.62 },
 });

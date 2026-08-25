@@ -1,0 +1,256 @@
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import type {
+  CommerceAddress,
+  CommerceCartItem,
+  CommerceCheckoutPreflight,
+  CommerceOrder,
+  CommerceOrderAddress,
+  CommerceOrderFulfillment,
+  CommerceOrderItem,
+  CommerceOrderStatus,
+  CommercePaymentStatus,
+} from "./commerceTypes.ts";
+
+type UnknownRecord = Record<string, unknown>;
+
+function invalid(path: string): never {
+  throw new MobileApiError({
+    kind: "protocol",
+    code: "INVALID_COMMERCE_API_RESPONSE",
+    message: "交易服务返回的数据格式无效。",
+    details: { path },
+  });
+}
+
+function record(value: unknown, path: string): UnknownRecord {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return invalid(path);
+  return value as UnknownRecord;
+}
+
+function array(value: unknown, path: string): readonly unknown[] {
+  return Array.isArray(value) ? value : invalid(path);
+}
+
+function text(value: unknown, path: string): string {
+  return typeof value === "string" ? value : invalid(path);
+}
+
+function nonEmptyText(value: unknown, path: string): string {
+  const result = text(value, path).trim();
+  return result ? result : invalid(path);
+}
+
+function nullableText(value: unknown, path: string): string | null {
+  return value === null || value === undefined ? null : text(value, path);
+}
+
+function booleanValue(value: unknown, path: string): boolean {
+  return typeof value === "boolean" ? value : invalid(path);
+}
+
+function numberValue(value: unknown, path: string, minimum = 0): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= minimum ? value : invalid(path);
+}
+
+function integer(value: unknown, path: string, minimum = 0): number {
+  const result = numberValue(value, path, minimum);
+  return Number.isInteger(result) ? result : invalid(path);
+}
+
+function dateText(value: unknown, path: string): string {
+  const result = nonEmptyText(value, path);
+  return Number.isFinite(new Date(result).getTime()) ? result : invalid(path);
+}
+
+function nullableDateText(value: unknown, path: string): string | null {
+  return value === null || value === undefined ? null : dateText(value, path);
+}
+
+function enumValue<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
+  return typeof value === "string" && allowed.includes(value as T) ? value as T : invalid(path);
+}
+
+function unknownRecord(value: unknown, path: string): Readonly<Record<string, unknown>> {
+  return record(value, path);
+}
+
+const ORDER_STATUSES: readonly CommerceOrderStatus[] = [
+  "pending_payment", "paid", "processing", "shipped", "completed", "cancelled", "refunded",
+];
+const PAYMENT_STATUSES: readonly CommercePaymentStatus[] = ["unpaid", "paid", "refunding", "refunded", "failed"];
+
+export function decodeCommerceAddress(value: unknown, path = "address"): CommerceAddress {
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    recipient: nonEmptyText(source.recipient, `${path}.recipient`),
+    phone: nonEmptyText(source.phone, `${path}.phone`),
+    province: text(source.province, `${path}.province`),
+    city: text(source.city, `${path}.city`),
+    district: text(source.district, `${path}.district`),
+    detail: nonEmptyText(source.detail, `${path}.detail`),
+    isDefault: booleanValue(source.is_default, `${path}.is_default`),
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+    updatedAt: dateText(source.updated_at, `${path}.updated_at`),
+  };
+}
+
+export function decodeCommerceAddressList(value: unknown): readonly CommerceAddress[] {
+  const source = record(value, "addresses");
+  return array(source.items, "addresses.items").map((item, index) => decodeCommerceAddress(item, `addresses.items[${index}]`));
+}
+
+function decodeCartProduct(value: unknown, path: string): CommerceCartItem["product"] {
+  if (value === undefined || value === null) return null;
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    name: nonEmptyText(source.name, `${path}.name`),
+    coverUrl: nullableText(source.cover_url, `${path}.cover_url`),
+    basePrice: numberValue(source.base_price, `${path}.base_price`),
+    currency: nonEmptyText(source.currency, `${path}.currency`),
+    priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
+  };
+}
+
+export function decodeCommerceCartItem(value: unknown, path = "cartItem"): CommerceCartItem {
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    productId: nonEmptyText(source.product_id, `${path}.product_id`),
+    variantId: nullableText(source.variant_id, `${path}.variant_id`),
+    quantity: integer(source.quantity, `${path}.quantity`, 1),
+    customization: unknownRecord(source.customization, `${path}.customization`),
+    product: decodeCartProduct(source.products, `${path}.products`),
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+    updatedAt: dateText(source.updated_at, `${path}.updated_at`),
+  };
+}
+
+export function decodeCommerceCart(value: unknown): readonly CommerceCartItem[] {
+  const source = record(value, "cart");
+  return array(source.items, "cart.items").map((item, index) => decodeCommerceCartItem(item, `cart.items[${index}]`));
+}
+
+function nullableNumber(value: unknown, path: string): number | null {
+  return value === null || value === undefined ? null : numberValue(value, path);
+}
+
+export function decodeCommercePreflight(value: unknown): CommerceCheckoutPreflight {
+  const source = record(value, "preflight");
+  return {
+    ready: booleanValue(source.ready, "preflight.ready"),
+    checkedAt: dateText(source.checked_at, "preflight.checked_at"),
+    currency: nonEmptyText(source.currency, "preflight.currency"),
+    subtotal: numberValue(source.subtotal, "preflight.subtotal"),
+    shippingFee: numberValue(source.shipping_fee, "preflight.shipping_fee"),
+    total: numberValue(source.total, "preflight.total"),
+    lines: array(source.lines, "preflight.lines").map((item, index) => {
+      const path = `preflight.lines[${index}]`;
+      const line = record(item, path);
+      return {
+        key: nonEmptyText(line.line_key, `${path}.line_key`),
+        productId: nonEmptyText(line.product_id, `${path}.product_id`),
+        variantId: nullableText(line.variant_id, `${path}.variant_id`),
+        status: enumValue(line.status, ["ready", "blocked"], `${path}.status`),
+        code: nullableText(line.code, `${path}.code`),
+        message: nullableText(line.message, `${path}.message`),
+        quantity: integer(line.quantity, `${path}.quantity`, 1),
+        unitPrice: nullableNumber(line.unit_price, `${path}.unit_price`),
+        lineTotal: nullableNumber(line.line_total, `${path}.line_total`),
+        priceVersion: nullableText(line.price_version, `${path}.price_version`),
+        shippingFee: nullableNumber(line.shipping_fee, `${path}.shipping_fee`),
+      };
+    }),
+  };
+}
+
+function decodeOrderAddress(value: unknown, path: string): CommerceOrderAddress | null {
+  if (value === null || value === undefined) return null;
+  const source = record(value, path);
+  return {
+    recipient: nonEmptyText(source.recipient, `${path}.recipient`),
+    phone: nonEmptyText(source.phone, `${path}.phone`),
+    province: text(source.province, `${path}.province`),
+    city: text(source.city, `${path}.city`),
+    district: text(source.district, `${path}.district`),
+    detail: nonEmptyText(source.detail, `${path}.detail`),
+  };
+}
+
+function decodeOrderItem(value: unknown, path: string): CommerceOrderItem {
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    productId: nullableText(source.product_id, `${path}.product_id`),
+    variantId: nullableText(source.variant_id, `${path}.variant_id`),
+    storeId: nullableText(source.store_id, `${path}.store_id`),
+    fulfillmentId: nullableText(source.fulfillment_id, `${path}.fulfillment_id`),
+    productName: nonEmptyText(source.product_name, `${path}.product_name`),
+    productImage: nullableText(source.product_image, `${path}.product_image`),
+    sku: nullableText(source.sku, `${path}.sku`),
+    unitPrice: numberValue(source.unit_price, `${path}.unit_price`),
+    quantity: integer(source.quantity, `${path}.quantity`, 1),
+    customization: unknownRecord(source.customization, `${path}.customization`),
+    lineTotal: numberValue(source.line_total, `${path}.line_total`),
+    priceVersion: nullableText(source.price_version, `${path}.price_version`),
+  };
+}
+
+function decodeFulfillment(value: unknown, path: string): CommerceOrderFulfillment {
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    orderId: nonEmptyText(source.order_id, `${path}.order_id`),
+    storeId: nonEmptyText(source.store_id, `${path}.store_id`),
+    storeName: nonEmptyText(source.store_name, `${path}.store_name`),
+    status: enumValue(source.status, ORDER_STATUSES, `${path}.status`),
+    subtotal: numberValue(source.subtotal, `${path}.subtotal`),
+    trackingCarrier: nullableText(source.tracking_carrier, `${path}.tracking_carrier`),
+    trackingNumber: nullableText(source.tracking_no, `${path}.tracking_no`),
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+    updatedAt: dateText(source.updated_at, `${path}.updated_at`),
+  };
+}
+
+export function decodeCommerceOrder(value: unknown, path = "order"): CommerceOrder {
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    number: nonEmptyText(source.order_no, `${path}.order_no`),
+    status: enumValue(source.status, ORDER_STATUSES, `${path}.status`),
+    paymentStatus: enumValue(source.payment_status, PAYMENT_STATUSES, `${path}.payment_status`),
+    subtotal: numberValue(source.subtotal, `${path}.subtotal`),
+    shippingFee: numberValue(source.shipping_fee, `${path}.shipping_fee`),
+    discount: numberValue(source.discount, `${path}.discount`),
+    total: numberValue(source.total, `${path}.total`),
+    currency: nonEmptyText(source.currency, `${path}.currency`),
+    note: source.note === null || source.note === undefined ? "" : text(source.note, `${path}.note`),
+    address: decodeOrderAddress(source.addresses, `${path}.addresses`),
+    items: array(source.order_items, `${path}.order_items`).map((item, index) => decodeOrderItem(item, `${path}.order_items[${index}]`)),
+    fulfillments: source.order_fulfillments === undefined
+      ? []
+      : array(source.order_fulfillments, `${path}.order_fulfillments`)
+          .map((item, index) => decodeFulfillment(item, `${path}.order_fulfillments[${index}]`)),
+    trackingCarrier: nullableText(source.tracking_carrier, `${path}.tracking_carrier`),
+    trackingNumber: nullableText(source.tracking_no, `${path}.tracking_no`),
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+    updatedAt: dateText(source.updated_at, `${path}.updated_at`),
+    paidAt: nullableDateText(source.paid_at, `${path}.paid_at`),
+    processingAt: nullableDateText(source.processing_at, `${path}.processing_at`),
+    shippedAt: nullableDateText(source.shipped_at, `${path}.shipped_at`),
+    completedAt: nullableDateText(source.completed_at, `${path}.completed_at`),
+    cancelledAt: nullableDateText(source.cancelled_at, `${path}.cancelled_at`),
+    refundedAt: nullableDateText(source.refunded_at, `${path}.refunded_at`),
+  };
+}
+
+export function decodeCommerceOrders(value: unknown): readonly CommerceOrder[] {
+  const source = record(value, "orders");
+  return array(source.items, "orders.items").map((item, index) => decodeCommerceOrder(item, `orders.items[${index}]`));
+}
+
+export function decodeMutationResult(value: unknown): void {
+  const source = record(value, "mutation");
+  if (source.ok !== true) invalid("mutation.ok");
+}

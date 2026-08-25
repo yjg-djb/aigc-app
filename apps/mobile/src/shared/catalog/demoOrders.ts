@@ -1,5 +1,7 @@
 import type { ImageSourcePropType } from "react-native";
 
+export type DemoOrderStatus = "pending_payment" | "pending_shipment" | "pending_receipt" | "pending_review";
+
 export type DemoOrder = {
   number: string;
   title: string;
@@ -11,10 +13,34 @@ export type DemoOrder = {
   progress: number;
   variant: string;
   image: ImageSourcePropType;
+  status: DemoOrderStatus;
 };
 
 export const demoOrders: readonly DemoOrder[] = [
-  { number: "#2026-0342", title: "猫爪银戒 · 12号", date: "2026-07-05", price: 680, state: "制作中", current: "镶书处理", arrival: "预计 2026-07-19 到达", progress: 4, variant: "银色 · 12 号", image: require("../../../assets/bags-1.jpg") },
-  { number: "#2026-0287", title: "星月项链 · 45cm", date: "2026-06-28", price: 1280, state: "已发货", current: "配送中", arrival: "预计 2026-07-13 到达", progress: 6, variant: "银色 · 45cm", image: require("../../../assets/crescent-bag-smoke.webp") },
-  { number: "#2026-0201", title: "极简耳饰套装", date: "2026-06-16", price: 560, state: "已完成", current: "已完成", arrival: "2026-06-29 已签收", progress: 7, variant: "银色 · 标准", image: require("../../../assets/ski-polar-glacier.webp") },
+  {
+    number: "#2026-0342",
+    title: "熔岩雪脊滑雪服",
+    date: "2026-08-22",
+    price: 1280,
+    state: "待支付",
+    current: "等待真实支付确认",
+    arrival: "支付确认后计算交付时间",
+    progress: 0,
+    variant: "黑红 · M",
+    image: require("../../../assets/ski-lava-ridge.webp"),
+    status: "pending_payment",
+  },
+  {
+    number: "#2026-0287",
+    title: "蓝线建筑廓形长外套",
+    date: "2026-08-22",
+    price: 2399,
+    state: "待发货",
+    current: "等待商家发货",
+    arrival: "发货后更新物流信息",
+    progress: 1,
+    variant: "冰川白 · M",
+    image: require("../../../assets/architectural-coat-ivory.webp"),
+    status: "pending_shipment",
+  },
 ] as const;

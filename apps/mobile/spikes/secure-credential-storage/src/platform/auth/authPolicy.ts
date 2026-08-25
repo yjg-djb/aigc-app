@@ -1,11 +1,12 @@
 export const authPolicy = {
-  identityConfigured: false,
-  clientId: null,
-  issuer: null,
-  redirectScheme: "ido-auth-spike",
+  identityConfigured: true,
+  clientId: "ido-mobile",
+  issuer: "https://staging.fcztcx.com/auth/realms/ido-staging",
+  audience: "ido-app-api",
+  apiBaseUrl: "https://staging.fcztcx.com/app-api",
+  redirectScheme: "fcztcx",
   callbackPath: "oauth/callback",
+  redirectUri: "fcztcx://oauth/callback",
+  scopes: ["openid", "profile", "email"],
   pkceMethod: "S256"
 } as const;
-
-export const identityBlockReason =
-  "等待 API/OIDC 窗口交付移动 public Client ID、Audience、回调与刷新/登出契约；当前不执行真实登录。";

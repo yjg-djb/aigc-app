@@ -14,7 +14,10 @@
         "MOBILE_ENV": "staging",
         "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
         "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
-        "MOBILE_APP_SCHEME": "fcztcx"
+        "MOBILE_APP_SCHEME": "fcztcx",
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.fcztcx.com/app-api",
+        "EXPO_PUBLIC_API_TIMEOUT_MS": "12000",
+        "EXPO_PUBLIC_OIDC_ISSUER": "https://staging.fcztcx.com/auth/realms/ido-staging"
       }
     }
   }

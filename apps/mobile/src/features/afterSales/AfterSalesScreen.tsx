@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { demoOrders } from "../../shared/catalog/demoOrders";
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
 const serviceTypes = ["仅退款", "取消并退款", "退货退款", "换货", "补发"] as const;
@@ -62,7 +62,7 @@ export function AfterSalesScreen({ orderId, onBack }: { orderId: string; onBack:
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.timelineInfo}><Text style={styles.timelineInfoTitle}>售后处理记录</Text><Text style={styles.timelineInfoBody}>展示商家处理、物流、退款和平台复核状态；本地操作不改变真实订单。</Text></View>
-          {serviceRecords.map((record) => <View key={record.id} style={styles.record}><View style={styles.recordHeader}><View style={styles.recordCopy}><Text style={styles.recordNumber}>{record.number}</Text><Text style={styles.recordTitle}>{record.title}</Text></View><StatusPill status={record.status} /></View><Text style={styles.recordMeta}>{record.type} · {record.note}</Text><View style={styles.recordActions}>{record.status === "商家已拒绝" ? <Pressable onPress={() => flash("平台复核界面已验证；当前未进入真实审核队列")} style={styles.recordButton}><Text style={styles.recordButtonText}>申请平台复核</Text></Pressable> : null}{record.status === "商家处理中" ? <Pressable onPress={() => flash("撤回确认界面已验证；当前未撤回服务端申请")} style={styles.recordButton}><Text style={styles.recordButtonText}>撤回申请</Text></Pressable> : null}<Pressable onPress={() => flash("售后详情时间线已展开（演示数据）")} style={styles.recordButton}><Text style={styles.recordButtonText}>查看详情</Text></Pressable></View></View>)}
+          {serviceRecords.map((record) => <View key={record.id} style={styles.record}><View style={styles.recordHeader}><View style={styles.recordCopy}><Text style={styles.recordNumber}>{record.number}</Text><Text style={styles.recordTitle}>{record.title}</Text></View><StatusPill status={record.status} /></View><Text style={styles.recordMeta}>{record.type} · {record.note}</Text><View style={styles.recordActions}>{record.status === "商家已拒绝" ? <Pressable accessibilityRole="button" onPress={() => flash("平台复核界面已验证；当前未进入真实审核队列")} style={styles.recordButton}><Text style={styles.recordButtonText}>申请平台复核</Text></Pressable> : null}{record.status === "商家处理中" ? <Pressable accessibilityRole="button" onPress={() => flash("撤回确认界面已验证；当前未撤回服务端申请")} style={styles.recordButton}><Text style={styles.recordButtonText}>撤回申请</Text></Pressable> : null}<Pressable accessibilityRole="button" onPress={() => flash("售后详情时间线已展开（演示数据）")} style={styles.recordButton}><Text style={styles.recordButtonText}>查看详情</Text></Pressable></View></View>)}
         </ScrollView>
       )}
     </View>
@@ -82,7 +82,7 @@ function StatusPill({ status }: { status: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   tabs: { flexDirection: "row", marginHorizontal: spacing.lg, marginTop: 8, padding: 4, borderRadius: radii.md, backgroundColor: colors.softFill },
-  tab: { flex: 1, minHeight: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  tab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   tabActive: { backgroundColor: colors.surface, ...shadows.card },
   tabText: { ...typography.small, color: colors.muted, fontWeight: "800" },
   tabTextActive: { color: colors.ink },
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: 4 },
   sectionBody: { marginTop: 13 },
   optionGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  option: { minWidth: "30%", flexGrow: 1, minHeight: 42, borderRadius: 13, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  option: { minWidth: "30%", flexGrow: 1, minHeight: touchTargets.minimum, borderRadius: 13, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   optionActive: { backgroundColor: colors.ink },
   optionText: { ...typography.label, color: colors.secondaryInk },
   optionTextActive: { color: colors.inverse },
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   fieldTop: { flexDirection: "row", justifyContent: "space-between", marginTop: 15, marginBottom: 6 },
   counter: { ...typography.label, color: colors.muted },
   reasonRow: { gap: 8, paddingTop: 7 },
-  reason: { minHeight: 34, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  reason: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
   reasonActive: { backgroundColor: colors.infoSoft },
   reasonText: { ...typography.label, color: colors.muted },
   reasonTextActive: { color: colors.info },
@@ -148,6 +148,6 @@ const styles = StyleSheet.create({
   statusTextDanger: { color: colors.rose },
   statusTextSuccess: { color: colors.success },
   recordActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 11 },
-  recordButton: { minHeight: 36, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
+  recordButton: { minHeight: touchTargets.minimum, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
   recordButtonText: { ...typography.label, color: colors.secondaryInk, fontWeight: "800" },
 });

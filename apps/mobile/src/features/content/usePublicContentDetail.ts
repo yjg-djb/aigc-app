@@ -1,0 +1,43 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import { publicReadLoading, settlePublicRead, type PublicReadState } from "../../shared/api/publicReadState.ts";
+import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
+import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
+import { publicContent } from "../../shared/content/publicContent.ts";
+import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
+
+export function usePublicContentDetail(contentId: string): {
+  readonly state: PublicReadState<PublicContent>;
+  readonly retry: () => void;
+} {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<PublicReadState<PublicContent>>(publicReadLoading);
+
+  useEffect(() => {
+    let active = true;
+    setState(publicReadLoading);
+    void settlePublicRead(async () => {
+      const snapshots = await runtimeReadinessRepository.getSnapshots();
+      const assessment = assessRuntimeReadiness(snapshots, "public-read");
+      if (assessment.status === "blocked") {
+        throw new MobileApiError({
+          kind: "configuration",
+          code: "PUBLIC_READ_NOT_READY",
+          message: "预发布公开作品服务尚未达到移动端接入条件。",
+          details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
+        });
+      }
+      return publicContent.getContent(contentId);
+    }, () => false).then((nextState) => {
+      if (active) setState(nextState);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [attempt, contentId]);
+
+  const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  return { state, retry };
+}

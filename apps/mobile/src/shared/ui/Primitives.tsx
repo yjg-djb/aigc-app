@@ -1,7 +1,7 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, shadows, spacing, typography } from "../theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../theme/tokens";
 
 export function SoftCard({ children, style }: PropsWithChildren<{ style?: object }>) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -12,6 +12,7 @@ export function RoundButton({ label, onPress, dark = false, children }: { label:
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      hitSlop={touchTargets.compactIconHitSlop}
       onPress={onPress}
       style={({ pressed }) => [styles.roundButton, dark && styles.roundButtonDark, pressed && styles.pressed]}
     >
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
   roundButtonDark: { backgroundColor: "rgba(17,17,17,0.82)" },
   roundButtonLabel: { color: colors.ink, fontSize: 16, lineHeight: 20, fontWeight: "700" },
   roundButtonLabelDark: { color: colors.inverse },
-  pressed: { opacity: 0.62, transform: [{ scale: 0.97 }] },
+  pressed: { opacity: 0.62 },
   sectionHeading: { minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionTitle: { ...typography.heading, color: colors.ink },
   sectionAction: { ...typography.label, color: colors.muted, backgroundColor: colors.softFill, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },

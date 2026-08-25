@@ -11,7 +11,7 @@ import {
   View
 } from "react-native";
 
-import { identityBlockReason } from "./src/platform/auth/authPolicy";
+import { authPolicy } from "./src/platform/auth/authPolicy";
 import {
   clearCredentialFixture,
   isSecureCredentialStorageAvailable,
@@ -20,14 +20,25 @@ import {
   type CredentialSummary
 } from "./src/platform/auth/credentialStore";
 import { runLocalPkceProbe, type PkceProbeResult } from "./src/platform/auth/pkceProbe";
+import {
+  describeIdentityProbeError,
+  readIdentityProbeSummary,
+  refreshAndVerifyAccount,
+  signInAndVerifyAccount,
+  signOutAndClear,
+  verifyStoredAccount,
+  type IdentityProbeSummary
+} from "./src/platform/auth/identityProbe";
 
-type Action = "boot" | "write-a" | "read" | "switch-b" | "clear" | "pkce" | null;
+type Action = "boot" | "write-a" | "read" | "switch-b" | "clear" | "pkce" | "sign-in" | "verify" | "refresh" | "sign-out" | null;
 
 const emptySummary: CredentialSummary = { present: false, verified: true, account: null, createdAt: null };
+const emptyIdentitySummary: IdentityProbeSummary = { present: false, expiresAt: null, accountVerified: false, requestId: null };
 
 export default function App() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [summary, setSummary] = useState<CredentialSummary>(emptySummary);
+  const [identity, setIdentity] = useState<IdentityProbeSummary>(emptyIdentitySummary);
   const [pkce, setPkce] = useState<PkceProbeResult | null>(null);
   const [action, setAction] = useState<Action>("boot");
   const [message, setMessage] = useState("正在检查原生安全存储…");
@@ -38,9 +49,11 @@ export default function App() {
       try {
         const supported = await isSecureCredentialStorageAvailable();
         const current = supported ? await readCredentialSummary() : emptySummary;
+        const currentIdentity = supported ? await readIdentityProbeSummary() : emptyIdentitySummary;
         if (!mounted) return;
         setAvailable(supported);
         setSummary(current);
+        setIdentity(currentIdentity);
         setMessage(supported ? "已完成启动检查；界面不会显示或记录原始凭据。" : "当前运行时不支持 SecureStore。请使用 Development Build。 ");
       } catch {
         if (mounted) setMessage("安全存储启动检查失败；未创建本地会话。");
@@ -56,8 +69,8 @@ export default function App() {
     setAction(nextAction);
     try {
       await operation();
-    } catch {
-      setMessage("操作失败；未把错误详情或凭据写入界面和日志。");
+    } catch (error) {
+      setMessage(describeIdentityProbeError(error));
     } finally {
       setAction(null);
     }
@@ -65,6 +78,8 @@ export default function App() {
 
   const storageStatus = available === null ? "检测中" : available ? "可用" : "不可用";
   const credentialStatus = !summary.present ? "空" : summary.verified ? `已验证 · 夹具账户 ${summary.account}` : "格式异常 · 应清除";
+  const identityStatus = identity.present ? "已安全保存" : "未登录";
+  const accountStatus = identity.accountVerified ? "HTTP 200 · 已验证" : identity.present ? "等待正向验证" : "无会话";
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -72,7 +87,7 @@ export default function App() {
       <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
         <Text style={styles.eyebrow}>M2 · ISOLATED AUTH SPIKE</Text>
         <Text accessibilityRole="header" style={styles.title}>身份与安全存储</Text>
-        <Text style={styles.lead}>只验证 SecureStore、PKCE 与失败边界。不连接业务 API，不使用真实 Token，也不伪造登录成功。</Text>
+        <Text style={styles.lead}>隔离验证 SecureStore、PKCE、真实 Keycloak 登录和 App API 账号校验。不会显示或记录 Token，也不会启用 AI 真实用户流量。</Text>
 
         <View style={styles.card}>
           <StatusRow label="原生 SecureStore" value={storageStatus} ok={available === true} />
@@ -110,23 +125,51 @@ export default function App() {
         <Text style={styles.sectionLabel}>PKCE 本地检查</Text>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>S256 请求结构</Text>
-          <Text style={styles.body}>只在本机生成挑战并校验回调 Scheme，不打开 `identity.invalid`，不交换授权码。</Text>
+          <Text style={styles.body}>只在本机生成挑战并核对 `ido-mobile` 与精确回调，不打开浏览器、不交换授权码。</Text>
           <ActionButton full label="运行 PKCE 检查" disabled={action !== null} onPress={() => void run("pkce", async () => {
             const result = await runLocalPkceProbe();
             setPkce(result);
-            setMessage(result.challengePresent && result.redirectSchemeValid ? "PKCE S256 与回调 Scheme 基础检查通过；未打开身份提供商。" : "PKCE 基础检查未通过。");
+            setMessage(result.challengePresent && result.redirectSchemeValid ? "PKCE S256 与精确回调基础检查通过；未打开身份提供商。" : "PKCE 基础检查未通过。");
           })} />
           {pkce ? <Text style={styles.result}>S256：{pkce.challengePresent ? "通过" : "失败"}　回调：{pkce.redirectSchemeValid ? "通过" : "失败"}　外部登录：未打开</Text> : null}
         </View>
 
-        <Text style={styles.sectionLabel}>真实登录门禁</Text>
-        <View style={styles.blockedCard}>
-          <Text style={styles.blockedTitle}>Keycloak 登录尚未启用</Text>
-          <Text style={styles.blockedBody}>{identityBlockReason}</Text>
-          <View accessibilityState={{ disabled: true }} style={styles.disabledButton}><Text style={styles.disabledButtonText}>等待移动 Client 契约</Text></View>
+        <Text style={styles.sectionLabel}>真实 Staging 登录</Text>
+        <View style={styles.identityCard}>
+          <Text style={styles.identityTitle}>Keycloak Public Client</Text>
+          <Text style={styles.identityBody}>系统浏览器登录 · Authorization Code + PKCE S256 · 无 Client Secret</Text>
+          <StatusRow label="Issuer" value="ido-staging" ok />
+          <StatusRow label="Client / Audience" value={`${authPolicy.clientId} / ${authPolicy.audience}`} ok />
+          <StatusRow label="安全会话" value={identityStatus} ok={identity.present} />
+          <StatusRow label="/api/account" value={accountStatus} ok={identity.accountVerified} />
+          <StatusRow label="过期时间" value={identity.expiresAt ?? "尚无"} ok={identity.present} />
+          <View style={styles.grid}>
+            <ActionButton label="浏览器登录并验号" disabled={!available || action !== null} onPress={() => void run("sign-in", async () => {
+              const next = await signInAndVerifyAccount();
+              setIdentity(next);
+              setMessage("真实登录、SecureStore 保存和 /api/account 正向验证已通过；Token 未显示。 ");
+            })} />
+            <ActionButton label="重新验证账号" disabled={!identity.present || action !== null} onPress={() => void run("verify", async () => {
+              const next = await verifyStoredAccount();
+              setIdentity(next);
+              setMessage("安全存储中的 Access Token 已再次通过 /api/account 验证。 ");
+            })} />
+            <ActionButton label="刷新并验号" disabled={!identity.present || action !== null} onPress={() => void run("refresh", async () => {
+              const next = await refreshAndVerifyAccount();
+              setIdentity(next);
+              setMessage("Refresh Token 流程和刷新后的 /api/account 验证已通过。 ");
+            })} />
+            <ActionButton label="远端退出并清除" disabled={!identity.present || action !== null} onPress={() => void run("sign-out", async () => {
+              const result = await signOutAndClear();
+              setIdentity(result.summary);
+              setMessage(result.browserSessionEnded && result.remoteRevocationVerified
+                ? "Keycloak 浏览器会话退出、Refresh Token 撤销和本地清除均已通过。"
+                : "本地凭据已清除；浏览器退出或 Refresh Token 撤销至少一项尚未取得正向证据。");
+            })} />
+          </View>
         </View>
 
-        <Text style={styles.footnote}>此页面成功仅代表本地 Spike 当前运行结果，不代表 Release 真机、真实 Keycloak 或生产账号验证通过。</Text>
+        <Text style={styles.footnote}>此页面只面向 Staging 真机证据；全部按钮通过后仍不代表生产 App 已启用登录。Release 真机报告与 registry 审批完成前，生产接入继续保持关闭。</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -167,11 +210,9 @@ const styles = StyleSheet.create({
   cardTitle: { color: "#111111", fontSize: 20, lineHeight: 28, fontWeight: "800" },
   body: { color: "#5f5c57", fontSize: 15, lineHeight: 24 },
   result: { color: "#155f43", fontSize: 14, lineHeight: 22, fontWeight: "700" },
-  blockedCard: { backgroundColor: "#151515", borderRadius: 24, padding: 20, gap: 12 },
-  blockedTitle: { color: "#ffffff", fontSize: 21, lineHeight: 29, fontWeight: "800" },
-  blockedBody: { color: "#c8c5bf", fontSize: 15, lineHeight: 24 },
-  disabledButton: { minHeight: 50, marginTop: 4, borderRadius: 15, backgroundColor: "#343434", alignItems: "center", justifyContent: "center" },
-  disabledButtonText: { color: "#898989", fontSize: 15, fontWeight: "700" },
+  identityCard: { backgroundColor: "#151515", borderRadius: 24, padding: 20, gap: 12 },
+  identityTitle: { color: "#ffffff", fontSize: 21, lineHeight: 29, fontWeight: "800" },
+  identityBody: { color: "#c8c5bf", fontSize: 15, lineHeight: 24 },
   messageBox: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#e7e4dd", borderRadius: 18, padding: 16 },
   message: { flex: 1, color: "#34322f", fontSize: 14, lineHeight: 21 },
   footnote: { color: "#77746f", fontSize: 13, lineHeight: 20 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
 const works = [
@@ -58,7 +58,7 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
 
         <Section title="发布记录" subtitle="按审核状态查看、撤回或复核">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>{statusFilters.map((filter) => <Pressable key={filter} accessibilityRole="button" accessibilityState={{ selected: filter === statusFilter }} onPress={() => setStatusFilter(filter)} style={[styles.filter, filter === statusFilter && styles.filterActive]}><Text style={[styles.filterText, filter === statusFilter && styles.filterTextActive]}>{filter}</Text></Pressable>)}</ScrollView>
-          {records.length ? records.map((record) => <View key={record.id} style={styles.record}><View style={styles.recordTop}><View style={styles.recordCopy}><Text style={styles.recordTitle}>{record.title}</Text><Text style={styles.recordMeta}>{record.type} · {record.note}</Text></View><StatusPill status={record.status} /></View>{record.status === "审核未通过" ? <Pressable onPress={() => flash("复核申请界面已验证；当前未提交到平台审核队列")} style={styles.recordAction}><Text style={styles.recordActionText}>申请平台复核</Text></Pressable> : record.status === "已发布" || record.status === "待审核" ? <Pressable onPress={() => flash("撤回确认界面已验证；当前未改变服务端状态")} style={styles.recordAction}><Text style={styles.recordActionText}>撤回内容</Text></Pressable> : null}</View>) : <View style={styles.empty}><Text style={styles.emptyTitle}>暂无{statusFilter}内容</Text><Text style={styles.emptyBody}>切换其他状态，或完成上方表单后提交审核。</Text></View>}
+          {records.length ? records.map((record) => <View key={record.id} style={styles.record}><View style={styles.recordTop}><View style={styles.recordCopy}><Text style={styles.recordTitle}>{record.title}</Text><Text style={styles.recordMeta}>{record.type} · {record.note}</Text></View><StatusPill status={record.status} /></View>{record.status === "审核未通过" ? <Pressable accessibilityRole="button" onPress={() => flash("复核申请界面已验证；当前未提交到平台审核队列")} style={styles.recordAction}><Text style={styles.recordActionText}>申请平台复核</Text></Pressable> : record.status === "已发布" || record.status === "待审核" ? <Pressable accessibilityRole="button" onPress={() => flash("撤回确认界面已验证；当前未改变服务端状态")} style={styles.recordAction}><Text style={styles.recordActionText}>撤回内容</Text></Pressable> : null}</View>) : <View style={styles.empty}><Text style={styles.emptyTitle}>暂无{statusFilter}内容</Text><Text style={styles.emptyBody}>切换其他状态，或完成上方表单后提交审核。</Text></View>}
         </Section>
       </ScrollView>
     </View>
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   selectedBadge: { position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   selectedBadgeText: { color: colors.inverse, fontWeight: "900" },
   typeRow: { flexDirection: "row", backgroundColor: colors.softFill, borderRadius: radii.md, padding: 4, marginBottom: 14 },
-  typeButton: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  typeButton: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   typeButtonActive: { backgroundColor: colors.surface, ...shadows.card },
   typeText: { ...typography.small, color: colors.muted, fontWeight: "800" },
   typeTextActive: { color: colors.ink },
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   buttonDisabled: { opacity: 0.38 },
   filterRow: { gap: 8, paddingBottom: 12 },
-  filter: { minHeight: 34, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
+  filter: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
   filterActive: { backgroundColor: colors.ink },
   filterText: { ...typography.label, color: colors.muted },
   filterTextActive: { color: colors.inverse },
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   statusText: { ...typography.utility, color: colors.muted, fontWeight: "900" },
   statusTextWarning: { color: colors.warning },
   statusTextSuccess: { color: colors.success },
-  recordAction: { alignSelf: "flex-start", minHeight: 34, borderRadius: 11, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, marginTop: 9, alignItems: "center", justifyContent: "center" },
+  recordAction: { alignSelf: "flex-start", minHeight: touchTargets.minimum, borderRadius: 11, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, marginTop: 9, alignItems: "center", justifyContent: "center" },
   recordActionText: { ...typography.label, color: colors.secondaryInk, fontWeight: "800" },
   empty: { alignItems: "center", paddingVertical: 28 },
   emptyTitle: { ...typography.heading, color: colors.ink },

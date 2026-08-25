@@ -6,7 +6,7 @@ export const colors = {
   raisedSurface: "#F7F7F7",
   ink: "#111111",
   secondaryInk: "#303030",
-  muted: "#707070",
+  muted: "#666666",
   quiet: "#A8A8A8",
   softFill: "#ECECEC",
   subduedFill: "#E8E8E8",
@@ -18,6 +18,7 @@ export const colors = {
   imageShadeStrong: "rgba(0,0,0,0.58)",
   inverseMuted: "rgba(255,255,255,0.72)",
   inverseQuiet: "rgba(255,255,255,0.56)",
+  inverseControl: "rgba(255,255,255,0.14)",
   glass: "rgba(255,255,255,0.92)",
   darkGlass: "rgba(17,17,17,0.82)",
   inverse: "#FFFFFF",
@@ -34,6 +35,18 @@ export const colors = {
 export const spacing = { xxs: 4, xs: 6, sm: 10, md: 16, lg: 20, xl: 28, xxl: 40 } as const;
 export const radii = { xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 28, pill: 999 } as const;
 
+export const touchTargets = {
+  minimum: Platform.OS === "android" ? 48 : 44,
+  compactIconHitSlop: { top: 6, right: 6, bottom: 6, left: 6 },
+  compactHeaderHitSlop: { top: 9, right: 8, bottom: 9, left: 8 },
+} as const;
+
+export const motion = {
+  quickFeedback: 150,
+  standardNavigation: 250,
+  shareSheet: 280,
+} as const;
+
 const bodyFont = Platform.select({ ios: "PingFang SC", android: "sans-serif", default: "sans-serif" });
 
 export const typography = {
@@ -42,12 +55,12 @@ export const typography = {
   heading: { fontFamily: bodyFont, fontSize: 16, lineHeight: 22, fontWeight: "700" as const },
   body: { fontFamily: bodyFont, fontSize: 14, lineHeight: 21, fontWeight: "400" as const },
   small: { fontFamily: bodyFont, fontSize: 12, lineHeight: 18, fontWeight: "400" as const },
-  label: { fontFamily: bodyFont, fontSize: 10, lineHeight: 15, fontWeight: "700" as const, letterSpacing: 0.2 },
+  label: { fontFamily: bodyFont, fontSize: 12, lineHeight: 18, fontWeight: "700" as const, letterSpacing: 0 },
   utility: {
-    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
-    fontSize: 9,
-    lineHeight: 14,
-    letterSpacing: 0.25,
+    fontFamily: bodyFont,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0,
   },
 } as const;
 

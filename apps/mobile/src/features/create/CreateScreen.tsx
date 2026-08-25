@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Image, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { RoundButton } from "../../shared/ui/Primitives";
 import {
   createConcepts,
@@ -33,6 +34,7 @@ type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
 export function CreateScreen({ onComplete }: { onComplete: () => void }) {
   const { height } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(createTemplates[0]!);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
@@ -45,8 +47,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
   const [appliedItemId, setAppliedItemId] = useState("");
   const [appliedImage, setAppliedImage] = useState<number>();
   const [generating, setGenerating] = useState(false);
-  const [budgetRefreshing, setBudgetRefreshing] = useState(false);
-  const [stageLabel, setStageLabel] = useState("AI 正在把你的表达翻译成可设计的产品语言…");
+  const [stageLabel, setStageLabel] = useState("交互演示：正在整理你的创作描述…");
   const [draftNotice, setDraftNotice] = useState("");
   const [referenceName, setReferenceName] = useState("");
   const [referenceError, setReferenceError] = useState(false);
@@ -83,13 +84,13 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
     setPrompt("");
     setQuotedItem(undefined);
     setGenerating(true);
-    setStageLabel("AI 正在理解你真正想表达的内容…");
+    setStageLabel("交互演示：正在整理你提供的文字…");
     setTimeout(() => {
       const stamp = Date.now();
       setItems((current) => [
         ...current,
-        { id: `brief-${stamp}`, role: "assistant", kind: "understanding", content: "我理解到你希望它能在真实场景里使用，同时留下只属于自己的线索。我把这种表达翻译成了清晰的结构、配色和个人标识。" },
-        { id: `concepts-${stamp}`, role: "assistant", kind: "concepts", content: "基于刚才的理解，我先给出三个可生产的设计方向。选一个最接近你的，我们再做视觉草案。", concepts: createConcepts },
+        { id: `brief-${stamp}`, role: "assistant", kind: "understanding", content: "演示结果：根据你提供的文字，我整理出真实场景、结构、配色和个人标识等设计线索。" },
+        { id: `concepts-${stamp}`, role: "assistant", kind: "concepts", content: "基于你提供的描述，我先给出三个视觉概念方向。选一个最接近你的，我们再做视觉草案。", concepts: createConcepts },
       ]);
       setGenerating(false);
     }, 760);
@@ -101,13 +102,13 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
     setSelectedConceptId(concept.id);
     setItems((current) => [...current, { id: `choice-${Date.now()}`, role: "user", content: `我选择「${concept.title}」方向，请先做一版视觉草案。` }]);
     setGenerating(true);
-    setStageLabel("AI 正在结合你的故事、偏好与产品结构形成第一版…");
+    setStageLabel("交互演示：正在展示本地视觉样例…");
     setTimeout(() => {
       setItems((current) => [...current, {
         id: `candidate-${Date.now()}`,
         role: "assistant",
         kind: "candidate",
-        content: "我先把我们刚才确认的方向做成了一张视觉草案。它不是最终答案——你可以直接告诉我哪里像你、哪里还不够像你。",
+        content: "这是本地视觉样例，不是 Agent 生成结果，也不会写入真实任务。你仍可以体验引用、选择和应用流程。",
         image: candidateImages[conceptIndex] ?? candidateImages[0],
       }]);
       setGenerating(false);
@@ -121,17 +122,12 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
   };
 
   const completeCreation = () => {
-    showNotice("创作已保存");
+    showNotice("本地交互演示已完成，未保存到服务端");
     setTimeout(onComplete, 160);
   };
 
   const refreshBudget = () => {
-    if (budgetRefreshing) return;
-    setBudgetRefreshing(true);
-    setTimeout(() => {
-      setBudgetRefreshing(false);
-      showNotice("AI 额度已刷新，当前可用 12 次");
-    }, 420);
+    showNotice("AI 额度尚未接入账号服务");
   };
 
   return (
@@ -141,7 +137,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
         <View style={[styles.hero, { height: heroHeight }]}>
           <Image source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} />
           <View style={styles.heroShade} />
-          {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>先理解故事、感受和使用场景，再讨论设计语言</Text></View> : null}
+          {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
 
           <View style={styles.heroTop}>
             <RoundButton label="切换模板" onPress={() => setTemplatePickerOpen(true)}>▦</RoundButton>
@@ -168,7 +164,6 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
           quotedItem={quotedItem}
           referenceName={referenceName}
           generating={generating}
-          budgetRefreshing={budgetRefreshing}
           stageLabel={stageLabel}
           onEditDesigner={() => setPanel("designer")}
           onBudgetRefresh={refreshBudget}
@@ -184,18 +179,18 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
         />
       </View>
 
-      <Modal animationType="fade" onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>
+      <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>
         <TemplatePicker activeCategory={templateCategory} selectedId={selectedTemplate.id} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
       </Modal>
 
-      <Modal animationType="slide" onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
-        <View style={styles.modalRoot}>
-          <Pressable accessibilityLabel="关闭创作面板" onPress={() => setPanel(null)} style={styles.scrim} />
+      <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
+          <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
           {panel === "attributes" ? <AttributePanel value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice("属性已应用"); }} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
           {panel === "voice" ? <VoicePanel state={voiceState} onAllow={() => setVoiceState("listening")} onStop={() => setVoiceState("error")} onRetry={() => setVoiceState("permission")} /> : null}
           {panel === "designer" ? <DesignerPanel name={designerName} avatar={designerAvatar} onName={setDesignerName} onAvatar={setDesignerAvatar} onClose={() => setPanel(null)} /> : null}
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -210,7 +205,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroBottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   heroBottomLeft: { flexDirection: "row", gap: 7 },
-  viewButton: { minHeight: 36, borderRadius: 18, backgroundColor: colors.glass, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 },
+  viewButton: { minHeight: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.glass, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 },
   viewButtonText: { color: colors.ink, fontSize: 14 },
   viewLabel: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900" },
   generatingOverlay: { ...StyleSheet.absoluteFill, zIndex: 10, backgroundColor: "rgba(15,23,42,0.58)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
@@ -218,8 +213,8 @@ const styles = StyleSheet.create({
   generatingOrbText: { color: colors.inverse, fontSize: 24 },
   generatingTitle: { ...typography.heading, color: colors.inverse, textAlign: "center", marginTop: 13 },
   generatingBody: { ...typography.utility, color: colors.inverseMuted, textAlign: "center", marginTop: 5 },
-  notice: { position: "absolute", top: 6, left: "26%", right: "26%", zIndex: 90, minHeight: 34, borderRadius: radii.pill, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
-  noticeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
+  notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  noticeText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
 });

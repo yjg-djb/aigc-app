@@ -1,6 +1,7 @@
 import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 
 export type StudioSubject = {
   id: string;
@@ -35,10 +36,12 @@ type PickerProps = {
 };
 
 export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, uploadError, privacyAccepted, hasSelfPhoto, onClose, onDeleteSelfPhoto, onSelectSubject, onSelectScene, onSelectSource, onTogglePrivacy, onUpload }: PickerProps) {
+  const reducedMotion = useReducedMotion();
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
-      <Pressable accessibilityLabel="关闭人物选择" onPress={onClose} style={styles.scrim}>
-        <Pressable onPress={() => undefined} style={styles.sheet}>
+    <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
+      <View style={styles.modalRoot}>
+        <Pressable accessibilityLabel="关闭人物选择" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
+        <View accessibilityViewIsModal style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View style={styles.headingCopy}>
@@ -50,7 +53,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
 
           <View style={styles.sourceTabs}>
             {(["system", "self"] as const).map((item) => (
-              <Pressable key={item} onPress={() => onSelectSource(item)} style={[styles.sourceTab, sourceMode === item && styles.sourceTabActive]}>
+              <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: sourceMode === item }} onPress={() => onSelectSource(item)} style={[styles.sourceTab, sourceMode === item && styles.sourceTabActive]}>
                 <Text style={[styles.sourceTabText, sourceMode === item && styles.sourceTabTextActive]}>{item === "system" ? "系统模特" : "本人照片"}</Text>
               </Pressable>
             ))}
@@ -60,7 +63,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
             {sourceMode === "system" ? (
               <View style={styles.subjectGrid}>
                 {studioSubjects.map((subject) => (
-                  <Pressable key={subject.id} onPress={() => onSelectSubject(subject.id)} style={[styles.subjectCard, subject.id === subjectId && styles.subjectCardActive]}>
+                  <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected: subject.id === subjectId }} onPress={() => onSelectSubject(subject.id)} style={[styles.subjectCard, subject.id === subjectId && styles.subjectCardActive]}>
                     <Image source={subject.source} resizeMode="cover" style={styles.subjectImage} />
                     <Text numberOfLines={1} style={styles.subjectName}>{subject.name}</Text>
                     <Text numberOfLines={1} style={styles.subjectMeta}>{subject.meta}</Text>
@@ -81,12 +84,12 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
                 <View style={styles.photoState}><View><Text style={styles.photoStateTitle}>{hasSelfPhoto ? "本人照片已选择" : "当前没有本人照片"}</Text><Text style={styles.photoStateBody}>{hasSelfPhoto ? "可立即删除；删除后回到系统模特" : "照片不会在本地演示中伪造保存"}</Text></View><Pressable accessibilityRole="button" accessibilityState={{ disabled: !hasSelfPhoto }} disabled={!hasSelfPhoto} onPress={onDeleteSelfPhoto} style={[styles.deletePhoto, !hasSelfPhoto && styles.deletePhotoDisabled]}><Text style={styles.deletePhotoText}>删除</Text></Pressable></View>
               </View>
             )}
-            {uploadError ? <Pressable onPress={onUpload} style={styles.errorBanner}><Text style={styles.errorText}>{uploadError}</Text></Pressable> : null}
+            {uploadError ? <Pressable accessibilityHint="再次尝试选择本人照片" accessibilityRole="button" onPress={onUpload} style={styles.errorBanner}><Text style={styles.errorText}>{uploadError}</Text></Pressable> : null}
 
             <Text style={styles.sectionTitle}>展示环境</Text>
             <View style={styles.sceneGrid}>
               {studioScenes.map((item) => (
-                <Pressable key={item} onPress={() => onSelectScene(item)} style={[styles.sceneButton, item === scene && styles.sceneButtonActive]}>
+                <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: item === scene }} onPress={() => onSelectScene(item)} style={[styles.sceneButton, item === scene && styles.sceneButtonActive]}>
                   <Text style={[styles.sceneText, item === scene && styles.sceneTextActive]}>{item}</Text>
                   {item === scene ? <Text style={styles.sceneCheck}>✓</Text> : null}
                 </Pressable>
@@ -95,8 +98,8 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
           </ScrollView>
 
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.applyButton}><Text style={styles.applyText}>应用并返回预览</Text></Pressable>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -120,10 +123,12 @@ type ProductSheetProps = {
 };
 
 export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBuy, onAddToCart }: ProductSheetProps) {
+  const reducedMotion = useReducedMotion();
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
-      <Pressable accessibilityLabel="关闭当前展示商品" onPress={onClose} style={styles.scrim}>
-        <Pressable onPress={() => undefined} style={styles.productSheet}>
+    <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
+      <View style={styles.modalRoot}>
+        <Pressable accessibilityLabel="关闭当前展示商品" accessibilityRole="button" onPress={onClose} style={styles.scrim} />
+        <View accessibilityViewIsModal style={styles.productSheet}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View style={styles.headingCopy}>
@@ -144,21 +149,22 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
                     <Text style={styles.productPrice}>{product.price}</Text>
                   </View>
                   <View style={styles.productActions}>
-                    <Pressable onPress={() => onBuy(product)} style={styles.buyButton}><Text style={styles.buyText}>购买</Text></Pressable>
-                    <Pressable disabled={inCart} onPress={() => onAddToCart(product)} style={styles.cartButton}><Text style={[styles.cartText, inCart && styles.cartTextDisabled]}>{inCart ? "已加购" : "加购物车"}</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => onBuy(product)} style={styles.buyButton}><Text style={styles.buyText}>购买</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityState={{ disabled: inCart }} disabled={inCart} onPress={() => onAddToCart(product)} style={styles.cartButton}><Text style={[styles.cartText, inCart && styles.cartTextDisabled]}>{inCart ? "已加购" : "加购物车"}</Text></Pressable>
                   </View>
                 </View>
               );
             })}
           </ScrollView>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.scrim },
+  modalRoot: { flex: 1, justifyContent: "flex-end" },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { maxHeight: "78%", borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },
   productSheet: { maxHeight: "58%", borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },
   handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
@@ -166,10 +172,10 @@ const styles = StyleSheet.create({
   headingCopy: { flex: 1 },
   sheetTitle: { ...typography.heading, color: colors.ink, fontWeight: "900" },
   sheetBody: { ...typography.small, color: colors.muted, marginTop: 3 },
-  closeButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   closeText: { color: colors.secondaryInk, fontSize: 23, lineHeight: 25 },
   sourceTabs: { marginTop: 14, padding: 4, borderRadius: radii.md, backgroundColor: colors.softFill, flexDirection: "row" },
-  sourceTab: { flex: 1, height: 38, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  sourceTab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   sourceTabActive: { backgroundColor: colors.surface, ...shadows.card },
   sourceTabText: { ...typography.small, color: colors.muted, fontWeight: "800" },
   sourceTabTextActive: { color: colors.ink },
@@ -191,7 +197,7 @@ const styles = StyleSheet.create({
   privacyCard: { borderRadius: 17, backgroundColor: colors.infoSoft, padding: 13, marginBottom: 10 },
   privacyTitle: { ...typography.small, color: colors.info, fontWeight: "900" },
   privacyBody: { ...typography.small, color: colors.info, marginTop: 4 },
-  consentRow: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
+  consentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
   consentBox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1, borderColor: colors.info, alignItems: "center", justifyContent: "center" },
   consentBoxActive: { backgroundColor: colors.info },
   consentCheck: { color: colors.inverse, fontSize: 11, fontWeight: "900" },
@@ -199,14 +205,14 @@ const styles = StyleSheet.create({
   photoState: { minHeight: 61, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 12, marginTop: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   photoStateTitle: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   photoStateBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  deletePhoto: { minHeight: 34, borderRadius: 11, backgroundColor: colors.roseSoft, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
+  deletePhoto: { minHeight: touchTargets.minimum, borderRadius: 11, backgroundColor: colors.roseSoft, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
   deletePhotoDisabled: { opacity: 0.35 },
   deletePhotoText: { ...typography.label, color: colors.rose, fontWeight: "900" },
   errorBanner: { borderRadius: 13, backgroundColor: colors.roseSoft, padding: 10, marginTop: 9 },
   errorText: { ...typography.small, color: colors.rose, fontWeight: "800" },
   sectionTitle: { ...typography.small, color: colors.ink, fontWeight: "900", marginTop: 16, marginBottom: 8 },
   sceneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  sceneButton: { width: "48.7%", height: 42, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  sceneButton: { width: "48.7%", minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sceneButtonActive: { backgroundColor: colors.ink },
   sceneText: { ...typography.small, color: colors.secondaryInk, fontWeight: "800" },
   sceneTextActive: { color: colors.inverse },
@@ -221,9 +227,9 @@ const styles = StyleSheet.create({
   productMeta: { ...typography.utility, color: colors.muted, marginTop: 3 },
   productPrice: { ...typography.small, color: colors.ink, fontWeight: "900", marginTop: 3 },
   productActions: { width: 74, gap: 6 },
-  buyButton: { height: 32, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  buyButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   buyText: { ...typography.label, color: colors.inverse },
-  cartButton: { height: 32, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  cartButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   cartText: { ...typography.label, color: colors.secondaryInk },
   cartTextDisabled: { color: colors.quiet },
 });

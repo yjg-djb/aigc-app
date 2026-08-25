@@ -39,7 +39,7 @@ export function createConfig(environment = process.env) {
     ANDROID_IDENTIFIER
   );
   const isDevelopment = spikeEnvironment === "development";
-  const buildVersion = isDevelopment ? 1 : 2;
+  const buildVersion = isDevelopment ? 3 : 4;
   const plugins = [
     ["expo-secure-store", { configureAndroidBackup: true }]
   ];
@@ -49,8 +49,8 @@ export function createConfig(environment = process.env) {
     name: isDevelopment ? "AI 个性化平台安全凭据 Spike" : "安全凭据 Spike Release",
     slug: "ai-personalization-secure-credential-spike",
     owner: "ido_pp",
-    version: isDevelopment ? "0.0.1" : "0.0.2",
-    scheme: "ido-auth-spike",
+    version: isDevelopment ? "0.0.3" : "0.0.4",
+    scheme: "fcztcx",
     platforms: ["ios", "android"],
     orientation: "portrait",
     newArchEnabled: true,
@@ -76,7 +76,7 @@ export function createConfig(environment = process.env) {
         environment: spikeEnvironment,
         developmentClientEnabled: isDevelopment,
         productionEligible: false,
-        identityConfigured: false
+        identityConfigured: true
       }
     }
   };

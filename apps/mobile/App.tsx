@@ -1,19 +1,26 @@
 import { useState } from "react";
-import { Platform, SafeAreaView, StatusBar, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, SafeAreaView, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
 import { AfterSalesScreen } from "./src/features/afterSales/AfterSalesScreen";
 import { CommerceFlowScreen } from "./src/features/commerce/CommerceFlowScreen";
+import { initialCreatorDetailState } from "./src/features/content/CreatorDetailScreen";
 import { ContentFlowScreen } from "./src/features/content/ContentFlowScreen";
+import { PublicContentDetailScreen } from "./src/features/content/PublicContentDetailScreen.tsx";
 import { ContentPublishingScreen } from "./src/features/publication/ContentPublishingScreen";
 import { CreationFlowScreen } from "./src/features/creation/CreationFlowScreen";
 import { DiscoverScreen } from "./src/features/discover/DiscoverScreen";
+import { initialViewingHistoryState, ViewingHistoryScreen } from "./src/features/history/ViewingHistoryScreen";
 import { MarketScreen } from "./src/features/market/MarketScreen";
+import { PublicProductDetailScreen } from "./src/features/market/PublicProductDetailScreen";
+import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
+import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
 import { ProfileScreen } from "./src/features/profile/ProfileScreen";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { initialCartProductIds, initialSavedProductIds, isDemoProductId, type DemoProductId } from "./src/shared/catalog/demoCatalog";
+import { isDemoStoreId, type DemoStoreId } from "./src/shared/catalog/demoStores";
 import { commerceRoutes, creationRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
 import { colors } from "./src/shared/theme/tokens";
 import { BottomEntryBar } from "./src/shared/ui/BottomEntryBar";
@@ -25,13 +32,17 @@ export default function App() {
   const [cartQuantities, setCartQuantities] = useState<Record<string, number>>({ lava: 1, polar: 1, bag: 1 });
   const [savedProductIds, setSavedProductIds] = useState<string[]>([...initialSavedProductIds]);
   const [selectedProductId, setSelectedProductId] = useState<DemoProductId>("lava");
+  const [selectedPublicProductId, setSelectedPublicProductId] = useState<string | null>(null);
+  const [selectedPublicContentId, setSelectedPublicContentId] = useState<string | null>(null);
+  const [selectedStoreId, setSelectedStoreId] = useState<DemoStoreId>("snowline");
   const [selectedOrderId, setSelectedOrderId] = useState("#2026-0342");
-  const [orderBackToProfile, setOrderBackToProfile] = useState(false);
   const [profileInitialTab, setProfileInitialTab] = useState(0);
+  const [viewingHistoryState, setViewingHistoryState] = useState(initialViewingHistoryState);
+  const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
   const [checkoutItemIds, setCheckoutItemIds] = useState<DemoProductId[]>(["lava"]);
   const [checkoutQuantities, setCheckoutQuantities] = useState<Record<string, number>>({ lava: 1 });
   const activeRoute = routeStack.at(-1);
-  const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "creator-detail";
+  const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
 
   const navigateEntry = (entry: ProductEntryKey) => {
     setRouteStack([]);
@@ -39,7 +50,6 @@ export default function App() {
     setActiveEntry(entry);
   };
   const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => [...current, route]);
-  const replaceRoute = (route: ConsumerRoute) => setRouteStack((current) => current.length ? [...current.slice(0, -1), route] : [route]);
   const popRoute = () => setRouteStack((current) => current.slice(0, -1));
   const addToCart = (id: string) => {
     if (!isDemoProductId(id)) return;
@@ -51,9 +61,22 @@ export default function App() {
   const toggleSavedProduct = (id: string) => setSavedProductIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const cartCount = cartItemIds.reduce((sum, id) => sum + (cartQuantities[id] ?? 1), 0);
   const openProduct = (id: string) => {
-    if (!isDemoProductId(id)) return;
-    setSelectedProductId(id);
-    pushRoute("product-detail");
+    if (isDemoProductId(id)) {
+      setSelectedProductId(id);
+      pushRoute("product-detail");
+      return;
+    }
+    setSelectedPublicProductId(id);
+    pushRoute("public-product-detail");
+  };
+  const openContent = (id: string) => {
+    setSelectedPublicContentId(id);
+    pushRoute("public-content-detail");
+  };
+  const openStore = (id: string) => {
+    if (!isDemoStoreId(id)) return;
+    setSelectedStoreId(id);
+    pushRoute("store-detail");
   };
   const startCheckout = (ids: readonly string[], requestedQuantities: Record<string, number> = {}) => {
     const validIds = [...new Set(ids.filter(isDemoProductId))];
@@ -64,19 +87,18 @@ export default function App() {
   };
   const completeCheckout = () => {
     setCartItemIds((current) => current.filter((id) => !checkoutItemIds.includes(id as DemoProductId)));
-    setSelectedOrderId("#2026-NEW");
-    setOrderBackToProfile(true);
-    replaceRoute("order-detail");
+    setSelectedOrderId("#DEMO-PENDING");
+    setActiveEntry("profile");
+    setProfileInitialTab(0);
+    setRouteStack(["order-center", "order-detail"]);
   };
   const openOrder = (number: string) => {
     setSelectedOrderId(number);
-    setOrderBackToProfile(false);
     pushRoute("order-detail");
   };
-  const showProfileOrders = () => {
-    setRouteStack([]);
-    setProfileInitialTab(1);
-    setActiveEntry("profile");
+  const openAfterSales = () => {
+    setSelectedOrderId("#2026-0342");
+    pushRoute("after-sales");
   };
 
   const mainScreen = activeEntry === "discover"
@@ -86,12 +108,22 @@ export default function App() {
       : activeEntry === "studio"
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")} />
         : activeEntry === "market"
-          ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onToggleSave={toggleSavedProduct} />
-          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={() => pushRoute("account-center")} onOpenOrder={openOrder} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
+          ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
+          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={() => pushRoute("account-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
   const detailScreen = activeRoute
-    ? commerceRoutes.includes(activeRoute)
-      ? <CommerceFlowScreen cartItemIds={cartItemIds} checkoutItemIds={checkoutItemIds} checkoutQuantities={checkoutQuantities} quantities={cartQuantities} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={activeRoute === "order-detail" && orderBackToProfile ? showProfileOrders : popRoute} onCheckout={startCheckout} onCheckoutComplete={completeCheckout} onNavigate={navigateEntry} onOpenProduct={openProduct} onPush={pushRoute} onQuantityChange={updateCartQuantity} onRemoveFromCart={removeFromCart} onToggleSave={toggleSavedProduct} />
+    ? activeRoute === "viewing-history"
+      ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
+      : activeRoute === "order-center"
+        ? <OrderCenterScreen onAfterSales={openAfterSales} onBack={popRoute} onOpenOrder={openOrder} />
+      : activeRoute === "store-detail"
+        ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
+      : activeRoute === "public-product-detail" && selectedPublicProductId
+        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} />
+      : activeRoute === "public-content-detail" && selectedPublicContentId
+        ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onOpenProduct={openProduct} />
+      : commerceRoutes.includes(activeRoute)
+      ? <CommerceFlowScreen cartItemIds={cartItemIds} checkoutItemIds={checkoutItemIds} checkoutQuantities={checkoutQuantities} quantities={cartQuantities} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onCheckoutComplete={completeCheckout} onNavigate={navigateEntry} onOpenProduct={openProduct} onPush={pushRoute} onQuantityChange={updateCartQuantity} onRemoveFromCart={removeFromCart} onToggleSave={toggleSavedProduct} />
       : creationRoutes.includes(activeRoute)
         ? <CreationFlowScreen cartIds={cartItemIds} route={activeRoute} onAddToCart={addToCart} onBack={popRoute} onCheckout={() => startCheckout(["lava"])} onPush={pushRoute} onNavigate={navigateEntry} />
         : activeRoute === "account-center"
@@ -100,7 +132,7 @@ export default function App() {
             ? <ContentPublishingScreen onBack={popRoute} />
             : activeRoute === "after-sales"
               ? <AfterSalesScreen orderId={selectedOrderId} onBack={popRoute} />
-              : <ContentFlowScreen route={activeRoute} onBack={popRoute} onCheckout={() => startCheckout(["lava"])} onOpenProduct={() => openProduct("lava")} onPush={pushRoute} onNavigate={navigateEntry} />
+              : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout(["lava"])} onOpenContent={openContent} onOpenProduct={(id) => openProduct(id ?? "lava")} onOpenStore={() => openStore("snowline")} onPush={pushRoute} onNavigate={navigateEntry} />
     : null;
 
   return (
@@ -109,13 +141,13 @@ export default function App() {
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : colors.canvas}
       />
-      <View style={[styles.root, immersive && styles.immersiveRoot]}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} style={styles.screen}>
           {mainScreen}
         </View>
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
         {!activeRoute ? <BottomEntryBar active={activeEntry} badges={{ market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

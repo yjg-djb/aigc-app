@@ -1,6 +1,6 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 
 export type TemplateCategory = "recommended" | "shop" | "mine" | "saved";
 
@@ -39,11 +39,11 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
         <Pressable accessibilityRole="button" accessibilityLabel="关闭模板选择" onPress={onClose} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
       </View>
       <View style={styles.tabs}>
-        {tabs.map(([id, label]) => <Pressable key={id} onPress={() => onCategory(id)} style={[styles.tab, activeCategory === id && styles.tabActive]}><Text style={[styles.tabText, activeCategory === id && styles.tabTextActive]}>{label}</Text></Pressable>)}
+        {tabs.map(([id, label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeCategory === id }} onPress={() => onCategory(id)} style={[styles.tab, activeCategory === id && styles.tabActive]}><Text style={[styles.tabText, activeCategory === id && styles.tabTextActive]}>{label}</Text></Pressable>)}
       </View>
       <ScrollView contentContainerStyle={styles.templateList} showsVerticalScrollIndicator={false}>
         {visible.length ? visible.map((item) => (
-          <Pressable key={item.id} accessibilityState={{ selected: selectedId === item.id }} onPress={() => onSelect(item)} style={[styles.templateRow, selectedId === item.id && styles.templateRowSelected]}>
+          <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} onPress={() => onSelect(item)} style={[styles.templateRow, selectedId === item.id && styles.templateRowSelected]}>
             <Image source={item.image} style={styles.templateImage} />
             <View style={styles.templateCopy}>
               <View style={styles.templateBadgeRow}><View style={styles.productIcon}><Text style={styles.productIconText}>✦</Text></View><Text style={styles.sourceBadge}>{item.sourceType}</Text></View>
@@ -65,14 +65,14 @@ export function AttributePanel({ value, onChange, onClose }: { value: AttributeS
   return (
     <View style={styles.sheetPanel}>
       <View style={styles.handle} />
-      <View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>极昼拼色短袖</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" onPress={onClose} style={styles.smallClose}><Text style={styles.smallCloseText}>×</Text></Pressable></View>
+      <View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>极昼拼色短袖</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={styles.smallClose}><Text style={styles.smallCloseText}>×</Text></Pressable></View>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
         <ChoiceSection label="材质" options={["防水尼龙", "再生聚酯", "轻量棉"]} selected={value.material} onSelect={(next) => set("material", next)} />
         <ColorSection label="主色" options={[["黑 / 白", "#111827"], ["熔岩红", "#B4232C"], ["冰川蓝", "#9ED8E5"], ["雾灰", "#9CA3AF"]]} selected={value.tone} onSelect={(next) => set("tone", next)} />
         <ColorSection label="辅色" options={[["冷白", "#F8FAFC"], ["银灰", "#CBD5E1"], ["冷青", "#22D3EE"], ["炭黑", "#1F2937"]]} selected={value.accent} onSelect={(next) => set("accent", next)} />
         <View style={styles.splitRow}>
           <View style={styles.splitBlock}><ChoiceSection compact label="尺码" options={["S", "M", "L", "XL"]} selected={value.size} onSelect={(next) => set("size", next)} /></View>
-          <View style={styles.splitBlock}><Text style={styles.sectionLabel}>刻字 <Text style={styles.sectionValue}>{value.engraving.length}/16</Text></Text><TextInput maxLength={16} value={value.engraving} onChangeText={(next) => set("engraving", next)} placeholder="名字 / 日期 / 暗号" placeholderTextColor={colors.quiet} style={styles.engravingInput} /></View>
+          <View style={styles.splitBlock}><Text style={styles.sectionLabel}>刻字 <Text style={styles.sectionValue}>{value.engraving.length}/16</Text></Text><TextInput accessibilityLabel="刻字内容" maxLength={16} value={value.engraving} onChangeText={(next) => set("engraving", next)} placeholder="名字 / 日期 / 暗号" placeholderTextColor={colors.quiet} style={styles.engravingInput} /></View>
         </View>
         <ChoiceSection label="图案位置" options={["胸前", "袖口", "后背", "侧缝"]} selected={value.position} onSelect={(next) => set("position", next)} />
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>应用属性</Text></Pressable>
@@ -82,31 +82,31 @@ export function AttributePanel({ value, onChange, onClose }: { value: AttributeS
 }
 
 function ChoiceSection({ label, options, selected, onSelect, compact = false }: { label: string; options: readonly string[]; selected: string; onSelect: (value: string) => void; compact?: boolean }) {
-  return <View style={[styles.choiceSection, compact && styles.choiceSectionCompact]}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.choiceRow}>{options.map((item) => <Pressable key={item} onPress={() => onSelect(item)} style={[styles.choice, selected === item && styles.choiceActive]}><Text style={[styles.choiceText, selected === item && styles.choiceTextActive]}>{selected === item ? "✓ " : ""}{item}</Text></Pressable>)}</View></View>;
+  return <View style={[styles.choiceSection, compact && styles.choiceSectionCompact]}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.choiceRow}>{options.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: selected === item }} onPress={() => onSelect(item)} style={[styles.choice, selected === item && styles.choiceActive]}><Text style={[styles.choiceText, selected === item && styles.choiceTextActive]}>{selected === item ? "✓ " : ""}{item}</Text></Pressable>)}</View></View>;
 }
 
 function ColorSection({ label, options, selected, onSelect }: { label: string; options: readonly (readonly [string, string])[]; selected: string; onSelect: (value: string) => void }) {
-  return <View style={styles.choiceSection}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.colorRow}>{options.map(([name, color]) => <Pressable key={name} onPress={() => onSelect(name)} style={[styles.colorChoice, selected === name && styles.colorChoiceActive]}><View style={[styles.swatch, { backgroundColor: color }]} /><Text numberOfLines={1} style={styles.colorName}>{name}</Text>{selected === name ? <View style={styles.colorCheck}><Text style={styles.colorCheckText}>✓</Text></View> : null}</Pressable>)}</View></View>;
+  return <View style={styles.choiceSection}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.colorRow}>{options.map(([name, color]) => <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: selected === name }} onPress={() => onSelect(name)} style={[styles.colorChoice, selected === name && styles.colorChoiceActive]}><View style={[styles.swatch, { backgroundColor: color }]} /><Text numberOfLines={1} style={styles.colorName}>{name}</Text>{selected === name ? <View style={styles.colorCheck}><Text style={styles.colorCheckText}>✓</Text></View> : null}</Pressable>)}</View></View>;
 }
 
 export function ReferencePanel({ error, onError, onRetry, onUse }: { error: boolean; onError: () => void; onRetry: () => void; onUse: (name: string) => void }) {
   if (error) return <StatePanel icon="!" title="无法读取相册" body="请检查照片权限后重试。当前不会使用占位图冒充已选择素材。" action="重试" onPress={onRetry} />;
-  return <View style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图只用于帮助 AI 理解颜色、材质与氛围。</Text><View style={styles.referenceActions}><Pressable onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>真实相册与相机将在批准的平台适配器接入后启用。</Text></View>;
+  return <View style={styles.utilityPanel}><Text style={styles.utilityTitle}>添加参考图</Text><Text style={styles.utilityBody}>参考图会参与生成；在自动读图能力完成验收前，请用文字补充希望保留的颜色、材质或氛围。</Text><View style={styles.referenceActions}><Pressable accessibilityRole="button" onPress={() => onUse("雪场色彩参考.jpg")} style={styles.referenceAction}><Text style={styles.referenceIcon}>▧</Text><Text style={styles.referenceLabel}>选择审阅参考</Text></Pressable><Pressable accessibilityRole="button" onPress={onError} style={styles.referenceAction}><Text style={styles.referenceIcon}>◎</Text><Text style={styles.referenceLabel}>拍摄参考图</Text></Pressable></View><Text style={styles.permissionNote}>真实相册与相机将在批准的平台适配器接入后启用。</Text></View>;
 }
 
 export function VoicePanel({ state, onAllow, onStop, onRetry }: { state: "permission" | "listening" | "error"; onAllow: () => void; onStop: () => void; onRetry: () => void }) {
   if (state === "error") return <StatePanel icon="!" title="没有识别到语音" body="请检查麦克风权限，或改用文字继续描述。" action="重新开始" onPress={onRetry} />;
-  if (state === "listening") return <View style={styles.statePanel}><View style={styles.voicePulse}><Text style={styles.voicePulseText}>♩</Text></View><Text style={styles.stateTitle}>正在聆听…</Text><Text style={styles.stateBody}>说出这件作品背后的故事，以及希望它给人的感觉。</Text><Pressable onPress={onStop} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>结束并识别</Text></Pressable></View>;
+  if (state === "listening") return <View style={styles.statePanel}><View style={styles.voicePulse}><Text style={styles.voicePulseText}>♩</Text></View><Text style={styles.stateTitle}>正在聆听…</Text><Text style={styles.stateBody}>说出这件作品背后的故事，以及希望它给人的感觉。</Text><Pressable accessibilityRole="button" onPress={onStop} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>结束并识别</Text></Pressable></View>;
   return <StatePanel icon="♩" title="允许使用麦克风" body="语音输入会在你主动使用时请求麦克风权限。" action="继续" onPress={onAllow} />;
 }
 
 export function DesignerPanel({ name, avatar, onName, onAvatar, onClose }: { name: string; avatar: number; onName: (value: string) => void; onAvatar: (value: number) => void; onClose: () => void }) {
   const avatars = [require("../../../assets/ido-auth-original.png"), require("../../../assets/model-female-bob.webp"), require("../../../assets/model-female-braids.webp"), require("../../../assets/model-male-east-asian.webp")] as const;
-  return <View style={styles.designerPanel}><View style={styles.handle} /><View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>我的 AI 设计师</Text><Text style={styles.sheetSubtitle}>名字和头像只改变共创陪伴方式</Text></View><Pressable onPress={onClose} style={styles.smallClose}><Text style={styles.smallCloseText}>×</Text></Pressable></View><Text style={styles.sectionLabel}>称呼</Text><TextInput maxLength={12} value={name} onChangeText={onName} style={styles.nameInput} /><Text style={[styles.sectionLabel, styles.avatarLabel]}>头像</Text><View style={styles.avatarRow}>{avatars.map((item, index) => <Pressable key={index} onPress={() => onAvatar(item)} style={[styles.avatarChoice, avatar === item && styles.avatarChoiceActive]}><Image source={item} style={styles.avatarImage} /></Pressable>)}</View><Pressable onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>✓ 保存设计师设置</Text></Pressable></View>;
+  return <View style={styles.designerPanel}><View style={styles.handle} /><View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>我的 AI 设计师</Text><Text style={styles.sheetSubtitle}>名字和头像只改变共创陪伴方式</Text></View><Pressable accessibilityLabel="关闭设计师设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={styles.smallClose}><Text style={styles.smallCloseText}>×</Text></Pressable></View><Text style={styles.sectionLabel}>称呼</Text><TextInput accessibilityLabel="AI 设计师称呼" maxLength={12} value={name} onChangeText={onName} style={styles.nameInput} /><Text style={[styles.sectionLabel, styles.avatarLabel]}>头像</Text><View style={styles.avatarRow}>{avatars.map((item, index) => <Pressable key={index} accessibilityLabel={`选择头像 ${index + 1}`} accessibilityRole="button" accessibilityState={{ selected: avatar === item }} onPress={() => onAvatar(item)} style={[styles.avatarChoice, avatar === item && styles.avatarChoiceActive]}><Image source={item} style={styles.avatarImage} /></Pressable>)}</View><Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>✓ 保存设计师设置</Text></Pressable></View>;
 }
 
 function StatePanel({ icon, title, body, action, onPress }: { icon: string; title: string; body: string; action: string; onPress: () => void }) {
-  return <View style={styles.statePanel}><Text style={styles.stateIcon}>{icon}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable onPress={onPress} style={styles.primaryCompact}><Text style={styles.primaryCompactText}>{action}</Text></Pressable></View>;
+  return <View style={styles.statePanel}><Text style={styles.stateIcon}>{icon}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.primaryCompact}><Text style={styles.primaryCompactText}>{action}</Text></Pressable></View>;
 }
 
 const styles = StyleSheet.create({
@@ -115,9 +115,9 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1 },
   pickerTitle: { fontSize: 25, lineHeight: 30, fontWeight: "900", color: colors.ink },
   pickerSubtitle: { ...typography.small, color: colors.muted, marginTop: 3 },
-  closeButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
   closeText: { color: colors.ink, fontSize: 24, lineHeight: 26 },
-  tabs: { minHeight: 46, borderRadius: radii.pill, backgroundColor: colors.surface, padding: 4, flexDirection: "row", ...shadows.card },
+  tabs: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, padding: 4, flexDirection: "row", ...shadows.card },
   tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
   tabActive: { backgroundColor: colors.ink },
   tabText: { ...typography.small, color: colors.muted, fontWeight: "800" },
@@ -134,17 +134,17 @@ const styles = StyleSheet.create({
   templateTitle: { ...typography.heading, color: colors.ink, marginTop: 7 },
   templateMeta: { ...typography.small, color: colors.muted, marginTop: 2 },
   templateFooter: { flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 6 },
-  attributeCount: { ...typography.utility, color: colors.quiet },
+  attributeCount: { ...typography.utility, color: colors.muted },
   selectLabel: { ...typography.small, color: colors.teal, fontWeight: "900" },
   emptyTemplates: { minHeight: 230, borderRadius: 24, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  emptyIcon: { color: colors.quiet, fontSize: 32 },
+  emptyIcon: { color: colors.muted, fontSize: 32 },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: 10 },
   emptyBody: { ...typography.small, color: colors.muted, marginTop: 4 },
   sheetPanel: { maxHeight: "80%", borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18 },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill, alignSelf: "center" },
   sheetHeader: { minHeight: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   sheetTitle: { ...typography.title, color: colors.ink },
-  sheetSubtitle: { ...typography.small, color: colors.quiet, marginTop: 2 },
+  sheetSubtitle: { ...typography.small, color: colors.muted, marginTop: 2 },
   attributeSummary: { ...typography.utility, color: colors.teal, fontWeight: "800", marginTop: 3 },
   smallClose: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   smallCloseText: { color: colors.muted, fontSize: 22, lineHeight: 24 },
@@ -152,9 +152,9 @@ const styles = StyleSheet.create({
   choiceSection: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginBottom: 9 },
   choiceSectionCompact: { marginBottom: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   sectionLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
-  sectionValue: { ...typography.utility, color: colors.quiet, fontWeight: "700" },
+  sectionValue: { ...typography.utility, color: colors.muted, fontWeight: "700" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  choice: { minHeight: 32, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  choice: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   choiceActive: { backgroundColor: colors.ink, borderColor: "#67E8F9", borderWidth: 2 },
   choiceText: { ...typography.utility, color: colors.muted, fontWeight: "900" },
   choiceTextActive: { color: colors.inverse },
@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
   colorCheckText: { color: colors.inverse, fontSize: 8, fontWeight: "900" },
   splitRow: { flexDirection: "row", gap: 9, marginBottom: 9 },
   splitBlock: { flex: 1, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11 },
-  engravingInput: { minHeight: 40, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 10, marginTop: 8, ...typography.small, color: colors.ink },
-  primaryButton: { minHeight: 46, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 7, marginBottom: 8 },
+  engravingInput: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 10, marginTop: 8, ...typography.small, color: colors.ink },
+  primaryButton: { minHeight: touchTargets.minimum, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 7, marginBottom: 8 },
   primaryButtonText: { ...typography.body, color: colors.inverse, fontWeight: "900" },
   utilityPanel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 30 },
   utilityTitle: { ...typography.title, color: colors.ink },
@@ -177,19 +177,19 @@ const styles = StyleSheet.create({
   referenceAction: { flex: 1, minHeight: 118, borderRadius: 18, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   referenceIcon: { color: colors.ink, fontSize: 28 },
   referenceLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900", marginTop: 7 },
-  permissionNote: { ...typography.utility, color: colors.quiet, textAlign: "center", marginTop: 13 },
+  permissionNote: { ...typography.utility, color: colors.muted, textAlign: "center", marginTop: 13 },
   statePanel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, minHeight: 320, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: 26, paddingBottom: 26 },
   stateIcon: { color: colors.ink, fontSize: 34, fontWeight: "900" },
   stateTitle: { ...typography.heading, color: colors.ink, marginTop: 9 },
   stateBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 5 },
-  primaryCompact: { minHeight: 42, borderRadius: 14, backgroundColor: colors.ink, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", marginTop: 15 },
+  primaryCompact: { minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.ink, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", marginTop: 15 },
   primaryCompactText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   voicePulse: { width: 82, height: 82, borderRadius: 41, backgroundColor: colors.ink, borderWidth: 10, borderColor: colors.subduedFill, alignItems: "center", justifyContent: "center" },
   voicePulseText: { color: colors.inverse, fontSize: 27 },
-  secondaryButton: { minHeight: 42, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", marginTop: 15 },
+  secondaryButton: { minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", marginTop: 15 },
   secondaryButtonText: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   designerPanel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
-  nameInput: { minHeight: 44, borderRadius: 13, backgroundColor: colors.softFill, paddingHorizontal: 12, marginTop: 7, ...typography.body, color: colors.ink },
+  nameInput: { minHeight: touchTargets.minimum, borderRadius: 13, backgroundColor: colors.softFill, paddingHorizontal: 12, marginTop: 7, ...typography.body, color: colors.ink },
   avatarLabel: { marginTop: 14 },
   avatarRow: { flexDirection: "row", gap: 10, marginTop: 8 },
   avatarChoice: { width: 58, height: 58, borderRadius: 19, padding: 3, borderWidth: 2, borderColor: "transparent" },

@@ -1,8 +1,303 @@
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
+import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
+import { MobileApiError, isMobileApiError } from "../src/platform/network/apiError.ts";
 import { unavailableCapability } from "../src/platform/runtime/capabilityResult.ts";
+import {
+  MOBILE_OIDC_API_AUDIENCE,
+  MOBILE_OIDC_CLIENT_ID,
+  MOBILE_OIDC_REDIRECT_URI,
+  resolveMobileOidcConfiguration,
+} from "../src/platform/auth/oidcContract.ts";
+import {
+  canClaimMobileAgentProductionReady,
+  decodeMobileAgentIntegrationManifest,
+  decodeMobileAgentSchemaBundle,
+  resolveMobileAgentCategoryRelease,
+} from "../src/shared/ai/agentContractDecoder.ts";
+import { assessMobileAgentTaskGate } from "../src/shared/ai/agentContractGate.ts";
+import { decodeAiGenerationJob } from "../src/shared/ai/aiDecoder.ts";
+import { pollAiGeneration } from "../src/shared/ai/aiPolling.ts";
+import { createAiRepository } from "../src/shared/ai/aiRepository.ts";
+import { settlePublicRead } from "../src/shared/api/publicReadState.ts";
+import {
+  assessRuntimeReadiness,
+  createRuntimeReadinessRepository,
+  decodeRuntimeDependency,
+  decodeRuntimeHealth,
+} from "../src/shared/api/runtimeReadinessRepository.ts";
+import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
+import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
+import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
+import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
+
+const publicProductFixture = {
+  id: "10000000-0000-4000-8000-000000000001",
+  store_id: null,
+  name: "熔岩雪脊滑雪服",
+  category: "滑雪服",
+  resource_type: "product",
+  description: "三层防水机能套装",
+  cover_url: null,
+  gallery: [],
+  base_price: 1280,
+  currency: "CNY",
+  delivery_min_days: 7,
+  delivery_max_days: 14,
+  after_sales_summary: "支持质量问题售后",
+  shipping_method: "快递",
+  shipping_fee: 0,
+  price_version: "20000000-0000-4000-8000-000000000001",
+  price_updated_at: "2026-08-23T00:00:00.000Z",
+  customizable: true,
+  metadata: { material: "三层防水" },
+  product_variants: [],
+  stores: null,
+};
+
+const publicContentFixture = {
+  id: "50000000-0000-4000-8000-000000000001",
+  kind: "video",
+  title: "雪线跃迁：极昼×熔岩",
+  body: "记录雪服在运动中的比例和层次。",
+  cover_url: "/content-assets/snowline.webp",
+  video_url: "https://cdn.example.com/content/snowline.mp4",
+  author: {
+    id: "50000000-0000-4000-8000-000000000002",
+    name: "Z.D.Y LAB",
+    avatar_url: "/avatars/zdy.webp",
+  },
+  related_product_ids: [publicProductFixture.id],
+  publication_version: 1,
+  published_at: "2026-08-24T00:00:00.000Z",
+  like_count: 1600,
+  comment_count: 168,
+  share_count: 32,
+  viewer_liked: false,
+  viewer_saved: false,
+  viewer_following: false,
+};
+
+const checkoutFixture = {
+  items: [{
+    productId: "10000000-0000-4000-8000-000000000001",
+    variantId: "10000000-0000-4000-8000-000000000002",
+    quantity: 1,
+    expectedPriceVersion: "20000000-0000-4000-8000-000000000001",
+    customization: { engraving: "IDO" },
+  }],
+  addressId: "40000000-0000-4000-8000-000000000001",
+  note: "工作日送达",
+};
+
+const orderApiFixture = {
+  id: "50000000-0000-4000-8000-000000000001",
+  order_no: "OD202608230000000001",
+  status: "pending_payment",
+  payment_status: "unpaid",
+  subtotal: 1280,
+  shipping_fee: 0,
+  discount: 0,
+  total: 1280,
+  currency: "CNY",
+  note: "工作日送达",
+  addresses: {
+    recipient: "张三",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "徐汇区",
+    detail: "漕溪北路 1 号",
+  },
+  order_items: [{
+    id: "50000000-0000-4000-8000-000000000002",
+    product_id: checkoutFixture.items[0].productId,
+    variant_id: checkoutFixture.items[0].variantId,
+    store_id: "50000000-0000-4000-8000-000000000003",
+    fulfillment_id: "50000000-0000-4000-8000-000000000004",
+    product_name: "熔岩雪脊滑雪服",
+    product_image: null,
+    sku: "LAVA-M",
+    unit_price: 1280,
+    quantity: 1,
+    customization: { engraving: "IDO" },
+    line_total: 1280,
+    price_version: checkoutFixture.items[0].expectedPriceVersion,
+  }],
+  order_fulfillments: [],
+  tracking_carrier: null,
+  tracking_no: null,
+  created_at: "2026-08-23T01:00:00.000Z",
+  updated_at: "2026-08-23T01:00:00.000Z",
+  paid_at: null,
+  processing_at: null,
+  shipped_at: null,
+  completed_at: null,
+  cancelled_at: null,
+  refunded_at: null,
+};
+
+const aiJobApiFixture = {
+  generationId: "80000000-0000-4000-8000-000000000001",
+  status: "queued",
+  mode: "live",
+  model: "ido-product-v1",
+  imageUrl: null,
+  errorMessage: null,
+  retryable: true,
+  createdAt: "2026-08-23T02:00:00.000Z",
+  updatedAt: "2026-08-23T02:00:00.000Z",
+  startedAt: null,
+  cancelRequestedAt: null,
+  attemptCount: 0,
+  completedAt: null,
+  billing: {
+    estimatedCredits: 4,
+    priceVersion: "ai-product-2026-08-v1",
+    failurePolicy: "provider_invoked",
+  },
+};
+
+const aiGenerationInput = {
+  title: "熔岩雪脊滑雪服",
+  productType: "滑雪服",
+  prompt: "生成正面商品设计图",
+  billingPriceVersion: "ai-product-2026-08-v1",
+  sourceImageUrl: "https://assets.example.com/source.png",
+};
+
+const aiDisplayApiFixture = {
+  sessionId: "80000000-0000-4000-8000-000000000002",
+  workKey: "lava-ski-suit",
+  title: "熔岩雪脊滑雪服",
+  productType: "滑雪服",
+  subjectKind: "person",
+  scenePreset: "snowfield",
+  status: "active",
+  generationIds: { front: aiJobApiFixture.generationId },
+  angles: { front: aiJobApiFixture },
+  generationInput: aiGenerationInput,
+  createdAt: "2026-08-23T02:00:00.000Z",
+  updatedAt: "2026-08-23T02:00:00.000Z",
+  completedAt: null,
+  expiresAt: "2026-08-24T02:00:00.000Z",
+};
+
+const runtimeHealthFixture = {
+  ok: true,
+  runtimeMode: "staging",
+  configured: { postgres: true, identity: true, image: true },
+  apiContractVersion: "2026-08-13-b13",
+  releaseSha: "release-20260823",
+};
+
+const runtimeReadinessFixture = {
+  ok: true,
+  status: "ready",
+  inFlightRequests: 0,
+  releaseSha: "release-20260823",
+  schemaCompatible: true,
+  workerReleaseCompatible: true,
+};
+
+const mobileAgentManifestFixture = {
+  contract_version: "1.0.0",
+  release_scope: "pre_integration_only",
+  real_user_traffic_allowed: false,
+  task_statuses: ["queued", "running", "succeeded", "failed", "cancelling", "cancelled"],
+  internal_status_mapping: {
+    queued: "queued",
+    running: "running",
+    completed: "succeeded",
+    failed: "failed",
+    cancel_requested: "cancelling",
+    cancelled: "cancelled",
+  },
+  task_controls: {
+    cancel: { availability: "contract_only", semantics: "cooperative_checkpoint" },
+    resume: {
+      availability: "contract_only",
+      semantics: "create_new_task_from_last_safe_checkpoint",
+      source_task_is_immutable: true,
+      new_task_id_required: true,
+    },
+  },
+  idempotency: {
+    required: true,
+    scope: "authenticated_user+operation+idempotency_key",
+    same_key_same_body: "return_original_task",
+    same_key_different_body: "IDEMPOTENCY_CONFLICT",
+    minimum_retention_hours: 24,
+    must_not_double_charge: true,
+  },
+  billing: {
+    availability: "contract_only",
+    authoritative_owner: "app_account_service",
+    currency: "IDO_CREDIT",
+    engine_must_not_self_charge: true,
+  },
+  asset_policy: {
+    result_reference_scheme: "https_only",
+    inline_data_allowed: false,
+    client_must_refresh_expired_reference: true,
+  },
+  error_codes: ["CAPABILITY_NOT_AVAILABLE", "IDEMPOTENCY_CONFLICT", "PRESENTATION_FIDELITY_FAILED"],
+  orchestration: {
+    creative_to_display: [
+      "creative_task",
+      "visual_review_gate",
+      "design_confirmation_record",
+      "display_task",
+      "presentation_fidelity_gate",
+    ],
+    display_requires_confirmed_design: true,
+    display_requires_identity_fingerprint: true,
+    prompt_only_display_forbidden: true,
+  },
+  capabilities: {
+    manifest_version: "1.0.0",
+    contract_version: "1.0.0",
+    public_claim_threshold: "app_ready",
+    production_available: false,
+    closed_beta: [
+      "apparel.ski_apparel",
+      "bag.commute_bag",
+      "device_accessory.phone_case",
+      "jewelry.ring",
+      "vehicle_wrap.body_wrap",
+      "wearable_accessory.watch",
+    ].map((category_id) => ({
+      category_id,
+      level: "closed_beta",
+      trial_scope: "visual_concept_only",
+      exact_fit_or_engineering_claims: false,
+      supplier_sample_required: true,
+      required_gates: ["hard_constraints", "visual_review", "presentation_fidelity"],
+    })),
+    concept_test_category_ids: ["device_accessory.earbud_case", "lighting.desk_lamp"],
+    app_ready_category_ids: [],
+    reference_understanding: {
+      creative_agent_mode: "presence_signal_only",
+      image_agent_mode: "provider_render_passthrough",
+      verified_semantic_vision_available: false,
+      manual_semantic_injection_is_automatic: false,
+      limitations: ["Reference pixels are not independently interpreted by CreativeAgent."],
+    },
+  },
+};
+
+const mobileAgentSchemaFixture = {
+  contract_version: "1.0.0",
+  create_task_request: { title: "MobileCreateTaskRequest", type: "object" },
+  confirm_design_request: { title: "MobileConfirmDesignRequest", type: "object" },
+  cancel_task_request: { title: "MobileCancelTaskRequest", type: "object" },
+  resume_task_request: { title: "MobileResumeTaskRequest", type: "object" },
+  task_snapshot: { title: "MobileTaskSnapshot", type: "object" },
+  confirmed_design_record_internal: { title: "ConfirmedDesignRecord", type: "object" },
+};
 
 test("preserves the approved five-entry product contract", () => {
   assert.deepEqual(PRODUCT_ENTRIES.map(({ label }) => label), ["首页", "创作", "展示", "市场", "我的"]);
@@ -15,4 +310,1314 @@ test("unapproved native capabilities fail visibly instead of returning mock succ
     capability: "auth",
     reason: "registry-not-approved",
   });
+});
+
+test("requires an explicit safe public API configuration", () => {
+  assert.deepEqual(resolveMobileApiConfiguration({}), {
+    status: "unavailable",
+    reason: "configuration-missing",
+    message: "移动端 API 地址尚未配置。",
+  });
+  assert.equal(resolveMobileApiConfiguration({ apiBaseUrl: "http://api.example.com" }).status, "unavailable");
+  assert.equal(resolveMobileApiConfiguration({ apiBaseUrl: "https://user:password@api.example.com" }).status, "unavailable");
+  assert.deepEqual(resolveMobileApiConfiguration({
+    apiBaseUrl: "https://api.example.com/v1/",
+    apiTimeoutMs: "9000",
+  }), {
+    status: "configured",
+    baseUrl: "https://api.example.com/v1",
+    timeoutMs: 9000,
+  });
+  assert.equal(resolveMobileApiConfiguration({ apiBaseUrl: "http://127.0.0.1:8787" }).status, "configured");
+});
+
+test("freezes the mobile public OIDC and PKCE contract without shipping credentials", () => {
+  assert.equal(MOBILE_OIDC_CLIENT_ID, "ido-mobile");
+  assert.equal(MOBILE_OIDC_REDIRECT_URI, "fcztcx://oauth/callback");
+  assert.equal(MOBILE_OIDC_API_AUDIENCE, "ido-app-api");
+  assert.deepEqual(resolveMobileOidcConfiguration({}), {
+    status: "unavailable",
+    reason: "configuration-missing",
+    message: "移动端 OIDC Issuer 尚未由身份服务确认。",
+  });
+  assert.equal(resolveMobileOidcConfiguration({ issuer: "http://identity.example.com/realms/ido" }).status, "unavailable");
+  assert.equal(resolveMobileOidcConfiguration({ issuer: "https://user:password@identity.example.com/realms/ido" }).status, "unavailable");
+  assert.deepEqual(resolveMobileOidcConfiguration({ issuer: "https://identity.example.com/realms/ido/" }), {
+    status: "configured",
+    issuer: "https://identity.example.com/realms/ido",
+    discoveryUrl: "https://identity.example.com/realms/ido/.well-known/openid-configuration",
+    clientId: "ido-mobile",
+    redirectUri: "fcztcx://oauth/callback",
+    audience: "ido-app-api",
+    responseType: "code",
+    pkceMethod: "S256",
+    publicClient: true,
+  });
+});
+
+test("decodes deployable runtime probes and approves each readiness scope", () => {
+  const snapshots = {
+    health: decodeRuntimeHealth(runtimeHealthFixture),
+    readiness: decodeRuntimeDependency(runtimeReadinessFixture),
+  };
+  assert.deepEqual(assessRuntimeReadiness(snapshots, "public-read"), {
+    status: "ready",
+    scope: "public-read",
+  });
+  assert.deepEqual(assessRuntimeReadiness(snapshots, "protected-core"), {
+    status: "ready",
+    scope: "protected-core",
+  });
+  assert.deepEqual(assessRuntimeReadiness(snapshots, "ai"), {
+    status: "ready",
+    scope: "ai",
+  });
+});
+
+test("reports exact runtime blockers instead of treating a health response as production-ready", () => {
+  const assessment = assessRuntimeReadiness({
+    health: decodeRuntimeHealth({
+      ...runtimeHealthFixture,
+      runtimeMode: "demo",
+      configured: { postgres: true, identity: false, image: false },
+      apiContractVersion: "outdated-contract",
+      releaseSha: null,
+    }),
+    readiness: decodeRuntimeDependency({
+      ...runtimeReadinessFixture,
+      ok: false,
+      status: "worker_release_mismatch",
+      releaseSha: null,
+      schemaCompatible: null,
+      workerReleaseCompatible: false,
+    }),
+  }, "ai");
+  assert.equal(assessment.status, "blocked");
+  assert.deepEqual(assessment.blockers.map(({ code }) => code), [
+    "RUNTIME_MODE_NOT_DEPLOYABLE",
+    "API_CONTRACT_MISMATCH",
+    "RUNTIME_NOT_READY",
+    "RELEASE_SHA_MISSING",
+    "SCHEMA_NOT_VERIFIED",
+    "IDENTITY_NOT_CONFIGURED",
+    "IMAGE_PROVIDER_NOT_CONFIGURED",
+    "AI_WORKER_NOT_VERIFIED",
+  ]);
+});
+
+test("loads both runtime probes anonymously through the single API client", async () => {
+  const requests = [];
+  const repository = createRuntimeReadinessRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return path.endsWith("/ready") ? runtimeReadinessFixture : runtimeHealthFixture;
+    },
+  });
+  const snapshots = await repository.getSnapshots();
+  assert.equal(snapshots.health.runtimeMode, "staging");
+  assert.equal(snapshots.readiness.status, "ready");
+  assert.deepEqual(requests, [
+    { path: "/api/health", options: { auth: "none" } },
+    { path: "/api/health/ready", options: { auth: "none" } },
+  ]);
+});
+
+test("fails before transport when the production API or secure session is unavailable", async () => {
+  let transportCalls = 0;
+  const fetchImplementation = async () => {
+    transportCalls += 1;
+    return new Response("{}");
+  };
+  const missingApiClient = createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({}),
+    metadata: { platform: "ios", version: "0.1.0" },
+    fetchImplementation,
+  });
+  await assert.rejects(missingApiClient.request("/api/account"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "API_CONFIGURATION_MISSING");
+    return true;
+  });
+
+  const configuredClient = createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
+    metadata: { platform: "android", version: "0.1.0" },
+    fetchImplementation,
+  });
+  await assert.rejects(configuredClient.request("/api/account"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "AUTHENTICATION_UNAVAILABLE");
+    return true;
+  });
+  assert.equal(transportCalls, 0);
+});
+
+test("injects auth centrally and keeps 401 recovery single-flight for replay-safe reads", async () => {
+  let recoverCalls = 0;
+  const observedHeaders = [];
+  const sessionProvider = {
+    async readAccessToken() {
+      return "expired-access-token";
+    },
+    async recoverAccessToken() {
+      recoverCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return "fresh-access-token";
+    },
+  };
+  const client = createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
+    metadata: { platform: "ios", version: "0.1.0" },
+    sessionProvider,
+    createRequestId: () => "mobile-contract-request",
+    fetchImplementation: async (_url, init) => {
+      const headers = new Headers(init?.headers);
+      observedHeaders.push(headers);
+      if (headers.get("Authorization") === "Bearer expired-access-token") {
+        return new Response(JSON.stringify({ code: "UNAUTHORIZED", message: "会话已过期", retryable: false }), {
+          status: 401,
+          headers: { "Content-Type": "application/json", "X-Trace-Id": "trace-expired" },
+        });
+      }
+      return new Response(JSON.stringify({ status: "ok" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+
+  const results = await Promise.all([
+    client.request("/api/account"),
+    client.request("/api/orders"),
+  ]);
+  assert.deepEqual(results, [{ status: "ok" }, { status: "ok" }]);
+  assert.equal(recoverCalls, 1);
+  assert.equal(observedHeaders.length, 4);
+  for (const headers of observedHeaders) {
+    assert.equal(headers.get("X-Client-Platform"), "ios");
+    assert.equal(headers.get("X-Client-Version"), "0.1.0");
+    assert.equal(headers.get("X-Request-Id"), "mobile-contract-request");
+  }
+});
+
+test("never replays an unsafe write without an idempotency key", async () => {
+  let transportCalls = 0;
+  let recoverCalls = 0;
+  const client = createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
+    metadata: { platform: "android", version: "0.1.0" },
+    sessionProvider: {
+      async readAccessToken() {
+        return "expired-access-token";
+      },
+      async recoverAccessToken() {
+        recoverCalls += 1;
+        return "fresh-access-token";
+      },
+    },
+    fetchImplementation: async () => {
+      transportCalls += 1;
+      return new Response(JSON.stringify({
+        code: "UNAUTHORIZED",
+        message: "会话已过期",
+        traceId: "trace-write-401",
+        retryable: false,
+      }), { status: 401, headers: { "Content-Type": "application/json" } });
+    },
+  });
+
+  await assert.rejects(client.request("/api/orders", {
+    method: "POST",
+    body: { skuId: "sku-1" },
+  }), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "UNAUTHORIZED");
+    assert.equal(error.traceId, "trace-write-401");
+    return true;
+  });
+  assert.equal(transportCalls, 1);
+  assert.equal(recoverCalls, 0);
+});
+
+test("owns idempotency and protected headers inside the network client", async () => {
+  let observedHeaders = new Headers();
+  const client = createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
+    metadata: { platform: "ios", version: "0.1.0" },
+    fetchImplementation: async (_url, init) => {
+      observedHeaders = new Headers(init?.headers);
+      return new Response(JSON.stringify({ id: "order-1" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+
+  await client.request("/api/orders", {
+    method: "POST",
+    auth: "none",
+    body: { skuId: "sku-1" },
+    idempotencyKey: "10000000-0000-4000-8000-000000000001",
+  });
+  assert.equal(observedHeaders.get("Idempotency-Key"), "10000000-0000-4000-8000-000000000001");
+  assert.equal(observedHeaders.get("Content-Type"), "application/json");
+
+  await assert.rejects(client.request("/api/orders", {
+    auth: "none",
+    headers: { Authorization: "Bearer bypass" },
+  }), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "PROTECTED_HEADER_OVERRIDE");
+    return true;
+  });
+});
+
+test("decodes public products through one anonymous repository", async () => {
+  const requests = [];
+  const repository = createPublicCatalogRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return { items: [publicProductFixture] };
+    },
+  });
+
+  const products = await repository.listProducts();
+  assert.equal(products.length, 1);
+  assert.equal(products[0].name, "熔岩雪脊滑雪服");
+  assert.deepEqual(products[0].deliveryDays, { minimum: 7, maximum: 14 });
+  assert.equal(products[0].basePrice, 1280);
+  assert.deepEqual(requests, [{ path: "/api/products", options: { auth: "none" } }]);
+});
+
+test("resolves public asset paths against the configured public origin and rejects unsafe schemes", async () => {
+  const repository = createPublicCatalogRepository({
+    async request() {
+      return {
+        items: [{
+          ...publicProductFixture,
+          cover_url: "/product-assets/fashion-collection/ski-lava-ridge.webp",
+          gallery: ["https://cdn.example.com/gallery/lava.webp"],
+          product_variants: [{
+            id: "10000000-0000-4000-8000-000000000002",
+            product_id: publicProductFixture.id,
+            name: "M",
+            image_url: "/product-assets/fashion-collection/ski-lava-ridge.webp",
+            attributes: { size: "M" },
+            price: 1280,
+            price_version: publicProductFixture.price_version,
+            stock: 8,
+          }],
+        }],
+      };
+    },
+  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+
+  const [product] = await repository.listProducts();
+  assert.equal(product.coverUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
+  assert.equal(product.gallery[0], "https://cdn.example.com/gallery/lava.webp");
+  assert.equal(product.variants[0].imageUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
+
+  const unsafeRepository = createPublicCatalogRepository({
+    async request() {
+      return { items: [{ ...publicProductFixture, cover_url: "data:image/png;base64,unsafe" }] };
+    },
+  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+  await assert.rejects(unsafeRepository.listProducts(), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "INVALID_PUBLIC_ASSET_URL");
+    return true;
+  });
+});
+
+test("normalizes public search and keeps optional identity explicit", async () => {
+  const requests = [];
+  const repository = createPublicCatalogRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return {
+        items: [{
+          type: "product",
+          id: publicProductFixture.id,
+          title: publicProductFixture.name,
+          subtitle: publicProductFixture.description,
+          image_url: null,
+          badge: "可定制",
+          score: 8.5,
+          target: { type: "product", resource_id: publicProductFixture.id },
+          product: { category: "滑雪服", base_price: 1280, currency: "CNY", customizable: true },
+        }],
+        next_cursor: null,
+        suggestions: [publicProductFixture.name],
+        meta: { query: "熔岩 雪服", type: "product", result_count: 1, latency_bucket: "lt_100ms", authenticated: false },
+      };
+    },
+  });
+
+  const page = await repository.search({ query: "  熔岩   雪服  ", type: "product", limit: 12 });
+  assert.equal(page.items[0].product.basePrice, 1280);
+  assert.equal(requests[0].options.auth, "optional");
+  assert.match(requests[0].path, /^\/api\/search\?/u);
+  assert.equal(new URL(`https://mobile.invalid${requests[0].path}`).searchParams.get("q"), "熔岩 雪服");
+});
+
+test("decodes the public market experience without attaching identity", async () => {
+  const requests = [];
+  const repository = createPublicCatalogRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return {
+        version: {
+          id: "30000000-0000-4000-8000-000000000001",
+          version_no: 2,
+          label: "IDO 市场",
+          cache_version: "30000000-0000-4000-8000-000000000002",
+          source: "database",
+        },
+        items: [{
+          id: "30000000-0000-4000-8000-000000000003",
+          item_key: "zdy-lab",
+          item_type: "store",
+          sort_order: 1,
+          store_id: "30000000-0000-4000-8000-000000000004",
+          title: "Z.D.Y LAB",
+          subtitle: "机能服装 / 雪山叙事",
+          asset_url: null,
+          payload: { type: "品牌", qualification_current: true },
+        }],
+        next_cursor: null,
+        fallback: false,
+      };
+    },
+  });
+
+  const experience = await repository.getMarketExperience({ limit: 20 });
+  assert.equal(experience.version.source, "database");
+  assert.equal(experience.items[0].title, "Z.D.Y LAB");
+  assert.equal(requests[0].options.auth, "none");
+  assert.equal(new URL(`https://mobile.invalid${requests[0].path}`).searchParams.get("limit"), "20");
+});
+
+test("decodes the public recommended feed through the typed optional-auth repository", async () => {
+  const requests = [];
+  const repository = createPublicContentRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return { items: [publicContentFixture], next_cursor: "next-page" };
+    },
+  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+
+  const page = await repository.listRecommended({ limit: 12 });
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].kind, "video");
+  assert.equal(page.items[0].coverUrl, "https://staging.fcztcx.com/content-assets/snowline.webp");
+  assert.equal(page.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/zdy.webp");
+  assert.deepEqual(page.items[0].metrics, { likes: 1600, comments: 168, shares: 32 });
+  assert.equal(page.nextCursor, "next-page");
+  assert.equal(requests[0].options.auth, "optional");
+  const requestUrl = new URL(`https://mobile.invalid${requests[0].path}`);
+  assert.equal(requestUrl.pathname, "/api/content/feed");
+  assert.equal(requestUrl.searchParams.get("feed"), "recommend");
+  assert.equal(requestUrl.searchParams.get("limit"), "12");
+});
+
+test("loads one public content detail and rejects unsafe media URLs", async () => {
+  const requests = [];
+  const repository = createPublicContentRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return publicContentFixture;
+    },
+  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+
+  const content = await repository.getContent(publicContentFixture.id.toUpperCase());
+  assert.equal(content.id, publicContentFixture.id);
+  assert.equal(content.videoUrl, "https://cdn.example.com/content/snowline.mp4");
+  assert.deepEqual(requests, [{
+    path: `/api/content/creations/${publicContentFixture.id}`,
+    options: { auth: "optional" },
+  }]);
+
+  const unsafeRepository = createPublicContentRepository({
+    async request() {
+      return { ...publicContentFixture, cover_url: "data:image/png;base64,unsafe" };
+    },
+  });
+  await assert.rejects(unsafeRepository.getContent(publicContentFixture.id), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "INVALID_PUBLIC_ASSET_URL");
+    return true;
+  });
+});
+
+test("connects the staging market only after the public-read gate and never treats errors as demo success", async () => {
+  const hook = await readFile(new URL("../src/features/market/useMarketCatalog.ts", import.meta.url), "utf8");
+  const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const eas = JSON.parse(await readFile(new URL("../eas.json", import.meta.url), "utf8"));
+
+  assert.match(hook, /mobileApiConfiguration\.status === "configured" \? publicReadLoading : \{ status: "preview" \}/);
+  assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
+  assert.match(hook, /publicCatalog\.getMarketExperience\(\)/);
+  assert.match(hook, /publicCatalog\.listProducts\(\)/);
+  assert.match(hook, /settlePublicRead/);
+  assert.doesNotMatch(hook, /catch[\s\S]*status: "preview"/);
+  assert.match(market, /connectedMarket\.state\.status !== "preview"/);
+  assert.match(market, /class MarketFeatureBoundary extends Component/);
+  assert.match(market, /<ActivityIndicator color=\{colors\.inverse\}/);
+  assert.match(market, /accessibilityState=\{\{ busy \}\}/);
+  assert.match(market, /预发布市场暂未发布内容/);
+  assert.match(market, /查看真实详情 · 购买待账号接入/);
+  assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/app-api");
+});
+
+test("opens real public products in an explicit read-only detail flow", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+  const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
+  const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const hook = await readFile(new URL("../src/features/market/usePublicProductDetail.ts", import.meta.url), "utf8");
+  const screen = await readFile(new URL("../src/features/market/PublicProductDetailScreen.tsx", import.meta.url), "utf8");
+
+  assert.match(routes, /"public-product-detail"/);
+  assert.match(app, /setSelectedPublicProductId\(id\)/);
+  assert.match(app, /<PublicProductDetailScreen productId=\{selectedPublicProductId\}/);
+  assert.match(market, /onOpen=\{\(\) => onOpenProduct\(product\.id\)\}/);
+  assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
+  assert.match(hook, /publicCatalog\.getProductDetail\(productId\)/);
+  assert.match(screen, /当前为只读验收/);
+  assert.match(screen, /登录、购物车和支付将在安全会话接入后开放/);
+  assert.doesNotMatch(screen, /onAddToCart|onCheckout|mock success/iu);
+});
+
+test("uses the real public search endpoint with explicit loading, empty, error, retry, and read-only routing", async () => {
+  const flow = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
+  const hook = await readFile(new URL("../src/features/content/usePublicSearch.ts", import.meta.url), "utf8");
+  const screen = await readFile(new URL("../src/features/content/PublicSearchScreen.tsx", import.meta.url), "utf8");
+
+  assert.match(flow, /mobileApiConfiguration\.status === "configured"/);
+  assert.match(flow, /<PublicSearchScreen/);
+  assert.match(flow, /<PreviewSearchScreen/);
+  assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
+  assert.match(hook, /publicCatalog\.search\(\{ query, type, limit: 20 \}\)/);
+  assert.match(hook, /page\.items\.length === 0/);
+  assert.match(screen, /onSubmitEditing=\{\(\) => submit\(\)\}/);
+  assert.match(screen, /search\.state\.status === "loading"/);
+  assert.match(screen, /search\.state\.status === "error"/);
+  assert.match(screen, /search\.state\.status === "empty"/);
+  assert.match(screen, /onAction=\{search\.retry\}/);
+  assert.match(screen, /item\.type === "product"/);
+  assert.match(screen, /公开详情将在后续接入/);
+  assert.doesNotMatch(screen, /fetch\(|onCheckout|mock success/iu);
+});
+
+test("opens real public content from search in an explicit read-only detail flow", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+  const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
+  const search = await readFile(new URL("../src/features/content/PublicSearchScreen.tsx", import.meta.url), "utf8");
+  const hook = await readFile(new URL("../src/features/content/usePublicContentDetail.ts", import.meta.url), "utf8");
+  const screen = await readFile(new URL("../src/features/content/PublicContentDetailScreen.tsx", import.meta.url), "utf8");
+
+  assert.match(routes, /"public-content-detail"/);
+  assert.match(app, /setSelectedPublicContentId\(id\)/);
+  assert.match(app, /<PublicContentDetailScreen contentId=\{selectedPublicContentId\}/);
+  assert.match(search, /item\.contentId \?\? item\.target\.resourceId/);
+  assert.match(search, /accessibilityLabel=\{`查看作品\$\{item\.title\}`\}/);
+  assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
+  assert.match(hook, /publicContent\.getContent\(contentId\)/);
+  assert.match(screen, /当前为真实只读详情/);
+  assert.match(screen, /不会在未登录时伪造成功/);
+  assert.match(screen, /minHeight: touchTargets\.minimum/);
+  assert.doesNotMatch(`${hook}\n${screen}`, /\bfetch\s*\(|mock success/iu);
+});
+
+test("verifies complete staging public data, details, search, and image responses without writes", async () => {
+  const verifier = await readFile(new URL("./verify-app-staging.mjs", import.meta.url), "utf8");
+
+  assert.match(verifier, /\/api\/market\/experience\?limit=40/);
+  assert.match(verifier, /request\("\/api\/products"\)/);
+  assert.match(verifier, /\/api\/search\?q=/);
+  assert.match(verifier, /\/api\/content\/feed\?feed=recommend&limit=10/);
+  assert.match(verifier, /decodePublicContentFeed/);
+  assert.match(verifier, /publicContentStatus/);
+  assert.match(verifier, /\/detail\?reviewLimit=6/);
+  assert.match(verifier, /verifyPublicAsset/);
+  assert.match(verifier, /Public asset is not an image/);
+  assert.match(verifier, /protectedResponse\.status, 401/);
+  assert.doesNotMatch(verifier, /method:\s*["'](?:POST|PATCH|PUT|DELETE)["']/u);
+});
+
+test("rejects malformed public payloads and invalid product identifiers", async () => {
+  let transportCalls = 0;
+  const repository = createPublicCatalogRepository({
+    async request() {
+      transportCalls += 1;
+      return { items: [{ ...publicProductFixture, base_price: "1280" }] };
+    },
+  });
+
+  await assert.rejects(repository.listProducts(), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "INVALID_PUBLIC_API_RESPONSE");
+    assert.deepEqual(error.details, { path: "products.items[0].base_price" });
+    return true;
+  });
+  await assert.rejects(repository.getProductDetail("not-a-product-id"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "INVALID_RESOURCE_ID");
+    return true;
+  });
+  assert.equal(transportCalls, 1);
+});
+
+test("exposes loading outcomes without falling back from errors to demo content", async () => {
+  const empty = await settlePublicRead(async () => [], (items) => items.length === 0);
+  assert.deepEqual(empty, { status: "empty", data: [] });
+
+  const networkError = new MobileApiError({
+    kind: "network",
+    code: "NETWORK_UNAVAILABLE",
+    message: "网络连接不可用",
+    retryable: true,
+  });
+  const failed = await settlePublicRead(async () => {
+    throw networkError;
+  }, () => false);
+  assert.equal(failed.status, "error");
+  assert.equal(failed.error, networkError);
+  assert.equal(failed.error.retryable, true);
+});
+
+test("allows an explicitly read-only POST to recover authentication once", async () => {
+  let transportCalls = 0;
+  let recoverCalls = 0;
+  const client = createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
+    metadata: { platform: "ios", version: "0.1.0" },
+    sessionProvider: {
+      async readAccessToken() {
+        return "expired-access-token";
+      },
+      async recoverAccessToken() {
+        recoverCalls += 1;
+        return "fresh-access-token";
+      },
+    },
+    fetchImplementation: async (_url, init) => {
+      transportCalls += 1;
+      const token = new Headers(init?.headers).get("Authorization");
+      return token === "Bearer fresh-access-token"
+        ? new Response(JSON.stringify({ ready: true }), { status: 200 })
+        : new Response(JSON.stringify({ code: "UNAUTHORIZED" }), { status: 401 });
+    },
+  });
+
+  assert.deepEqual(await client.request("/api/orders/preflight", {
+    method: "POST",
+    body: { items: [] },
+    replayPolicy: "safe-read",
+  }), { ready: true });
+  assert.equal(transportCalls, 2);
+  assert.equal(recoverCalls, 1);
+});
+
+test("sends checkout preflight with required identity and price versions", async () => {
+  const requests = [];
+  const repository = createCommerceRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return {
+        ready: true,
+        checked_at: "2026-08-23T00:30:00.000Z",
+        currency: "CNY",
+        subtotal: 1280,
+        shipping_fee: 0,
+        total: 1280,
+        lines: [{
+          line_key: `${checkoutFixture.items[0].productId}:${checkoutFixture.items[0].variantId}`,
+          product_id: checkoutFixture.items[0].productId,
+          variant_id: checkoutFixture.items[0].variantId,
+          status: "ready",
+          code: null,
+          message: null,
+          quantity: 1,
+          unit_price: 1280,
+          line_total: 1280,
+          price_version: checkoutFixture.items[0].expectedPriceVersion,
+          shipping_fee: 0,
+        }],
+      };
+    },
+  });
+
+  const preflight = await repository.preflight(checkoutFixture);
+  assert.equal(preflight.ready, true);
+  assert.equal(preflight.lines[0].priceVersion, checkoutFixture.items[0].expectedPriceVersion);
+  assert.equal(requests[0].path, "/api/orders/preflight");
+  assert.equal(requests[0].options.auth, "required");
+  assert.equal(requests[0].options.replayPolicy, "safe-read");
+  assert.equal(requests[0].options.body.items[0].expected_price_version, checkoutFixture.items[0].expectedPriceVersion);
+});
+
+test("creates only pending unpaid orders with an explicit idempotency key", async () => {
+  const requests = [];
+  const repository = createCommerceRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return orderApiFixture;
+    },
+  });
+  const idempotencyKey = "60000000-0000-4000-8000-000000000001";
+  const order = await repository.createOrder(checkoutFixture, idempotencyKey);
+  assert.equal(order.status, "pending_payment");
+  assert.equal(order.paymentStatus, "unpaid");
+  assert.equal(requests[0].path, "/api/orders");
+  assert.equal(requests[0].options.auth, "required");
+  assert.equal(requests[0].options.idempotencyKey, idempotencyKey);
+  assert.equal(requests[0].options.body.items[0].expected_price_version, checkoutFixture.items[0].expectedPriceVersion);
+});
+
+test("rejects stale checkout inputs before transport and unexpected paid creation responses", async () => {
+  let transportCalls = 0;
+  const repository = createCommerceRepository({
+    async request() {
+      transportCalls += 1;
+      return { ...orderApiFixture, status: "paid", payment_status: "paid", paid_at: "2026-08-23T01:01:00.000Z" };
+    },
+  });
+
+  await assert.rejects(repository.preflight({
+    ...checkoutFixture,
+    items: [{ ...checkoutFixture.items[0], expectedPriceVersion: "" }],
+  }), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "INVALID_RESOURCE_ID");
+    return true;
+  });
+  assert.equal(transportCalls, 0);
+
+  await assert.rejects(repository.createOrder(
+    checkoutFixture,
+    "60000000-0000-4000-8000-000000000002",
+  ), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "UNEXPECTED_NEW_ORDER_STATE");
+    return true;
+  });
+  assert.equal(transportCalls, 1);
+});
+
+test("keeps address and cart mutations non-replayable until server idempotency exists", async () => {
+  const requests = [];
+  const repository = createCommerceRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      if (path === "/api/addresses") {
+        return {
+          id: checkoutFixture.addressId,
+          recipient: "张三",
+          phone: "13800000000",
+          province: "上海市",
+          city: "上海市",
+          district: "徐汇区",
+          detail: "漕溪北路 1 号",
+          is_default: true,
+          created_at: "2026-08-23T00:00:00.000Z",
+          updated_at: "2026-08-23T00:00:00.000Z",
+        };
+      }
+      return {
+        id: "70000000-0000-4000-8000-000000000001",
+        product_id: checkoutFixture.items[0].productId,
+        variant_id: checkoutFixture.items[0].variantId,
+        quantity: 1,
+        customization: {},
+        created_at: "2026-08-23T00:00:00.000Z",
+        updated_at: "2026-08-23T00:00:00.000Z",
+      };
+    },
+  });
+
+  await repository.createAddress({
+    recipient: "张三",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "徐汇区",
+    detail: "漕溪北路 1 号",
+    isDefault: true,
+  });
+  await repository.addCartItem({
+    productId: checkoutFixture.items[0].productId,
+    variantId: checkoutFixture.items[0].variantId,
+    quantity: 1,
+  });
+  assert.ok(requests.every(({ options }) => options.auth === "required"));
+  assert.ok(requests.every(({ options }) => options.replayPolicy === "never"));
+  assert.ok(requests.every(({ options }) => options.idempotencyKey === undefined));
+});
+
+test("creates protected AI generations with explicit billing and idempotency contracts", async () => {
+  const requests = [];
+  const repository = createAiRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return aiJobApiFixture;
+    },
+  });
+  const idempotencyKey = "80000000-0000-4000-8000-000000000003";
+
+  const job = await repository.createGeneration("product", aiGenerationInput, idempotencyKey);
+  assert.equal(job.status, "queued");
+  assert.equal(job.mode, "live");
+  assert.equal(requests[0].path, "/api/ai/generations");
+  assert.equal(requests[0].options.auth, "required");
+  assert.equal(requests[0].options.idempotencyKey, idempotencyKey);
+  assert.equal(requests[0].options.body.billingPriceVersion, aiGenerationInput.billingPriceVersion);
+  assert.equal(requests[0].options.body.sourceImageUrl, "https://assets.example.com/source.png");
+});
+
+test("rejects embedded media before transport and rejects demo jobs in production", async () => {
+  let transportCalls = 0;
+  const productionRepository = createAiRepository({
+    async request() {
+      transportCalls += 1;
+      return { ...aiJobApiFixture, mode: "demo" };
+    },
+  });
+
+  await assert.rejects(productionRepository.createGeneration("product", {
+    ...aiGenerationInput,
+    extra: { preview: "data:image/png;base64,AAAA" },
+  }, "80000000-0000-4000-8000-000000000004"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "AI_EMBEDDED_MEDIA_FORBIDDEN");
+    return true;
+  });
+  assert.equal(transportCalls, 0);
+
+  await assert.rejects(productionRepository.createGeneration(
+    "product",
+    aiGenerationInput,
+    "80000000-0000-4000-8000-000000000005",
+  ), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "AI_PROVIDER_DEMO_MODE_FORBIDDEN");
+    return true;
+  });
+  assert.equal(transportCalls, 1);
+
+  const controlledDemoRepository = createAiRepository({
+    async request() {
+      return { ...aiJobApiFixture, mode: "demo" };
+    },
+  }, { allowDemoMode: true });
+  assert.equal((await controlledDemoRepository.createGeneration(
+    "product",
+    aiGenerationInput,
+    "80000000-0000-4000-8000-000000000006",
+  )).mode, "demo");
+});
+
+test("applies the live-provider requirement to jobs nested in display sessions", async () => {
+  const repository = createAiRepository({
+    async request() {
+      return {
+        ...aiDisplayApiFixture,
+        angles: { front: { ...aiJobApiFixture, mode: "demo" } },
+      };
+    },
+  });
+
+  await assert.rejects(
+    repository.getDisplaySession(aiDisplayApiFixture.sessionId),
+    (error) => {
+      assert.equal(isMobileApiError(error), true);
+      assert.equal(error.code, "AI_PROVIDER_DEMO_MODE_FORBIDDEN");
+      return true;
+    },
+  );
+});
+
+test("keeps AI cancellation non-replayable and re-reads authoritative terminal state", async () => {
+  const requests = [];
+  const repository = createAiRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return path.endsWith("/cancel")
+        ? { ...aiJobApiFixture, status: "cancel_requested", cancelRequestedAt: "2026-08-23T02:01:00.000Z" }
+        : { ...aiJobApiFixture, status: "cancelled", completedAt: "2026-08-23T02:02:00.000Z", retryable: false };
+    },
+  });
+
+  const cancelling = await repository.requestGenerationCancellation(aiJobApiFixture.generationId);
+  assert.equal(cancelling.status, "cancelling");
+  assert.equal(requests[0].options.replayPolicy, "never");
+  assert.equal(requests[0].options.auth, "required");
+
+  const cancelled = await repository.getGeneration(aiJobApiFixture.generationId);
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(requests[1].options.auth, "required");
+});
+
+test("polls AI jobs with bounded backoff without manufacturing a client-side failure", async () => {
+  const initialJob = decodeAiGenerationJob(aiJobApiFixture);
+  const runningJob = decodeAiGenerationJob({
+    ...aiJobApiFixture,
+    status: "processing",
+    startedAt: "2026-08-23T02:01:00.000Z",
+    attemptCount: 1,
+  });
+  const succeededJob = decodeAiGenerationJob({
+    ...aiJobApiFixture,
+    status: "completed",
+    imageUrl: "https://assets.example.com/result.png",
+    completedAt: "2026-08-23T02:02:00.000Z",
+    retryable: false,
+  });
+  const delays = [];
+  const states = [runningJob, succeededJob];
+  const terminal = await pollAiGeneration({
+    initialJob,
+    load: async () => states.shift(),
+    wait: async (delay) => { delays.push(delay); },
+    maximumPolls: 4,
+  });
+  assert.equal(terminal.status, "terminal");
+  assert.equal(terminal.job.status, "succeeded");
+  assert.deepEqual(delays, [1_000, 1_600]);
+
+  const paused = await pollAiGeneration({
+    initialJob,
+    load: async () => runningJob,
+    wait: async () => {},
+    maximumPolls: 2,
+  });
+  assert.deepEqual({ status: paused.status, reason: paused.reason, jobStatus: paused.job.status }, {
+    status: "paused",
+    reason: "attempt-limit",
+    jobStatus: "running",
+  });
+});
+
+test("decodes the frozen Agent manifest without promoting pre-integration capabilities", () => {
+  const manifest = decodeMobileAgentIntegrationManifest(mobileAgentManifestFixture);
+
+  assert.equal(manifest.contractVersion, "1.0.0");
+  assert.equal(manifest.releaseScope, "pre_integration_only");
+  assert.equal(manifest.realUserTrafficAllowed, false);
+  assert.equal(manifest.taskControls.cancel.availability, "contract_only");
+  assert.equal(manifest.taskControls.resume.newTaskIdRequired, true);
+  assert.equal(manifest.billing.authoritativeOwner, "app_account_service");
+  assert.equal(manifest.assetPolicy.inlineDataAllowed, false);
+  assert.equal(manifest.orchestration.promptOnlyDisplayForbidden, true);
+  assert.equal(manifest.capabilities.closedBeta.length, 6);
+  assert.equal(manifest.capabilities.appReadyCategoryIds.length, 0);
+  assert.equal(manifest.capabilities.referenceUnderstanding.creativeAgentMode, "presence_signal_only");
+
+  assert.equal(resolveMobileAgentCategoryRelease(manifest, "apparel.ski_apparel").level, "closed_beta");
+  assert.equal(resolveMobileAgentCategoryRelease(manifest, "device_accessory.earbud_case").level, "concept_test");
+  assert.equal(resolveMobileAgentCategoryRelease(manifest, "unknown.category").level, "unregistered");
+  assert.equal(canClaimMobileAgentProductionReady(manifest, "apparel.ski_apparel"), false);
+});
+
+test("fails visibly when Agent capability claims exceed the frozen contract", () => {
+  const unsafeManifests = [
+    {
+      ...mobileAgentManifestFixture,
+      real_user_traffic_allowed: true,
+    },
+    {
+      ...mobileAgentManifestFixture,
+      orchestration: {
+        ...mobileAgentManifestFixture.orchestration,
+        prompt_only_display_forbidden: false,
+      },
+    },
+    {
+      ...mobileAgentManifestFixture,
+      capabilities: {
+        ...mobileAgentManifestFixture.capabilities,
+        reference_understanding: {
+          ...mobileAgentManifestFixture.capabilities.reference_understanding,
+          verified_semantic_vision_available: true,
+        },
+      },
+    },
+  ];
+
+  for (const manifest of unsafeManifests) {
+    assert.throws(() => decodeMobileAgentIntegrationManifest(manifest), (error) => {
+      assert.equal(isMobileApiError(error), true);
+      assert.equal(error.code, "INVALID_MOBILE_AGENT_CONTRACT_RESPONSE");
+      return true;
+    });
+  }
+});
+
+test("accepts only the frozen Agent schema bundle and its required model names", () => {
+  const schemas = decodeMobileAgentSchemaBundle(mobileAgentSchemaFixture);
+  assert.equal(schemas.contractVersion, "1.0.0");
+  assert.equal(schemas.createTaskRequest.title, "MobileCreateTaskRequest");
+  assert.equal(schemas.taskSnapshot.title, "MobileTaskSnapshot");
+  assert.equal(schemas.confirmedDesignRecordInternal.title, "ConfirmedDesignRecord");
+
+  assert.throws(() => decodeMobileAgentSchemaBundle({
+    ...mobileAgentSchemaFixture,
+    task_snapshot: { title: "LegacyTask", type: "object" },
+  }), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "INVALID_MOBILE_AGENT_CONTRACT_RESPONSE");
+    return true;
+  });
+});
+
+test("keeps consumer Agent copy within the verified reference and production capability", async () => {
+  const createScreen = await readFile(new URL("../src/features/create/CreateScreen.tsx", import.meta.url), "utf8");
+  const createConversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");
+  const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../src/features/studio/StudioScreen.tsx", import.meta.url), "utf8");
+  const creationFlow = await readFile(new URL("../src/features/creation/CreationFlowScreen.tsx", import.meta.url), "utf8");
+  const copy = `${createScreen}\n${createConversation}\n${createPanels}\n${studio}\n${creationFlow}`;
+
+  assert.match(createScreen, /三个视觉概念方向/);
+  assert.doesNotMatch(createScreen, /可生产的设计方向/);
+  assert.match(createPanels, /参考图会参与生成/);
+  assert.match(createPanels, /自动读图能力完成验收前/);
+  assert.doesNotMatch(copy, /帮助 AI 理解颜色、材质与氛围|已自动识别|已自动理解/);
+  assert.match(createScreen, /AI 额度尚未接入账号服务/);
+  assert.match(createPanels, /参考图会参与生成/);
+  assert.doesNotMatch(copy, /AI 额度已刷新，当前可用 12 次|当前可用 12 次/);
+  assert.match(createConversation, /交互演示 · 未连接真实 Agent/);
+  assert.match(studio, /未生成真实试穿结果/);
+  assert.match(creationFlow, /生产适配（未验证）/);
+  assert.match(creationFlow, /本地预览未写入“我的创作”/);
+  assert.doesNotMatch(copy, /正面、侧面与背面视图已生成|当前材质与工艺可以进入生产|已自动保存到“我的创作”/);
+});
+
+test("blocks real Agent tasks until runtime, contract, billing, controls, and category are ready", () => {
+  const manifest = decodeMobileAgentIntegrationManifest(mobileAgentManifestFixture);
+  const assessment = assessMobileAgentTaskGate({
+    manifest,
+    runtimeReadiness: { status: "ready", scope: "ai" },
+    categoryId: "apparel.ski_apparel",
+  });
+
+  assert.equal(assessment.status, "blocked");
+  assert.equal(assessment.release.level, "closed_beta");
+  assert.deepEqual(assessment.blockers, [
+    "CONTRACT_PRE_INTEGRATION_ONLY",
+    "REAL_USER_TRAFFIC_DISABLED",
+    "PRODUCTION_UNAVAILABLE",
+    "TASK_CONTROLS_CONTRACT_ONLY",
+    "BILLING_CONTRACT_ONLY",
+    "CATEGORY_CLOSED_BETA_ONLY",
+  ]);
+
+  const runtimeBlocked = assessMobileAgentTaskGate({
+    manifest,
+    runtimeReadiness: { status: "blocked", scope: "ai", blockers: [] },
+    categoryId: "unknown.category",
+  });
+  assert.equal(runtimeBlocked.status, "blocked");
+  assert.ok(runtimeBlocked.blockers.includes("AI_RUNTIME_NOT_READY"));
+  assert.ok(runtimeBlocked.blockers.includes("CATEGORY_NOT_REGISTERED"));
+});
+
+test("keeps the approved Figma typography and shared touch-target contracts", async () => {
+  const tokens = await readFile(new URL("../src/shared/theme/tokens.ts", import.meta.url), "utf8");
+  const bottomEntryBar = await readFile(new URL("../src/shared/ui/BottomEntryBar.tsx", import.meta.url), "utf8");
+  const primitives = await readFile(new URL("../src/shared/ui/Primitives.tsx", import.meta.url), "utf8");
+
+  assert.match(tokens, /label:\s*\{[^}]*fontSize:\s*12[^}]*lineHeight:\s*18/s);
+  assert.match(tokens, /minimum:\s*Platform\.OS === "android" \? 48 : 44/);
+  assert.match(tokens, /standardNavigation:\s*250/);
+  assert.match(tokens, /shareSheet:\s*280/);
+  assert.doesNotMatch(bottomEntryBar, /label:\s*\{[^}]*fontSize:\s*10/s);
+  assert.match(primitives, /hitSlop=\{touchTargets\.compactIconHitSlop\}/);
+});
+
+test("keeps auxiliary copy readable and structural icons platform-neutral", async () => {
+  const tokens = await readFile(new URL("../src/shared/theme/tokens.ts", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  const entries = await readdir(new URL("../src/", import.meta.url), { recursive: true });
+  const sourceFiles = entries.filter((entry) => entry.endsWith(".ts") || entry.endsWith(".tsx"));
+  const source = (await Promise.all(sourceFiles.map((entry) => readFile(new URL(`../src/${entry.replaceAll("\\", "/")}`, import.meta.url), "utf8")))).join("\n");
+
+  assert.match(tokens, /muted: "#666666"/);
+  assert.match(tokens, /utility:\s*\{[^}]*fontFamily: bodyFont[^}]*fontSize: 12[^}]*lineHeight: 18/s);
+  assert.doesNotMatch(source, /\.\.\.typography\.utility, color: colors\.quiet/);
+  assert.doesNotMatch(profile, /[\u{1F300}-\u{1FAFF}]/u);
+  assert.match(profile, /function SettingsGlyph\(\)/);
+  assert.match(profile, /accessible=\{false\} style=\{\[styles\.noticeIcon/);
+});
+
+test("keeps the order center local, typed, and connected to existing order routes", async () => {
+  const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
+  const orderCenter = await readFile(new URL("../src/features/orders/OrderCenterScreen.tsx", import.meta.url), "utf8");
+  const commerce = await readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8");
+  const orderDetail = await readFile(new URL("../src/features/commerce/OrderDetailScreen.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+
+  assert.match(routes, /\| "order-center"/);
+  assert.match(orderCenter, /type OrderFilter = "all" \| DemoOrderStatus/);
+  assert.match(orderCenter, /pending_payment/);
+  assert.match(orderCenter, /pending_shipment/);
+  assert.match(orderCenter, /pending_receipt/);
+  assert.match(orderCenter, /pending_review/);
+  assert.match(orderCenter, /TextInput/);
+  assert.match(orderCenter, /orderFooter: \{ minHeight: touchTargets\.minimum/);
+  assert.doesNotMatch(orderCenter, /orderDate: \{ position: "absolute"/);
+  assert.doesNotMatch(orderCenter, /orderAction: \{ position: "absolute"/);
+  assert.doesNotMatch(orderCenter, /\bfetch\s*\(/);
+  assert.match(app, /\["order-center", "order-detail"\]/);
+  assert.match(app, /<OrderCenterScreen/);
+  assert.match(commerce, /本地结算演示 · 不会创建真实订单或发起支付/);
+  assert.match(commerce, /生成待支付演示单/);
+  assert.match(commerce, /支付偏好（不会发起真实支付）/);
+  assert.match(orderDetail, /本地演示订单/);
+  assert.match(orderDetail, /本地待支付演示单，未提交真实订单服务/);
+  assert.match(app, /#DEMO-PENDING/);
+  assert.doesNotMatch(`${commerce}\n${orderDetail}`, /正在创建订单\.\.\.|订单已创建，等待真实支付确认/);
+});
+
+test("keeps viewing history responsive, reversible before clear, and locally routed", async () => {
+  const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
+  const history = await readFile(new URL("../src/features/history/ViewingHistoryScreen.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+  const iconAssets = await Promise.all([
+    readFile(new URL("../assets/history-back.png", import.meta.url)),
+    readFile(new URL("../assets/history-search.png", import.meta.url)),
+    readFile(new URL("../assets/history-clear.png", import.meta.url)),
+  ]);
+
+  assert.match(routes, /\| "viewing-history"/);
+  assert.match(history, /const columnCount = width > height \? 4 : 3/);
+  assert.match(history, /const cardWidth = \(width - horizontalPadding \* 2 - spacing\.xs \* \(columnCount - 1\)\) \/ columnCount/);
+  assert.match(history, /cardCopy: \{ minHeight: 58/);
+  assert.match(history, /sectionTitle: \{ minHeight: 24/);
+  assert.match(history, /TextInput/);
+  assert.match(history, /clearVisible/);
+  assert.match(history, /<Modal/);
+  assert.match(history, /initialViewingHistoryState/);
+  assert.doesNotMatch(history, /\bfetch\s*\(/);
+  assert.match(profile, /onOpenHistory/);
+  assert.match(app, /<ViewingHistoryScreen/);
+  assert.ok(iconAssets.every((asset) => asset.length > 0));
+});
+
+test("keeps after-sales and publishing actions local until authoritative services exist", async () => {
+  const afterSales = await readFile(new URL("../src/features/afterSales/AfterSalesScreen.tsx", import.meta.url), "utf8");
+  const publishing = await readFile(new URL("../src/features/publication/ContentPublishingScreen.tsx", import.meta.url), "utf8");
+  const copy = `${afterSales}\n${publishing}`;
+
+  assert.match(afterSales, /本页不会模拟退款成功/);
+  assert.match(afterSales, /当前未向售后服务提交/);
+  assert.match(afterSales, /最终以平台审核和原支付渠道状态为准/);
+  assert.match(publishing, /当前只验证内容发布 UI/);
+  assert.match(publishing, /当前未发送到审核服务/);
+  assert.match(publishing, /当前未改变服务端状态/);
+  assert.doesNotMatch(copy, /["“](退款成功|审核提交成功|内容已撤回)["”]/);
+});
+
+test("keeps account, authentication, and native capabilities explicit until approved adapters exist", async () => {
+  const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  const apiClient = await readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8");
+  const capability = await readFile(new URL("../src/platform/runtime/capabilityResult.ts", import.meta.url), "utf8");
+  const copy = `${account}\n${profile}`;
+
+  assert.match(account, /当前为账号中心 UI 演示/);
+  assert.match(account, /不会伪造服务端成功/);
+  assert.match(account, /当前是演示账号，没有可结束的真实会话/);
+  assert.match(account, /当前未向服务端提交申请/);
+  assert.match(profile, /演示设置只保存在当前设备/);
+  assert.doesNotMatch(copy, /登录成功|授权成功|绑定成功|注销成功|退出成功/);
+  assert.doesNotMatch(copy, /\bfetch\s*\(/);
+  assert.match(apiClient, /code: "AUTHENTICATION_UNAVAILABLE"/);
+  assert.match(apiClient, /安全登录能力尚未接入当前构建/);
+  assert.match(capability, /"auth" \| "linking" \| "media" \| "payment" \| "push" \| "sharing"/);
+  assert.match(capability, /status: "unavailable"/);
+  assert.doesNotMatch(capability, /status: "success"|status: "ready"/);
+});
+
+test("keeps creator and store details routed, stateful, and honest about share availability", async () => {
+  const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
+  const creatorDetail = await readFile(new URL("../src/features/content/CreatorDetailScreen.tsx", import.meta.url), "utf8");
+  const storeDetail = await readFile(new URL("../src/features/market/StoreDetailScreen.tsx", import.meta.url), "utf8");
+  const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const shareSheet = await readFile(new URL("../src/shared/ui/ShareSheet.tsx", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+
+  assert.match(routes, /\| "store-detail"/);
+  assert.match(creatorDetail, /initialCreatorDetailState/);
+  assert.match(messages, /value: "1\.8万", label: "粉丝"/);
+  assert.match(messages, /value: "9", label: "商品"/);
+  assert.match(storeDetail, /<ProductRow/);
+  assert.match(creatorDetail, /<ProductRow/);
+  assert.match(shareSheet, /animationType=\{reducedMotion \? "none" : "slide"\}/);
+  assert.match(shareSheet, /onRequestClose=\{onClose\}/);
+  assert.match(messages, /分享能力尚未接入 Development Build/);
+  assert.doesNotMatch(shareSheet, /shadow|elevation|\bfetch\s*\(/);
+  assert.doesNotMatch(market, /<Modal/);
+  assert.match(app, /creatorDetailState/);
+  assert.match(app, /<StoreDetailScreen/);
+  assert.doesNotMatch(`${creatorDetail}\n${storeDetail}`, /\bfetch\s*\(/);
+});
+
+test("routes every consumer share entry through the shared sheet without fake success", async () => {
+  const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
+  const creator = await readFile(new URL("../src/features/content/CreatorDetailScreen.tsx", import.meta.url), "utf8");
+  const commerce = await readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8");
+  const orderDetail = await readFile(new URL("../src/features/commerce/OrderDetailScreen.tsx", import.meta.url), "utf8");
+  const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../src/features/studio/StudioScreen.tsx", import.meta.url), "utf8");
+  const store = await readFile(new URL("../src/features/market/StoreDetailScreen.tsx", import.meta.url), "utf8");
+  const shareSheet = await readFile(new URL("../src/shared/ui/ShareSheet.tsx", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
+  const shareConsumers = `${content}\n${creator}\n${commerce}\n${orderDetail}\n${discover}\n${studio}\n${store}`;
+
+  for (const source of [content, creator, discover, studio, store]) assert.match(source, /<ShareSheet/);
+  assert.match(commerce, /<ShareSheet/);
+  assert.match(commerce, /<OrderDetailScreen/);
+  assert.match(orderDetail, /<ShareSheet/);
+  assert.doesNotMatch(shareConsumers, /链接已复制|分享信息已准备|海报已生成|分享面板已打开|分享已准备/);
+  assert.doesNotMatch(discover, /shareGrid|copySuccess|setPanel\("share"\)/);
+  assert.match(shareSheet, /animationType=\{reducedMotion \? "none" : "slide"\}/);
+  assert.match(shareSheet, /onRequestClose=\{onClose\}/);
+  assert.match(shareSheet, /accessibilityViewIsModal/);
+  assert.match(shareSheet, /accessibilityLabel=\{copy\.close\} accessibilityRole="button"/);
+  assert.doesNotMatch(shareSheet, /shadow|elevation|\bfetch\s*\(/);
+  assert.match(messages, /分享能力尚未接入 Development Build/);
+});
+
+test("keeps main entries fluid at compact phone widths with tokenized touch targets", async () => {
+  const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
+  const create = await readFile(new URL("../src/features/create/CreateScreen.tsx", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../src/features/studio/StudioScreen.tsx", import.meta.url), "utf8");
+  const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  const bottomEntryBar = await readFile(new URL("../src/shared/ui/BottomEntryBar.tsx", import.meta.url), "utf8");
+
+  for (const width of [375, 390, 430]) {
+    const marketColumn = (width - 40) * 0.484;
+    const studioColumn = (width - 16) * 0.488;
+    assert.ok(marketColumn * 2 <= width - 40, `market grid must fit ${width}pt`);
+    assert.ok(studioColumn * 2 + 8 <= width - 16, `studio grid must fit ${width}pt`);
+  }
+
+  assert.match(discover, /storyProgressTarget: \{ width: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
+  assert.match(create, /viewButton: \{ minHeight: touchTargets\.minimum/);
+  assert.match(studio, /workCard: \{ width: "48\.8%"/);
+  assert.match(studio, /angleTab: \{ minWidth: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
+  assert.match(market, /productCard: \{ width: "48\.4%"/);
+  assert.match(market, /productActions: \{ minHeight: touchTargets\.minimum/);
+  assert.match(profile, /workCard: \{ width: "48\.4%"/);
+  assert.match(profile, /messageFilter: \{ minHeight: touchTargets\.minimum/);
+  assert.match(bottomEntryBar, /item: \{ flex: 1, minHeight: 54/);
+  assert.doesNotMatch(`${discover}\n${create}\n${studio}\n${market}\n${profile}`, /width:\s*(375|390|430)\b/);
+});
+
+test("keeps modal escape paths, named inputs, and contextual badge counts", async () => {
+  const modalSources = await Promise.all([
+    "../src/shared/ui/ShareSheet.tsx",
+    "../src/features/create/CreateScreen.tsx",
+    "../src/features/history/ViewingHistoryScreen.tsx",
+    "../src/features/studio/StudioPanels.tsx",
+    "../src/features/commerce/CommerceFlowScreen.tsx",
+    "../src/features/discover/DiscoverScreen.tsx",
+    "../src/features/profile/ProfileScreen.tsx",
+  ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const [shareSheet, createScreen, history, studioPanels, commerce, discover, profile] = modalSources;
+  const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
+  const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
+  const conversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");
+  const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
+  const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const bottomEntryBar = await readFile(new URL("../src/shared/ui/BottomEntryBar.tsx", import.meta.url), "utf8");
+
+  for (const source of modalSources) {
+    const modalTags = source.match(/<Modal\b[\s\S]*?>/g) ?? [];
+    assert.ok(modalTags.length > 0);
+    assert.ok(modalTags.every((tag) => /onRequestClose=/.test(tag)));
+  }
+
+  assert.match(shareSheet, /accessibilityViewIsModal/);
+  assert.match(history, /accessibilityViewIsModal/);
+  assert.match(commerce, /accessibilityViewIsModal/);
+  assert.match(discover, /accessibilityViewIsModal/);
+  assert.match(profile, /accessibilityViewIsModal/);
+  assert.match(studioPanels, /accessibilityViewIsModal/);
+  assert.doesNotMatch(studioPanels, /<Pressable onPress=\{\(\) => undefined\} style=\{styles\.(sheet|productSheet)\}>/);
+  assert.match(createScreen, /accessibilityLabel="关闭创作面板" accessibilityRole="button"/);
+  assert.match(account, /accessibilityLabel=\{props\.accessibilityLabel \?\? label\}/);
+  assert.match(content, /accessibilityLabel="搜索作品、商品、店铺或创作者"/);
+  assert.match(conversation, /accessibilityLabel="创作描述"/);
+  assert.match(createPanels, /accessibilityLabel="刻字内容"/);
+  assert.match(createPanels, /accessibilityLabel="AI 设计师称呼"/);
+  assert.match(commerce, /accessibilityLabel="收货人"/);
+  assert.match(commerce, /accessibilityLabel="手机号"/);
+  assert.match(commerce, /accessibilityLabel="省市区及详细地址"/);
+  assert.match(market, /cartCount > 99 \? "99\+"/);
+  assert.match(profile, /unreadCount > 99 \? "99\+"/);
+  assert.match(bottomEntryBar, /badgeCount \? `\$\{entry\.accessibilityLabel\}，\$\{badgeCount\} 项`/);
+  for (const source of [conversation, createPanels, studioPanels]) {
+    const pressables = source.match(/<Pressable\b[\s\S]*?>/g) ?? [];
+    assert.ok(pressables.length > 0);
+    assert.ok(pressables.every((tag) => /accessibilityRole=/.test(tag)));
+  }
+});
+
+test("keeps page and bottom-sheet inputs visible when the software keyboard opens", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+  const create = await readFile(new URL("../src/features/create/CreateScreen.tsx", import.meta.url), "utf8");
+  const commerce = await readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8");
+  const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
+
+  for (const source of [app, create, commerce, discover]) {
+    assert.match(source, /KeyboardAvoidingView/);
+    assert.match(source, /behavior=\{Platform\.OS === "ios" \? "padding" : "height"\}/);
+  }
+  assert.match(discover, /accessibilityLabel="评论内容"/);
+  assert.match(commerce, /accessibilityLabel="收货人"/);
+  assert.match(commerce, /accessibilityLabel="手机号" keyboardType="phone-pad"/);
+  assert.match(create, /accessibilityLabel="关闭创作面板" accessibilityRole="button"/);
+});
+
+test("respects reduced-motion settings and keeps long sheets scrollable on short screens", async () => {
+  const reducedMotionHook = await readFile(new URL("../src/shared/accessibility/useReducedMotion.ts", import.meta.url), "utf8");
+  const modalSources = await Promise.all([
+    "../src/shared/ui/ShareSheet.tsx",
+    "../src/features/create/CreateScreen.tsx",
+    "../src/features/history/ViewingHistoryScreen.tsx",
+    "../src/features/profile/ProfileScreen.tsx",
+    "../src/features/studio/StudioPanels.tsx",
+    "../src/features/discover/DiscoverScreen.tsx",
+    "../src/features/commerce/CommerceFlowScreen.tsx",
+  ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const [, , , profile, , discover, commerce] = modalSources;
+  const modalTags = modalSources.join("\n").match(/<Modal\b[\s\S]*?>/g) ?? [];
+
+  assert.match(reducedMotionHook, /AccessibilityInfo\.isReduceMotionEnabled\(\)/);
+  assert.match(reducedMotionHook, /addEventListener\("reduceMotionChanged"/);
+  assert.ok(modalTags.length >= 10);
+  assert.ok(modalTags.every((tag) => /animationType=\{reducedMotion \? "none" : "(?:slide|fade)"\}/.test(tag)));
+  assert.match(discover, /animated: !reducedMotion/);
+  assert.match(profile, /settingsSheet: \{ maxHeight: "92%"/);
+  assert.match(profile, /<ScrollView contentContainerStyle=\{styles\.settingsContent\} keyboardShouldPersistTaps="handled"/);
+  assert.match(discover, /actionSheet: \{ maxHeight: "92%"/);
+  assert.match(discover, /<ScrollView contentContainerStyle=\{styles\.commentList\} keyboardShouldPersistTaps="handled"/);
+  assert.match(commerce, /addressSheet: \{ maxHeight: "92%"/);
+  assert.match(commerce, /<ScrollView contentContainerStyle=\{styles\.addressSheetContent\} keyboardShouldPersistTaps="handled"/);
+});
+
+test("gives every mobile press target an explicit accessibility role", async () => {
+  const entries = await readdir(new URL("../src/", import.meta.url), { recursive: true });
+  const tsxFiles = entries.filter((entry) => entry.endsWith(".tsx"));
+
+  assert.ok(tsxFiles.length > 0);
+  for (const entry of tsxFiles) {
+    const source = await readFile(new URL(`../src/${entry.replaceAll("\\", "/")}`, import.meta.url), "utf8");
+    const pressables = source.match(/<Pressable\b[\s\S]*?>/g) ?? [];
+    assert.ok(pressables.every((tag) => /accessibilityRole=/.test(tag)), `${entry} contains a Pressable without an accessibility role`);
+  }
 });

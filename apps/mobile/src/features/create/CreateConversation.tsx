@@ -1,6 +1,6 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { colors, radii, typography } from "../../shared/theme/tokens";
+import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 
 export type CreateConcept = {
   id: string;
@@ -28,7 +28,6 @@ type Props = {
   quotedItem?: CreateConversationItem;
   referenceName: string;
   generating: boolean;
-  budgetRefreshing: boolean;
   stageLabel: string;
   onEditDesigner: () => void;
   onBudgetRefresh: () => void;
@@ -79,7 +78,6 @@ export function CreateConversation({
   quotedItem,
   referenceName,
   generating,
-  budgetRefreshing,
   stageLabel,
   onEditDesigner,
   onBudgetRefresh,
@@ -101,10 +99,10 @@ export function CreateConversation({
           <Text numberOfLines={1} style={styles.identityName}>{designerName}</Text>
           <Text style={styles.editMark}>✎</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="刷新 AI 额度，当前可用 12 次" accessibilityState={{ disabled: budgetRefreshing, busy: budgetRefreshing }} disabled={budgetRefreshing} onPress={onBudgetRefresh} style={styles.budgetPill}>
-          <Text style={styles.budgetIcon}>{budgetRefreshing ? "↻" : "◉"}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="AI 额度尚未接入账号服务" onPress={onBudgetRefresh} style={styles.budgetPill}>
+          <Text style={styles.budgetIcon}>◉</Text>
           <Text style={styles.budgetText}>AI</Text>
-          <Text style={styles.budgetValue}>{budgetRefreshing ? "刷新中" : "12 次"}</Text>
+          <Text style={styles.budgetValue}>未接入</Text>
         </Pressable>
       </View>
 
@@ -115,14 +113,14 @@ export function CreateConversation({
             <View style={styles.assistantBody}>
               <View style={styles.assistantHeading}>
                 <Text style={styles.assistantName}>{designerName}<Text style={styles.assistantRole}> · {designerRole}</Text></Text>
-                <Text style={styles.guideStatus}>先理解你，再做设计</Text>
+                <Text style={styles.guideStatus}>交互演示 · 未连接真实 Agent</Text>
               </View>
               <Text style={styles.guideQuestion}>我会先理解你的故事和使用场景。告诉我：你为什么想做这件作品，或者希望它让人感受到什么？</Text>
               {!prompt.trim() ? (
                 <View style={styles.quickStartBlock}>
                   <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
                   {quickStarts.slice(0, 3).map((line) => (
-                    <Pressable key={line} disabled={generating} onPress={() => onSubmit(line)} style={styles.quickStart}>
+                    <Pressable key={line} accessibilityRole="button" accessibilityState={{ disabled: generating }} disabled={generating} onPress={() => onSubmit(line)} style={styles.quickStart}>
                       <Text style={styles.quickStartIcon}>✦</Text>
                       <Text style={styles.quickStartText}>{line}</Text>
                     </Pressable>
@@ -163,7 +161,7 @@ export function CreateConversation({
                       {item.concepts.map((concept, index) => {
                         const selected = selectedConceptId === concept.id;
                         return (
-                          <Pressable key={concept.id} disabled={generating} accessibilityState={{ selected }} onPress={() => onSelectConcept(concept)} style={[styles.conceptCard, selected && styles.conceptCardSelected]}>
+                          <Pressable key={concept.id} accessibilityRole="button" disabled={generating} accessibilityState={{ disabled: generating, selected }} onPress={() => onSelectConcept(concept)} style={[styles.conceptCard, selected && styles.conceptCardSelected]}>
                             <View style={styles.conceptCardTop}><View style={styles.conceptNameRow}><View style={[styles.conceptIndex, selected && styles.conceptIndexSelected]}><Text style={[styles.conceptIndexText, selected && styles.conceptIndexTextSelected]}>{String.fromCharCode(65 + index)}</Text></View><Text numberOfLines={1} style={[styles.conceptName, selected && styles.conceptTextSelected]}>{concept.title}</Text></View><Text style={[styles.conceptAction, selected && styles.conceptActionSelected]}>{selected ? generating ? "正在生成" : "已选择" : "选择并生成"}</Text></View>
                             <Text style={[styles.conceptSummary, selected && styles.conceptSummarySelected]}>{concept.summary}</Text>
                             <View style={styles.keywordRow}>{concept.keywords.map((keyword) => <Text key={keyword} style={[styles.keyword, selected && styles.keywordSelected]}>{keyword}</Text>)}</View>
@@ -177,8 +175,8 @@ export function CreateConversation({
                   {item.kind === "candidate" ? <Image source={item.image} style={styles.candidateImage} /> : null}
 
                   <View style={styles.messageActions}>
-                    <Pressable onPress={() => onQuote(item)} style={styles.quoteButton}><Text style={styles.quoteButtonText}>▱ {item.kind === "candidate" ? "基于这版继续改" : "告诉 AI 哪里不对"}</Text></Pressable>
-                    {item.kind === "candidate" ? <Pressable disabled={appliedItemId === item.id} onPress={() => onApply(item)} style={[styles.applyButton, appliedItemId === item.id && styles.applyButtonDone]}><Text style={[styles.applyButtonText, appliedItemId === item.id && styles.applyButtonTextDone]}>{appliedItemId === item.id ? "已应用" : "应用到产品"}</Text></Pressable> : null}
+                    <Pressable accessibilityRole="button" onPress={() => onQuote(item)} style={styles.quoteButton}><Text style={styles.quoteButtonText}>▱ {item.kind === "candidate" ? "基于这版继续改" : "告诉 AI 哪里不对"}</Text></Pressable>
+                    {item.kind === "candidate" ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: appliedItemId === item.id }} disabled={appliedItemId === item.id} onPress={() => onApply(item)} style={[styles.applyButton, appliedItemId === item.id && styles.applyButtonDone]}><Text style={[styles.applyButtonText, appliedItemId === item.id && styles.applyButtonTextDone]}>{appliedItemId === item.id ? "已应用" : "应用到产品"}</Text></Pressable> : null}
                   </View>
                 </View>
               </View>
@@ -189,16 +187,16 @@ export function CreateConversation({
       </ScrollView>
 
       <View style={styles.composerArea}>
-        {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" onPress={onClearQuote}><Text style={styles.attachmentClose}>×</Text></Pressable></View> : null}
-        {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentIcon}>▧</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" onPress={onClearReference}><Text style={styles.attachmentClose}>×</Text></Pressable></View> : null}
+        {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" accessibilityRole="button" onPress={onClearQuote} style={styles.attachmentCloseButton}><Text style={styles.attachmentClose}>×</Text></Pressable></View> : null}
+        {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentIcon}>▧</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" accessibilityRole="button" onPress={onClearReference} style={styles.attachmentCloseButton}><Text style={styles.attachmentClose}>×</Text></Pressable></View> : null}
         <View style={styles.composer}>
-          <TextInput multiline maxLength={240} value={prompt} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />
+          <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />
           <View style={styles.toolRow}>
             <View style={styles.tools}>
-              <Pressable accessibilityLabel="添加参考图" onPress={onReference} style={styles.toolButton}><Text style={styles.toolIcon}>▧</Text><Text style={styles.toolText}>参考图</Text></Pressable>
-              <Pressable accessibilityLabel="语音输入" onPress={onVoice} style={styles.toolButton}><Text style={styles.toolIcon}>♩</Text><Text style={styles.toolText}>语音</Text></Pressable>
+              <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={styles.toolButton}><Text style={styles.toolIcon}>▧</Text><Text style={styles.toolText}>参考图</Text></Pressable>
+              <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={styles.toolButton}><Text style={styles.toolIcon}>♩</Text><Text style={styles.toolText}>语音</Text></Pressable>
             </View>
-            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={[styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled]}><Text style={styles.submitText}>{generating ? "↻" : "✦"}</Text></Pressable></View>
+            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={[styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled]}><Text style={styles.submitText}>{generating ? "↻" : "✦"}</Text></Pressable></View>
           </View>
         </View>
       </View>
@@ -208,12 +206,12 @@ export function CreateConversation({
 
 const styles = StyleSheet.create({
   shell: { flex: 1, minHeight: 260, overflow: "hidden", borderRadius: 26, backgroundColor: colors.surface },
-  header: { height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingHorizontal: 12 },
+  header: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingHorizontal: 12 },
   identityButton: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },
   identityName: { ...typography.small, color: colors.ink, fontWeight: "900", maxWidth: 130 },
-  editMark: { ...typography.small, color: colors.quiet },
-  budgetPill: { height: 25, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 4 },
+  editMark: { ...typography.small, color: colors.muted },
+  budgetPill: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 4 },
   budgetIcon: { color: colors.warning, fontSize: 9 },
   budgetText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   budgetValue: { ...typography.utility, color: colors.ink, fontWeight: "900" },
@@ -223,12 +221,12 @@ const styles = StyleSheet.create({
   assistantBody: { flex: 1, minWidth: 0 },
   assistantHeading: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   assistantName: { ...typography.small, color: colors.ink, fontWeight: "900", flexShrink: 1 },
-  assistantRole: { ...typography.utility, color: colors.quiet },
-  guideStatus: { ...typography.utility, color: colors.quiet },
+  assistantRole: { ...typography.utility, color: colors.muted },
+  guideStatus: { ...typography.utility, color: colors.muted },
   guideQuestion: { ...typography.small, color: colors.secondaryInk, fontWeight: "700", marginTop: 5 },
   quickStartBlock: { marginTop: 9, gap: 6 },
   quickStartTitle: { ...typography.utility, color: colors.muted, fontWeight: "700" },
-  quickStart: { minHeight: 38, borderRadius: 12, backgroundColor: colors.raisedSurface, paddingHorizontal: 10, paddingVertical: 8, flexDirection: "row", alignItems: "flex-start", gap: 7 },
+  quickStart: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.raisedSurface, paddingHorizontal: 10, paddingVertical: 8, flexDirection: "row", alignItems: "flex-start", gap: 7 },
   quickStartIcon: { color: colors.teal, fontSize: 11, marginTop: 1 },
   quickStartText: { ...typography.small, color: colors.secondaryInk, fontWeight: "700", flex: 1 },
   messageList: { gap: 10 },
@@ -241,11 +239,11 @@ const styles = StyleSheet.create({
   briefCard: { marginTop: 10, borderRadius: 15, backgroundColor: colors.infoSoft, padding: 11, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(37,99,235,0.16)" },
   briefTop: { flexDirection: "row", justifyContent: "space-between" },
   briefTitle: { ...typography.utility, color: colors.ink, fontWeight: "900" },
-  briefMeta: { ...typography.utility, color: colors.quiet },
+  briefMeta: { ...typography.utility, color: colors.muted },
   briefTheme: { ...typography.small, color: colors.secondaryInk, fontWeight: "800", marginTop: 7 },
   briefGrid: { flexDirection: "row", gap: 6, marginTop: 7 },
   briefItem: { flex: 1, borderRadius: 10, backgroundColor: colors.surface, padding: 7 },
-  briefLabel: { ...typography.utility, color: colors.quiet },
+  briefLabel: { ...typography.utility, color: colors.muted },
   briefValue: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900", marginTop: 2 },
   designTranslation: { borderRadius: 11, backgroundColor: colors.ink, padding: 9, marginTop: 7 },
   translationTitle: { ...typography.utility, color: "#A5F3FC", fontWeight: "900" },
@@ -253,8 +251,8 @@ const styles = StyleSheet.create({
   conceptBlock: { marginTop: 11 },
   conceptHeading: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   conceptTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  conceptHint: { ...typography.utility, color: colors.quiet, marginTop: 2 },
-  conceptCount: { ...typography.utility, color: colors.quiet, fontWeight: "800" },
+  conceptHint: { ...typography.utility, color: colors.muted, marginTop: 2 },
+  conceptCount: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   conceptCard: { borderRadius: 16, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: 11, marginTop: 8 },
   conceptCardSelected: { backgroundColor: colors.ink, borderColor: "#67E8F9", borderWidth: 2 },
   conceptCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 7 },
@@ -275,10 +273,10 @@ const styles = StyleSheet.create({
   palette: { ...typography.utility, color: colors.muted, marginTop: 7, fontWeight: "700" },
   paletteSelected: { color: "#CFFAFE" },
   candidateImage: { width: "100%", height: 168, borderRadius: 16, marginTop: 10 },
-  messageActions: { minHeight: 34, flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-  quoteButton: { minHeight: 28, paddingHorizontal: 7, alignItems: "center", justifyContent: "center" },
+  messageActions: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
+  quoteButton: { minHeight: touchTargets.minimum, paddingHorizontal: 7, alignItems: "center", justifyContent: "center" },
   quoteButtonText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  applyButton: { minHeight: 28, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 11, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
+  applyButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 11, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
   applyButtonDone: { backgroundColor: "#ECFDF5" },
   applyButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
   applyButtonTextDone: { color: colors.success },
@@ -287,20 +285,21 @@ const styles = StyleSheet.create({
   generatingIconText: { color: colors.inverse, fontSize: 13 },
   generatingText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   composerArea: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 7, paddingBottom: 9 },
-  attachmentRow: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 3 },
+  attachmentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 3 },
+  attachmentCloseButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   attachmentIcon: { color: colors.muted, fontSize: 12 },
   attachmentText: { ...typography.utility, color: colors.muted, flex: 1 },
   attachmentClose: { color: colors.muted, fontSize: 18, lineHeight: 20, paddingHorizontal: 4 },
   composer: { minHeight: 92, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 7 },
   input: { minHeight: 52, maxHeight: 78, paddingHorizontal: 0, paddingVertical: 7, textAlignVertical: "top", ...typography.small, color: colors.ink },
-  toolRow: { minHeight: 34, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  toolRow: { minHeight: touchTargets.minimum, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tools: { flexDirection: "row", gap: 2 },
-  toolButton: { minHeight: 28, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", gap: 4 },
+  toolButton: { minHeight: touchTargets.minimum, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", gap: 4 },
   toolIcon: { color: colors.secondaryInk, fontSize: 12 },
   toolText: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900" },
   submitGroup: { flexDirection: "row", alignItems: "center", gap: 7 },
-  counter: { ...typography.utility, color: colors.quiet },
-  submitButton: { width: 32, height: 32, borderRadius: 11, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  counter: { ...typography.utility, color: colors.muted },
+  submitButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: 13, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   submitDisabled: { opacity: 0.35 },
   submitText: { color: colors.inverse, fontSize: 14, fontWeight: "900" },
 });

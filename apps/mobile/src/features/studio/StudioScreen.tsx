@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
-import { colors, radii, shadows, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, touchTargets, typography } from "../../shared/theme/tokens";
 import { RoundButton } from "../../shared/ui/Primitives";
+import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
 
 const copy = zhCN.entries.studio;
@@ -34,6 +35,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(false);
+  const [shareVisible, setShareVisible] = useState(false);
   const [subjectId, setSubjectId] = useState(studioSubjects[0]!.id);
   const [scene, setScene] = useState("生活方式");
   const [sourceMode, setSourceMode] = useState<"system" | "self">("system");
@@ -84,10 +86,10 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
       return;
     }
     setGenerationState("generating");
-    setNotice("AI 正在完成虚拟试衣");
+    setNotice("试穿交互演示中，未提交真实 AI 任务");
     setTimeout(() => {
       setGenerationState("generated");
-      setNotice("正面、侧面与背面视图已生成");
+      setNotice("演示视角已展开，未生成真实试穿结果");
       setTimeout(() => setNotice(""), 1900);
     }, 950);
   };
@@ -111,7 +113,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
           <RoundButton label="切换数字人" onPress={() => setPickerOpen(true)}>◎</RoundButton>
           <View style={styles.heroTopActions}>
             <RoundButton label={`360度旋转，当前${angleLabel}`} onPress={rotate}>↻</RoundButton>
-            <RoundButton label="分享当前预览" onPress={() => flash("分享面板已打开")}>↗</RoundButton>
+            <RoundButton label="分享当前预览" onPress={() => setShareVisible(true)}>↗</RoundButton>
           </View>
         </View>
         {generationState === "generated" ? (
@@ -123,8 +125,8 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
             ))}
           </View>
         ) : null}
-        {notice ? <Pressable onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
-        {generationState === "error" ? <Pressable onPress={() => setGenerationState("idle")} style={styles.error}><Text style={styles.errorText}>场景生成失败，请稍后重试</Text></Pressable> : null}
+        {notice ? <Pressable accessibilityHint="关闭提示" accessibilityRole="button" onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+        {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityRole="button" onPress={() => setGenerationState("idle")} style={styles.error}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
           <Pressable accessibilityRole="button" accessibilityLabel={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setProductsOpen(true)} style={styles.matchButton}>
             <Image source={primaryWork?.source} style={styles.matchImage} />
@@ -201,6 +203,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         onBuy={(product) => { setProductsOpen(false); onCheckout(product.id); }}
         onAddToCart={(product) => onAddToCart(product.id)}
       />
+      <ShareSheet onClose={() => setShareVisible(false)} title={`${primaryWork?.title ?? "试穿预览"} · ${angleLabel}`} visible={shareVisible} />
     </View>
   );
 }
@@ -215,29 +218,29 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTopActions: { flexDirection: "row", gap: 7 },
   angleTabs: { position: "absolute", left: 54, top: 11, flexDirection: "row", borderRadius: radii.pill, backgroundColor: colors.darkGlass, padding: 3 },
-  angleTab: { minWidth: 43, height: 28, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
+  angleTab: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
   angleTabActive: { backgroundColor: colors.surface },
   angleText: { ...typography.utility, color: colors.inverseMuted, fontWeight: "800" },
   angleTextActive: { color: colors.ink },
-  notice: { position: "absolute", top: 58, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.darkGlass, paddingHorizontal: 13, paddingVertical: 8 },
+  notice: { position: "absolute", top: 70, left: 54, right: 54, borderRadius: radii.pill, backgroundColor: colors.darkGlass, paddingHorizontal: 13, paddingVertical: 8 },
   noticeText: { ...typography.label, color: colors.inverse },
   error: { position: "absolute", bottom: 68, left: 16, right: 16, borderRadius: radii.pill, backgroundColor: "rgba(225,29,72,0.92)", padding: 10 },
   errorText: { ...typography.label, color: colors.inverse, textAlign: "center" },
   heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  matchButton: { width: 44, height: 44, borderRadius: 22, padding: 4, backgroundColor: colors.darkGlass },
+  matchButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, padding: (touchTargets.minimum - 36) / 2, backgroundColor: colors.darkGlass },
   matchImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.softFill },
   matchBadge: { position: "absolute", right: -3, bottom: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 3, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   matchBadgeDone: { backgroundColor: colors.success },
   matchBadgeLoading: { backgroundColor: colors.teal },
   matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
-  generateButton: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", ...shadows.card },
+  generateButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", ...shadows.card },
   generateIcon: { color: colors.inverse, fontSize: 17, lineHeight: 19 },
-  tabs: { marginTop: 7, minHeight: 44, borderRadius: radii.md, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", ...shadows.card },
+  tabs: { marginTop: 7, minHeight: touchTargets.minimum, borderRadius: radii.md, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", ...shadows.card },
   tab: { flex: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
   tabActive: { backgroundColor: colors.ink },
   tabText: { ...typography.label, color: colors.muted },
   tabTextActive: { color: colors.inverse },
-  tabCount: { ...typography.utility, color: colors.quiet },
+  tabCount: { ...typography.utility, color: colors.muted },
   tabCountActive: { color: colors.inverseMuted },
   workScroller: { flex: 1 },
   workList: { paddingTop: 8, paddingBottom: 10 },
@@ -246,10 +249,10 @@ const styles = StyleSheet.create({
   workCardActive: { borderWidth: 2, borderColor: colors.ink },
   emptyCart: { minHeight: 230, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
   emptyCartIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
-  emptyCartGlyph: { color: colors.quiet, fontSize: 23, lineHeight: 27 },
+  emptyCartGlyph: { color: colors.muted, fontSize: 23, lineHeight: 27 },
   emptyCartTitle: { ...typography.heading, color: colors.ink, marginTop: 12 },
   emptyCartBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 4 },
-  emptyCartButton: { minHeight: 38, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 13 },
+  emptyCartButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 13 },
   emptyCartButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill },
   workImage: { width: "100%", height: "100%" },

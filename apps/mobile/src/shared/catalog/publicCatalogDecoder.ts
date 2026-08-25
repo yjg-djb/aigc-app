@@ -1,0 +1,257 @@
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import type {
+  PublicCatalogResourceType,
+  PublicCatalogSearchType,
+  PublicMarketExperience,
+  PublicProduct,
+  PublicProductDetail,
+  PublicProductVariant,
+  PublicSearchPage,
+  PublicSearchResult,
+  PublicStore,
+} from "./publicCatalogTypes.ts";
+
+type UnknownRecord = Record<string, unknown>;
+
+function invalid(path: string): never {
+  throw new MobileApiError({
+    kind: "protocol",
+    code: "INVALID_PUBLIC_API_RESPONSE",
+    message: "公开服务返回的数据格式无效。",
+    details: { path },
+  });
+}
+
+function record(value: unknown, path: string): UnknownRecord {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return invalid(path);
+  return value as UnknownRecord;
+}
+
+function text(value: unknown, path: string): string {
+  return typeof value === "string" ? value : invalid(path);
+}
+
+function nonEmptyText(value: unknown, path: string): string {
+  const parsed = text(value, path).trim();
+  return parsed ? parsed : invalid(path);
+}
+
+function nullableText(value: unknown, path: string): string | null {
+  return value === null ? null : text(value, path);
+}
+
+function finiteNumber(value: unknown, path: string): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : invalid(path);
+}
+
+function integer(value: unknown, path: string, minimum = 0): number {
+  const parsed = finiteNumber(value, path);
+  return Number.isInteger(parsed) && parsed >= minimum ? parsed : invalid(path);
+}
+
+function booleanValue(value: unknown, path: string): boolean {
+  return typeof value === "boolean" ? value : invalid(path);
+}
+
+function enumValue<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
+  return typeof value === "string" && allowed.includes(value as T) ? value as T : invalid(path);
+}
+
+function array(value: unknown, path: string): readonly unknown[] {
+  return Array.isArray(value) ? value : invalid(path);
+}
+
+function stringArray(value: unknown, path: string): readonly string[] {
+  return array(value, path).map((item, index) => text(item, `${path}[${index}]`));
+}
+
+function unknownRecord(value: unknown, path: string): Readonly<Record<string, unknown>> {
+  return record(value, path);
+}
+
+function stringRecord(value: unknown, path: string): Readonly<Record<string, string>> {
+  const source = record(value, path);
+  return Object.fromEntries(Object.entries(source).map(([key, item]) => [key, text(item, `${path}.${key}`)]));
+}
+
+function dateText(value: unknown, path: string): string {
+  const parsed = nonEmptyText(value, path);
+  return Number.isFinite(new Date(parsed).getTime()) ? parsed : invalid(path);
+}
+
+function decodeStore(value: unknown, path: string): PublicStore | null {
+  if (value === null) return null;
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    name: nonEmptyText(source.name, `${path}.name`),
+    type: enumValue(source.store_type, ["brand", "creator", "merchant"], `${path}.store_type`),
+    status: nonEmptyText(source.status, `${path}.status`),
+  };
+}
+
+function decodeVariant(value: unknown, path: string): PublicProductVariant {
+  const source = record(value, path);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    productId: nonEmptyText(source.product_id, `${path}.product_id`),
+    name: nonEmptyText(source.name, `${path}.name`),
+    imageUrl: nullableText(source.image_url, `${path}.image_url`),
+    attributes: stringRecord(source.attributes, `${path}.attributes`),
+    price: finiteNumber(source.price, `${path}.price`),
+    priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
+    stock: integer(source.stock, `${path}.stock`),
+  };
+}
+
+export function decodePublicProduct(value: unknown, path = "product"): PublicProduct {
+  const source = record(value, path);
+  const minimumDays = integer(source.delivery_min_days, `${path}.delivery_min_days`);
+  const maximumDays = integer(source.delivery_max_days, `${path}.delivery_max_days`);
+  if (maximumDays < minimumDays) invalid(`${path}.delivery_max_days`);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    storeId: nullableText(source.store_id, `${path}.store_id`),
+    name: nonEmptyText(source.name, `${path}.name`),
+    category: nonEmptyText(source.category, `${path}.category`),
+    resourceType: enumValue(source.resource_type, ["product", "template", "element"], `${path}.resource_type`),
+    description: nullableText(source.description, `${path}.description`),
+    coverUrl: nullableText(source.cover_url, `${path}.cover_url`),
+    gallery: stringArray(source.gallery, `${path}.gallery`),
+    basePrice: finiteNumber(source.base_price, `${path}.base_price`),
+    currency: nonEmptyText(source.currency, `${path}.currency`),
+    deliveryDays: { minimum: minimumDays, maximum: maximumDays },
+    afterSalesSummary: text(source.after_sales_summary, `${path}.after_sales_summary`),
+    shipping: {
+      method: text(source.shipping_method, `${path}.shipping_method`),
+      fee: finiteNumber(source.shipping_fee, `${path}.shipping_fee`),
+    },
+    priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
+    priceUpdatedAt: dateText(source.price_updated_at, `${path}.price_updated_at`),
+    customizable: booleanValue(source.customizable, `${path}.customizable`),
+    metadata: unknownRecord(source.metadata, `${path}.metadata`),
+    variants: array(source.product_variants, `${path}.product_variants`)
+      .map((item, index) => decodeVariant(item, `${path}.product_variants[${index}]`)),
+    store: decodeStore(source.stores, `${path}.stores`),
+  };
+}
+
+export function decodePublicProductList(value: unknown): readonly PublicProduct[] {
+  const source = record(value, "products");
+  return array(source.items, "products.items").map((item, index) => decodePublicProduct(item, `products.items[${index}]`));
+}
+
+export function decodePublicProductDetail(value: unknown): PublicProductDetail {
+  const source = record(value, "productDetail");
+  const commerce = record(source.commerce, "productDetail.commerce");
+  const reviews = record(source.reviews, "productDetail.reviews");
+  const minimumDays = integer(commerce.delivery_min_days, "productDetail.commerce.delivery_min_days");
+  const maximumDays = integer(commerce.delivery_max_days, "productDetail.commerce.delivery_max_days");
+  if (maximumDays < minimumDays) invalid("productDetail.commerce.delivery_max_days");
+  return {
+    product: decodePublicProduct(source.product, "productDetail.product"),
+    commerce: {
+      checkedAt: dateText(commerce.checked_at, "productDetail.commerce.checked_at"),
+      deliveryDays: { minimum: minimumDays, maximum: maximumDays },
+      afterSalesSummary: text(commerce.after_sales_summary, "productDetail.commerce.after_sales_summary"),
+      shipping: {
+        method: text(commerce.shipping_method, "productDetail.commerce.shipping_method"),
+        fee: finiteNumber(commerce.shipping_fee, "productDetail.commerce.shipping_fee"),
+      },
+      priceVersion: nonEmptyText(commerce.price_version, "productDetail.commerce.price_version"),
+      priceUpdatedAt: dateText(commerce.price_updated_at, "productDetail.commerce.price_updated_at"),
+    },
+    reviews: {
+      average: finiteNumber(reviews.average, "productDetail.reviews.average"),
+      total: integer(reviews.total, "productDetail.reviews.total"),
+      items: array(reviews.items, "productDetail.reviews.items").map((item, index) => {
+        const review = record(item, `productDetail.reviews.items[${index}]`);
+        return {
+          id: nonEmptyText(review.id, `productDetail.reviews.items[${index}].id`),
+          reviewerName: nonEmptyText(review.reviewer_name, `productDetail.reviews.items[${index}].reviewer_name`),
+          rating: finiteNumber(review.rating, `productDetail.reviews.items[${index}].rating`),
+          body: text(review.body, `productDetail.reviews.items[${index}].body`),
+          publishedAt: dateText(review.published_at, `productDetail.reviews.items[${index}].published_at`),
+        };
+      }),
+      nextCursor: nullableText(reviews.next_cursor, "productDetail.reviews.next_cursor"),
+    },
+  };
+}
+
+function decodeSearchResult(value: unknown, path: string): PublicSearchResult {
+  const source = record(value, path);
+  const type = enumValue<PublicCatalogResourceType>(source.type, ["content", "product", "store", "creator"], `${path}.type`);
+  const target = record(source.target, `${path}.target`);
+  const product = source.product === undefined ? undefined : record(source.product, `${path}.product`);
+  return {
+    type,
+    id: nonEmptyText(source.id, `${path}.id`),
+    title: nonEmptyText(source.title, `${path}.title`),
+    subtitle: text(source.subtitle, `${path}.subtitle`),
+    imageUrl: source.image_url === undefined ? null : nullableText(source.image_url, `${path}.image_url`),
+    badge: text(source.badge, `${path}.badge`),
+    score: finiteNumber(source.score, `${path}.score`),
+    target: {
+      type: enumValue<PublicCatalogResourceType>(target.type, ["content", "product", "store", "creator"], `${path}.target.type`),
+      resourceId: nonEmptyText(target.resource_id, `${path}.target.resource_id`),
+    },
+    ...(product ? {
+      product: {
+        category: text(product.category, `${path}.product.category`),
+        basePrice: finiteNumber(product.base_price, `${path}.product.base_price`),
+        currency: nonEmptyText(product.currency, `${path}.product.currency`),
+        customizable: booleanValue(product.customizable, `${path}.product.customizable`),
+      },
+    } : {}),
+    ...(source.content_id === undefined ? {} : { contentId: nullableText(source.content_id, `${path}.content_id`) }),
+  };
+}
+
+export function decodePublicSearchPage(value: unknown): PublicSearchPage {
+  const source = record(value, "search");
+  const meta = record(source.meta, "search.meta");
+  return {
+    items: array(source.items, "search.items").map((item, index) => decodeSearchResult(item, `search.items[${index}]`)),
+    nextCursor: source.next_cursor === undefined ? null : nullableText(source.next_cursor, "search.next_cursor"),
+    suggestions: stringArray(source.suggestions, "search.suggestions"),
+    meta: {
+      query: nonEmptyText(meta.query, "search.meta.query"),
+      type: enumValue<PublicCatalogSearchType>(meta.type, ["all", "content", "product", "store", "creator"], "search.meta.type"),
+      resultCount: integer(meta.result_count, "search.meta.result_count"),
+      latencyBucket: nonEmptyText(meta.latency_bucket, "search.meta.latency_bucket"),
+      authenticated: booleanValue(meta.authenticated, "search.meta.authenticated"),
+    },
+  };
+}
+
+export function decodePublicMarketExperience(value: unknown): PublicMarketExperience {
+  const source = record(value, "market");
+  const version = record(source.version, "market.version");
+  return {
+    version: {
+      id: nonEmptyText(version.id, "market.version.id"),
+      number: integer(version.version_no, "market.version.version_no", 1),
+      label: nonEmptyText(version.label, "market.version.label"),
+      cacheVersion: nonEmptyText(version.cache_version, "market.version.cache_version"),
+      source: enumValue(version.source, ["database", "release_fallback"], "market.version.source"),
+    },
+    items: array(source.items, "market.items").map((item, index) => {
+      const path = `market.items[${index}]`;
+      const marketItem = record(item, path);
+      return {
+        id: nonEmptyText(marketItem.id, `${path}.id`),
+        key: nonEmptyText(marketItem.item_key, `${path}.item_key`),
+        type: enumValue(marketItem.item_type, ["brand_intro", "store", "topic", "section"], `${path}.item_type`),
+        sortOrder: integer(marketItem.sort_order, `${path}.sort_order`),
+        storeId: nullableText(marketItem.store_id, `${path}.store_id`),
+        title: nonEmptyText(marketItem.title, `${path}.title`),
+        subtitle: text(marketItem.subtitle, `${path}.subtitle`),
+        assetUrl: nullableText(marketItem.asset_url, `${path}.asset_url`),
+        payload: unknownRecord(marketItem.payload, `${path}.payload`),
+      };
+    }),
+    nextCursor: nullableText(source.next_cursor, "market.next_cursor"),
+    fallback: booleanValue(source.fallback, "market.fallback"),
+  };
+}

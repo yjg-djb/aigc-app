@@ -39,11 +39,30 @@ const internalRelease = eas.build["internal-release"];
 assert.equal(internalRelease.developmentClient, false);
 assert.equal(internalRelease.distribution, "internal");
 assert.equal(internalRelease.android.buildType, "apk");
-assert.deepEqual(internalRelease.env, { ...base, MOBILE_ENV: "staging" });
+assert.deepEqual(internalRelease.env, {
+  ...base,
+  MOBILE_ENV: "staging",
+  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/app-api",
+  EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
+  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/auth/realms/ido-staging",
+});
 
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");
 for (const excluded of ["spikes/", "node_modules/", ".pnpm-store/", ".local-tools/"]) {
   assert.equal(easIgnore.includes(excluded), true, `.easignore must exclude ${excluded}`);
 }
+
+const envExample = fs.readFileSync(path.join(root, ".env.example"), "utf8");
+const publicEnvironmentKeys = envExample
+  .split(/\r?\n/u)
+  .map((line) => line.trim())
+  .filter((line) => line.startsWith("EXPO_PUBLIC_"))
+  .map((line) => line.split("=", 1)[0]);
+assert.deepEqual(publicEnvironmentKeys, [
+  "EXPO_PUBLIC_API_BASE_URL",
+  "EXPO_PUBLIC_API_TIMEOUT_MS",
+  "EXPO_PUBLIC_OIDC_ISSUER",
+]);
+assert.doesNotMatch(publicEnvironmentKeys.join("\n"), /(?:SECRET|TOKEN|PRIVATE_KEY|MERCHANT)/iu);
 
 console.log("Production mobile public configuration passed.");

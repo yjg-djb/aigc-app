@@ -15,20 +15,21 @@ export function BottomEntryBar({ active, onSelect, badges = {} }: Props) {
     <View accessibilityRole="tablist" style={styles.bar}>
       {PRODUCT_ENTRIES.map((entry) => {
         const selected = entry.key === active;
+        const badgeCount = badges[entry.key] ?? 0;
         return (
           <Pressable
             key={entry.key}
             accessibilityRole="tab"
-            accessibilityLabel={entry.accessibilityLabel}
+            accessibilityLabel={badgeCount ? `${entry.accessibilityLabel}，${badgeCount} 项` : entry.accessibilityLabel}
             accessibilityState={{ selected }}
             onPress={() => onSelect(entry.key)}
             style={({ pressed }) => [styles.item, pressed && styles.pressed]}
           >
             <View style={[styles.iconBox, selected && styles.iconBoxSelected]}>
               <EntryIcon name={entry.key} color={selected ? colors.inverse : colors.muted} />
-              {badges[entry.key] ? (
+              {badgeCount ? (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{Math.min(99, badges[entry.key] ?? 0)}</Text>
+                  <Text style={styles.badgeText}>{badgeCount > 99 ? "99+" : badgeCount}</Text>
                 </View>
               ) : null}
             </View>
@@ -71,6 +72,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
-  label: { ...typography.label, color: colors.muted, fontSize: 10, lineHeight: 14, letterSpacing: 0 },
+  label: { ...typography.label, color: colors.muted },
   labelSelected: { color: colors.ink, fontWeight: "700" },
 });

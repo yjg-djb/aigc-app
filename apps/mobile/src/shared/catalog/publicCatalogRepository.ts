@@ -1,0 +1,146 @@
+import type { MobileApiClient } from "../../platform/network/apiClient.ts";
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
+import {
+  decodePublicMarketExperience,
+  decodePublicProductDetail,
+  decodePublicProductList,
+  decodePublicSearchPage,
+} from "./publicCatalogDecoder.ts";
+import type {
+  PublicCatalogSearchType,
+  PublicMarketExperience,
+  PublicProduct,
+  PublicProductDetail,
+  PublicSearchPage,
+} from "./publicCatalogTypes.ts";
+
+const PRODUCT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const SEARCH_TYPES = new Set<PublicCatalogSearchType>(["all", "content", "product", "store", "creator"]);
+
+export type PublicCatalogSearchInput = {
+  readonly query: string;
+  readonly type?: PublicCatalogSearchType;
+  readonly cursor?: string | null;
+  readonly limit?: number;
+};
+
+export type CreatePublicCatalogRepositoryOptions = {
+  readonly publicAssetOrigin?: string;
+};
+
+export interface PublicCatalogRepository {
+  listProducts(): Promise<readonly PublicProduct[]>;
+  getProductDetail(productId: string, options?: {
+    readonly reviewCursor?: string | null;
+    readonly reviewLimit?: number;
+  }): Promise<PublicProductDetail>;
+  search(input: PublicCatalogSearchInput): Promise<PublicSearchPage>;
+  getMarketExperience(options?: {
+    readonly cursor?: string | null;
+    readonly limit?: number;
+  }): Promise<PublicMarketExperience>;
+}
+
+function configurationError(code: string, message: string): MobileApiError {
+  return new MobileApiError({ kind: "configuration", code, message });
+}
+
+function normalizedProductId(value: string): string {
+  const productId = value.trim().toLowerCase();
+  if (!PRODUCT_ID.test(productId)) throw configurationError("INVALID_RESOURCE_ID", "商品标识无效。");
+  return productId;
+}
+
+function normalizedSearchQuery(value: string): string {
+  const query = value.normalize("NFKC").replace(/\s+/gu, " ").trim();
+  const hasControlCharacter = [...query].some((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code <= 31 || code === 127;
+  });
+  if (!query || query.length > 80 || hasControlCharacter) {
+    throw configurationError("DISCOVERY_SEARCH_QUERY_INVALID", "搜索关键词需要填写 1 到 80 个字符。");
+  }
+  return query;
+}
+
+function normalizedLimit(value: number | undefined, fallback: number, maximum: number, code: string): number {
+  const limit = value ?? fallback;
+  if (!Number.isInteger(limit) || limit < 1 || limit > maximum) {
+    throw configurationError(code, `分页数量必须是 1 到 ${maximum} 之间的整数。`);
+  }
+  return limit;
+}
+
+function normalizedProductAssets(product: PublicProduct, origin: string | null): PublicProduct {
+  return {
+    ...product,
+    coverUrl: normalizePublicAssetUrl(product.coverUrl, origin),
+    gallery: product.gallery.map((assetUrl) => normalizePublicAssetUrl(assetUrl, origin) as string),
+    variants: product.variants.map((variant) => ({
+      ...variant,
+      imageUrl: normalizePublicAssetUrl(variant.imageUrl, origin),
+    })),
+  };
+}
+
+export function createPublicCatalogRepository(
+  client: MobileApiClient,
+  options: CreatePublicCatalogRepositoryOptions = {},
+): PublicCatalogRepository {
+  const publicAssetOrigin = normalizePublicAssetOrigin(options.publicAssetOrigin);
+  return {
+    async listProducts() {
+      const payload = await client.request<unknown>("/api/products", { auth: "none" });
+      return decodePublicProductList(payload).map((product) => normalizedProductAssets(product, publicAssetOrigin));
+    },
+
+    async getProductDetail(productIdInput, options = {}) {
+      const productId = normalizedProductId(productIdInput);
+      const reviewLimit = normalizedLimit(options.reviewLimit, 6, 20, "INVALID_REVIEW_LIMIT");
+      const parameters = new URLSearchParams({ reviewLimit: String(reviewLimit) });
+      if (options.reviewCursor) parameters.set("reviewCursor", options.reviewCursor);
+      const payload = await client.request<unknown>(
+        `/api/products/${encodeURIComponent(productId)}/detail?${parameters.toString()}`,
+        { auth: "none" },
+      );
+      const detail = decodePublicProductDetail(payload);
+      return { ...detail, product: normalizedProductAssets(detail.product, publicAssetOrigin) };
+    },
+
+    async search(input) {
+      const query = normalizedSearchQuery(input.query);
+      const type = input.type ?? "all";
+      if (!SEARCH_TYPES.has(type)) {
+        throw configurationError("DISCOVERY_SEARCH_TYPE_INVALID", "搜索类型不正确。");
+      }
+      const limit = normalizedLimit(input.limit, 12, 20, "DISCOVERY_SEARCH_METRICS_INVALID");
+      const parameters = new URLSearchParams({ q: query, type, limit: String(limit) });
+      if (input.cursor) parameters.set("cursor", input.cursor);
+      const payload = await client.request<unknown>(`/api/search?${parameters.toString()}`, { auth: "optional" });
+      const page = decodePublicSearchPage(payload);
+      return {
+        ...page,
+        items: page.items.map((item) => ({
+          ...item,
+          imageUrl: normalizePublicAssetUrl(item.imageUrl, publicAssetOrigin),
+        })),
+      };
+    },
+
+    async getMarketExperience(options = {}) {
+      const limit = normalizedLimit(options.limit, 40, 50, "MARKET_EXPERIENCE_INVALID");
+      const parameters = new URLSearchParams({ limit: String(limit) });
+      if (options.cursor) parameters.set("cursor", options.cursor);
+      const payload = await client.request<unknown>(`/api/market/experience?${parameters.toString()}`, { auth: "none" });
+      const experience = decodePublicMarketExperience(payload);
+      return {
+        ...experience,
+        items: experience.items.map((item) => ({
+          ...item,
+          assetUrl: normalizePublicAssetUrl(item.assetUrl, publicAssetOrigin),
+        })),
+      };
+    },
+  };
+}

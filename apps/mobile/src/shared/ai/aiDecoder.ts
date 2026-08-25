@@ -1,0 +1,205 @@
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import type {
+  AiDesignSession,
+  AiDisplayAngle,
+  AiDisplaySession,
+  AiGenerationBudget,
+  AiGenerationJob,
+  AiGenerationKind,
+  AiGenerationStatus,
+} from "./aiTypes.ts";
+
+type UnknownRecord = Record<string, unknown>;
+
+function invalid(path: string): never {
+  throw new MobileApiError({
+    kind: "protocol",
+    code: "INVALID_AI_API_RESPONSE",
+    message: "AI 服务返回的数据格式无效。",
+    details: { path },
+  });
+}
+
+function record(value: unknown, path: string): UnknownRecord {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return invalid(path);
+  return value as UnknownRecord;
+}
+
+function array(value: unknown, path: string): readonly unknown[] {
+  return Array.isArray(value) ? value : invalid(path);
+}
+
+function text(value: unknown, path: string): string {
+  return typeof value === "string" ? value : invalid(path);
+}
+
+function nonEmptyText(value: unknown, path: string): string {
+  const result = text(value, path).trim();
+  return result ? result : invalid(path);
+}
+
+function nullableText(value: unknown, path: string): string | null {
+  return value === null || value === undefined ? null : text(value, path);
+}
+
+function booleanValue(value: unknown, path: string): boolean {
+  return typeof value === "boolean" ? value : invalid(path);
+}
+
+function numberValue(value: unknown, path: string, minimum = 0): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= minimum ? value : invalid(path);
+}
+
+function integer(value: unknown, path: string, minimum = 0): number {
+  const result = numberValue(value, path, minimum);
+  return Number.isInteger(result) ? result : invalid(path);
+}
+
+function dateText(value: unknown, path: string): string {
+  const result = nonEmptyText(value, path);
+  return Number.isFinite(new Date(result).getTime()) ? result : invalid(path);
+}
+
+function nullableDateText(value: unknown, path: string): string | null {
+  return value === null || value === undefined ? null : dateText(value, path);
+}
+
+function enumValue<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
+  return typeof value === "string" && allowed.includes(value as T) ? value as T : invalid(path);
+}
+
+function unknownRecord(value: unknown, path: string): Readonly<Record<string, unknown>> {
+  return record(value, path);
+}
+
+function jobStatus(value: unknown, path: string): AiGenerationStatus {
+  const status = enumValue(value, ["queued", "processing", "completed", "failed", "cancel_requested", "cancelled"], path);
+  if (status === "processing") return "running";
+  if (status === "completed") return "succeeded";
+  if (status === "cancel_requested") return "cancelling";
+  return status;
+}
+
+export function decodeAiGenerationJob(value: unknown, path = "generation"): AiGenerationJob {
+  const source = record(value, path);
+  const billing = record(source.billing, `${path}.billing`);
+  const status = jobStatus(source.status, `${path}.status`);
+  const imageUrl = nullableText(source.imageUrl, `${path}.imageUrl`);
+  if (status === "succeeded" && !imageUrl) invalid(`${path}.imageUrl`);
+  return {
+    id: nonEmptyText(source.generationId, `${path}.generationId`),
+    status,
+    mode: enumValue(source.mode, ["live", "demo"], `${path}.mode`),
+    model: nonEmptyText(source.model, `${path}.model`),
+    imageUrl,
+    errorMessage: nullableText(source.errorMessage, `${path}.errorMessage`),
+    retryable: booleanValue(source.retryable, `${path}.retryable`),
+    attemptCount: integer(source.attemptCount, `${path}.attemptCount`),
+    createdAt: dateText(source.createdAt, `${path}.createdAt`),
+    updatedAt: dateText(source.updatedAt, `${path}.updatedAt`),
+    startedAt: nullableDateText(source.startedAt, `${path}.startedAt`),
+    cancelRequestedAt: nullableDateText(source.cancelRequestedAt, `${path}.cancelRequestedAt`),
+    completedAt: nullableDateText(source.completedAt, `${path}.completedAt`),
+    billing: {
+      estimatedCredits: integer(billing.estimatedCredits, `${path}.billing.estimatedCredits`),
+      priceVersion: nonEmptyText(billing.priceVersion, `${path}.billing.priceVersion`),
+      failurePolicy: enumValue(billing.failurePolicy, ["provider_invoked"], `${path}.billing.failurePolicy`),
+    },
+  };
+}
+
+export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
+  const source = record(value, "budget");
+  return {
+    availableCredits: integer(source.availableCredits, "budget.availableCredits"),
+    reservedCredits: integer(source.reservedCredits, "budget.reservedCredits"),
+    lifetimeChargedCredits: integer(source.lifetimeChargedCredits, "budget.lifetimeChargedCredits"),
+    planKey: nonEmptyText(source.planKey, "budget.planKey"),
+    cycleEndsAt: dateText(source.cycleEndsAt, "budget.cycleEndsAt"),
+    dailyUsed: integer(source.dailyUsed, "budget.dailyUsed"),
+    dailyLimit: integer(source.dailyLimit, "budget.dailyLimit", 1),
+    activeCount: integer(source.activeCount, "budget.activeCount"),
+    activeLimit: integer(source.activeLimit, "budget.activeLimit", 1),
+    queueDepth: integer(source.queueDepth, "budget.queueDepth"),
+    generationKind: enumValue<AiGenerationKind>(source.generationKind, ["product", "scene"], "budget.generationKind"),
+    estimatedCredits: integer(source.estimatedCredits, "budget.estimatedCredits", 1),
+    priceVersion: nonEmptyText(source.priceVersion, "budget.priceVersion"),
+    failurePolicy: enumValue(source.failurePolicy, ["provider_invoked"], "budget.failurePolicy"),
+    provider: nonEmptyText(source.provider, "budget.provider"),
+    model: nonEmptyText(source.model, "budget.model"),
+    canGenerate: booleanValue(source.canGenerate, "budget.canGenerate"),
+    blockedReason: source.blockedReason === null
+      ? null
+      : enumValue<NonNullable<AiGenerationBudget["blockedReason"]>>(
+          source.blockedReason,
+          ["AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"],
+          "budget.blockedReason",
+        ),
+    refreshedAt: dateText(source.refreshedAt, "budget.refreshedAt"),
+  };
+}
+
+export function decodeAiDesignSession(value: unknown): AiDesignSession {
+  const source = record(value, "designSession");
+  return {
+    id: nonEmptyText(source.sessionId, "designSession.sessionId"),
+    stage: nonEmptyText(source.currentStage, "designSession.currentStage"),
+    status: enumValue(source.status, ["active", "completed", "failed", "abandoned"], "designSession.status"),
+    template: unknownRecord(source.template, "designSession.template"),
+    manufacturingProfile: unknownRecord(source.manufacturingProfile, "designSession.manufacturingProfile"),
+    intent: unknownRecord(source.intent, "designSession.intent"),
+    strategies: array(source.strategies, "designSession.strategies")
+      .map((item, index) => unknownRecord(item, `designSession.strategies[${index}]`)),
+    finalDesign: unknownRecord(source.finalDesign, "designSession.finalDesign"),
+    version: integer(source.version, "designSession.version", 1),
+    generationJob: source.generationJob === null || source.generationJob === undefined
+      ? null
+      : decodeAiGenerationJob(source.generationJob, "designSession.generationJob"),
+    createdAt: dateText(source.createdAt, "designSession.createdAt"),
+    updatedAt: dateText(source.updatedAt, "designSession.updatedAt"),
+  };
+}
+
+function generationIdMap(value: unknown, path: string): Partial<Readonly<Record<AiDisplayAngle, string>>> {
+  const source = record(value, path);
+  const result: Partial<Record<AiDisplayAngle, string>> = {};
+  for (const angle of ["front", "side", "back"] as const) {
+    if (source[angle] !== undefined) result[angle] = nonEmptyText(source[angle], `${path}.${angle}`);
+  }
+  return result;
+}
+
+function angleMap(value: unknown, path: string): Partial<Readonly<Record<AiDisplayAngle, AiGenerationJob | null>>> {
+  const source = record(value, path);
+  const result: Partial<Record<AiDisplayAngle, AiGenerationJob | null>> = {};
+  for (const angle of ["front", "side", "back"] as const) {
+    if (source[angle] !== undefined) {
+      result[angle] = source[angle] === null ? null : decodeAiGenerationJob(source[angle], `${path}.${angle}`);
+    }
+  }
+  return result;
+}
+
+export function decodeAiDisplaySession(value: unknown): AiDisplaySession {
+  const source = record(value, "displaySession");
+  return {
+    id: nonEmptyText(source.sessionId, "displaySession.sessionId"),
+    workKey: nonEmptyText(source.workKey, "displaySession.workKey"),
+    title: nonEmptyText(source.title, "displaySession.title"),
+    productType: nonEmptyText(source.productType, "displaySession.productType"),
+    subjectKind: enumValue(source.subjectKind, ["person", "vehicle", "device", "sport", "scene"], "displaySession.subjectKind"),
+    scenePreset: nonEmptyText(source.scenePreset, "displaySession.scenePreset"),
+    status: enumValue(source.status, ["active", "completed", "partial", "failed", "cancelled"], "displaySession.status"),
+    generationIds: generationIdMap(source.generationIds, "displaySession.generationIds"),
+    angles: angleMap(source.angles, "displaySession.angles"),
+    generationInput: unknownRecord(source.generationInput, "displaySession.generationInput"),
+    createdAt: dateText(source.createdAt, "displaySession.createdAt"),
+    updatedAt: dateText(source.updatedAt, "displaySession.updatedAt"),
+    completedAt: nullableDateText(source.completedAt, "displaySession.completedAt"),
+    expiresAt: dateText(source.expiresAt, "displaySession.expiresAt"),
+  };
+}
+
+export function decodeNullableAiDisplaySession(value: unknown): AiDisplaySession | null {
+  return value === null ? null : decodeAiDisplaySession(value);
+}

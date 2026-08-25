@@ -17,12 +17,14 @@
 | Route / Surface | UI 状态覆盖 |
 | --- | --- |
 | `search` | 80 字限制、作品/商品/店铺/创作者分类、加载、空、错误、清除、加载更多 |
+| `viewing-history` | 本地搜索、作品/商品/创作者分类、未看完/已看完筛选、今天/更早三列网格、清空确认、清空与无结果空状态 |
 | `content-detail` | 视频/作品信息、作者、关注、分享、关联产品、购买、定制同款 |
-| `creator-detail` | 创作者身份、关注/分享、内容列表、产品作品、商品与定制入口 |
-| Market 店铺 Modal | 普通品牌店与 IP 授权店、店铺统计、介绍、精选商品 |
+| `creator-detail` | Figma 对齐的创作者身份、`42 作品 / 1.8万 粉丝 / 9 商品`统计、作品/商品/介绍 Tab、关注本地状态、底部分享抽屉、作品与商品入口 |
+| `store-detail` | 普通品牌店与 IP 授权店、店铺介绍、共享商品行、底部分享抽屉；商品详情返回原店铺 |
 | `product-detail` | 图集语义、收藏、规格/缺货、加购、购买、定制、店铺和服务说明 |
 | `cart` | 数量、移除、单件购买、组合结算、空态、继续市场/创作/工作室 |
 | `checkout` | 地址选择/新增/校验、商品金额、支付偏好、条款、提交中 |
+| `order-center` | 本地订单/商品搜索、待支付/待发货/待收货/待评价筛选、数量徽标、无结果与空状态、售后入口；页面明确标注本地演示数据 |
 | `order-detail` | 历史订单制作/物流时间线、新订单 `pending_payment / unpaid`、商品明细、客服/分享/售后/再次购买 |
 | `after-sales` | 仅退款/取消并退款/退货退款/换货/补发、原因与说明、凭证入口、记录、撤回、平台复核 |
 | `content-publishing` | 作品/场景/视频、公开字段、提交审核、未发布/待审核/已发布/驳回/撤回、撤回与复核 |
@@ -39,6 +41,7 @@
 - 本人照片明确说明用途、AI 处理、24 小时保留、非训练用途与主动删除入口。
 - 内容发布、售后、账号数据/MFA/注销目前完成的是可交互 UI；操作会明确提示未发送服务端。
 - AI 品质评分、费用和周期均标为受控演示样例，不构成可生产性承诺。
+- 所有现有消费者分享入口统一使用共享底部抽屉；系统分享、复制和海报能力未接入前只显示 Development Build 不可用边界，不返回假成功状态。
 
 ## 明确不纳入消费者 App
 
@@ -48,4 +51,39 @@
 
 ## 后续接入条件
 
-UI 架构已为服务状态留出边界，但以下不是纯 UI 工作：真实认证与会话、媒体适配器、AI 任务 API、内容审核、购物/库存/订单、支付/退款、售后工单、物流和消息推送。接入时必须使用现有 typed API client 与 `apps/mobile/src/platform/` 适配器，并继续遵守移动端 ADR 与 guardrails。
+UI 架构已为服务状态留出边界，但以下不是纯 UI 工作：真实认证与会话、媒体适配器、AI 任务 API、内容审核、购物/库存/订单、支付/退款、售后工单、物流和消息推送。接入时必须使用 `apps/mobile/src/shared/api/mobileApi.ts` 的唯一 typed API client 与 `apps/mobile/src/platform/` 适配器，并继续遵守移动端 ADR 与 guardrails。
+
+## Typed API 基础边界
+
+- `src/shared/config/mobileRuntime.ts` 是公开 API 地址和超时的唯一移动端解析入口；非本机 HTTP、带凭证/查询/锚点的 Base URL 会被拒绝。
+- `src/platform/network/apiClient.ts` 统一负责请求头、JSON、超时/取消/网络错误、服务端错误码/traceId/retryable、Token 注入和 single-flight 401 恢复。
+- 默认请求需要身份；公开商品、搜索和市场体验必须显式声明 `auth: "none"` 或 `auth: "optional"`，防止把受保护接口误当匿名接口。
+- GET/HEAD 或带幂等键的写操作才允许在 401 恢复后重放；无幂等键的 POST/PATCH/DELETE 只发送一次。
+- `EXPO_PUBLIC_API_BASE_URL` 当前未配置，安全会话 provider 当前未注册；因此该边界不会发出真实请求，也不会自动回退到 Demo 成功态。
+- 已新增单一公开目录 repository，覆盖商品列表/详情、市场体验与搜索；所有响应从 `unknown` 解码为移动端 camelCase 类型，字段畸形进入 `INVALID_PUBLIC_API_RESPONSE`。
+- `PublicReadState` 显式区分 loading/content/empty/error，网络、配置或协议错误都不会回退为 Demo 成功态。
+- 配置、公开目录合同、TypeScript 和架构守卫通过；受保护 repository 已继续建立，但真实身份与安全凭据能力仍未就绪。
+
+## 商业服务合同边界
+
+- 地址、购物车、订单预检/创建/列表/详情统一由 `src/shared/commerce/commerceRepository.ts` 承接；所有请求显式 `auth: "required"`。
+- 结算每一行必须携带 `expected_price_version`，商品、规格、地址、价格版本和幂等键均在传输前验证为 UUID；同规格重复行被客户端拒绝。
+- 订单预检是明确的只读 POST，可在 401 会话恢复后重放一次；地址和购物车写操作因服务端没有幂等回执，固定 `replayPolicy: "never"`。
+- 订单创建必须携带 `Idempotency-Key`，服务响应从 `unknown` 解码；创建结果如果不是 `pending_payment / unpaid`，进入 `UNEXPECTED_NEW_ORDER_STATE`，客户端不会显示已支付。
+- 地址/购物车/订单合同层当前未接入 Demo 页面；API Base URL、安全会话、支付 adapter 和服务端回查未就绪前，不声明商业闭环完成。
+- 配置、商业合同、TypeScript 和架构守卫通过；地址/购物车服务端幂等回执仍是接入前缺口。
+
+## AI 任务状态合同边界
+
+- AI 额度、产品/场景生成、设计会话和多方位展示会话统一由 `src/shared/ai/aiRepository.ts` 承接；所有请求显式要求安全身份。
+- 服务端任务状态严格映射为 queued/running/succeeded/failed/cancelling/cancelled；完成态必须含结果图，客户端轮询停止不改变服务端状态。
+- 生成输入要求价格版本和调用方 UUID 幂等键，只接受 HTTPS 素材引用；取消与缺少幂等回执的设计/展示写操作固定为不自动重放。
+- 生产默认拒绝 AI Provider `demo` 结果，包括设计与展示会话中的嵌套任务；推送后仍必须调用 API 重查额度、费用与任务状态。
+- 配置、32 项合同测试、TypeScript 和架构守卫通过；其中运行门禁区分公开读、受保护核心和 AI 三档接入范围。当前未接真实 Provider、API、身份、媒体上传或推送，也未切换 Demo UI。
+
+## 多尺寸静态验收进度
+
+- 375 / 390 / 430 三档已完成代码级宽度合同：五个主入口无整屏定宽，Market/Profile/Studio 双列网格及 Bottom Entry Bar 在三档均保持可用宽度。
+- 主入口和关键次级页的相邻真实控件已统一引用 iOS 44pt / Android 48dp 平台热区；独立小图标使用共享 `hitSlop`，避免为满足热区而放大图形。
+- 配置检查、8 项合同测试、TypeScript、架构守卫与差异检查均通过。
+- 运行时截图、Safe Area、键盘、Dynamic Type、读屏和 Android 返回仍等待 Development Build 与真实设备，不以静态检查替代。

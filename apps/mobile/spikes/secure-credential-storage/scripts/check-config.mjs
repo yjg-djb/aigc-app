@@ -22,7 +22,7 @@ const developmentConfig = createConfig({
 
 if (!releaseConfig.newArchEnabled || releaseConfig.jsEngine !== "hermes") throw new Error("New Architecture and Hermes must stay enabled.");
 if (releaseConfig.updates?.enabled !== false) throw new Error("OTA updates must stay disabled for this evidence Spike.");
-if (releaseConfig.scheme !== "ido-auth-spike") throw new Error("Unexpected credential Spike scheme.");
+if (releaseConfig.scheme !== "fcztcx") throw new Error("Credential Spike must use the exact approved OIDC redirect scheme.");
 if (releaseConfig.ios.bundleIdentifier !== releaseIdentifier || releaseConfig.android.package !== releaseIdentifier) {
   throw new Error("Release evidence identifiers do not match.");
 }
@@ -32,14 +32,14 @@ if (developmentConfig.ios.bundleIdentifier !== developmentIdentifier || developm
 if (releaseConfig.extra.mobileSpike.capabilityId !== "secure-credential-storage" || releaseConfig.extra.mobileSpike.productionEligible !== false) {
   throw new Error("Credential Spike evidence metadata is invalid.");
 }
-if (releaseConfig.extra.mobileSpike.identityConfigured !== false) throw new Error("Real identity must stay disabled until the mobile Keycloak client is delivered.");
+if (releaseConfig.extra.mobileSpike.identityConfigured !== true) throw new Error("Delivered mobile Keycloak identity must be enabled for the evidence Spike.");
 if (releaseConfig.extra.eas?.projectId !== "6ebc0f1a-9901-4801-a8dc-4c3c0e225927") throw new Error("Credential Spike EAS project ID is missing or unexpected.");
 if (!developmentConfig.plugins.includes("expo-dev-client")) throw new Error("Development config must include expo-dev-client.");
 if (releaseConfig.plugins.includes("expo-dev-client")) throw new Error("Release evidence config must exclude expo-dev-client.");
 if (developmentConfig.extra.mobileSpike.developmentClientEnabled !== true) throw new Error("Development metadata must identify the development client.");
 if (releaseConfig.extra.mobileSpike.developmentClientEnabled !== false) throw new Error("Release metadata must reject the development client.");
-if (releaseConfig.version !== "0.0.2" || releaseConfig.ios.buildNumber !== "2" || releaseConfig.android.versionCode !== 2) {
-  throw new Error("Release evidence binary version must be isolated from the first development build.");
+if (releaseConfig.version !== "0.0.4" || releaseConfig.ios.buildNumber !== "4" || releaseConfig.android.versionCode !== 4) {
+  throw new Error("Release evidence binary version must include the OIDC redirect configuration change.");
 }
 const secureStorePlugin = releaseConfig.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === "expo-secure-store");
 if (!secureStorePlugin || secureStorePlugin[1]?.configureAndroidBackup !== true) throw new Error("SecureStore Android backup policy is missing.");

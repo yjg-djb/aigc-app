@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { demoCatalog, isDemoProductId, type DemoCatalogProduct, type DemoProductId } from "../../shared/catalog/demoCatalog";
-import { demoOrders } from "../../shared/catalog/demoOrders";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
-import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { SectionHeading } from "../../shared/ui/Primitives";
+import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { commerceProductStyles } from "./CommerceProductStyles";
-const orderSteps = ["待支付", "订单确认", "材料准备", "制作中", "品质检测", "已发货", "已完成"] as const;
+import { OrderDetailScreen } from "./OrderDetailScreen";
 
 type Props = {
   cartItemIds: readonly string[];
@@ -118,7 +119,7 @@ export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuant
     );
   }
 
-  return <OrderDetail orderId={selectedOrderId} items={checkoutProducts.length ? checkoutProducts : [selectedProduct]} quantities={checkoutQuantities} total={checkoutTotal || selectedProduct.price} onAfterSales={onAfterSales} onBack={onBack} onBuyAgain={selectedOrderId === "#2026-NEW" ? () => onCheckout(checkoutItemIds, checkoutQuantities) : () => onNavigate("market")} />;
+  return <OrderDetailScreen orderId={selectedOrderId} items={checkoutProducts.length ? checkoutProducts : [selectedProduct]} quantities={checkoutQuantities} total={checkoutTotal || selectedProduct.price} onAfterSales={onAfterSales} onBack={onBack} onBuyAgain={selectedOrderId === "#2026-NEW" ? () => onCheckout(checkoutItemIds, checkoutQuantities) : () => onNavigate("market")} />;
 }
 
 function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenCart, onBuy, onCheckout }: {
@@ -135,9 +136,10 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
   onBuy: () => void;
   onCheckout: () => void;
 }) {
+  const reducedMotion = useReducedMotion();
   const [scene, setScene] = useState(0);
   const [followed, setFollowed] = useState(false);
-  const [shared, setShared] = useState(false);
+  const [shareVisible, setShareVisible] = useState(false);
   const productVariants = useMemo(() => [
     { id: "base", name: product.variant, details: "标准材质 / 标准版型", price: product.price, stock: 18, sku: `IDO-${product.id.toUpperCase()}-BASE` },
     { id: "alternate", name: `限定配色 · ${product.variant.split(" · ").at(-1) ?? "标准"}`, details: "限定配色 / 修身版型", price: product.price + 100, stock: 7, sku: `IDO-${product.id.toUpperCase()}-ALT` },
@@ -157,10 +159,9 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
             <CircleButton label="返回" onPress={onBack}>‹</CircleButton>
             <View style={styles.heroActionGroup}>
               <CircleButton label={saved ? "取消收藏" : "收藏"} onPress={onToggleSave}>{saved ? "♥" : "♡"}</CircleButton>
-              <CircleButton label="分享" onPress={() => { setShared(true); setTimeout(() => setShared(false), 1400); }}>↗</CircleButton>
+              <CircleButton label="分享商品" onPress={() => setShareVisible(true)}>↗</CircleButton>
             </View>
           </View>
-          {shared ? <View style={styles.toast}><Text style={styles.toastText}>分享信息已准备</Text></View> : null}
           <View style={styles.templatePill}><Text style={styles.templatePillText}>✦ AI 创作模板</Text></View>
           <View style={styles.sceneTabs}>
             {scenes.map((item, index) => (
@@ -228,10 +229,10 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
         <Pressable accessibilityRole="button" onPress={onBuy} style={styles.bottomSecondary}><Text style={styles.bottomSecondaryText}>购买成品</Text></Pressable>
       </View>
 
-      <Modal animationType="slide" onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
+      <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
         <View style={styles.modalRoot}>
-          <Pressable accessibilityLabel="关闭规格" onPress={() => setSpecVisible(false)} style={styles.scrim} />
-          <View style={styles.specSheet}>
+          <Pressable accessibilityLabel="关闭规格" accessibilityRole="button" onPress={() => setSpecVisible(false)} style={styles.scrim} />
+          <View accessibilityViewIsModal style={styles.specSheet}>
             <View style={styles.sheetHandle} />
             <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}>×</CircleButton></View>
             <View style={styles.costCard}>{([["商品金额", `¥${selectedVariant.price.toLocaleString("zh-CN")}`], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
@@ -239,6 +240,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
           </View>
         </View>
       </Modal>
+      <ShareSheet onClose={() => setShareVisible(false)} title={product.title} visible={shareVisible} />
     </View>
   );
 }
@@ -254,14 +256,14 @@ function CartScreen({ items, quantities, setQuantity, total, onBack, onCheckout,
           <View key={item.id} style={styles.cartCard}>
             <Pressable accessibilityRole="button" accessibilityLabel={`查看${item.title}`} onPress={() => onOpenProduct(item.id)}><Image source={item.image} style={styles.cartImage} /><View style={styles.cartType}><Text style={styles.cartTypeText}>可定制</Text></View></Pressable>
             <View style={styles.cartCopy}>
-              <View style={styles.cartTitleRow}><Pressable onPress={() => onOpenProduct(item.id)} style={styles.cartTitlePress}><Text numberOfLines={1} style={styles.cartTitle}>{item.title}</Text><Text style={styles.cartVariant}>{item.variant}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`移出购物车：${item.title}`} onPress={() => onRemove(item.id)} style={styles.removeButton}><Text style={styles.removeText}>×</Text></Pressable></View>
-              <View style={styles.cartPriceRow}><View style={styles.quantity}><Pressable accessibilityLabel="减少数量" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) - 1)} style={styles.quantityButton}><Text>−</Text></Pressable><Text style={styles.quantityValue}>{quantities[item.id] ?? 1}</Text><Pressable accessibilityLabel="增加数量" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) + 1)} style={styles.quantityButton}><Text>＋</Text></Pressable></View><View><Text style={styles.cartPrice}>¥{(item.price * (quantities[item.id] ?? 1)).toLocaleString("zh-CN")}</Text>{(quantities[item.id] ?? 1) > 1 ? <Text style={styles.unitPrice}>单价 ¥{item.price.toLocaleString("zh-CN")}</Text> : null}</View></View>
-              <View style={styles.cartItemActions}><Pressable onPress={() => onBuy(item.id)} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>购买</Text></Pressable><Pressable onPress={onCustomize} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>定制同款</Text></Pressable><Pressable onPress={onScene} style={styles.cartSceneButton}><Text style={styles.cartSceneText}>场景展示</Text></Pressable></View>
+              <View style={styles.cartTitleRow}><Pressable accessibilityLabel={`查看商品：${item.title}`} accessibilityRole="button" onPress={() => onOpenProduct(item.id)} style={styles.cartTitlePress}><Text numberOfLines={1} style={styles.cartTitle}>{item.title}</Text><Text style={styles.cartVariant}>{item.variant}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`移出购物车：${item.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onRemove(item.id)} style={styles.removeButton}><Text style={styles.removeText}>×</Text></Pressable></View>
+              <View style={styles.cartPriceRow}><View style={styles.quantity}><Pressable accessibilityLabel="减少数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) - 1)} style={styles.quantityButton}><Text>−</Text></Pressable><Text style={styles.quantityValue}>{quantities[item.id] ?? 1}</Text><Pressable accessibilityLabel="增加数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) + 1)} style={styles.quantityButton}><Text>＋</Text></Pressable></View><View><Text style={styles.cartPrice}>¥{(item.price * (quantities[item.id] ?? 1)).toLocaleString("zh-CN")}</Text>{(quantities[item.id] ?? 1) > 1 ? <Text style={styles.unitPrice}>单价 ¥{item.price.toLocaleString("zh-CN")}</Text> : null}</View></View>
+              <View style={styles.cartItemActions}><Pressable accessibilityRole="button" onPress={() => onBuy(item.id)} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>购买</Text></Pressable><Pressable accessibilityRole="button" onPress={onCustomize} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>定制同款</Text></Pressable><Pressable accessibilityRole="button" onPress={onScene} style={styles.cartSceneButton}><Text style={styles.cartSceneText}>场景展示</Text></Pressable></View>
             </View>
           </View>
-        )) : <View style={styles.cartEmpty}><View style={styles.cartEmptyIcon}><Text style={styles.cartEmptyGlyph}>▱</Text></View><Text style={styles.cartEmptyTitle}>购物车还是空的</Text><Text style={styles.cartEmptyBody}>去市场挑选商品后再回来查看</Text><Pressable onPress={onMarket} style={styles.cartEmptyButton}><Text style={styles.cartEmptyButtonText}>返回市场</Text></Pressable></View>}
+        )) : <View style={styles.cartEmpty}><View style={styles.cartEmptyIcon}><Text style={styles.cartEmptyGlyph}>▱</Text></View><Text style={styles.cartEmptyTitle}>购物车还是空的</Text><Text style={styles.cartEmptyBody}>去市场挑选商品后再回来查看</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.cartEmptyButton}><Text style={styles.cartEmptyButtonText}>返回市场</Text></Pressable></View>}
       </ScrollView>
-      {items.length ? <View style={styles.cartFooter}><View style={styles.cartFooterMeta}><Text style={styles.selectMeta}>共 {totalQuantity} 件 · {items.length} 个规格</Text><Text style={styles.cartFooterPrice}>¥{total.toLocaleString("zh-CN")}</Text></View><View style={styles.cartFooterActions}><Pressable onPress={onScene} style={styles.sceneFooterButton}><Text style={styles.sceneFooterText}>生成场景展示</Text></Pressable><Pressable accessibilityRole="button" onPress={onCheckout} style={styles.checkoutButton}><Text style={styles.checkoutButtonText}>去结算</Text></Pressable></View></View> : null}
+      {items.length ? <View style={styles.cartFooter}><View style={styles.cartFooterMeta}><Text style={styles.selectMeta}>共 {totalQuantity} 件 · {items.length} 个规格</Text><Text style={styles.cartFooterPrice}>¥{total.toLocaleString("zh-CN")}</Text></View><View style={styles.cartFooterActions}><Pressable accessibilityRole="button" onPress={onScene} style={styles.sceneFooterButton}><Text style={styles.sceneFooterText}>生成场景展示</Text></Pressable><Pressable accessibilityRole="button" onPress={onCheckout} style={styles.checkoutButton}><Text style={styles.checkoutButtonText}>去结算</Text></Pressable></View></View> : null}
     </View>
   );
 }
@@ -287,12 +289,14 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
   setTermsAccepted: (value: boolean) => void;
   onSubmit: () => void;
 }) {
+  const reducedMotion = useReducedMotion();
   const [addingAddress, setAddingAddress] = useState(false);
   const officeAddress = { name: "演示用户", phone: "138 0000 0000", detail: "上海市浦东新区世纪大道 88 号" };
   return (
     <View style={styles.flexScreen}>
       <DetailHeader backLabel="返回购物车" title="确认订单" subtitle="核对收货、商品与支付信息" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.checkoutContent} showsVerticalScrollIndicator={false}>
+        <Text style={styles.demoNotice}>本地结算演示 · 不会创建真实订单或发起支付</Text>
         <Pressable accessibilityRole="button" onPress={() => { setAddingAddress(false); onOpenAddress(); }} style={styles.addressCard}>
           <View style={styles.addressPin}><Text style={styles.addressPinText}>⌖</Text></View>
           <View style={styles.addressCopy}><Text style={styles.addressName}>{address.name}  {address.phone}</Text><Text style={styles.addressDetail}>{address.detail}</Text></View>
@@ -305,32 +309,49 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
         <View style={styles.checkoutSection}>
           <SectionHeading title="金额明细" />
           <Meta label="商品金额" value={`¥${total.toLocaleString("zh-CN")}`} /><Meta label="定制服务" value="已包含" /><Meta label="运费" value="包邮" />
-          <Text style={styles.paymentTitle}>支付方式（订单提交后使用）</Text>
+          <Text style={styles.paymentTitle}>支付偏好（不会发起真实支付）</Text>
           <View style={styles.paymentRow}>{([['wechat', '微信支付'], ['alipay', '支付宝']] as const).map(([id, label]) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: payment === id }} onPress={() => setPayment(id)} style={[styles.paymentButton, payment === id && styles.paymentButtonActive]}><Text style={[styles.paymentText, payment === id && styles.paymentTextActive]}>{payment === id ? "✓ " : ""}{label}</Text></Pressable>)}</View>
         </View>
       </ScrollView>
       <View style={styles.checkoutFooter}>
         <View style={styles.footerTotal}><Text style={styles.totalLabel}>合计</Text><Text style={styles.totalPrice}>¥{total.toLocaleString("zh-CN")}</Text></View>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted(!termsAccepted)} style={styles.termsRow}><View style={[styles.termsBox, termsAccepted && styles.termsBoxActive]}><Text style={styles.termsCheck}>✓</Text></View><Text style={styles.termsText}>我已确认定制规格、制作周期与售后说明</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !termsAccepted || submitting }} disabled={!termsAccepted || submitting} onPress={onSubmit} style={[styles.submitButton, (!termsAccepted || submitting) && styles.submitButtonDisabled]}><Text style={styles.submitButtonText}>{submitting ? "正在创建订单..." : "提交订单"}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !termsAccepted || submitting }} disabled={!termsAccepted || submitting} onPress={onSubmit} style={[styles.submitButton, (!termsAccepted || submitting) && styles.submitButtonDisabled]}><Text style={styles.submitButtonText}>{submitting ? "正在生成演示单..." : "生成待支付演示单"}</Text></Pressable>
       </View>
-      <Modal animationType="slide" onRequestClose={onCloseAddress} transparent visible={addressVisible}>
-        <View style={styles.modalRoot}><Pressable accessibilityLabel="关闭地址" onPress={onCloseAddress} style={styles.scrim} /><View style={styles.addressSheet}><View style={styles.sheetHandle} /><View style={styles.addressSheetHeader}><Text style={styles.addressSheetTitle}>{addingAddress ? "新增收货地址" : "选择收货地址"}</Text>{addingAddress ? <Pressable onPress={() => setAddingAddress(false)}><Text style={styles.addressBackText}>返回地址列表</Text></Pressable> : null}</View>{addingAddress ? <><TextInput value={draftAddress.name} onChangeText={(name) => onChangeDraft({ ...draftAddress, name })} placeholder="收货人" placeholderTextColor={colors.quiet} style={styles.addressInput} /><TextInput keyboardType="phone-pad" value={draftAddress.phone} onChangeText={(phone) => onChangeDraft({ ...draftAddress, phone })} placeholder="手机号" placeholderTextColor={colors.quiet} style={styles.addressInput} /><TextInput multiline value={draftAddress.detail} onChangeText={(detail) => onChangeDraft({ ...draftAddress, detail })} placeholder="省市区及详细地址" placeholderTextColor={colors.quiet} style={[styles.addressInput, styles.addressInputMultiline]} />{addressError ? <Text style={styles.formError}>{addressError}</Text> : null}<Pressable accessibilityRole="button" onPress={onSaveAddress} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>保存并使用</Text></Pressable></> : <><Pressable accessibilityRole="button" accessibilityState={{ selected: address.detail !== officeAddress.detail }} onPress={() => onSelectAddress({ name: "演示用户", phone: "138 0000 0000", detail: "上海市静安区南京西路 100 号" })} style={[styles.addressOption, address.detail !== officeAddress.detail && styles.addressOptionActive]}><View style={styles.addressOptionTop}><Text style={styles.addressOptionName}>演示用户  138 0000 0000</Text><Text style={styles.defaultPill}>默认</Text></View><Text style={styles.addressOptionDetail}>上海市静安区南京西路 100 号</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{ selected: address.detail === officeAddress.detail }} onPress={() => onSelectAddress(officeAddress)} style={[styles.addressOption, address.detail === officeAddress.detail && styles.addressOptionActive]}><Text style={styles.addressOptionName}>{officeAddress.name}  {officeAddress.phone}</Text><Text style={styles.addressOptionDetail}>{officeAddress.detail}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => setAddingAddress(true)} style={styles.addAddressButton}><Text style={styles.addAddressButtonText}>＋ 新增收货地址</Text></Pressable></>}</View></View>
+      <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onCloseAddress} transparent visible={addressVisible}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
+          <Pressable accessibilityLabel="关闭地址" accessibilityRole="button" onPress={onCloseAddress} style={styles.scrim} />
+          <View accessibilityViewIsModal style={styles.addressSheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.addressSheetHeader}>
+              <Text style={styles.addressSheetTitle}>{addingAddress ? "新增收货地址" : "选择收货地址"}</Text>
+              {addingAddress ? <Pressable accessibilityRole="button" onPress={() => setAddingAddress(false)}><Text style={styles.addressBackText}>返回地址列表</Text></Pressable> : null}
+            </View>
+            <ScrollView contentContainerStyle={styles.addressSheetContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {addingAddress ? (
+                <>
+                  <TextInput accessibilityLabel="收货人" value={draftAddress.name} onChangeText={(name) => onChangeDraft({ ...draftAddress, name })} placeholder="收货人" placeholderTextColor={colors.quiet} style={styles.addressInput} />
+                  <TextInput accessibilityLabel="手机号" keyboardType="phone-pad" value={draftAddress.phone} onChangeText={(phone) => onChangeDraft({ ...draftAddress, phone })} placeholder="手机号" placeholderTextColor={colors.quiet} style={styles.addressInput} />
+                  <TextInput accessibilityLabel="省市区及详细地址" multiline value={draftAddress.detail} onChangeText={(detail) => onChangeDraft({ ...draftAddress, detail })} placeholder="省市区及详细地址" placeholderTextColor={colors.quiet} style={[styles.addressInput, styles.addressInputMultiline]} />
+                  {addressError ? <Text accessibilityLiveRegion="polite" style={styles.formError}>{addressError}</Text> : null}
+                  <Pressable accessibilityRole="button" onPress={onSaveAddress} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>保存并使用</Text></Pressable>
+                </>
+              ) : (
+                <>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: address.detail !== officeAddress.detail }} onPress={() => onSelectAddress({ name: "演示用户", phone: "138 0000 0000", detail: "上海市静安区南京西路 100 号" })} style={[styles.addressOption, address.detail !== officeAddress.detail && styles.addressOptionActive]}><View style={styles.addressOptionTop}><Text style={styles.addressOptionName}>演示用户  138 0000 0000</Text><Text style={styles.defaultPill}>默认</Text></View><Text style={styles.addressOptionDetail}>上海市静安区南京西路 100 号</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: address.detail === officeAddress.detail }} onPress={() => onSelectAddress(officeAddress)} style={[styles.addressOption, address.detail === officeAddress.detail && styles.addressOptionActive]}><Text style={styles.addressOptionName}>{officeAddress.name}  {officeAddress.phone}</Text><Text style={styles.addressOptionDetail}>{officeAddress.detail}</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => setAddingAddress(true)} style={styles.addAddressButton}><Text style={styles.addAddressButtonText}>＋ 新增收货地址</Text></Pressable>
+                </>
+              )}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
 }
 
-function OrderDetail({ orderId, items, quantities, total, onAfterSales, onBack, onBuyAgain }: { orderId: string; items: readonly DemoCatalogProduct[]; quantities: Record<string, number>; total: number; onAfterSales: () => void; onBack: () => void; onBuyAgain: () => void }) {
-  const existingOrder = demoOrders.find((order) => order.number === orderId);
-  const currentStep = existingOrder?.progress ?? 0;
-  const orderTotal = existingOrder?.price ?? total;
-  const [notice, setNotice] = useState("");
-  const showNotice = (message: string) => { setNotice(message); setTimeout(() => setNotice(""), 1600); };
-  const productRows = existingOrder ? <View style={styles.orderProduct}><Image source={existingOrder.image} style={styles.orderProductImage} /><View style={styles.orderProductCopy}><Text style={styles.orderProductTitle}>{existingOrder.title}</Text><Text style={styles.orderProductMeta}>规格：{existingOrder.variant}</Text><Text style={styles.orderProductMeta}>¥{existingOrder.price.toLocaleString("zh-CN")} × 1</Text></View><Text style={styles.orderProductPrice}>¥{existingOrder.price.toLocaleString("zh-CN")}</Text></View> : items.map((item) => <View key={item.id} style={styles.orderProduct}><Image source={item.image} style={styles.orderProductImage} /><View style={styles.orderProductCopy}><Text style={styles.orderProductTitle}>{item.title}</Text><Text style={styles.orderProductMeta}>规格：{item.variant}</Text><Text style={styles.orderProductMeta}>¥{item.price.toLocaleString("zh-CN")} × {quantities[item.id] ?? 1}</Text></View><Text style={styles.orderProductPrice}>¥{(item.price * (quantities[item.id] ?? 1)).toLocaleString("zh-CN")}</Text></View>);
-  return <View style={styles.flexScreen}><DetailHeader backLabel="我的订单" title="订单详情" subtitle={orderId} onBack={onBack} />{notice ? <View style={styles.orderNotice}><Text style={styles.orderNoticeText}>{notice}</Text></View> : null}<ScrollView contentContainerStyle={styles.orderDetailContent} showsVerticalScrollIndicator={false}><View style={styles.orderHero}><View style={styles.orderHeroIcon}><Text style={styles.orderHeroIconText}>✦</Text></View><View><Text style={styles.orderHeroTitle}>{existingOrder?.state ?? "待支付"}</Text><Text style={styles.orderHeroBody}>{existingOrder?.arrival ?? "订单已创建，等待真实支付确认"}</Text></View></View>{!existingOrder ? <View style={styles.pendingPayment}><Text style={styles.pendingPaymentTitle}>pending_payment / unpaid</Text><Text style={styles.pendingPaymentBody}>微信或支付宝当前只记录支付偏好；未接通真实渠道前，订单不会标记为已支付，也不会进入制作。</Text></View> : null}<View style={styles.orderSection}><Text style={styles.orderSectionTitle}>制作进度</Text>{orderSteps.map((step, index) => { const done = index < currentStep; const current = index === currentStep; return <View key={step} style={styles.timelineRow}><View style={styles.timelineRail}><View style={[styles.timelineDot, (done || current) && styles.timelineDotDone]}><Text style={[styles.timelineDotText, (done || current) && styles.timelineDotTextDone]}>{done ? "✓" : index + 1}</Text></View>{index < orderSteps.length - 1 ? <View style={[styles.timelineLine, done && styles.timelineLineDone]} /> : null}</View><View style={styles.timelineCopy}><Text style={[styles.timelineTitle, !(done || current) && styles.timelineTitleMuted]}>{step}</Text>{current ? <Text style={styles.timelineCurrent}>{!existingOrder && index === 0 ? "等待支付" : "进行中"}</Text> : null}{done && index === currentStep - 1 ? <Text style={styles.timelineDone}>已完成</Text> : null}</View></View>; })}</View><View style={styles.orderSection}><Text style={styles.orderSectionTitle}>商品明细</Text>{productRows}<Meta label="订单合计" value={`¥${orderTotal.toLocaleString("zh-CN")}`} /><Meta label="下单时间" value={existingOrder?.date ?? "2026-08-20"} /><Meta label="快递单号" value={existingOrder?.progress === 6 ? "SF1234567890" : "制作完成后更新"} /><Meta label="预计到达" value={existingOrder?.arrival.replace(/^预计\s*/, "") ?? "支付确认后计算"} /></View><View style={styles.orderActions}>{[["▱", "联系客服"], ["↗", "分享订单"], ["↺", "申请售后"], ["↻", "再次购买"]].map(([icon, label], index) => <Pressable key={label} accessibilityRole="button" onPress={index === 2 ? onAfterSales : index === 3 ? onBuyAgain : () => showNotice(index === 0 ? "客服入口已打开" : "分享信息已准备")} style={styles.orderAction}><Text style={styles.orderActionIcon}>{icon}</Text><Text style={styles.orderActionText}>{label}</Text></Pressable>)}</View></ScrollView></View>;
-}
-function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.circleButton}><Text style={styles.circleButtonText}>{children}</Text></Pressable>; }
+function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={touchTargets.compactIconHitSlop} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}><Text style={styles.circleButtonText}>{children}</Text></Pressable>; }
 function Tag({ label, dark = false }: { label: string; dark?: boolean }) { return <View style={[styles.tag, dark && styles.tagDark]}><Text style={[styles.tagText, dark && styles.tagTextDark]}>{label}</Text></View>; }
 function Meta({ label, value }: { label: string; value: string }) { return <View style={styles.metaRow}><Text style={styles.metaLabel}>{label}</Text><Text style={styles.metaValue}>{value}</Text></View>; }
 function InfoCard({ title, body }: { title: string; body: string }) { return <View style={styles.infoCard}><Text style={styles.infoTitle}>{title}</Text><Text style={styles.infoBody}>{body}</Text></View>; }
@@ -340,7 +361,7 @@ const styles = {
   ...StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  specSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
+  specSheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
   sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill, alignSelf: "center" },
   specHeader: { minHeight: 82, flexDirection: "row", alignItems: "center", gap: 10 },
   specImage: { width: 56, height: 56, borderRadius: 13 },
@@ -354,10 +375,10 @@ const styles = {
   cartSummary: { minHeight: 76, borderRadius: 18, backgroundColor: colors.surface, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", ...shadows.card },
   cartSummaryBody: { ...typography.small, color: colors.muted, marginTop: 2 },
   cartSummaryIcon: { fontSize: 19, color: colors.teal },
-  selectRow: { minHeight: 34, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  selectRow: { minHeight: touchTargets.minimum, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   selectText: { ...typography.small, color: colors.ink, fontWeight: "800" },
   selectMeta: { ...typography.small, color: colors.muted },
-  cartCard: { minHeight: 150, borderRadius: 22, backgroundColor: colors.surface, padding: 11, flexDirection: "row", alignItems: "flex-start", ...shadows.card },
+  cartCard: { minHeight: 180, borderRadius: 22, backgroundColor: colors.surface, padding: 11, flexDirection: "row", alignItems: "flex-start", ...shadows.card },
   checkDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginRight: 8 },
   checkDotText: { color: colors.inverse, fontSize: 10, lineHeight: 12, fontWeight: "900" },
   cartImage: { width: 94, height: 104, borderRadius: 18, backgroundColor: colors.softFill },
@@ -367,26 +388,26 @@ const styles = {
   cartTitleRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   cartTitlePress: { flex: 1, minWidth: 0 },
   removeButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  removeText: { color: colors.quiet, fontSize: 18, lineHeight: 20 },
+  removeText: { color: colors.muted, fontSize: 18, lineHeight: 20 },
   cartTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   cartVariant: { ...typography.utility, color: colors.muted, marginTop: 4 },
   cartPriceRow: { marginTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   cartPrice: { ...typography.heading, color: colors.ink, textAlign: "right" },
-  unitPrice: { ...typography.utility, color: colors.quiet, textAlign: "right", marginTop: 1 },
+  unitPrice: { ...typography.utility, color: colors.muted, textAlign: "right", marginTop: 1 },
   quantity: { borderRadius: 10, backgroundColor: colors.softFill, flexDirection: "row", alignItems: "center" },
-  quantityButton: { width: 29, height: 29, alignItems: "center", justifyContent: "center" },
+  quantityButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   quantityValue: { ...typography.label, color: colors.ink, minWidth: 22, textAlign: "center" },
-  cartItemActions: { position: "absolute", left: -104, right: 0, top: 112, height: 34, flexDirection: "row", gap: 6 },
+  cartItemActions: { position: "absolute", left: -104, right: 0, top: 118, minHeight: touchTargets.minimum, flexDirection: "row", gap: 6 },
   cartSmallButton: { flex: 1, borderRadius: 12, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   cartSmallText: { ...typography.label, color: colors.secondaryInk },
   cartSceneButton: { flex: 1, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   cartSceneText: { ...typography.label, color: colors.inverse },
   cartEmpty: { minHeight: 360, alignItems: "center", justifyContent: "center" },
   cartEmptyIcon: { width: 64, height: 64, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
-  cartEmptyGlyph: { fontSize: 25, color: colors.quiet },
+  cartEmptyGlyph: { fontSize: 25, color: colors.muted },
   cartEmptyTitle: { ...typography.heading, color: colors.ink, marginTop: 12 },
   cartEmptyBody: { ...typography.small, color: colors.muted, marginTop: 3 },
-  cartEmptyButton: { minHeight: 40, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", marginTop: 14 },
+  cartEmptyButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", marginTop: 14 },
   cartEmptyButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   serviceCard: { borderRadius: 18, backgroundColor: colors.surface, padding: 15, marginTop: 4 },
   serviceTitle: { ...typography.heading, color: colors.ink },
@@ -418,13 +439,13 @@ const styles = {
   checkoutProductPrice: { ...typography.small, color: colors.ink, fontWeight: "900" },
   paymentTitle: { ...typography.small, color: colors.secondaryInk, fontWeight: "800", marginTop: 14, marginBottom: 8 },
   paymentRow: { flexDirection: "row", gap: 8 },
-  paymentButton: { flex: 1, minHeight: 42, borderRadius: 14, backgroundColor: colors.softFill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  paymentButton: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   paymentButtonActive: { backgroundColor: colors.infoSoft, borderColor: colors.info },
   paymentText: { ...typography.small, color: colors.muted, fontWeight: "800" },
   paymentTextActive: { color: colors.info },
   checkoutFooter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 12 },
   footerTotal: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  termsRow: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: 8 },
+  termsRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 8 },
   termsBox: { width: 20, height: 20, borderRadius: 7, borderWidth: 1, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
   termsBoxActive: { backgroundColor: colors.teal, borderColor: colors.teal },
   termsCheck: { color: colors.inverse, fontSize: 11, lineHeight: 13, fontWeight: "900" },
@@ -432,8 +453,9 @@ const styles = {
   submitButton: { minHeight: 48, borderRadius: 17, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   submitButtonDisabled: { opacity: 0.38 },
   submitButtonText: { ...typography.body, color: colors.inverse, fontWeight: "900" },
-  demoNotice: { ...typography.utility, color: colors.quiet, textAlign: "center", marginTop: 6 },
-  addressSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 30 },
+  demoNotice: { ...typography.utility, color: colors.muted, textAlign: "center", marginTop: 6 },
+  addressSheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 30 },
+  addressSheetContent: { paddingBottom: spacing.xs },
   addressSheetHeader: { minHeight: 64, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   addressSheetTitle: { ...typography.title, color: colors.ink },
   addressBackText: { ...typography.small, color: colors.info, fontWeight: "800" },
@@ -456,43 +478,8 @@ const styles = {
   successCard: { width: "100%", borderRadius: 18, backgroundColor: colors.surface, paddingHorizontal: 14, marginTop: 24, ...shadows.card },
   successPrimary: { width: "100%", minHeight: 50, borderRadius: 17, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 22 },
   successPrimaryText: { ...typography.body, color: colors.inverse, fontWeight: "900" },
-  successSecondary: { minHeight: 42, alignItems: "center", justifyContent: "center", marginTop: 7 },
+  successSecondary: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginTop: 7 },
   successSecondaryText: { ...typography.small, color: colors.muted, fontWeight: "700" },
-  orderDetailContent: { padding: spacing.lg, paddingBottom: 24 },
-  orderNotice: { position: "absolute", top: 72, alignSelf: "center", zIndex: 20, borderRadius: radii.pill, backgroundColor: colors.darkGlass, paddingHorizontal: 13, paddingVertical: 8 },
-  orderNoticeText: { ...typography.label, color: colors.inverse },
-  orderHero: { minHeight: 82, borderRadius: 18, backgroundColor: colors.ink, padding: 15, flexDirection: "row", alignItems: "center" },
-  orderHeroIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", marginRight: 11 },
-  orderHeroIconText: { color: colors.inverse, fontSize: 17, lineHeight: 20 },
-  orderHeroTitle: { ...typography.heading, color: colors.inverse },
-  orderHeroBody: { ...typography.small, color: colors.inverseMuted, marginTop: 2 },
-  orderSection: { borderRadius: 18, backgroundColor: colors.surface, padding: 15, marginTop: 13, ...shadows.card },
-  orderSectionTitle: { ...typography.heading, color: colors.ink, marginBottom: 14 },
-  timelineRow: { minHeight: 48, flexDirection: "row" },
-  timelineRail: { width: 28, alignItems: "center" },
-  timelineDot: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  timelineDotDone: { backgroundColor: colors.ink },
-  timelineDotText: { ...typography.utility, color: colors.quiet },
-  timelineDotTextDone: { color: colors.inverse },
-  timelineLine: { flex: 1, width: 2, backgroundColor: colors.softFill, marginVertical: 2 },
-  timelineLineDone: { backgroundColor: colors.ink },
-  timelineCopy: { flex: 1, paddingLeft: 8, paddingBottom: 10 },
-  timelineTitle: { ...typography.small, color: colors.ink, fontWeight: "800" },
-  timelineTitleMuted: { color: colors.muted },
-  timelineCurrent: { ...typography.utility, color: colors.info, marginTop: 2 },
-  timelineDone: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  pendingPayment: { borderRadius: 16, borderWidth: 1, borderColor: "#FDE68A", backgroundColor: "#FFFBEB", padding: 13, marginBottom: 13 },
-  pendingPaymentTitle: { ...typography.label, color: colors.warning, fontWeight: "900" },
-  pendingPaymentBody: { ...typography.small, color: colors.warning, marginTop: 4 },
-  orderProduct: { minHeight: 78, borderRadius: 14, backgroundColor: colors.softFill, padding: 9, flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  orderProductImage: { width: 56, height: 58, borderRadius: 11 },
-  orderProductCopy: { flex: 1, minWidth: 0, marginLeft: 9 },
-  orderProductTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  orderProductMeta: { ...typography.utility, color: colors.muted, marginTop: 3 },
-  orderProductPrice: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  orderActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, marginTop: 13 },
-  orderAction: { width: "48.7%", minHeight: 68, borderRadius: 15, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
-  orderActionIcon: { color: colors.info, fontSize: 17, lineHeight: 20 },
-  orderActionText: { ...typography.label, color: colors.secondaryInk, marginTop: 5 },
+  pressed: { opacity: 0.62 },
   }),
 };

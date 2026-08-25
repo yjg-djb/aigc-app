@@ -73,7 +73,7 @@ function Section({ title, subtitle, danger = false, children }: { title: string;
 }
 
 function Field({ label, multiline = false, ...props }: React.ComponentProps<typeof TextInput> & { label: string; multiline?: boolean }) {
-  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput {...props} multiline={multiline} placeholderTextColor={colors.quiet} style={[styles.input, multiline && styles.textarea]} /></View>;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? label} multiline={multiline} placeholderTextColor={colors.quiet} style={[styles.input, multiline && styles.textarea]} /></View>;
 }
 
 function ToggleRow({ label, description, enabled, onPress }: { label: string; description: string; enabled: boolean; onPress: () => void }) {
