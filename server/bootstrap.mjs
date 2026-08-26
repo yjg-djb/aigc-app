@@ -84,7 +84,7 @@ import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.t
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
 import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
 import { createJsonLogger } from "./api/observability.ts";
-import { createApiServer } from "./api/server.ts";
+import { createApiServer, resolveApiListenHost } from "./api/server.ts";
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
@@ -115,6 +115,7 @@ const postgresRuntime = POSTGRES_RUNTIME_CONFIGURATION
   ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION,postgresSchemaMigrations)
   : null;
 const PORT = Number(process.env.API_PORT || 8787);
+const HOST = resolveApiListenHost(process.env.API_HOST);
 const API_RATE_LIMIT_WINDOW_MS = Number(process.env.API_RATE_LIMIT_WINDOW_MS || 60000);
 const API_RATE_LIMIT_MAX = Number(process.env.API_RATE_LIMIT_MAX || 180);
 const API_WRITE_RATE_LIMIT_MAX = Number(process.env.API_WRITE_RATE_LIMIT_MAX || 60);
@@ -555,6 +556,7 @@ export async function startServer() {
   const databaseSchemaVersion = migrationResult.current.at(-1) || null;
   const runtime = createApiServer({
     port: PORT,
+    host: HOST,
     appOrigin: process.env.APP_ORIGIN,
     appEnv: process.env.APP_ENV,
     nodeEnv: process.env.NODE_ENV,

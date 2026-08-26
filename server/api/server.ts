@@ -57,6 +57,22 @@ export interface ApiServerRuntime {
   shutdown(signal?: string): Promise<void>;
 }
 
+const API_LISTEN_HOSTS = new Set([
+  "0.0.0.0",
+  "127.0.0.1",
+  "::",
+  "::1",
+  "localhost",
+]);
+
+export function resolveApiListenHost(value: unknown): string {
+  const host = String(value ?? "").trim().toLowerCase() || "127.0.0.1";
+  if (!API_LISTEN_HOSTS.has(host)) {
+    throw new Error("API_HOST must be an approved loopback or wildcard listen address");
+  }
+  return host;
+}
+
 function positiveInteger(value: number | undefined, fallback: number, name: string): number {
   const resolved = value ?? fallback;
   if (!Number.isInteger(resolved) || resolved <= 0) throw new Error(`${name} must be a positive integer`);

@@ -59,6 +59,7 @@ describe("isolated TypeScript API shell", () => {
       cwd: process.cwd(),
       env: {
         ...process.env,
+        API_HOST: "0.0.0.0",
         API_PORT: String(port),
         API_RATE_LIMIT_MAX: "10",
         API_WRITE_RATE_LIMIT_MAX: "1",
@@ -119,6 +120,10 @@ describe("isolated TypeScript API shell", () => {
       expect(secondWrite.status).toBe(429);
       expect(unstructured).toEqual([]);
       expect(JSON.stringify(records)).not.toContain("test-only-not-a-real-secret");
+      expect(records).toContainEqual(expect.objectContaining({
+        event: "server_started",
+        host: "0.0.0.0",
+      }));
     } finally {
       await stopChild(child);
     }

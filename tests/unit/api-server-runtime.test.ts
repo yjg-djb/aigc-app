@@ -3,7 +3,11 @@ import type { ServerResponse } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createJsonLogger } from "../../server/api/observability.ts";
-import { createApiServer, type ApiServerRuntime } from "../../server/api/server.ts";
+import {
+  createApiServer,
+  resolveApiListenHost,
+  type ApiServerRuntime,
+} from "../../server/api/server.ts";
 
 function send(response: ServerResponse, status: number, payload: unknown): void {
   response.writeHead(status, {
@@ -20,6 +24,14 @@ describe("TypeScript API server runtime", () => {
   afterEach(async () => {
     await runtime?.shutdown("test");
     runtime = null;
+  });
+
+  it("allows only explicit loopback and container wildcard listen addresses", () => {
+    expect(resolveApiListenHost(undefined)).toBe("127.0.0.1");
+    expect(resolveApiListenHost(" 0.0.0.0 ")).toBe("0.0.0.0");
+    expect(resolveApiListenHost("::")).toBe("::");
+    expect(() => resolveApiListenHost("api.example.test"))
+      .toThrow("approved loopback or wildcard listen address");
   });
 
   it("enforces CORS and rate limits and exposes readiness", async () => {
