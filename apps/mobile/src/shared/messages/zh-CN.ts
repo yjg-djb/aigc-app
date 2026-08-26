@@ -1,5 +1,29 @@
 export const zhCN = {
   brand: { name: "IDO", slogan: "享你所想", sloganEn: "MAKE IDEAS REAL" },
+  boundaries: {
+    localPreviewTitle: "本地设计预览",
+    localInteraction: "点赞、关注和收藏不会同步到账号或服务器",
+    localInteractionHint: "仅更新本地设计预览，不会提交到服务器",
+    localComments: "评论只会添加到当前预览，不会公开发布或同步到服务器",
+    localCommerce: "商品与结算为本地演示，不会创建真实订单或发起支付",
+    localMarket: "收藏、加购和购物车数量只保存在当前预览，不会同步到账号或服务器",
+    localStudio: "试穿选择、展示效果和购物车操作均为本地预览，不会提交真实 AI 任务或订单",
+    localProfile: "账号、作品、收藏、消息与设置均为本地演示数据，不会同步到账号或服务器",
+    localCreator: "关注状态只保存在当前预览，不会同步到账号或通知创作者",
+  },
+  navigation: {
+    protectedLinkTitle: "需要安全登录",
+    protectedLinkBody: "当前链接包含受保护内容。正式登录尚未接入，已停止打开且不会展示本地演示数据。",
+    invalidLinkTitle: "无法打开链接",
+    invalidLinkBody: "此链接不在移动端允许的路由范围内，已安全停止打开。",
+    initialLinkErrorTitle: "启动链接读取失败",
+    initialLinkErrorBody: "应用无法读取本次启动链接，请从已验证的页面入口重试。",
+    dismissNotice: "关闭导航提示",
+  },
+  accountSession: {
+    title: "安全登录会话",
+    subtitle: "真实 Keycloak PKCE、SecureStore 与 App API 账号校验",
+  },
   entries: {
     discover: {
       tabs: ["推荐", "关注"],

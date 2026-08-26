@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
+import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, touchTargets, typography } from "../../shared/theme/tokens";
+import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { RoundButton } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
@@ -30,7 +33,9 @@ const cartCards: readonly WorkCard[] = [
 ] as const;
 
 export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void }) {
-  const { height } = useWindowDimensions();
+  const viewport = useWindowDimensions();
+  const layoutPolicy = resolveMobileLayoutPolicy(viewport);
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [activeTab, setActiveTab] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -45,9 +50,9 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
   const [displayAngle, setDisplayAngle] = useState<DisplayAngle>("front");
   const [generationState, setGenerationState] = useState<"idle" | "generating" | "generated" | "error">("idle");
   const [notice, setNotice] = useState("");
-  const heroHeight = Math.max(332, Math.min(438, Math.round(height * 0.47)));
+  const heroHeight = layoutPolicy.studioHeroHeight;
   const visibleCards = activeTab === 0 ? workCards : activeTab === 1 ? favoriteCards : cartCards.filter((item) => cartIds.includes(item.id));
-  const tabCounts = [35, 7, cartIds.length] as const;
+  const tabCounts = [workCards.length, favoriteCards.length, cartIds.length] as const;
   const primaryWork = visibleCards.find((item) => selectedIds.includes(item.id)) ?? visibleCards[0];
   const previewWorks = useMemo(() => {
     const selected = visibleCards.filter((item) => selectedIds.includes(item.id));
@@ -56,18 +61,38 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
   const selectedSubject = studioSubjects.find((item) => item.id === subjectId) ?? studioSubjects[0]!;
   const heroSource: ImageSourcePropType = selectedSubject.source;
 
+  const clearNoticeTimer = () => {
+    cancelTimeout("notice");
+  };
+  const clearGenerationTimer = () => {
+    cancelTimeout("generation");
+  };
+  const clearNoticeAfter = (delay: number) => {
+    scheduleTimeout("notice", () => setNotice(""), delay);
+  };
   const flash = (message: string) => {
     setNotice(message);
-    setTimeout(() => setNotice(""), 1800);
+    clearNoticeAfter(1800);
   };
+  const resetGeneration = () => {
+    clearGenerationTimer();
+    clearNoticeTimer();
+    setNotice("");
+    setGenerationState("idle");
+  };
+  const dismissNotice = () => {
+    clearNoticeTimer();
+    setNotice("");
+  };
+
   const changeTab = (index: number) => {
     setActiveTab(index);
     setSelectedIds([]);
     setDisplayAngle("front");
-    setGenerationState("idle");
+    resetGeneration();
   };
   const toggleWork = (work: WorkCard) => {
-    setGenerationState("idle");
+    resetGeneration();
     setDisplayAngle("front");
     setSelectedIds((current) => {
       if (current.includes(work.id)) return current.filter((id) => id !== work.id);
@@ -85,12 +110,14 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
       setNotice(privacyAccepted ? "请先上传本人全身照片" : "请先阅读并同意本人照片隐私说明");
       return;
     }
+    clearGenerationTimer();
+    clearNoticeTimer();
     setGenerationState("generating");
     setNotice("试穿交互演示中，未提交真实 AI 任务");
-    setTimeout(() => {
+    scheduleTimeout("generation", () => {
       setGenerationState("generated");
       setNotice("演示视角已展开，未生成真实试穿结果");
-      setTimeout(() => setNotice(""), 1900);
+      clearNoticeAfter(1900);
     }, 950);
   };
   const rotate = () => {
@@ -125,8 +152,8 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
             ))}
           </View>
         ) : null}
-        {notice ? <Pressable accessibilityHint="关闭提示" accessibilityRole="button" onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
-        {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityRole="button" onPress={() => setGenerationState("idle")} style={styles.error}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
+        {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+        {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
           <Pressable accessibilityRole="button" accessibilityLabel={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setProductsOpen(true)} style={styles.matchButton}>
             <Image source={primaryWork?.source} style={styles.matchImage} />
@@ -134,11 +161,13 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
             </View>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={generationState === "generated" ? "重新生成" : "开始试穿"} accessibilityState={{ disabled: generationState === "generating" }} disabled={generationState === "generating"} onPress={generate} style={styles.generateButton}>
+          <Pressable accessibilityHint={zhCN.boundaries.localStudio} accessibilityRole="button" accessibilityLabel={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} accessibilityState={{ disabled: generationState === "generating" }} disabled={generationState === "generating"} onPress={generate} style={styles.generateButton}>
             <Text style={styles.generateIcon}>{generationState === "generating" ? "↻" : "✦"}</Text>
           </Pressable>
         </View>
       </View>
+
+      <LocalPreviewNotice message={zhCN.boundaries.localStudio} style={styles.previewBoundary} />
 
       <View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
@@ -159,9 +188,9 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         columnWrapperStyle={styles.workRow}
         ListEmptyComponent={<View style={styles.emptyCart}><View style={styles.emptyCartIcon}><Text style={styles.emptyCartGlyph}>▱</Text></View><Text style={styles.emptyCartTitle}>购物车还是空的</Text><Text style={styles.emptyCartBody}>先去市场加入商品，再回来生成场景展示。</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.emptyCartButton}><Text style={styles.emptyCartButtonText}>去市场看看</Text></Pressable></View>}
         renderItem={({ item }) => {
-          const selected = selectedIds.includes(item.id) || (!selectedIds.length && item.id === primaryWork?.id);
+          const selected = selectedIds.includes(item.id);
           return (
-            <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, selected && styles.workCardActive]}>
+            <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${selected ? "移出" : "加入"}本地试穿预览：${item.title}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, selected && styles.workCardActive]}>
               <View style={styles.workImageWrap}>
                 <Image source={item.source} resizeMode="cover" style={styles.workImage} />
                 <View style={styles.workType}><Text style={styles.workTypeText}>{item.type}</Text></View>
@@ -171,7 +200,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
                 <Text numberOfLines={1} style={styles.workTitle}>{item.title}</Text>
                 <View style={styles.workMetaRow}>
                   <Text numberOfLines={1} style={styles.workMeta}>{item.tag}</Text>
-                  <Text style={styles.workAction}>{selected ? "已加入试穿" : item.action}</Text>
+                  <Text style={styles.workAction}>{selected ? "本地已选" : item.action}</Text>
                 </View>
               </View>
             </Pressable>
@@ -188,10 +217,10 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         privacyAccepted={privacyAccepted}
         hasSelfPhoto={hasSelfPhoto}
         onClose={() => setPickerOpen(false)}
-        onDeleteSelfPhoto={() => { setHasSelfPhoto(false); setSourceMode("system"); setGenerationState("idle"); setUploadError(""); flash("本人照片已从当前试穿会话移除"); }}
-        onSelectSubject={(id) => { setSubjectId(id); setSourceMode("system"); setGenerationState("idle"); }}
-        onSelectScene={(value) => { setScene(value); setGenerationState("idle"); }}
-        onSelectSource={(value) => { setSourceMode(value); setUploadError(""); }}
+        onDeleteSelfPhoto={() => { setHasSelfPhoto(false); setSourceMode("system"); resetGeneration(); setUploadError(""); flash("本人照片已从当前试穿会话移除"); }}
+        onSelectSubject={(id) => { setSubjectId(id); setSourceMode("system"); resetGeneration(); }}
+        onSelectScene={(value) => { setScene(value); resetGeneration(); }}
+        onSelectSource={(value) => { setSourceMode(value); resetGeneration(); setUploadError(""); }}
         onTogglePrivacy={() => { setPrivacyAccepted((value) => !value); setUploadError(""); }}
         onUpload={() => setUploadError(privacyAccepted ? "当前开发构建尚未接入媒体适配器，不会伪造照片选择成功" : "请先阅读并同意本人照片隐私说明")}
       />
@@ -215,6 +244,7 @@ const styles = StyleSheet.create({
   heroBackdropTint: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(196,197,201,0.48)" },
   heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.08)" },
+  previewBoundary: { marginTop: 7 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroTopActions: { flexDirection: "row", gap: 7 },
   angleTabs: { position: "absolute", left: 54, top: 11, flexDirection: "row", borderRadius: radii.pill, backgroundColor: colors.darkGlass, padding: 3 },
@@ -226,6 +256,7 @@ const styles = StyleSheet.create({
   noticeText: { ...typography.label, color: colors.inverse },
   error: { position: "absolute", bottom: 68, left: 16, right: 16, borderRadius: radii.pill, backgroundColor: "rgba(225,29,72,0.92)", padding: 10 },
   errorText: { ...typography.label, color: colors.inverse, textAlign: "center" },
+  heroMessageLargeText: { left: 12, right: 12, borderRadius: radii.md },
   heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   matchButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, padding: (touchTargets.minimum - 36) / 2, backgroundColor: colors.darkGlass },
   matchImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.softFill },

@@ -142,6 +142,7 @@ export default function App() {
           <StatusRow label="Client / Audience" value={`${authPolicy.clientId} / ${authPolicy.audience}`} ok />
           <StatusRow label="安全会话" value={identityStatus} ok={identity.present} />
           <StatusRow label="/api/account" value={accountStatus} ok={identity.accountVerified} />
+          <StatusRow label="Request ID" value={identity.requestId ?? "尚无"} ok={Boolean(identity.requestId)} />
           <StatusRow label="过期时间" value={identity.expiresAt ?? "尚无"} ok={identity.present} />
           <View style={styles.grid}>
             <ActionButton label="浏览器登录并验号" disabled={!available || action !== null} onPress={() => void run("sign-in", async () => {

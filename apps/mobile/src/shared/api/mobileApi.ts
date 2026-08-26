@@ -23,4 +23,7 @@ export const mobileApi: MobileApiClient = {
   request(path, options) {
     return configuredClient.request(path, options);
   },
+  requestWithMetadata(path, options) {
+    return configuredClient.requestWithMetadata(path, options);
+  },
 };

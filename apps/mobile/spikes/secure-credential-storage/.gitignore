@@ -1,4 +1,5 @@
 node_modules/
+.eas-artifacts/
 .expo/
 .tmp-*/
 .local-tools/

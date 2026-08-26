@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 
 import type { DemoCatalogProduct } from "../../shared/catalog/demoCatalog";
 import { demoOrders } from "../../shared/catalog/demoOrders";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
@@ -20,12 +21,13 @@ type OrderDetailScreenProps = {
 };
 
 export function OrderDetailScreen({ orderId, items, quantities, total, onAfterSales, onBack, onBuyAgain }: OrderDetailScreenProps) {
+  const { scheduleTimeout } = useManagedTimeouts();
   const existingOrder = demoOrders.find((order) => order.number === orderId);
   const currentStep = existingOrder?.progress ?? 0;
   const orderTotal = existingOrder?.price ?? total;
   const [notice, setNotice] = useState("");
   const [shareVisible, setShareVisible] = useState(false);
-  const showNotice = (message: string) => { setNotice(message); setTimeout(() => setNotice(""), 1600); };
+  const showNotice = (message: string) => { setNotice(message); scheduleTimeout("notice", () => setNotice(""), 1600); };
   const productRows = existingOrder ? (
     <View style={styles.orderProduct}>
       <Image source={existingOrder.image} style={styles.orderProductImage} />

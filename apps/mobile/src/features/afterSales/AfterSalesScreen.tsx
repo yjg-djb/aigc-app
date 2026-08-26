@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { demoOrders } from "../../shared/catalog/demoOrders";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
@@ -14,6 +15,7 @@ const serviceRecords = [
 ] as const;
 
 export function AfterSalesScreen({ orderId, onBack }: { orderId: string; onBack: () => void }) {
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const order = demoOrders.find((item) => item.number === orderId) ?? demoOrders[0]!;
   const [activeTab, setActiveTab] = useState<"申请售后" | "处理记录">("申请售后");
   const [serviceType, setServiceType] = useState<(typeof serviceTypes)[number]>("仅退款");
@@ -25,13 +27,14 @@ export function AfterSalesScreen({ orderId, onBack }: { orderId: string; onBack:
   const refundAmount = useMemo(() => `¥${order.price.toLocaleString("zh-CN")}`, [order.price]);
   const flash = (message: string) => {
     setNotice(message);
-    setTimeout(() => setNotice(""), 2400);
+    scheduleTimeout("notice", () => setNotice(""), 2400);
   };
+  const dismissNotice = () => { cancelTimeout("notice"); setNotice(""); };
 
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="订单详情" title="售后服务" subtitle={`${order.number} · 按履约单申请`} onBack={onBack} />
-      {notice ? <Pressable accessibilityRole="button" onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+      {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
       <View accessibilityRole="tablist" style={styles.tabs}>{(["申请售后", "处理记录"] as const).map((tab) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => setActiveTab(tab)} style={[styles.tab, activeTab === tab && styles.tabActive]}><Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>{tab}</Text></Pressable>)}</View>
 
       {activeTab === "申请售后" ? (

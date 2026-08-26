@@ -7,3 +7,7 @@ allowBuilds:
   dtrace-provider: false
 
 minimumReleaseAge: 10080
+
+overrides:
+  expo-constants: 57.0.10
+  expo-linking: 57.0.5

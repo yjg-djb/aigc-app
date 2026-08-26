@@ -14,13 +14,16 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 
@@ -92,9 +95,9 @@ const stories: readonly Story[] = [
   },
 ];
 
-function RailAction({ symbol, value, active = false, onPress }: { symbol: string; value?: string; active?: boolean; onPress?: () => void }) {
+function RailAction({ symbol, value, active = false, accessibilityLabel, accessibilityHint, onPress }: { symbol: string; value?: string; active?: boolean; accessibilityLabel: string; accessibilityHint?: string; onPress?: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={value ?? symbol} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}>
+    <Pressable accessibilityHint={accessibilityHint} accessibilityLabel={accessibilityLabel} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}>
       <Text style={[styles.railSymbol, active && styles.railSymbolActive]}>{symbol}</Text>
       {value ? <Text style={styles.railValue}>{value}</Text> : null}
     </Pressable>
@@ -105,9 +108,16 @@ type SheetState = "collapsed" | "half" | "full";
 
 function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: { items: readonly Product[]; onCheckout: (id: string) => void; onCustomize: () => void; onOpenProduct: (id: string) => void }) {
   const reducedMotion = useReducedMotion();
+  const viewport = useWindowDimensions();
+  const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const [state, setState] = useState<SheetState>("collapsed");
   const [quickBuy, setQuickBuy] = useState<Product>();
   const expanded = state !== "collapsed";
+  const productSheetHeight = state === "collapsed"
+    ? layoutPolicy.isLargeText ? 112 : 78
+    : state === "half"
+      ? Math.min(Math.round(viewport.height * (layoutPolicy.isLargeText ? 0.6 : 0.5)), layoutPolicy.isLargeText ? 430 : 330)
+      : layoutPolicy.isLargeText ? "82%" : "76%";
   const responder = useMemo(
     () =>
       PanResponder.create({
@@ -121,7 +131,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
   );
 
   return (
-    <View style={[styles.productSheet, state === "half" && styles.productSheetHalf, state === "full" && styles.productSheetFull]}>
+    <View style={[styles.productSheet, { height: productSheetHeight }]}>
       {expanded ? (
         <>
           <Pressable
@@ -150,19 +160,21 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
             decelerationRate="fast"
             contentContainerStyle={styles.productList}
             renderItem={({ item, index }) => (
-              <Pressable accessibilityRole="button" onPress={() => onOpenProduct(item.id)} style={styles.productCard}>
-                <Image source={item.image} resizeMode="cover" style={styles.productImage} />
+              <View style={styles.productCard}>
+                <Image accessible={false} source={item.image} resizeMode="cover" style={styles.productImage} />
                 <View style={styles.productCardShade} />
-                <Text style={styles.productIndex}>0{index + 1}</Text>
-                <View style={styles.productCopy}>
-                  <Text numberOfLines={1} style={styles.productTitle}>{item.title}</Text>
-                  <Text numberOfLines={1} style={styles.productMeta}>{item.meta}</Text>
-                </View>
+                <Pressable accessibilityHint="打开商品详情" accessibilityLabel={`${item.title}，${item.meta}`} accessibilityRole="button" onPress={() => onOpenProduct(item.id)} style={({ pressed }) => [styles.productDetails, pressed && styles.pressed]}>
+                  <Text style={styles.productIndex}>0{index + 1}</Text>
+                  <View style={styles.productCopy}>
+                    <Text numberOfLines={1} style={styles.productTitle}>{item.title}</Text>
+                    <Text numberOfLines={1} style={styles.productMeta}>{item.meta}</Text>
+                  </View>
+                </Pressable>
                 <View style={styles.productActions}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`购买${item.title}`} onPress={() => setQuickBuy(item)} style={styles.productBuy}><Text style={styles.productBuyText}>购买</Text></Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`定制${item.title}`} onPress={onCustomize} style={styles.productCustomize}><Text style={styles.productCustomizeText}>定制同款</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`购买${item.title}`} onPress={() => setQuickBuy(item)} style={({ pressed }) => [styles.productBuy, pressed && styles.pressed]}><Text style={styles.productBuyText}>购买</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`定制${item.title}`} onPress={onCustomize} style={({ pressed }) => [styles.productCustomize, pressed && styles.pressed]}><Text style={styles.productCustomizeText}>定制同款</Text></Pressable>
                 </View>
-              </Pressable>
+              </View>
             )}
           />
         </>
@@ -184,7 +196,22 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
         </Pressable>
       )}
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setQuickBuy(undefined)} transparent visible={Boolean(quickBuy)}>
-        <View style={styles.modalRoot}><Pressable accessibilityLabel="关闭购买面板" accessibilityRole="button" onPress={() => setQuickBuy(undefined)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.quickBuySheet}><View style={styles.actionHandle} /><View style={styles.quickBuyHeader}>{quickBuy ? <Image source={quickBuy.image} style={styles.quickBuyImage} /> : null}<View style={styles.quickBuyCopy}><Text numberOfLines={1} style={styles.quickBuyTitle}>{quickBuy?.title}</Text><Text style={styles.quickBuyMeta}>{quickBuy?.meta} · 现货同款</Text></View><Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={styles.actionClose}><Text style={styles.actionCloseText}>×</Text></Pressable></View><View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>¥0</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View><View style={styles.quickBuyActions}><Pressable accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onOpenProduct(id); }} style={styles.quickBuySecondary}><Text style={styles.quickBuySecondaryText}>查看详情</Text></Pressable><Pressable accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onCheckout(id); }} style={styles.quickBuyPrimary}><Text style={styles.quickBuyPrimaryText}>✓ 确认购买</Text></Pressable></View></View></View>
+        <View style={styles.modalRoot}>
+          <Pressable accessibilityLabel="关闭购买面板" accessibilityRole="button" onPress={() => setQuickBuy(undefined)} style={styles.scrim} />
+          <View accessibilityViewIsModal style={[styles.quickBuySheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+            <ScrollView contentContainerStyle={styles.quickBuyContent} showsVerticalScrollIndicator={false}>
+              <View style={styles.actionHandle} />
+              <View style={styles.quickBuyHeader}>
+                {quickBuy ? <Image accessible={false} source={quickBuy.image} style={styles.quickBuyImage} /> : null}
+                <View style={styles.quickBuyCopy}><Text numberOfLines={1} style={styles.quickBuyTitle}>{quickBuy?.title}</Text><Text style={styles.quickBuyMeta}>{quickBuy?.meta} · 本地商品预览</Text></View>
+                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={styles.actionClose}><Text style={styles.actionCloseText}>×</Text></Pressable>
+              </View>
+              <LocalPreviewNotice message={zhCN.boundaries.localCommerce} style={styles.quickBuyBoundary} />
+              <View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>¥0</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View>
+              <View style={styles.quickBuyActions}><Pressable accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onOpenProduct(id); }} style={styles.quickBuySecondary}><Text style={styles.quickBuySecondaryText}>查看详情</Text></Pressable><Pressable accessibilityHint="打开本地结算演示，不会创建真实订单" accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onCheckout(id); }} style={styles.quickBuyPrimary}><Text style={styles.quickBuyPrimaryText}>进入结算预览</Text></Pressable></View>
+            </ScrollView>
+          </View>
+        </View>
       </Modal>
     </View>
   );
@@ -192,6 +219,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
 
 function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStory, onTabChange, onToggleFollow, onCheckout, onCustomize, onOpen, onOpenProduct }: { item: Story; height: number; activeTab: number; followed: boolean; storyIndex: number; onSelectStory: (index: number) => void; onTabChange: (index: number) => void; onToggleFollow: () => void; onCheckout: (id: string) => void; onCustomize: () => void; onOpen: (route: ConsumerRoute) => void; onOpenProduct: (id: string) => void }) {
   const reducedMotion = useReducedMotion();
+  const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -226,15 +254,17 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
         </Pressable>
       </View>
 
+      <LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" />
+
       <View style={[styles.rail, compactHeight && styles.railCompact]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={followed ? "取消关注" : "关注创作者"} onPress={onToggleFollow} style={styles.avatarWrap}>
+        <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={followed ? "取消本地预览关注" : "在本地预览中关注创作者"} onPress={onToggleFollow} style={styles.avatarWrap}>
           <Image source={avatar} style={styles.avatar} />
           <View style={[styles.follow, followed && styles.followActive]}><Text style={[styles.followText, followed && styles.followTextActive]}>{followed ? "✓" : "＋"}</Text></View>
         </Pressable>
-        <RailAction active={liked} onPress={() => setLiked((value) => !value)} symbol="♥" value={copy.stats.likes} />
-        <RailAction onPress={() => setPanel("comments")} symbol="▰" value={copy.stats.comments} />
-        <RailAction active={saved} onPress={() => setSaved((value) => !value)} symbol="★" value={saved ? copy.stats.saves : "收藏"} />
-        <RailAction onPress={() => setShareVisible(true)} symbol="⌘" value="分享" />
+        <RailAction accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${liked ? "取消本地预览点赞" : "在本地预览中点赞"}，${copy.stats.likes}`} active={liked} onPress={() => setLiked((value) => !value)} symbol="♥" value={copy.stats.likes} />
+        <RailAction accessibilityLabel={`查看评论，${copy.stats.comments} 条`} onPress={() => setPanel("comments")} symbol="▰" value={copy.stats.comments} />
+        <RailAction accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={saved ? "取消本地预览收藏" : "在本地预览中收藏"} active={saved} onPress={() => setSaved((value) => !value)} symbol="★" value={saved ? copy.stats.saves : "收藏"} />
+        <RailAction accessibilityLabel="打开分享选项" onPress={() => setShareVisible(true)} symbol="⌘" value="分享" />
         <Pressable accessibilityRole="button" accessibilityLabel={musicOn ? "关闭背景音乐" : "开启背景音乐"} accessibilityState={{ checked: musicOn }} hitSlop={touchTargets.compactIconHitSlop} onPress={() => setMusicOn((value) => !value)} style={[styles.music, musicOn && styles.musicActive]}><Text style={styles.musicText}>{musicOn ? "♪" : "×"}</Text></Pressable>
       </View>
 
@@ -268,18 +298,19 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={styles.actionSheet}>
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} accessibilityViewIsModal style={[styles.actionSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.actionHandle} />
             <View style={styles.actionHeader}>
               <Text style={styles.actionTitle}>评论 {copy.stats.comments}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setPanel(null)} style={styles.actionClose}><Text style={styles.actionCloseText}>×</Text></Pressable>
             </View>
+            <LocalPreviewNotice message={zhCN.boundaries.localComments} style={styles.commentBoundary} />
             <ScrollView contentContainerStyle={styles.commentList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.commentScroll}>
               <View style={styles.commentRow}><Image source={avatar} style={styles.commentAvatar} /><View style={styles.commentCopy}><Text style={styles.commentName}>山野同行者</Text><Text style={styles.commentText}>两套颜色在雪面上都很清楚，动态镜头很有力量。</Text><Text style={styles.commentMeta}>2 小时前 · 赞 36</Text></View></View>
               <View style={styles.commentRow}><Image source={require("../../../assets/model-female-bob.webp")} style={styles.commentAvatar} /><View style={styles.commentCopy}><Text style={styles.commentName}>Mia</Text><Text style={styles.commentText}>想看冰川白版本的侧面细节。</Text><Text style={styles.commentMeta}>5 小时前 · 赞 18</Text></View></View>
-              {submittedComments.map((text, index) => <View key={`${text}-${index}`} style={styles.commentRow}><Image source={avatar} style={styles.commentAvatar} /><View style={styles.commentCopy}><Text style={styles.commentName}>演示用户</Text><Text style={styles.commentText}>{text}</Text><Text style={styles.commentMeta}>刚刚</Text></View></View>)}
+              {submittedComments.map((text, index) => <View key={`${text}-${index}`} style={styles.commentRow}><Image source={avatar} style={styles.commentAvatar} /><View style={styles.commentCopy}><Text style={styles.commentName}>本地预览</Text><Text style={styles.commentText}>{text}</Text><Text style={styles.commentMeta}>仅当前预览可见</Text></View></View>)}
             </ScrollView>
-            <View style={styles.commentComposer}><TextInput accessibilityLabel="评论内容" value={comment} onChangeText={setComment} placeholder="说点什么……" placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityRole="button" accessibilityState={{ disabled: !comment.trim() }} disabled={!comment.trim()} onPress={() => { const text = comment.trim(); if (!text) return; setSubmittedComments((current) => [...current, text]); setComment(""); }} style={[styles.commentSend, !comment.trim() && styles.commentSendDisabled]}><Text style={styles.commentSendText}>发送</Text></Pressable></View>
+            <View style={styles.commentComposer}><TextInput accessibilityHint={zhCN.boundaries.localComments} accessibilityLabel="评论内容" value={comment} onChangeText={setComment} placeholder="添加到本地评论预览……" placeholderTextColor={colors.quiet} style={styles.commentInput} /><Pressable accessibilityHint={zhCN.boundaries.localComments} accessibilityLabel="添加到本地评论预览" accessibilityRole="button" accessibilityState={{ disabled: !comment.trim() }} disabled={!comment.trim()} onPress={() => { const text = comment.trim(); if (!text) return; setSubmittedComments((current) => [...current, text]); setComment(""); }} style={[styles.commentSend, !comment.trim() && styles.commentSendDisabled]}><Text style={styles.commentSendText}>添加</Text></Pressable></View>
           </KeyboardAvoidingView>
         </View>
       </Modal>
@@ -301,7 +332,7 @@ export function DiscoverScreen({ onCheckout, onCustomize, onOpen, onOpenProduct 
   return (
     <View onLayout={onLayout} style={styles.screen}>
       {feedHeight ? (
-        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} /></Pressable></View><View style={styles.followingEmptyIcon}><Text style={styles.followingEmptyIconText}>◎</Text></View><Text style={styles.followingEmptyTitle}>还没有关注内容</Text><Text style={styles.followingEmptyBody}>先在推荐页关注喜欢的创作者，{`\n`}他们的新作品会出现在这里。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={styles.followingEmptyButton}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
+        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><Text style={styles.followingEmptyIconText}>◎</Text></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={styles.followingEmptyButton}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
           ref={listRef}
           data={stories}
           keyExtractor={(item) => item.id}
@@ -356,6 +387,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  previewNotice: { position: "absolute", top: 60, left: spacing.md, right: 70 },
   rail: { position: "absolute", right: 8, bottom: 142, alignItems: "center", gap: 7 },
   railCompact: { bottom: 132, gap: 5 },
   railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
@@ -387,9 +419,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 23, lineHeight: 29, fontWeight: "900", letterSpacing: -0.45, color: colors.inverse, textShadowColor: colors.deepScrim, textShadowRadius: 6 },
   body: { ...typography.small, color: "rgba(255,255,255,0.92)", marginTop: 3, maxWidth: 300, textShadowColor: "rgba(0,0,0,0.72)", textShadowRadius: 5 },
   topic: { ...typography.utility, color: colors.inverseMuted, fontWeight: "700", marginBottom: 1, textShadowColor: colors.deepScrim, textShadowRadius: 5 },
-  productSheet: { position: "absolute", left: 0, right: 0, bottom: 0, height: 78, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: "rgba(252,252,252,0.98)", overflow: "hidden" },
-  productSheetHalf: { height: 330 },
-  productSheetFull: { height: "76%" },
+  productSheet: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: "rgba(252,252,252,0.98)", overflow: "hidden" },
   sheetHeader: { paddingHorizontal: 14, paddingTop: 5, paddingBottom: 7 },
   sheetHandle: { alignSelf: "center", width: 34, height: 3, borderRadius: 2, backgroundColor: "rgba(17,17,17,0.22)" },
   sheetHeadingRow: { minHeight: 35, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -406,24 +436,27 @@ const styles = StyleSheet.create({
   productCard: { width: 214, height: 268, borderRadius: radii.lg, overflow: "hidden", backgroundColor: colors.softFill, justifyContent: "flex-end" },
   productImage: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, width: undefined, height: undefined },
   productCardShade: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.18)" },
+  productDetails: { position: "absolute", left: 0, right: 0, top: 0, bottom: 65, justifyContent: "flex-end", padding: 13 },
   productIndex: { position: "absolute", left: 12, top: 10, ...typography.utility, color: colors.inverse },
-  productCopy: { padding: 13, paddingBottom: 66 },
+  productCopy: { minWidth: 0 },
   productTitle: { ...typography.heading, color: colors.inverse },
   productMeta: { ...typography.utility, color: "rgba(255,255,255,0.76)", marginTop: 2 },
-  productActions: { position: "absolute", left: 12, right: 12, bottom: 11, flexDirection: "row", gap: 6 },
+  productActions: { position: "absolute", left: 12, right: 12, bottom: 11, flexDirection: "row", gap: spacing.sm },
   productBuy: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
   productBuyText: { ...typography.label, color: colors.ink, fontWeight: "900" },
   productCustomize: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   productCustomizeText: { ...typography.label, color: colors.inverse, fontWeight: "900" },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  actionSheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
-  quickBuySheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
+  actionSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
+  quickBuySheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
+  quickBuyContent: { paddingBottom: spacing.xxs },
   quickBuyHeader: { minHeight: 78, flexDirection: "row", alignItems: "center", gap: 10 },
   quickBuyImage: { width: 56, height: 56, borderRadius: 13 },
   quickBuyCopy: { flex: 1, minWidth: 0 },
   quickBuyTitle: { ...typography.heading, color: colors.ink },
   quickBuyMeta: { ...typography.utility, color: colors.muted, marginTop: 3 },
+  quickBuyBoundary: { marginBottom: spacing.sm },
   quickBuyCost: { borderRadius: 16, backgroundColor: colors.softFill, paddingHorizontal: 13 },
   quickBuyRow: { minHeight: 39, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   quickBuyLabel: { ...typography.small, color: colors.muted },
@@ -438,6 +471,7 @@ const styles = StyleSheet.create({
   actionTitle: { ...typography.heading, color: colors.ink },
   actionClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   actionCloseText: { color: colors.ink, fontSize: 22, lineHeight: 24 },
+  commentBoundary: { marginBottom: spacing.sm },
   commentScroll: { flexShrink: 1 },
   commentList: { gap: 14, paddingBottom: 12 },
   commentRow: { flexDirection: "row", alignItems: "flex-start" },

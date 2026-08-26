@@ -7,6 +7,7 @@ import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
 import { useMarketCatalog, type ConnectedMarketData, type MarketCatalogState } from "./useMarketCatalog";
 
@@ -72,13 +73,15 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
           <Pressable accessibilityRole="button" accessibilityLabel="品牌店铺" onPress={() => onOpenStore("snowline")} style={({ pressed }) => [styles.storeActionButton, pressed && styles.pressed]}>
             <Image accessible={false} source={storeActionIcon} style={styles.storeActionIcon} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`购物车，${cartCount} 件商品`} onPress={() => onOpen("cart")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+          <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`本地购物车预览，${cartCount} 件商品`} onPress={() => onOpen("cart")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
             <View style={styles.bagHandle} />
             <View style={styles.bagBody} />
             {cartCount ? <View style={styles.cartBadge}><Text style={styles.cartBadgeText}>{cartCount > 99 ? "99+" : cartCount}</Text></View> : null}
           </Pressable>
         </View>
       </View>
+
+      <LocalPreviewNotice message={zhCN.boundaries.localMarket} style={styles.previewBoundary} />
 
       <View accessibilityLabel={copy.search} style={styles.search}>
         <SearchGlyph />
@@ -106,7 +109,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
               </Pressable>
               <View style={styles.featuredTop}>
                 <Text style={styles.featuredIndex}>EDIT / 0{index + 1}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={savedFeatures.includes(index) ? "取消收藏" : "收藏模板"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => toggleFeatureSave(index)} style={[styles.saveButton, savedFeatures.includes(index) && styles.saveButtonActive]}><Text style={[styles.saveIcon, savedFeatures.includes(index) && styles.saveIconActive]}>{savedFeatures.includes(index) ? "♥" : "♡"}</Text></Pressable>
+                <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={savedFeatures.includes(index) ? "取消本地模板收藏" : "添加到本地模板收藏"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => toggleFeatureSave(index)} style={[styles.saveButton, savedFeatures.includes(index) && styles.saveButtonActive]}><Text style={[styles.saveIcon, savedFeatures.includes(index) && styles.saveIconActive]}>{savedFeatures.includes(index) ? "♥" : "♡"}</Text></Pressable>
               </View>
               <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={styles.featuredBottom}>
                 <Text style={styles.featuredTitle}>{index === 0 ? "雪线跃迁：极昼×熔岩" : "极昼冰川计划"}</Text>
@@ -324,7 +327,7 @@ function MarketProductCard({ product, cartIds, savedIds, onAddToCart, onCustomiz
           <View style={styles.productShade} />
           <View style={styles.productBadges}><Text style={styles.productBadge}>店铺</Text><Text style={styles.customBadge}>支持定制</Text></View>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={saved ? "取消收藏" : "收藏商品"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(product.id)} style={[styles.productSave, saved && styles.productSaveActive]}><Text style={[styles.productSaveText, saved && styles.productSaveTextActive]}>{saved ? "♥" : "♡"}</Text></Pressable>
+        <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={saved ? "取消本地商品收藏" : "添加到本地商品收藏"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(product.id)} style={[styles.productSave, saved && styles.productSaveActive]}><Text style={[styles.productSaveText, saved && styles.productSaveTextActive]}>{saved ? "♥" : "♡"}</Text></Pressable>
       </View>
       <View style={styles.productFooter}>
         <Pressable accessibilityRole="button" onPress={onDetail} style={styles.productInfoAction}>
@@ -332,7 +335,7 @@ function MarketProductCard({ product, cartIds, savedIds, onAddToCart, onCustomiz
           <Text numberOfLines={1} style={styles.productMeta}>{product.type} · {product.meta}</Text>
         </Pressable>
         <View style={styles.productActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${inCart ? "已加入购物车" : "加入购物车"}：${product.name}`} onPress={() => onAddToCart(product.id)} style={[styles.productCartAction, inCart && styles.productCartActionActive]}><Text style={[styles.productCartActionText, inCart && styles.productCartActionTextActive]}>{inCart ? "✓" : "▱"}</Text></Pressable>
+          <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`${inCart ? "已在本地购物车预览" : "加入本地购物车预览"}：${product.name}`} onPress={() => onAddToCart(product.id)} style={[styles.productCartAction, inCart && styles.productCartActionActive]}><Text style={[styles.productCartActionText, inCart && styles.productCartActionTextActive]}>{inCart ? "✓" : "▱"}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={onDetail} style={styles.productBuyAction}><Text style={styles.productBuyActionText}>选择规格</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.productCustomizeAction}><Text style={styles.productCustomizeActionText}>定制同款</Text></Pressable>
         </View>
@@ -345,6 +348,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingTop: 12, paddingBottom: 20, backgroundColor: colors.canvas },
   headerRow: { minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { ...typography.title, color: colors.ink },
+  previewBoundary: { marginTop: spacing.sm },
   headerActions: { flexDirection: "row", gap: 7 },
   storeActionButton: { width: 58, height: 44, alignItems: "center", justifyContent: "center" },
   storeActionIcon: { width: 58, height: 44, resizeMode: "contain" },

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastReviewedAt": "2026-08-03",
+  "lastReviewedAt": "2026-08-25",
   "packages": [
     {
       "name": "expo",
@@ -15,6 +15,42 @@
       "versionPolicy": "expo-aligned",
       "directImportAllowed": true,
       "reason": "Selected native UI runtime."
+    },
+    {
+      "name": "expo-auth-session",
+      "status": "approved",
+      "versionPolicy": "exact",
+      "allowedSpec": "57.0.6",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform/auth"],
+      "reason": "Validated Authorization Code + PKCE S256 implementation for the approved secure-credential-storage capability; Android/iOS Development and Release-evidence builds passed on 2026-08-25."
+    },
+    {
+      "name": "expo-dev-client",
+      "status": "approved",
+      "versionPolicy": "exact",
+      "allowedSpec": "57.0.10",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform"],
+      "reason": "Validated Expo Development Build runtime used by the approved dual-platform authentication evidence on 2026-08-25."
+    },
+    {
+      "name": "expo-secure-store",
+      "status": "approved",
+      "versionPolicy": "exact",
+      "allowedSpec": "57.0.1",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform/auth"],
+      "reason": "Approved Keychain/Keystore-backed implementation for secure-credential-storage after dual-platform Development and Release-evidence acceptance on 2026-08-25."
+    },
+    {
+      "name": "expo-web-browser",
+      "status": "approved",
+      "versionPolicy": "exact",
+      "allowedSpec": "57.0.2",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform/auth"],
+      "reason": "Validated system-browser OIDC login and logout return path for the approved secure-credential-storage capability on 2026-08-25."
     }
   ],
   "capabilities": [
@@ -138,7 +174,7 @@
     {
       "id": "secure-credential-storage",
       "priority": "P0",
-      "status": "spike-required",
+      "status": "approved",
       "platforms": ["android", "ios"],
       "ownedModulePath": "modules/secure-credentials-extension",
       "implementationPolicy": "Use Keychain/Keystore-backed storage through an approved Expo-compatible adapter; API and merchant secrets remain server-side.",

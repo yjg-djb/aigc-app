@@ -3,6 +3,8 @@ import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Te
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { RoundButton } from "../../shared/ui/Primitives";
 import {
@@ -33,8 +35,10 @@ const candidateImages = [
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
 export function CreateScreen({ onComplete }: { onComplete: () => void }) {
-  const { height } = useWindowDimensions();
+  const viewport = useWindowDimensions();
+  const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(createTemplates[0]!);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
@@ -55,16 +59,17 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
   const [designerName, setDesignerName] = useState("AI 设计师");
   const [designerAvatar, setDesignerAvatar] = useState<number>(require("../../../assets/ido-auth-original.png"));
   const [attributes, setAttributes] = useState<AttributeState>({ material: "防水尼龙", tone: "黑 / 白", accent: "冷白", size: "M", engraving: "", position: "胸前" });
-  const heroHeight = Math.max(304, Math.min(390, Math.round(height * 0.43)));
+  const heroHeight = layoutPolicy.createHeroHeight;
   const viewLabels = ["正面", "侧面", "细节", "佩戴"] as const;
   const quickStarts = useMemo(() => copy.quickPrompts, []);
 
   const showNotice = (message: string) => {
     setDraftNotice(message);
-    setTimeout(() => setDraftNotice(""), 1900);
+    scheduleTimeout("notice", () => setDraftNotice(""), 1900);
   };
 
   const selectTemplate = (template: CreateTemplate) => {
+    cancelTimeout("generation");
     setSelectedTemplate(template);
     setAppliedImage(undefined);
     setItems([]);
@@ -72,6 +77,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
     setQuotedItem(undefined);
     setSelectedConceptId("");
     setAppliedItemId("");
+    setGenerating(false);
     setTemplatePickerOpen(false);
     showNotice("已切换模板");
   };
@@ -85,7 +91,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
     setQuotedItem(undefined);
     setGenerating(true);
     setStageLabel("交互演示：正在整理你提供的文字…");
-    setTimeout(() => {
+    scheduleTimeout("generation", () => {
       const stamp = Date.now();
       setItems((current) => [
         ...current,
@@ -103,7 +109,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
     setItems((current) => [...current, { id: `choice-${Date.now()}`, role: "user", content: `我选择「${concept.title}」方向，请先做一版视觉草案。` }]);
     setGenerating(true);
     setStageLabel("交互演示：正在展示本地视觉样例…");
-    setTimeout(() => {
+    scheduleTimeout("generation", () => {
       setItems((current) => [...current, {
         id: `candidate-${Date.now()}`,
         role: "assistant",
@@ -123,7 +129,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
 
   const completeCreation = () => {
     showNotice("本地交互演示已完成，未保存到服务端");
-    setTimeout(onComplete, 160);
+    scheduleTimeout("complete", onComplete, 160);
   };
 
   const refreshBudget = () => {
@@ -132,7 +138,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
 
   return (
     <View style={styles.screen}>
-      {draftNotice ? <View style={styles.notice}><Text style={styles.noticeText}>✓ {draftNotice}</Text></View> : null}
+      {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><Text style={styles.noticeText}>✓ {draftNotice}</Text></View> : null}
       <View style={styles.content}>
         <View style={[styles.hero, { height: heroHeight }]}>
           <Image source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} />
@@ -184,7 +190,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
+        <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
           {panel === "attributes" ? <AttributePanel value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice("属性已应用"); }} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}

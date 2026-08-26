@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
@@ -19,6 +20,7 @@ const publicationRecords = [
 ] as const;
 
 export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [selectedWork, setSelectedWork] = useState<(typeof works)[number]["id"]>("lava");
   const [contentType, setContentType] = useState<(typeof contentTypes)[number]>("作品");
   const [title, setTitle] = useState("熔岩雪脊滑雪服 · 我的雪场版本");
@@ -30,13 +32,14 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
   const canSubmit = title.trim().length >= 4 && body.trim().length >= 10;
   const flash = (message: string) => {
     setNotice(message);
-    setTimeout(() => setNotice(""), 2400);
+    scheduleTimeout("notice", () => setNotice(""), 2400);
   };
+  const dismissNotice = () => { cancelTimeout("notice"); setNotice(""); };
 
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="我的" title="内容发布" subtitle="作品、场景与视频的审核状态" onBack={onBack} />
-      {notice ? <Pressable accessibilityRole="button" onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+      {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.guard}><Text style={styles.guardLabel}>发布服务边界</Text><Text style={styles.guardTitle}>当前只验证内容发布 UI</Text><Text style={styles.guardBody}>提交、撤回与申诉不会伪造服务端成功；接入内容服务后以审核记录为准。</Text></View>
 

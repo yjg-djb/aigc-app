@@ -17,6 +17,16 @@
 3. 确认 `/api/account` 返回 HTTP 200 且具有 Request ID；界面不得出现原始 Token。
 4. 杀进程重启后重新验证账号，再执行“刷新并验号”。当前 Realm 未启用 Refresh Token 轮换，本轮只记录实际行为，不伪称已覆盖轮换策略。
 5. 执行“远端退出并清除”，分别记录浏览器会话退出、Refresh Token 撤销和本地凭据删除结果。
-6. 分别验证 iOS Keychain 与 Android Keystore 的重装、设备锁、账号切换和无日志泄漏行为，补齐 `docs/mobile/evidence/M2-secure-credential-storage/report.md` 后再申请 registry 审批。
+6. 分别验证 iOS Keychain 与 Android Keystore 的重装、设备锁、账号切换和无日志泄漏行为；证据完成后由仓库治理者明确审批 registry。
 
-本任务只准备了可测试代码和构建配置，尚未运行 EAS，也尚未取得 Release 真机证据。
+### Android 设备预检脚本
+
+在本人接受 Android SDK License 并安装官方 Platform Tools、且手机已开启 USB 调试后，可从仓库根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File apps/mobile/spikes/secure-credential-storage/scripts/android-device-evidence.ps1 -Profile release-evidence -Install -Launch
+```
+
+脚本只接受 `development` 或 `release-evidence`，会校验当前 APK 的固定 SHA-256、要求恰好一台已授权设备、阻止两个共用 `fcztcx` Scheme 的 Spike 包同时存在，并核对已安装包版本。输出只包含设备型号、Android 版本、脱敏序列号指纹和安装/启动结果；不会采集 `logcat`、原始设备序列号、Token、截图或 App 私有存储。Development Profile 运行时仍需要设备可访问 Metro。未使用默认路径时可通过 `-AdbPath` 指定 `adb.exe`。
+
+2026-08-25 已完成当前检查点对应的四个 EAS Build：Android Development `d6abbbdc-2f4d-4362-91a3-4201a2d7cc19`、Android `release-evidence` `1911c481-c830-4cc8-bba4-2fa567c3b99d`、iOS Development `ac853e1b-b964-4fb7-8233-3189d4d83e7e` 与 iOS `release-evidence` `c82ed387-692d-4a10-b5b3-230213a883cf`。两份 APK 与两份 IPA 均已下载并记录 SHA-256；Android/iOS 双 Profile 真机登录、安全存储、刷新、退出/撤销、重装、账号切换、设备解锁和备份边界证据均已完成。仓库治理者已在完整证据基础上把 registry 更新为 `approved`；隔离 Spike 自身的 `productionEligible` 仍保持 `false`。详见 `docs/mobile/evidence/M2-secure-credential-storage/report.md`。

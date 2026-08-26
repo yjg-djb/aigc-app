@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
@@ -30,11 +31,18 @@ type Props = {
 };
 
 export function CreationFlowScreen({ cartIds, route, onAddToCart, onBack, onCheckout, onPush, onNavigate }: Props) {
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [selected, setSelected] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
   const [optimized, setOptimized] = useState(false);
+
+  useEffect(() => {
+    if (route === "production-check") return;
+    cancelTimeout("optimize");
+    setOptimizing(false);
+  }, [cancelTimeout, route]);
 
   if (route === "ai-results") {
     return <AIResults selected={selected} expanded={expanded} setSelected={setSelected} setExpanded={setExpanded} onBack={onBack} onContinue={() => onPush("created-product")} />;
@@ -46,7 +54,7 @@ export function CreationFlowScreen({ cartIds, route, onAddToCart, onBack, onChec
   const runOptimize = () => {
     if (optimizing) return;
     setOptimizing(true);
-    setTimeout(() => { setOptimizing(false); setOptimized(true); setManualOpen(false); }, 900);
+    scheduleTimeout("optimize", () => { setOptimizing(false); setOptimized(true); setManualOpen(false); }, 900);
   };
   return <ProductionCheck manualOpen={manualOpen} optimized={optimized} optimizing={optimizing} onBack={onBack} onContinue={() => onNavigate("studio")} onOptimize={runOptimize} onToggleManual={() => setManualOpen((value) => !value)} />;
 }

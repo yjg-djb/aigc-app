@@ -8,6 +8,7 @@ const base = {
   MOBILE_IOS_BUNDLE_ID: "com.fcztcx.mobile",
   MOBILE_ANDROID_APPLICATION_ID: "com.fcztcx.mobile",
   MOBILE_APP_SCHEME: "fcztcx",
+  MOBILE_DEVELOPMENT_CLIENT: "false",
 };
 Object.assign(process.env, base, { MOBILE_ENV: "development" });
 const { createConfig } = await import("../app.config.mjs");
@@ -19,8 +20,9 @@ assert.deepEqual(configs.map((config) => config.extra.publicRuntime.environment)
 for (const config of configs) {
   assert.equal(config.newArchEnabled, true);
   assert.equal(config.jsEngine, "hermes");
-  assert.deepEqual(config.plugins, []);
-  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, []);
+  assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }]]);
+  assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage"]);
+  assert.equal(config.extra.publicRuntime.developmentClientEnabled, false);
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.ios.bundleIdentifier.includes(".spike."), false);
   assert.equal(config.android.package.includes(".spike."), false);
@@ -35,13 +37,25 @@ assert.equal(fs.existsSync(path.join(root, "ios")), false);
 assert.equal(fs.existsSync(path.join(root, "android")), false);
 
 const eas = JSON.parse(fs.readFileSync(path.join(root, "eas.json"), "utf8"));
+const development = eas.build.development;
 const internalRelease = eas.build["internal-release"];
+assert.equal(development.developmentClient, true);
+assert.equal(development.distribution, "internal");
+assert.deepEqual(development.env, {
+  ...base,
+  MOBILE_ENV: "staging",
+  MOBILE_DEVELOPMENT_CLIENT: "true",
+  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/app-api",
+  EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
+  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/auth/realms/ido-staging",
+});
 assert.equal(internalRelease.developmentClient, false);
 assert.equal(internalRelease.distribution, "internal");
 assert.equal(internalRelease.android.buildType, "apk");
 assert.deepEqual(internalRelease.env, {
   ...base,
   MOBILE_ENV: "staging",
+  MOBILE_DEVELOPMENT_CLIENT: "false",
   EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
   EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/auth/realms/ido-staging",

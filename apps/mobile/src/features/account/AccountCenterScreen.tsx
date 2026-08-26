@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
+import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
 type ToggleKey = "autoSave" | "publicByDefault" | "searchable" | "recommendations" | "analytics";
 
 export function AccountCenterScreen({ onBack }: { onBack: () => void }) {
+  const session = useMobileSession();
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [displayName, setDisplayName] = useState("演示用户");
   const [bio, setBio] = useState("喜欢把旅行、运动和纪念时刻做成可以使用的作品。");
   const [avatarUrl, setAvatarUrl] = useState("https://images.example.com/avatar.jpg");
@@ -15,10 +20,25 @@ export function AccountCenterScreen({ onBack }: { onBack: () => void }) {
   const [deletePhrase, setDeletePhrase] = useState("");
   const [notice, setNotice] = useState("");
 
+  useEffect(() => {
+    if (!session.account) return;
+    setDisplayName(session.account.profile.displayName);
+    setBio(session.account.profile.bio ?? "");
+    setAvatarUrl(session.account.profile.avatarUrl ?? "");
+    setToggles({
+      autoSave: session.account.preferences.autoSaveCreations,
+      publicByDefault: session.account.preferences.publishPublicByDefault,
+      searchable: session.account.preferences.discoverableProfile,
+      recommendations: session.account.preferences.personalizedRecommendations,
+      analytics: session.account.preferences.analyticsConsent,
+    });
+  }, [session.account]);
+
   const flash = (message: string) => {
     setNotice(message);
-    setTimeout(() => setNotice(""), 2200);
+    scheduleTimeout("notice", () => setNotice(""), 2200);
   };
+  const dismissNotice = () => { cancelTimeout("notice"); setNotice(""); };
   const toggle = (key: ToggleKey) => setToggles((current) => ({ ...current, [key]: !current[key] }));
   const requestExport = () => {
     setExportState("preparing");
@@ -28,11 +48,27 @@ export function AccountCenterScreen({ onBack }: { onBack: () => void }) {
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="我的" title="账号与隐私" subtitle="公开资料、隐私偏好、安全与账号数据" onBack={onBack} />
-      {notice ? <Pressable accessibilityRole="button" onPress={() => setNotice("")} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+      {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.demoBanner}><Text style={styles.demoEyebrow}>DEMO ACCOUNT</Text><Text style={styles.demoTitle}>当前为账号中心 UI 演示</Text><Text style={styles.demoBody}>资料、导出、MFA、注销和退出不会伪造服务端成功；接入真实身份服务后再提交。</Text></View>
+        <View style={styles.demoBanner}><Text style={styles.demoEyebrow}>REAL SESSION · DEMO WRITES</Text><Text style={styles.demoTitle}>登录与账号校验已接真实 Staging</Text><Text style={styles.demoBody}>安全登录、刷新、退出和账号只读校验为真实链路；资料编辑、偏好、导出、MFA 与注销仍是本地界面演示，不会伪造服务端成功。</Text></View>
 
-        <Section title="公开资料" subtitle="昵称、简介与 HTTPS 头像地址">
+        <Section title={zhCN.accountSession.title} subtitle={zhCN.accountSession.subtitle}>
+          <View accessibilityLiveRegion="polite" style={styles.sessionPanel}>
+            <SessionStatusRow label="会话状态" value={sessionStatusLabel(session.status)} positive={session.status === "authenticated"} />
+            <SessionStatusRow label="真实账号" value={session.account?.profile.displayName ?? "尚未取得已验证账号"} positive={Boolean(session.account)} />
+            <SessionStatusRow label="Request ID" value={session.requestId ?? "尚无"} positive={Boolean(session.requestId)} />
+            <SessionStatusRow label="过期时间" value={session.expiresAt ?? "尚无"} positive={Boolean(session.expiresAt)} />
+          </View>
+          <View style={styles.sessionActions}>
+            <SessionButton label="浏览器登录并验号" disabled={session.busy || session.status === "authenticated"} onPress={() => void session.signIn()} />
+            <SessionButton label="重新验证账号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.verify()} />
+            <SessionButton label="刷新并验号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.refresh()} />
+            <SessionButton label="远端退出并清除" disabled={session.busy || session.status === "signed-out" || session.status === "error"} onPress={() => void session.signOut()} />
+          </View>
+          <Text style={styles.sessionMessage}>{session.message}</Text>
+        </Section>
+
+        <Section title="公开资料" subtitle={session.account ? "已读取真实账号值；当前编辑与保存仍为本地演示" : "昵称、简介与 HTTPS 头像地址 · 当前为本地演示"}>
           <Field label="昵称" value={displayName} onChangeText={setDisplayName} maxLength={32} />
           <Field label="个人简介" value={bio} onChangeText={setBio} maxLength={120} multiline />
           <Field label="头像地址" value={avatarUrl} onChangeText={setAvatarUrl} autoCapitalize="none" />
@@ -48,14 +84,14 @@ export function AccountCenterScreen({ onBack }: { onBack: () => void }) {
         </Section>
 
         <Section title="数据副本" subtitle="导出任务创建后 24 小时内可下载">
-          <View style={styles.infoRow}><View><Text style={styles.infoLabel}>最新导出任务</Text><Text style={styles.infoBody}>{exportState === "preparing" ? "准备中 · 演示状态" : "尚未申请"}</Text></View><Text style={styles.infoGlyph}>⇩</Text></View>
+          <View style={styles.infoRow}><View><Text style={styles.infoLabel}>最新导出任务</Text><Text style={styles.infoBody}>{exportState === "preparing" ? "准备中 · 演示状态" : session.account ? `服务端只读记录 ${session.account.exportCount} 项` : "尚未申请"}</Text></View><Text style={styles.infoGlyph}>⇩</Text></View>
           <Pressable accessibilityRole="button" onPress={requestExport} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>{exportState === "preparing" ? "刷新任务状态" : "申请账号数据副本"}</Text></Pressable>
         </Section>
 
         <Section title="密码与双重验证" subtitle="密码、TOTP 和恢复设置由身份中心管理">
           <ActionRow title="密码与登录设备" description="查看登录会话并修改密码" action="前往身份中心" onPress={() => flash("身份中心尚未接入当前开发构建")} />
           <ActionRow title="双重验证 MFA" description="管理验证器与恢复方式" action="管理" onPress={() => flash("MFA 必须由身份服务完成，App 不读取验证器密钥")} />
-          <ActionRow title="退出登录" description="结束身份会话并清理账号级本地状态" action="退出" onPress={() => flash("当前是演示账号，没有可结束的真实会话")} />
+          <ActionRow title="登录会话" description="真实登录、刷新与退出统一由上方安全会话区域处理" action="查看上方" onPress={() => flash("请使用页面上方的真实安全会话操作")} />
         </Section>
 
         <Section danger title="注销账号" subtitle="真实申请进入 7 天冷静期，期间可以撤销">
@@ -84,6 +120,22 @@ function ActionRow({ title, description, action, onPress }: { title: string; des
   return <Pressable accessibilityRole="button" onPress={onPress} style={styles.actionRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowDescription}>{description}</Text></View><Text style={styles.actionText}>{action} ›</Text></Pressable>;
 }
 
+function sessionStatusLabel(status: MobileSessionStatus): string {
+  if (status === "booting") return "启动检查中";
+  if (status === "signed-out") return "未登录";
+  if (status === "unverified") return "本机会话待验证";
+  if (status === "authenticated") return "真实账号已验证";
+  return "安全能力不可用";
+}
+
+function SessionStatusRow({ label, value, positive }: { label: string; value: string; positive: boolean }) {
+  return <View style={styles.sessionRow}><Text style={styles.sessionLabel}>{label}</Text><Text selectable style={[styles.sessionValue, positive && styles.sessionValuePositive]}>{value}</Text></View>;
+}
+
+function SessionButton({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.sessionButton, disabled && styles.sessionButtonDisabled, pressed && !disabled && styles.sessionButtonPressed]}><Text style={[styles.sessionButtonText, disabled && styles.sessionButtonTextDisabled]}>{label}</Text></Pressable>;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 13 },
@@ -93,6 +145,18 @@ const styles = StyleSheet.create({
   demoEyebrow: { ...typography.utility, color: colors.inverseQuiet },
   demoTitle: { ...typography.heading, color: colors.inverse, marginTop: 4 },
   demoBody: { ...typography.small, color: colors.inverseMuted, marginTop: 5 },
+  sessionPanel: { borderRadius: radii.md, backgroundColor: colors.softFill, padding: 12, gap: 8 },
+  sessionRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
+  sessionLabel: { ...typography.utility, color: colors.muted, flex: 1 },
+  sessionValue: { ...typography.utility, color: colors.rose, flex: 1.7, fontWeight: "800", textAlign: "right" },
+  sessionValuePositive: { color: colors.teal },
+  sessionActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  sessionButton: { width: "48.5%", minHeight: 46, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 9 },
+  sessionButtonDisabled: { backgroundColor: colors.subduedFill },
+  sessionButtonPressed: { opacity: 0.76 },
+  sessionButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
+  sessionButtonTextDisabled: { color: colors.quiet },
+  sessionMessage: { ...typography.utility, color: colors.muted },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: 15, ...shadows.card },
   dangerSection: { borderWidth: 1, borderColor: "rgba(225,29,72,0.18)" },
   sectionTitle: { ...typography.heading, color: colors.ink },

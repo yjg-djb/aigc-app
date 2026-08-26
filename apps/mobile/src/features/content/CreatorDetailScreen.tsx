@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { demoCatalog, type DemoProductId } from "../../shared/catalog/demoCatalog";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { ProductRow } from "../../shared/ui/ProductRow";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 
@@ -33,15 +34,10 @@ type CreatorDetailScreenProps = {
 export function CreatorDetailScreen({ state, onBack, onChangeState, onOpenContent, onOpenProduct }: CreatorDetailScreenProps) {
   const { width } = useWindowDimensions();
   const [shareVisible, setShareVisible] = useState(false);
-  const [notice, setNotice] = useState("");
   const horizontalPadding = width >= 430 ? spacing.lg : spacing.md;
   const workWidth = (width - horizontalPadding * 2 - spacing.xs) / 2;
   const selectTab = (activeTab: CreatorDetailState["activeTab"]) => onChangeState({ ...state, activeTab });
-  const toggleFollow = () => {
-    onChangeState({ ...state, followed: !state.followed });
-    setNotice(copy.localFollowNotice);
-    setTimeout(() => setNotice(""), 1800);
-  };
+  const toggleFollow = () => onChangeState({ ...state, followed: !state.followed });
 
   return (
     <View style={styles.screen}>
@@ -50,6 +46,7 @@ export function CreatorDetailScreen({ state, onBack, onChangeState, onOpenConten
         <View style={styles.headerCopy}><Text style={styles.headerName}>{copy.name}</Text><Text style={styles.headerSubtitle}>{copy.subtitle}</Text></View>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]} showsVerticalScrollIndicator={false}>
+        <LocalPreviewNotice message={zhCN.boundaries.localCreator} style={styles.previewBoundary} />
         <View style={styles.profileCard}>
           <View style={styles.identityRow}>
             <Image accessibilityLabel={`${copy.name}头像`} source={avatar} style={styles.avatar} />
@@ -57,7 +54,7 @@ export function CreatorDetailScreen({ state, onBack, onChangeState, onOpenConten
               <Text style={styles.name}>{copy.name}</Text>
               <Text numberOfLines={2} style={styles.description}>{copy.description}</Text>
               <View style={styles.profileActions}>
-                <Pressable accessibilityHint="仅更新本地演示状态" accessibilityRole="button" accessibilityState={{ selected: state.followed }} onPress={toggleFollow} style={({ pressed }) => [styles.followButton, state.followed && styles.followButtonSelected, pressed && styles.pressed]}><Text style={[styles.followText, state.followed && styles.followTextSelected]}>{state.followed ? copy.followed : copy.follow}</Text></Pressable>
+                <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityState={{ selected: state.followed }} onPress={toggleFollow} style={({ pressed }) => [styles.followButton, state.followed && styles.followButtonSelected, pressed && styles.pressed]}><Text style={[styles.followText, state.followed && styles.followTextSelected]}>{state.followed ? copy.followed : copy.follow}</Text></Pressable>
                 <Pressable accessibilityRole="button" onPress={() => setShareVisible(true)} style={({ pressed }) => [styles.shareButton, pressed && styles.pressed]}><Text style={styles.shareText}>{copy.share}</Text></Pressable>
               </View>
             </View>
@@ -93,7 +90,6 @@ export function CreatorDetailScreen({ state, onBack, onChangeState, onOpenConten
 
         {state.activeTab === "intro" ? <View style={styles.introCard}><Text accessibilityRole="header" style={styles.introTitle}>关于创作者</Text><Text style={styles.introBody}>{copy.introduction}</Text><View style={styles.introTags}><Text style={styles.introTag}>认证创作者</Text><Text style={styles.introTag}>支持定制</Text><Text style={styles.introTag}>上海</Text></View></View> : null}
       </ScrollView>
-      {notice ? <View accessibilityLiveRegion="polite" style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></View> : null}
       <ShareSheet onClose={() => setShareVisible(false)} title={copy.name} visible={shareVisible} />
     </View>
   );
@@ -108,6 +104,7 @@ const styles = StyleSheet.create({
   headerName: { ...typography.heading, color: colors.ink },
   headerSubtitle: { ...typography.small, color: colors.muted, marginTop: 1 },
   content: { paddingTop: 12, paddingBottom: spacing.xl },
+  previewBoundary: { marginBottom: spacing.sm },
   profileCard: { minHeight: 170, borderRadius: radii.xl, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: 18, paddingBottom: 10 },
   identityRow: { flexDirection: "row", minHeight: 106 },
   avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.softFill },
@@ -143,7 +140,5 @@ const styles = StyleSheet.create({
   introBody: { ...typography.body, color: colors.muted, marginTop: spacing.xs },
   introTags: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.md },
   introTag: { ...typography.small, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  notice: { position: "absolute", top: 66, left: spacing.lg, right: spacing.lg, minHeight: 38, borderRadius: radii.pill, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
-  noticeText: { ...typography.small, color: colors.inverse, textAlign: "center" },
   pressed: { opacity: 0.62 },
 });

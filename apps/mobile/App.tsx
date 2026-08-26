@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, SafeAreaView, StatusBar, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BackHandler, KeyboardAvoidingView, Linking, Platform, SafeAreaView, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
@@ -18,14 +18,23 @@ import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
 import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
 import { ProfileScreen } from "./src/features/profile/ProfileScreen";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
+import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
+import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
+import { MobileSessionProvider } from "./src/platform/auth/MobileSessionProvider";
 import { initialCartProductIds, initialSavedProductIds, isDemoProductId, type DemoProductId } from "./src/shared/catalog/demoCatalog";
 import { isDemoStoreId, type DemoStoreId } from "./src/shared/catalog/demoStores";
 import { commerceRoutes, creationRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
+import { zhCN } from "./src/shared/messages/zh-CN";
 import { colors } from "./src/shared/theme/tokens";
 import { BottomEntryBar } from "./src/shared/ui/BottomEntryBar";
+import { NavigationStatusNotice, type NavigationStatusMessage } from "./src/shared/ui/NavigationStatusNotice";
 
 export default function App() {
+  return <MobileSessionProvider><ConsumerApp /></MobileSessionProvider>;
+}
+
+function ConsumerApp() {
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>([...initialCartProductIds]);
@@ -41,16 +50,18 @@ export default function App() {
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
   const [checkoutItemIds, setCheckoutItemIds] = useState<DemoProductId[]>(["lava"]);
   const [checkoutQuantities, setCheckoutQuantities] = useState<Record<string, number>>({ lava: 1 });
+  const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
+  const linkReplayGuard = useRef(new ConsumerLinkReplayGuard()).current;
   const activeRoute = routeStack.at(-1);
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
 
   const navigateEntry = (entry: ProductEntryKey) => {
-    setRouteStack([]);
+    setRouteStack(replaceConsumerRouteStack());
     if (entry === "profile") setProfileInitialTab(0);
     setActiveEntry(entry);
   };
-  const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => [...current, route]);
-  const popRoute = () => setRouteStack((current) => current.slice(0, -1));
+  const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => pushConsumerRoute(current, route));
+  const popRoute = () => setRouteStack((current) => popConsumerRoute(current));
   const addToCart = (id: string) => {
     if (!isDemoProductId(id)) return;
     setCartItemIds((current) => current.includes(id) ? current : [...current, id]);
@@ -90,7 +101,7 @@ export default function App() {
     setSelectedOrderId("#DEMO-PENDING");
     setActiveEntry("profile");
     setProfileInitialTab(0);
-    setRouteStack(["order-center", "order-detail"]);
+    setRouteStack(replaceConsumerRouteStack("order-center", "order-detail"));
   };
   const openOrder = (number: string) => {
     setSelectedOrderId(number);
@@ -100,6 +111,63 @@ export default function App() {
     setSelectedOrderId("#2026-0342");
     pushRoute("after-sales");
   };
+
+  const handleIncomingUrl = useCallback((rawUrl: string) => {
+    const decision = evaluateConsumerDeepLink(rawUrl);
+    if (!decision.allowed) {
+      if (decision.reason === "reserved-auth-callback") return;
+      setNavigationNotice(decision.reason === "authentication-required"
+        ? { title: zhCN.navigation.protectedLinkTitle, body: zhCN.navigation.protectedLinkBody }
+        : { title: zhCN.navigation.invalidLinkTitle, body: zhCN.navigation.invalidLinkBody });
+      return;
+    }
+    if (!linkReplayGuard.accept(rawUrl)) return;
+    setNavigationNotice(null);
+
+    if (decision.target.kind === "entry") {
+      setActiveEntry(decision.target.entry);
+      setRouteStack(replaceConsumerRouteStack());
+      return;
+    }
+    if (decision.target.kind === "public-product") {
+      setSelectedPublicProductId(decision.target.id);
+      setRouteStack(replaceConsumerRouteStack("public-product-detail"));
+      return;
+    }
+    setSelectedPublicContentId(decision.target.id);
+    setRouteStack(replaceConsumerRouteStack("public-content-detail"));
+  }, [linkReplayGuard]);
+
+  useEffect(() => {
+    let active = true;
+    void Linking.getInitialURL()
+      .then((url) => {
+        if (active && url) handleIncomingUrl(url);
+      })
+      .catch(() => {
+        if (active) {
+          setNavigationNotice({
+            title: zhCN.navigation.initialLinkErrorTitle,
+            body: zhCN.navigation.initialLinkErrorBody,
+          });
+        }
+      });
+    const linkSubscription = Linking.addEventListener("url", ({ url }) => handleIncomingUrl(url));
+    return () => {
+      active = false;
+      linkSubscription.remove();
+    };
+  }, [handleIncomingUrl]);
+
+  useEffect(() => {
+    const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      const decision = resolveConsumerSystemBack(routeStack);
+      if (!decision.handled) return false;
+      setRouteStack(decision.stack);
+      return decision.handled;
+    });
+    return () => backSubscription.remove();
+  }, [routeStack.length]);
 
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenProduct={openProduct} />
@@ -147,6 +215,7 @@ export default function App() {
         </View>
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
         {!activeRoute ? <BottomEntryBar active={activeEntry} badges={{ market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
+        {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -163,4 +232,5 @@ const styles = StyleSheet.create({
   immersiveRoot: { backgroundColor: colors.ink },
   screen: { flex: 1, overflow: "hidden" },
   detailScreen: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: "hidden", backgroundColor: colors.canvas },
+  navigationNotice: { position: "absolute", top: 8, left: 12, right: 12, zIndex: 30 },
 });

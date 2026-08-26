@@ -21,6 +21,9 @@ export function createConfig(environment = process.env) {
   const bundleIdentifier = required(environment, "MOBILE_IOS_BUNDLE_ID", IOS_IDENTIFIER);
   const androidPackage = required(environment, "MOBILE_ANDROID_APPLICATION_ID", ANDROID_IDENTIFIER);
   const scheme = required(environment, "MOBILE_APP_SCHEME", APP_SCHEME);
+  const developmentClientEnabled = String(environment.MOBILE_DEVELOPMENT_CLIENT || "false").trim() === "true";
+  const plugins = [["expo-secure-store", { configureAndroidBackup: true }]];
+  if (developmentClientEnabled) plugins.unshift("expo-dev-client");
 
   return {
     name: "AI 个性化平台",
@@ -43,13 +46,14 @@ export function createConfig(environment = process.env) {
       package: androidPackage,
       versionCode: 1,
     },
-    plugins: [],
+    plugins,
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",
-        nativeCapabilitiesEnabled: [],
+        nativeCapabilitiesEnabled: ["secure-credential-storage"],
+        developmentClientEnabled,
       },
     },
   };

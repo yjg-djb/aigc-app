@@ -23,7 +23,16 @@ export type MobileApiClientMetadata = {
 
 export interface MobileApiClient {
   request<T>(path: string, options?: MobileApiRequestOptions): Promise<T>;
+  requestWithMetadata<T>(path: string, options?: MobileApiRequestOptions): Promise<MobileApiResponse<T>>;
 }
+
+export type MobileApiResponse<T> = {
+  readonly data: T;
+  readonly status: number;
+  readonly clientRequestId: string;
+  readonly requestId: string | null;
+  readonly traceId: string | null;
+};
 
 export type CreateMobileApiClientOptions = {
   readonly configuration: MobileApiConfiguration;
@@ -222,7 +231,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     }
   }
 
-  async function request<T>(path: string, requestOptions: MobileApiRequestOptions = {}): Promise<T> {
+  async function requestWithMetadata<T>(path: string, requestOptions: MobileApiRequestOptions = {}): Promise<MobileApiResponse<T>> {
     if (options.configuration.status === "unavailable") {
       throw new MobileApiError({
         kind: "configuration",
@@ -244,9 +253,10 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       });
     }
     const headers = validatedHeaders(requestOptions.headers);
+    const clientRequestId = createRequestId();
     headers.set("X-Client-Platform", options.metadata.platform);
     headers.set("X-Client-Version", options.metadata.version);
-    headers.set("X-Request-Id", createRequestId());
+    headers.set("X-Request-Id", clientRequestId);
     if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
 
     let body: string | undefined;
@@ -324,8 +334,18 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       if (recoveredToken) response = await send(recoveredToken);
     }
     if (!response.ok) await throwResponseError(response);
-    return await parsedResponse(response) as T;
+    return {
+      data: await parsedResponse(response) as T,
+      status: response.status,
+      clientRequestId,
+      requestId: safeText(response.headers.get("X-Request-Id")),
+      traceId: safeText(response.headers.get("X-Trace-Id")),
+    };
   }
 
-  return { request };
+  async function request<T>(path: string, requestOptions: MobileApiRequestOptions = {}): Promise<T> {
+    return (await requestWithMetadata<T>(path, requestOptions)).data;
+  }
+
+  return { request, requestWithMetadata };
 }

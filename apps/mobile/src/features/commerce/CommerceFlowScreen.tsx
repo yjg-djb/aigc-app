@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { demoCatalog, isDemoProductId, type DemoCatalogProduct, type DemoProductId } from "../../shared/catalog/demoCatalog";
+import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
+import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
@@ -35,6 +37,7 @@ type Props = {
 };
 
 export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuantities, quantities, savedProductIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onBack, onCheckout, onCheckoutComplete, onOpenProduct, onPush, onQuantityChange, onRemoveFromCart, onToggleSave, onNavigate }: Props) {
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [specVisible, setSpecVisible] = useState(false);
   const [payment, setPayment] = useState<"wechat" | "alipay">("wechat");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -51,10 +54,11 @@ export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuant
   const selectedProduct = demoCatalog[selectedProductId];
 
   useEffect(() => {
+    cancelTimeout("checkout-submit");
+    setSubmitting(false);
     if (route !== "checkout") return;
     setTermsAccepted(false);
-    setSubmitting(false);
-  }, [checkoutItemIds, route]);
+  }, [cancelTimeout, checkoutItemIds, route]);
 
   if (route === "product-detail") {
     return (
@@ -83,7 +87,7 @@ export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuant
     const submit = () => {
       if (!termsAccepted || submitting) return;
       setSubmitting(true);
-      setTimeout(() => { setSubmitting(false); onCheckoutComplete(); }, 650);
+      scheduleTimeout("checkout-submit", () => { setSubmitting(false); onCheckoutComplete(); }, 650);
     };
     const saveAddress = () => {
       if (!draftAddress.name.trim() || !/^1\d{10}$/.test(draftAddress.phone.replace(/\s/g, "")) || draftAddress.detail.trim().length < 6) {
@@ -137,6 +141,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
   onCheckout: () => void;
 }) {
   const reducedMotion = useReducedMotion();
+  const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [scene, setScene] = useState(0);
   const [followed, setFollowed] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
@@ -232,7 +237,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭规格" accessibilityRole="button" onPress={() => setSpecVisible(false)} style={styles.scrim} />
-          <View accessibilityViewIsModal style={styles.specSheet}>
+          <View accessibilityViewIsModal style={[styles.specSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
             <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}>×</CircleButton></View>
             <View style={styles.costCard}>{([["商品金额", `¥${selectedVariant.price.toLocaleString("zh-CN")}`], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
@@ -290,6 +295,7 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
   onSubmit: () => void;
 }) {
   const reducedMotion = useReducedMotion();
+  const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [addingAddress, setAddingAddress] = useState(false);
   const officeAddress = { name: "演示用户", phone: "138 0000 0000", detail: "上海市浦东新区世纪大道 88 号" };
   return (
@@ -321,7 +327,7 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onCloseAddress} transparent visible={addressVisible}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭地址" accessibilityRole="button" onPress={onCloseAddress} style={styles.scrim} />
-          <View accessibilityViewIsModal style={styles.addressSheet}>
+          <View accessibilityViewIsModal style={[styles.addressSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
             <View style={styles.addressSheetHeader}>
               <Text style={styles.addressSheetTitle}>{addingAddress ? "新增收货地址" : "选择收货地址"}</Text>
@@ -361,7 +367,7 @@ const styles = {
   ...StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  specSheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
+  specSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
   sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill, alignSelf: "center" },
   specHeader: { minHeight: 82, flexDirection: "row", alignItems: "center", gap: 10 },
   specImage: { width: 56, height: 56, borderRadius: 13 },
@@ -454,7 +460,7 @@ const styles = {
   submitButtonDisabled: { opacity: 0.38 },
   submitButtonText: { ...typography.body, color: colors.inverse, fontWeight: "900" },
   demoNotice: { ...typography.utility, color: colors.muted, textAlign: "center", marginTop: 6 },
-  addressSheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 30 },
+  addressSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 30 },
   addressSheetContent: { paddingBottom: spacing.xs },
   addressSheetHeader: { minHeight: 64, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   addressSheetTitle: { ...typography.title, color: colors.ink },

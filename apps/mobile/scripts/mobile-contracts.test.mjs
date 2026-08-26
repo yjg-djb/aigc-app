@@ -3,9 +3,12 @@ import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
+import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
+import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "../src/platform/navigation/consumerNavigationStack.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
 import { MobileApiError, isMobileApiError } from "../src/platform/network/apiError.ts";
 import { unavailableCapability } from "../src/platform/runtime/capabilityResult.ts";
+import { MOBILE_LAYOUT_ACCEPTANCE_SCENARIOS, resolveMobileLayoutPolicy } from "../src/shared/layout/mobileLayoutPolicy.ts";
 import {
   MOBILE_OIDC_API_AUDIENCE,
   MOBILE_OIDC_CLIENT_ID,
@@ -302,6 +305,77 @@ const mobileAgentSchemaFixture = {
 test("preserves the approved five-entry product contract", () => {
   assert.deepEqual(PRODUCT_ENTRIES.map(({ label }) => label), ["首页", "创作", "展示", "市场", "我的"]);
   assert.deepEqual(PRODUCT_ENTRIES.map(({ key }) => key), ["discover", "create", "studio", "market", "profile"]);
+});
+
+test("allows only whitelisted consumer deep links and marks public resources for refetch", () => {
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///market"), {
+    allowed: true,
+    target: { kind: "entry", entry: "market" },
+    requiresAuthoritativeRefresh: false,
+  });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx://app/product/10000000-0000-4000-8000-000000000001"), {
+    allowed: true,
+    target: { kind: "public-product", id: "10000000-0000-4000-8000-000000000001" },
+    requiresAuthoritativeRefresh: true,
+  });
+  assert.equal(evaluateConsumerDeepLink("fcztcx://app/content/demo-001").allowed, true);
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///orders"), { allowed: false, reason: "authentication-required" });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx://oauth/callback"), { allowed: false, reason: "reserved-auth-callback" });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx://oauth/callback?code=secret&state=opaque"), { allowed: false, reason: "reserved-auth-callback" });
+  assert.deepEqual(evaluateConsumerDeepLink("https://staging.fcztcx.com/product/demo-001"), { allowed: false, reason: "scheme" });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///product/demo-001?paid=true"), { allowed: false, reason: "invalid-url" });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///admin"), { allowed: false, reason: "path" });
+});
+
+test("deduplicates immediate consumer deep-link replays without changing business state", () => {
+  const guard = new ConsumerLinkReplayGuard(1500);
+  const url = "fcztcx:///product/demo-001";
+  assert.equal(guard.accept(url, 1000), true);
+  assert.equal(guard.accept(url, 1200), false);
+  assert.equal(guard.accept(url, 2600), true);
+});
+
+test("preserves parent detail history when nested routes close and delegates root back to the system", () => {
+  const creatorStack = pushConsumerRoute(replaceConsumerRouteStack(), "creator-detail");
+  const nestedStack = pushConsumerRoute(creatorStack, "content-detail");
+  const nestedBack = resolveConsumerSystemBack(nestedStack);
+
+  assert.deepEqual(creatorStack, ["creator-detail"]);
+  assert.deepEqual(nestedStack, ["creator-detail", "content-detail"]);
+  assert.deepEqual(nestedBack, { handled: true, stack: ["creator-detail"] });
+  assert.deepEqual(popConsumerRoute(nestedBack.stack), []);
+  assert.deepEqual(resolveConsumerSystemBack([]), { handled: false, stack: [] });
+  assert.deepEqual(replaceConsumerRouteStack("public-product-detail"), ["public-product-detail"]);
+});
+
+test("wires Android system back and incoming links into the main navigation shell", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+
+  assert.match(app, /Linking\.getInitialURL\(\)/);
+  assert.match(app, /Linking\.addEventListener\("url"/);
+  assert.match(app, /BackHandler\.addEventListener\("hardwareBackPress"/);
+  assert.match(app, /resolveConsumerSystemBack\(routeStack\)/);
+  assert.match(app, /if \(!decision\.handled\) return false/);
+  assert.match(app, /replaceConsumerRouteStack\("public-product-detail"\)/);
+  assert.match(app, /replaceConsumerRouteStack\("public-content-detail"\)/);
+});
+
+test("surfaces rejected consumer links without exposing or consuming reserved OIDC callbacks", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+  const notice = await readFile(new URL("../src/shared/ui/NavigationStatusNotice.tsx", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
+
+  assert.match(app, /decision\.reason === "reserved-auth-callback"/);
+  assert.match(app, /decision\.reason === "authentication-required"/);
+  assert.match(app, /setNavigationNotice\(decision\.reason/);
+  assert.match(app, /initialLinkErrorTitle/);
+  assert.doesNotMatch(app, /console\.warn\("无法读取启动 Deep Link/);
+  assert.match(notice, /accessibilityLiveRegion="assertive"/);
+  assert.match(notice, /accessibilityRole="alert"/);
+  assert.match(notice, /accessibilityLabel=\{zhCN\.navigation\.dismissNotice\}/);
+  assert.match(messages, /需要安全登录/);
+  assert.match(messages, /不会展示本地演示数据/);
+  assert.match(messages, /此链接不在移动端允许的路由范围内/);
 });
 
 test("unapproved native capabilities fail visibly instead of returning mock success", () => {
@@ -1367,7 +1441,7 @@ test("keeps the order center local, typed, and connected to existing order route
   assert.doesNotMatch(orderCenter, /orderDate: \{ position: "absolute"/);
   assert.doesNotMatch(orderCenter, /orderAction: \{ position: "absolute"/);
   assert.doesNotMatch(orderCenter, /\bfetch\s*\(/);
-  assert.match(app, /\["order-center", "order-detail"\]/);
+  assert.match(app, /replaceConsumerRouteStack\("order-center", "order-detail"\)/);
   assert.match(app, /<OrderCenterScreen/);
   assert.match(commerce, /本地结算演示 · 不会创建真实订单或发起支付/);
   assert.match(commerce, /生成待支付演示单/);
@@ -1418,17 +1492,20 @@ test("keeps after-sales and publishing actions local until authoritative service
   assert.doesNotMatch(copy, /["“](退款成功|审核提交成功|内容已撤回)["”]/);
 });
 
-test("keeps account, authentication, and native capabilities explicit until approved adapters exist", async () => {
+test("keeps account writes bounded while the approved real session remains explicit", async () => {
   const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
   const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
   const apiClient = await readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8");
   const capability = await readFile(new URL("../src/platform/runtime/capabilityResult.ts", import.meta.url), "utf8");
   const copy = `${account}\n${profile}`;
 
-  assert.match(account, /当前为账号中心 UI 演示/);
+  assert.match(account, /REAL SESSION · DEMO WRITES/);
+  assert.match(account, /登录与账号校验已接真实 Staging/);
   assert.match(account, /不会伪造服务端成功/);
-  assert.match(account, /当前是演示账号，没有可结束的真实会话/);
+  assert.match(account, /资料编辑、偏好、导出、MFA 与注销仍是本地界面演示/);
   assert.match(account, /当前未向服务端提交申请/);
+  assert.match(account, /远端退出并清除/);
+  assert.match(account, /Request ID/);
   assert.match(profile, /演示设置只保存在当前设备/);
   assert.doesNotMatch(copy, /登录成功|授权成功|绑定成功|注销成功|退出成功/);
   assert.doesNotMatch(copy, /\bfetch\s*\(/);
@@ -1437,6 +1514,82 @@ test("keeps account, authentication, and native capabilities explicit until appr
   assert.match(capability, /"auth" \| "linking" \| "media" \| "payment" \| "push" \| "sharing"/);
   assert.match(capability, /status: "unavailable"/);
   assert.doesNotMatch(capability, /status: "success"|status: "ready"/);
+});
+
+test("routes approved OIDC and SecureStore only through the platform adapter and formal provider", async () => {
+  const [adapter, store, provider, repository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
+    readFile(new URL("../src/platform/auth/mobileOidcAdapter.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/credentialStore.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/account/accountSessionRepository.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../App.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/api/mobileApi.ts", import.meta.url), "utf8"),
+    readFile(new URL("../package.json", import.meta.url), "utf8"),
+    readFile(new URL("../app.config.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../eas.json", import.meta.url), "utf8"),
+  ]);
+  const featureEntries = await readdir(new URL("../src/features/", import.meta.url), { recursive: true });
+  const featureSources = await Promise.all(featureEntries
+    .filter((entry) => entry.endsWith(".ts") || entry.endsWith(".tsx"))
+    .map((entry) => readFile(new URL(`../src/features/${entry.replaceAll("\\", "/")}`, import.meta.url), "utf8")));
+
+  assert.match(adapter, /AuthRequest/);
+  assert.match(adapter, /usePKCE: true/);
+  assert.match(adapter, /CodeChallengeMethod\.S256/);
+  assert.match(adapter, /configuration\.redirectUri/);
+  assert.match(adapter, /TokenTypeHint\.RefreshToken/);
+  assert.match(adapter, /await clearStoredMobileSession\(\)/);
+  assert.doesNotMatch(adapter, /clientSecret|console\.|\bfetch\s*\(/);
+  assert.match(store, /expo-secure-store/);
+  assert.match(store, /WHEN_UNLOCKED_THIS_DEVICE_ONLY/);
+  assert.match(store, /ACCESS_TOKEN_KEY/);
+  assert.match(store, /REFRESH_TOKEN_KEY/);
+  assert.match(store, /if \(!serializedMetadata\) \{\s*await clearSessionKeys\(\)/);
+  assert.doesNotMatch(store, /AsyncStorage|console\.|JSON\.stringify\(session\)/);
+  assert.match(provider, /registerMobileApiSessionProvider\(mobileOidcAdapter\)/);
+  assert.match(provider, /\? "unverified" :/);
+  assert.match(provider, /verifyMobileAccount\(\)/);
+  assert.match(repository, /mobileApi\.requestWithMetadata<unknown>\("\/api\/account", \{ auth: "required" \}\)/);
+  assert.match(repository, /ACCOUNT_REQUEST_ID_MISSING/);
+  assert.match(repository, /decodeAccountCenter/);
+  assert.match(account, /useMobileSession\(\)/);
+  assert.doesNotMatch(account, /expo-auth-session|expo-secure-store|expo-web-browser/);
+  assert.match(app, /<MobileSessionProvider><ConsumerApp \/><\/MobileSessionProvider>/);
+  assert.match(apiClient, /response\.headers\.get\("X-Request-Id"\)/);
+  assert.match(apiClient, /response\.headers\.get\("X-Trace-Id"\)/);
+  assert.match(mobileApi, /requestWithMetadata/);
+  assert.match(packageJson, /"expo-secure-store": "57\.0\.1"/);
+  assert.match(packageJson, /"expo-auth-session": "57\.0\.6"/);
+  assert.doesNotMatch(packageJson, /"expo-crypto"/);
+  assert.match(appConfig, /nativeCapabilitiesEnabled: \["secure-credential-storage"\]/);
+  assert.match(appConfig, /configureAndroidBackup: true/);
+  assert.match(eas, /"developmentClient": true/);
+  assert.ok(featureSources.every((source) => !/from ["']expo-(?:auth-session|secure-store|web-browser)["']/.test(source)));
+});
+
+test("returns server request metadata separately from the decoded API payload", async () => {
+  const client = createMobileApiClient({
+    configuration: { status: "configured", baseUrl: "https://api.example.test", timeoutMs: 12_000 },
+    metadata: { platform: "ios", version: "0.1.0" },
+    createRequestId: () => "mobile-client-request",
+    fetchImplementation: async () => new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Request-Id": "server-request-id",
+        "X-Trace-Id": "server-trace-id",
+      },
+    }),
+  });
+
+  const response = await client.requestWithMetadata("/api/account", { auth: "none" });
+  assert.deepEqual(response.data, { ok: true });
+  assert.equal(response.status, 200);
+  assert.equal(response.clientRequestId, "mobile-client-request");
+  assert.equal(response.requestId, "server-request-id");
+  assert.equal(response.traceId, "server-trace-id");
 });
 
 test("keeps creator and store details routed, stateful, and honest about share availability", async () => {
@@ -1490,6 +1643,82 @@ test("routes every consumer share entry through the shared sheet without fake su
   assert.match(messages, /分享能力尚未接入 Development Build/);
 });
 
+test("keeps local home interactions visibly bounded and separates nested touch regions", async () => {
+  const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
+  const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
+  const notice = await readFile(new URL("../src/shared/ui/LocalPreviewNotice.tsx", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
+
+  assert.match(messages, /本地设计预览/);
+  assert.match(messages, /不会同步到账号或服务器/);
+  assert.match(messages, /不会公开发布或同步到服务器/);
+  assert.match(discover, /<LocalPreviewNotice message=\{zhCN\.boundaries\.localInteraction\}/);
+  assert.match(discover, /accessibilityHint=\{zhCN\.boundaries\.localInteractionHint\}/);
+  assert.match(discover, /accessibilityLabel="添加到本地评论预览"/);
+  assert.match(discover, /进入结算预览/);
+  assert.doesNotMatch(discover, />✓ 确认购买</);
+  assert.match(discover, /<View style=\{styles\.productCard\}>/);
+  assert.doesNotMatch(discover, /<Pressable[^>]*style=\{styles\.productCard\}/);
+  assert.match(content, /<View style=\{styles\.creatorCard\}>/);
+  assert.match(content, /style=\{\(\{ pressed \}\) => \[styles\.creatorIdentity/);
+  assert.doesNotMatch(content, /stopPropagation/);
+  assert.match(notice, /accessibilityRole="text"/);
+});
+
+test("keeps remaining local write states visibly bounded and clears preview timers", async () => {
+  const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../src/features/studio/StudioScreen.tsx", import.meta.url), "utf8");
+  const studioPanels = await readFile(new URL("../src/features/studio/StudioPanels.tsx", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  const creator = await readFile(new URL("../src/features/content/CreatorDetailScreen.tsx", import.meta.url), "utf8");
+  const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
+
+  assert.match(market, /<LocalPreviewNotice message=\{zhCN\.boundaries\.localMarket\}/);
+  assert.match(market, /本地购物车预览/);
+  assert.match(studio, /<LocalPreviewNotice message=\{zhCN\.boundaries\.localStudio\}/);
+  assert.match(studio, /tabCounts = \[workCards\.length, favoriteCards\.length, cartIds\.length\]/);
+  assert.doesNotMatch(studio, /tabCounts = \[35, 7/);
+  assert.match(studio, /useManagedTimeouts\(\)/);
+  assert.match(studio, /scheduleTimeout\("generation"/);
+  assert.doesNotMatch(studio, /\bsetTimeout\(/);
+  assert.match(studioPanels, /<LocalPreviewNotice message=\{zhCN\.boundaries\.localCommerce\}/);
+  assert.match(studioPanels, /进入\$\{product\.title\}本地结算预览/);
+  assert.match(profile, /<LocalPreviewNotice message=\{zhCN\.boundaries\.localProfile\}/);
+  assert.match(profile, /从本地收藏预览移除/);
+  assert.match(creator, /<LocalPreviewNotice message=\{zhCN\.boundaries\.localCreator\}/);
+  assert.doesNotMatch(creator, /setTimeout\(/);
+  assert.match(messages, /不会提交真实 AI 任务或订单/);
+  assert.match(messages, /不会同步到账号或通知创作者/);
+});
+
+test("cancels keyed local preview timers on replacement, route change, dismiss, and unmount", async () => {
+  const hook = await readFile(new URL("../src/shared/lifecycle/useManagedTimeouts.ts", import.meta.url), "utf8");
+  const timedSources = await Promise.all([
+    "../src/features/account/AccountCenterScreen.tsx",
+    "../src/features/afterSales/AfterSalesScreen.tsx",
+    "../src/features/commerce/CommerceFlowScreen.tsx",
+    "../src/features/commerce/OrderDetailScreen.tsx",
+    "../src/features/create/CreateScreen.tsx",
+    "../src/features/creation/CreationFlowScreen.tsx",
+    "../src/features/publication/ContentPublishingScreen.tsx",
+    "../src/features/studio/StudioScreen.tsx",
+  ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
+  const commerce = timedSources[2];
+  const create = timedSources[4];
+  const creation = timedSources[5];
+
+  assert.match(hook, /new Map<string, ManagedTimer>/);
+  assert.match(hook, /if \(currentTimer !== undefined\) clearTimeout\(currentTimer\)/);
+  assert.match(hook, /useEffect\(\(\) => cancelAllTimeouts, \[cancelAllTimeouts\]\)/);
+  for (const source of timedSources) {
+    assert.match(source, /useManagedTimeouts\(\)/);
+    assert.doesNotMatch(source, /\bsetTimeout\(/);
+  }
+  assert.match(commerce, /cancelTimeout\("checkout-submit"\)/);
+  assert.match(create, /cancelTimeout\("generation"\)/);
+  assert.match(creation, /cancelTimeout\("optimize"\)/);
+});
+
 test("keeps main entries fluid at compact phone widths with tokenized touch targets", async () => {
   const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
   const create = await readFile(new URL("../src/features/create/CreateScreen.tsx", import.meta.url), "utf8");
@@ -1518,6 +1747,7 @@ test("keeps main entries fluid at compact phone widths with tokenized touch targ
 });
 
 test("keeps modal escape paths, named inputs, and contextual badge counts", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const modalSources = await Promise.all([
     "../src/shared/ui/ShareSheet.tsx",
     "../src/features/create/CreateScreen.tsx",
@@ -1549,6 +1779,10 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(studioPanels, /accessibilityViewIsModal/);
   assert.doesNotMatch(studioPanels, /<Pressable onPress=\{\(\) => undefined\} style=\{styles\.(sheet|productSheet)\}>/);
   assert.match(createScreen, /accessibilityLabel="关闭创作面板" accessibilityRole="button"/);
+  assert.match(createScreen, /<KeyboardAvoidingView accessibilityViewIsModal/);
+  assert.match(createPanels, /<View accessibilityViewIsModal style=\{styles\.fullPanel\}>/);
+  assert.match(app, /<View pointerEvents=\{activeRoute \? "none" : "auto"\} style=\{styles\.screen\}>/);
+  assert.match(app, /detailScreen: \{ \.\.\.StyleSheet\.absoluteFill, zIndex: 10/);
   assert.match(account, /accessibilityLabel=\{props\.accessibilityLabel \?\? label\}/);
   assert.match(content, /accessibilityLabel="搜索作品、商品、店铺或创作者"/);
   assert.match(conversation, /accessibilityLabel="创作描述"/);
@@ -1602,12 +1836,55 @@ test("respects reduced-motion settings and keeps long sheets scrollable on short
   assert.ok(modalTags.length >= 10);
   assert.ok(modalTags.every((tag) => /animationType=\{reducedMotion \? "none" : "(?:slide|fade)"\}/.test(tag)));
   assert.match(discover, /animated: !reducedMotion/);
-  assert.match(profile, /settingsSheet: \{ maxHeight: "92%"/);
+  assert.match(profile, /maxHeight: layoutPolicy\.sheetMaxHeight/);
   assert.match(profile, /<ScrollView contentContainerStyle=\{styles\.settingsContent\} keyboardShouldPersistTaps="handled"/);
-  assert.match(discover, /actionSheet: \{ maxHeight: "92%"/);
+  assert.match(discover, /maxHeight: layoutPolicy\.sheetMaxHeight/);
   assert.match(discover, /<ScrollView contentContainerStyle=\{styles\.commentList\} keyboardShouldPersistTaps="handled"/);
-  assert.match(commerce, /addressSheet: \{ maxHeight: "92%"/);
+  assert.match(commerce, /maxHeight: layoutPolicy\.sheetMaxHeight/);
   assert.match(commerce, /<ScrollView contentContainerStyle=\{styles\.addressSheetContent\} keyboardShouldPersistTaps="handled"/);
+});
+
+test("reserves useful reading space across compact, wide, short-screen, and 200% text scenarios", () => {
+  for (const scenario of MOBILE_LAYOUT_ACCEPTANCE_SCENARIOS) {
+    const policy = resolveMobileLayoutPolicy(scenario);
+    const reservedNavigation = 88;
+    const studioBoundary = scenario.fontScale >= 2 ? 112 : 64;
+    const studioTabs = scenario.fontScale >= 2 ? 72 : 58;
+
+    assert.ok(policy.createHeroHeight >= 232 && policy.createHeroHeight <= 390, `${scenario.id}: create hero stays bounded`);
+    assert.ok(policy.studioHeroHeight >= 252 && policy.studioHeroHeight <= 438, `${scenario.id}: studio hero stays bounded`);
+    assert.ok(scenario.height - reservedNavigation - policy.createHeroHeight >= 180, `${scenario.id}: create conversation keeps a useful viewport`);
+    assert.ok(scenario.height - reservedNavigation - policy.studioHeroHeight - studioBoundary - studioTabs >= 120, `${scenario.id}: studio list keeps a useful viewport`);
+
+    if (scenario.fontScale >= 2) {
+      assert.equal(policy.isLargeText, true);
+      assert.equal(policy.sheetMaxHeight, "94%");
+      assert.equal(policy.compactSheetMaxHeight, "90%");
+    }
+  }
+});
+
+test("binds adaptive media and sheet limits to real screens without truncating essential notices", async () => {
+  const layoutPolicy = await readFile(new URL("../src/shared/layout/mobileLayoutPolicy.ts", import.meta.url), "utf8");
+  const create = await readFile(new URL("../src/features/create/CreateScreen.tsx", import.meta.url), "utf8");
+  const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
+  const studio = await readFile(new URL("../src/features/studio/StudioScreen.tsx", import.meta.url), "utf8");
+  const studioPanels = await readFile(new URL("../src/features/studio/StudioPanels.tsx", import.meta.url), "utf8");
+  const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
+
+  assert.match(layoutPolicy, /does not scale the entire UI from a design width/);
+  assert.match(create, /layoutPolicy\.createHeroHeight/);
+  assert.match(studio, /layoutPolicy\.studioHeroHeight/);
+  assert.doesNotMatch(`${create}\n${studio}`, /Math\.round\(height \* 0\.(43|47)\)/);
+  assert.match(createPanels, /maxHeight: layoutPolicy\.sheetMaxHeight/);
+  assert.match(createPanels, /attributeScroll: \{ flexShrink: 1 \}/);
+  assert.match(studioPanels, /maxHeight: layoutPolicy\.compactSheetMaxHeight/);
+  assert.match(studioPanels, /productScroll: \{ flexShrink: 1 \}/);
+  assert.match(discover, /quickBuyContent/);
+  assert.match(discover, /layoutPolicy\.isLargeText \? 112 : 78/);
+  assert.doesNotMatch(studio, /numberOfLines=.*真实试穿尚未接入/);
+  assert.doesNotMatch(studioPanels, /numberOfLines=.*uploadError/);
+  assert.doesNotMatch(discover, /numberOfLines=.*LocalPreviewNotice/);
 });
 
 test("gives every mobile press target an explicit accessibility role", async () => {

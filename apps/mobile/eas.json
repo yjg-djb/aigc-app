@@ -4,6 +4,20 @@
     "version": "21.5.0"
   },
   "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "MOBILE_ENV": "staging",
+        "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
+        "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
+        "MOBILE_APP_SCHEME": "fcztcx",
+        "MOBILE_DEVELOPMENT_CLIENT": "true",
+        "EXPO_PUBLIC_API_BASE_URL": "https://staging.fcztcx.com/app-api",
+        "EXPO_PUBLIC_API_TIMEOUT_MS": "12000",
+        "EXPO_PUBLIC_OIDC_ISSUER": "https://staging.fcztcx.com/auth/realms/ido-staging"
+      }
+    },
     "internal-release": {
       "developmentClient": false,
       "distribution": "internal",
@@ -15,6 +29,7 @@
         "MOBILE_IOS_BUNDLE_ID": "com.fcztcx.mobile",
         "MOBILE_ANDROID_APPLICATION_ID": "com.fcztcx.mobile",
         "MOBILE_APP_SCHEME": "fcztcx",
+        "MOBILE_DEVELOPMENT_CLIENT": "false",
         "EXPO_PUBLIC_API_BASE_URL": "https://staging.fcztcx.com/app-api",
         "EXPO_PUBLIC_API_TIMEOUT_MS": "12000",
         "EXPO_PUBLIC_OIDC_ISSUER": "https://staging.fcztcx.com/auth/realms/ido-staging"

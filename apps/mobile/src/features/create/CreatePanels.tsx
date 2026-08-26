@@ -1,5 +1,6 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
+import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 
 export type TemplateCategory = "recommended" | "shop" | "mine" | "saved";
@@ -33,7 +34,7 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
   const tabs: readonly [TemplateCategory, string][] = [["recommended", "推荐"], ["shop", "店铺"], ["mine", "我的作品"], ["saved", "我的收藏"]];
   const visible = createTemplates.filter((item) => item.category === activeCategory);
   return (
-    <View style={styles.fullPanel}>
+    <View accessibilityViewIsModal style={styles.fullPanel}>
       <View style={styles.pickerHeader}>
         <View style={styles.headerCopy}><Text style={styles.pickerTitle}>选择其他模板</Text><Text style={styles.pickerSubtitle}>当前已推荐默认商品模板，也可以切换其他来源</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="关闭模板选择" onPress={onClose} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
@@ -61,9 +62,10 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
 export type AttributeState = { material: string; tone: string; accent: string; size: string; engraving: string; position: string };
 
 export function AttributePanel({ value, onChange, onClose }: { value: AttributeState; onChange: (next: AttributeState) => void; onClose: () => void }) {
+  const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const set = <K extends keyof AttributeState>(key: K, next: AttributeState[K]) => onChange({ ...value, [key]: next });
   return (
-    <View style={styles.sheetPanel}>
+    <View style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
       <View style={styles.handle} />
       <View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>极昼拼色短袖</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={styles.smallClose}><Text style={styles.smallCloseText}>×</Text></Pressable></View>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
@@ -140,7 +142,7 @@ const styles = StyleSheet.create({
   emptyIcon: { color: colors.muted, fontSize: 32 },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: 10 },
   emptyBody: { ...typography.small, color: colors.muted, marginTop: 4 },
-  sheetPanel: { maxHeight: "80%", borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18 },
+  sheetPanel: { borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18 },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill, alignSelf: "center" },
   sheetHeader: { minHeight: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   sheetTitle: { ...typography.title, color: colors.ink },
@@ -148,7 +150,7 @@ const styles = StyleSheet.create({
   attributeSummary: { ...typography.utility, color: colors.teal, fontWeight: "800", marginTop: 3 },
   smallClose: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   smallCloseText: { color: colors.muted, fontSize: 22, lineHeight: 24 },
-  attributeScroll: { maxHeight: 520 },
+  attributeScroll: { flexShrink: 1 },
   choiceSection: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginBottom: 9 },
   choiceSectionCompact: { marginBottom: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   sectionLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },

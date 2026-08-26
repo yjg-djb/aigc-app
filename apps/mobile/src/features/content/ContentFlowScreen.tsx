@@ -3,9 +3,11 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { zhCN } from "../../shared/messages/zh-CN";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
+import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { CreatorDetailScreen, type CreatorDetailState } from "./CreatorDetailScreen";
@@ -108,11 +110,14 @@ function ContentDetail({ onBack, onCreator, onProduct, onCustomize, onBuy }: { o
             <Text style={styles.heroBody}>真实运动员完成雪场与高速切割，记录极昼与熔岩两套雪服在运动中的比例和层次。</Text>
           </View>
         </View>
-        <Pressable accessibilityRole="button" onPress={onCreator} style={styles.creatorCard}>
-          <Image source={creator} style={styles.creatorAvatar} />
-          <View style={styles.creatorCopy}><Text style={styles.creatorName}>Z.D.Y LAB 店铺</Text><Text style={styles.creatorMeta}>上海 · 1.6k 喜欢 · 168 评论</Text></View>
-          <Pressable accessibilityRole="button" onPress={(event) => { event.stopPropagation(); setFollowed((value) => !value); }} style={[styles.followButton, followed && styles.followButtonActive]}><Text style={[styles.followText, followed && styles.followTextActive]}>{followed ? "已关注" : "关注"}</Text></Pressable>
-        </Pressable>
+        <LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.detailPreviewNotice} />
+        <View style={styles.creatorCard}>
+          <Pressable accessibilityHint="打开创作者详情" accessibilityLabel="Z.D.Y LAB 店铺，上海" accessibilityRole="button" onPress={onCreator} style={({ pressed }) => [styles.creatorIdentity, pressed && styles.pressed]}>
+            <Image accessible={false} source={creator} style={styles.creatorAvatar} />
+            <View style={styles.creatorCopy}><Text style={styles.creatorName}>Z.D.Y LAB 店铺</Text><Text style={styles.creatorMeta}>上海 · 1.6k 喜欢 · 168 评论</Text></View>
+          </Pressable>
+          <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={followed ? "取消本地预览关注" : "在本地预览中关注创作者"} accessibilityRole="button" accessibilityState={{ selected: followed }} onPress={() => setFollowed((value) => !value)} style={({ pressed }) => [styles.followButton, followed && styles.followButtonActive, pressed && styles.pressed]}><Text style={[styles.followText, followed && styles.followTextActive]}>{followed ? "已关注" : "关注"}</Text></Pressable>
+        </View>
         <View style={styles.relatedCard}>
           <SectionHeading title="关联产品" action="滑雪服" />
           <Pressable accessibilityRole="button" onPress={onProduct} style={styles.relatedProduct}><Image source={product} style={styles.relatedImage} /><View style={styles.relatedCopy}><Text style={styles.relatedTitle}>熔岩雪脊滑雪服</Text><Text numberOfLines={2} style={styles.relatedBody}>三层防水机能尼龙，支持配色、图案与个人标识定制。</Text><View style={styles.relatedBottom}><Text style={styles.relatedPrice}>¥1,280</Text><Text style={styles.relatedLink}>查看详情</Text></View></View></Pressable>
@@ -183,7 +188,9 @@ const styles = StyleSheet.create({
   tagTextDark: { color: colors.inverse },
   heroTitle: { fontSize: 24, lineHeight: 29, fontWeight: "900", color: colors.inverse },
   heroBody: { ...typography.body, color: colors.inverseMuted, marginTop: 7 },
-  creatorCard: { minHeight: 76, borderRadius: 18, backgroundColor: colors.surface, padding: 12, margin: spacing.lg, marginBottom: 0, flexDirection: "row", alignItems: "center", ...shadows.card },
+  detailPreviewNotice: { marginHorizontal: spacing.lg, marginTop: spacing.md },
+  creatorCard: { minHeight: 76, borderRadius: 18, backgroundColor: colors.surface, padding: 12, marginHorizontal: spacing.lg, marginTop: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm, ...shadows.card },
+  creatorIdentity: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", borderRadius: radii.sm },
   creatorAvatar: { width: 46, height: 46, borderRadius: 13 },
   creatorCopy: { flex: 1, minWidth: 0, marginLeft: 10 },
   creatorName: { ...typography.small, color: colors.ink, fontWeight: "900" },

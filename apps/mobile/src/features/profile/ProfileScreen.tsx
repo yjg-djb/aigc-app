@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { demoOrders } from "../../shared/catalog/demoOrders";
+import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 
 const copy = zhCN.entries.profile;
@@ -46,6 +48,7 @@ type ProfileScreenProps = {
 
 export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
+  const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [activeTab, setActiveTab] = useState(initialTab);
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [messageCategory, setMessageCategory] = useState<(typeof messageCategories)[number]>("全部");
@@ -82,6 +85,8 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={styles.headerButton}><SettingsGlyph /></Pressable>
           </View>
         </View>
+
+        <LocalPreviewNotice message={zhCN.boundaries.localProfile} style={styles.previewBoundary} />
 
         <View style={styles.stats}>
           {copy.stats.map((stat, index) => (
@@ -150,7 +155,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSettingsVisible(false)} transparent visible={settingsVisible}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭设置" accessibilityRole="button" onPress={() => setSettingsVisible(false)} style={styles.scrim} />
-          <View accessibilityViewIsModal style={styles.settingsSheet}>
+          <View accessibilityViewIsModal style={[styles.settingsSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
             <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
               <View style={styles.settingsHeader}>
@@ -190,7 +195,7 @@ function WorkGrid({ works, onCustomize, onToggleSave }: { works: readonly (typeo
               <Text numberOfLines={1} style={styles.workMeta}>{work.meta}</Text>
             </View>
           </View>
-          {onToggleSave ? <Pressable accessibilityRole="button" accessibilityLabel={`取消收藏${work.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(work.id)} style={styles.unsaveButton}><Text style={styles.unsaveText}>♥</Text></Pressable> : null}
+          {onToggleSave ? <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`从本地收藏预览移除${work.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(work.id)} style={styles.unsaveButton}><Text style={styles.unsaveText}>♥</Text></Pressable> : null}
           {onCustomize ? <Pressable accessibilityRole="button" accessibilityLabel={`定制${work.title}`} onPress={onCustomize} style={styles.savedCustomize}><Text style={styles.savedCustomizeText}>✦ 定制同款</Text></Pressable> : null}
         </View>
       ))}
@@ -214,6 +219,7 @@ function SettingsGlyph() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingTop: 18, paddingBottom: 20, backgroundColor: colors.canvas },
   profileRow: { flexDirection: "row", alignItems: "center" },
+  previewBoundary: { marginTop: spacing.sm },
   avatarWrap: { width: 58, height: 58 },
   avatar: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
   sparkBadge: { position: "absolute", right: -1, bottom: -1, width: 19, height: 19, borderRadius: 7, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.canvas, alignItems: "center", justifyContent: "center" },
@@ -295,7 +301,7 @@ const styles = StyleSheet.create({
   noticeTime: { ...typography.utility, color: colors.muted },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  settingsSheet: { maxHeight: "92%", borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 34 },
+  settingsSheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 34 },
   sheetHandle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
   settingsScroll: { flexShrink: 1 },
   settingsContent: { paddingBottom: spacing.xs },
