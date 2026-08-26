@@ -132,7 +132,7 @@ export function useCart({
         quantity: 1,
         customization: variant?.attributes,
       });
-      setLines(current => current.map(candidate => candidate.key === key ? { ...candidate, remoteCartId:created.id } : candidate));
+      setLines(current => current.map(candidate => candidate.key === key ? { ...candidate, remoteCartId:created.id, remoteUpdatedAt:created.updated_at } : candidate));
       onNotice("已加入购物车并同步");
     } catch {
       setLines(current => current.filter(candidate => candidate.key !== key));
@@ -150,7 +150,8 @@ export function useCart({
       return;
     }
     try {
-      await removeCartItem(previous.remoteCartId);
+      if (!previous.remoteUpdatedAt) throw new Error("购物车条目缺少服务端版本，请重新读取后再删除");
+      await removeCartItem(previous.remoteCartId, previous.remoteUpdatedAt);
       onNotice("已移出购物车并同步");
     } catch {
       setLines(current => current.some(line => line.key === key) ? current : [previous, ...current]);
@@ -168,15 +169,19 @@ export function useCart({
     setLines(current => current.map(line => line.key === key ? { ...line, quantity } : line));
     if (!item.remoteId || !cloudModeEnabled || !hasCloudIdentity) return;
     try {
-      const updated = previous.remoteCartId
-        ? await updateCartItem(previous.remoteCartId, { quantity, customization:item.selectedVariant?.attributes })
-        : await addCartItem({
+      let updated;
+      if (previous.remoteCartId) {
+        if (!previous.remoteUpdatedAt) throw new Error("购物车条目缺少服务端版本，请重新读取后再修改");
+        updated = await updateCartItem(previous.remoteCartId, { quantity, customization:item.selectedVariant?.attributes }, previous.remoteUpdatedAt);
+      } else {
+        updated = await addCartItem({
             productId:item.remoteId,
             variantId:item.selectedVariant?.id,
             quantity,
             customization:item.selectedVariant?.attributes,
           });
-      setLines(current => current.map(line => line.key === key ? { ...line, remoteCartId:updated.id } : line));
+      }
+      setLines(current => current.map(line => line.key === key ? { ...line, remoteCartId:updated.id, remoteUpdatedAt:updated.updated_at } : line));
     } catch (caught) {
       setLines(current => current.map(line => line.key === key ? previous : line));
       onNotice(caught instanceof Error ? caught.message : "数量更新失败，已恢复原数量");

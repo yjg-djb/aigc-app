@@ -1,4 +1,4 @@
-import type { MobileApiClient } from "../../platform/network/apiClient.ts";
+import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import {
   decodeCommerceAddress,
@@ -25,13 +25,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 export interface CommerceRepository {
   listAddresses(): Promise<readonly CommerceAddress[]>;
-  createAddress(input: CommerceAddressInput): Promise<CommerceAddress>;
-  updateAddress(addressId: string, input: CommerceAddressInput): Promise<CommerceAddress>;
-  deleteAddress(addressId: string): Promise<void>;
+  createAddress(input: CommerceAddressInput, idempotencyKey: string): Promise<CommerceAddress>;
+  updateAddress(addressId: string, input: CommerceAddressInput, expectedUpdatedAt: string, idempotencyKey: string): Promise<CommerceAddress>;
+  deleteAddress(addressId: string, expectedUpdatedAt: string, idempotencyKey: string): Promise<void>;
   listCart(): Promise<readonly CommerceCartItem[]>;
-  addCartItem(input: CommerceCartInput): Promise<CommerceCartItem>;
-  updateCartItem(itemId: string, input: Pick<CommerceCartInput, "quantity" | "customization">): Promise<CommerceCartItem>;
-  removeCartItem(itemId: string): Promise<void>;
+  addCartItem(input: CommerceCartInput, idempotencyKey: string): Promise<CommerceCartItem>;
+  updateCartItem(itemId: string, input: Pick<CommerceCartInput, "quantity" | "customization">, expectedUpdatedAt: string, idempotencyKey: string): Promise<CommerceCartItem>;
+  removeCartItem(itemId: string, expectedUpdatedAt: string, idempotencyKey: string): Promise<void>;
   preflight(input: CommerceCheckoutInput): Promise<CommerceCheckoutPreflight>;
   createOrder(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrder>;
   listOrders(): Promise<readonly CommerceOrder[]>;
@@ -57,6 +57,14 @@ function quantity(value: number): number {
     throw configurationError("CHECKOUT_QUANTITY_INVALID", "商品数量必须在 1 到 99 之间。");
   }
   return value;
+}
+
+function updatedAt(value: string, label: string): string {
+  const parsed = new Date(value);
+  if (!value.trim() || !Number.isFinite(parsed.getTime())) {
+    throw configurationError("COMMERCE_VERSION_INVALID", `${label}版本时间无效。`);
+  }
+  return parsed.toISOString();
 }
 
 function plainRecord(value: Readonly<Record<string, unknown>> | undefined, label: string): Readonly<Record<string, unknown>> {
@@ -102,6 +110,7 @@ function cartBody(input: CommerceCartInput): Readonly<Record<string, unknown>> {
     variantId: input.variantId ? uuid(input.variantId, "规格") : null,
     quantity: quantity(input.quantity),
     customization: plainRecord(input.customization, "定制信息"),
+    expectedUpdatedAt: input.expectedUpdatedAt ? updatedAt(input.expectedUpdatedAt, "购物车条目") : null,
   };
 }
 
@@ -141,6 +150,32 @@ function assertNewOrderState(order: CommerceOrder): CommerceOrder {
   return order;
 }
 
+async function verifiedMutation<T>(
+  client: MobileApiClient,
+  path: string,
+  options: MobileApiRequestOptions,
+  idempotencyKeyInput: string,
+  decode: (value: unknown) => T,
+): Promise<T> {
+  const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
+  const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey });
+  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID",
+      message: "交易写入缺少可验证的幂等回执，当前结果尚未确认。",
+      status: response.status,
+      traceId: response.traceId,
+      details: {
+        expectedKey: idempotencyKey,
+        receivedKey: response.idempotencyKey,
+        replayed: response.idempotencyReplayed,
+      },
+    });
+  }
+  return decode(response.data);
+}
+
 export function createCommerceRepository(
   client: MobileApiClient,
   options: CreateCommerceRepositoryOptions = {},
@@ -163,41 +198,40 @@ export function createCommerceRepository(
     async listAddresses() {
       return decodeCommerceAddressList(await client.request<unknown>("/api/addresses", { auth: "required" }));
     },
-    async createAddress(input) {
-      return decodeCommerceAddress(await client.request<unknown>("/api/addresses", {
-        method: "POST", auth: "required", replayPolicy: "never", body: addressBody(input),
-      }));
+    async createAddress(input, idempotencyKey) {
+      return verifiedMutation(client, "/api/addresses", {
+        method: "POST", auth: "required", body: addressBody(input),
+      }, idempotencyKey, decodeCommerceAddress);
     },
-    async updateAddress(addressId, input) {
-      return decodeCommerceAddress(await client.request<unknown>(`/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
-        method: "PATCH", auth: "required", replayPolicy: "never", body: addressBody(input),
-      }));
+    async updateAddress(addressId, input, expectedUpdatedAt, idempotencyKey) {
+      return verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
+        method: "PATCH", auth: "required", body: { ...addressBody(input), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "收货地址") },
+      }, idempotencyKey, decodeCommerceAddress);
     },
-    async deleteAddress(addressId) {
-      decodeMutationResult(await client.request<unknown>(`/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
-        method: "DELETE", auth: "required", replayPolicy: "never",
-      }));
+    async deleteAddress(addressId, expectedUpdatedAt, idempotencyKey) {
+      await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
+        method: "DELETE", auth: "required", body: { expectedUpdatedAt: updatedAt(expectedUpdatedAt, "收货地址") },
+      }, idempotencyKey, decodeMutationResult);
     },
     async listCart() {
       return decodeCommerceCart(await client.request<unknown>("/api/cart", { auth: "required" })).map(normalizeCartItem);
     },
-    async addCartItem(input) {
-      return normalizeCartItem(decodeCommerceCartItem(await client.request<unknown>("/api/cart", {
-        method: "POST", auth: "required", replayPolicy: "never", body: cartBody(input),
-      })));
+    async addCartItem(input, idempotencyKey) {
+      return normalizeCartItem(await verifiedMutation(client, "/api/cart", {
+        method: "POST", auth: "required", body: cartBody(input),
+      }, idempotencyKey, decodeCommerceCartItem));
     },
-    async updateCartItem(itemId, input) {
-      return normalizeCartItem(decodeCommerceCartItem(await client.request<unknown>(`/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
+    async updateCartItem(itemId, input, expectedUpdatedAt, idempotencyKey) {
+      return normalizeCartItem(await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
         method: "PATCH",
         auth: "required",
-        replayPolicy: "never",
-        body: { quantity: quantity(input.quantity), customization: plainRecord(input.customization, "定制信息") },
-      })));
+        body: { quantity: quantity(input.quantity), customization: plainRecord(input.customization, "定制信息"), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "购物车条目") },
+      }, idempotencyKey, decodeCommerceCartItem));
     },
-    async removeCartItem(itemId) {
-      decodeMutationResult(await client.request<unknown>(`/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
-        method: "DELETE", auth: "required", replayPolicy: "never",
-      }));
+    async removeCartItem(itemId, expectedUpdatedAt, idempotencyKey) {
+      await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
+        method: "DELETE", auth: "required", body: { expectedUpdatedAt: updatedAt(expectedUpdatedAt, "购物车条目") },
+      }, idempotencyKey, decodeMutationResult);
     },
     async preflight(input) {
       return decodeCommercePreflight(await client.request<unknown>("/api/orders/preflight", {

@@ -274,7 +274,7 @@ async function verifyWrites(fetchImpl, config, sessions, before, selection, runI
   });
   const { payload:cartItem } = await api(fetchImpl, config, "/api/cart", {
     body:{ productId:product.id, variantId:variant.id, quantity:1, customization:{ stagingVerification:runId } },
-    expected:[200, 201], label:"cart create", method:"POST", token:sessions.buyerA.token,
+    expected:[200, 201], headers:{ "Idempotency-Key":crypto.randomUUID() }, label:"cart create", method:"POST", token:sessions.buyerA.token,
   });
   const { payload:address } = await api(fetchImpl, config, "/api/addresses", {
     body:{
@@ -286,7 +286,7 @@ async function verifyWrites(fetchImpl, config, sessions, before, selection, runI
       detail:`Automated staging verification ${runId}`,
       isDefault:false,
     },
-    expected:[201], label:"address create", method:"POST", token:sessions.buyerA.token,
+    expected:[201], headers:{ "Idempotency-Key":crypto.randomUUID() }, label:"address create", method:"POST", token:sessions.buyerA.token,
   });
   const { payload:creation } = await api(fetchImpl, config, "/api/creations", {
     body:{ payload:{ title:`Staging Verify ${runId}`, productId:product.id, stagingVerification:runId } },

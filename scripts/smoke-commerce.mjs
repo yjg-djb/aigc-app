@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 const baseUrl = process.argv[2] || "http://127.0.0.1:8787";
 
 async function request(path, init) {
@@ -18,13 +20,14 @@ await request("/api/favorites", { method: "POST", body: JSON.stringify({ product
 const favorites = await request("/api/favorites");
 await request(`/api/favorites/${encodeURIComponent(product.id)}`, { method: "DELETE" });
 
-await request("/api/cart", { method: "POST", body: JSON.stringify({ productId: product.id, quantity: 1 }) });
+await request("/api/cart", { method: "POST", headers:{ "Idempotency-Key":crypto.randomUUID() }, body: JSON.stringify({ productId: product.id, quantity: 1 }) });
 const cart = await request("/api/cart");
-await request(`/api/cart/product/${encodeURIComponent(product.id)}`, { method: "DELETE" });
+await request(`/api/cart/product/${encodeURIComponent(product.id)}`, { method: "DELETE", headers:{ "Idempotency-Key":crypto.randomUUID() } });
 
-await request("/api/cart", { method: "POST", body: JSON.stringify({ productId: product.id, quantity: 1 }) });
+await request("/api/cart", { method: "POST", headers:{ "Idempotency-Key":crypto.randomUUID() }, body: JSON.stringify({ productId: product.id, quantity: 1 }) });
 const order = await request("/api/orders", {
   method: "POST",
+  headers:{ "Idempotency-Key":crypto.randomUUID() },
   body: JSON.stringify({ items: [{ product_id: product.id, quantity: 1 }], note: "commerce smoke test" }),
 });
 const notifications = await request("/api/notifications");

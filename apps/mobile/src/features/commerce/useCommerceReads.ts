@@ -8,73 +8,73 @@ import {
   commerceAuthenticationRequired,
   type CommerceReadState,
 } from "../../shared/commerce/commerceReadState.ts";
-import type { CommerceCartItem, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCartItem, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 
-type CommerceCollection = readonly CommerceOrder[] | readonly CommerceCartItem[];
+type CommerceCollection = readonly CommerceOrder[] | readonly CommerceCartItem[] | readonly CommerceAddress[];
+type BoundReadState<T> = { readonly requestKey: string; readonly value: CommerceReadState<T> };
 
 function useCommerceCollection<T extends CommerceCollection>(
   read: () => Promise<T>,
-): { readonly state: CommerceReadState<T>; readonly retry: () => void } {
+): { readonly state: CommerceReadState<T>; readonly retry: () => void; readonly acceptAuthoritative: (data: T) => void } {
   const session = useMobileSession();
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<CommerceReadState<T>>({ status: "loading" });
+  const [boundState, setBoundState] = useState<BoundReadState<T>>({ requestKey: "", value: { status: "loading" } });
+  const requestKey = `${session.sessionBinding ?? "no-session"}:${attempt}`;
+  let boundaryState: CommerceReadState<T> | null = null;
+  if (session.status === "booting") boundaryState = { status: "loading" };
+  else if (session.status === "error") boundaryState = {
+    status: "error",
+    code: "COMMERCE_SESSION_UNAVAILABLE",
+    message: session.message || "安全会话当前不可用，请先检查账号中心。",
+    retryable: false,
+    traceId: null,
+  };
+  else if (session.status !== "authenticated") boundaryState = commerceAuthenticationRequired(
+    session.status === "unverified"
+      ? "本机凭据尚未重新验证，请先完成验号。"
+      : "请先完成安全登录，再读取真实交易数据。",
+  );
+  else if (!session.sessionBinding) boundaryState = {
+    status: "error",
+    code: "COMMERCE_SESSION_BINDING_MISSING",
+    message: "安全会话缺少账号绑定，已停止读取交易数据。",
+    retryable: false,
+    traceId: null,
+  };
 
   useEffect(() => {
-    if (session.status === "booting") {
-      setState({ status: "loading" });
-      return undefined;
-    }
-    if (session.status === "error") {
-      setState({
-        status: "error",
-        code: "COMMERCE_SESSION_UNAVAILABLE",
-        message: session.message || "安全会话当前不可用，请先检查账号中心。",
-        retryable: false,
-        traceId: null,
-      });
-      return undefined;
-    }
-    if (session.status !== "authenticated") {
-      setState(commerceAuthenticationRequired(
-        session.status === "unverified"
-          ? "本机凭据尚未重新验证，请先完成验号。"
-          : "请先完成安全登录，再读取真实交易数据。",
-      ));
-      return undefined;
-    }
-    if (!session.sessionBinding) {
-      setState({
-        status: "error",
-        code: "COMMERCE_SESSION_BINDING_MISSING",
-        message: "安全会话缺少账号绑定，已停止读取交易数据。",
-        retryable: false,
-        traceId: null,
-      });
-      return undefined;
-    }
+    if (session.status !== "authenticated" || !session.sessionBinding) return undefined;
 
     let active = true;
     const expectedSessionBinding = session.sessionBinding;
-    setState({ status: "loading" });
     void read()
       .then((data) => {
         if (!active || expectedSessionBinding !== session.sessionBinding) return;
-        setState(data.length ? { status: "content", data } : { status: "empty" });
+        setBoundState({ requestKey, value: data.length ? { status: "content", data } : { status: "empty" } });
       })
       .catch((error: unknown) => {
         if (active && expectedSessionBinding === session.sessionBinding) {
-          setState(classifyCommerceReadFailure(error));
+          setBoundState({ requestKey, value: classifyCommerceReadFailure(error) });
         }
       });
     return () => { active = false; };
-  }, [attempt, read, session.message, session.sessionBinding, session.status]);
+  }, [read, requestKey, session.sessionBinding, session.status]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  return { state, retry };
+  const acceptAuthoritative = useCallback((data: T) => {
+    setBoundState({ requestKey, value: data.length ? { status: "content", data } : { status: "empty" } });
+  }, [requestKey]);
+  const state = boundaryState ?? (boundState.requestKey === requestKey ? boundState.value : { status: "loading" });
+  return { state, retry, acceptAuthoritative };
 }
 
+const readAddresses = () => commerceRepository.listAddresses();
 const readOrders = () => commerceRepository.listOrders();
 const readCart = () => commerceRepository.listCart();
+
+export function useCommerceAddresses() {
+  return useCommerceCollection(readAddresses);
+}
 
 export function useCommerceOrders() {
   return useCommerceCollection(readOrders);
@@ -90,60 +90,54 @@ export function useCommerceOrder(orderId: string): {
 } {
   const session = useMobileSession();
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<CommerceReadState<CommerceOrder>>({ status: "loading" });
+  const [boundState, setBoundState] = useState<BoundReadState<CommerceOrder>>({ requestKey: "", value: { status: "loading" } });
+  const requestKey = `${session.sessionBinding ?? "no-session"}:${orderId}:${attempt}`;
+  let boundaryState: CommerceReadState<CommerceOrder> | null = null;
+  if (session.status === "booting") boundaryState = { status: "loading" };
+  else if (session.status === "error") boundaryState = {
+    status: "error",
+    code: "COMMERCE_SESSION_UNAVAILABLE",
+    message: session.message || "安全会话当前不可用，请先检查账号中心。",
+    retryable: false,
+    traceId: null,
+  };
+  else if (session.status !== "authenticated") boundaryState = commerceAuthenticationRequired(
+    session.status === "unverified"
+      ? "本机凭据尚未重新验证，请先完成验号。"
+      : "请先完成安全登录，再读取真实订单。",
+  );
+  else if (!session.sessionBinding) boundaryState = {
+    status: "error",
+    code: "COMMERCE_SESSION_BINDING_MISSING",
+    message: "安全会话缺少账号绑定，已停止读取订单。",
+    retryable: false,
+    traceId: null,
+  };
 
   useEffect(() => {
-    if (session.status === "booting") {
-      setState({ status: "loading" });
-      return undefined;
-    }
-    if (session.status === "error") {
-      setState({
-        status: "error",
-        code: "COMMERCE_SESSION_UNAVAILABLE",
-        message: session.message || "安全会话当前不可用，请先检查账号中心。",
-        retryable: false,
-        traceId: null,
-      });
-      return undefined;
-    }
-    if (session.status !== "authenticated") {
-      setState(commerceAuthenticationRequired(
-        session.status === "unverified"
-          ? "本机凭据尚未重新验证，请先完成验号。"
-          : "请先完成安全登录，再读取真实订单。",
-      ));
-      return undefined;
-    }
-    if (!session.sessionBinding) {
-      setState({
-        status: "error",
-        code: "COMMERCE_SESSION_BINDING_MISSING",
-        message: "安全会话缺少账号绑定，已停止读取订单。",
-        retryable: false,
-        traceId: null,
-      });
-      return undefined;
-    }
+    if (session.status !== "authenticated" || !session.sessionBinding) return undefined;
     let active = true;
     const expectedSessionBinding = session.sessionBinding;
-    setState({ status: "loading" });
     void commerceRepository.getOrder(orderId)
       .then((data) => {
         if (active && expectedSessionBinding === session.sessionBinding) {
-          setState({ status: "content", data });
+          setBoundState({ requestKey, value: { status: "content", data } });
         }
       })
       .catch((error: unknown) => {
         if (active && expectedSessionBinding === session.sessionBinding) {
-          setState(isMobileApiError(error) && error.status === 404
-            ? { status: "empty" }
-            : classifyCommerceReadFailure(error));
+          setBoundState({
+            requestKey,
+            value: isMobileApiError(error) && error.status === 404
+              ? { status: "empty" }
+              : classifyCommerceReadFailure(error),
+          });
         }
       });
     return () => { active = false; };
-  }, [attempt, orderId, session.message, session.sessionBinding, session.status]);
+  }, [orderId, requestKey, session.sessionBinding, session.status]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  const state = boundaryState ?? (boundState.requestKey === requestKey ? boundState.value : { status: "loading" });
   return { state, retry };
 }

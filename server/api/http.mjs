@@ -30,6 +30,7 @@ export function send(res, status, payload) {
     "Cache-Control": "no-store",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key, X-Request-Id, X-Zdy-Presentation-Demo",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Expose-Headers": "X-Request-Id, X-Trace-Id, X-Idempotency-Key, X-Idempotency-Replayed",
     "X-Trace-Id": traceId,
   });
   res.end(JSON.stringify(responsePayload));

@@ -19,7 +19,7 @@ import { classifyMobileAccountReadFailure } from "../src/platform/auth/accountRe
 import { classifyMobileAccountMutationFailure } from "../src/platform/auth/accountMutationState.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
 import { MobileApiError, isMobileApiError } from "../src/platform/network/apiError.ts";
-import { createSessionBoundIdempotencyKey } from "../src/platform/network/idempotencyKey.ts";
+import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../src/platform/network/idempotencyKey.ts";
 import { unavailableCapability } from "../src/platform/runtime/capabilityResult.ts";
 import { MOBILE_LAYOUT_ACCEPTANCE_SCENARIOS, resolveMobileLayoutPolicy } from "../src/shared/layout/mobileLayoutPolicy.ts";
 import {
@@ -47,6 +47,7 @@ import {
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
+import { classifyCommerceMutationFailure } from "../src/shared/commerce/commerceMutationState.ts";
 import { classifyCommerceReadFailure } from "../src/shared/commerce/commerceReadState.ts";
 import { createAccountSessionRepository } from "../src/shared/account/accountSessionRepository.ts";
 import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
@@ -605,6 +606,9 @@ test("keeps account mutation retry policy explicit and session-bound keys unique
   const second = createSessionBoundIdempotencyKey("session-binding-for-contract-tests", "account-profile", 1_777_000_000_000);
   assert.match(first, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/u);
   assert.notEqual(first, second);
+  const stable = createSessionBoundFingerprintIdempotencyKey("session-binding-for-contract-tests", "account-profile", '{"expectedVersion":1}');
+  assert.equal(stable, createSessionBoundFingerprintIdempotencyKey("session-binding-for-contract-tests", "account-profile", '{"expectedVersion":1}'));
+  assert.notEqual(stable, createSessionBoundFingerprintIdempotencyKey("session-binding-for-contract-tests", "account-profile", '{"expectedVersion":2}'));
   assert.equal(classifyMobileAccountMutationFailure(new MobileApiError({
     kind: "network",
     code: "NETWORK_UNAVAILABLE",
@@ -1430,26 +1434,26 @@ test("rejects stale checkout inputs before transport and unexpected paid creatio
   assert.equal(transportCalls, 1);
 });
 
-test("keeps address and cart mutations non-replayable until server idempotency exists", async () => {
+test("requires verified idempotency receipts for address and cart mutations", async () => {
   const requests = [];
+  const addressKey = "60000000-0000-4000-8000-000000000010";
+  const cartKey = "60000000-0000-4000-8000-000000000011";
   const repository = createCommerceRepository({
-    async request(path, options) {
+    async request() { throw new Error("request() must not bypass mutation metadata"); },
+    async requestWithMetadata(path, options) {
       requests.push({ path, options });
-      if (path === "/api/addresses") {
-        return {
-          id: checkoutFixture.addressId,
-          recipient: "张三",
-          phone: "13800000000",
-          province: "上海市",
-          city: "上海市",
-          district: "徐汇区",
-          detail: "漕溪北路 1 号",
-          is_default: true,
-          created_at: "2026-08-23T00:00:00.000Z",
-          updated_at: "2026-08-23T00:00:00.000Z",
-        };
-      }
-      return {
+      const data = path === "/api/addresses" ? {
+        id: checkoutFixture.addressId,
+        recipient: "张三",
+        phone: "13800000000",
+        province: "上海市",
+        city: "上海市",
+        district: "徐汇区",
+        detail: "漕溪北路 1 号",
+        is_default: true,
+        created_at: "2026-08-23T00:00:00.000Z",
+        updated_at: "2026-08-23T00:00:00.000Z",
+      } : {
         id: "70000000-0000-4000-8000-000000000001",
         product_id: checkoutFixture.items[0].productId,
         variant_id: checkoutFixture.items[0].variantId,
@@ -1457,6 +1461,15 @@ test("keeps address and cart mutations non-replayable until server idempotency e
         customization: {},
         created_at: "2026-08-23T00:00:00.000Z",
         updated_at: "2026-08-23T00:00:00.000Z",
+      };
+      return {
+        data,
+        status: path === "/api/addresses" ? 201 : 200,
+        clientRequestId: "client-commerce-write",
+        requestId: "server-commerce-write",
+        traceId: "trace-commerce-write",
+        idempotencyKey: options.idempotencyKey,
+        idempotencyReplayed: false,
       };
     },
   });
@@ -1469,15 +1482,57 @@ test("keeps address and cart mutations non-replayable until server idempotency e
     district: "徐汇区",
     detail: "漕溪北路 1 号",
     isDefault: true,
-  });
+  }, addressKey);
   await repository.addCartItem({
     productId: checkoutFixture.items[0].productId,
     variantId: checkoutFixture.items[0].variantId,
     quantity: 1,
-  });
+  }, cartKey);
   assert.ok(requests.every(({ options }) => options.auth === "required"));
-  assert.ok(requests.every(({ options }) => options.replayPolicy === "never"));
-  assert.ok(requests.every(({ options }) => options.idempotencyKey === undefined));
+  assert.deepEqual(requests.map(({ options }) => options.idempotencyKey), [addressKey, cartKey]);
+  assert.ok(requests.every(({ options }) => options.replayPolicy !== "never"));
+  assert.equal(requests[1].options.body.expectedUpdatedAt, null);
+});
+
+test("rejects missing commerce receipts and classifies safe retry boundaries", async () => {
+  const repository = createCommerceRepository({
+    async request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return {
+        data: {
+          id: checkoutFixture.addressId,
+          recipient: "张三",
+          phone: "13800000000",
+          province: "上海市",
+          city: "上海市",
+          district: "徐汇区",
+          detail: "漕溪北路 1 号",
+          is_default: true,
+          created_at: "2026-08-23T00:00:00.000Z",
+          updated_at: "2026-08-23T00:00:00.000Z",
+        },
+        status: 201,
+        clientRequestId: "client-commerce-write",
+        requestId: "server-commerce-write",
+        traceId: "trace-commerce-write",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  });
+  await assert.rejects(repository.createAddress({
+    recipient: "张三",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "徐汇区",
+    detail: "漕溪北路 1 号",
+    isDefault: true,
+  }, "60000000-0000-4000-8000-000000000012"), (error) => isMobileApiError(error) && error.code === "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID");
+
+  assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "network", code: "NETWORK_UNAVAILABLE", message: "offline" })).retryPolicy, "same-key");
+  assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "server", status: 409, code: "CART_VERSION_CONFLICT", message: "conflict" })).retryPolicy, "refresh");
+  assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "authentication", status: 401, code: "UNAUTHORIZED", message: "auth" })).retryPolicy, "sign-in");
 });
 
 test("creates protected AI generations with explicit billing and idempotency contracts", async () => {
@@ -1850,7 +1905,8 @@ test("drops commerce read results when the protected session binding changes", a
   assert.match(source, /expectedSessionBinding !== session\.sessionBinding/);
   assert.match(source, /return \(\) => \{ active = false; \}/);
   assert.match(source, /isMobileApiError\(error\) && error\.status === 404/);
-  assert.match(source, /session\.message, session\.sessionBinding, session\.status/);
+  assert.match(source, /type BoundReadState/);
+  assert.match(source, /boundState\.requestKey === requestKey/);
   assert.doesNotMatch(source, /demo|fallback|\bfetch\s*\(/i);
 });
 
@@ -1937,6 +1993,39 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.doesNotMatch(`${commerce}\n${orderDetail}`, /订单已创建，等待真实支付确认/);
 });
 
+test("wires versioned address and cart writes through receipts and authoritative re-reads", async () => {
+  const [addresses, cart, controller, repository, reads, routes, profile, app] = await Promise.all([
+    readFile(new URL("../src/features/commerce/AddressCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/commerce/ConnectedCartScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/commerce/useCommerceMutationController.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/commerce/commerceRepository.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/commerce/useCommerceReads.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../App.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(routes, /\| "address-center"/);
+  assert.match(profile, /onOpenAddresses/);
+  assert.match(app, /<AddressCenterScreen/);
+  assert.match(reads, /useCommerceAddresses/);
+  assert.match(repository, /requestWithMetadata/);
+  assert.match(repository, /COMMERCE_IDEMPOTENCY_RECEIPT_INVALID/);
+  assert.match(repository, /expectedUpdatedAt/);
+  assert.match(controller, /createSessionBoundFingerprintIdempotencyKey/);
+  assert.match(controller, /retryCommand/);
+  assert.match(controller, /inFlight\.current/);
+  assert.match(controller, /command\.readAuthority\(\)/);
+  assert.match(controller, /failure\.retryPolicy === "refresh"/);
+  assert.match(addresses, /commerceRepository\.listAddresses\(\)/);
+  assert.match(addresses, /base\.updatedAt/);
+  assert.match(addresses, /确认删除/);
+  assert.match(cart, /commerceRepository\.listCart\(\)/);
+  assert.match(cart, /item\.updatedAt/);
+  assert.match(cart, /确认移除/);
+  assert.match(`${addresses}\n${cart}`, /accessibilityLiveRegion="assertive"/);
+  assert.doesNotMatch(`${addresses}\n${cart}\n${controller}\n${repository}`, /\bfetch\s*\(|demoOrders|mock success/i);
+});
+
 test("keeps viewing history responsive, reversible before clear, and locally routed", async () => {
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const history = await readFile(new URL("../src/features/history/ViewingHistoryScreen.tsx", import.meta.url), "utf8");
@@ -2001,7 +2090,10 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(writes, /保存后强制重读/);
   assert.match(writes, /使用同一请求重试/);
   assert.match(writes, /采用服务端值/);
-  assert.match(controller, /createSessionBoundIdempotencyKey/);
+  assert.match(controller, /createSessionBoundFingerprintIdempotencyKey/);
+  assert.match(controller, /pending\.current\.sessionBinding === sessionBinding/);
+  assert.match(controller, /storedProfile\.sessionBinding !== input\.sessionBinding/);
+  assert.match(controller, /!storedProfile\.dirty && storedProfile\.sourceVersion !== input\.account\.profile\.version/);
   assert.match(controller, /retryPolicy !== "same-key"/);
   assert.match(repository, /expected_version/);
   assert.match(repository, /idempotency_key/);
@@ -2129,6 +2221,34 @@ test("returns server request metadata separately from the decoded API payload", 
   assert.equal(response.clientRequestId, "mobile-client-request");
   assert.equal(response.requestId, "server-request-id");
   assert.equal(response.traceId, "server-trace-id");
+  assert.equal(response.idempotencyKey, null);
+  assert.equal(response.idempotencyReplayed, null);
+});
+
+test("parses and validates server idempotency receipt headers", async () => {
+  const idempotencyKey = "60000000-0000-4000-8000-000000000013";
+  const client = createMobileApiClient({
+    configuration: { status: "configured", baseUrl: "https://api.example.test", timeoutMs: 12_000 },
+    metadata: { platform: "android", version: "0.1.0" },
+    fetchImplementation: async () => new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Idempotency-Key": idempotencyKey,
+        "X-Idempotency-Replayed": "false",
+      },
+    }),
+  });
+  const response = await client.requestWithMetadata("/api/cart/item", { method: "DELETE", auth: "none", idempotencyKey, body: { expectedUpdatedAt: "2026-08-23T00:00:00.000Z" } });
+  assert.equal(response.idempotencyKey, idempotencyKey);
+  assert.equal(response.idempotencyReplayed, false);
+
+  const invalid = createMobileApiClient({
+    configuration: { status: "configured", baseUrl: "https://api.example.test", timeoutMs: 12_000 },
+    metadata: { platform: "ios", version: "0.1.0" },
+    fetchImplementation: async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "X-Idempotency-Replayed": "maybe" } }),
+  });
+  await assert.rejects(invalid.requestWithMetadata("/api/cart/item", { method: "DELETE", auth: "none", idempotencyKey }), (error) => isMobileApiError(error) && error.code === "INVALID_IDEMPOTENCY_RECEIPT");
 });
 
 test("keeps creator and store details routed, stateful, and honest about share availability", async () => {
@@ -2292,7 +2412,6 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
     "../src/features/profile/ProfileScreen.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const [shareSheet, createScreen, history, studioPanels, commerce, discover, profile] = modalSources;
-  const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
   const accountWrites = await readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8");
   const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
   const conversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");

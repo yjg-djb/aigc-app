@@ -47,6 +47,7 @@ export type CommerceCartInput = {
   readonly variantId?: string | null;
   readonly quantity: number;
   readonly customization?: Readonly<Record<string, unknown>>;
+  readonly expectedUpdatedAt?: string | null;
 };
 
 export type CommerceCheckoutLineInput = {

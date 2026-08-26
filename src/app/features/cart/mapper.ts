@@ -23,6 +23,7 @@ export function apiCartItemsToCartLines(
       variantId,
       quantity: Math.max(1, Math.min(Number(item.quantity) || 1, 99)),
       remoteCartId: item.id,
+      ...(item.updated_at ? { remoteUpdatedAt: item.updated_at } : {}),
     }];
   });
 }

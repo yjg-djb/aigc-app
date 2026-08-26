@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useRef, useState, type MutableRefObject } from "react";
 
 import { classifyMobileAccountMutationFailure, type MobileAccountMutationFailure } from "../../platform/auth/accountMutationState.ts";
-import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import type {
   MobileAccountCenter,
   MobileAccountPreferencesUpdate,
@@ -41,7 +41,17 @@ export type AccountWriteFeedback =
 type PendingOperation = {
   readonly fingerprint: string;
   readonly idempotencyKey: string;
+  readonly sessionBinding: string | null;
 };
+
+type SourcedDraft<T> = {
+  readonly sessionBinding: string | null;
+  readonly sourceVersion: number;
+  readonly value: T;
+  readonly dirty: boolean;
+};
+type SourcedErrors = { readonly sessionBinding: string | null; readonly sourceVersion: number; readonly value: AccountProfileErrors };
+type BoundFeedback = { readonly sessionBinding: string | null; readonly value: AccountWriteFeedback };
 
 type UseAccountWriteControllerInput = {
   readonly account: MobileAccountCenter;
@@ -120,9 +130,9 @@ function operationKey(
   sessionBinding: string | null,
   operation: "account-profile" | "account-preferences",
 ): string {
-  if (pending.current?.fingerprint === fingerprint) return pending.current.idempotencyKey;
-  const idempotencyKey = createSessionBoundIdempotencyKey(sessionBinding, operation);
-  pending.current = { fingerprint, idempotencyKey };
+  if (pending.current?.fingerprint === fingerprint && pending.current.sessionBinding === sessionBinding) return pending.current.idempotencyKey;
+  const idempotencyKey = createSessionBoundFingerprintIdempotencyKey(sessionBinding, operation, fingerprint);
+  pending.current = { fingerprint, idempotencyKey, sessionBinding };
   return idempotencyKey;
 }
 
@@ -131,61 +141,62 @@ function failedFeedback(error: unknown): AccountWriteFeedback {
 }
 
 export function useAccountWriteController(input: UseAccountWriteControllerInput) {
-  const [profile, setProfile] = useState<AccountProfileDraft>(() => profileDraft(input.account));
-  const [preferences, setPreferences] = useState<AccountPreferencesDraft>(() => preferencesDraft(input.account));
-  const [profileDirty, setProfileDirty] = useState(false);
-  const [preferencesDirty, setPreferencesDirty] = useState(false);
-  const [profileErrors, setProfileErrors] = useState<AccountProfileErrors>({});
-  const [profileFeedback, setProfileFeedback] = useState<AccountWriteFeedback>({ status: "idle" });
-  const [preferencesFeedback, setPreferencesFeedback] = useState<AccountWriteFeedback>({ status: "idle" });
+  const [storedProfile, setStoredProfile] = useState<SourcedDraft<AccountProfileDraft>>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false }));
+  const [storedPreferences, setStoredPreferences] = useState<SourcedDraft<AccountPreferencesDraft>>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false }));
+  const [profileFeedbackState, setProfileFeedbackState] = useState<BoundFeedback>(() => ({ sessionBinding: input.sessionBinding, value: { status: "idle" } }));
+  const [preferencesFeedbackState, setPreferencesFeedbackState] = useState<BoundFeedback>(() => ({ sessionBinding: input.sessionBinding, value: { status: "idle" } }));
+  const [storedProfileErrors, setStoredProfileErrors] = useState<SourcedErrors>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} }));
   const pendingProfile = useRef<PendingOperation | null>(null);
   const pendingPreferences = useRef<PendingOperation | null>(null);
-
-  useEffect(() => {
-    if (!profileDirty) setProfile(profileDraft(input.account));
-  }, [input.account, profileDirty]);
-
-  useEffect(() => {
-    if (!preferencesDirty) setPreferences(preferencesDraft(input.account));
-  }, [input.account, preferencesDirty]);
+  const profileState = storedProfile.sessionBinding !== input.sessionBinding || (!storedProfile.dirty && storedProfile.sourceVersion !== input.account.profile.version)
+    ? { sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false }
+    : storedProfile;
+  const preferencesState = storedPreferences.sessionBinding !== input.sessionBinding || (!storedPreferences.dirty && storedPreferences.sourceVersion !== input.account.preferences.version)
+    ? { sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false }
+    : storedPreferences;
+  const profile = profileState.value;
+  const preferences = preferencesState.value;
+  const profileDirty = profileState.dirty;
+  const preferencesDirty = preferencesState.dirty;
+  const profileErrors = storedProfileErrors.sessionBinding === input.sessionBinding && (storedProfileErrors.sourceVersion === input.account.profile.version || profileDirty) ? storedProfileErrors.value : {};
+  const profileFeedback = profileFeedbackState.sessionBinding === input.sessionBinding ? profileFeedbackState.value : { status: "idle" } as const;
+  const preferencesFeedback = preferencesFeedbackState.sessionBinding === input.sessionBinding ? preferencesFeedbackState.value : { status: "idle" } as const;
+  const setProfileFeedback = (value: AccountWriteFeedback) => setProfileFeedbackState({ sessionBinding: input.sessionBinding, value });
+  const setPreferencesFeedback = (value: AccountWriteFeedback) => setPreferencesFeedbackState({ sessionBinding: input.sessionBinding, value });
 
   const changeProfile = (field: AccountProfileField, value: string) => {
     const next = { ...profile, [field]: value };
-    setProfile(next);
-    setProfileDirty(!sameProfile(next, profileDraft(input.account)));
-    setProfileErrors((current) => ({ ...current, [field]: undefined }));
+    setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: next, dirty: !sameProfile(next, profileDraft(input.account)) });
+    setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: { ...profileErrors, [field]: undefined } });
     setProfileFeedback({ status: "idle" });
   };
 
   const blurProfile = (field: AccountProfileField) => {
-    setProfileErrors((current) => ({ ...current, [field]: validateProfileField(field, profile[field]) }));
+    setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: { ...profileErrors, [field]: validateProfileField(field, profile[field]) } });
   };
 
   const restoreProfile = () => {
-    setProfile(profileDraft(input.account));
-    setProfileDirty(false);
-    setProfileErrors({});
+    setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false });
+    setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} });
     setProfileFeedback({ status: "idle" });
     pendingProfile.current = null;
   };
 
   const togglePreference = (field: AccountPreferenceField) => {
     const next = { ...preferences, [field]: !preferences[field] };
-    setPreferences(next);
-    setPreferencesDirty(!samePreferences(next, preferencesDraft(input.account)));
+    setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: preferencesState.sourceVersion, value: next, dirty: !samePreferences(next, preferencesDraft(input.account)) });
     setPreferencesFeedback({ status: "idle" });
   };
 
   const restorePreferences = () => {
-    setPreferences(preferencesDraft(input.account));
-    setPreferencesDirty(false);
+    setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false });
     setPreferencesFeedback({ status: "idle" });
     pendingPreferences.current = null;
   };
 
   const submitProfile = async () => {
     const errors = validateProfile(profile);
-    setProfileErrors(errors);
+    setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: errors });
     const firstInvalidField = (["displayName", "bio", "avatarUrl"] as const).find((field) => Boolean(errors[field]));
     if (firstInvalidField) {
       setProfileFeedback({
@@ -204,9 +215,8 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
       const idempotencyKey = operationKey(pendingProfile, fingerprint, input.sessionBinding, "account-profile");
       setProfileFeedback({ status: "submitting" });
       const result = await input.updateProfile({ ...profile, expectedVersion, idempotencyKey });
-      setProfile(profileDraft(result.account));
-      setProfileDirty(false);
-      setProfileErrors({});
+      setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(result.account), dirty: false });
+      setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} });
       pendingProfile.current = null;
       setProfileFeedback({
         status: "success",
@@ -230,8 +240,7 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
       const idempotencyKey = operationKey(pendingPreferences, fingerprint, input.sessionBinding, "account-preferences");
       setPreferencesFeedback({ status: "submitting" });
       const result = await input.updatePreferences({ ...preferences, expectedVersion, idempotencyKey });
-      setPreferences(preferencesDraft(result.account));
-      setPreferencesDirty(false);
+      setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(result.account), dirty: false });
       pendingPreferences.current = null;
       setPreferencesFeedback({
         status: "success",

@@ -12,23 +12,24 @@ export interface FulfillmentRecord extends Readonly<Record<string,unknown>> { re
 
 export interface CheckoutLine { readonly product_id:string;readonly variant_id:string|null;readonly quantity:number;readonly expected_price_version:string|null;readonly customization:Readonly<Record<string,unknown>>; }
 export interface CheckoutInput { readonly items:readonly CheckoutLine[];readonly addressId:string|null;readonly note:string; }
-export interface CartInput { readonly productId:string;readonly variantId:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>; }
+export interface CartInput { readonly productId:string;readonly variantId:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>;readonly expectedUpdatedAt:string|null; }
 export interface AddressInput { readonly recipient:string;readonly phone:string;readonly province:string;readonly city:string;readonly district:string;readonly detail:string;readonly isDefault:boolean; }
 export interface OrderAction { readonly action:"start_processing"|"ship"|"complete"|"cancel"|"refund"|"confirm_payment";readonly note:string;readonly trackingCarrier:string|null;readonly trackingNo:string|null;readonly idempotencyKey:string; }
 export interface FulfillmentBatchInput { readonly action:"start_processing"|"ship"|"complete";readonly note:string;readonly items:readonly {readonly fulfillment_id:string;readonly tracking_carrier:string|null;readonly tracking_no:string|null}[]; }
 export interface CommerceResult<T> { readonly status:200|201;readonly item:T;readonly replayed:boolean; }
+export interface CommerceMutationResult { readonly ok:true; }
 
 export interface CommerceRepository {
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   listAddresses(userId:string):Promise<readonly AddressRecord[]>;
-  createAddress(userId:string,input:AddressInput):Promise<AddressRecord>;
-  updateAddress(userId:string,addressId:string,input:AddressInput):Promise<AddressRecord>;
-  deleteAddress(userId:string,addressId:string):Promise<void>;
+  createAddress(userId:string,input:AddressInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<AddressRecord>>;
+  updateAddress(userId:string,addressId:string,input:AddressInput,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<AddressRecord>>;
+  deleteAddress(userId:string,addressId:string,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CommerceMutationResult>>;
   listCart(userId:string):Promise<readonly CartRecord[]>;
-  addCart(userId:string,input:CartInput):Promise<CommerceResult<CartRecord>>;
-  updateCart(userId:string,itemId:string,input:Pick<CartInput,"quantity"|"customization">):Promise<CartRecord>;
-  removeCart(userId:string,itemId:string):Promise<void>;
-  removeCartProduct(userId:string,productId:string):Promise<void>;
+  addCart(userId:string,input:CartInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CartRecord>>;
+  updateCart(userId:string,itemId:string,input:Pick<CartInput,"quantity"|"customization">,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CartRecord>>;
+  removeCart(userId:string,itemId:string,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CommerceMutationResult>>;
+  removeCartProduct(userId:string,productId:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CommerceMutationResult>>;
   preflight(userId:string,input:CheckoutInput):Promise<Readonly<Record<string,unknown>>>;
   createOrder(userId:string,input:CheckoutInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<OrderRecord>>;
   listOrders(userId:string):Promise<readonly OrderRecord[]>;
@@ -50,9 +51,12 @@ function object(value:unknown):Readonly<Record<string,unknown>> { return value&&
 export function commerceError(message:string,statusCode=400,code="COMMERCE_INPUT_INVALID"):Error { return Object.assign(new Error(message),{statusCode,code,expose:true}); }
 export function requireCommerceUuid(value:unknown,label="资源"):string { const id=String(value||"").trim().toLowerCase();if(!UUID.test(id))throw commerceError(`${label}标识无效`,400,"INVALID_RESOURCE_ID");return id; }
 export function normalizeQuantity(value:unknown):number { const quantity=Number(value??1);if(!Number.isInteger(quantity)||quantity<1||quantity>99)throw commerceError("商品数量必须在 1 到 99 之间",400,"CHECKOUT_QUANTITY_INVALID");return quantity; }
-export function normalizeCartInput(value:unknown):CartInput { const body=object(value);return{productId:requireCommerceUuid(body.productId,"商品"),variantId:body.variantId?requireCommerceUuid(body.variantId,"规格"):null,quantity:normalizeQuantity(body.quantity),customization:object(body.customization)}; }
+export function normalizeCartInput(value:unknown):CartInput { const body=object(value);return{productId:requireCommerceUuid(body.productId,"商品"),variantId:body.variantId?requireCommerceUuid(body.variantId,"规格"):null,quantity:normalizeQuantity(body.quantity),customization:object(body.customization),expectedUpdatedAt:normalizeExpectedUpdatedAt(body)}; }
 export function normalizeCartUpdate(value:unknown):Pick<CartInput,"quantity"|"customization"> { const body=object(value);return{quantity:normalizeQuantity(body.quantity),customization:object(body.customization)}; }
 export function normalizeAddressInput(value:unknown):AddressInput { const body=object(value),recipient=text(body.recipient,80),phone=text(body.phone,40),detail=text(body.detail,300);if(!recipient||!phone||!detail)throw commerceError("请完整填写收货人、手机号和详细地址",400,"ADDRESS_INPUT_INVALID");return{recipient,phone,province:text(body.province,80),city:text(body.city,80),district:text(body.district,80),detail,isDefault:Boolean(body.isDefault??body.is_default)}; }
+export function normalizeExpectedUpdatedAt(value:unknown,required:true):string;
+export function normalizeExpectedUpdatedAt(value:unknown,required?:false):string|null;
+export function normalizeExpectedUpdatedAt(value:unknown,required=false):string|null { const body=object(value),raw=body.expectedUpdatedAt??body.expected_updated_at;if(raw==null||raw===""){if(required)throw commerceError("该写操作缺少服务端资源版本，请重新读取后再提交",400,"COMMERCE_VERSION_REQUIRED");return null;}const parsed=new Date(String(raw));if(!Number.isFinite(parsed.getTime()))throw commerceError("资源版本时间无效",400,"COMMERCE_VERSION_INVALID");return parsed.toISOString(); }
 export function normalizeNotificationPreferences(value:unknown):Readonly<Record<string,boolean>>{const body=object(value);for(const key of ["follow_enabled","interaction_enabled","include_message_preview"]){if(typeof body[key]!=="boolean")throw commerceError("通知偏好设置无效",400,"NOTIFICATION_PREFERENCES_INVALID");}return{follow_enabled:Boolean(body.follow_enabled),interaction_enabled:Boolean(body.interaction_enabled),include_message_preview:Boolean(body.include_message_preview)};}
 export function normalizeCheckoutInput(value:unknown):CheckoutInput { const body=object(value);if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50)throw commerceError("结算商品数量无效",400,"CHECKOUT_ITEMS_INVALID");return{items:body.items.map(item=>{const line=object(item);const customization=object(line.customization);if(JSON.stringify(customization).length>12000)throw commerceError("单件商品的定制信息过长",400,"CHECKOUT_CUSTOMIZATION_TOO_LARGE");return{product_id:requireCommerceUuid(line.product_id,"商品"),variant_id:line.variant_id?requireCommerceUuid(line.variant_id,"规格"):null,quantity:normalizeQuantity(line.quantity),expected_price_version:line.expected_price_version?requireCommerceUuid(line.expected_price_version,"价格版本"):null,customization};}),addressId:body.addressId?requireCommerceUuid(body.addressId,"地址"):body.address_id?requireCommerceUuid(body.address_id,"地址"):null,note:text(body.note,500)}; }
 export function requireIdempotencyKey(value:unknown):string { const key=requireCommerceUuid(value,"幂等键");return key; }

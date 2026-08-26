@@ -229,7 +229,7 @@ B0–B8 已完成。B9 迁移售后、物流、退款事实、结算批次与对
 - 新增 bundle/media budget 并纳入 `pnpm verify`：入口 JS 328.63 KiB（gzip 94.22 KiB），首屏 JS 663.06 KiB（gzip 192.95 KiB），首屏 CSS 165.96 KiB（gzip 25.09 KiB）。
 - 新增 axe WCAG serious/critical 门禁、320px 横向溢出检查和两个稳定视觉基线；发现并修复创作页 AI 额度异常提示的颜色对比度问题。
 - `/api/products/assets` 迁入 TypeScript 的 API → Orchestration → Context ← ObjectStorage 切片，先校验账号角色、店铺归属、文件大小和真实文件签名；存储未配置时明确返回 503，不伪造上传成功。
-- production/staging 现在强制要求 `DATABASE_URL`，本地 JSON 业务路由只允许显式 Demo 运行模式；API 合同版本提升为 `2026-08-02-b12`。运行时身份与对象存储随后已分别切换到 Keycloak OIDC 和标准 S3 Adapter。
+- production/staging 现在强制要求 `DATABASE_URL`，本地 JSON 业务路由只允许显式 Demo 运行模式；API 合同版本已在移动端地址/购物车幂等回执落地后提升为 `2026-08-13-b13`。运行时身份与对象存储随后已分别切换到 Keycloak OIDC 和标准 S3 Adapter。
 - `pnpm verify` 通过：207 个单测、10 个 Playwright E2E、111 个服务端模块架构门禁、生产构建和两项资源预算通过；`pnpm verify:postgres` 的 11 组真实 PostgreSQL 契约及健康/就绪探针通过。
 
 B0–B12 已完成。GitHub `a7d69d2` 功能已同步到 TypeScript/PostgreSQL 五层主线；下一里程碑是外部环境凭据、真实对象存储、真实支付和正式发布演练，不再属于结构同步范围。

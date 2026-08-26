@@ -29,4 +29,5 @@ export type CartLineState = {
   variantId?: string;
   quantity: number;
   remoteCartId?: string;
+  remoteUpdatedAt?: string;
 };

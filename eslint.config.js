@@ -55,4 +55,12 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  {
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    rules: {
+      // React Native resolves bundled image assets through static require calls.
+      // Keep this exception scoped to mobile source; SDK and network imports stay guarded elsewhere.
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 );

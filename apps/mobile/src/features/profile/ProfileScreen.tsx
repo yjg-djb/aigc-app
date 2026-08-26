@@ -41,13 +41,14 @@ type ProfileScreenProps = {
   savedIds: readonly string[];
   onNavigate: (entry: ProductEntryKey) => void;
   onOpenAccount: () => void;
+  onOpenAddresses: () => void;
   onOpenHistory: () => void;
   onOpenOrders: () => void;
   onOpenPublishing: () => void;
   onToggleSave: (id: string) => void;
 };
 
-export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
+export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -165,6 +166,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
               </View>
               <View style={styles.accountCard}><Image source={avatar} style={styles.accountAvatar} /><View style={styles.accountCopy}><Text style={styles.accountName}>{copy.name}</Text><Text style={styles.accountMeta}>{copy.account}</Text></View></View>
               <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint="打开真实收货地址管理" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>收货地址</Text><Text style={styles.accountCenterBody}>真实服务端地址、幂等写入与版本冲突保护</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               {[
                 { label: "消息提醒", description: "订单、互动和创作进度", value: notificationEnabled, toggle: () => setNotificationEnabled((value) => !value) },

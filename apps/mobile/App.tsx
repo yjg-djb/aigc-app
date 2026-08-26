@@ -5,6 +5,7 @@ import { CreateScreen } from "./src/features/create/CreateScreen";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
 import { AfterSalesScreen } from "./src/features/afterSales/AfterSalesScreen";
 import { CommerceFlowScreen } from "./src/features/commerce/CommerceFlowScreen";
+import { AddressCenterScreen } from "./src/features/commerce/AddressCenterScreen.tsx";
 import { initialCreatorDetailState } from "./src/features/content/CreatorDetailScreen";
 import { ContentFlowScreen } from "./src/features/content/ContentFlowScreen";
 import { PublicContentDetailScreen } from "./src/features/content/PublicContentDetailScreen.tsx";
@@ -299,7 +300,7 @@ function ConsumerApp() {
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")} />
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
-          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={() => pushRoute("account-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
+          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={() => pushRoute("account-center")} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
   const detailScreen = activeRoute
     ? activeRoute === "viewing-history"
@@ -312,6 +313,8 @@ function ConsumerApp() {
         ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onOpenProduct={openProduct} />
+      : activeRoute === "address-center"
+      ? <AddressCenterScreen onBack={popRoute} />
       : commerceRoutes.includes(activeRoute)
       ? <CommerceFlowScreen cartItemIds={cartItemIds} checkoutItemIds={checkoutItemIds} checkoutQuantities={checkoutQuantities} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
       : creationRoutes.includes(activeRoute)

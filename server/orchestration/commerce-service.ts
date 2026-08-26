@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { requirePlatformAdmin,type IdentityPrincipal } from "../context/account.ts";
 import {
-  commerceError,commerceFingerprint,normalizeAddressInput,normalizeCartInput,normalizeCartUpdate,normalizeCheckoutInput,normalizeNotificationPreferences,
+  commerceError,commerceFingerprint,normalizeAddressInput,normalizeCartInput,normalizeCartUpdate,normalizeCheckoutInput,normalizeExpectedUpdatedAt,normalizeNotificationPreferences,
   normalizeFulfillmentBatch,normalizeOrderAction,requireCommerceUuid,requireIdempotencyKey,requireOrderStatus,assertMerchantAction,type CommerceRepository,
 } from "../context/commerce.ts";
 
@@ -13,14 +13,14 @@ export function createCommerceService(repository:CommerceRepository){
   function derivedKey(key:string,target:string):string{const hex=createHash("sha256").update(`${key}:${target}`).digest("hex").slice(0,32).split("");hex[12]="4";hex[16]="8";return`${hex.slice(0,8).join("")}-${hex.slice(8,12).join("")}-${hex.slice(12,16).join("")}-${hex.slice(16,20).join("")}-${hex.slice(20).join("")}`;}
   return{
     async listAddresses(principal:IdentityPrincipal){await prepare(principal);return{items:await repository.listAddresses(principal.accountId)};},
-    async createAddress(principal:IdentityPrincipal,body:unknown){await prepare(principal);return repository.createAddress(principal.accountId,normalizeAddressInput(body));},
-    async updateAddress(principal:IdentityPrincipal,addressId:string,body:unknown){await prepare(principal);return repository.updateAddress(principal.accountId,requireCommerceUuid(addressId,"地址"),normalizeAddressInput(body));},
-    async deleteAddress(principal:IdentityPrincipal,addressId:string){await prepare(principal);await repository.deleteAddress(principal.accountId,requireCommerceUuid(addressId,"地址"));return{ok:true};},
+    async createAddress(principal:IdentityPrincipal,body:unknown,keyHeader:unknown){await prepare(principal);const input=normalizeAddressInput(body),key=requireIdempotencyKey(keyHeader);return repository.createAddress(principal.accountId,input,key,commerceFingerprint(input));},
+    async updateAddress(principal:IdentityPrincipal,addressId:string,body:unknown,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(addressId,"地址"),input=normalizeAddressInput(body),expectedUpdatedAt=normalizeExpectedUpdatedAt(body,true),key=requireIdempotencyKey(keyHeader);return repository.updateAddress(principal.accountId,id,input,expectedUpdatedAt,key,commerceFingerprint({id,...input,expectedUpdatedAt}));},
+    async deleteAddress(principal:IdentityPrincipal,addressId:string,body:unknown,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(addressId,"地址"),expectedUpdatedAt=normalizeExpectedUpdatedAt(body,true),key=requireIdempotencyKey(keyHeader);return repository.deleteAddress(principal.accountId,id,expectedUpdatedAt,key,commerceFingerprint({id,expectedUpdatedAt}));},
     async listCart(principal:IdentityPrincipal){await prepare(principal);return{items:await repository.listCart(principal.accountId)};},
-    async addCart(principal:IdentityPrincipal,body:unknown){await prepare(principal);return repository.addCart(principal.accountId,normalizeCartInput(body));},
-    async updateCart(principal:IdentityPrincipal,itemId:string,body:unknown){await prepare(principal);return repository.updateCart(principal.accountId,requireCommerceUuid(itemId,"购物车条目"),normalizeCartUpdate(body));},
-    async removeCart(principal:IdentityPrincipal,itemId:string){await prepare(principal);await repository.removeCart(principal.accountId,requireCommerceUuid(itemId,"购物车条目"));return{ok:true};},
-    async removeCartProduct(principal:IdentityPrincipal,productId:string){await prepare(principal);await repository.removeCartProduct(principal.accountId,requireCommerceUuid(productId,"商品"));return{ok:true};},
+    async addCart(principal:IdentityPrincipal,body:unknown,keyHeader:unknown){await prepare(principal);const input=normalizeCartInput(body),key=requireIdempotencyKey(keyHeader);return repository.addCart(principal.accountId,input,key,commerceFingerprint(input));},
+    async updateCart(principal:IdentityPrincipal,itemId:string,body:unknown,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(itemId,"购物车条目"),input=normalizeCartUpdate(body),expectedUpdatedAt=normalizeExpectedUpdatedAt(body,true),key=requireIdempotencyKey(keyHeader);return repository.updateCart(principal.accountId,id,input,expectedUpdatedAt,key,commerceFingerprint({id,...input,expectedUpdatedAt}));},
+    async removeCart(principal:IdentityPrincipal,itemId:string,body:unknown,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(itemId,"购物车条目"),expectedUpdatedAt=normalizeExpectedUpdatedAt(body,true),key=requireIdempotencyKey(keyHeader);return repository.removeCart(principal.accountId,id,expectedUpdatedAt,key,commerceFingerprint({id,expectedUpdatedAt}));},
+    async removeCartProduct(principal:IdentityPrincipal,productId:string,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(productId,"商品"),key=requireIdempotencyKey(keyHeader);return repository.removeCartProduct(principal.accountId,id,key,commerceFingerprint({id}));},
     async preflight(principal:IdentityPrincipal,body:unknown){await prepare(principal);return repository.preflight(principal.accountId,normalizeCheckoutInput(body));},
     async listOrders(principal:IdentityPrincipal){await prepare(principal);return{items:await repository.listOrders(principal.accountId)};},
     async getOrder(principal:IdentityPrincipal,orderId:string){await prepare(principal);const item=await repository.getOrder(principal.accountId,requireCommerceUuid(orderId,"订单"));if(!item)throw commerceError("订单不存在",404,"ORDER_NOT_FOUND");return item;},

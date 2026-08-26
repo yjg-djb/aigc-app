@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-02-b12";
+export const API_CONTRACT_VERSION = "2026-08-13-b13";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -80,14 +80,14 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/content-cases/:type/:resourceId/events",access:"admin",successStatus:200,successShape:"ContentModerationEventPage" },
   { method:"PATCH",path:"/api/admin/content-cases/:type/:resourceId",access:"admin",successStatus:200,successShape:"ContentModerationEvent" },
   { method:"GET",path:"/api/cart",access:"user",successStatus:200,successShape:"{ items: CartItem[] }" },
-  { method:"POST",path:"/api/cart",access:"user",successStatus:201,successShape:"CartItem" },
-  { method:"PATCH",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem" },
-  { method:"DELETE",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"MutationResult" },
-  { method:"DELETE",path:"/api/cart/product/:productId",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"POST",path:"/api/cart",access:"user",successStatus:201,successShape:"CartItem + IdempotencyReceiptHeaders" },
+  { method:"PATCH",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
+  { method:"DELETE",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
+  { method:"DELETE",path:"/api/cart/product/:productId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/addresses",access:"user",successStatus:200,successShape:"{ items: Address[] }" },
-  { method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address" },
-  { method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address" },
-  { method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address + IdempotencyReceiptHeaders" },
+  { method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
+  { method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
   { method:"GET",path:"/api/orders",access:"user",successStatus:200,successShape:"{ items: Order[] }" },
   { method:"POST",path:"/api/orders",access:"user",successStatus:201,successShape:"Order" },
   { method:"POST",path:"/api/orders/preflight",access:"user",successStatus:200,successShape:"CheckoutPreflight" },

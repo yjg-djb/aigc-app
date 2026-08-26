@@ -32,6 +32,8 @@ export type MobileApiResponse<T> = {
   readonly clientRequestId: string;
   readonly requestId: string | null;
   readonly traceId: string | null;
+  readonly idempotencyKey: string | null;
+  readonly idempotencyReplayed: boolean | null;
 };
 
 export type CreateMobileApiClientOptions = {
@@ -171,6 +173,20 @@ async function throwResponseError(response: Response): Promise<never> {
       ? payload.retryable
       : response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500,
     details: payload.details,
+  });
+}
+
+function idempotencyReplayHeader(response: Response): boolean | null {
+  const value = safeText(response.headers.get("X-Idempotency-Replayed"));
+  if (value === null) return null;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new MobileApiError({
+    kind: "protocol",
+    code: "INVALID_IDEMPOTENCY_RECEIPT",
+    message: "服务返回了无效的幂等回执。",
+    status: response.status,
+    traceId: response.headers.get("X-Trace-Id"),
   });
 }
 
@@ -349,6 +365,8 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       clientRequestId,
       requestId: safeText(response.headers.get("X-Request-Id")),
       traceId: safeText(response.headers.get("X-Trace-Id")),
+      idempotencyKey: safeText(response.headers.get("X-Idempotency-Key")),
+      idempotencyReplayed: idempotencyReplayHeader(response),
     };
   }
 
