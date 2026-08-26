@@ -9,9 +9,10 @@ import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.
 import type { CommerceCartItem } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { CartMutationFeedbackView } from "./CartMutationFeedback.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceCart } from "./useCommerceReads.ts";
-import { useCommerceMutationController, type CommerceMutationFeedback } from "./useCommerceMutationController.ts";
+import { useCommerceMutationController } from "./useCommerceMutationController.ts";
 
 export function ConnectedCartScreen({ onBack, onMarket }: { readonly onBack: () => void; readonly onMarket: () => void }) {
   const session = useMobileSession();
@@ -22,7 +23,9 @@ export function ConnectedCartScreen({ onBack, onMarket }: { readonly onBack: () 
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="返回市场" title="购物车" subtitle="真实数量与删除写入 · 结算仍未开放" onBack={onBack} />
-      <CartMutationBanner feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} />
+      {mutation.feedback.status === "idle" || mutation.feedback.status === "submitting"
+        ? null
+        : <View style={styles.bannerSlot}><CartMutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} /></View>}
       {cart.state.status === "loading"
         ? <CommerceReadStateView busy title="正在读取购物车" body="正在从交易服务核对商品、数量和价格版本。" />
         : cart.state.status === "authentication-required"
@@ -32,7 +35,7 @@ export function ConnectedCartScreen({ onBack, onMarket }: { readonly onBack: () 
             : cart.state.status === "error"
               ? <CommerceReadStateView title="购物车读取失败" body={cart.state.message} failure={cart.state} actionLabel={cart.state.retryable ? "重新读取" : "返回市场"} onAction={cart.state.retryable ? cart.retry : onBack} />
               : cart.state.status === "empty"
-                ? <CommerceReadStateView title="购物车为空" body="交易服务没有返回购物车条目。当前步骤已开放已有条目的安全修改与删除；从商品详情新增将在规格并发边界完成后开放。" actionLabel="浏览市场" onAction={onMarket} />
+                ? <CommerceReadStateView title="购物车为空" body="交易服务没有返回购物车条目。可从真实商品详情显式选择规格后加入；结算仍未开放。" actionLabel="浏览市场" onAction={onMarket} />
                 : <CartContent items={cart.state.data} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onRefresh={cart.retry} />}
     </View>
   );
@@ -141,13 +144,6 @@ function CartRow({ item, deleting, locked, confirmDelete, onQuantity, onDelete, 
   );
 }
 
-function CartMutationBanner({ feedback, onAuthenticate, onRetry }: { readonly feedback: CommerceMutationFeedback; readonly onAuthenticate: () => void; readonly onRetry: () => void }) {
-  if (feedback.status === "idle" || feedback.status === "submitting") return null;
-  if (feedback.status === "success") return <View accessibilityLiveRegion="polite" style={[styles.banner, styles.bannerSuccess]}><Text style={styles.bannerTitle}>{feedback.message}</Text></View>;
-  const recovery = feedback.retryPolicy === "same-key" ? "保持操作内容不变再次点击，将复用同一幂等键。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "已自动采用最新服务端购物车，请重新操作。" : "请先重新读取服务端购物车。") : feedback.retryPolicy === "sign-in" ? "请重新完成安全登录。" : "请修正问题后再试。";
-  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.banner, styles.bannerError]}><Text style={styles.bannerTitle}>{feedback.message}</Text><Text style={styles.bannerBody}>{recovery}</Text><Text selectable style={styles.bannerMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="复用上次幂等键并重新核对服务端购物车" accessibilityRole="button" onPress={onRetry} style={styles.bannerAction}><Text style={styles.bannerActionText}>使用同一请求重试并核对</Text></Pressable> : feedback.retryPolicy === "sign-in" ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.bannerAction}><Text style={styles.bannerActionText}>安全登录</Text></Pressable> : null}</View>;
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
@@ -174,7 +170,7 @@ const styles = StyleSheet.create({
   footerPrice: { ...typography.heading, color: colors.ink, marginTop: spacing.xxs },
   disabledAction: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.subduedFill, alignItems: "center", justifyContent: "center" },
   disabledActionText: { ...typography.label, color: colors.quiet },
-  banner: { marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm }, bannerSuccess: { borderColor: colors.teal, backgroundColor: colors.infoSoft }, bannerError: { borderColor: colors.rose, backgroundColor: colors.roseSoft }, bannerTitle: { ...typography.small, color: colors.ink, fontWeight: "800" }, bannerBody: { ...typography.utility, color: colors.secondaryInk, marginTop: spacing.xxs }, bannerMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs }, bannerAction: { minHeight: touchTargets.minimum, marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }, bannerActionText: { ...typography.label, color: colors.inverse },
+  bannerSlot: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   pressed: { opacity: 0.68 },
   disabled: { opacity: 0.4 },
 });

@@ -310,7 +310,7 @@ function ConsumerApp() {
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} />
+        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={() => pushRoute("account-center")} onOpenCart={() => pushRoute("cart")} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "address-center"

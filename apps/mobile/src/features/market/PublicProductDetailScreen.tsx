@@ -4,27 +4,31 @@ import type { PublicProduct, PublicProductDetail } from "../../shared/catalog/pu
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
+import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
+import { usePublicProductCart } from "./usePublicProductCart.ts";
 
 type Props = {
   readonly productId: string;
   readonly onBack: () => void;
+  readonly onOpenAccount: () => void;
+  readonly onOpenCart: () => void;
 };
 
-export function PublicProductDetailScreen({ productId, onBack }: Props) {
+export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart }: Props) {
   const detail = usePublicProductDetail(productId);
   const title = detail.state.status === "content" ? detail.state.data.product.name : "商品详情";
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回市场" title={title} subtitle="预发布真实数据 · 只读验收" onBack={onBack} />
+      <DetailHeader backLabel="返回市场" title={title} subtitle="真实目录 · 安全加购" onBack={onBack} />
       {detail.state.status === "loading"
         ? <ProductDetailState busy title="正在读取商品详情" body="正在核对价格、规格与交付信息。" />
         : detail.state.status === "error"
           ? <ProductDetailState title="商品详情暂时无法读取" body={detail.state.error.message} action="重新加载" onAction={detail.retry} />
           : detail.state.status === "empty"
             ? <ProductDetailState title="商品暂未发布" body="这个商品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
-            : <ProductDetailContent detail={detail.state.data} />}
+            : <ProductDetailContent detail={detail.state.data} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefresh={detail.retry} />}
     </View>
   );
 }
@@ -46,8 +50,9 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
   );
 }
 
-function ProductDetailContent({ detail }: { readonly detail: PublicProductDetail }) {
+function ProductDetailContent({ detail, onOpenAccount, onOpenCart, onRefresh }: { readonly detail: PublicProductDetail; readonly onOpenAccount: () => void; readonly onOpenCart: () => void; readonly onRefresh: () => void }) {
   const { product } = detail;
+  const productCart = usePublicProductCart(product);
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
@@ -74,18 +79,6 @@ function ProductDetailContent({ detail }: { readonly detail: PublicProductDetail
       </View>
 
       <View style={styles.sectionCard}>
-        <SectionHeading title="商品规格" action={`${product.variants.length} 项`} />
-        {product.variants.length
-          ? product.variants.map((variant) => (
-              <View key={variant.id} style={styles.variantRow}>
-                <View style={styles.variantCopy}><Text style={styles.variantName}>{variant.name}</Text><Text numberOfLines={1} style={styles.variantMeta}>{Object.values(variant.attributes).join(" · ") || "标准规格"}</Text></View>
-                <View style={styles.variantRight}><Text style={styles.variantPrice}>{formatAmount(variant.price, product.currency)}</Text><Text style={styles.variantStock}>{variant.stock > 0 ? `库存 ${variant.stock}` : "暂时缺货"}</Text></View>
-              </View>
-            ))
-          : <Text style={styles.emptyCopy}>品牌尚未发布可选规格。</Text>}
-      </View>
-
-      <View style={styles.sectionCard}>
         <SectionHeading title="制作与服务" action="服务端信息" />
         <Meta label="交付周期" value={`${detail.commerce.deliveryDays.minimum}–${detail.commerce.deliveryDays.maximum} 天`} />
         <Meta label="配送方式" value={shippingLabel(detail)} />
@@ -106,9 +99,11 @@ function ProductDetailContent({ detail }: { readonly detail: PublicProductDetail
           : <Text style={styles.emptyCopy}>该商品暂时没有公开评价。</Text>}
       </View>
 
+      <PublicProductCartPanel controller={productCart} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefreshProduct={onRefresh} product={product} />
+
       <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
-        <Text style={styles.readOnlyTitle}>当前为只读验收</Text>
-        <Text style={styles.readOnlyBody}>真实价格与商品详情、受保护购物车读取已经接通；加入购物车、结算写入和支付仍保持关闭。</Text>
+        <Text style={styles.readOnlyTitle}>真实交易边界</Text>
+        <Text style={styles.readOnlyBody}>商品详情与购物车新增已接入真实服务；结算预检、订单创建和支付仍保持关闭，不会伪造交易成功。</Text>
       </View>
     </ScrollView>
   );
@@ -167,13 +162,6 @@ const styles = StyleSheet.create({
   factValue: { ...typography.label, color: colors.ink, marginTop: spacing.xxs },
   sectionCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
   emptyCopy: { ...typography.body, color: colors.muted, marginTop: spacing.sm },
-  variantRow: { minHeight: 68, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.md },
-  variantCopy: { flex: 1, minWidth: 0 },
-  variantName: { ...typography.heading, color: colors.ink },
-  variantMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  variantRight: { alignItems: "flex-end" },
-  variantPrice: { ...typography.label, color: colors.ink },
-  variantStock: { ...typography.small, color: colors.muted },
   metaRow: { minHeight: touchTargets.minimum, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.md },
   metaLabel: { ...typography.small, color: colors.muted, width: 76 },
   metaValue: { ...typography.body, color: colors.secondaryInk, flex: 1, textAlign: "right" },

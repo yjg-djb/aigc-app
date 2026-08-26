@@ -1199,22 +1199,37 @@ test("connects the staging market only after the public-read gate and never trea
   assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/app-api");
 });
 
-test("opens real public products in an explicit read-only detail flow", async () => {
+test("opens real public products with explicit authoritative cart-add boundaries", async () => {
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
   const hook = await readFile(new URL("../src/features/market/usePublicProductDetail.ts", import.meta.url), "utf8");
   const screen = await readFile(new URL("../src/features/market/PublicProductDetailScreen.tsx", import.meta.url), "utf8");
+  const cartHook = await readFile(new URL("../src/features/market/usePublicProductCart.ts", import.meta.url), "utf8");
+  const cartPanel = await readFile(new URL("../src/features/market/PublicProductCartPanel.tsx", import.meta.url), "utf8");
 
   assert.match(routes, /"public-product-detail"/);
   assert.match(app, /setSelectedPublicProductId\(id\)/);
   assert.match(app, /<PublicProductDetailScreen productId=\{selectedPublicProductId\}/);
+  assert.match(app, /onOpenCart=\{\(\) => pushRoute\("cart"\)\}/);
   assert.match(market, /onOpen=\{\(\) => onOpenProduct\(product\.id\)\}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getProductDetail\(productId\)/);
-  assert.match(screen, /当前为只读验收/);
-  assert.match(screen, /受保护购物车读取已经接通；加入购物车、结算写入和支付仍保持关闭/);
-  assert.doesNotMatch(screen, /onAddToCart|onCheckout|mock success/iu);
+  assert.match(screen, /<PublicProductCartPanel/);
+  assert.match(screen, /结算预检、订单创建和支付仍保持关闭，不会伪造交易成功/);
+  assert.match(cartHook, /useCommerceCart\(\)/);
+  assert.match(cartHook, /operation: "commerce-cart-add"/);
+  assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
+  assert.match(cartHook, /readAuthority: \(\) => commerceRepository\.listCart\(\)/);
+  assert.match(cartHook, /current\.updatedAt === expected\.updatedAt/);
+  assert.match(cartHook, /current\.variantId === targetVariantId/);
+  assert.match(cartPanel, /accessibilityRole="radio"/);
+  assert.match(cartPanel, /已选择 · /);
+  assert.match(cartPanel, /minHeight: touchTargets\.minimum/);
+  assert.match(cartPanel, /mutation\.canRetrySameKey/);
+  assert.match(cartPanel, /existingItem\.quantity/);
+  assert.match(cartPanel, /重新读取商品详情/);
+  assert.doesNotMatch(`${screen}\n${cartHook}\n${cartPanel}`, /\bfetch\s*\(|onCheckout|mock success/iu);
 });
 
 test("uses the real public search endpoint with explicit loading, empty, error, retry, and read-only routing", async () => {
