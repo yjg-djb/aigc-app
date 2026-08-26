@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "minimumReleaseAgeMinutes": 10080,
+    "cutoffExclusive": "2026-08-19T00:00:00.000Z",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "generatedAt": "2026-08-26T15:45:49.373Z",
+  "packages": [
+    {
+      "name": "@aws-sdk/checksums",
+      "version": "3.1000.28",
+      "publishedAt": "2026-08-14T18:53:33.082Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/client-s3",
+      "version": "3.1095.0",
+      "publishedAt": "2026-07-24T18:47:09.052Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/core",
+      "version": "3.977.8",
+      "publishedAt": "2026-08-14T18:55:34.008Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-env",
+      "version": "3.972.69",
+      "publishedAt": "2026-08-14T18:54:40.081Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-http",
+      "version": "3.972.71",
+      "publishedAt": "2026-08-14T18:53:38.504Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-ini",
+      "version": "3.973.14",
+      "publishedAt": "2026-08-14T19:02:51.069Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-login",
+      "version": "3.972.76",
+      "publishedAt": "2026-08-14T18:57:41.258Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-node",
+      "version": "3.972.80",
+      "publishedAt": "2026-08-14T18:53:48.194Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-process",
+      "version": "3.972.69",
+      "publishedAt": "2026-08-14T18:54:39.392Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-sso",
+      "version": "3.973.13",
+      "publishedAt": "2026-08-14T18:53:46.861Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/credential-provider-web-identity",
+      "version": "3.972.75",
+      "publishedAt": "2026-08-14T18:53:47.219Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/middleware-sdk-s3",
+      "version": "3.972.74",
+      "publishedAt": "2026-08-14T18:54:00.228Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/nested-clients",
+      "version": "3.997.43",
+      "publishedAt": "2026-08-14T18:54:41.173Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/signature-v4-multi-region",
+      "version": "3.996.45",
+      "publishedAt": "2026-08-14T18:55:39.992Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/token-providers",
+      "version": "3.1111.0",
+      "publishedAt": "2026-08-14T18:53:46.892Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/types",
+      "version": "3.974.4",
+      "publishedAt": "2026-08-14T18:53:31.355Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws-sdk/xml-builder",
+      "version": "3.972.39",
+      "publishedAt": "2026-08-14T18:54:31.975Z",
+      "deprecated": false
+    },
+    {
+      "name": "@aws/lambda-invoke-store",
+      "version": "0.3.0",
+      "publishedAt": "2026-07-01T16:26:03.941Z",
+      "deprecated": false
+    },
+    {
+      "name": "@smithy/core",
+      "version": "3.33.2",
+      "publishedAt": "2026-08-15T17:24:51.591Z",
+      "deprecated": false
+    },
+    {
+      "name": "@smithy/credential-provider-imds",
+      "version": "4.5.2",
+      "publishedAt": "2026-08-15T17:24:58.804Z",
+      "deprecated": false
+    },
+    {
+      "name": "@smithy/fetch-http-handler",
+      "version": "5.7.2",
+      "publishedAt": "2026-08-15T17:24:58.789Z",
+      "deprecated": false
+    },
+    {
+      "name": "@smithy/node-http-handler",
+      "version": "4.11.2",
+      "publishedAt": "2026-08-15T17:25:07.387Z",
+      "deprecated": false
+    },
+    {
+      "name": "@smithy/signature-v4",
+      "version": "5.7.2",
+      "publishedAt": "2026-08-15T17:25:11.137Z",
+      "deprecated": false
+    },
+    {
+      "name": "@smithy/types",
+      "version": "4.17.2",
+      "publishedAt": "2026-08-15T17:24:45.453Z",
+      "deprecated": false
+    },
+    {
+      "name": "bowser",
+      "version": "2.14.1",
+      "publishedAt": "2026-02-08T22:04:35.837Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg",
+      "version": "8.16.3",
+      "publishedAt": "2025-06-27T14:52:44.894Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg-cloudflare",
+      "version": "1.4.0",
+      "publishedAt": "2026-05-18T12:00:18.454Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg-connection-string",
+      "version": "2.14.0",
+      "publishedAt": "2026-06-19T00:53:53.717Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg-int8",
+      "version": "1.0.1",
+      "publishedAt": "2017-11-14T22:39:49.993Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg-pool",
+      "version": "3.14.0",
+      "publishedAt": "2026-05-18T12:00:18.362Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg-protocol",
+      "version": "1.16.0",
+      "publishedAt": "2026-08-08T19:26:03.882Z",
+      "deprecated": false
+    },
+    {
+      "name": "pg-types",
+      "version": "2.2.0",
+      "publishedAt": "2019-08-07T01:15:33.099Z",
+      "deprecated": false
+    },
+    {
+      "name": "pgpass",
+      "version": "1.0.5",
+      "publishedAt": "2021-12-19T11:51:52.599Z",
+      "deprecated": false
+    },
+    {
+      "name": "postgres-array",
+      "version": "2.0.0",
+      "publishedAt": "2018-10-22T18:12:08.067Z",
+      "deprecated": false
+    },
+    {
+      "name": "postgres-bytea",
+      "version": "1.0.1",
+      "publishedAt": "2025-12-17T04:53:23.864Z",
+      "deprecated": false
+    },
+    {
+      "name": "postgres-date",
+      "version": "1.0.7",
+      "publishedAt": "2020-08-28T21:29:03.410Z",
+      "deprecated": false
+    },
+    {
+      "name": "postgres-interval",
+      "version": "1.2.0",
+      "publishedAt": "2019-02-23T00:06:51.959Z",
+      "deprecated": false
+    },
+    {
+      "name": "split2",
+      "version": "4.2.0",
+      "publishedAt": "2023-03-26T08:33:02.359Z",
+      "deprecated": false
+    },
+    {
+      "name": "tslib",
+      "version": "2.8.1",
+      "publishedAt": "2024-10-31T22:42:48.624Z",
+      "deprecated": false
+    },
+    {
+      "name": "xtend",
+      "version": "4.0.2",
+      "publishedAt": "2019-07-08T13:35:45.491Z",
+      "deprecated": false
+    }
+  ]
+}

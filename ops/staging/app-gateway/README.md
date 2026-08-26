@@ -30,6 +30,19 @@ overrides any stale value in the shared env file. Because real-user AI traffic
 and the inline AI worker are closed, readiness records worker compatibility as
 not applicable instead of requiring an AI worker heartbeat.
 
+Runtime dependencies are installed only with `npm ci` from the committed
+`package-lock.runtime.json`. The adjacent policy evidence binds every locked
+package to its npm publication time and proves it predates the seven-day cutoff
+used when the lock was generated. Do not regenerate the runtime lock with an
+unrestricted `npm install` during deployment.
+
+Lock maintenance is a local, reviewed release activity: calculate a UTC cutoff
+at least 10,080 minutes in the past, resolve with npm's `--before=<cutoff>`
+option in an isolated directory, reject registry-deprecated versions, generate
+`runtime-dependency-policy.json`, and run
+`pnpm check:app-gateway-runtime-lock`. The staging host only runs `npm ci`; it
+never performs dependency selection.
+
 The release process must preserve the previous image, create an out-of-repo
 database backup, verify migration checksums, build the new image under a new
 tag, wait for local readiness, then verify the public HTTPS routes. Roll back by

@@ -29,6 +29,9 @@ try {
   }
   New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 
+  & node scripts/check-app-gateway-runtime-lock.mjs
+  if ($LASTEXITCODE -ne 0) { throw "App gateway runtime dependency lock check failed." }
+
   $includePaths = @("ops/staging/app-gateway","server","tests/contract")
   $tracked = @(& git ls-tree -r --name-only $head -- $includePaths)
   if ($LASTEXITCODE -ne 0 -or $tracked.Count -eq 0) { throw "The release file set is empty." }

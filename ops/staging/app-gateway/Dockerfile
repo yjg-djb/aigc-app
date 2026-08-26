@@ -4,7 +4,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 
 COPY ops/staging/app-gateway/package.runtime.json ./package.json
-RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+COPY ops/staging/app-gateway/package-lock.runtime.json ./package-lock.json
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && mkdir -p /app/public/generated \
     && chown -R node:node /app
 

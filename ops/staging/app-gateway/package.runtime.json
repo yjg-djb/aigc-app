@@ -1,7 +1,7 @@
 {
   "name": "ido-app-gateway-runtime",
   "private": true,
-  "version": "2026.8.24-r2",
+  "version": "2026.8.26-r3",
   "type": "module",
   "engines": {
     "node": ">=24.14 <25"
