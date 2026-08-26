@@ -18,11 +18,11 @@
 | 五个主入口 | `/discover`、`/create`、`/studio`、`/market`、`/profile` | 切换入口并清空本地二级栈 |
 | 公开商品 | `/product/:id` | 打开真实只读商品详情并重新请求服务端 |
 | 公开作品 | `/content/:id` | 打开真实只读作品详情并重新请求服务端 |
-| 订单/受保护状态 | `/orders`、`/order/:id` | 正式 Session Provider 已接入；未登录目标经 SecureStore、10 分钟 TTL 与会话绑定保护，验号后进入权威重读安全落地页 |
+| 订单/受保护状态 | `/orders`、`/order/:id` | 正式 Session Provider 已接入；未登录目标经 SecureStore、10 分钟 TTL 与会话绑定保护，验号后直达真实订单列表/详情并重新读取服务端 |
 | OIDC 回调 | `fcztcx://oauth/callback` | 保留给身份平台适配器，不由主业务路由消费，也不误报非法链接 |
 | 非法或未知链接 | 非白名单 scheme / host / path / 参数 | 安全拒绝并显示可关闭、读屏可播报的失败提示 |
 
-资源 ID 只接受 1–128 位 ASCII 字母、数字、下划线和连字符。链接参数不能携带“已支付”“AI 已完成”等客户端真值；即使未来开放受保护 Deep Link，也必须登录校验并重新读取服务端权威状态。
+公开资源 ID 只接受 1–128 位 ASCII 字母、数字、下划线和连字符；受保护订单 ID 进一步收紧为 UUID。链接参数不能携带“已支付”“AI 已完成”等客户端真值；受保护 Deep Link 必须登录校验并重新读取服务端权威状态。
 
 ## Safe Area 当前边界
 

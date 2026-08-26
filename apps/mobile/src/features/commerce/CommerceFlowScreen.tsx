@@ -3,9 +3,8 @@ import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
-import { demoCatalog, isDemoProductId, type DemoCatalogProduct, type DemoProductId } from "../../shared/catalog/demoCatalog";
+import { demoCatalog, type DemoCatalogProduct, type DemoProductId } from "../../shared/catalog/demoCatalog";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
-import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
@@ -13,13 +12,13 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { commerceProductStyles } from "./CommerceProductStyles";
+import { ConnectedCartScreen } from "./ConnectedCartScreen.tsx";
 import { OrderDetailScreen } from "./OrderDetailScreen";
 
 type Props = {
   cartItemIds: readonly string[];
   checkoutItemIds: readonly DemoProductId[];
   checkoutQuantities: Record<string, number>;
-  quantities: Record<string, number>;
   savedProductIds: readonly string[];
   selectedOrderId: string;
   selectedProductId: DemoProductId;
@@ -28,38 +27,27 @@ type Props = {
   onAfterSales: () => void;
   onBack: () => void;
   onCheckout: (ids: readonly string[], quantities?: Record<string, number>) => void;
-  onCheckoutComplete: () => void;
-  onOpenProduct: (id: string) => void;
-  onQuantityChange: (id: string, next: number) => void;
-  onRemoveFromCart: (id: string) => void;
   onPush: (route: ConsumerRoute) => void;
   onToggleSave: (id: string) => void;
   onNavigate: (entry: ProductEntryKey) => void;
 };
 
-export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuantities, quantities, savedProductIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onBack, onCheckout, onCheckoutComplete, onOpenProduct, onPush, onQuantityChange, onRemoveFromCart, onToggleSave, onNavigate }: Props) {
-  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
+export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuantities, savedProductIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onBack, onCheckout, onPush, onToggleSave, onNavigate }: Props) {
   const [specVisible, setSpecVisible] = useState(false);
-  const [payment, setPayment] = useState<"wechat" | "alipay">("wechat");
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [addressVisible, setAddressVisible] = useState(false);
   const [address, setAddress] = useState({ name: "演示用户", phone: "138 0000 0000", detail: "上海市静安区南京西路 100 号" });
   const [draftAddress, setDraftAddress] = useState(address);
   const [addressError, setAddressError] = useState("");
 
-  const activeCartProducts = useMemo(() => cartItemIds.filter(isDemoProductId).map((id) => demoCatalog[id]), [cartItemIds]);
-  const total = useMemo(() => activeCartProducts.reduce((sum, item) => sum + item.price * (quantities[item.id] ?? 1), 0), [activeCartProducts, quantities]);
   const checkoutProducts = useMemo(() => checkoutItemIds.map((id) => demoCatalog[id]), [checkoutItemIds]);
   const checkoutTotal = useMemo(() => checkoutProducts.reduce((sum, item) => sum + item.price * (checkoutQuantities[item.id] ?? 1), 0), [checkoutProducts, checkoutQuantities]);
   const selectedProduct = demoCatalog[selectedProductId];
 
   useEffect(() => {
-    cancelTimeout("checkout-submit");
-    setSubmitting(false);
     if (route !== "checkout") return;
     setTermsAccepted(false);
-  }, [cancelTimeout, checkoutItemIds, route]);
+  }, [checkoutItemIds, route]);
 
   if (route === "product-detail") {
     return (
@@ -81,15 +69,10 @@ export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuant
   }
 
   if (route === "cart") {
-    return <CartScreen items={activeCartProducts} quantities={quantities} setQuantity={onQuantityChange} total={total} onBack={onBack} onCheckout={() => onCheckout(activeCartProducts.map((item) => item.id), quantities)} onBuy={(id) => onCheckout([id])} onCustomize={() => onNavigate("create")} onMarket={() => onNavigate("market")} onOpenProduct={onOpenProduct} onRemove={onRemoveFromCart} onScene={() => onNavigate("studio")} />;
+    return <ConnectedCartScreen onBack={onBack} onMarket={() => onNavigate("market")} />;
   }
 
   if (route === "checkout") {
-    const submit = () => {
-      if (!termsAccepted || submitting) return;
-      setSubmitting(true);
-      scheduleTimeout("checkout-submit", () => { setSubmitting(false); onCheckoutComplete(); }, 650);
-    };
     const saveAddress = () => {
       if (!draftAddress.name.trim() || !/^1\d{10}$/.test(draftAddress.phone.replace(/\s/g, "")) || draftAddress.detail.trim().length < 6) {
         setAddressError("请完整填写姓名、11 位手机号和详细地址");
@@ -111,11 +94,8 @@ export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuant
         onOpenAddress={() => setAddressVisible(true)}
         onSelectAddress={(value) => { setAddress(value); setDraftAddress(value); setAddressVisible(false); }}
         onSaveAddress={saveAddress}
-        onSubmit={submit}
-        payment={payment}
-        setPayment={setPayment}
+        onSubmit={() => undefined}
         setTermsAccepted={setTermsAccepted}
-        submitting={submitting}
         termsAccepted={termsAccepted}
         total={checkoutTotal}
         items={checkoutProducts.length ? checkoutProducts : [selectedProduct]}
@@ -124,7 +104,7 @@ export function CommerceFlowScreen({ cartItemIds, checkoutItemIds, checkoutQuant
     );
   }
 
-  return <OrderDetailScreen orderId={selectedOrderId} items={checkoutProducts.length ? checkoutProducts : [selectedProduct]} quantities={checkoutQuantities} total={checkoutTotal || selectedProduct.price} onAfterSales={onAfterSales} onBack={onBack} onBuyAgain={selectedOrderId === "#2026-NEW" ? () => onCheckout(checkoutItemIds, checkoutQuantities) : () => onNavigate("market")} />;
+  return <OrderDetailScreen orderId={selectedOrderId} onAfterSales={onAfterSales} onBack={onBack} />;
 }
 
 function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenCart, onBuy, onCheckout }: {
@@ -251,39 +231,14 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
   );
 }
 
-function CartScreen({ items, quantities, setQuantity, total, onBack, onCheckout, onBuy, onCustomize, onMarket, onOpenProduct, onRemove, onScene }: { items: readonly DemoCatalogProduct[]; quantities: Record<string, number>; setQuantity: (id: string, value: number) => void; total: number; onBack: () => void; onCheckout: () => void; onBuy: (id: string) => void; onCustomize: () => void; onMarket: () => void; onOpenProduct: (id: string) => void; onRemove: (id: string) => void; onScene: () => void }) {
-  const totalQuantity = items.reduce((sum, item) => sum + (quantities[item.id] ?? 1), 0);
-  return (
-    <View style={styles.flexScreen}>
-      <DetailHeader backLabel="返回市场" title="购物车" subtitle="已加购商品，可继续购买或定制" onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.cartSummary}><View><Text style={styles.serviceTitle}>加购清单</Text><Text style={styles.cartSummaryBody}>从市场加入的商品都会汇总在这里</Text></View><Text style={styles.cartSummaryIcon}>本地购物车</Text></View>
-        {items.length ? items.map((item) => (
-          <View key={item.id} style={styles.cartCard}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`查看${item.title}`} onPress={() => onOpenProduct(item.id)}><Image source={item.image} style={styles.cartImage} /><View style={styles.cartType}><Text style={styles.cartTypeText}>可定制</Text></View></Pressable>
-            <View style={styles.cartCopy}>
-              <View style={styles.cartTitleRow}><Pressable accessibilityLabel={`查看商品：${item.title}`} accessibilityRole="button" onPress={() => onOpenProduct(item.id)} style={styles.cartTitlePress}><Text numberOfLines={1} style={styles.cartTitle}>{item.title}</Text><Text style={styles.cartVariant}>{item.variant}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`移出购物车：${item.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onRemove(item.id)} style={styles.removeButton}><AppIcon color={colors.muted} name="close" size={16} /></Pressable></View>
-              <View style={styles.cartPriceRow}><View style={styles.quantity}><Pressable accessibilityLabel="减少数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) - 1)} style={styles.quantityButton}><AppIcon color={colors.ink} name="minus" size={16} /></Pressable><Text style={styles.quantityValue}>{quantities[item.id] ?? 1}</Text><Pressable accessibilityLabel="增加数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) + 1)} style={styles.quantityButton}><AppIcon color={colors.ink} name="plus" size={16} /></Pressable></View><View><Text style={styles.cartPrice}>¥{(item.price * (quantities[item.id] ?? 1)).toLocaleString("zh-CN")}</Text>{(quantities[item.id] ?? 1) > 1 ? <Text style={styles.unitPrice}>单价 ¥{item.price.toLocaleString("zh-CN")}</Text> : null}</View></View>
-              <View style={styles.cartItemActions}><Pressable accessibilityRole="button" onPress={() => onBuy(item.id)} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>购买</Text></Pressable><Pressable accessibilityRole="button" onPress={onCustomize} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>定制同款</Text></Pressable><Pressable accessibilityRole="button" onPress={onScene} style={styles.cartSceneButton}><Text style={styles.cartSceneText}>场景展示</Text></Pressable></View>
-            </View>
-          </View>
-        )) : <View style={styles.cartEmpty}><View style={styles.cartEmptyIcon}><AppIcon color={colors.muted} name="cart" size={28} /></View><Text style={styles.cartEmptyTitle}>购物车还是空的</Text><Text style={styles.cartEmptyBody}>去市场挑选商品后再回来查看</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.cartEmptyButton}><Text style={styles.cartEmptyButtonText}>返回市场</Text></Pressable></View>}
-      </ScrollView>
-      {items.length ? <View style={styles.cartFooter}><View style={styles.cartFooterMeta}><Text style={styles.selectMeta}>共 {totalQuantity} 件 · {items.length} 个规格</Text><Text style={styles.cartFooterPrice}>¥{total.toLocaleString("zh-CN")}</Text></View><View style={styles.cartFooterActions}><Pressable accessibilityRole="button" onPress={onScene} style={styles.sceneFooterButton}><Text style={styles.sceneFooterText}>生成场景展示</Text></Pressable><Pressable accessibilityRole="button" onPress={onCheckout} style={styles.checkoutButton}><Text style={styles.checkoutButtonText}>去结算</Text></Pressable></View></View> : null}
-    </View>
-  );
-}
-
-function CheckoutScreen({ address, addressVisible, addressError, draftAddress, items, quantities, payment, termsAccepted, submitting, total, onBack, onOpenAddress, onCloseAddress, onChangeDraft, onSaveAddress, onSelectAddress, setPayment, setTermsAccepted, onSubmit }: {
+function CheckoutScreen({ address, addressVisible, addressError, draftAddress, items, quantities, termsAccepted, total, onBack, onOpenAddress, onCloseAddress, onChangeDraft, onSaveAddress, onSelectAddress, setTermsAccepted, onSubmit }: {
   address: { name: string; phone: string; detail: string };
   addressVisible: boolean;
   addressError: string;
   draftAddress: { name: string; phone: string; detail: string };
   items: readonly DemoCatalogProduct[];
   quantities: Record<string, number>;
-  payment: "wechat" | "alipay";
   termsAccepted: boolean;
-  submitting: boolean;
   total: number;
   onBack: () => void;
   onOpenAddress: () => void;
@@ -291,7 +246,6 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
   onChangeDraft: (value: { name: string; phone: string; detail: string }) => void;
   onSaveAddress: () => void;
   onSelectAddress: (value: { name: string; phone: string; detail: string }) => void;
-  setPayment: (value: "wechat" | "alipay") => void;
   setTermsAccepted: (value: boolean) => void;
   onSubmit: () => void;
 }) {
@@ -316,14 +270,13 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
         <View style={styles.checkoutSection}>
           <SectionHeading title="金额明细" />
           <Meta label="商品金额" value={`¥${total.toLocaleString("zh-CN")}`} /><Meta label="定制服务" value="已包含" /><Meta label="运费" value="包邮" />
-          <Text style={styles.paymentTitle}>支付偏好（不会发起真实支付）</Text>
-          <View style={styles.paymentRow}>{([['wechat', '微信支付'], ['alipay', '支付宝']] as const).map(([id, label]) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: payment === id }} onPress={() => setPayment(id)} style={[styles.paymentButton, payment === id && styles.paymentButtonActive]}><Text style={[styles.paymentText, payment === id && styles.paymentTextActive]}>{label}</Text></Pressable>)}</View>
+          <View accessibilityRole="summary" style={styles.paymentBoundary}><Text style={styles.paymentBoundaryTitle}>支付能力未开放</Text><Text style={styles.paymentBoundaryBody}>本页不会选择或调用支付渠道；订单创建、支付与状态推进均不在当前步骤。</Text></View>
         </View>
       </ScrollView>
       <View style={styles.checkoutFooter}>
         <View style={styles.footerTotal}><Text style={styles.totalLabel}>合计</Text><Text style={styles.totalPrice}>¥{total.toLocaleString("zh-CN")}</Text></View>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted(!termsAccepted)} style={styles.termsRow}><View style={[styles.termsBox, termsAccepted && styles.termsBoxActive]}>{termsAccepted ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}</View><Text style={styles.termsText}>我已确认定制规格、制作周期与售后说明</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !termsAccepted || submitting }} disabled={!termsAccepted || submitting} onPress={onSubmit} style={[styles.submitButton, (!termsAccepted || submitting) && styles.submitButtonDisabled]}><Text style={styles.submitButtonText}>{submitting ? "正在生成演示单..." : "生成待支付演示单"}</Text></Pressable>
+        <Pressable accessibilityHint="真实地址、价格预检和幂等订单创建完成后开放" accessibilityRole="button" accessibilityState={{ disabled: true }} disabled onPress={onSubmit} style={[styles.submitButton, styles.submitButtonDisabled]}><Text style={styles.submitButtonText}>真实结算尚未开放</Text></Pressable>
       </View>
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onCloseAddress} transparent visible={addressVisible}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
@@ -444,12 +397,9 @@ const styles = {
   checkoutProductTitle: { ...typography.small, color: colors.ink, fontWeight: "800" },
   checkoutProductMeta: { ...typography.utility, color: colors.muted, marginTop: 3 },
   checkoutProductPrice: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  paymentTitle: { ...typography.small, color: colors.secondaryInk, fontWeight: "800", marginTop: 14, marginBottom: 8 },
-  paymentRow: { flexDirection: "row", gap: 8 },
-  paymentButton: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
-  paymentButtonActive: { backgroundColor: colors.infoSoft, borderColor: colors.info },
-  paymentText: { ...typography.small, color: colors.muted, fontWeight: "800" },
-  paymentTextActive: { color: colors.info },
+  paymentBoundary: { borderRadius: radii.md, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.warning, padding: spacing.sm, marginTop: spacing.md },
+  paymentBoundaryTitle: { ...typography.label, color: colors.warning, fontWeight: "900" },
+  paymentBoundaryBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
   checkoutFooter: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 12 },
   footerTotal: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   termsRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 8 },

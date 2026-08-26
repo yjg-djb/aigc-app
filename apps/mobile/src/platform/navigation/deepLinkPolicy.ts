@@ -4,6 +4,7 @@ import type { ProductEntryKey } from "./contract";
 const appScheme = MOBILE_OIDC_REDIRECT_URI.slice(0, MOBILE_OIDC_REDIRECT_URI.indexOf(":") + 1);
 const allowedHosts = new Set(["", "app"]);
 const safeResourceId = /^[A-Za-z0-9_-]{1,128}$/u;
+const safeOrderId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export type ConsumerDeepLinkTarget =
   | { readonly kind: "entry"; readonly entry: ProductEntryKey }
@@ -61,8 +62,8 @@ function protectedTarget(path: string): ConsumerProtectedDeepLinkTarget | null {
   const match = /^\/order\/([^/]+)$/u.exec(path);
   if (!match?.[1]) return null;
   try {
-    const id = decodeURIComponent(match[1]);
-    return safeResourceId.test(id) ? { kind: "order", id } : null;
+    const id = decodeURIComponent(match[1]).toLowerCase();
+    return safeOrderId.test(id) ? { kind: "order", id } : null;
   } catch {
     return null;
   }

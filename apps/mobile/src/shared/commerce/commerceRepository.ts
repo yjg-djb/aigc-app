@@ -19,6 +19,7 @@ import type {
   CommerceCheckoutPreflight,
   CommerceOrder,
 } from "./commerceTypes.ts";
+import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
@@ -36,6 +37,10 @@ export interface CommerceRepository {
   listOrders(): Promise<readonly CommerceOrder[]>;
   getOrder(orderId: string): Promise<CommerceOrder>;
 }
+
+export type CreateCommerceRepositoryOptions = {
+  readonly publicAssetOrigin?: string;
+};
 
 function configurationError(code: string, message: string): MobileApiError {
   return new MobileApiError({ kind: "configuration", code, message });
@@ -136,7 +141,24 @@ function assertNewOrderState(order: CommerceOrder): CommerceOrder {
   return order;
 }
 
-export function createCommerceRepository(client: MobileApiClient): CommerceRepository {
+export function createCommerceRepository(
+  client: MobileApiClient,
+  options: CreateCommerceRepositoryOptions = {},
+): CommerceRepository {
+  const publicAssetOrigin = normalizePublicAssetOrigin(options.publicAssetOrigin);
+  const normalizeCartItem = (item: CommerceCartItem): CommerceCartItem => ({
+    ...item,
+    product: item.product === null
+      ? null
+      : { ...item.product, coverUrl: normalizePublicAssetUrl(item.product.coverUrl, publicAssetOrigin) },
+  });
+  const normalizeOrder = (order: CommerceOrder): CommerceOrder => ({
+    ...order,
+    items: order.items.map((item) => ({
+      ...item,
+      productImage: normalizePublicAssetUrl(item.productImage, publicAssetOrigin),
+    })),
+  });
   return {
     async listAddresses() {
       return decodeCommerceAddressList(await client.request<unknown>("/api/addresses", { auth: "required" }));
@@ -157,20 +179,20 @@ export function createCommerceRepository(client: MobileApiClient): CommerceRepos
       }));
     },
     async listCart() {
-      return decodeCommerceCart(await client.request<unknown>("/api/cart", { auth: "required" }));
+      return decodeCommerceCart(await client.request<unknown>("/api/cart", { auth: "required" })).map(normalizeCartItem);
     },
     async addCartItem(input) {
-      return decodeCommerceCartItem(await client.request<unknown>("/api/cart", {
+      return normalizeCartItem(decodeCommerceCartItem(await client.request<unknown>("/api/cart", {
         method: "POST", auth: "required", replayPolicy: "never", body: cartBody(input),
-      }));
+      })));
     },
     async updateCartItem(itemId, input) {
-      return decodeCommerceCartItem(await client.request<unknown>(`/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
+      return normalizeCartItem(decodeCommerceCartItem(await client.request<unknown>(`/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
         method: "PATCH",
         auth: "required",
         replayPolicy: "never",
         body: { quantity: quantity(input.quantity), customization: plainRecord(input.customization, "定制信息") },
-      }));
+      })));
     },
     async removeCartItem(itemId) {
       decodeMutationResult(await client.request<unknown>(`/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
@@ -190,15 +212,15 @@ export function createCommerceRepository(client: MobileApiClient): CommerceRepos
         idempotencyKey,
         body: checkoutBody(input),
       }));
-      return assertNewOrderState(order);
+      return normalizeOrder(assertNewOrderState(order));
     },
     async listOrders() {
-      return decodeCommerceOrders(await client.request<unknown>("/api/orders", { auth: "required" }));
+      return decodeCommerceOrders(await client.request<unknown>("/api/orders", { auth: "required" })).map(normalizeOrder);
     },
     async getOrder(orderId) {
-      return decodeCommerceOrder(await client.request<unknown>(`/api/orders/${encodeURIComponent(uuid(orderId, "订单"))}`, {
+      return normalizeOrder(decodeCommerceOrder(await client.request<unknown>(`/api/orders/${encodeURIComponent(uuid(orderId, "订单"))}`, {
         auth: "required",
-      }));
+      })));
     },
   };
 }

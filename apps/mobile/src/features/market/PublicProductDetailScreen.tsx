@@ -108,7 +108,7 @@ function ProductDetailContent({ detail }: { readonly detail: PublicProductDetail
 
       <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
         <Text style={styles.readOnlyTitle}>当前为只读验收</Text>
-        <Text style={styles.readOnlyBody}>真实价格与商品详情已经接通；登录、购物车和支付将在安全会话接入后开放。</Text>
+        <Text style={styles.readOnlyBody}>真实价格与商品详情、受保护购物车读取已经接通；加入购物车、结算写入和支付仍保持关闭。</Text>
       </View>
     </ScrollView>
   );

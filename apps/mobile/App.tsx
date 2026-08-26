@@ -13,7 +13,6 @@ import { CreationFlowScreen } from "./src/features/creation/CreationFlowScreen";
 import { DiscoverScreen } from "./src/features/discover/DiscoverScreen";
 import { initialViewingHistoryState, ViewingHistoryScreen } from "./src/features/history/ViewingHistoryScreen";
 import { MarketScreen } from "./src/features/market/MarketScreen";
-import { ProtectedLinkRecoveryScreen } from "./src/features/navigation/ProtectedLinkRecoveryScreen.tsx";
 import { PublicProductDetailScreen } from "./src/features/market/PublicProductDetailScreen";
 import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
 import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
@@ -37,6 +36,7 @@ import {
 } from "./src/platform/navigation/protectedLinkRecovery.ts";
 import { initialCartProductIds, initialSavedProductIds, isDemoProductId, type DemoProductId } from "./src/shared/catalog/demoCatalog";
 import { isDemoStoreId, type DemoStoreId } from "./src/shared/catalog/demoStores";
+import { mobileApiConfiguration } from "./src/shared/config/mobileRuntime.ts";
 import { commerceRoutes, creationRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
 import { zhCN } from "./src/shared/messages/zh-CN";
 import { colors } from "./src/shared/theme/tokens";
@@ -51,14 +51,16 @@ function ConsumerApp() {
   const session = useMobileSession();
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
-  const [cartItemIds, setCartItemIds] = useState<string[]>([...initialCartProductIds]);
+  const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
+    mobileApiConfiguration.status === "configured" ? [] : [...initialCartProductIds]
+  ));
   const [cartQuantities, setCartQuantities] = useState<Record<string, number>>({ lava: 1, polar: 1, bag: 1 });
   const [savedProductIds, setSavedProductIds] = useState<string[]>([...initialSavedProductIds]);
   const [selectedProductId, setSelectedProductId] = useState<DemoProductId>("lava");
   const [selectedPublicProductId, setSelectedPublicProductId] = useState<string | null>(null);
   const [selectedPublicContentId, setSelectedPublicContentId] = useState<string | null>(null);
   const [selectedStoreId, setSelectedStoreId] = useState<DemoStoreId>("snowline");
-  const [selectedOrderId, setSelectedOrderId] = useState("#2026-0342");
+  const [selectedOrderId, setSelectedOrderId] = useState("");
   const [profileInitialTab, setProfileInitialTab] = useState(0);
   const [viewingHistoryState, setViewingHistoryState] = useState(initialViewingHistoryState);
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
@@ -66,7 +68,6 @@ function ConsumerApp() {
   const [checkoutQuantities, setCheckoutQuantities] = useState<Record<string, number>>({ lava: 1 });
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
-  const [resumedProtectedLink, setResumedProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const linkReplayGuard = useRef(new ConsumerLinkReplayGuard()).current;
   const sessionRef = useRef({ status: session.status, sessionBinding: session.sessionBinding });
   const continuationInFlight = useRef<string | null>(null);
@@ -90,7 +91,6 @@ function ConsumerApp() {
     protectedLinkStatePresent.current = false;
     continuationInFlight.current = null;
     setPendingProtectedLink(null);
-    setResumedProtectedLink(null);
     if (shouldClearStoredContinuation) {
       void clearProtectedLinkContinuation().catch(reportContinuationStorageFailure);
     }
@@ -104,7 +104,7 @@ function ConsumerApp() {
   };
   const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => pushConsumerRoute(current, route));
   const popRoute = () => {
-    if (activeRoute === "account-center" || activeRoute === "protected-link-recovery") clearProtectedLinkState();
+    if (activeRoute === "account-center") clearProtectedLinkState();
     setRouteStack((current) => popConsumerRoute(current));
   };
   const addToCart = (id: string) => {
@@ -112,8 +112,6 @@ function ConsumerApp() {
     setCartItemIds((current) => current.includes(id) ? current : [...current, id]);
     setCartQuantities((current) => ({ ...current, [id]: current[id] ?? 1 }));
   };
-  const removeFromCart = (id: string) => setCartItemIds((current) => current.filter((item) => item !== id));
-  const updateCartQuantity = (id: string, next: number) => setCartQuantities((current) => ({ ...current, [id]: Math.max(1, Math.min(9, next)) }));
   const toggleSavedProduct = (id: string) => setSavedProductIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const cartCount = cartItemIds.reduce((sum, id) => sum + (cartQuantities[id] ?? 1), 0);
   const openProduct = (id: string) => {
@@ -141,28 +139,25 @@ function ConsumerApp() {
     setCheckoutQuantities(Object.fromEntries(nextIds.map((id) => [id, Math.max(1, requestedQuantities[id] ?? 1)])));
     pushRoute("checkout");
   };
-  const completeCheckout = () => {
-    setCartItemIds((current) => current.filter((id) => !checkoutItemIds.includes(id as DemoProductId)));
-    setSelectedOrderId("#DEMO-PENDING");
-    setActiveEntry("profile");
-    setProfileInitialTab(0);
-    setRouteStack(replaceConsumerRouteStack("order-center", "order-detail"));
-  };
-  const openOrder = (number: string) => {
-    setSelectedOrderId(number);
+  const openOrder = (orderId: string) => {
+    setSelectedOrderId(orderId);
     pushRoute("order-detail");
   };
   const openAfterSales = () => {
-    setSelectedOrderId("#2026-0342");
+    setSelectedOrderId("");
     pushRoute("after-sales");
   };
 
   const resumeProtectedLink = useCallback((pending: PendingConsumerProtectedLink) => {
     protectedLinkStatePresent.current = true;
     setPendingProtectedLink(null);
-    setResumedProtectedLink(pending);
     setActiveEntry("profile");
-    setRouteStack(replaceConsumerRouteStack("protected-link-recovery"));
+    if (pending.target.kind === "order") {
+      setSelectedOrderId(pending.target.id);
+      setRouteStack(replaceConsumerRouteStack("order-center", "order-detail"));
+    } else {
+      setRouteStack(replaceConsumerRouteStack("order-center"));
+    }
     setNavigationNotice(null);
   }, []);
 
@@ -189,7 +184,6 @@ function ConsumerApp() {
         }
         protectedLinkStatePresent.current = true;
         setPendingProtectedLink(pending);
-        setResumedProtectedLink(null);
         setActiveEntry("profile");
         setRouteStack(replaceConsumerRouteStack("account-center"));
         setNavigationNotice(null);
@@ -261,7 +255,6 @@ function ConsumerApp() {
         if (active && stored.status === "ready") {
           protectedLinkStatePresent.current = true;
           setPendingProtectedLink(stored.pending);
-          setResumedProtectedLink(null);
           setActiveEntry("profile");
           setRouteStack(replaceConsumerRouteStack("account-center"));
         }
@@ -291,7 +284,7 @@ function ConsumerApp() {
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
       const decision = resolveConsumerSystemBack(routeStack);
       if (!decision.handled) return false;
-      if (activeRoute === "account-center" || activeRoute === "protected-link-recovery") clearProtectedLinkState();
+      if (activeRoute === "account-center") clearProtectedLinkState();
       setRouteStack(decision.stack);
       return decision.handled;
     });
@@ -320,7 +313,7 @@ function ConsumerApp() {
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onOpenProduct={openProduct} />
       : commerceRoutes.includes(activeRoute)
-      ? <CommerceFlowScreen cartItemIds={cartItemIds} checkoutItemIds={checkoutItemIds} checkoutQuantities={checkoutQuantities} quantities={cartQuantities} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onCheckoutComplete={completeCheckout} onNavigate={navigateEntry} onOpenProduct={openProduct} onPush={pushRoute} onQuantityChange={updateCartQuantity} onRemoveFromCart={removeFromCart} onToggleSave={toggleSavedProduct} />
+      ? <CommerceFlowScreen cartItemIds={cartItemIds} checkoutItemIds={checkoutItemIds} checkoutQuantities={checkoutQuantities} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
       : creationRoutes.includes(activeRoute)
         ? <CreationFlowScreen cartIds={cartItemIds} route={activeRoute} onAddToCart={addToCart} onBack={popRoute} onCheckout={() => startCheckout(["lava"])} onPush={pushRoute} onNavigate={navigateEntry} />
         : activeRoute === "account-center"
@@ -328,8 +321,6 @@ function ConsumerApp() {
               pendingDestination={pendingProtectedLink ? consumerProtectedLinkLabel(pendingProtectedLink.target) : undefined}
               onBack={popRoute}
             />
-          : activeRoute === "protected-link-recovery" && resumedProtectedLink
-            ? <ProtectedLinkRecoveryScreen target={resumedProtectedLink.target} onBack={popRoute} />
           : activeRoute === "content-publishing"
             ? <ContentPublishingScreen onBack={popRoute} />
             : activeRoute === "after-sales"
@@ -348,7 +339,7 @@ function ConsumerApp() {
           {mainScreen}
         </View>
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
-        {!activeRoute ? <BottomEntryBar active={activeEntry} badges={{ market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
+        {!activeRoute ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>

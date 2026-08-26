@@ -47,6 +47,7 @@ import {
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
+import { classifyCommerceReadFailure } from "../src/shared/commerce/commerceReadState.ts";
 import { createAccountSessionRepository } from "../src/shared/account/accountSessionRepository.ts";
 import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
 import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
@@ -361,10 +362,10 @@ test("allows only whitelisted consumer deep links and marks public resources for
     target: { kind: "orders" },
     requiresAuthoritativeRefresh: true,
   });
-  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///order/order_2026-0342"), {
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///order/50000000-0000-4000-8000-000000000001"), {
     allowed: false,
     reason: "authentication-required",
-    target: { kind: "order", id: "order_2026-0342" },
+    target: { kind: "order", id: "50000000-0000-4000-8000-000000000001" },
     requiresAuthoritativeRefresh: true,
   });
   assert.deepEqual(evaluateConsumerDeepLink("fcztcx://oauth/callback"), { allowed: false, reason: "reserved-auth-callback" });
@@ -375,11 +376,11 @@ test("allows only whitelisted consumer deep links and marks public resources for
 });
 
 test("retains protected deep-link targets until authentication and requires an authoritative read", () => {
-  const rawUrl = "fcztcx:///order/order_2026-0342";
+  const rawUrl = "fcztcx:///order/50000000-0000-4000-8000-000000000001";
   const pending = createPendingConsumerProtectedLink(rawUrl, evaluateConsumerDeepLink(rawUrl));
   assert.deepEqual(pending, {
     rawUrl,
-    target: { kind: "order", id: "order_2026-0342" },
+    target: { kind: "order", id: "50000000-0000-4000-8000-000000000001" },
     requiresAuthoritativeRefresh: true,
   });
   for (const status of ["booting", "signed-out", "unverified", "error"]) {
@@ -393,7 +394,7 @@ test("retains protected deep-link targets until authentication and requires an a
 });
 
 test("expires persisted protected links and binds existing sessions before continuation", () => {
-  const rawUrl = "fcztcx:///order/order_2026-0342";
+  const rawUrl = "fcztcx:///order/50000000-0000-4000-8000-000000000001";
   const pending = createPendingConsumerProtectedLink(rawUrl, evaluateConsumerDeepLink(rawUrl));
   assert.ok(pending);
   const createdAt = 1_800_000_000_000;
@@ -1208,7 +1209,7 @@ test("opens real public products in an explicit read-only detail flow", async ()
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getProductDetail\(productId\)/);
   assert.match(screen, /当前为只读验收/);
-  assert.match(screen, /登录、购物车和支付将在安全会话接入后开放/);
+  assert.match(screen, /受保护购物车读取已经接通；加入购物车、结算写入和支付仍保持关闭/);
   assert.doesNotMatch(screen, /onAddToCart|onCheckout|mock success/iu);
 });
 
@@ -1774,6 +1775,85 @@ test("keeps auxiliary copy readable and structural icons platform-neutral", asyn
   assert.match(profile, /accessible=\{false\} style=\{\[styles\.noticeIcon/);
 });
 
+test("classifies protected commerce reads without cached or demo fallback", () => {
+  assert.deepEqual(classifyCommerceReadFailure(new MobileApiError({
+    kind: "authentication",
+    code: "TOKEN_REJECTED",
+    message: "登录已失效。",
+    status: 401,
+  })), {
+    status: "authentication-required",
+    code: "TOKEN_REJECTED",
+    message: "登录已失效。",
+    retryable: false,
+    traceId: null,
+  });
+  assert.equal(classifyCommerceReadFailure(new MobileApiError({
+    kind: "network",
+    code: "NETWORK_UNAVAILABLE",
+    message: "网络不可用。",
+  })).status, "offline");
+  assert.equal(classifyCommerceReadFailure(new MobileApiError({
+    kind: "protocol",
+    code: "INVALID_COMMERCE_API_RESPONSE",
+    message: "协议错误。",
+  })).status, "error");
+});
+
+test("reads protected cart and orders through one client and normalizes trusted asset URLs", async () => {
+  const requests = [];
+  const repository = createCommerceRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      if (path === "/api/cart") {
+        return {
+          items: [{
+            id: "70000000-0000-4000-8000-000000000001",
+            product_id: checkoutFixture.items[0].productId,
+            variant_id: checkoutFixture.items[0].variantId,
+            quantity: 2,
+            customization: {},
+            products: {
+              id: checkoutFixture.items[0].productId,
+              name: "熔岩雪脊滑雪服",
+              cover_url: "/assets/cart-cover.png",
+              base_price: 1280,
+              currency: "CNY",
+              price_version: checkoutFixture.items[0].expectedPriceVersion,
+            },
+            created_at: "2026-08-23T00:00:00.000Z",
+            updated_at: "2026-08-23T00:00:00.000Z",
+          }],
+        };
+      }
+      return {
+        items: [{
+          ...orderApiFixture,
+          order_items: [{ ...orderApiFixture.order_items[0], product_image: "/assets/order-cover.png" }],
+        }],
+      };
+    },
+  }, { publicAssetOrigin: "https://api.example.com" });
+
+  const [cart, orders] = await Promise.all([repository.listCart(), repository.listOrders()]);
+  assert.equal(cart[0].product.coverUrl, "https://api.example.com/assets/cart-cover.png");
+  assert.equal(orders[0].items[0].productImage, "https://api.example.com/assets/order-cover.png");
+  assert.deepEqual(requests.map(({ path, options }) => [path, options.auth]), [
+    ["/api/cart", "required"],
+    ["/api/orders", "required"],
+  ]);
+});
+
+test("drops commerce read results when the protected session binding changes", async () => {
+  const source = await readFile(new URL("../src/features/commerce/useCommerceReads.ts", import.meta.url), "utf8");
+  assert.match(source, /const expectedSessionBinding = session\.sessionBinding/);
+  assert.match(source, /expectedSessionBinding !== session\.sessionBinding/);
+  assert.match(source, /return \(\) => \{ active = false; \}/);
+  assert.match(source, /isMobileApiError\(error\) && error\.status === 404/);
+  assert.match(source, /session\.message, session\.sessionBinding, session\.status/);
+  assert.doesNotMatch(source, /demo|fallback|\bfetch\s*\(/i);
+});
+
 test("keeps P1 text and active controls above the minimum contrast boundary", async () => {
   const tokens = await readFile(new URL("../src/shared/theme/tokens.ts", import.meta.url), "utf8");
   const readColor = (name) => {
@@ -1819,33 +1899,42 @@ test("uses owned scalable icons and visible pressed feedback on P1 account and c
   }
 });
 
-test("keeps the order center local, typed, and connected to existing order routes", async () => {
+test("connects cart and orders to authoritative reads without local transaction success", async () => {
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const orderCenter = await readFile(new URL("../src/features/orders/OrderCenterScreen.tsx", import.meta.url), "utf8");
   const commerce = await readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8");
+  const connectedCart = await readFile(new URL("../src/features/commerce/ConnectedCartScreen.tsx", import.meta.url), "utf8");
   const orderDetail = await readFile(new URL("../src/features/commerce/OrderDetailScreen.tsx", import.meta.url), "utf8");
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 
   assert.match(routes, /\| "order-center"/);
-  assert.match(orderCenter, /type OrderFilter = "all" \| DemoOrderStatus/);
+  assert.match(orderCenter, /useCommerceOrders\(\)/);
   assert.match(orderCenter, /pending_payment/);
   assert.match(orderCenter, /pending_shipment/);
   assert.match(orderCenter, /pending_receipt/);
-  assert.match(orderCenter, /pending_review/);
+  assert.match(orderCenter, /completed/);
   assert.match(orderCenter, /TextInput/);
   assert.match(orderCenter, /orderFooter: \{ minHeight: touchTargets\.minimum/);
   assert.doesNotMatch(orderCenter, /orderDate: \{ position: "absolute"/);
   assert.doesNotMatch(orderCenter, /orderAction: \{ position: "absolute"/);
   assert.doesNotMatch(orderCenter, /\bfetch\s*\(/);
+  assert.doesNotMatch(orderCenter, /demoOrders|DemoOrder/);
   assert.match(app, /replaceConsumerRouteStack\("order-center", "order-detail"\)/);
   assert.match(app, /<OrderCenterScreen/);
-  assert.match(commerce, /本地结算演示 · 不会创建真实订单或发起支付/);
-  assert.match(commerce, /生成待支付演示单/);
-  assert.match(commerce, /支付偏好（不会发起真实支付）/);
-  assert.match(orderDetail, /本地演示订单/);
-  assert.match(orderDetail, /本地待支付演示单，未提交真实订单服务/);
-  assert.match(app, /#DEMO-PENDING/);
-  assert.doesNotMatch(`${commerce}\n${orderDetail}`, /正在创建订单\.\.\.|订单已创建，等待真实支付确认/);
+  assert.match(app, /mobileApiConfiguration\.status === "configured" \? \[\] : \[\.\.\.initialCartProductIds\]/);
+  assert.match(app, /badges=\{mobileApiConfiguration\.status === "configured" \? \{\} : \{ market: cartCount, profile: 3 \}\}/);
+  assert.match(commerce, /<ConnectedCartScreen/);
+  assert.match(commerce, /真实结算尚未开放/);
+  assert.doesNotMatch(commerce, /生成待支付演示单/);
+  assert.match(connectedCart, /金额以结算预检为准/);
+  assert.match(connectedCart, /商品基础价/);
+  assert.doesNotMatch(connectedCart, /reduce\([^\n]*basePrice/);
+  assert.match(orderDetail, /useCommerceOrder\(orderId\)/);
+  assert.match(orderDetail, /服务端权威订单/);
+  assert.match(orderDetail, /支付能力当前未开放/);
+  assert.doesNotMatch(orderDetail, /demoOrders|DemoCatalogProduct|本地演示订单|预计到达/);
+  assert.doesNotMatch(app, /#DEMO-PENDING|#2026-/);
+  assert.doesNotMatch(`${commerce}\n${orderDetail}`, /订单已创建，等待真实支付确认/);
 });
 
 test("keeps viewing history responsive, reversible before clear, and locally routed", async () => {
@@ -1882,6 +1971,7 @@ test("keeps after-sales and publishing actions local until authoritative service
   assert.match(afterSales, /本页不会模拟退款成功/);
   assert.match(afterSales, /当前未向售后服务提交/);
   assert.match(afterSales, /最终以平台审核和原支付渠道状态为准/);
+  assert.doesNotMatch(afterSales, /demoOrders|serviceRecords|SF1234567890|refundAmount/);
   assert.match(publishing, /当前只验证内容发布 UI/);
   assert.match(publishing, /当前未发送到审核服务/);
   assert.match(publishing, /当前未改变服务端状态/);
@@ -2081,7 +2171,7 @@ test("routes every consumer share entry through the shared sheet without fake su
   for (const source of [content, creator, discover, studio, store]) assert.match(source, /<ShareSheet/);
   assert.match(commerce, /<ShareSheet/);
   assert.match(commerce, /<OrderDetailScreen/);
-  assert.match(orderDetail, /<ShareSheet/);
+  assert.doesNotMatch(orderDetail, /<ShareSheet/);
   assert.doesNotMatch(shareConsumers, /链接已复制|分享信息已准备|海报已生成|分享面板已打开|分享已准备/);
   assert.doesNotMatch(discover, /shareGrid|copySuccess|setPanel\("share"\)/);
   assert.match(shareSheet, /animationType=\{reducedMotion \? "none" : "slide"\}/);
@@ -2144,17 +2234,13 @@ test("cancels keyed local preview timers on replacement, route change, dismiss, 
   const hook = await readFile(new URL("../src/shared/lifecycle/useManagedTimeouts.ts", import.meta.url), "utf8");
   const timedSources = await Promise.all([
     "../src/features/account/AccountCenterScreen.tsx",
-    "../src/features/afterSales/AfterSalesScreen.tsx",
-    "../src/features/commerce/CommerceFlowScreen.tsx",
-    "../src/features/commerce/OrderDetailScreen.tsx",
     "../src/features/create/CreateScreen.tsx",
     "../src/features/creation/CreationFlowScreen.tsx",
     "../src/features/publication/ContentPublishingScreen.tsx",
     "../src/features/studio/StudioScreen.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
-  const commerce = timedSources[2];
-  const create = timedSources[4];
-  const creation = timedSources[5];
+  const create = timedSources[1];
+  const creation = timedSources[2];
 
   assert.match(hook, /new Map<string, ManagedTimer>/);
   assert.match(hook, /if \(currentTimer !== undefined\) clearTimeout\(currentTimer\)/);
@@ -2163,7 +2249,6 @@ test("cancels keyed local preview timers on replacement, route change, dismiss, 
     assert.match(source, /useManagedTimeouts\(\)/);
     assert.doesNotMatch(source, /\bsetTimeout\(/);
   }
-  assert.match(commerce, /cancelTimeout\("checkout-submit"\)/);
   assert.match(create, /cancelTimeout\("generation"\)/);
   assert.match(creation, /cancelTimeout\("optimize"\)/);
 });

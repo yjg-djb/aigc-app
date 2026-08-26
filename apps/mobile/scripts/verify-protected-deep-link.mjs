@@ -15,7 +15,7 @@ import {
 
 const scenarios = [
   { rawUrl: "fcztcx:///orders", target: { kind: "orders" } },
-  { rawUrl: "fcztcx:///order/order_2026-0342", target: { kind: "order", id: "order_2026-0342" } },
+  { rawUrl: "fcztcx:///order/50000000-0000-4000-8000-000000000001", target: { kind: "order", id: "50000000-0000-4000-8000-000000000001" } },
 ];
 
 for (const scenario of scenarios) {
@@ -39,10 +39,11 @@ for (const scenario of scenarios) {
 assert.equal(evaluateConsumerDeepLink("fcztcx:///order/unsafe%2Fid").allowed, false);
 assert.equal(evaluateConsumerDeepLink("fcztcx:///orders?paid=true").allowed, false);
 
-const [appSource, accountSource, recoverySource, storeSource] = await Promise.all([
+const [appSource, accountSource, orderDetailSource, orderCenterSource, storeSource] = await Promise.all([
   readFile(new URL("../App.tsx", import.meta.url), "utf8"),
   readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
-  readFile(new URL("../src/features/navigation/ProtectedLinkRecoveryScreen.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../src/features/commerce/OrderDetailScreen.tsx", import.meta.url), "utf8"),
+  readFile(new URL("../src/features/orders/OrderCenterScreen.tsx", import.meta.url), "utf8"),
   readFile(new URL("../src/platform/auth/protectedLinkContinuationStore.ts", import.meta.url), "utf8"),
 ]);
 
@@ -51,13 +52,15 @@ assert.match(appSource, /storeProtectedLinkContinuation\(pending, sessionRef\.cu
 assert.match(appSource, /consumeProtectedLinkContinuation\(continuation\.pending\.rawUrl, session\.sessionBinding\)/);
 assert.match(appSource, /readProtectedLinkContinuation\(\)/);
 assert.match(appSource, /replaceConsumerRouteStack\("account-center"\)/);
-assert.match(appSource, /replaceConsumerRouteStack\("protected-link-recovery"\)/);
+assert.match(appSource, /replaceConsumerRouteStack\("order-center", "order-detail"\)/);
+assert.match(appSource, /setSelectedOrderId\(pending\.target\.id\)/);
 assert.match(accountSource, /pendingDestination/);
-assert.match(recoverySource, /必须按标识从服务端重新读取权威状态/);
-assert.match(recoverySource, /已停止展示本地演示订单/);
-assert.doesNotMatch(recoverySource, /demoOrders|本地演示订单[^；]*展示/);
+assert.match(orderDetailSource, /useCommerceOrder\(orderId\)/);
+assert.match(orderDetailSource, /链接与本地路由不裁决订单状态/);
+assert.match(orderCenterSource, /useCommerceOrders\(\)/);
+assert.doesNotMatch(`${orderDetailSource}\n${orderCenterSource}`, /demoOrders|DemoOrder/);
 assert.match(storeSource, /expo-secure-store/);
 assert.match(storeSource, /WHEN_UNLOCKED_THIS_DEVICE_ONLY/);
 assert.match(storeSource, /removeStoredContinuation\(\)/);
 
-process.stdout.write(`Protected Deep Link acceptance passed: ${scenarios.length} targets, TTL/session-bound persistence, authentication continuation, authoritative-read boundary.\n`);
+process.stdout.write(`Protected Deep Link acceptance passed: ${scenarios.length} targets, TTL/session-bound persistence, authentication continuation, direct authoritative order reads.\n`);
