@@ -11,13 +11,14 @@ interface Service<P>{
   cancelDisplaySession(principal:P,id:string):Promise<unknown>;displaySession(principal:P,id:string):Promise<unknown>;cancelGeneration(principal:P,id:string):Promise<unknown>;
   generation(principal:P,id:string):Promise<unknown>;guide(principal:P,body:unknown):Promise<unknown>;generate(principal:P,kind:"product"|"scene",body:unknown):Promise<unknown>;
 }
-interface Dependencies<P>{readonly service:Service<P>;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
+interface Dependencies<P>{readonly service:Service<P>;readonly realUserTrafficAllowed?:boolean;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
 function bodyWithKey(req:IncomingMessage,body:unknown):unknown{if(!body||typeof body!=="object"||Array.isArray(body))return body;const input=body as Record<string,unknown>;if(input.idempotency_key)return input;const header=req.headers["idempotency-key"];return{...input,idempotency_key:Array.isArray(header)?header[0]:header};}
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
-export function createAiGenerationRoutes<P>({service,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
+export function createAiGenerationRoutes<P>({service,realUserTrafficAllowed=true,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
   if(url.pathname==="/api/admin/operations/ai"&&req.method==="GET"){send(res,200,await service.operations(await authenticate(req)));return true;}
   const manual=url.pathname.match(/^\/api\/admin\/operations\/ai\/tasks\/([^/]+)$/u);if(manual&&req.method==="PATCH"){send(res,200,await service.operateManualTask(await authenticate(req),decode(manual[1]),bodyWithKey(req,await readJsonBody(req))));return true;}
   if(!url.pathname.startsWith("/api/ai/"))return false;
+  if(!realUserTrafficAllowed){send(res,503,{code:"AI_REAL_USER_TRAFFIC_DISABLED",message:"真实用户 AI 流量尚未开放",retryable:false});return true;}
   if(url.pathname==="/api/ai/budget"&&req.method==="GET"){send(res,200,await service.budget(await authenticate(req),url.searchParams.get("kind")||"product"));return true;}
   if(url.pathname==="/api/ai/templates/recent"&&req.method==="GET"){send(res,200,await service.recentTemplates(await authenticate(req),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/ai/templates/recent"&&req.method==="POST"){send(res,200,await service.recordTemplate(await authenticate(req),await readJsonBody(req)));return true;}

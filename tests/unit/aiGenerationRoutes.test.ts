@@ -24,4 +24,24 @@ describe("AI generation routes",()=>{
     expect(service.createDesignSession).toHaveBeenCalledWith(principal,{});expect(service.queueDisplayAngle).toHaveBeenCalledWith(principal,"d1000000-0000-4000-8000-000000000001","side");
     await expect(route({req:request("POST"),res:{} as ServerResponse,url:new URL("http://test/api/ai/worker/claim")})).resolves.toBe(false);
   });
+
+  it("fails closed before authentication or provider work when real-user traffic is disabled",async()=>{
+    const authenticate=vi.fn(),generate=vi.fn(),send=vi.fn();
+    const route=createAiGenerationRoutes({
+      service:{generate} as never,
+      realUserTrafficAllowed:false,
+      authenticate,
+      readJsonBody:async()=>({}),
+      send,
+    });
+    const response={} as ServerResponse;
+    await expect(route({req:request("POST"),res:response,url:new URL("http://test/api/ai/generations")})).resolves.toBe(true);
+    expect(authenticate).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith(response,503,{
+      code:"AI_REAL_USER_TRAFFIC_DISABLED",
+      message:"真实用户 AI 流量尚未开放",
+      retryable:false,
+    });
+  });
 });

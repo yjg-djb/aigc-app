@@ -369,6 +369,9 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   assert(health.objectStorage?.configured === true && health.objectStorage?.provider === "s3", "API does not report configured S3 object storage");
   assert(health.configured?.doubao === true && health.imageProvider === "doubao", "API does not report a configured Doubao image provider");
   assert(health.paymentConfigured === false, "Payment must remain explicitly unconfigured during staging closure");
+  assert(health.aiRealUserTrafficAllowed === false, "Real-user AI traffic must remain explicitly disabled during staging closure");
+  const { payload:aiGate } = await api(fetchImpl, config, "/api/ai/budget", { expected:[503],label:"real-user AI traffic gate" });
+  assert(aiGate?.code === "AI_REAL_USER_TRAFFIC_DISABLED", "AI endpoint did not fail with the explicit staging traffic gate");
   logger.log("PASS health and fail-closed runtime policy");
 
   await api(fetchImpl, config, "/api/orders", { expected:[401], label:"unauthenticated orders" });

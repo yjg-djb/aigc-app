@@ -106,6 +106,8 @@ function loadEnvFile() {
 loadEnvFile();
 
 const APP_RUNTIME_MODE = resolveServerRuntimeMode(process.env.APP_RUNTIME_MODE, process.env.NODE_ENV);
+const AI_REAL_USER_TRAFFIC_ALLOWED = isLocalAdapterAllowed(APP_RUNTIME_MODE)
+  || /^(1|true|yes)$/iu.test(String(process.env.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED || "").trim());
 const POSTGRES_RUNTIME_CONFIGURATION = String(process.env.DATABASE_URL || "").trim()
   ? loadPostgresRuntimeConfiguration(process.env)
   : null;
@@ -453,6 +455,7 @@ const dispatchApiRoute = createRouter([
     ok: true,
     runtimeMode: APP_RUNTIME_MODE,
     configured,
+    aiRealUserTrafficAllowed: AI_REAL_USER_TRAFFIC_ALLOWED,
     languageProvider: "doubao",
     languageModel: DOUBAO_TEXT_MODEL,
     imageProvider: IMAGE_AI_PROVIDER,
@@ -488,7 +491,7 @@ const dispatchApiRoute = createRouter([
     readJsonBody,
     send,
   })] : []),
-  createAiGenerationRoutes({ service:aiGenerationService,authenticate:authenticateIdentity,readJsonBody,send }),
+  createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
@@ -521,6 +524,7 @@ let observabilityTimer = null;
 let aiWorkerBusy = false;
 let aiWorkerLastHeartbeat = 0;
 function startInlineAiWorker() {
+  if (!AI_REAL_USER_TRAFFIC_ALLOWED) return;
   if (String(process.env.AI_INLINE_WORKER || "true").toLowerCase() === "false") return;
   const pollMs = Math.max(250, Number(process.env.AI_WORKER_POLL_MS || 1000));
   const workerId = String(process.env.AI_WORKER_ID || `api-${process.pid}`);

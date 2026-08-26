@@ -63,7 +63,9 @@ function readonlyFetch() {
       objectStorage:{ configured:true,provider:"s3" },
       imageProvider:"doubao",
       paymentConfigured:false,
+      aiRealUserTrafficAllowed:false,
     });
+    if (url.pathname === "/api/ai/budget") return json(503, { code:"AI_REAL_USER_TRAFFIC_DISABLED" });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
@@ -95,7 +97,8 @@ function writableFetch() {
     }
     const authorization=new Headers(init.headers).get("Authorization");
     const role=authorization?Object.keys(roleByEmail).map(email=>roleByEmail[email]).find(candidate=>authorization===`Bearer ${accessToken(candidate)}`)||"anonymous":"anonymous";
-    if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ postgres:true, doubao:true, identity:true }, postgres:{ configured:true,reachable:true }, objectStorage:{ configured:true,provider:"s3" }, imageProvider:"doubao", paymentConfigured:false });
+    if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ postgres:true, doubao:true, identity:true }, postgres:{ configured:true,reachable:true }, objectStorage:{ configured:true,provider:"s3" }, imageProvider:"doubao", paymentConfigured:false, aiRealUserTrafficAllowed:false });
+    if (url.pathname === "/api/ai/budget") return json(503, { code:"AI_REAL_USER_TRAFFIC_DISABLED" });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
@@ -201,6 +204,7 @@ describe("staging verifier", () => {
         postgres:{ configured:true,reachable:true },
         objectStorage:{ configured:true,provider:"s3" },
         imageProvider:"doubao",
+        aiRealUserTrafficAllowed:false,
       });
       throw new Error("Authentication must not run after a failed health gate");
     });

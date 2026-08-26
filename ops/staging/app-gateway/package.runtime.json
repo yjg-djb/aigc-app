@@ -1,0 +1,17 @@
+{
+  "name": "ido-app-gateway-runtime",
+  "private": true,
+  "version": "2026.8.24-r2",
+  "type": "module",
+  "engines": {
+    "node": ">=24.14 <25"
+  },
+  "scripts": {
+    "start": "node server/api/app-api.mjs",
+    "test:contract": "node --test tests/contract/app-api-gateway.contract.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1095.0",
+    "pg": "8.16.3"
+  }
+}
