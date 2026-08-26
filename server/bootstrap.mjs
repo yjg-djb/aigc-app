@@ -571,7 +571,7 @@ export async function startServer() {
       const schemaCompatible = APP_SCHEMA_VERSION
         ? databaseSchemaVersion === APP_SCHEMA_VERSION
         : null;
-      const workerRelease = postgresRuntime && APP_RELEASE_SHA
+      const workerRelease = postgresRuntime && APP_RELEASE_SHA && AI_REAL_USER_TRAFFIC_ALLOWED
         ? (await postgresRuntime.database.query(`select count(*) filter(where heartbeat_at>now()-interval '2 minutes')::int fresh,count(*) filter(where heartbeat_at>now()-interval '2 minutes' and release_sha is distinct from $2)::int incompatible from ai_worker_heartbeats where deployment_scope=$1`,[DEPLOYMENT_SCOPE,APP_RELEASE_SHA])).rows[0]
         : null;
       const workerReleaseCompatible = workerRelease

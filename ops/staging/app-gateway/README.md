@@ -24,6 +24,12 @@ inspection proves a different current network:
 APP_RUNTIME_NETWORK=<verified-network>
 ```
 
+`APP_RELEASE_SHA` is required when Compose is evaluated and must equal the
+40-character Git commit recorded in the adjacent release manifest. This
+overrides any stale value in the shared env file. Because real-user AI traffic
+and the inline AI worker are closed, readiness records worker compatibility as
+not applicable instead of requiring an AI worker heartbeat.
+
 The release process must preserve the previous image, create an out-of-repo
 database backup, verify migration checksums, build the new image under a new
 tag, wait for local readiness, then verify the public HTTPS routes. Roll back by

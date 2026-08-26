@@ -366,8 +366,12 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   assert(health.runtimeMode === "staging", "API is not running in staging mode");
   assert(health.configured?.postgres === true && health.postgres?.reachable === true, "API does not report a reachable PostgreSQL business database");
   assert(health.configured?.identity === true, "API does not report a configured OIDC identity provider");
-  assert(health.objectStorage?.configured === true && health.objectStorage?.provider === "s3", "API does not report configured S3 object storage");
-  assert(health.configured?.doubao === true && health.imageProvider === "doubao", "API does not report a configured Doubao image provider");
+  assert(
+    health.objectStorage?.configured === false && health.objectStorage?.provider === "unconfigured"
+      || health.objectStorage?.configured === true && health.objectStorage?.provider === "s3",
+    "API reports an inconsistent object-storage boundary",
+  );
+  assert(health.configured?.image === false && health.configured?.doubao === false && health.configured?.openai === false, "App Gateway AI providers must remain unconfigured during commerce closure");
   assert(health.paymentConfigured === false, "Payment must remain explicitly unconfigured during staging closure");
   assert(health.aiRealUserTrafficAllowed === false, "Real-user AI traffic must remain explicitly disabled during staging closure");
   const { payload:aiGate } = await api(fetchImpl, config, "/api/ai/budget", { expected:[503],label:"real-user AI traffic gate" });

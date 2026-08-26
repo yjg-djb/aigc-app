@@ -15,6 +15,7 @@ services:
       API_PORT: "8787"
       SKIP_LOCAL_ENV_FILE: "true"
       DEPLOYMENT_SCOPE: staging
+      APP_RELEASE_SHA: ${APP_RELEASE_SHA:?APP_RELEASE_SHA must be the exact packaged Git commit}
       APP_SCHEMA_VERSION: 0011_legacy_data_continuity
       AI_ENGINE_ENABLED: "false"
       AI_INLINE_WORKER: "false"
