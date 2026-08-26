@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { zhCN } from "../messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../theme/tokens";
+import { AppIcon } from "./AppIcon";
 
 export type NavigationStatusMessage = {
   readonly title: string;
@@ -30,7 +31,7 @@ export function NavigationStatusNotice({ message, onDismiss }: {
         onPress={onDismiss}
         style={({ pressed }) => [styles.close, pressed && styles.pressed]}
       >
-        <Text style={styles.closeText}>×</Text>
+        <AppIcon color={colors.secondaryInk} name="close" size={18} />
       </Pressable>
     </View>
   );
@@ -59,6 +60,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  closeText: { color: colors.secondaryInk, fontSize: 24, lineHeight: 27 },
   pressed: { opacity: 0.58 },
 });

@@ -6,6 +6,7 @@ import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolic
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, touchTargets, typography } from "../../shared/theme/tokens";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { RoundButton } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
@@ -186,7 +187,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         style={styles.workScroller}
         contentContainerStyle={styles.workList}
         columnWrapperStyle={styles.workRow}
-        ListEmptyComponent={<View style={styles.emptyCart}><View style={styles.emptyCartIcon}><Text style={styles.emptyCartGlyph}>▱</Text></View><Text style={styles.emptyCartTitle}>购物车还是空的</Text><Text style={styles.emptyCartBody}>先去市场加入商品，再回来生成场景展示。</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.emptyCartButton}><Text style={styles.emptyCartButtonText}>去市场看看</Text></Pressable></View>}
+        ListEmptyComponent={<View style={styles.emptyCart}><View style={styles.emptyCartIcon}><AppIcon color={colors.muted} name="cart" size={22} /></View><Text style={styles.emptyCartTitle}>购物车还是空的</Text><Text style={styles.emptyCartBody}>先去市场加入商品，再回来生成场景展示。</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.emptyCartButton}><Text style={styles.emptyCartButtonText}>去市场看看</Text></Pressable></View>}
         renderItem={({ item }) => {
           const selected = selectedIds.includes(item.id);
           return (
@@ -194,7 +195,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
               <View style={styles.workImageWrap}>
                 <Image source={item.source} resizeMode="cover" style={styles.workImage} />
                 <View style={styles.workType}><Text style={styles.workTypeText}>{item.type}</Text></View>
-                <View style={[styles.selectMark, selected && styles.selectMarkActive]}><Text style={[styles.selectMarkText, selected && styles.selectMarkTextActive]}>{selected ? "✓" : "+"}</Text></View>
+                <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
               </View>
               <View style={styles.workFooter}>
                 <Text numberOfLines={1} style={styles.workTitle}>{item.title}</Text>
@@ -291,8 +292,6 @@ const styles = StyleSheet.create({
   workTypeText: { ...typography.utility, color: colors.ink, fontWeight: "900" },
   selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
   selectMarkActive: { backgroundColor: colors.ink },
-  selectMarkText: { fontSize: 16, color: colors.ink, fontWeight: "800" },
-  selectMarkTextActive: { color: colors.inverse },
   workFooter: { minHeight: 54, padding: 9 },
   workTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   workMetaRow: { marginTop: 4, flexDirection: "row", justifyContent: "space-between", gap: 6 },

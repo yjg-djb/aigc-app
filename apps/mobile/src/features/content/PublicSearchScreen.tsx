@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, Text
 
 import type { PublicCatalogSearchType, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives.tsx";
 import { usePublicSearch } from "./usePublicSearch.ts";
@@ -63,7 +64,7 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
             value={query}
           />
           <Text style={styles.counter}>{query.length}/80</Text>
-          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={clear} style={styles.clearButton}><Text style={styles.clearText}>×</Text></Pressable> : null}
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={clear} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
@@ -103,7 +104,7 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
 }
 
 function Suggestion({ value, onSelect }: { readonly value: string; readonly onSelect: (value: string) => void }) {
-  return <Pressable accessibilityRole="button" onPress={() => onSelect(value)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}><Text style={styles.suggestionText}>{value}</Text><Text style={styles.suggestionArrow}>›</Text></Pressable>;
+  return <Pressable accessibilityHint={`搜索${value}`} accessibilityRole="button" onPress={() => onSelect(value)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}><Text style={styles.suggestionText}>{value}</Text><AppIcon color={colors.muted} name="chevron-right" size={16} /></Pressable>;
 }
 
 function SearchState({ title, body, action, busy = false, onAction }: {

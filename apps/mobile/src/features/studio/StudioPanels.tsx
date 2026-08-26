@@ -5,6 +5,7 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
+import { AppIcon } from "../../shared/ui/AppIcon";
 
 export type StudioSubject = {
   id: string;
@@ -52,7 +53,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
               <Text style={styles.sheetTitle}>选择数字人</Text>
               <Text style={styles.sheetBody}>数字人只关联服装、鞋包和饰品；也可上传本人全身照片完成试穿。</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
           </View>
 
           <View style={styles.sourceTabs}>
@@ -76,14 +77,14 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
               </View>
             ) : (
               <View>
-                <View style={styles.privacyCard}><Text style={styles.privacyTitle}>本人照片隐私说明</Text><Text style={styles.privacyBody}>仅用于本次虚拟试穿，由 AI 服务处理；默认保留 24 小时或在你主动删除时提前清除，不用于模型训练。</Text><Pressable accessibilityRole="switch" accessibilityState={{ checked: privacyAccepted }} onPress={onTogglePrivacy} style={styles.consentRow}><View style={[styles.consentBox, privacyAccepted && styles.consentBoxActive]}><Text style={styles.consentCheck}>{privacyAccepted ? "✓" : ""}</Text></View><Text style={styles.consentText}>我已阅读并同意用于虚拟试穿处理</Text></Pressable></View>
+                <View style={styles.privacyCard}><Text style={styles.privacyTitle}>本人照片隐私说明</Text><Text style={styles.privacyBody}>仅用于本次虚拟试穿，由 AI 服务处理；默认保留 24 小时或在你主动删除时提前清除，不用于模型训练。</Text><Pressable accessibilityRole="switch" accessibilityState={{ checked: privacyAccepted }} onPress={onTogglePrivacy} style={({ pressed }) => [styles.consentRow, pressed && styles.rowPressed]}><View style={[styles.consentBox, privacyAccepted && styles.consentBoxActive]}>{privacyAccepted ? <AppIcon color={colors.inverse} name="check" size={11} /> : null}</View><Text style={styles.consentText}>我已阅读并同意用于虚拟试穿处理</Text></Pressable></View>
                 <Pressable accessibilityRole="button" accessibilityState={{ disabled: !privacyAccepted }} disabled={!privacyAccepted} onPress={onUpload} style={[styles.uploadCard, !privacyAccepted && styles.uploadCardDisabled]}>
                   <View style={styles.uploadIcon}><Text style={styles.uploadIconText}>↑</Text></View>
                   <View style={styles.uploadCopy}>
                     <Text style={styles.uploadTitle}>上传本人全身照片</Text>
                     <Text style={styles.uploadBody}>{privacyAccepted ? "建议正面站立、光线均匀、完整露出全身" : "同意隐私说明后才可选择照片"}</Text>
                   </View>
-                  <Text style={styles.uploadArrow}>›</Text>
+                  <AppIcon color={colors.muted} name="chevron-right" size={17} />
                 </Pressable>
                 <View style={styles.photoState}><View><Text style={styles.photoStateTitle}>{hasSelfPhoto ? "本人照片已选择" : "当前没有本人照片"}</Text><Text style={styles.photoStateBody}>{hasSelfPhoto ? "可立即删除；删除后回到系统模特" : "照片不会在本地演示中伪造保存"}</Text></View><Pressable accessibilityRole="button" accessibilityState={{ disabled: !hasSelfPhoto }} disabled={!hasSelfPhoto} onPress={onDeleteSelfPhoto} style={[styles.deletePhoto, !hasSelfPhoto && styles.deletePhotoDisabled]}><Text style={styles.deletePhotoText}>删除</Text></Pressable></View>
               </View>
@@ -95,7 +96,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
               {studioScenes.map((item) => (
                 <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: item === scene }} onPress={() => onSelectScene(item)} style={[styles.sceneButton, item === scene && styles.sceneButtonActive]}>
                   <Text style={[styles.sceneText, item === scene && styles.sceneTextActive]}>{item}</Text>
-                  {item === scene ? <Text style={styles.sceneCheck}>✓</Text> : null}
+                  {item === scene ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}
                 </Pressable>
               ))}
             </View>
@@ -140,7 +141,7 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
               <Text style={styles.sheetTitle}>当前展示商品</Text>
               <Text style={styles.sheetBody}>选择商品后只会进入本地购买与购物车预览</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
           </View>
           <LocalPreviewNotice message={zhCN.boundaries.localCommerce} style={styles.productBoundary} />
           <ScrollView contentContainerStyle={styles.productList} showsVerticalScrollIndicator={false} style={styles.productScroll}>
@@ -180,7 +181,6 @@ const styles = StyleSheet.create({
   sheetBody: { ...typography.small, color: colors.muted, marginTop: 3 },
   productBoundary: { marginTop: spacing.sm },
   closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  closeText: { color: colors.secondaryInk, fontSize: 23, lineHeight: 25 },
   sourceTabs: { marginTop: 14, padding: 4, borderRadius: radii.md, backgroundColor: colors.softFill, flexDirection: "row" },
   sourceTab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   sourceTabActive: { backgroundColor: colors.surface, ...shadows.card },
@@ -200,14 +200,12 @@ const styles = StyleSheet.create({
   uploadCopy: { flex: 1 },
   uploadTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   uploadBody: { ...typography.utility, color: colors.muted, marginTop: 3 },
-  uploadArrow: { fontSize: 23, color: colors.muted },
   privacyCard: { borderRadius: 17, backgroundColor: colors.infoSoft, padding: 13, marginBottom: 10 },
   privacyTitle: { ...typography.small, color: colors.info, fontWeight: "900" },
   privacyBody: { ...typography.small, color: colors.info, marginTop: 4 },
   consentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
   consentBox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1, borderColor: colors.info, alignItems: "center", justifyContent: "center" },
   consentBoxActive: { backgroundColor: colors.info },
-  consentCheck: { color: colors.inverse, fontSize: 11, fontWeight: "900" },
   consentText: { ...typography.label, color: colors.info, flex: 1 },
   photoState: { minHeight: 61, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 12, marginTop: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   photoStateTitle: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
@@ -223,7 +221,8 @@ const styles = StyleSheet.create({
   sceneButtonActive: { backgroundColor: colors.ink },
   sceneText: { ...typography.small, color: colors.secondaryInk, fontWeight: "800" },
   sceneTextActive: { color: colors.inverse },
-  sceneCheck: { color: colors.inverse, fontSize: 13, fontWeight: "900" },
+  rowPressed: { backgroundColor: colors.raisedSurface },
+  pressed: { opacity: 0.68 },
   applyButton: { minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 14, paddingHorizontal: spacing.sm },
   applyText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   productScroll: { flexShrink: 1 },

@@ -8,6 +8,12 @@ import {
   createPendingConsumerProtectedLink,
   resolveConsumerProtectedLinkContinuation,
 } from "../src/platform/navigation/protectedLinkRecovery.ts";
+import {
+  decodeProtectedLinkContinuation,
+  encodeProtectedLinkContinuation,
+  protectedLinkContinuationTtlMs,
+  protectedLinkMatchesSession,
+} from "../src/platform/navigation/protectedLinkContinuationCodec.ts";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "../src/platform/navigation/consumerNavigationStack.ts";
 import { classifyMobileAccountReadFailure } from "../src/platform/auth/accountReadState.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
@@ -361,6 +367,30 @@ test("retains protected deep-link targets until authentication and requires an a
   assert.deepEqual(resolveConsumerProtectedLinkContinuation(null, "authenticated"), { status: "idle" });
 });
 
+test("expires persisted protected links and binds existing sessions before continuation", () => {
+  const rawUrl = "fcztcx:///order/order_2026-0342";
+  const pending = createPendingConsumerProtectedLink(rawUrl, evaluateConsumerDeepLink(rawUrl));
+  assert.ok(pending);
+  const createdAt = 1_800_000_000_000;
+  const binding = "session-binding-1234567890";
+  const serialized = encodeProtectedLinkContinuation(pending, binding, createdAt);
+
+  assert.deepEqual(decodeProtectedLinkContinuation(serialized, createdAt + 1_000), {
+    status: "ready",
+    pending,
+    expectedSessionBinding: binding,
+  });
+  assert.deepEqual(
+    decodeProtectedLinkContinuation(serialized, createdAt + protectedLinkContinuationTtlMs),
+    { status: "expired" },
+  );
+  assert.equal(protectedLinkMatchesSession(binding, binding), true);
+  assert.equal(protectedLinkMatchesSession(binding, "session-binding-other-123"), false);
+  assert.equal(protectedLinkMatchesSession(null, binding), true);
+  assert.equal(protectedLinkMatchesSession(null, null), false);
+  assert.deepEqual(decodeProtectedLinkContinuation("{broken", createdAt), { status: "invalid" });
+});
+
 test("classifies account 401, offline, and protocol failures without demo fallback", () => {
   assert.deepEqual(classifyMobileAccountReadFailure(new MobileApiError({
     kind: "authentication",
@@ -386,6 +416,20 @@ test("classifies account 401, offline, and protocol failures without demo fallba
     code: "ACCOUNT_RESPONSE_INVALID",
     message: "账号响应无效。",
   })).status, "error");
+  const retainedRefreshFailure = Object.assign(new Error("会话刷新暂时失败，本机凭据仍保留。"), {
+    code: "REFRESH_FAILED",
+    kind: "network",
+    retryable: true,
+    sessionInvalidated: false,
+  });
+  assert.equal(classifyMobileAccountReadFailure(retainedRefreshFailure).status, "offline");
+  const rejectedRefresh = Object.assign(new Error("登录会话已失效。"), {
+    code: "REFRESH_REJECTED",
+    kind: "authentication",
+    retryable: false,
+    sessionInvalidated: true,
+  });
+  assert.equal(classifyMobileAccountReadFailure(rejectedRefresh).status, "authentication-required");
 });
 
 test("deduplicates immediate consumer deep-link replays without changing business state", () => {
@@ -429,6 +473,9 @@ test("recovers protected links and surfaces invalid links without consuming rese
   assert.match(app, /decision\.reason === "reserved-auth-callback"/);
   assert.match(app, /decision\.reason === "authentication-required"/);
   assert.match(app, /createPendingConsumerProtectedLink\(rawUrl, decision\)/);
+  assert.match(app, /storeProtectedLinkContinuation\(pending, sessionRef\.current\.sessionBinding\)/);
+  assert.match(app, /consumeProtectedLinkContinuation\(continuation\.pending\.rawUrl, session\.sessionBinding\)/);
+  assert.match(app, /readProtectedLinkContinuation\(\)/);
   assert.match(app, /replaceConsumerRouteStack\("account-center"\)/);
   assert.match(app, /pendingDestination=\{pendingProtectedLink/);
   assert.match(app, /setNavigationNotice\(\{ title: zhCN\.navigation\.invalidLinkTitle/);
@@ -440,6 +487,7 @@ test("recovers protected links and surfaces invalid links without consuming rese
   assert.match(messages, /登录并验证真实账号后继续打开/);
   assert.match(messages, /不会回退为演示账号/);
   assert.match(messages, /此链接不在移动端允许的路由范围内/);
+  assert.match(messages, /登录续接暂不可用/);
 });
 
 test("unapproved native capabilities fail visibly instead of returning mock success", () => {
@@ -636,6 +684,53 @@ test("injects auth centrally and keeps 401 recovery single-flight for replay-saf
     assert.equal(headers.get("X-Client-Version"), "0.1.0");
     assert.equal(headers.get("X-Request-Id"), "mobile-contract-request");
   }
+});
+
+test("preserves transient refresh failures while mapping definitive rejection to reauthentication", async () => {
+  const createClient = (recoveryError) => createMobileApiClient({
+    configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
+    metadata: { platform: "android", version: "0.1.0" },
+    sessionProvider: {
+      async readAccessToken() {
+        return "expired-access-token";
+      },
+      async recoverAccessToken() {
+        throw recoveryError;
+      },
+    },
+    fetchImplementation: async () => new Response(JSON.stringify({ code: "UNAUTHORIZED" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    }),
+  });
+
+  const transient = Object.assign(new Error("会话刷新暂时失败，本机凭据仍保留。"), {
+    code: "REFRESH_FAILED",
+    kind: "network",
+    retryable: true,
+    sessionInvalidated: false,
+  });
+  await assert.rejects(createClient(transient).request("/api/account"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.kind, "network");
+    assert.equal(error.code, "REFRESH_FAILED");
+    assert.equal(error.retryable, true);
+    return true;
+  });
+
+  const rejected = Object.assign(new Error("登录会话已失效。"), {
+    code: "REFRESH_REJECTED",
+    kind: "authentication",
+    retryable: false,
+    sessionInvalidated: true,
+  });
+  await assert.rejects(createClient(rejected).request("/api/account"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.kind, "authentication");
+    assert.equal(error.code, "REFRESH_REJECTED");
+    assert.equal(error.retryable, false);
+    return true;
+  });
 });
 
 test("never replays an unsafe write without an idempotency key", async () => {
@@ -1487,6 +1582,50 @@ test("keeps auxiliary copy readable and structural icons platform-neutral", asyn
   assert.match(profile, /accessible=\{false\} style=\{\[styles\.noticeIcon/);
 });
 
+test("keeps P1 text and active controls above the minimum contrast boundary", async () => {
+  const tokens = await readFile(new URL("../src/shared/theme/tokens.ts", import.meta.url), "utf8");
+  const readColor = (name) => {
+    const match = tokens.match(new RegExp(`${name}: "(#[0-9A-F]{6})"`));
+    assert.ok(match, `missing ${name} color token`);
+    return match[1];
+  };
+  const relativeLuminance = (hex) => {
+    const channels = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+    const [red, green, blue] = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  };
+  const contrast = (foreground, background) => {
+    const first = relativeLuminance(foreground);
+    const second = relativeLuminance(background);
+    return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+  };
+  for (const foreground of [readColor("quiet"), readColor("teal")]) {
+    for (const background of [readColor("surface"), readColor("softFill"), readColor("canvas")]) {
+      assert.ok(contrast(foreground, background) >= 4.5, `${foreground} on ${background} falls below 4.5:1`);
+    }
+  }
+});
+
+test("uses owned scalable icons and visible pressed feedback on P1 account and core flows", async () => {
+  const [icons, account, discover, market, commerce, profile] = await Promise.all([
+    readFile(new URL("../src/shared/ui/AppIcon.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(icons, /importantForAccessibility="no-hide-descendants"/);
+  assert.match(account, /style=\{\(\{ pressed \}\) => \[styles\.toggleRow, pressed && styles\.rowPressed\]\}/);
+  assert.match(account, /styles\.controlPressed/);
+  assert.match(account, /accessibilityRole="switch"/);
+  for (const source of [discover, market, commerce, profile]) {
+    assert.match(source, /<AppIcon/);
+    assert.match(source, /pressed && styles\./);
+  }
+});
+
 test("keeps the order center local, typed, and connected to existing order routes", async () => {
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const orderCenter = await readFile(new URL("../src/features/orders/OrderCenterScreen.tsx", import.meta.url), "utf8");
@@ -1604,9 +1743,10 @@ test("renders explicit account loading, 401, offline, error, retry, and accessib
 });
 
 test("routes approved OIDC and SecureStore only through the platform adapter and formal provider", async () => {
-  const [adapter, store, provider, repository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
+  const [adapter, store, continuationStore, provider, repository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
     readFile(new URL("../src/platform/auth/mobileOidcAdapter.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/credentialStore.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/protectedLinkContinuationStore.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/shared/account/accountSessionRepository.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
@@ -1627,6 +1767,8 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(adapter, /CodeChallengeMethod\.S256/);
   assert.match(adapter, /configuration\.redirectUri/);
   assert.match(adapter, /TokenTypeHint\.RefreshToken/);
+  assert.match(adapter, /error instanceof TokenError && error\.code === "invalid_grant"/);
+  assert.match(adapter, /会话刷新暂时失败，本机凭据仍保留/);
   assert.match(adapter, /await clearStoredMobileSession\(\)/);
   assert.doesNotMatch(adapter, /clientSecret|console\.|\bfetch\s*\(/);
   assert.match(store, /expo-secure-store/);
@@ -1635,6 +1777,11 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(store, /REFRESH_TOKEN_KEY/);
   assert.match(store, /if \(!serializedMetadata\) \{\s*await clearSessionKeys\(\)/);
   assert.doesNotMatch(store, /AsyncStorage|console\.|JSON\.stringify\(session\)/);
+  assert.match(continuationStore, /PENDING_PROTECTED_LINK_KEY/);
+  assert.match(continuationStore, /consumeProtectedLinkContinuation/);
+  assert.match(continuationStore, /removeStoredContinuation\(\)/);
+  assert.match(continuationStore, /decoded\.pending\.rawUrl !== expectedRawUrl\) \{\s*await removeStoredContinuation\(\);\s*return \{ status: "stale" \}/s);
+  assert.doesNotMatch(continuationStore, /AsyncStorage|console\./);
   assert.match(provider, /registerMobileApiSessionProvider\(mobileOidcAdapter\)/);
   assert.match(provider, /\? "unverified" :/);
   assert.match(provider, /verifyMobileAccount\(\)/);

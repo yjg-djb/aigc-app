@@ -24,6 +24,7 @@ type MobileSessionState = {
   readonly operation: MobileSessionOperation;
   readonly account: MobileAccountCenter | null;
   readonly expiresAt: string | null;
+  readonly sessionBinding: string | null;
   readonly requestId: string | null;
   readonly traceId: string | null;
   readonly accountRead: MobileAccountReadState;
@@ -41,6 +42,7 @@ type MobileSessionContextValue = MobileSessionState & {
 type SessionSummary = {
   readonly present: boolean;
   readonly expiresAt: string | null;
+  readonly sessionBinding: string | null;
 };
 
 const initialState: MobileSessionState = {
@@ -48,6 +50,7 @@ const initialState: MobileSessionState = {
   operation: null,
   account: null,
   expiresAt: null,
+  sessionBinding: null,
   requestId: null,
   traceId: null,
   accountRead: mobileAccountReadLoading,
@@ -56,13 +59,14 @@ const initialState: MobileSessionState = {
 
 const MobileSessionContext = createContext<MobileSessionContextValue | null>(null);
 
-async function verifiedState(expiresAt: string | null, operation: MobileSessionOperation): Promise<MobileSessionState> {
+async function verifiedState(summary: SessionSummary, operation: MobileSessionOperation): Promise<MobileSessionState> {
   const verified = await verifyMobileAccount();
   return {
     status: "authenticated",
     operation,
     account: verified.account,
-    expiresAt,
+    expiresAt: summary.expiresAt,
+    sessionBinding: summary.sessionBinding,
     requestId: verified.requestId,
     traceId: verified.traceId,
     accountRead: mobileAccountReadReady,
@@ -88,16 +92,17 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
           return;
         }
         try {
-          const verified = await verifiedState(summary.expiresAt, null);
+          const verified = await verifiedState(summary, null);
           if (active) setState(verified);
         } catch (error) {
           if (active) {
-            const retained = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null }));
+            const retained = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
             const message = describeMobileSessionError(error);
             setState({
               ...initialState,
               status: retained.present ? "unverified" : "signed-out",
               expiresAt: retained.expiresAt,
+              sessionBinding: retained.sessionBinding,
               accountRead: classifyMobileAccountReadFailure(error, message),
               message: retained.present
                 ? `本机保留安全会话，但账号尚未重新验证：${message}`
@@ -133,16 +138,17 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     let summary: SessionSummary | null = null;
     try {
       summary = await prepare();
-      setState(await verifiedState(summary.expiresAt, null));
+      setState(await verifiedState(summary, null));
     } catch (error) {
       const currentSummary = await mobileOidcAdapter.readSummary().catch(
-        (): SessionSummary => summary ?? { present: false, expiresAt: null },
+        (): SessionSummary => summary ?? { present: false, expiresAt: null, sessionBinding: null },
       );
       const message = describeMobileSessionError(error);
       setState({
         ...initialState,
         status: currentSummary.present ? "unverified" : "signed-out",
         expiresAt: currentSummary.expiresAt,
+        sessionBinding: currentSummary.sessionBinding,
         accountRead: classifyMobileAccountReadFailure(error, message),
         message,
       });
@@ -174,13 +180,14 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
           : "本机没有需要结束的登录会话。",
       });
     } catch (error) {
-      const summary = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null }));
+      const summary = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
       const message = describeMobileSessionError(error);
       setState((current) => ({
         ...current,
         status: summary.present ? (current.account ? "authenticated" : "unverified") : "error",
         operation: null,
         expiresAt: summary.expiresAt,
+        sessionBinding: summary.sessionBinding,
         accountRead: current.account ? current.accountRead : classifyMobileAccountReadFailure(error, message),
         message,
       }));

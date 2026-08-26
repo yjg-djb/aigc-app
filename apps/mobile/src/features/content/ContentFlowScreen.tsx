@@ -6,6 +6,7 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { zhCN } from "../../shared/messages/zh-CN";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
@@ -63,10 +64,10 @@ function PreviewSearchScreen({ onBack, onProduct, onContent, onCreator, onStore 
           <SearchGlyph />
           <TextInput accessibilityLabel="搜索作品、商品、店铺或创作者" autoFocus maxLength={80} value={query} onChangeText={setQuery} placeholder="搜索作品、商品、店铺或创作者" placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchTextInput} />
           <Text style={styles.searchCounter}>{query.length}/80</Text>
-          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={styles.clearButton}><Text style={styles.clearText}>×</Text></Pressable> : null}
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>{["全部", "作品", "商品", "店铺", "创作者"].map((item, index) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: type === index }} onPress={() => setType(index)} style={[styles.filterChip, type === index && styles.filterChipActive]}><Text style={[styles.filterText, type === index && styles.filterTextActive]}>{item}</Text></Pressable>)}</ScrollView>
-        {!normalized ? <View style={styles.suggestionSection}><SectionHeading title="搜索建议" /><View style={styles.suggestions}>{["滑雪服", "极昼机能", "Z.D.Y LAB", "可定制外套"].map((item) => <Pressable key={item} accessibilityRole="button" onPress={() => setQuery(item)} style={styles.suggestion}><Text style={styles.suggestionText}>{item}</Text><Text style={styles.suggestionArrow}>›</Text></Pressable>)}</View></View> : null}
+        {!normalized ? <View style={styles.suggestionSection}><SectionHeading title="搜索建议" /><View style={styles.suggestions}>{["滑雪服", "极昼机能", "Z.D.Y LAB", "可定制外套"].map((item) => <Pressable key={item} accessibilityHint={`搜索${item}`} accessibilityRole="button" onPress={() => setQuery(item)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}><Text style={styles.suggestionText}>{item}</Text><AppIcon color={colors.muted} name="chevron-right" size={16} /></Pressable>)}</View></View> : null}
         {loading ? <View style={styles.loadingState}><Text style={styles.loadingGlyph}>↻</Text><Text style={styles.loadingText}>正在搜索作品、商品、店铺和创作者</Text></View> : null}
         {error ? <StateCard symbol="!" title="搜索暂时不可用" body="请检查网络后重试。当前界面未使用静默回退。" action="重试" onPress={() => setQuery("滑雪服")} /> : null}
         {empty ? <StateCard symbol="⌕" title="没有找到相关结果" body="换一个关键词，或减少筛选条件后再试。" action="清空搜索" onPress={() => setQuery("")} /> : null}
@@ -87,7 +88,7 @@ function PreviewSearchScreen({ onBack, onProduct, onContent, onCreator, onStore 
 }
 
 function SearchResult({ image, type, title, meta, onPress }: { image: number; type: string; title: string; meta: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={styles.resultCard}><Image source={image} style={styles.resultImage} /><View style={styles.resultCopy}><Text style={styles.resultType}>{type}</Text><Text style={styles.resultTitle}>{title}</Text><Text style={styles.resultMeta}>{meta}</Text></View><Text style={styles.resultArrow}>›</Text></Pressable>;
+  return <Pressable accessibilityHint="打开详情" accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.resultCard, pressed && styles.pressed]}><Image source={image} style={styles.resultImage} /><View style={styles.resultCopy}><Text style={styles.resultType}>{type}</Text><Text style={styles.resultTitle}>{title}</Text><Text style={styles.resultMeta}>{meta}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={18} /></Pressable>;
 }
 
 function ContentDetail({ onBack, onCreator, onProduct, onCustomize, onBuy }: { onBack: () => void; onCreator: () => void; onProduct: () => void; onCustomize: () => void; onBuy: () => void }) {
@@ -101,8 +102,8 @@ function ContentDetail({ onBack, onCreator, onProduct, onCustomize, onBuy }: { o
           <Image source={cover} style={styles.heroImage} />
           <View style={styles.heroShade} />
           <View style={styles.heroHeader}>
-            <CircleButton label="返回" onPress={onBack}>‹</CircleButton>
-            <CircleButton label="分享内容" onPress={() => setShareVisible(true)}>↗</CircleButton>
+            <CircleButton icon="back" label="返回" onPress={onBack} />
+            <CircleButton icon="share" label="分享内容" onPress={() => setShareVisible(true)} />
           </View>
           <View style={styles.heroCopy}>
             <View style={styles.heroTags}><Tag label="视频内容" /><Tag label="MOTION STUDY 01" dark /></View>
@@ -124,14 +125,14 @@ function ContentDetail({ onBack, onCreator, onProduct, onCustomize, onBuy }: { o
         </View>
         <View style={styles.highlightCard}><Text style={styles.highlightTitle}>动态展示亮点</Text><View style={styles.highlightGrid}>{[["真实效果", "动作中看比例"], ["可承接", "关联同款产品"], ["可定制", "支持改材质尺寸"]].map(([highlightTitle, body]) => <View key={highlightTitle} style={styles.highlightItem}><Text style={styles.highlightItemTitle}>{highlightTitle}</Text><Text style={styles.highlightItemBody}>{body}</Text></View>)}</View></View>
       </ScrollView>
-      <View style={styles.contentFooter}><Pressable accessibilityRole="button" onPress={onBuy} style={styles.contentSecondary}><Text style={styles.contentSecondaryText}>▱ 购买</Text></Pressable><Pressable accessibilityRole="button" onPress={onCustomize} style={styles.contentPrimary}><Text style={styles.contentPrimaryText}>✦ 定制同款</Text></Pressable></View>
+      <View style={styles.contentFooter}><Pressable accessibilityRole="button" onPress={onBuy} style={({ pressed }) => [styles.contentSecondary, pressed && styles.pressed]}><Text style={styles.contentSecondaryText}>购买</Text></Pressable><Pressable accessibilityRole="button" onPress={onCustomize} style={({ pressed }) => [styles.contentPrimary, pressed && styles.pressed]}><Text style={styles.contentPrimaryText}>定制同款</Text></Pressable></View>
       <ShareSheet onClose={() => setShareVisible(false)} title={title} visible={shareVisible} />
     </View>
   );
 }
 
 function StateCard({ symbol, title, body, action, onPress }: { symbol: string; title: string; body: string; action: string; onPress: () => void }) { return <View style={styles.stateCard}><Text style={styles.stateSymbol}>{symbol}</Text><Text style={styles.stateTitle}>{title}</Text><Text style={styles.stateBody}>{body}</Text><Pressable accessibilityRole="button" onPress={onPress} style={styles.stateAction}><Text style={styles.stateActionText}>{action}</Text></Pressable></View>; }
-function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={touchTargets.compactIconHitSlop} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}><Text style={styles.circleButtonText}>{children}</Text></Pressable>; }
+function CircleButton({ label, icon, onPress }: { label: string; icon: AppIconName; onPress: () => void }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={touchTargets.compactIconHitSlop} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}><AppIcon color={colors.inverse} name={icon} size={19} /></Pressable>; }
 function Tag({ label, dark = false }: { label: string; dark?: boolean }) { return <View style={[styles.tag, dark && styles.tagDark]}><Text style={[styles.tagText, dark && styles.tagTextDark]}>{label}</Text></View>; }
 
 const styles = StyleSheet.create({

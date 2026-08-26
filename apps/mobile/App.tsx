@@ -24,6 +24,12 @@ import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolve
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
 import {
+  clearProtectedLinkContinuation,
+  consumeProtectedLinkContinuation,
+  readProtectedLinkContinuation,
+  storeProtectedLinkContinuation,
+} from "./src/platform/auth/protectedLinkContinuationStore.ts";
+import {
   consumerProtectedLinkLabel,
   createPendingConsumerProtectedLink,
   resolveConsumerProtectedLinkContinuation,
@@ -62,25 +68,43 @@ function ConsumerApp() {
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const [resumedProtectedLink, setResumedProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const linkReplayGuard = useRef(new ConsumerLinkReplayGuard()).current;
-  const sessionStatusRef = useRef(session.status);
+  const sessionRef = useRef({ status: session.status, sessionBinding: session.sessionBinding });
+  const continuationInFlight = useRef<string | null>(null);
+  const protectedLinkStatePresent = useRef(false);
   const activeRoute = routeStack.at(-1);
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
 
   useEffect(() => {
-    sessionStatusRef.current = session.status;
-  }, [session.status]);
+    sessionRef.current = { status: session.status, sessionBinding: session.sessionBinding };
+  }, [session.sessionBinding, session.status]);
 
-  const navigateEntry = (entry: ProductEntryKey) => {
+  const reportContinuationStorageFailure = useCallback(() => {
+    setNavigationNotice({
+      title: zhCN.navigation.continuationStorageErrorTitle,
+      body: zhCN.navigation.continuationStorageErrorBody,
+    });
+  }, []);
+
+  const clearProtectedLinkState = useCallback(() => {
+    const shouldClearStoredContinuation = protectedLinkStatePresent.current;
+    protectedLinkStatePresent.current = false;
+    continuationInFlight.current = null;
     setPendingProtectedLink(null);
     setResumedProtectedLink(null);
+    if (shouldClearStoredContinuation) {
+      void clearProtectedLinkContinuation().catch(reportContinuationStorageFailure);
+    }
+  }, [reportContinuationStorageFailure]);
+
+  const navigateEntry = (entry: ProductEntryKey) => {
+    clearProtectedLinkState();
     setRouteStack(replaceConsumerRouteStack());
     if (entry === "profile") setProfileInitialTab(0);
     setActiveEntry(entry);
   };
   const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => pushConsumerRoute(current, route));
   const popRoute = () => {
-    if (activeRoute === "account-center") setPendingProtectedLink(null);
-    if (activeRoute === "protected-link-recovery") setResumedProtectedLink(null);
+    if (activeRoute === "account-center" || activeRoute === "protected-link-recovery") clearProtectedLinkState();
     setRouteStack((current) => popConsumerRoute(current));
   };
   const addToCart = (id: string) => {
@@ -134,6 +158,7 @@ function ConsumerApp() {
   };
 
   const resumeProtectedLink = useCallback((pending: PendingConsumerProtectedLink) => {
+    protectedLinkStatePresent.current = true;
     setPendingProtectedLink(null);
     setResumedProtectedLink(pending);
     setActiveEntry("profile");
@@ -141,7 +166,7 @@ function ConsumerApp() {
     setNavigationNotice(null);
   }, []);
 
-  const handleIncomingUrl = useCallback((rawUrl: string) => {
+  const handleIncomingUrl = useCallback(async (rawUrl: string) => {
     const decision = evaluateConsumerDeepLink(rawUrl);
     if (!decision.allowed) {
       if (decision.reason === "reserved-auth-callback") return;
@@ -149,10 +174,20 @@ function ConsumerApp() {
         if (!linkReplayGuard.accept(rawUrl)) return;
         const pending = createPendingConsumerProtectedLink(rawUrl, decision);
         if (!pending) return;
-        if (sessionStatusRef.current === "authenticated") {
+        if (sessionRef.current.status === "authenticated") {
+          if (protectedLinkStatePresent.current) {
+            void clearProtectedLinkContinuation().catch(reportContinuationStorageFailure);
+          }
           resumeProtectedLink(pending);
           return;
         }
+        try {
+          await storeProtectedLinkContinuation(pending, sessionRef.current.sessionBinding);
+        } catch {
+          reportContinuationStorageFailure();
+          return;
+        }
+        protectedLinkStatePresent.current = true;
         setPendingProtectedLink(pending);
         setResumedProtectedLink(null);
         setActiveEntry("profile");
@@ -164,8 +199,7 @@ function ConsumerApp() {
       return;
     }
     if (!linkReplayGuard.accept(rawUrl)) return;
-    setPendingProtectedLink(null);
-    setResumedProtectedLink(null);
+    clearProtectedLinkState();
     setNavigationNotice(null);
 
     if (decision.target.kind === "entry") {
@@ -180,45 +214,89 @@ function ConsumerApp() {
     }
     setSelectedPublicContentId(decision.target.id);
     setRouteStack(replaceConsumerRouteStack("public-content-detail"));
-  }, [linkReplayGuard, resumeProtectedLink]);
+  }, [clearProtectedLinkState, linkReplayGuard, reportContinuationStorageFailure, resumeProtectedLink]);
 
   useEffect(() => {
     const continuation = resolveConsumerProtectedLinkContinuation(pendingProtectedLink, session.status);
-    if (continuation.status === "ready") resumeProtectedLink(continuation.pending);
-  }, [pendingProtectedLink, resumeProtectedLink, session.status]);
+    if (continuation.status !== "ready" || continuationInFlight.current === continuation.pending.rawUrl) return;
+    continuationInFlight.current = continuation.pending.rawUrl;
+    let active = true;
+    void consumeProtectedLinkContinuation(continuation.pending.rawUrl, session.sessionBinding)
+      .then((result) => {
+        if (!active) return;
+        continuationInFlight.current = null;
+        if (result.status === "ready") {
+          resumeProtectedLink(result.pending);
+          return;
+        }
+        if (result.status === "session-mismatch") {
+          protectedLinkStatePresent.current = false;
+          setPendingProtectedLink(null);
+          setNavigationNotice({
+            title: zhCN.navigation.continuationAccountMismatchTitle,
+            body: zhCN.navigation.continuationAccountMismatchBody,
+          });
+          return;
+        }
+        protectedLinkStatePresent.current = false;
+        setPendingProtectedLink(null);
+        setNavigationNotice({
+          title: zhCN.navigation.continuationExpiredTitle,
+          body: zhCN.navigation.continuationExpiredBody,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        continuationInFlight.current = null;
+        reportContinuationStorageFailure();
+      });
+    return () => { active = false; };
+  }, [pendingProtectedLink, reportContinuationStorageFailure, resumeProtectedLink, session.sessionBinding, session.status]);
 
   useEffect(() => {
     let active = true;
-    void Linking.getInitialURL()
-      .then((url) => {
-        if (active && url) handleIncomingUrl(url);
-      })
-      .catch(() => {
+    void (async () => {
+      try {
+        const stored = await readProtectedLinkContinuation();
+        if (active && stored.status === "ready") {
+          protectedLinkStatePresent.current = true;
+          setPendingProtectedLink(stored.pending);
+          setResumedProtectedLink(null);
+          setActiveEntry("profile");
+          setRouteStack(replaceConsumerRouteStack("account-center"));
+        }
+      } catch {
+        if (active) reportContinuationStorageFailure();
+      }
+      try {
+        const url = await Linking.getInitialURL();
+        if (active && url) await handleIncomingUrl(url);
+      } catch {
         if (active) {
           setNavigationNotice({
             title: zhCN.navigation.initialLinkErrorTitle,
             body: zhCN.navigation.initialLinkErrorBody,
           });
         }
-      });
-    const linkSubscription = Linking.addEventListener("url", ({ url }) => handleIncomingUrl(url));
+      }
+    })();
+    const linkSubscription = Linking.addEventListener("url", ({ url }) => { void handleIncomingUrl(url); });
     return () => {
       active = false;
       linkSubscription.remove();
     };
-  }, [handleIncomingUrl]);
+  }, [handleIncomingUrl, reportContinuationStorageFailure]);
 
   useEffect(() => {
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
       const decision = resolveConsumerSystemBack(routeStack);
       if (!decision.handled) return false;
-      if (activeRoute === "account-center") setPendingProtectedLink(null);
-      if (activeRoute === "protected-link-recovery") setResumedProtectedLink(null);
+      if (activeRoute === "account-center" || activeRoute === "protected-link-recovery") clearProtectedLinkState();
       setRouteStack(decision.stack);
       return decision.handled;
     });
     return () => backSubscription.remove();
-  }, [activeRoute, routeStack]);
+  }, [activeRoute, clearProtectedLinkState, routeStack]);
 
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenProduct={openProduct} />

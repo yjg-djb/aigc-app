@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { demoOrders } from "../../shared/catalog/demoOrders";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
 const serviceTypes = ["仅退款", "取消并退款", "退货退款", "换货", "补发"] as const;
@@ -53,7 +54,7 @@ export function AfterSalesScreen({ orderId, onBack }: { orderId: string; onBack:
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reasonRow}>{reasons.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: item === reason }} onPress={() => setReason(item)} style={[styles.reason, item === reason && styles.reasonActive]}><Text style={[styles.reasonText, item === reason && styles.reasonTextActive]}>{item}</Text></Pressable>)}</ScrollView>
             <View style={styles.fieldTop}><Text style={styles.fieldLabel}>详细说明</Text><Text style={styles.counter}>{detail.length}/500</Text></View>
             <TextInput accessibilityLabel="售后详细说明" maxLength={500} multiline value={detail} onChangeText={setDetail} placeholder="至少 4 个字，例如：收到后发现右侧反光条断开" placeholderTextColor={colors.quiet} style={styles.textarea} />
-            <Pressable accessibilityRole="button" onPress={() => flash("图片与视频需通过媒体适配器上传；当前开发构建尚未接入，不会伪造附件成功")} style={styles.upload}><Text style={styles.uploadIcon}>＋</Text><View><Text style={styles.uploadTitle}>添加图片或视频凭证</Text><Text style={styles.uploadBody}>最多 9 张图片或 1 段视频 · 当前不可用</Text></View></Pressable>
+            <Pressable accessibilityHint="媒体适配器尚未接入，当前不会上传文件" accessibilityRole="button" onPress={() => flash("图片与视频需通过媒体适配器上传；当前开发构建尚未接入，不会伪造附件成功")} style={({ pressed }) => [styles.upload, pressed && styles.pressed]}><AppIcon color={colors.muted} name="plus" size={24} /><View><Text style={styles.uploadTitle}>添加图片或视频凭证</Text><Text style={styles.uploadBody}>最多 9 张图片或 1 段视频 · 当前不可用</Text></View></Pressable>
           </Section>
 
           <Section title="退款与处理范围" subtitle="最终以平台审核和原支付渠道状态为准">
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   reasonTextActive: { color: colors.info },
   textarea: { minHeight: 116, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.raisedSurface, color: colors.ink, padding: 12, textAlignVertical: "top", ...typography.small },
   upload: { minHeight: 67, borderRadius: radii.md, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine, paddingHorizontal: 13, marginTop: 10, flexDirection: "row", alignItems: "center", gap: 11 },
-  uploadIcon: { fontSize: 24, lineHeight: 28, color: colors.muted },
+  pressed: { opacity: 0.68 },
   uploadTitle: { ...typography.small, color: colors.secondaryInk, fontWeight: "800" },
   uploadBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
   meta: { minHeight: 41, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },

@@ -1,4 +1,4 @@
-import type { MobileApiSessionProvider } from "../auth/sessionContract.ts";
+import { isMobileApiSessionRecoveryError, type MobileApiSessionProvider } from "../auth/sessionContract.ts";
 import type { MobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "./apiError.ts";
 
@@ -222,6 +222,15 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     try {
       return await recoveryPromise;
     } catch (error) {
+      if (isMobileApiSessionRecoveryError(error)) {
+        throw new MobileApiError({
+          kind: error.sessionInvalidated ? "authentication" : error.kind === "network" ? "network" : "server",
+          code: error.code,
+          message: error.message,
+          retryable: error.retryable,
+          cause: error,
+        });
+      }
       throw new MobileApiError({
         kind: "authentication",
         code: "SESSION_RECOVERY_FAILED",

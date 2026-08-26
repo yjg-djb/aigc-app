@@ -18,7 +18,7 @@
 | 五个主入口 | `/discover`、`/create`、`/studio`、`/market`、`/profile` | 切换入口并清空本地二级栈 |
 | 公开商品 | `/product/:id` | 打开真实只读商品详情并重新请求服务端 |
 | 公开作品 | `/content/:id` | 打开真实只读作品详情并重新请求服务端 |
-| 订单/受保护状态 | `/orders`、`/order/:id` | 在正式 Session Provider 接入前拒绝业务导航，并显示“需要安全登录” |
+| 订单/受保护状态 | `/orders`、`/order/:id` | 正式 Session Provider 已接入；未登录目标经 SecureStore、10 分钟 TTL 与会话绑定保护，验号后进入权威重读安全落地页 |
 | OIDC 回调 | `fcztcx://oauth/callback` | 保留给身份平台适配器，不由主业务路由消费，也不误报非法链接 |
 | 非法或未知链接 | 非白名单 scheme / host / path / 参数 | 安全拒绝并显示可关闭、读屏可播报的失败提示 |
 
@@ -28,7 +28,9 @@
 
 主 App 仍使用 React Native 核心 `SafeAreaView`，Android 顶部仍以 `StatusBar.currentHeight` 补偿。此实现只作为当前无新增原生依赖阶段的兼容边界，不构成现代 edge-to-edge、挖孔屏、底部手势区或 Release 真机验收证据。
 
-本轮不把 navigation Spike 中的 `react-native-safe-area-context` 移入主 App，也不修改原生工程、Expo 配置或依赖。若采用该候选方案，必须先完成 SDK registry 登记/审批与 Development Build 真机证据；依赖变化必须生成新二进制，不能作为 JS-only OTA 发布。
+本轮不把候选 `react-native-safe-area-context` 移入主 App，也不修改原生工程或安装依赖。该包及 `safe-area-insets` 能力卡已在 SDK registry 登记为 `spike-required`；只有隔离 Development/Release 真机证据通过并改为 `approved` 后才能安装。依赖变化必须生成新二进制，不能作为 JS-only OTA 发布。
+
+同样，`@react-navigation/native`、`react-native-screens` 与 `consumer-navigation-runtime` 能力卡已登记为 `spike-required`。当前 typed 内存栈只服务受控预览，不冒充进程恢复、标准焦点生命周期或 Release 导航验收。
 
 ## Safe Area 后续落地顺序
 
@@ -42,7 +44,7 @@
 
 ## 明确未完成
 
-- 没有新增、升级或批准任何 native-like 依赖。
+- 没有新增、升级或批准新的 native-like 依赖；只新增了 `spike-required` 治理卡，主 App 依赖未变化。
 - 没有运行 EAS，也没有新增 Build ID、APK 或真机证据。
-- 没有接入正式 Session Provider；账号、订单、互动和 AI 写链路仍未开放。
+- 正式 Session Provider、真实只读账号与受保护 Deep Link 恢复已接入；账号写入、订单权威读取/写入、互动和 AI 写链路仍未开放。
 - Safe Area 仍是迁移方案，不应标记为生产验收完成。

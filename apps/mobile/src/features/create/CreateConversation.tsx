@@ -1,6 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 
 export type CreateConcept = {
   id: string;
@@ -120,8 +121,7 @@ export function CreateConversation({
                 <View style={styles.quickStartBlock}>
                   <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
                   {quickStarts.slice(0, 3).map((line) => (
-                    <Pressable key={line} accessibilityRole="button" accessibilityState={{ disabled: generating }} disabled={generating} onPress={() => onSubmit(line)} style={styles.quickStart}>
-                      <Text style={styles.quickStartIcon}>✦</Text>
+                    <Pressable key={line} accessibilityRole="button" accessibilityState={{ disabled: generating }} disabled={generating} onPress={() => onSubmit(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}>
                       <Text style={styles.quickStartText}>{line}</Text>
                     </Pressable>
                   ))}
@@ -145,7 +145,7 @@ export function CreateConversation({
 
                   {item.kind === "understanding" ? (
                     <View style={styles.briefCard}>
-                      <View style={styles.briefTop}><Text style={styles.briefTitle}>♥ 当前设计理解</Text><Text style={styles.briefMeta}>随时可以改</Text></View>
+                      <View style={styles.briefTop}><View style={styles.briefHeading}><AppIcon color={colors.rose} filled name="favorite" size={13} /><Text style={styles.briefTitle}>当前设计理解</Text></View><Text style={styles.briefMeta}>随时可以改</Text></View>
                       <Text style={styles.briefTheme}>“在真实运动场景里，也保留只属于自己的细节”</Text>
                       <View style={styles.briefGrid}>
                         <View style={styles.briefItem}><Text style={styles.briefLabel}>为谁 / 在哪里</Text><Text style={styles.briefValue}>为自己 · 雪场旅行</Text></View>
@@ -175,7 +175,7 @@ export function CreateConversation({
                   {item.kind === "candidate" ? <Image source={item.image} style={styles.candidateImage} /> : null}
 
                   <View style={styles.messageActions}>
-                    <Pressable accessibilityRole="button" onPress={() => onQuote(item)} style={styles.quoteButton}><Text style={styles.quoteButtonText}>▱ {item.kind === "candidate" ? "基于这版继续改" : "告诉 AI 哪里不对"}</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={() => onQuote(item)} style={({ pressed }) => [styles.quoteButton, pressed && styles.pressed]}><Text style={styles.quoteButtonText}>{item.kind === "candidate" ? "基于这版继续改" : "告诉 AI 哪里不对"}</Text></Pressable>
                     {item.kind === "candidate" ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: appliedItemId === item.id }} disabled={appliedItemId === item.id} onPress={() => onApply(item)} style={[styles.applyButton, appliedItemId === item.id && styles.applyButtonDone]}><Text style={[styles.applyButtonText, appliedItemId === item.id && styles.applyButtonTextDone]}>{appliedItemId === item.id ? "已应用" : "应用到产品"}</Text></Pressable> : null}
                   </View>
                 </View>
@@ -187,16 +187,16 @@ export function CreateConversation({
       </ScrollView>
 
       <View style={styles.composerArea}>
-        {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" accessibilityRole="button" onPress={onClearQuote} style={styles.attachmentCloseButton}><Text style={styles.attachmentClose}>×</Text></Pressable></View> : null}
-        {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentIcon}>▧</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" accessibilityRole="button" onPress={onClearReference} style={styles.attachmentCloseButton}><Text style={styles.attachmentClose}>×</Text></Pressable></View> : null}
+        {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" accessibilityRole="button" onPress={onClearQuote} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
+        {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentType}>参考图</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" accessibilityRole="button" onPress={onClearReference} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
         <View style={styles.composer}>
           <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />
           <View style={styles.toolRow}>
             <View style={styles.tools}>
-              <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={styles.toolButton}><Text style={styles.toolIcon}>▧</Text><Text style={styles.toolText}>参考图</Text></Pressable>
-              <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={styles.toolButton}><Text style={styles.toolIcon}>♩</Text><Text style={styles.toolText}>语音</Text></Pressable>
+              <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
+              <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="music" size={14} /><Text style={styles.toolText}>语音</Text></Pressable>
             </View>
-            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={[styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled]}><Text style={styles.submitText}>{generating ? "↻" : "✦"}</Text></Pressable></View>
+            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}>{generating ? <Text style={styles.submitText}>…</Text> : <AppIcon color={colors.inverse} name="play" size={14} />}</Pressable></View>
           </View>
         </View>
       </View>
@@ -239,6 +239,7 @@ const styles = StyleSheet.create({
   briefCard: { marginTop: 10, borderRadius: 15, backgroundColor: colors.infoSoft, padding: 11, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(37,99,235,0.16)" },
   briefTop: { flexDirection: "row", justifyContent: "space-between" },
   briefTitle: { ...typography.utility, color: colors.ink, fontWeight: "900" },
+  briefHeading: { flexDirection: "row", alignItems: "center", gap: 5 },
   briefMeta: { ...typography.utility, color: colors.muted },
   briefTheme: { ...typography.small, color: colors.secondaryInk, fontWeight: "800", marginTop: 7 },
   briefGrid: { flexDirection: "row", gap: 6, marginTop: 7 },
@@ -287,9 +288,9 @@ const styles = StyleSheet.create({
   composerArea: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 7, paddingBottom: 9 },
   attachmentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 3 },
   attachmentCloseButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  attachmentIcon: { color: colors.muted, fontSize: 12 },
+  attachmentType: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   attachmentText: { ...typography.utility, color: colors.muted, flex: 1 },
-  attachmentClose: { color: colors.muted, fontSize: 18, lineHeight: 20, paddingHorizontal: 4 },
+  pressed: { opacity: 0.68 },
   composer: { minHeight: 92, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 7 },
   input: { minHeight: 52, maxHeight: 78, paddingHorizontal: 0, paddingVertical: 7, textAlignVertical: "top", ...typography.small, color: colors.ink },
   toolRow: { minHeight: touchTargets.minimum, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

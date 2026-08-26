@@ -7,6 +7,7 @@ import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
 import { useMarketCatalog, type ConnectedMarketData, type MarketCatalogState } from "./useMarketCatalog";
@@ -30,8 +31,6 @@ const featuredImages = [
   require("../../../assets/ski-lava-ridge.webp"),
   require("../../../assets/ski-polar-glacier.webp"),
 ] as const;
-const storeActionIcon = require("../../../assets/market-store-action.png");
-
 type MarketProduct = (typeof marketProducts)[number];
 type MarketScreenProps = {
   cartCount: number;
@@ -71,7 +70,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
         <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
         <View style={styles.headerActions}>
           <Pressable accessibilityRole="button" accessibilityLabel="品牌店铺" onPress={() => onOpenStore("snowline")} style={({ pressed }) => [styles.storeActionButton, pressed && styles.pressed]}>
-            <Image accessible={false} source={storeActionIcon} style={styles.storeActionIcon} />
+            <AppIcon color={colors.ink} name="chevron-right" size={22} />
           </Pressable>
           <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`本地购物车预览，${cartCount} 件商品`} onPress={() => onOpen("cart")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
             <View style={styles.bagHandle} />
@@ -95,7 +94,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
           style={styles.searchInput}
           value={query}
         />
-        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable> : null}
+        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={({ pressed }) => [styles.clearSearch, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
       </View>
 
       <View style={styles.sectionBlock}>
@@ -109,7 +108,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
               </Pressable>
               <View style={styles.featuredTop}>
                 <Text style={styles.featuredIndex}>EDIT / 0{index + 1}</Text>
-                <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={savedFeatures.includes(index) ? "取消本地模板收藏" : "添加到本地模板收藏"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => toggleFeatureSave(index)} style={[styles.saveButton, savedFeatures.includes(index) && styles.saveButtonActive]}><Text style={[styles.saveIcon, savedFeatures.includes(index) && styles.saveIconActive]}>{savedFeatures.includes(index) ? "♥" : "♡"}</Text></Pressable>
+                <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={savedFeatures.includes(index) ? "取消本地模板收藏" : "添加到本地模板收藏"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => toggleFeatureSave(index)} style={({ pressed }) => [styles.saveButton, savedFeatures.includes(index) && styles.saveButtonActive, pressed && styles.pressed]}><AppIcon color={savedFeatures.includes(index) ? colors.inverse : colors.ink} filled={savedFeatures.includes(index)} name="bookmark" size={18} /></Pressable>
               </View>
               <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={styles.featuredBottom}>
                 <Text style={styles.featuredTitle}>{index === 0 ? "雪线跃迁：极昼×熔岩" : "极昼冰川计划"}</Text>
@@ -152,7 +151,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
           {visibleProducts.map((product) => (
             <MarketProductCard key={product.id} cartIds={cartIds} product={product} savedIds={savedIds} onAddToCart={onAddToCart} onCustomize={() => onNavigate("create")} onDetail={() => onOpenProduct(product.id)} onToggleSave={onToggleSave} />
           ))}
-        </View> : <View style={styles.emptyState}><Text style={styles.emptyIcon}>⌕</Text><Text style={styles.emptyTitle}>没有找到匹配内容</Text><Text style={styles.emptyBody}>换个关键词，或清除当前分类和风格筛选。</Text><Pressable accessibilityRole="button" onPress={resetFilters} style={styles.resetButton}><Text style={styles.resetButtonText}>清除筛选</Text></Pressable></View>}
+        </View> : <View style={styles.emptyState}><SearchGlyph color={colors.muted} /><Text style={styles.emptyTitle}>没有找到匹配内容</Text><Text style={styles.emptyBody}>换个关键词，或清除当前分类和风格筛选。</Text><Pressable accessibilityRole="button" onPress={resetFilters} style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}><Text style={styles.resetButtonText}>清除筛选</Text></Pressable></View>}
       </View>
     </ScrollView>
     </>
@@ -218,7 +217,7 @@ function ConnectedMarketScreen({ state, onOpenProduct, onRetry }: {
           style={styles.searchInput}
           value={query}
         />
-        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable> : null}
+        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={({ pressed }) => [styles.clearSearch, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
       </View>
 
       {state.status === "loading"
@@ -327,7 +326,7 @@ function MarketProductCard({ product, cartIds, savedIds, onAddToCart, onCustomiz
           <View style={styles.productShade} />
           <View style={styles.productBadges}><Text style={styles.productBadge}>店铺</Text><Text style={styles.customBadge}>支持定制</Text></View>
         </Pressable>
-        <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={saved ? "取消本地商品收藏" : "添加到本地商品收藏"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(product.id)} style={[styles.productSave, saved && styles.productSaveActive]}><Text style={[styles.productSaveText, saved && styles.productSaveTextActive]}>{saved ? "♥" : "♡"}</Text></Pressable>
+        <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={saved ? "取消本地商品收藏" : "添加到本地商品收藏"} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(product.id)} style={({ pressed }) => [styles.productSave, saved && styles.productSaveActive, pressed && styles.pressed]}><AppIcon color={saved ? colors.inverse : colors.ink} filled={saved} name="bookmark" size={18} /></Pressable>
       </View>
       <View style={styles.productFooter}>
         <Pressable accessibilityRole="button" onPress={onDetail} style={styles.productInfoAction}>
@@ -335,7 +334,7 @@ function MarketProductCard({ product, cartIds, savedIds, onAddToCart, onCustomiz
           <Text numberOfLines={1} style={styles.productMeta}>{product.type} · {product.meta}</Text>
         </Pressable>
         <View style={styles.productActions}>
-          <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`${inCart ? "已在本地购物车预览" : "加入本地购物车预览"}：${product.name}`} onPress={() => onAddToCart(product.id)} style={[styles.productCartAction, inCart && styles.productCartActionActive]}><Text style={[styles.productCartActionText, inCart && styles.productCartActionTextActive]}>{inCart ? "✓" : "▱"}</Text></Pressable>
+          <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`${inCart ? "已在本地购物车预览" : "加入本地购物车预览"}：${product.name}`} onPress={() => onAddToCart(product.id)} style={({ pressed }) => [styles.productCartAction, inCart && styles.productCartActionActive, pressed && styles.pressed]}><AppIcon color={inCart ? colors.inverse : colors.ink} name={inCart ? "check" : "cart"} size={18} /></Pressable>
           <Pressable accessibilityRole="button" onPress={onDetail} style={styles.productBuyAction}><Text style={styles.productBuyActionText}>选择规格</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.productCustomizeAction}><Text style={styles.productCustomizeActionText}>定制同款</Text></Pressable>
         </View>

@@ -49,7 +49,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="我的" title="账号与隐私" subtitle="公开资料、隐私偏好、安全与账号数据" onBack={onBack} />
-      {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
+      {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={({ pressed }) => [styles.notice, pressed && styles.controlPressed]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.demoBanner}><Text style={styles.demoEyebrow}>REAL SESSION · DEMO WRITES</Text><Text style={styles.demoTitle}>登录与账号校验已接真实 Staging</Text><Text style={styles.demoBody}>安全登录、刷新、退出和账号只读校验为真实链路；资料编辑、偏好、导出、MFA 与注销仍是本地界面演示，不会伪造服务端成功。</Text></View>
 
@@ -88,7 +88,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               <Field label="昵称" value={displayName} onChangeText={setDisplayName} maxLength={32} />
               <Field label="个人简介" value={bio} onChangeText={setBio} maxLength={120} multiline />
               <Field label="头像地址" value={avatarUrl} onChangeText={setAvatarUrl} autoCapitalize="none" />
-              <Pressable accessibilityRole="button" onPress={() => flash("资料保存界面已验证；当前未写入身份服务")} style={styles.primaryButton}><Text style={styles.primaryButtonText}>保存公开资料</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => flash("资料保存界面已验证；当前未写入身份服务")} style={({ pressed }) => [styles.primaryButton, pressed && styles.controlPressed]}><Text style={styles.primaryButtonText}>保存公开资料</Text></Pressable>
             </Section>
 
             <Section title="隐私与创作偏好" subtitle="真实账号下应跨设备同步">
@@ -100,8 +100,8 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             </Section>
 
             <Section title="数据副本" subtitle="导出任务创建后 24 小时内可下载">
-              <View style={styles.infoRow}><View><Text style={styles.infoLabel}>最新导出任务</Text><Text style={styles.infoBody}>{exportState === "preparing" ? "准备中 · 演示状态" : `服务端只读记录 ${session.account.exportCount} 项`}</Text></View><Text style={styles.infoGlyph}>⇩</Text></View>
-              <Pressable accessibilityRole="button" onPress={requestExport} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>{exportState === "preparing" ? "刷新任务状态" : "申请账号数据副本"}</Text></Pressable>
+              <View style={styles.infoRow}><View><Text style={styles.infoLabel}>最新导出任务</Text><Text style={styles.infoBody}>{exportState === "preparing" ? "准备中 · 演示状态" : `服务端只读记录 ${session.account.exportCount} 项`}</Text></View><Text style={styles.infoFormat}>JSON</Text></View>
+              <Pressable accessibilityRole="button" onPress={requestExport} style={({ pressed }) => [styles.secondaryButton, pressed && styles.controlPressed]}><Text style={styles.secondaryButtonText}>{exportState === "preparing" ? "刷新任务状态" : "申请账号数据副本"}</Text></Pressable>
             </Section>
 
             <Section title="密码与双重验证" subtitle="密码、TOTP 和恢复设置由身份中心管理">
@@ -112,8 +112,8 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
 
             <Section danger title="注销账号" subtitle="真实申请进入 7 天冷静期，期间可以撤销">
               <Text style={styles.deleteHelp}>输入“注销账号”后才能继续。店主或管理员需要先完成权限移交。</Text>
-              <TextInput accessibilityLabel="注销确认文字" value={deletePhrase} onChangeText={setDeletePhrase} placeholder="请输入：注销账号" placeholderTextColor={colors.quiet} style={styles.input} />
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: deletePhrase !== "注销账号" }} disabled={deletePhrase !== "注销账号"} onPress={() => flash("注销确认界面已验证；当前未向服务端提交申请")} style={[styles.dangerButton, deletePhrase !== "注销账号" && styles.buttonDisabled]}><Text style={styles.dangerButtonText}>申请注销账号</Text></Pressable>
+              <TextInput accessibilityHint="输入页面提示的四个汉字后才会启用申请按钮" accessibilityLabel="注销确认文字" value={deletePhrase} onChangeText={setDeletePhrase} placeholder="请输入：注销账号" placeholderTextColor={colors.quiet} style={styles.input} />
+              <Pressable accessibilityRole="button" accessibilityState={{ disabled: deletePhrase !== "注销账号" }} disabled={deletePhrase !== "注销账号"} onPress={() => flash("注销确认界面已验证；当前未向服务端提交申请")} style={({ pressed }) => [styles.dangerButton, deletePhrase !== "注销账号" && styles.buttonDisabled, pressed && deletePhrase === "注销账号" && styles.controlPressed]}><Text style={styles.dangerButtonText}>申请注销账号</Text></Pressable>
             </Section>
           </>
         ) : null}
@@ -131,11 +131,11 @@ function Field({ label, multiline = false, ...props }: React.ComponentProps<type
 }
 
 function ToggleRow({ label, description, enabled, onPress }: { label: string; description: string; enabled: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="switch" accessibilityState={{ checked: enabled }} onPress={onPress} style={styles.toggleRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{label}</Text><Text style={styles.rowDescription}>{description}</Text></View><View style={[styles.switchTrack, enabled && styles.switchTrackActive]}><View style={[styles.switchThumb, enabled && styles.switchThumbActive]} /></View></Pressable>;
+  return <Pressable accessibilityHint={description} accessibilityLabel={label} accessibilityRole="switch" accessibilityState={{ checked: enabled }} onPress={onPress} style={({ pressed }) => [styles.toggleRow, pressed && styles.rowPressed]}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{label}</Text><Text style={styles.rowDescription}>{description}</Text></View><View style={[styles.switchTrack, enabled && styles.switchTrackActive]}><View style={[styles.switchThumb, enabled && styles.switchThumbActive]} /></View></Pressable>;
 }
 
 function ActionRow({ title, description, action, onPress }: { title: string; description: string; action: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={styles.actionRow}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowDescription}>{description}</Text></View><Text style={styles.actionText}>{action} ›</Text></Pressable>;
+  return <Pressable accessibilityHint={description} accessibilityLabel={`${title}，${action}`} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionRow, pressed && styles.rowPressed]}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowDescription}>{description}</Text></View><Text style={styles.actionText}>{action}</Text></Pressable>;
 }
 
 function sessionStatusLabel(status: MobileSessionStatus): string {
@@ -267,11 +267,13 @@ const styles = StyleSheet.create({
   infoRow: { minHeight: 54, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   infoLabel: { ...typography.small, color: colors.ink, fontWeight: "900" },
   infoBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  infoGlyph: { color: colors.info, fontSize: 20 },
+  infoFormat: { ...typography.label, color: colors.info, borderRadius: radii.pill, backgroundColor: colors.infoSoft, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs },
   actionRow: { minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },
   actionText: { ...typography.label, color: colors.info, maxWidth: 100, textAlign: "right" },
   deleteHelp: { ...typography.small, color: colors.muted },
   dangerButton: { minHeight: 46, borderRadius: radii.md, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center" },
   dangerButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
+  controlPressed: { opacity: 0.7 },
+  rowPressed: { backgroundColor: colors.raisedSurface },
   buttonDisabled: { opacity: 0.35 },
 });

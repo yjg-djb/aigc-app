@@ -4,7 +4,6 @@ import {
   Image,
   ImageBackground,
   KeyboardAvoidingView,
-  type ImageSourcePropType,
   type LayoutChangeEvent,
   Modal,
   PanResponder,
@@ -23,82 +22,19 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
+import { discoverStories as stories, type DiscoverProduct as Product, type DiscoverStory as Story } from "./discoverPreviewData";
 
 const copy = zhCN.entries.discover;
 const avatar = require("../../../assets/ido-auth-original.png");
 
-type Product = {
-  id: string;
-  title: string;
-  meta: string;
-  image: ImageSourcePropType;
-};
-
-type Story = {
-  id: string;
-  poster: ImageSourcePropType;
-  title: string;
-  body: string;
-  topic: string;
-  creatorMeta: string;
-  products: readonly Product[];
-};
-
-const products = {
-  lava: {
-    id: "lava",
-    title: "极昼机能套装",
-    meta: "高反差雪场配色 · 可继续创作",
-    image: require("../../../assets/ski-lava-ridge.webp"),
-  },
-  glacier: {
-    id: "polar",
-    title: "冰川轻量外套",
-    meta: "低饱和层次 · 通勤机能",
-    image: require("../../../assets/ski-polar-glacier.webp"),
-  },
-  black: {
-    id: "shell",
-    title: "城市锋面硬壳",
-    meta: "克制黑色 · 夜间结构线",
-    image: require("../../../assets/technical-shell-black.webp"),
-  },
-  lilac: {
-    id: "lilac",
-    title: "雾紫轻量内搭",
-    meta: "柔和层次 · 日常叠穿",
-    image: require("../../../assets/longsleeve-lilac.webp"),
-  },
-} satisfies Record<string, Product>;
-
-const stories: readonly Story[] = [
-  {
-    id: "snowline",
-    poster: require("../../../assets/ski-campaign.webp"),
-    ...copy.stories[0],
-    products: [products.lava, products.glacier, products.black],
-  },
-  {
-    id: "glacier",
-    poster: require("../../../assets/model-male-east-asian.webp"),
-    ...copy.stories[1],
-    products: [products.glacier, products.lilac, products.lava],
-  },
-  {
-    id: "city",
-    poster: require("../../../assets/technical-shell-black.webp"),
-    ...copy.stories[2],
-    products: [products.black, products.lilac, products.glacier],
-  },
-];
-
-function RailAction({ symbol, value, active = false, accessibilityLabel, accessibilityHint, onPress }: { symbol: string; value?: string; active?: boolean; accessibilityLabel: string; accessibilityHint?: string; onPress?: () => void }) {
+function RailAction({ icon, value, active = false, accessibilityLabel, accessibilityHint, onPress }: { icon: AppIconName; value?: string; active?: boolean; accessibilityLabel: string; accessibilityHint?: string; onPress?: () => void }) {
   return (
     <Pressable accessibilityHint={accessibilityHint} accessibilityLabel={accessibilityLabel} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}>
-      <Text style={[styles.railSymbol, active && styles.railSymbolActive]}>{symbol}</Text>
+      <View style={styles.railIcon}><AppIcon color={active ? colors.rose : colors.inverse} filled={active} name={icon} size={25} /></View>
       {value ? <Text style={styles.railValue}>{value}</Text> : null}
     </Pressable>
   );
@@ -148,7 +84,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
                 <Text style={styles.sheetEyebrow}>{copy.sheetTitle}</Text>
                 <Text style={styles.sheetHint}>{copy.sheetExpandedHint}</Text>
               </View>
-              <Text style={styles.sheetChevron}>{state === "full" ? "⌄" : "⌃"}</Text>
+              <AppIcon color={colors.ink} name={state === "full" ? "chevron-down" : "chevron-up"} size={18} />
             </View>
           </Pressable>
           <FlatList
@@ -192,7 +128,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
             <Text numberOfLines={1} style={styles.collapsedMeta}>{copy.sheetCollapsedHint}</Text>
           </View>
           <Text style={styles.collapsedCount}>{items.length} 件</Text>
-          <Text style={styles.collapsedArrow}>⌃</Text>
+          <View style={styles.collapsedArrow}><AppIcon color={colors.muted} name="chevron-up" size={14} /></View>
         </Pressable>
       )}
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setQuickBuy(undefined)} transparent visible={Boolean(quickBuy)}>
@@ -204,7 +140,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
               <View style={styles.quickBuyHeader}>
                 {quickBuy ? <Image accessible={false} source={quickBuy.image} style={styles.quickBuyImage} /> : null}
                 <View style={styles.quickBuyCopy}><Text numberOfLines={1} style={styles.quickBuyTitle}>{quickBuy?.title}</Text><Text style={styles.quickBuyMeta}>{quickBuy?.meta} · 本地商品预览</Text></View>
-                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={styles.actionClose}><Text style={styles.actionCloseText}>×</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable>
               </View>
               <LocalPreviewNotice message={zhCN.boundaries.localCommerce} style={styles.quickBuyBoundary} />
               <View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>¥0</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View>
@@ -233,7 +169,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
   return (
     <ImageBackground source={item.poster} resizeMode="cover" style={[styles.storyPage, { height }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={paused ? "继续播放" : "暂停播放"} onPress={() => setPaused((value) => !value)} style={StyleSheet.absoluteFill} />
-      {paused ? <View pointerEvents="none" style={styles.pauseIndicator}><Text style={styles.pauseIndicatorText}>▶</Text></View> : null}
+      {paused ? <View pointerEvents="none" style={styles.pauseIndicator}><AppIcon color={colors.inverse} name="play" size={22} /></View> : null}
       <View style={styles.topBar}>
         <View accessibilityRole="tablist" style={styles.tabs}>
           {copy.tabs.map((tab, tabIndex) => (
@@ -257,15 +193,15 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
       <LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" />
 
       <View style={[styles.rail, compactHeight && styles.railCompact]}>
-        <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={followed ? "取消本地预览关注" : "在本地预览中关注创作者"} onPress={onToggleFollow} style={styles.avatarWrap}>
+        <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={followed ? "取消本地预览关注" : "在本地预览中关注创作者"} onPress={onToggleFollow} style={({ pressed }) => [styles.avatarWrap, pressed && styles.pressed]}>
           <Image source={avatar} style={styles.avatar} />
-          <View style={[styles.follow, followed && styles.followActive]}><Text style={[styles.followText, followed && styles.followTextActive]}>{followed ? "✓" : "＋"}</Text></View>
+          <View style={[styles.follow, followed && styles.followActive]}><AppIcon color={followed ? colors.inverse : colors.ink} name={followed ? "check" : "plus"} size={11} /></View>
         </Pressable>
-        <RailAction accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${liked ? "取消本地预览点赞" : "在本地预览中点赞"}，${copy.stats.likes}`} active={liked} onPress={() => setLiked((value) => !value)} symbol="♥" value={copy.stats.likes} />
-        <RailAction accessibilityLabel={`查看评论，${copy.stats.comments} 条`} onPress={() => setPanel("comments")} symbol="▰" value={copy.stats.comments} />
-        <RailAction accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={saved ? "取消本地预览收藏" : "在本地预览中收藏"} active={saved} onPress={() => setSaved((value) => !value)} symbol="★" value={saved ? copy.stats.saves : "收藏"} />
-        <RailAction accessibilityLabel="打开分享选项" onPress={() => setShareVisible(true)} symbol="⌘" value="分享" />
-        <Pressable accessibilityRole="button" accessibilityLabel={musicOn ? "关闭背景音乐" : "开启背景音乐"} accessibilityState={{ checked: musicOn }} hitSlop={touchTargets.compactIconHitSlop} onPress={() => setMusicOn((value) => !value)} style={[styles.music, musicOn && styles.musicActive]}><Text style={styles.musicText}>{musicOn ? "♪" : "×"}</Text></Pressable>
+        <RailAction accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${liked ? "取消本地预览点赞" : "在本地预览中点赞"}，${copy.stats.likes}`} active={liked} icon="favorite" onPress={() => setLiked((value) => !value)} value={copy.stats.likes} />
+        <RailAction accessibilityLabel={`查看评论，${copy.stats.comments} 条`} icon="comment" onPress={() => setPanel("comments")} value={copy.stats.comments} />
+        <RailAction accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={saved ? "取消本地预览收藏" : "在本地预览中收藏"} active={saved} icon="bookmark" onPress={() => setSaved((value) => !value)} value={saved ? copy.stats.saves : "收藏"} />
+        <RailAction accessibilityLabel="打开分享选项" icon="share" onPress={() => setShareVisible(true)} value="分享" />
+        <Pressable accessibilityRole="button" accessibilityLabel={musicOn ? "关闭背景音乐" : "开启背景音乐"} accessibilityState={{ checked: musicOn }} hitSlop={touchTargets.compactIconHitSlop} onPress={() => setMusicOn((value) => !value)} style={({ pressed }) => [styles.music, musicOn && styles.musicActive, pressed && styles.pressed]}><AppIcon color={colors.inverse} name={musicOn ? "music" : "close"} size={17} /></Pressable>
       </View>
 
       <View accessibilityLabel={`第 ${storyIndex + 1} 条内容，共 ${stories.length} 条`} style={styles.storyProgress}>
@@ -284,7 +220,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
             <Text style={styles.creator}>{copy.creator}</Text>
             <Text style={styles.creatorMeta}>{item.creatorMeta}</Text>
           </View>
-          <Text style={styles.creatorArrow}>›</Text>
+          <AppIcon color={colors.inverse} name="chevron-right" size={18} />
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => onOpen("content-detail")}>
           <Text style={styles.topic}>{item.topic}</Text>
@@ -302,7 +238,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
             <View style={styles.actionHandle} />
             <View style={styles.actionHeader}>
               <Text style={styles.actionTitle}>评论 {copy.stats.comments}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setPanel(null)} style={styles.actionClose}><Text style={styles.actionCloseText}>×</Text></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setPanel(null)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable>
             </View>
             <LocalPreviewNotice message={zhCN.boundaries.localComments} style={styles.commentBoundary} />
             <ScrollView contentContainerStyle={styles.commentList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.commentScroll}>
@@ -332,7 +268,7 @@ export function DiscoverScreen({ onCheckout, onCustomize, onOpen, onOpenProduct 
   return (
     <View onLayout={onLayout} style={styles.screen}>
       {feedHeight ? (
-        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><Text style={styles.followingEmptyIconText}>◎</Text></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={styles.followingEmptyButton}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
+        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><AppIcon color={colors.inverse} name="favorite" size={28} /></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={({ pressed }) => [styles.followingEmptyButton, pressed && styles.pressed]}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
           ref={listRef}
           data={stories}
           keyExtractor={(item) => item.id}
@@ -351,7 +287,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ink },
   storyPage: { backgroundColor: colors.ink, overflow: "hidden" },
   pauseIndicator: { position: "absolute", left: "50%", top: "45%", width: 58, height: 58, marginLeft: -29, marginTop: -29, borderRadius: 29, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center" },
-  pauseIndicatorText: { color: colors.inverse, fontSize: 22, marginLeft: 3 },
   topBar: {
     position: "absolute",
     top: 0,
@@ -391,8 +326,7 @@ const styles = StyleSheet.create({
   rail: { position: "absolute", right: 8, bottom: 142, alignItems: "center", gap: 7 },
   railCompact: { bottom: 132, gap: 5 },
   railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  railSymbol: { color: colors.inverse, fontSize: 28, lineHeight: 31, fontWeight: "600", textShadowColor: "rgba(0,0,0,0.45)", textShadowRadius: 5 },
-  railSymbolActive: { color: "#FF4D67" },
+  railIcon: { width: 31, height: 31, alignItems: "center", justifyContent: "center" },
   railValue: { ...typography.label, color: colors.inverse, marginTop: 1, textShadowColor: "rgba(0,0,0,0.65)", textShadowRadius: 5 },
   avatarWrap: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, marginBottom: spacing.xs, alignItems: "center", justifyContent: "center" },
   avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: colors.inverse },
@@ -425,13 +359,12 @@ const styles = StyleSheet.create({
   sheetHeadingRow: { minHeight: 35, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sheetEyebrow: { ...typography.label, color: colors.ink },
   sheetHint: { ...typography.utility, color: colors.muted, marginTop: -1 },
-  sheetChevron: { color: colors.ink, fontSize: 18, lineHeight: 20, fontWeight: "800" },
   productCollapsedRow: { flex: 1, paddingHorizontal: 9, paddingVertical: 8, flexDirection: "row", alignItems: "center" },
   collapsedCopy: { flex: 1, minWidth: 0, marginLeft: spacing.sm },
   collapsedTitle: { ...typography.small, color: colors.ink, fontWeight: "800", fontSize: 13, lineHeight: 18 },
   collapsedMeta: { ...typography.utility, color: colors.muted, marginTop: 2 },
   collapsedCount: { ...typography.utility, color: colors.muted, fontWeight: "700", marginRight: 3 },
-  collapsedArrow: { color: colors.muted, fontSize: 13, lineHeight: 16, fontWeight: "800", paddingHorizontal: 5 },
+  collapsedArrow: { paddingHorizontal: 5 },
   productList: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
   productCard: { width: 214, height: 268, borderRadius: radii.lg, overflow: "hidden", backgroundColor: colors.softFill, justifyContent: "flex-end" },
   productImage: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, width: undefined, height: undefined },

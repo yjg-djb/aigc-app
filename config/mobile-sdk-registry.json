@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastReviewedAt": "2026-08-25",
+  "lastReviewedAt": "2026-08-26",
   "packages": [
     {
       "name": "expo",
@@ -51,6 +51,30 @@
       "directImportAllowed": false,
       "allowedImportRoots": ["src/platform/auth"],
       "reason": "Validated system-browser OIDC login and logout return path for the approved secure-credential-storage capability on 2026-08-25."
+    },
+    {
+      "name": "react-native-safe-area-context",
+      "status": "spike-required",
+      "versionPolicy": "expo-aligned-exact-after-approval",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform/layout"],
+      "reason": "Candidate single inset source for modern iOS/Android edge-to-edge layouts. It must not enter the main app until isolated Development/Release evidence and registry approval are complete."
+    },
+    {
+      "name": "@react-navigation/native",
+      "status": "spike-required",
+      "versionPolicy": "exact-after-approval",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform/navigation"],
+      "reason": "Candidate router boundary for process restoration, focus lifecycle and standard back/deep-link semantics; transitive native packages require isolated evidence first."
+    },
+    {
+      "name": "react-native-screens",
+      "status": "spike-required",
+      "versionPolicy": "expo-aligned-exact-after-approval",
+      "directImportAllowed": false,
+      "allowedImportRoots": ["src/platform/navigation"],
+      "reason": "Native screen primitive candidate required by the navigation runtime; it is not approved for the main app without New Architecture and Release-device evidence."
     }
   ],
   "capabilities": [
@@ -189,6 +213,47 @@
         "logout, account switch and reinstall behavior",
         "device-lock and biometric policy where enabled",
         "no token or key leakage to logs, AsyncStorage, crash reports or backups"
+      ]
+    },
+    {
+      "id": "safe-area-insets",
+      "priority": "P1",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "src/platform/layout",
+      "implementationPolicy": "After approval, expose one root inset provider through the platform layout boundary. Feature screens must not import the candidate package or read device constants independently.",
+      "officialDocs": [
+        "https://docs.expo.dev/versions/latest/sdk/safe-area-context/",
+        "https://github.com/AppAndFlow/react-native-safe-area-context"
+      ],
+      "fallback": "Keep the current core SafeAreaView compatibility boundary explicit and block production edge-to-edge acceptance; do not guess bottom insets or hide failures with fixed device padding.",
+      "reviewTriggers": ["Expo/RN baseline change", "Android edge-to-edge policy change", "iOS safe-area behavior change", "navigation provider adoption"],
+      "requiredEvidence": [
+        "iOS notch and Dynamic Island top/bottom insets on Development and Release builds",
+        "Android cutout with gesture and three-button navigation on Development and Release builds",
+        "keyboard, fixed bottom navigation, modal sheet and scroll-content coexistence",
+        "375-430pt/dp, 100/135/200 percent text, portrait policy, VoiceOver and TalkBack matrix"
+      ]
+    },
+    {
+      "id": "consumer-navigation-runtime",
+      "priority": "P1",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "spikes/mobile-navigation-runtime",
+      "implementationPolicy": "Feature screens depend only on typed consumer routes. After approval, the platform navigation boundary owns linking, back behavior, focus lifecycle and process restoration; demo business state is never restored as server truth.",
+      "officialDocs": [
+        "https://reactnavigation.org/docs/getting-started/",
+        "https://reactnavigation.org/docs/state-persistence/",
+        "https://docs.expo.dev/guides/routing-and-navigation/"
+      ],
+      "fallback": "Keep the typed in-memory stack only for the controlled preview and block release acceptance that requires process restoration or standard navigation lifecycle.",
+      "reviewTriggers": ["navigation major update", "Expo/RN baseline change", "deep-link contract change", "process-restoration policy change"],
+      "requiredEvidence": [
+        "Android hardware and gesture back through nested screens and modal priority",
+        "iOS swipe-back and VoiceOver focus restoration",
+        "cold/warm/dead-process public and protected deep links without replay",
+        "route-state restoration excludes demo transaction facts and re-reads protected server state"
       ]
     }
   ]

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, touchTargets, typography } from "../theme/tokens";
+import { AppIcon } from "./AppIcon";
 
 type DetailHeaderProps = {
   backLabel: string;
@@ -21,7 +22,7 @@ export function DetailHeader({ backLabel, title, subtitle, onBack, right }: Deta
           onPress={onBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
         >
-          <Text style={styles.backIcon}>‹</Text><Text style={styles.backLabel}>{backLabel}</Text>
+          <AppIcon color={colors.muted} name="back" size={18} /><Text style={styles.backLabel}>{backLabel}</Text>
         </Pressable>
         {right}
       </View>
@@ -36,8 +37,7 @@ const styles = StyleSheet.create({
   topRow: { minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   backButton: { minHeight: 30, flexDirection: "row", alignItems: "center" },
   backButtonPressed: { opacity: 0.62 },
-  backIcon: { color: colors.muted, fontSize: 25, lineHeight: 28, marginRight: 2 },
-  backLabel: { ...typography.small, color: colors.muted, fontWeight: "600" },
+  backLabel: { ...typography.small, color: colors.muted, fontWeight: "600", marginLeft: 3 },
   title: { ...typography.title, color: colors.ink, marginTop: 2 },
   subtitle: { ...typography.small, color: colors.muted, marginTop: 1 },
 });

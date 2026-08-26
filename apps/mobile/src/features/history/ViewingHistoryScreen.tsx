@@ -16,6 +16,7 @@ import type { DemoProductId } from "../../shared/catalog/demoCatalog";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 
 const copy = zhCN.entries.history;
 const backIcon = require("../../../assets/history-back.png");
@@ -190,7 +191,7 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenConte
         {earlierEntries.length ? <HistorySection cardWidth={cardWidth} entries={earlierEntries} onOpen={openEntry} section="earlier" /> : null}
         {!visibleEntries.length ? (
           <View accessibilityRole="summary" style={styles.emptyState}>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><Text style={styles.emptyMarkText}>✓</Text></View>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View>
             <Text accessibilityLiveRegion="polite" style={styles.emptyTitle}>{cleared ? copy.empty.clearedTitle : copy.empty.noResultsTitle}</Text>
             <Text style={styles.emptyBody}>{cleared ? copy.empty.clearedBody : copy.empty.noResultsBody}</Text>
             {noResults ? <Pressable accessibilityRole="button" onPress={() => onChangeState({ ...state, primary: "all", completion: "all", query: "" })} style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}><Text style={styles.resetButtonText}>重置筛选</Text></Pressable> : null}
@@ -269,7 +270,6 @@ const styles = StyleSheet.create({
   cardMeta: { ...typography.small, color: colors.muted, marginTop: 2 },
   emptyState: { flex: 1, minHeight: 320, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   emptyMark: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
-  emptyMarkText: { color: colors.muted, fontSize: 24, lineHeight: 28 },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: 14 },
   emptyBody: { ...typography.body, color: colors.muted, textAlign: "center", marginTop: spacing.xxs },
   resetButton: { minWidth: 108, minHeight: 44, marginTop: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },

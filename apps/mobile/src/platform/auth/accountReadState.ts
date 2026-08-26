@@ -1,4 +1,5 @@
 import { isMobileApiError } from "../network/apiError.ts";
+import { isMobileApiSessionRecoveryError } from "./sessionContract.ts";
 
 export type MobileAccountReadFailureStatus = "authentication-required" | "offline" | "error";
 
@@ -32,6 +33,25 @@ export function classifyMobileAccountReadFailure(
   error: unknown,
   fallbackMessage = "账号读取失败，请稍后重新检查。",
 ): MobileAccountReadState {
+  if (isMobileApiSessionRecoveryError(error)) {
+    if (error.sessionInvalidated || error.kind === "authentication") {
+      return {
+        status: "authentication-required",
+        code: error.code,
+        message: error.message,
+        retryable: false,
+        traceId: null,
+      };
+    }
+    return {
+      status: error.kind === "network" ? "offline" : "error",
+      code: error.code,
+      message: error.message,
+      retryable: error.retryable,
+      traceId: null,
+    };
+  }
+
   if (isMobileApiError(error)) {
     if (error.kind === "authentication" || error.status === 401) {
       return {

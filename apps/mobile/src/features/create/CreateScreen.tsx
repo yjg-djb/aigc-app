@@ -6,6 +6,7 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { RoundButton } from "../../shared/ui/Primitives";
 import {
   createConcepts,
@@ -138,7 +139,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
 
   return (
     <View style={styles.screen}>
-      {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><Text style={styles.noticeText}>✓ {draftNotice}</Text></View> : null}
+      {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View style={styles.content}>
         <View style={[styles.hero, { height: heroHeight }]}>
           <Image source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} />
@@ -147,7 +148,7 @@ export function CreateScreen({ onComplete }: { onComplete: () => void }) {
 
           <View style={styles.heroTop}>
             <RoundButton label="切换模板" onPress={() => setTemplatePickerOpen(true)}>▦</RoundButton>
-            <RoundButton label="完成创作" onPress={completeCreation} dark>✓</RoundButton>
+            <RoundButton label="完成创作" onPress={completeCreation} dark><AppIcon color={colors.inverse} name="check" size={16} /></RoundButton>
           </View>
           <View style={styles.heroBottom}>
             <View style={styles.heroBottomLeft}>
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   generatingOrbText: { color: colors.inverse, fontSize: 24 },
   generatingTitle: { ...typography.heading, color: colors.inverse, textAlign: "center", marginTop: 13 },
   generatingBody: { ...typography.utility, color: colors.inverseMuted, textAlign: "center", marginTop: 5 },
-  notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.darkGlass, flexDirection: "row", gap: spacing.xs, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   noticeText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },

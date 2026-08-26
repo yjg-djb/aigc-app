@@ -16,6 +16,12 @@ export const zhCN = {
     invalidLinkBody: "此链接不在移动端允许的路由范围内，已安全停止打开。",
     initialLinkErrorTitle: "启动链接读取失败",
     initialLinkErrorBody: "应用无法读取本次启动链接，请从已验证的页面入口重试。",
+    continuationStorageErrorTitle: "登录续接暂不可用",
+    continuationStorageErrorBody: "应用无法安全保存登录后的页面目标，本次不会继续打开受保护页面，请稍后重试。",
+    continuationAccountMismatchTitle: "登录账号已变化",
+    continuationAccountMismatchBody: "该页面目标属于登录前的另一段本机会话，已安全清除；请使用当前账号重新打开原链接。",
+    continuationExpiredTitle: "登录续接已失效",
+    continuationExpiredBody: "页面目标已过期、被替换或无法验证，已安全停止续接；请重新打开原链接。",
     dismissNotice: "关闭导航提示",
   },
   accountSession: {

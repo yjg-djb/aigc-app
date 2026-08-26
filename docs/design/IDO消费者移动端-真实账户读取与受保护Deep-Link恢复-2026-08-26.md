@@ -21,14 +21,19 @@
 
 账户状态仍只由 `MobileSessionProvider` 持有；页面不直接请求网络，Token 仍只经过已批准的平台适配器与安全存储。
 
+刷新失败现在分为两类：网络、超时或临时 IdP 故障会保留 Keychain/Keystore 凭据并显示可重试失败；只有 IdP 明确返回 `invalid_grant` 时才清除本机会话并要求重新登录。凭据写入失败也会显式中止，不能以“已登录”继续。
+
 ## 受保护 Deep Link 恢复合同
 
 1. 路由策略只接受白名单 scheme、host、path 和安全资源 ID。
-2. 未登录时创建仅含原始 URL、目标标识和 `requiresAuthoritativeRefresh: true` 的待续接路由状态。
-3. App 打开账号中心并显示“登录后继续打开”的具体目标；取消/返回会清理待续接状态。
-4. 只有 Session Provider 进入 `authenticated`（安全会话与真实 `/api/account` 均验证）后才恢复目标。
-5. 当前订单 UI 尚未切换到真实服务，因此恢复后进入显式安全落地页；该页不读取或展示 `demoOrders`，也不从链接推断订单状态。
-6. 后续真实订单阶段必须按目标 ID 经单一 typed API client 重新读取服务端权威状态，再替换安全落地页。
+2. 未登录或尚未验证账号时创建仅含原始 URL、目标标识、创建时间、可选会话绑定和 `requiresAuthoritativeRefresh: true` 的待续接状态。
+3. 待续接状态只写入已批准的 SecureStore，使用 `WHEN_UNLOCKED_THIS_DEVICE_ONLY`；不会进入 AsyncStorage、路由参数、日志或普通全局状态。
+4. 续接状态最长保留 10 分钟。读取时重新执行白名单解析；过期、损坏或被修改的数据会先删除再显式提示。
+5. App 打开账号中心并显示“登录后继续打开”的具体目标；取消/返回会清理内存和持久化状态。
+6. 只有 Session Provider 进入 `authenticated`（安全会话与真实 `/api/account` 均验证）且会话绑定一致时才消费目标；换账号或旧会话续接会被拒绝。
+7. 消费采用“先删除、后返回”，防止崩溃或重渲染造成重复续接。
+8. 当前订单 UI 尚未切换到真实服务，因此恢复后进入显式安全落地页；该页不读取或展示 `demoOrders`，也不从链接推断订单状态。
+9. 后续真实订单阶段必须按目标 ID 经单一 typed API client 重新读取服务端权威状态，再替换安全落地页。
 
 ## 自动化验收
 
@@ -47,7 +52,7 @@ pnpm check:mobile-guardrails
 pnpm check:architecture
 ```
 
-独立 Deep Link 验收脚本覆盖 `/orders`、`/order/:id`、未登录等待、已验证恢复、非法 ID/参数拒绝，以及“必须服务端重读且不展示本地演示订单”的源码边界。
+独立 Deep Link 验收脚本覆盖 `/orders`、`/order/:id`、未登录等待、进程恢复、10 分钟 TTL、会话绑定、消费前删除、非法 ID/参数拒绝，以及“必须服务端重读且不展示本地演示订单”的源码边界。
 
 ## 仍需后续真机验收
 

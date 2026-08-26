@@ -1,10 +1,11 @@
 {
   "cli": {
-    "appVersionSource": "local",
+    "appVersionSource": "remote",
     "version": "21.5.0"
   },
   "build": {
     "development": {
+      "autoIncrement": true,
       "developmentClient": true,
       "distribution": "internal",
       "env": {
@@ -19,6 +20,7 @@
       }
     },
     "internal-release": {
+      "autoIncrement": true,
       "developmentClient": false,
       "distribution": "internal",
       "android": {

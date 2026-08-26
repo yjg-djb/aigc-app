@@ -7,6 +7,7 @@ import { demoOrders } from "../../shared/catalog/demoOrders";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 
@@ -118,7 +119,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
               <SectionHeading title={copy.worksTitle} />
               <View style={styles.workActions}>
                 <Pressable accessibilityRole="button" onPress={onOpenPublishing} style={styles.manageButton}><Text style={styles.manageButtonText}>发布管理</Text></Pressable>
-                <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={styles.createButton}><Text style={styles.createButtonText}>＋ {copy.create}</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={({ pressed }) => [styles.createButton, pressed && styles.pressed]}><View style={styles.buttonLabel}><AppIcon color={colors.ink} name="plus" size={14} /><Text style={styles.createButtonText}>{copy.create}</Text></View></Pressable>
               </View>
             </View>
             <WorkGrid works={profileWorks} />
@@ -128,7 +129,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
         {activeTab === 2 ? (
           <>
             <View style={styles.worksHeader}><SectionHeading title={`${savedWorks.length} 件收藏`} /></View>
-            {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><Text style={styles.emptyHeart}>♡</Text></View><Text style={styles.emptyTitle}>还没有收藏</Text><Text style={styles.emptyBody}>在首页或市场点击 ♡ 收藏{`\n`}喜欢的产品会出现在这里</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={styles.emptyAction}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
+            {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><AppIcon color={colors.muted} name="favorite" size={25} /></View><Text style={styles.emptyTitle}>还没有收藏</Text><Text style={styles.emptyBody}>在首页或市场收藏喜欢的产品，{`\n`}它们就会出现在这里。</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={({ pressed }) => [styles.emptyAction, pressed && styles.pressed]}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
           </>
         ) : null}
 
@@ -160,11 +161,11 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
               <View style={styles.settingsHeader}>
                 <View><Text style={styles.settingsTitle}>偏好设置</Text><Text style={styles.settingsSubtitle}>演示设置只保存在当前设备</Text></View>
-                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setSettingsVisible(false)} style={styles.closeButton}><Text style={styles.closeText}>×</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setSettingsVisible(false)} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={16} /></Pressable>
               </View>
               <View style={styles.accountCard}><Image source={avatar} style={styles.accountAvatar} /><View style={styles.accountCopy}><Text style={styles.accountName}>{copy.name}</Text><Text style={styles.accountMeta}>{copy.account}</Text></View></View>
-              <Pressable accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={styles.accountCenterRow}><View><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><Text style={styles.accountCenterArrow}>›</Text></Pressable>
-              <Pressable accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={styles.historyRow}><View><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><Text style={styles.accountCenterArrow}>›</Text></Pressable>
+              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               {[
                 { label: "消息提醒", description: "订单、互动和创作进度", value: notificationEnabled, toggle: () => setNotificationEnabled((value) => !value) },
                 { label: "自动保存创作", description: "编辑时持续保存草稿", value: autoSaveEnabled, toggle: () => setAutoSaveEnabled((value) => !value) },
@@ -195,8 +196,8 @@ function WorkGrid({ works, onCustomize, onToggleSave }: { works: readonly (typeo
               <Text numberOfLines={1} style={styles.workMeta}>{work.meta}</Text>
             </View>
           </View>
-          {onToggleSave ? <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`从本地收藏预览移除${work.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(work.id)} style={styles.unsaveButton}><Text style={styles.unsaveText}>♥</Text></Pressable> : null}
-          {onCustomize ? <Pressable accessibilityRole="button" accessibilityLabel={`定制${work.title}`} onPress={onCustomize} style={styles.savedCustomize}><Text style={styles.savedCustomizeText}>✦ 定制同款</Text></Pressable> : null}
+          {onToggleSave ? <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityRole="button" accessibilityLabel={`从本地收藏预览移除${work.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onToggleSave(work.id)} style={({ pressed }) => [styles.unsaveButton, pressed && styles.pressed]}><AppIcon color={colors.inverse} filled name="favorite" size={14} /></Pressable> : null}
+          {onCustomize ? <Pressable accessibilityRole="button" accessibilityLabel={`定制${work.title}`} onPress={onCustomize} style={({ pressed }) => [styles.savedCustomize, pressed && styles.pressed]}><Text style={styles.savedCustomizeText}>定制同款</Text></Pressable> : null}
         </View>
       ))}
     </View>
@@ -258,6 +259,7 @@ const styles = StyleSheet.create({
   manageButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
   manageButtonText: { ...typography.label, color: colors.secondaryInk, fontWeight: "900" },
   createButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 13, alignItems: "center", justifyContent: "center" },
+  buttonLabel: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   createButtonText: { ...typography.small, color: colors.ink, fontWeight: "800" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   workCard: { width: "48.4%", borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface, ...shadows.card },
@@ -269,12 +271,10 @@ const styles = StyleSheet.create({
   workTitle: { ...typography.small, color: colors.ink, fontWeight: "800" },
   workMeta: { ...typography.utility, color: colors.secondaryInk, marginTop: 3 },
   unsaveButton: { position: "absolute", top: 10, right: 10, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  unsaveText: { color: colors.inverse, fontSize: 14 },
   savedCustomize: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginHorizontal: 9, marginBottom: 9 },
   savedCustomizeText: { ...typography.label, color: colors.inverse },
   emptyState: { minHeight: 260, alignItems: "center", justifyContent: "center", padding: 24 },
   emptyCircle: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  emptyHeart: { fontSize: 25, color: colors.muted },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: 12 },
   emptyBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 4 },
   emptyAction: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", marginTop: 14 },
@@ -309,7 +309,6 @@ const styles = StyleSheet.create({
   settingsTitle: { ...typography.title, color: colors.ink },
   settingsSubtitle: { ...typography.utility, color: colors.muted, marginTop: 2 },
   closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  closeText: { color: colors.ink, fontSize: 23, lineHeight: 25 },
   accountCard: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", marginBottom: 8 },
   accountAvatar: { width: 42, height: 42, borderRadius: 13 },
   accountCopy: { flex: 1, marginLeft: 10 },
@@ -319,7 +318,8 @@ const styles = StyleSheet.create({
   historyRow: { minHeight: 64, borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 13, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountCenterTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   accountCenterBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  accountCenterArrow: { color: colors.muted, fontSize: 22, lineHeight: 25 },
+  rowPressed: { backgroundColor: colors.softFill },
+  pressed: { opacity: 0.68 },
   settingRow: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 13, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   settingCopy: { flex: 1, minWidth: 0 },
   settingLabel: { ...typography.small, color: colors.ink, fontWeight: "900" },

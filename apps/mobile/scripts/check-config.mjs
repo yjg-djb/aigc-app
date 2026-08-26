@@ -37,8 +37,10 @@ assert.equal(fs.existsSync(path.join(root, "ios")), false);
 assert.equal(fs.existsSync(path.join(root, "android")), false);
 
 const eas = JSON.parse(fs.readFileSync(path.join(root, "eas.json"), "utf8"));
+assert.equal(eas.cli.appVersionSource, "remote");
 const development = eas.build.development;
 const internalRelease = eas.build["internal-release"];
+assert.equal(development.autoIncrement, true);
 assert.equal(development.developmentClient, true);
 assert.equal(development.distribution, "internal");
 assert.deepEqual(development.env, {
@@ -50,6 +52,7 @@ assert.deepEqual(development.env, {
   EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/auth/realms/ido-staging",
 });
 assert.equal(internalRelease.developmentClient, false);
+assert.equal(internalRelease.autoIncrement, true);
 assert.equal(internalRelease.distribution, "internal");
 assert.equal(internalRelease.android.buildType, "apk");
 assert.deepEqual(internalRelease.env, {

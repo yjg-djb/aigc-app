@@ -6,6 +6,7 @@ import { demoOrders } from "../../shared/catalog/demoOrders";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 
 const orderSteps = ["待支付", "订单确认", "材料准备", "制作中", "品质检测", "已发货", "已完成"] as const;
@@ -42,10 +43,10 @@ export function OrderDetailScreen({ orderId, items, quantities, total, onAfterSa
     </View>
   ));
   const actions = [
-    { icon: "▱", label: "联系客服", onPress: () => showNotice("客服能力尚未接入 Development Build") },
-    { icon: "↗", label: "分享订单", onPress: () => setShareVisible(true) },
-    { icon: "↺", label: "申请售后", onPress: onAfterSales },
-    { icon: "↻", label: "再次购买", onPress: onBuyAgain },
+    { label: "联系客服", onPress: () => showNotice("客服能力尚未接入 Development Build") },
+    { label: "分享订单", onPress: () => setShareVisible(true) },
+    { label: "申请售后", onPress: onAfterSales },
+    { label: "再次购买", onPress: onBuyAgain },
   ] as const;
 
   return (
@@ -54,18 +55,18 @@ export function OrderDetailScreen({ orderId, items, quantities, total, onAfterSa
       {notice ? <View accessibilityLiveRegion="polite" style={styles.orderNotice}><Text style={styles.orderNoticeText}>{notice}</Text></View> : null}
       <ScrollView contentContainerStyle={styles.orderDetailContent} showsVerticalScrollIndicator={false}>
         <View style={styles.pendingPayment}><Text style={styles.pendingPaymentTitle}>本地演示订单</Text><Text style={styles.pendingPaymentBody}>未连接真实订单、库存、支付或物流服务。</Text></View>
-        <View style={styles.orderHero}><View style={styles.orderHeroIcon}><Text style={styles.orderHeroIconText}>✦</Text></View><View style={styles.orderHeroCopy}><Text style={styles.orderHeroTitle}>{existingOrder?.state ?? "待支付"}</Text><Text style={styles.orderHeroBody}>{existingOrder?.arrival ?? "本地待支付演示单，未提交真实订单服务"}</Text></View></View>
+        <View style={styles.orderHero}><View style={styles.orderHeroIcon}><AppIcon color={colors.inverse} name={currentStep > 0 ? "check" : "cart"} size={20} /></View><View style={styles.orderHeroCopy}><Text style={styles.orderHeroTitle}>{existingOrder?.state ?? "待支付"}</Text><Text style={styles.orderHeroBody}>{existingOrder?.arrival ?? "本地待支付演示单，未提交真实订单服务"}</Text></View></View>
         {!existingOrder ? <View style={styles.pendingPayment}><Text style={styles.pendingPaymentTitle}>pending_payment / unpaid</Text><Text style={styles.pendingPaymentBody}>微信或支付宝当前只记录支付偏好；未接通真实渠道前，订单不会标记为已支付，也不会进入制作。</Text></View> : null}
         <View style={styles.orderSection}>
           <Text style={styles.orderSectionTitle}>制作进度</Text>
           {orderSteps.map((step, index) => {
             const done = index < currentStep;
             const current = index === currentStep;
-            return <View key={step} style={styles.timelineRow}><View style={styles.timelineRail}><View style={[styles.timelineDot, (done || current) && styles.timelineDotDone]}><Text style={[styles.timelineDotText, (done || current) && styles.timelineDotTextDone]}>{done ? "✓" : index + 1}</Text></View>{index < orderSteps.length - 1 ? <View style={[styles.timelineLine, done && styles.timelineLineDone]} /> : null}</View><View style={styles.timelineCopy}><Text style={[styles.timelineTitle, !(done || current) && styles.timelineTitleMuted]}>{step}</Text>{current ? <Text style={styles.timelineCurrent}>{!existingOrder && index === 0 ? "等待支付" : "进行中"}</Text> : null}{done && index === currentStep - 1 ? <Text style={styles.timelineDone}>已完成</Text> : null}</View></View>;
+            return <View key={step} style={styles.timelineRow}><View style={styles.timelineRail}><View style={[styles.timelineDot, (done || current) && styles.timelineDotDone]}>{done ? <AppIcon color={colors.inverse} name="check" size={12} /> : <Text style={[styles.timelineDotText, current && styles.timelineDotTextDone]}>{index + 1}</Text>}</View>{index < orderSteps.length - 1 ? <View style={[styles.timelineLine, done && styles.timelineLineDone]} /> : null}</View><View style={styles.timelineCopy}><Text style={[styles.timelineTitle, !(done || current) && styles.timelineTitleMuted]}>{step}</Text>{current ? <Text style={styles.timelineCurrent}>{!existingOrder && index === 0 ? "等待支付" : "进行中"}</Text> : null}{done && index === currentStep - 1 ? <Text style={styles.timelineDone}>已完成</Text> : null}</View></View>;
           })}
         </View>
         <View style={styles.orderSection}><Text style={styles.orderSectionTitle}>商品明细</Text>{productRows}<MetaRow label="订单合计" value={`¥${orderTotal.toLocaleString("zh-CN")}`} /><MetaRow label="下单时间" value={existingOrder?.date ?? "2026-08-20"} /><MetaRow label="快递单号" value={existingOrder?.progress === 6 ? "SF1234567890" : "制作完成后更新"} /><MetaRow label="预计到达" value={existingOrder?.arrival.replace(/^预计\s*/, "") ?? "支付确认后计算"} /></View>
-        <View style={styles.orderActions}>{actions.map((action) => <Pressable key={action.label} accessibilityRole="button" onPress={action.onPress} style={({ pressed }) => [styles.orderAction, pressed && styles.pressed]}><Text style={styles.orderActionIcon}>{action.icon}</Text><Text style={styles.orderActionText}>{action.label}</Text></Pressable>)}</View>
+        <View style={styles.orderActions}>{actions.map((action) => <Pressable key={action.label} accessibilityRole="button" onPress={action.onPress} style={({ pressed }) => [styles.orderAction, pressed && styles.pressed]}><Text style={styles.orderActionText}>{action.label}</Text></Pressable>)}</View>
       </ScrollView>
       <ShareSheet onClose={() => setShareVisible(false)} title={`订单 ${orderId}`} visible={shareVisible} />
     </View>
@@ -83,7 +84,6 @@ const styles = StyleSheet.create({
   orderNoticeText: { ...typography.label, color: colors.inverse },
   orderHero: { minHeight: 82, borderRadius: 18, backgroundColor: colors.ink, padding: 15, flexDirection: "row", alignItems: "center" },
   orderHeroIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center", marginRight: 11 },
-  orderHeroIconText: { color: colors.inverse, fontSize: 17, lineHeight: 20 },
   orderHeroCopy: { flex: 1, minWidth: 0 },
   orderHeroTitle: { ...typography.heading, color: colors.inverse },
   orderHeroBody: { ...typography.small, color: colors.inverseMuted, marginTop: 2 },
@@ -116,7 +116,6 @@ const styles = StyleSheet.create({
   metaValue: { ...typography.small, color: colors.ink, fontWeight: "800", flexShrink: 1, textAlign: "right" },
   orderActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, marginTop: 13 },
   orderAction: { width: "48.7%", minHeight: 68, borderRadius: 15, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
-  orderActionIcon: { color: colors.info, fontSize: 17, lineHeight: 20 },
-  orderActionText: { ...typography.label, color: colors.secondaryInk, marginTop: 5 },
+  orderActionText: { ...typography.label, color: colors.secondaryInk },
   pressed: { opacity: 0.62 },
 });

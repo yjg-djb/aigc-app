@@ -14,7 +14,9 @@
     "storekit-digital-entitlements",
     "short-video-feed",
     "camera-gallery-upload",
-    "secure-credential-storage"
+    "secure-credential-storage",
+    "safe-area-insets",
+    "consumer-navigation-runtime"
   ],
   "forbiddenDependencies": [
     "@capacitor/core",

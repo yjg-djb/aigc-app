@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
@@ -9,6 +9,7 @@ import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { commerceProductStyles } from "./CommerceProductStyles";
@@ -161,13 +162,13 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
           <Image source={productSceneImages[scene]} resizeMode="cover" style={styles.absoluteImage} />
           <View style={styles.heroShade} />
           <View style={styles.heroActions}>
-            <CircleButton label="返回" onPress={onBack}>‹</CircleButton>
+            <CircleButton label="返回" onPress={onBack}><AppIcon color={colors.ink} name="back" /></CircleButton>
             <View style={styles.heroActionGroup}>
-              <CircleButton label={saved ? "取消收藏" : "收藏"} onPress={onToggleSave}>{saved ? "♥" : "♡"}</CircleButton>
-              <CircleButton label="分享商品" onPress={() => setShareVisible(true)}>↗</CircleButton>
+              <CircleButton label={saved ? "取消收藏" : "收藏"} onPress={onToggleSave}><AppIcon color={colors.ink} filled={saved} name="bookmark" /></CircleButton>
+              <CircleButton label="分享商品" onPress={() => setShareVisible(true)}><AppIcon color={colors.ink} name="share" /></CircleButton>
             </View>
           </View>
-          <View style={styles.templatePill}><Text style={styles.templatePillText}>✦ AI 创作模板</Text></View>
+          <View style={styles.templatePill}><Text style={styles.templatePillText}>AI 创作模板</Text></View>
           <View style={styles.sceneTabs}>
             {scenes.map((item, index) => (
               <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: scene === index }} onPress={() => setScene(index)} style={[styles.sceneTab, scene === index && styles.sceneTabActive]}>
@@ -194,7 +195,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
             <Text style={styles.introEyebrow}>从同款模板开始</Text>
             <Text style={styles.introTitle}>保留版型，重新写入你的故事</Text>
             <Text style={styles.introBody}>调整配色、图案与个人标识，AI 会在现有雪服结构上生成专属方案。</Text>
-            <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.primaryInline}><Text style={styles.primaryInlineText}>✦ 开始创作</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.primaryInline}><Text style={styles.primaryInlineText}>开始创作</Text></Pressable>
           </View>
 
           <View style={styles.infoCard}>
@@ -229,8 +230,8 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
       </ScrollView>
 
       <View style={styles.bottomBar}>
-        <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.bottomPrimary}><Text style={styles.bottomPrimaryText}>✦ 开始创作</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={inCart ? "查看购物车" : "加入购物车"} onPress={inCart ? onOpenCart : onAddCart} style={styles.bottomIcon}><Text style={styles.bottomIconText}>{inCart ? "✓" : "▱"}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.bottomPrimary}><Text style={styles.bottomPrimaryText}>开始创作</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={inCart ? "查看购物车" : "加入购物车"} onPress={inCart ? onOpenCart : onAddCart} style={styles.bottomIcon}><AppIcon color={colors.ink} name={inCart ? "check" : "cart"} /></Pressable>
         <Pressable accessibilityRole="button" onPress={onBuy} style={styles.bottomSecondary}><Text style={styles.bottomSecondaryText}>购买成品</Text></Pressable>
       </View>
 
@@ -239,9 +240,9 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
           <Pressable accessibilityLabel="关闭规格" accessibilityRole="button" onPress={() => setSpecVisible(false)} style={styles.scrim} />
           <View accessibilityViewIsModal style={[styles.specSheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
             <View style={styles.sheetHandle} />
-            <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}>×</CircleButton></View>
+            <View style={styles.specHeader}><Image source={product.image} style={styles.specImage} /><View style={styles.specCopy}><Text style={styles.specTitle}>{product.title}</Text><Text style={styles.specMeta}>{selectedVariant.name} · 预计 10–18 个工作日</Text></View><CircleButton label="关闭" onPress={() => setSpecVisible(false)}><AppIcon color={colors.ink} name="close" /></CircleButton></View>
             <View style={styles.costCard}>{([["商品金额", `¥${selectedVariant.price.toLocaleString("zh-CN")}`], ["购买方式", "购买模板成品"], ["顺丰配送", "已包含"]] as const).map(([label, value]) => <Meta key={label} label={label} value={value} />)}</View>
-            <Pressable accessibilityRole="button" onPress={onCheckout} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>✓ 确认规格，进入结算</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={onCheckout} style={styles.sheetPrimary}><Text style={styles.sheetPrimaryText}>确认规格，进入结算</Text></Pressable>
           </View>
         </View>
       </Modal>
@@ -256,17 +257,17 @@ function CartScreen({ items, quantities, setQuantity, total, onBack, onCheckout,
     <View style={styles.flexScreen}>
       <DetailHeader backLabel="返回市场" title="购物车" subtitle="已加购商品，可继续购买或定制" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.cartSummary}><View><Text style={styles.serviceTitle}>加购清单</Text><Text style={styles.cartSummaryBody}>从市场加入的商品都会汇总在这里</Text></View><Text style={styles.cartSummaryIcon}>▱</Text></View>
+        <View style={styles.cartSummary}><View><Text style={styles.serviceTitle}>加购清单</Text><Text style={styles.cartSummaryBody}>从市场加入的商品都会汇总在这里</Text></View><Text style={styles.cartSummaryIcon}>本地购物车</Text></View>
         {items.length ? items.map((item) => (
           <View key={item.id} style={styles.cartCard}>
             <Pressable accessibilityRole="button" accessibilityLabel={`查看${item.title}`} onPress={() => onOpenProduct(item.id)}><Image source={item.image} style={styles.cartImage} /><View style={styles.cartType}><Text style={styles.cartTypeText}>可定制</Text></View></Pressable>
             <View style={styles.cartCopy}>
-              <View style={styles.cartTitleRow}><Pressable accessibilityLabel={`查看商品：${item.title}`} accessibilityRole="button" onPress={() => onOpenProduct(item.id)} style={styles.cartTitlePress}><Text numberOfLines={1} style={styles.cartTitle}>{item.title}</Text><Text style={styles.cartVariant}>{item.variant}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`移出购物车：${item.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onRemove(item.id)} style={styles.removeButton}><Text style={styles.removeText}>×</Text></Pressable></View>
-              <View style={styles.cartPriceRow}><View style={styles.quantity}><Pressable accessibilityLabel="减少数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) - 1)} style={styles.quantityButton}><Text>−</Text></Pressable><Text style={styles.quantityValue}>{quantities[item.id] ?? 1}</Text><Pressable accessibilityLabel="增加数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) + 1)} style={styles.quantityButton}><Text>＋</Text></Pressable></View><View><Text style={styles.cartPrice}>¥{(item.price * (quantities[item.id] ?? 1)).toLocaleString("zh-CN")}</Text>{(quantities[item.id] ?? 1) > 1 ? <Text style={styles.unitPrice}>单价 ¥{item.price.toLocaleString("zh-CN")}</Text> : null}</View></View>
+              <View style={styles.cartTitleRow}><Pressable accessibilityLabel={`查看商品：${item.title}`} accessibilityRole="button" onPress={() => onOpenProduct(item.id)} style={styles.cartTitlePress}><Text numberOfLines={1} style={styles.cartTitle}>{item.title}</Text><Text style={styles.cartVariant}>{item.variant}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`移出购物车：${item.title}`} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onRemove(item.id)} style={styles.removeButton}><AppIcon color={colors.muted} name="close" size={16} /></Pressable></View>
+              <View style={styles.cartPriceRow}><View style={styles.quantity}><Pressable accessibilityLabel="减少数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) - 1)} style={styles.quantityButton}><AppIcon color={colors.ink} name="minus" size={16} /></Pressable><Text style={styles.quantityValue}>{quantities[item.id] ?? 1}</Text><Pressable accessibilityLabel="增加数量" accessibilityRole="button" onPress={() => setQuantity(item.id, (quantities[item.id] ?? 1) + 1)} style={styles.quantityButton}><AppIcon color={colors.ink} name="plus" size={16} /></Pressable></View><View><Text style={styles.cartPrice}>¥{(item.price * (quantities[item.id] ?? 1)).toLocaleString("zh-CN")}</Text>{(quantities[item.id] ?? 1) > 1 ? <Text style={styles.unitPrice}>单价 ¥{item.price.toLocaleString("zh-CN")}</Text> : null}</View></View>
               <View style={styles.cartItemActions}><Pressable accessibilityRole="button" onPress={() => onBuy(item.id)} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>购买</Text></Pressable><Pressable accessibilityRole="button" onPress={onCustomize} style={styles.cartSmallButton}><Text style={styles.cartSmallText}>定制同款</Text></Pressable><Pressable accessibilityRole="button" onPress={onScene} style={styles.cartSceneButton}><Text style={styles.cartSceneText}>场景展示</Text></Pressable></View>
             </View>
           </View>
-        )) : <View style={styles.cartEmpty}><View style={styles.cartEmptyIcon}><Text style={styles.cartEmptyGlyph}>▱</Text></View><Text style={styles.cartEmptyTitle}>购物车还是空的</Text><Text style={styles.cartEmptyBody}>去市场挑选商品后再回来查看</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.cartEmptyButton}><Text style={styles.cartEmptyButtonText}>返回市场</Text></Pressable></View>}
+        )) : <View style={styles.cartEmpty}><View style={styles.cartEmptyIcon}><AppIcon color={colors.muted} name="cart" size={28} /></View><Text style={styles.cartEmptyTitle}>购物车还是空的</Text><Text style={styles.cartEmptyBody}>去市场挑选商品后再回来查看</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.cartEmptyButton}><Text style={styles.cartEmptyButtonText}>返回市场</Text></Pressable></View>}
       </ScrollView>
       {items.length ? <View style={styles.cartFooter}><View style={styles.cartFooterMeta}><Text style={styles.selectMeta}>共 {totalQuantity} 件 · {items.length} 个规格</Text><Text style={styles.cartFooterPrice}>¥{total.toLocaleString("zh-CN")}</Text></View><View style={styles.cartFooterActions}><Pressable accessibilityRole="button" onPress={onScene} style={styles.sceneFooterButton}><Text style={styles.sceneFooterText}>生成场景展示</Text></Pressable><Pressable accessibilityRole="button" onPress={onCheckout} style={styles.checkoutButton}><Text style={styles.checkoutButtonText}>去结算</Text></Pressable></View></View> : null}
     </View>
@@ -306,7 +307,7 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
         <Pressable accessibilityRole="button" onPress={() => { setAddingAddress(false); onOpenAddress(); }} style={styles.addressCard}>
           <View style={styles.addressPin}><Text style={styles.addressPinText}>⌖</Text></View>
           <View style={styles.addressCopy}><Text style={styles.addressName}>{address.name}  {address.phone}</Text><Text style={styles.addressDetail}>{address.detail}</Text></View>
-          <Text style={styles.addressArrow}>›</Text>
+          <AppIcon color={colors.muted} name="chevron-right" size={18} />
         </Pressable>
         <View style={styles.checkoutSection}>
           <SectionHeading title="商品信息" action={`${items.length} 件`} />
@@ -316,12 +317,12 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
           <SectionHeading title="金额明细" />
           <Meta label="商品金额" value={`¥${total.toLocaleString("zh-CN")}`} /><Meta label="定制服务" value="已包含" /><Meta label="运费" value="包邮" />
           <Text style={styles.paymentTitle}>支付偏好（不会发起真实支付）</Text>
-          <View style={styles.paymentRow}>{([['wechat', '微信支付'], ['alipay', '支付宝']] as const).map(([id, label]) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: payment === id }} onPress={() => setPayment(id)} style={[styles.paymentButton, payment === id && styles.paymentButtonActive]}><Text style={[styles.paymentText, payment === id && styles.paymentTextActive]}>{payment === id ? "✓ " : ""}{label}</Text></Pressable>)}</View>
+          <View style={styles.paymentRow}>{([['wechat', '微信支付'], ['alipay', '支付宝']] as const).map(([id, label]) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: payment === id }} onPress={() => setPayment(id)} style={[styles.paymentButton, payment === id && styles.paymentButtonActive]}><Text style={[styles.paymentText, payment === id && styles.paymentTextActive]}>{label}</Text></Pressable>)}</View>
         </View>
       </ScrollView>
       <View style={styles.checkoutFooter}>
         <View style={styles.footerTotal}><Text style={styles.totalLabel}>合计</Text><Text style={styles.totalPrice}>¥{total.toLocaleString("zh-CN")}</Text></View>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted(!termsAccepted)} style={styles.termsRow}><View style={[styles.termsBox, termsAccepted && styles.termsBoxActive]}><Text style={styles.termsCheck}>✓</Text></View><Text style={styles.termsText}>我已确认定制规格、制作周期与售后说明</Text></Pressable>
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted(!termsAccepted)} style={styles.termsRow}><View style={[styles.termsBox, termsAccepted && styles.termsBoxActive]}>{termsAccepted ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}</View><Text style={styles.termsText}>我已确认定制规格、制作周期与售后说明</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !termsAccepted || submitting }} disabled={!termsAccepted || submitting} onPress={onSubmit} style={[styles.submitButton, (!termsAccepted || submitting) && styles.submitButtonDisabled]}><Text style={styles.submitButtonText}>{submitting ? "正在生成演示单..." : "生成待支付演示单"}</Text></Pressable>
       </View>
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onCloseAddress} transparent visible={addressVisible}>
@@ -346,7 +347,7 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
                 <>
                   <Pressable accessibilityRole="button" accessibilityState={{ selected: address.detail !== officeAddress.detail }} onPress={() => onSelectAddress({ name: "演示用户", phone: "138 0000 0000", detail: "上海市静安区南京西路 100 号" })} style={[styles.addressOption, address.detail !== officeAddress.detail && styles.addressOptionActive]}><View style={styles.addressOptionTop}><Text style={styles.addressOptionName}>演示用户  138 0000 0000</Text><Text style={styles.defaultPill}>默认</Text></View><Text style={styles.addressOptionDetail}>上海市静安区南京西路 100 号</Text></Pressable>
                   <Pressable accessibilityRole="button" accessibilityState={{ selected: address.detail === officeAddress.detail }} onPress={() => onSelectAddress(officeAddress)} style={[styles.addressOption, address.detail === officeAddress.detail && styles.addressOptionActive]}><Text style={styles.addressOptionName}>{officeAddress.name}  {officeAddress.phone}</Text><Text style={styles.addressOptionDetail}>{officeAddress.detail}</Text></Pressable>
-                  <Pressable accessibilityRole="button" onPress={() => setAddingAddress(true)} style={styles.addAddressButton}><Text style={styles.addAddressButtonText}>＋ 新增收货地址</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => setAddingAddress(true)} style={styles.addAddressButton}><Text style={styles.addAddressButtonText}>新增收货地址</Text></Pressable>
                 </>
               )}
             </ScrollView>
@@ -357,7 +358,7 @@ function CheckoutScreen({ address, addressVisible, addressError, draftAddress, i
   );
 }
 
-function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={touchTargets.compactIconHitSlop} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}><Text style={styles.circleButtonText}>{children}</Text></Pressable>; }
+function CircleButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) { return <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={touchTargets.compactIconHitSlop} onPress={onPress} style={({ pressed }) => [styles.circleButton, pressed && styles.pressed]}>{typeof children === "string" ? <Text style={styles.circleButtonText}>{children}</Text> : children}</Pressable>; }
 function Tag({ label, dark = false }: { label: string; dark?: boolean }) { return <View style={[styles.tag, dark && styles.tagDark]}><Text style={[styles.tagText, dark && styles.tagTextDark]}>{label}</Text></View>; }
 function Meta({ label, value }: { label: string; value: string }) { return <View style={styles.metaRow}><Text style={styles.metaLabel}>{label}</Text><Text style={styles.metaValue}>{value}</Text></View>; }
 function InfoCard({ title, body }: { title: string; body: string }) { return <View style={styles.infoCard}><Text style={styles.infoTitle}>{title}</Text><Text style={styles.infoBody}>{body}</Text></View>; }

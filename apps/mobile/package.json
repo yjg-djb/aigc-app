@@ -6,6 +6,7 @@
   "packageManager": "pnpm@11.9.0",
   "main": "expo/AppEntry",
   "scripts": {
+    "start": "expo start --dev-client",
     "check:config": "node scripts/check-config.mjs",
     "test:contracts": "node --test scripts/mobile-contracts.test.mjs",
     "typecheck": "tsc --noEmit",

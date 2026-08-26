@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
 const works = [
@@ -45,7 +46,7 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
 
         <Section title="选择要发布的创作" subtitle="从“我的创作”选择一个可公开版本">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.workList}>
-            {works.map((work) => <Pressable key={work.id} accessibilityRole="button" accessibilityState={{ selected: work.id === selectedWork }} onPress={() => setSelectedWork(work.id)} style={[styles.workCard, work.id === selectedWork && styles.workCardActive]}><Image source={work.image} style={styles.workImage} /><View style={styles.workCopy}><Text numberOfLines={1} style={styles.workTitle}>{work.title}</Text><Text numberOfLines={1} style={styles.workMeta}>{work.meta}</Text></View>{work.id === selectedWork ? <View style={styles.selectedBadge}><Text style={styles.selectedBadgeText}>✓</Text></View> : null}</Pressable>)}
+            {works.map((work) => <Pressable key={work.id} accessibilityRole="button" accessibilityState={{ selected: work.id === selectedWork }} onPress={() => setSelectedWork(work.id)} style={({ pressed }) => [styles.workCard, work.id === selectedWork && styles.workCardActive, pressed && styles.pressed]}><Image source={work.image} style={styles.workImage} /><View style={styles.workCopy}><Text numberOfLines={1} style={styles.workTitle}>{work.title}</Text><Text numberOfLines={1} style={styles.workMeta}>{work.meta}</Text></View>{work.id === selectedWork ? <View style={styles.selectedBadge}><AppIcon color={colors.inverse} name="check" size={13} /></View> : null}</Pressable>)}
           </ScrollView>
         </Section>
 
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   workTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   workMeta: { ...typography.utility, color: colors.muted, marginTop: 3 },
   selectedBadge: { position: "absolute", top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  selectedBadgeText: { color: colors.inverse, fontWeight: "900" },
+  pressed: { opacity: 0.68 },
   typeRow: { flexDirection: "row", backgroundColor: colors.softFill, borderRadius: radii.md, padding: 4, marginBottom: 14 },
   typeButton: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   typeButtonActive: { backgroundColor: colors.surface, ...shadows.card },

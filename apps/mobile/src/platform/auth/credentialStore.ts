@@ -4,7 +4,7 @@ const ACCESS_TOKEN_KEY = "ido.session.access-token.v1";
 const REFRESH_TOKEN_KEY = "ido.session.refresh-token.v1";
 const ID_TOKEN_KEY = "ido.session.id-token.v1";
 const METADATA_KEY = "ido.session.metadata.v1";
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 
 const secureOptions: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
@@ -15,6 +15,7 @@ type StoredSessionMetadata = {
   readonly issuedAt: number;
   readonly expiresIn: number | null;
   readonly scope: string | null;
+  readonly sessionBinding: string;
 };
 
 export type StoredMobileSession = {
@@ -24,15 +25,21 @@ export type StoredMobileSession = {
   readonly issuedAt: number;
   readonly expiresIn: number | null;
   readonly scope: string | null;
+  readonly sessionBinding: string;
 };
 
 export type StoredMobileSessionSummary = {
   readonly present: boolean;
   readonly expiresAt: string | null;
+  readonly sessionBinding: string | null;
 };
 
 function isOpaqueToken(value: string | null): value is string {
   return typeof value === "string" && value.length >= 20;
+}
+
+function isSessionBinding(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 16 && value.length <= 512;
 }
 
 function isMetadata(value: unknown): value is StoredSessionMetadata {
@@ -44,7 +51,8 @@ function isMetadata(value: unknown): value is StoredSessionMetadata {
     && candidate.issuedAt > 0
     && (candidate.expiresIn === null
       || (typeof candidate.expiresIn === "number" && Number.isFinite(candidate.expiresIn) && candidate.expiresIn >= 0))
-    && (candidate.scope === null || typeof candidate.scope === "string");
+    && (candidate.scope === null || typeof candidate.scope === "string")
+    && isSessionBinding(candidate.sessionBinding);
 }
 
 async function clearSessionKeys(): Promise<void> {
@@ -71,6 +79,7 @@ export async function writeStoredMobileSession(session: StoredMobileSession): Pr
     issuedAt: session.issuedAt,
     expiresIn: session.expiresIn,
     scope: session.scope,
+    sessionBinding: session.sessionBinding,
   };
 
   await SecureStore.deleteItemAsync(METADATA_KEY, secureOptions);
@@ -112,6 +121,7 @@ export async function readStoredMobileSession(): Promise<StoredMobileSession | n
       issuedAt: metadata.issuedAt,
       expiresIn: metadata.expiresIn,
       scope: metadata.scope,
+      sessionBinding: metadata.sessionBinding,
     };
   } catch (error) {
     await clearSessionKeys();
@@ -123,17 +133,18 @@ function summaryFromMetadata(metadata: StoredSessionMetadata): StoredMobileSessi
   const expiresAt = metadata.expiresIn === null
     ? null
     : new Date((metadata.issuedAt + metadata.expiresIn) * 1_000).toISOString();
-  return { present: true, expiresAt };
+  return { present: true, expiresAt, sessionBinding: metadata.sessionBinding };
 }
 
 export async function readStoredMobileSessionSummary(): Promise<StoredMobileSessionSummary> {
   const session = await readStoredMobileSession();
-  if (!session) return { present: false, expiresAt: null };
+  if (!session) return { present: false, expiresAt: null, sessionBinding: null };
   return summaryFromMetadata({
     format: FORMAT_VERSION,
     issuedAt: session.issuedAt,
     expiresIn: session.expiresIn,
     scope: session.scope,
+    sessionBinding: session.sessionBinding,
   });
 }
 

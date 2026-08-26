@@ -14,6 +14,7 @@ import {
 import { demoOrders, type DemoOrder, type DemoOrderStatus } from "../../shared/catalog/demoOrders";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 
 const copy = zhCN.entries.orders;
 type OrderFilter = "all" | DemoOrderStatus;
@@ -77,7 +78,7 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
           onPress={handleBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
         >
-          <Text style={styles.backIcon}>‹</Text>
+          <AppIcon color={colors.ink} name="back" size={22} />
         </Pressable>
         <TextInput
           accessibilityLabel={copy.searchPlaceholder}
@@ -145,7 +146,7 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
           </View>
         ) : (
           <View accessibilityRole="summary" style={styles.emptyState}>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><Text style={styles.emptyMarkText}>✓</Text></View>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View>
             <Text style={styles.emptyTitle}>{emptyCopy.title}</Text>
             <Text style={styles.emptyBody}>{emptyCopy.body}</Text>
           </View>
@@ -187,7 +188,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   searchHeader: { minHeight: 64, paddingLeft: spacing.xxs, paddingRight: spacing.sm, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backIcon: { color: colors.ink, fontSize: 38, lineHeight: 40, fontWeight: "300" },
   searchInput: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },
   searchButton: { minWidth: 66, minHeight: touchTargets.minimum, marginLeft: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
   searchButtonText: { ...typography.body, color: colors.inverse, fontWeight: "800" },
@@ -218,7 +218,6 @@ const styles = StyleSheet.create({
   orderActionText: { ...typography.label, color: colors.inverse, fontWeight: "900" },
   emptyState: { minHeight: 240, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl },
   emptyMark: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  emptyMarkText: { color: colors.muted, fontSize: 24, lineHeight: 28 },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: 14 },
   emptyBody: { ...typography.body, color: colors.muted, textAlign: "center", marginTop: spacing.xxs },
   footer: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: spacing.xl },
