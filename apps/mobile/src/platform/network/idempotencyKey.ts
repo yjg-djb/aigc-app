@@ -1,0 +1,53 @@
+import { MobileApiError } from "./apiError.ts";
+
+let mutationSequence = 0;
+
+function hash32(value: string, seed: number): number {
+  let hash = seed >>> 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+function hex32(value: number): string {
+  return value.toString(16).padStart(8, "0");
+}
+
+/**
+ * Creates a UUID-shaped, per-session operation identifier from the OIDC session binding.
+ * It is an idempotency identifier, not a credential or a cryptographic proof.
+ */
+export function createSessionBoundIdempotencyKey(
+  sessionBinding: string | null,
+  operation: "account-profile" | "account-preferences",
+  now = Date.now(),
+): string {
+  if (!sessionBinding || sessionBinding.length < 16) {
+    throw new MobileApiError({
+      kind: "authentication",
+      code: "ACCOUNT_SESSION_BINDING_MISSING",
+      message: "安全会话尚未完成绑定，请重新验证账号后再保存。",
+    });
+  }
+  if (!Number.isFinite(now) || now < 0) {
+    throw new MobileApiError({
+      kind: "configuration",
+      code: "ACCOUNT_IDEMPOTENCY_CLOCK_INVALID",
+      message: "设备时间无效，无法创建安全的写入请求。",
+    });
+  }
+
+  mutationSequence = (mutationSequence + 1) % Number.MAX_SAFE_INTEGER;
+  const seed = `${sessionBinding}\u0000${operation}\u0000${Math.trunc(now)}\u0000${mutationSequence}`;
+  const reverse = [...seed].reverse().join("");
+  const raw = [
+    hex32(hash32(seed, 0x811c9dc5)),
+    hex32(hash32(reverse, 0x9e3779b9)),
+    hex32(hash32(`${seed}:${reverse}`, 0x85ebca6b)),
+    hex32(hash32(`${reverse}:${seed}`, 0xc2b2ae35)),
+  ].join("");
+  const versioned = `${raw.slice(0, 12)}5${raw.slice(13, 16)}8${raw.slice(17)}`;
+  return `${versioned.slice(0, 8)}-${versioned.slice(8, 12)}-${versioned.slice(12, 16)}-${versioned.slice(16, 20)}-${versioned.slice(20)}`;
+}

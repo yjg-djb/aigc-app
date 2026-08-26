@@ -1,7 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { verifyMobileAccount, type MobileAccountCenter } from "../../shared/account/accountSessionRepository.ts";
+import {
+  type MobileAccountCenter,
+  type MobileAccountPreferencesUpdate,
+  type MobileAccountProfileUpdate,
+  type VerifiedMobileAccountMutation,
+} from "../../shared/account/accountSessionRepository.ts";
+import {
+  updateMobileAccountPreferences,
+  updateMobileAccountProfile,
+  verifyMobileAccount,
+} from "../../shared/account/mobileAccountSessionRepository.ts";
 import { registerMobileApiSessionProvider } from "../../shared/api/mobileApi.ts";
+import { MobileApiError, isMobileApiError } from "../network/apiError.ts";
 import {
   classifyMobileAccountReadFailure,
   mobileAccountAuthenticationRequired,
@@ -17,7 +28,7 @@ import {
 registerMobileApiSessionProvider(mobileOidcAdapter);
 
 export type MobileSessionStatus = "booting" | "signed-out" | "unverified" | "authenticated" | "error";
-export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | null;
+export type MobileSessionOperation = "sign-in" | "verify" | "refresh" | "sign-out" | "update-profile" | "update-preferences" | null;
 
 type MobileSessionState = {
   readonly status: MobileSessionStatus;
@@ -37,6 +48,8 @@ type MobileSessionContextValue = MobileSessionState & {
   verify(): Promise<void>;
   refresh(): Promise<void>;
   signOut(): Promise<void>;
+  updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;
+  updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;
 };
 
 type SessionSummary = {
@@ -74,8 +87,16 @@ async function verifiedState(summary: SessionSummary, operation: MobileSessionOp
   };
 }
 
+function isAccountVersionConflict(error: unknown): boolean {
+  return isMobileApiError(error) && (
+    error.code === "ACCOUNT_PROFILE_VERSION_CONFLICT"
+    || error.code === "ACCOUNT_PREFERENCES_VERSION_CONFLICT"
+  );
+}
+
 export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MobileSessionState>(initialState);
+  const mutationInFlight = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -194,6 +215,134 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const runAccountMutation = useCallback(async (
+    operation: "update-profile" | "update-preferences",
+    expectedSessionBinding: string,
+    mutate: () => Promise<VerifiedMobileAccountMutation>,
+  ): Promise<VerifiedMobileAccountMutation> => {
+    if (mutationInFlight.current) {
+      throw new MobileApiError({
+        kind: "configuration",
+        code: "ACCOUNT_MUTATION_IN_PROGRESS",
+        message: "另一个账号保存操作仍在进行，请等待其完成。",
+      });
+    }
+    mutationInFlight.current = true;
+    setState((current) => ({
+      ...current,
+      operation,
+      message: operation === "update-profile" ? "正在保存资料并重读服务端…" : "正在保存偏好并重读服务端…",
+    }));
+    try {
+      const result = await mutate();
+      const currentSummary = await mobileOidcAdapter.readSummary().catch((cause): never => {
+        throw new MobileApiError({
+          kind: "authentication",
+          code: "ACCOUNT_SESSION_RECHECK_FAILED",
+          message: "写入后无法复核本机安全会话；已丢弃迟到结果，请重新登录确认账号状态。",
+          cause,
+        });
+      });
+      if (!currentSummary.present || currentSummary.sessionBinding !== expectedSessionBinding) {
+        throw new MobileApiError({
+          kind: "authentication",
+          code: "ACCOUNT_SESSION_CHANGED",
+          message: "保存期间安全会话已经结束或切换；已丢弃迟到的账号结果，请重新验证。",
+        });
+      }
+      setState((current) => ({
+        ...current,
+        status: "authenticated",
+        operation: null,
+        account: result.account,
+        requestId: result.requestId,
+        traceId: result.traceId,
+        accountRead: mobileAccountReadReady,
+        message: operation === "update-profile"
+          ? "资料已写入，并已重新读取服务端权威状态。"
+          : "偏好已写入，并已重新读取服务端权威状态。",
+      }));
+      return result;
+    } catch (error) {
+      if (isAccountVersionConflict(error)) {
+        try {
+          const verified = await verifyMobileAccount();
+          setState((current) => ({
+            ...current,
+            status: "authenticated",
+            operation: null,
+            account: verified.account,
+            requestId: verified.requestId,
+            traceId: verified.traceId,
+            accountRead: mobileAccountReadReady,
+            message: "检测到其他设备的更新，已重读服务端；当前输入尚未提交。",
+          }));
+        } catch (reconcileError) {
+          const message = describeMobileSessionError(reconcileError);
+          setState((current) => ({
+            ...current,
+            operation: null,
+            accountRead: classifyMobileAccountReadFailure(reconcileError, message),
+            message: `检测到版本冲突，但重新读取账号失败：${message}`,
+          }));
+          throw new MobileApiError({
+            kind: isMobileApiError(reconcileError) ? reconcileError.kind : "server",
+            code: "ACCOUNT_CONFLICT_RECONCILE_FAILED",
+            message: "账号已在其他设备更新，但当前无法重读权威状态；请恢复网络后先重新验证账号。",
+            status: 409,
+            traceId: isMobileApiError(reconcileError) ? reconcileError.traceId : null,
+            retryable: true,
+            cause: reconcileError,
+          });
+        }
+      } else if (isMobileApiError(error) && (error.kind === "authentication" || error.status === 401)) {
+        const summary = await mobileOidcAdapter.readSummary().catch(
+          (): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }),
+        );
+        setState({
+          ...initialState,
+          status: summary.present ? "unverified" : "signed-out",
+          expiresAt: summary.expiresAt,
+          sessionBinding: summary.sessionBinding,
+          accountRead: mobileAccountAuthenticationRequired(error.message),
+          message: error.message,
+        });
+      } else {
+        const message = describeMobileSessionError(error);
+        setState((current) => ({
+          ...current,
+          operation: null,
+          message: `账号保存尚未确认：${message}`,
+        }));
+      }
+      throw error;
+    } finally {
+      mutationInFlight.current = false;
+    }
+  }, []);
+
+  const updateProfile = useCallback(async (input: MobileAccountProfileUpdate) => {
+    if (state.status !== "authenticated" || !state.account || !state.sessionBinding) {
+      throw new MobileApiError({
+        kind: "authentication",
+        code: "AUTHENTICATION_REQUIRED",
+        message: "请先验证真实账号后再保存资料。",
+      });
+    }
+    return runAccountMutation("update-profile", state.sessionBinding, () => updateMobileAccountProfile(input));
+  }, [runAccountMutation, state.account, state.sessionBinding, state.status]);
+
+  const updatePreferences = useCallback(async (input: MobileAccountPreferencesUpdate) => {
+    if (state.status !== "authenticated" || !state.account || !state.sessionBinding) {
+      throw new MobileApiError({
+        kind: "authentication",
+        code: "AUTHENTICATION_REQUIRED",
+        message: "请先验证真实账号后再保存偏好。",
+      });
+    }
+    return runAccountMutation("update-preferences", state.sessionBinding, () => updateMobileAccountPreferences(input));
+  }, [runAccountMutation, state.account, state.sessionBinding, state.status]);
+
   const value = useMemo<MobileSessionContextValue>(() => ({
     ...state,
     busy: state.status === "booting" || state.operation !== null,
@@ -201,7 +350,9 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     verify,
     refresh,
     signOut,
-  }), [refresh, signIn, signOut, state, verify]);
+    updateProfile,
+    updatePreferences,
+  }), [refresh, signIn, signOut, state, updatePreferences, updateProfile, verify]);
 
   return <MobileSessionContext.Provider value={value}>{children}</MobileSessionContext.Provider>;
 }

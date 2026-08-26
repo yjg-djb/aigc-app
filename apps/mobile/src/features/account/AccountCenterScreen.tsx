@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
@@ -7,40 +7,20 @@ import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
-
-type ToggleKey = "autoSave" | "publicByDefault" | "searchable" | "recommendations" | "analytics";
+import { AccountWriteSections } from "./AccountWriteSections.tsx";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
-  const [toggles, setToggles] = useState<Record<ToggleKey, boolean>>({ autoSave: true, publicByDefault: false, searchable: true, recommendations: true, analytics: false });
   const [exportState, setExportState] = useState<"idle" | "preparing">("idle");
   const [deletePhrase, setDeletePhrase] = useState("");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    if (!session.account) return;
-    setDisplayName(session.account.profile.displayName);
-    setBio(session.account.profile.bio ?? "");
-    setAvatarUrl(session.account.profile.avatarUrl ?? "");
-    setToggles({
-      autoSave: session.account.preferences.autoSaveCreations,
-      publicByDefault: session.account.preferences.publishPublicByDefault,
-      searchable: session.account.preferences.discoverableProfile,
-      recommendations: session.account.preferences.personalizedRecommendations,
-      analytics: session.account.preferences.analyticsConsent,
-    });
-  }, [session.account]);
 
   const flash = (message: string) => {
     setNotice(message);
     scheduleTimeout("notice", () => setNotice(""), 2200);
   };
   const dismissNotice = () => { cancelTimeout("notice"); setNotice(""); };
-  const toggle = (key: ToggleKey) => setToggles((current) => ({ ...current, [key]: !current[key] }));
   const requestExport = () => {
     setExportState("preparing");
     flash("数据副本界面已就绪；真实任务需由账号服务创建");
@@ -51,7 +31,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
       <DetailHeader backLabel="我的" title="账号与隐私" subtitle="公开资料、隐私偏好、安全与账号数据" onBack={onBack} />
       {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={({ pressed }) => [styles.notice, pressed && styles.controlPressed]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.demoBanner}><Text style={styles.demoEyebrow}>REAL SESSION · DEMO WRITES</Text><Text style={styles.demoTitle}>登录与账号校验已接真实 Staging</Text><Text style={styles.demoBody}>安全登录、刷新、退出和账号只读校验为真实链路；资料编辑、偏好、导出、MFA 与注销仍是本地界面演示，不会伪造服务端成功。</Text></View>
+        <View style={styles.scopeBanner}><Text style={styles.scopeEyebrow}>REAL SESSION · REAL PROFILE/PREFERENCES</Text><Text style={styles.scopeTitle}>账号资料与偏好已接真实 Staging</Text><Text style={styles.scopeBody}>登录、读取、资料与偏好保存均走真实服务端；成功前必须校验写入回执并重新读取权威账号。导出、MFA 与注销仍未接写操作，不会伪造服务端成功。</Text></View>
 
         <Section title={zhCN.accountSession.title} subtitle={zhCN.accountSession.subtitle}>
           {pendingDestination ? (
@@ -84,20 +64,13 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
 
         {session.account ? (
           <>
-            <Section title="公开资料" subtitle="已读取真实账号值；当前编辑与保存仍为本地演示">
-              <Field label="昵称" value={displayName} onChangeText={setDisplayName} maxLength={32} />
-              <Field label="个人简介" value={bio} onChangeText={setBio} maxLength={120} multiline />
-              <Field label="头像地址" value={avatarUrl} onChangeText={setAvatarUrl} autoCapitalize="none" />
-              <Pressable accessibilityRole="button" onPress={() => flash("资料保存界面已验证；当前未写入身份服务")} style={({ pressed }) => [styles.primaryButton, pressed && styles.controlPressed]}><Text style={styles.primaryButtonText}>保存公开资料</Text></Pressable>
-            </Section>
-
-            <Section title="隐私与创作偏好" subtitle="真实账号下应跨设备同步">
-              <ToggleRow label="自动保存创作" description="编辑过程中持续保存草稿" enabled={toggles.autoSave} onPress={() => toggle("autoSave")} />
-              <ToggleRow label="作品默认公开" description="发布时默认允许社区浏览" enabled={toggles.publicByDefault} onPress={() => toggle("publicByDefault")} />
-              <ToggleRow label="允许搜索我的主页" description="其他用户可以通过搜索找到你" enabled={toggles.searchable} onPress={() => toggle("searchable")} />
-              <ToggleRow label="个性化推荐" description="根据浏览和收藏调整推荐内容" enabled={toggles.recommendations} onPress={() => toggle("recommendations")} />
-              <ToggleRow label="匿名统计" description="默认关闭；开启后只发送非敏感使用指标" enabled={toggles.analytics} onPress={() => toggle("analytics")} />
-            </Section>
+            <AccountWriteSections
+              account={session.account}
+              disabled={session.busy || session.accountRead.status !== "ready" || session.status !== "authenticated"}
+              sessionBinding={session.sessionBinding}
+              updatePreferences={session.updatePreferences}
+              updateProfile={session.updateProfile}
+            />
 
             <Section title="数据副本" subtitle="导出任务创建后 24 小时内可下载">
               <View style={styles.infoRow}><View><Text style={styles.infoLabel}>最新导出任务</Text><Text style={styles.infoBody}>{exportState === "preparing" ? "准备中 · 演示状态" : `服务端只读记录 ${session.account.exportCount} 项`}</Text></View><Text style={styles.infoFormat}>JSON</Text></View>
@@ -124,14 +97,6 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
 
 function Section({ title, subtitle, danger = false, children }: { title: string; subtitle: string; danger?: boolean; children: React.ReactNode }) {
   return <View style={[styles.section, danger && styles.dangerSection]}><Text style={[styles.sectionTitle, danger && styles.dangerTitle]}>{title}</Text><Text style={styles.sectionSubtitle}>{subtitle}</Text><View style={styles.sectionBody}>{children}</View></View>;
-}
-
-function Field({ label, multiline = false, ...props }: React.ComponentProps<typeof TextInput> & { label: string; multiline?: boolean }) {
-  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? label} multiline={multiline} placeholderTextColor={colors.quiet} style={[styles.input, multiline && styles.textarea]} /></View>;
-}
-
-function ToggleRow({ label, description, enabled, onPress }: { label: string; description: string; enabled: boolean; onPress: () => void }) {
-  return <Pressable accessibilityHint={description} accessibilityLabel={label} accessibilityRole="switch" accessibilityState={{ checked: enabled }} onPress={onPress} style={({ pressed }) => [styles.toggleRow, pressed && styles.rowPressed]}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{label}</Text><Text style={styles.rowDescription}>{description}</Text></View><View style={[styles.switchTrack, enabled && styles.switchTrackActive]}><View style={[styles.switchThumb, enabled && styles.switchThumbActive]} /></View></Pressable>;
 }
 
 function ActionRow({ title, description, action, onPress }: { title: string; description: string; action: string; onPress: () => void }) {
@@ -212,10 +177,10 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 13 },
   notice: { position: "absolute", top: 78, left: spacing.lg, right: spacing.lg, zIndex: 20, minHeight: 42, borderRadius: radii.pill, backgroundColor: colors.darkGlass, paddingHorizontal: 15, alignItems: "center", justifyContent: "center" },
   noticeText: { ...typography.small, color: colors.inverse, fontWeight: "800", textAlign: "center" },
-  demoBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: 16 },
-  demoEyebrow: { ...typography.utility, color: colors.inverseQuiet },
-  demoTitle: { ...typography.heading, color: colors.inverse, marginTop: 4 },
-  demoBody: { ...typography.small, color: colors.inverseMuted, marginTop: 5 },
+  scopeBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: 16 },
+  scopeEyebrow: { ...typography.utility, color: colors.inverseQuiet },
+  scopeTitle: { ...typography.heading, color: colors.inverse, marginTop: 4 },
+  scopeBody: { ...typography.small, color: colors.inverseMuted, marginTop: 5 },
   pendingDestination: { borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.infoSoft, padding: spacing.sm },
   pendingDestinationLabel: { ...typography.utility, color: colors.muted },
   pendingDestinationValue: { ...typography.heading, color: colors.ink, marginTop: spacing.xxs },
@@ -248,22 +213,12 @@ const styles = StyleSheet.create({
   dangerTitle: { color: colors.rose },
   sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: 3 },
   sectionBody: { marginTop: 13, gap: 10 },
-  field: { gap: 5 },
-  fieldLabel: { ...typography.label, color: colors.secondaryInk },
   input: { minHeight: 46, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 13, ...typography.body, color: colors.ink },
-  textarea: { minHeight: 84, paddingTop: 12, textAlignVertical: "top" },
-  primaryButton: { minHeight: 46, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  primaryButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   secondaryButton: { minHeight: 44, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   secondaryButtonText: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
-  toggleRow: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   rowCopy: { flex: 1, minWidth: 0 },
   rowTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
   rowDescription: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  switchTrack: { width: 42, height: 24, borderRadius: 12, backgroundColor: colors.subduedFill, padding: 3 },
-  switchTrackActive: { backgroundColor: colors.teal },
-  switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.surface },
-  switchThumbActive: { transform: [{ translateX: 18 }] },
   infoRow: { minHeight: 54, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   infoLabel: { ...typography.small, color: colors.ink, fontWeight: "900" },
   infoBody: { ...typography.utility, color: colors.muted, marginTop: 2 },

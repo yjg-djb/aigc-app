@@ -16,8 +16,10 @@ import {
 } from "../src/platform/navigation/protectedLinkContinuationCodec.ts";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "../src/platform/navigation/consumerNavigationStack.ts";
 import { classifyMobileAccountReadFailure } from "../src/platform/auth/accountReadState.ts";
+import { classifyMobileAccountMutationFailure } from "../src/platform/auth/accountMutationState.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
 import { MobileApiError, isMobileApiError } from "../src/platform/network/apiError.ts";
+import { createSessionBoundIdempotencyKey } from "../src/platform/network/idempotencyKey.ts";
 import { unavailableCapability } from "../src/platform/runtime/capabilityResult.ts";
 import { MOBILE_LAYOUT_ACCEPTANCE_SCENARIOS, resolveMobileLayoutPolicy } from "../src/shared/layout/mobileLayoutPolicy.ts";
 import {
@@ -45,6 +47,7 @@ import {
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
+import { createAccountSessionRepository } from "../src/shared/account/accountSessionRepository.ts";
 import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
 import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
 
@@ -93,6 +96,28 @@ const publicContentFixture = {
   viewer_liked: false,
   viewer_saved: false,
   viewer_following: false,
+};
+
+const accountCenterFixture = {
+  profile: {
+    display_name: "测试用户",
+    bio: "移动端真实资料",
+    avatar_url: "https://assets.example.com/avatar.png",
+    version: 2,
+    account_status: "active",
+    updated_at: "2026-08-26T02:00:00.000Z",
+  },
+  preferences: {
+    auto_save_creations: true,
+    publish_public_by_default: false,
+    personalized_recommendations: true,
+    analytics_consent: false,
+    discoverable_profile: true,
+    version: 3,
+    updated_at: "2026-08-26T02:00:00.000Z",
+  },
+  exports: [],
+  deletion: null,
 };
 
 const checkoutFixture = {
@@ -430,6 +455,173 @@ test("classifies account 401, offline, and protocol failures without demo fallba
     sessionInvalidated: true,
   });
   assert.equal(classifyMobileAccountReadFailure(rejectedRefresh).status, "authentication-required");
+});
+
+test("writes account profile with version and idempotency before an authoritative re-read", async () => {
+  const calls = [];
+  const idempotencyKey = "10000000-0000-4000-8000-000000000010";
+  const client = {
+    request() { throw new Error("request() must not bypass response metadata"); },
+    async requestWithMetadata(path, options) {
+      calls.push({ path, options });
+      if (path === "/api/account/profile") {
+        return {
+          data: accountCenterFixture.profile,
+          status: 200,
+          clientRequestId: "client-write",
+          requestId: "server-write",
+          traceId: "trace-write",
+        };
+      }
+      return {
+        data: accountCenterFixture,
+        status: 200,
+        clientRequestId: "client-read",
+        requestId: "server-read",
+        traceId: "trace-read",
+      };
+    },
+  };
+  const repository = createAccountSessionRepository(client);
+  const result = await repository.updateProfile({
+    displayName: "  测试用户  ",
+    bio: " 移动端真实资料 ",
+    avatarUrl: "https://assets.example.com/avatar.png",
+    expectedVersion: 1,
+    idempotencyKey,
+  });
+
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], {
+    path: "/api/account/profile",
+    options: {
+      method: "PATCH",
+      auth: "required",
+      idempotencyKey,
+      body: {
+        expected_version: 1,
+        display_name: "测试用户",
+        bio: "移动端真实资料",
+        avatar_url: "https://assets.example.com/avatar.png",
+        idempotency_key: idempotencyKey,
+      },
+    },
+  });
+  assert.equal(calls[1].path, "/api/account");
+  assert.equal(result.mutationRequestId, "server-write");
+  assert.equal(result.requestId, "server-read");
+  assert.equal(result.account.profile.version, 2);
+});
+
+test("writes account preferences only after the server version advances and re-reads", async () => {
+  const calls = [];
+  const idempotencyKey = "10000000-0000-4000-8000-000000000011";
+  const client = {
+    request() { throw new Error("request() must not bypass response metadata"); },
+    async requestWithMetadata(path, options) {
+      calls.push({ path, options });
+      if (path === "/api/account/preferences") {
+        return {
+          data: accountCenterFixture.preferences,
+          status: 200,
+          clientRequestId: "client-write",
+          requestId: "server-write-preferences",
+          traceId: null,
+        };
+      }
+      return {
+        data: accountCenterFixture,
+        status: 200,
+        clientRequestId: "client-read",
+        requestId: "server-read-preferences",
+        traceId: null,
+      };
+    },
+  };
+  const repository = createAccountSessionRepository(client);
+  const result = await repository.updatePreferences({
+    autoSaveCreations: true,
+    publishPublicByDefault: false,
+    personalizedRecommendations: true,
+    analyticsConsent: false,
+    discoverableProfile: true,
+    expectedVersion: 2,
+    idempotencyKey,
+  });
+
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].options.idempotencyKey, idempotencyKey);
+  assert.equal(calls[0].options.body.expected_version, 2);
+  assert.equal(calls[0].options.body.idempotency_key, idempotencyKey);
+  assert.equal(result.account.preferences.version, 3);
+  assert.equal(result.requestId, "server-read-preferences");
+});
+
+test("does not claim account-write success without auditable metadata or a valid version", async () => {
+  const missingRequestId = createAccountSessionRepository({
+    request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return {
+        data: accountCenterFixture.profile,
+        status: 200,
+        clientRequestId: "client-write",
+        requestId: null,
+        traceId: "trace-missing",
+      };
+    },
+  });
+  await assert.rejects(missingRequestId.updateProfile({
+    displayName: "测试用户",
+    bio: "移动端真实资料",
+    avatarUrl: "https://assets.example.com/avatar.png",
+    expectedVersion: 1,
+    idempotencyKey: "10000000-0000-4000-8000-000000000012",
+  }), (error) => isMobileApiError(error) && error.code === "ACCOUNT_MUTATION_REQUEST_ID_MISSING");
+
+  const staleVersion = createAccountSessionRepository({
+    request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return {
+        data: { ...accountCenterFixture.profile, version: 4 },
+        status: 200,
+        clientRequestId: "client-write",
+        requestId: "server-write",
+        traceId: null,
+      };
+    },
+  });
+  await assert.rejects(staleVersion.updateProfile({
+    displayName: "测试用户",
+    bio: "移动端真实资料",
+    avatarUrl: "https://assets.example.com/avatar.png",
+    expectedVersion: 1,
+    idempotencyKey: "10000000-0000-4000-8000-000000000013",
+  }), (error) => isMobileApiError(error) && error.code === "ACCOUNT_RESPONSE_INVALID");
+});
+
+test("keeps account mutation retry policy explicit and session-bound keys unique", () => {
+  const first = createSessionBoundIdempotencyKey("session-binding-for-contract-tests", "account-profile", 1_777_000_000_000);
+  const second = createSessionBoundIdempotencyKey("session-binding-for-contract-tests", "account-profile", 1_777_000_000_000);
+  assert.match(first, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/u);
+  assert.notEqual(first, second);
+  assert.equal(classifyMobileAccountMutationFailure(new MobileApiError({
+    kind: "network",
+    code: "NETWORK_UNAVAILABLE",
+    message: "网络不可用。",
+    retryable: true,
+  })).retryPolicy, "same-key");
+  assert.equal(classifyMobileAccountMutationFailure(new MobileApiError({
+    kind: "server",
+    code: "ACCOUNT_PROFILE_VERSION_CONFLICT",
+    message: "资料已更新。",
+    status: 409,
+  })).retryPolicy, "new-key");
+  assert.equal(classifyMobileAccountMutationFailure(new MobileApiError({
+    kind: "authentication",
+    code: "UNAUTHORIZED",
+    message: "请重新登录。",
+    status: 401,
+  })).retryPolicy, "sign-in");
 });
 
 test("deduplicates immediate consumer deep-link replays without changing business state", () => {
@@ -1607,9 +1799,10 @@ test("keeps P1 text and active controls above the minimum contrast boundary", as
 });
 
 test("uses owned scalable icons and visible pressed feedback on P1 account and core flows", async () => {
-  const [icons, account, discover, market, commerce, profile] = await Promise.all([
+  const [icons, account, accountWrites, discover, market, commerce, profile] = await Promise.all([
     readFile(new URL("../src/shared/ui/AppIcon.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8"),
@@ -1617,9 +1810,9 @@ test("uses owned scalable icons and visible pressed feedback on P1 account and c
   ]);
 
   assert.match(icons, /importantForAccessibility="no-hide-descendants"/);
-  assert.match(account, /style=\{\(\{ pressed \}\) => \[styles\.toggleRow, pressed && styles\.rowPressed\]\}/);
+  assert.match(accountWrites, /style=\{\(\{ pressed \}\) => \[styles\.toggleRow, disabled && styles\.controlDisabled, pressed && !disabled && styles\.controlPressed\]\}/);
   assert.match(account, /styles\.controlPressed/);
-  assert.match(account, /accessibilityRole="switch"/);
+  assert.match(accountWrites, /accessibilityRole="switch"/);
   for (const source of [discover, market, commerce, profile]) {
     assert.match(source, /<AppIcon/);
     assert.match(source, /pressed && styles\./);
@@ -1695,20 +1888,40 @@ test("keeps after-sales and publishing actions local until authoritative service
   assert.doesNotMatch(copy, /["“](退款成功|审核提交成功|内容已撤回)["”]/);
 });
 
-test("keeps account writes bounded while the approved real session remains explicit", async () => {
-  const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
+test("connects real profile and preference writes while keeping sensitive account actions bounded", async () => {
+  const [account, writes, controller, repository, provider] = await Promise.all([
+    readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/account/useAccountWriteController.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/account/accountSessionRepository.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"),
+  ]);
   const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
   const apiClient = await readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8");
   const capability = await readFile(new URL("../src/platform/runtime/capabilityResult.ts", import.meta.url), "utf8");
-  const copy = `${account}\n${profile}`;
+  const copy = `${account}\n${writes}\n${controller}\n${profile}`;
 
-  assert.match(account, /REAL SESSION · DEMO WRITES/);
-  assert.match(account, /登录与账号校验已接真实 Staging/);
+  assert.match(account, /REAL SESSION · REAL PROFILE\/PREFERENCES/);
+  assert.match(account, /账号资料与偏好已接真实 Staging/);
   assert.match(account, /不会伪造服务端成功/);
-  assert.match(account, /资料编辑、偏好、导出、MFA 与注销仍是本地界面演示/);
+  assert.match(account, /导出、MFA 与注销仍未接写操作/);
   assert.match(account, /当前未向服务端提交申请/);
   assert.match(account, /远端退出并清除/);
   assert.match(account, /Request ID/);
+  assert.match(writes, /保存后强制重读/);
+  assert.match(writes, /使用同一请求重试/);
+  assert.match(writes, /采用服务端值/);
+  assert.match(controller, /createSessionBoundIdempotencyKey/);
+  assert.match(controller, /retryPolicy !== "same-key"/);
+  assert.match(repository, /expected_version/);
+  assert.match(repository, /idempotency_key/);
+  assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account\/profile"/);
+  assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account\/preferences"/);
+  assert.match(repository, /const verified = await verify\(\)/);
+  assert.match(provider, /isAccountVersionConflict/);
+  assert.match(provider, /检测到其他设备的更新，已重读服务端/);
+  assert.match(provider, /currentSummary\.sessionBinding !== expectedSessionBinding/);
+  assert.match(provider, /code: "ACCOUNT_SESSION_CHANGED"/);
   assert.match(profile, /演示设置只保存在当前设备/);
   assert.doesNotMatch(copy, /登录成功|授权成功|绑定成功|注销成功|退出成功/);
   assert.doesNotMatch(copy, /\bfetch\s*\(/);
@@ -1743,12 +1956,13 @@ test("renders explicit account loading, 401, offline, error, retry, and accessib
 });
 
 test("routes approved OIDC and SecureStore only through the platform adapter and formal provider", async () => {
-  const [adapter, store, continuationStore, provider, repository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
+  const [adapter, store, continuationStore, provider, repository, wiredRepository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
     readFile(new URL("../src/platform/auth/mobileOidcAdapter.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/credentialStore.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/protectedLinkContinuationStore.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/shared/account/accountSessionRepository.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/account/mobileAccountSessionRepository.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
     readFile(new URL("../App.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8"),
@@ -1785,7 +1999,8 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(provider, /registerMobileApiSessionProvider\(mobileOidcAdapter\)/);
   assert.match(provider, /\? "unverified" :/);
   assert.match(provider, /verifyMobileAccount\(\)/);
-  assert.match(repository, /mobileApi\.requestWithMetadata<unknown>\("\/api\/account", \{ auth: "required" \}\)/);
+  assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account", \{ auth: "required" \}\)/);
+  assert.match(wiredRepository, /createAccountSessionRepository\(mobileApi\)/);
   assert.match(repository, /ACCOUNT_REQUEST_ID_MISSING/);
   assert.match(repository, /decodeAccountCenter/);
   assert.match(account, /useMobileSession\(\)/);
@@ -1993,6 +2208,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const [shareSheet, createScreen, history, studioPanels, commerce, discover, profile] = modalSources;
   const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
+  const accountWrites = await readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8");
   const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
   const conversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");
   const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
@@ -2017,7 +2233,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(createPanels, /<View accessibilityViewIsModal style=\{styles\.fullPanel\}>/);
   assert.match(app, /<View pointerEvents=\{activeRoute \? "none" : "auto"\} style=\{styles\.screen\}>/);
   assert.match(app, /detailScreen: \{ \.\.\.StyleSheet\.absoluteFill, zIndex: 10/);
-  assert.match(account, /accessibilityLabel=\{props\.accessibilityLabel \?\? label\}/);
+  assert.match(accountWrites, /accessibilityLabel=\{props\.accessibilityLabel \?\? label\}/);
   assert.match(content, /accessibilityLabel="搜索作品、商品、店铺或创作者"/);
   assert.match(conversation, /accessibilityLabel="创作描述"/);
   assert.match(createPanels, /accessibilityLabel="刻字内容"/);

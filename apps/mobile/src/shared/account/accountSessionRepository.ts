@@ -1,5 +1,7 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import { mobileApi } from "../api/mobileApi.ts";
+import type { MobileApiClient, MobileApiResponse } from "../../platform/network/apiClient.ts";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export type MobileAccountProfile = {
   readonly displayName: string;
@@ -32,6 +34,35 @@ export type VerifiedMobileAccount = {
   readonly requestId: string;
   readonly traceId: string | null;
 };
+
+export type MobileAccountProfileUpdate = {
+  readonly displayName: string;
+  readonly bio: string;
+  readonly avatarUrl: string;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+};
+
+export type MobileAccountPreferencesUpdate = {
+  readonly autoSaveCreations: boolean;
+  readonly publishPublicByDefault: boolean;
+  readonly personalizedRecommendations: boolean;
+  readonly analyticsConsent: boolean;
+  readonly discoverableProfile: boolean;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+};
+
+export type VerifiedMobileAccountMutation = VerifiedMobileAccount & {
+  readonly mutationRequestId: string;
+  readonly mutationTraceId: string | null;
+};
+
+export interface MobileAccountSessionRepository {
+  verify(): Promise<VerifiedMobileAccount>;
+  updateProfile(input: MobileAccountProfileUpdate): Promise<VerifiedMobileAccountMutation>;
+  updatePreferences(input: MobileAccountPreferencesUpdate): Promise<VerifiedMobileAccountMutation>;
+}
 
 function record(value: unknown, label: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -66,6 +97,80 @@ function protocolError(message: string): MobileApiError {
     code: "ACCOUNT_RESPONSE_INVALID",
     message,
   });
+}
+
+function configurationError(code: string, message: string): MobileApiError {
+  return new MobileApiError({ kind: "configuration", code, message });
+}
+
+function positiveVersion(value: number): number {
+  if (!Number.isInteger(value) || value < 1) {
+    throw configurationError("ACCOUNT_VERSION_INVALID", "账号版本无效，请重新读取账号后再试。");
+  }
+  return value;
+}
+
+function idempotencyKey(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  if (!UUID_PATTERN.test(normalized)) {
+    throw configurationError("ACCOUNT_IDEMPOTENCY_KEY_INVALID", "账号写入幂等键无效。");
+  }
+  return normalized;
+}
+
+function normalizedProfile(input: MobileAccountProfileUpdate): Readonly<Record<string, unknown>> {
+  const displayName = input.displayName.trim();
+  const bio = input.bio.trim();
+  const avatarUrl = input.avatarUrl.trim();
+  if (!displayName || displayName.length > 40) {
+    throw configurationError("ACCOUNT_PROFILE_INVALID", "昵称不能为空且不能超过 40 个字符。");
+  }
+  if (bio.length > 160) {
+    throw configurationError("ACCOUNT_PROFILE_INVALID", "个人简介不能超过 160 个字符。");
+  }
+  if (avatarUrl.length > 2_048) {
+    throw configurationError("ACCOUNT_AVATAR_URL_INVALID", "头像地址不能超过 2048 个字符。");
+  }
+  if (avatarUrl) {
+    try {
+      const parsed = new URL(avatarUrl);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("unsafe avatar URL");
+    } catch {
+      throw configurationError("ACCOUNT_AVATAR_URL_INVALID", "头像必须使用安全的 HTTPS 地址。");
+    }
+  }
+  return {
+    expected_version: positiveVersion(input.expectedVersion),
+    display_name: displayName,
+    bio: bio || null,
+    avatar_url: avatarUrl || null,
+    idempotency_key: idempotencyKey(input.idempotencyKey),
+  };
+}
+
+function normalizedPreferences(input: MobileAccountPreferencesUpdate): Readonly<Record<string, unknown>> {
+  return {
+    expected_version: positiveVersion(input.expectedVersion),
+    auto_save_creations: input.autoSaveCreations,
+    publish_public_by_default: input.publishPublicByDefault,
+    personalized_recommendations: input.personalizedRecommendations,
+    analytics_consent: input.analyticsConsent,
+    discoverable_profile: input.discoverableProfile,
+    idempotency_key: idempotencyKey(input.idempotencyKey),
+  };
+}
+
+function requiredRequestId(response: MobileApiResponse<unknown>, operation: string): string {
+  if (!response.requestId) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "ACCOUNT_MUTATION_REQUEST_ID_MISSING",
+      message: `${operation}响应缺少可审计 Request ID，不能确认写入结果。`,
+      status: response.status,
+      traceId: response.traceId,
+    });
+  }
+  return response.requestId;
 }
 
 function decodeProfile(value: unknown): MobileAccountProfile {
@@ -136,20 +241,74 @@ function decodeAccountCenter(value: unknown): MobileAccountCenter {
   };
 }
 
-export async function verifyMobileAccount(): Promise<VerifiedMobileAccount> {
-  const response = await mobileApi.requestWithMetadata<unknown>("/api/account", { auth: "required" });
-  if (!response.requestId) {
-    throw new MobileApiError({
-      kind: "protocol",
-      code: "ACCOUNT_REQUEST_ID_MISSING",
-      message: "账号接口缺少可审计 Request ID，未确认登录验证成功。",
-      status: response.status,
+export function createAccountSessionRepository(client: MobileApiClient): MobileAccountSessionRepository {
+  async function verify(): Promise<VerifiedMobileAccount> {
+    const response = await client.requestWithMetadata<unknown>("/api/account", { auth: "required" });
+    if (!response.requestId) {
+      throw new MobileApiError({
+        kind: "protocol",
+        code: "ACCOUNT_REQUEST_ID_MISSING",
+        message: "账号接口缺少可审计 Request ID，未确认登录验证成功。",
+        status: response.status,
+        traceId: response.traceId,
+      });
+    }
+    return {
+      account: decodeAccountCenter(response.data),
+      requestId: response.requestId,
       traceId: response.traceId,
-    });
+    };
   }
+
+  async function authoritativeResult(
+    response: MobileApiResponse<unknown>,
+    operation: string,
+    mutationVersion: number,
+    selectVersion: (account: MobileAccountCenter) => number,
+  ): Promise<VerifiedMobileAccountMutation> {
+    const mutationRequestId = requiredRequestId(response, operation);
+    const verified = await verify();
+    if (selectVersion(verified.account) < mutationVersion) {
+      throw protocolError(`${operation}后的权威账号版本落后于写入响应。`);
+    }
+    return {
+      ...verified,
+      mutationRequestId,
+      mutationTraceId: response.traceId,
+    };
+  }
+
   return {
-    account: decodeAccountCenter(response.data),
-    requestId: response.requestId,
-    traceId: response.traceId,
+    verify,
+    async updateProfile(input) {
+      const body = normalizedProfile(input);
+      const key = idempotencyKey(input.idempotencyKey);
+      const response = await client.requestWithMetadata<unknown>("/api/account/profile", {
+        method: "PATCH",
+        auth: "required",
+        idempotencyKey: key,
+        body,
+      });
+      const profile = decodeProfile(response.data);
+      if (profile.version !== input.expectedVersion + 1) {
+        throw protocolError("资料写入响应的版本没有按合同递增。");
+      }
+      return authoritativeResult(response, "资料写入", profile.version, (account) => account.profile.version);
+    },
+    async updatePreferences(input) {
+      const body = normalizedPreferences(input);
+      const key = idempotencyKey(input.idempotencyKey);
+      const response = await client.requestWithMetadata<unknown>("/api/account/preferences", {
+        method: "PATCH",
+        auth: "required",
+        idempotencyKey: key,
+        body,
+      });
+      const preferences = decodePreferences(response.data);
+      if (preferences.version !== input.expectedVersion + 1) {
+        throw protocolError("偏好写入响应的版本没有按合同递增。");
+      }
+      return authoritativeResult(response, "偏好写入", preferences.version, (account) => account.preferences.version);
+    },
   };
 }
