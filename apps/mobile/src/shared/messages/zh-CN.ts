@@ -12,8 +12,6 @@ export const zhCN = {
     localCreator: "关注状态只保存在当前预览，不会同步到账号或通知创作者",
   },
   navigation: {
-    protectedLinkTitle: "需要安全登录",
-    protectedLinkBody: "当前链接包含受保护内容。正式登录尚未接入，已停止打开且不会展示本地演示数据。",
     invalidLinkTitle: "无法打开链接",
     invalidLinkBody: "此链接不在移动端允许的路由范围内，已安全停止打开。",
     initialLinkErrorTitle: "启动链接读取失败",
@@ -23,6 +21,17 @@ export const zhCN = {
   accountSession: {
     title: "安全登录会话",
     subtitle: "真实 Keycloak PKCE、SecureStore 与 App API 账号校验",
+    pendingDestination: "登录并验证真实账号后继续打开：",
+    loadingTitle: "正在读取真实账号",
+    loadingBody: "正在检查安全会话并向账号服务重新读取权威状态。",
+    authenticationTitle: "需要重新登录",
+    authenticationBody: "当前没有可验证的安全会话，或服务端已拒绝旧会话。",
+    offlineTitle: "当前无法连接账号服务",
+    offlineBody: "安全会话仍保留在本机；联网后可重新读取，不会回退为演示账号。",
+    errorTitle: "账号读取失败",
+    errorBody: "账号数据未通过验证，因此当前不会展示或保存为真实账号。",
+    signInAction: "安全登录",
+    retryAction: "重新读取",
   },
   entries: {
     discover: {

@@ -13,6 +13,7 @@ import { CreationFlowScreen } from "./src/features/creation/CreationFlowScreen";
 import { DiscoverScreen } from "./src/features/discover/DiscoverScreen";
 import { initialViewingHistoryState, ViewingHistoryScreen } from "./src/features/history/ViewingHistoryScreen";
 import { MarketScreen } from "./src/features/market/MarketScreen";
+import { ProtectedLinkRecoveryScreen } from "./src/features/navigation/ProtectedLinkRecoveryScreen.tsx";
 import { PublicProductDetailScreen } from "./src/features/market/PublicProductDetailScreen";
 import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
 import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
@@ -21,7 +22,13 @@ import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
-import { MobileSessionProvider } from "./src/platform/auth/MobileSessionProvider";
+import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
+import {
+  consumerProtectedLinkLabel,
+  createPendingConsumerProtectedLink,
+  resolveConsumerProtectedLinkContinuation,
+  type PendingConsumerProtectedLink,
+} from "./src/platform/navigation/protectedLinkRecovery.ts";
 import { initialCartProductIds, initialSavedProductIds, isDemoProductId, type DemoProductId } from "./src/shared/catalog/demoCatalog";
 import { isDemoStoreId, type DemoStoreId } from "./src/shared/catalog/demoStores";
 import { commerceRoutes, creationRoutes, type ConsumerRoute } from "./src/shared/navigation/routes";
@@ -35,6 +42,7 @@ export default function App() {
 }
 
 function ConsumerApp() {
+  const session = useMobileSession();
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>([...initialCartProductIds]);
@@ -51,17 +59,30 @@ function ConsumerApp() {
   const [checkoutItemIds, setCheckoutItemIds] = useState<DemoProductId[]>(["lava"]);
   const [checkoutQuantities, setCheckoutQuantities] = useState<Record<string, number>>({ lava: 1 });
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
+  const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
+  const [resumedProtectedLink, setResumedProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const linkReplayGuard = useRef(new ConsumerLinkReplayGuard()).current;
+  const sessionStatusRef = useRef(session.status);
   const activeRoute = routeStack.at(-1);
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
 
+  useEffect(() => {
+    sessionStatusRef.current = session.status;
+  }, [session.status]);
+
   const navigateEntry = (entry: ProductEntryKey) => {
+    setPendingProtectedLink(null);
+    setResumedProtectedLink(null);
     setRouteStack(replaceConsumerRouteStack());
     if (entry === "profile") setProfileInitialTab(0);
     setActiveEntry(entry);
   };
   const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => pushConsumerRoute(current, route));
-  const popRoute = () => setRouteStack((current) => popConsumerRoute(current));
+  const popRoute = () => {
+    if (activeRoute === "account-center") setPendingProtectedLink(null);
+    if (activeRoute === "protected-link-recovery") setResumedProtectedLink(null);
+    setRouteStack((current) => popConsumerRoute(current));
+  };
   const addToCart = (id: string) => {
     if (!isDemoProductId(id)) return;
     setCartItemIds((current) => current.includes(id) ? current : [...current, id]);
@@ -112,16 +133,39 @@ function ConsumerApp() {
     pushRoute("after-sales");
   };
 
+  const resumeProtectedLink = useCallback((pending: PendingConsumerProtectedLink) => {
+    setPendingProtectedLink(null);
+    setResumedProtectedLink(pending);
+    setActiveEntry("profile");
+    setRouteStack(replaceConsumerRouteStack("protected-link-recovery"));
+    setNavigationNotice(null);
+  }, []);
+
   const handleIncomingUrl = useCallback((rawUrl: string) => {
     const decision = evaluateConsumerDeepLink(rawUrl);
     if (!decision.allowed) {
       if (decision.reason === "reserved-auth-callback") return;
-      setNavigationNotice(decision.reason === "authentication-required"
-        ? { title: zhCN.navigation.protectedLinkTitle, body: zhCN.navigation.protectedLinkBody }
-        : { title: zhCN.navigation.invalidLinkTitle, body: zhCN.navigation.invalidLinkBody });
+      if (decision.reason === "authentication-required") {
+        if (!linkReplayGuard.accept(rawUrl)) return;
+        const pending = createPendingConsumerProtectedLink(rawUrl, decision);
+        if (!pending) return;
+        if (sessionStatusRef.current === "authenticated") {
+          resumeProtectedLink(pending);
+          return;
+        }
+        setPendingProtectedLink(pending);
+        setResumedProtectedLink(null);
+        setActiveEntry("profile");
+        setRouteStack(replaceConsumerRouteStack("account-center"));
+        setNavigationNotice(null);
+        return;
+      }
+      setNavigationNotice({ title: zhCN.navigation.invalidLinkTitle, body: zhCN.navigation.invalidLinkBody });
       return;
     }
     if (!linkReplayGuard.accept(rawUrl)) return;
+    setPendingProtectedLink(null);
+    setResumedProtectedLink(null);
     setNavigationNotice(null);
 
     if (decision.target.kind === "entry") {
@@ -136,7 +180,12 @@ function ConsumerApp() {
     }
     setSelectedPublicContentId(decision.target.id);
     setRouteStack(replaceConsumerRouteStack("public-content-detail"));
-  }, [linkReplayGuard]);
+  }, [linkReplayGuard, resumeProtectedLink]);
+
+  useEffect(() => {
+    const continuation = resolveConsumerProtectedLinkContinuation(pendingProtectedLink, session.status);
+    if (continuation.status === "ready") resumeProtectedLink(continuation.pending);
+  }, [pendingProtectedLink, resumeProtectedLink, session.status]);
 
   useEffect(() => {
     let active = true;
@@ -163,11 +212,13 @@ function ConsumerApp() {
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
       const decision = resolveConsumerSystemBack(routeStack);
       if (!decision.handled) return false;
+      if (activeRoute === "account-center") setPendingProtectedLink(null);
+      if (activeRoute === "protected-link-recovery") setResumedProtectedLink(null);
       setRouteStack(decision.stack);
       return decision.handled;
     });
     return () => backSubscription.remove();
-  }, [routeStack.length]);
+  }, [activeRoute, routeStack]);
 
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenProduct={openProduct} />
@@ -195,7 +246,12 @@ function ConsumerApp() {
       : creationRoutes.includes(activeRoute)
         ? <CreationFlowScreen cartIds={cartItemIds} route={activeRoute} onAddToCart={addToCart} onBack={popRoute} onCheckout={() => startCheckout(["lava"])} onPush={pushRoute} onNavigate={navigateEntry} />
         : activeRoute === "account-center"
-          ? <AccountCenterScreen onBack={popRoute} />
+          ? <AccountCenterScreen
+              pendingDestination={pendingProtectedLink ? consumerProtectedLinkLabel(pendingProtectedLink.target) : undefined}
+              onBack={popRoute}
+            />
+          : activeRoute === "protected-link-recovery" && resumedProtectedLink
+            ? <ProtectedLinkRecoveryScreen target={resumedProtectedLink.target} onBack={popRoute} />
           : activeRoute === "content-publishing"
             ? <ContentPublishingScreen onBack={popRoute} />
             : activeRoute === "after-sales"

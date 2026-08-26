@@ -10,6 +10,10 @@ export type ConsumerDeepLinkTarget =
   | { readonly kind: "public-content"; readonly id: string }
   | { readonly kind: "public-product"; readonly id: string };
 
+export type ConsumerProtectedDeepLinkTarget =
+  | { readonly kind: "orders" }
+  | { readonly kind: "order"; readonly id: string };
+
 export type ConsumerDeepLinkDecision =
   | {
       readonly allowed: true;
@@ -18,7 +22,13 @@ export type ConsumerDeepLinkDecision =
     }
   | {
       readonly allowed: false;
-      readonly reason: "authentication-required" | "host" | "invalid-url" | "path" | "reserved-auth-callback" | "scheme";
+      readonly reason: "authentication-required";
+      readonly target: ConsumerProtectedDeepLinkTarget;
+      readonly requiresAuthoritativeRefresh: true;
+    }
+  | {
+      readonly allowed: false;
+      readonly reason: "host" | "invalid-url" | "path" | "reserved-auth-callback" | "scheme";
     };
 
 const entryPaths: Readonly<Record<string, ProductEntryKey>> = {
@@ -41,6 +51,18 @@ function resourceTarget(path: string): ConsumerDeepLinkTarget | null {
     return resourceKind === "product"
       ? { kind: "public-product", id }
       : { kind: "public-content", id };
+  } catch {
+    return null;
+  }
+}
+
+function protectedTarget(path: string): ConsumerProtectedDeepLinkTarget | null {
+  if (path === "/orders") return { kind: "orders" };
+  const match = /^\/order\/([^/]+)$/u.exec(path);
+  if (!match?.[1]) return null;
+  try {
+    const id = decodeURIComponent(match[1]);
+    return safeResourceId.test(id) ? { kind: "order", id } : null;
   } catch {
     return null;
   }
@@ -73,8 +95,14 @@ export function evaluateConsumerDeepLink(rawUrl: string): ConsumerDeepLinkDecisi
     };
   }
 
-  if (path === "/orders" || path.startsWith("/order/")) {
-    return { allowed: false, reason: "authentication-required" };
+  const protectedLinkTarget = protectedTarget(path);
+  if (protectedLinkTarget) {
+    return {
+      allowed: false,
+      reason: "authentication-required",
+      target: protectedLinkTarget,
+      requiresAuthoritativeRefresh: true,
+    };
   }
 
   const target = resourceTarget(path);

@@ -3,6 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { verifyMobileAccount, type MobileAccountCenter } from "../../shared/account/accountSessionRepository.ts";
 import { registerMobileApiSessionProvider } from "../../shared/api/mobileApi.ts";
 import {
+  classifyMobileAccountReadFailure,
+  mobileAccountAuthenticationRequired,
+  mobileAccountReadLoading,
+  mobileAccountReadReady,
+  type MobileAccountReadState,
+} from "./accountReadState.ts";
+import {
   describeMobileSessionError,
   mobileOidcAdapter,
 } from "./mobileOidcAdapter.ts";
@@ -19,6 +26,7 @@ type MobileSessionState = {
   readonly expiresAt: string | null;
   readonly requestId: string | null;
   readonly traceId: string | null;
+  readonly accountRead: MobileAccountReadState;
   readonly message: string;
 };
 
@@ -42,6 +50,7 @@ const initialState: MobileSessionState = {
   expiresAt: null,
   requestId: null,
   traceId: null,
+  accountRead: mobileAccountReadLoading,
   message: "正在检查本机安全会话…",
 };
 
@@ -56,6 +65,7 @@ async function verifiedState(expiresAt: string | null, operation: MobileSessionO
     expiresAt,
     requestId: verified.requestId,
     traceId: verified.traceId,
+    accountRead: mobileAccountReadReady,
     message: "安全会话与真实账号接口均已验证。",
   };
 }
@@ -69,7 +79,12 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
       try {
         const summary = await mobileOidcAdapter.readSummary();
         if (!summary.present) {
-          if (active) setState({ ...initialState, status: "signed-out", message: "当前未登录。" });
+          if (active) setState({
+            ...initialState,
+            status: "signed-out",
+            accountRead: mobileAccountAuthenticationRequired(),
+            message: "当前未登录。",
+          });
           return;
         }
         try {
@@ -78,19 +93,27 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         } catch (error) {
           if (active) {
             const retained = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null }));
+            const message = describeMobileSessionError(error);
             setState({
               ...initialState,
               status: retained.present ? "unverified" : "signed-out",
               expiresAt: retained.expiresAt,
+              accountRead: classifyMobileAccountReadFailure(error, message),
               message: retained.present
-                ? `本机保留安全会话，但账号尚未重新验证：${describeMobileSessionError(error)}`
-                : describeMobileSessionError(error),
+                ? `本机保留安全会话，但账号尚未重新验证：${message}`
+                : message,
             });
           }
         }
       } catch (error) {
         if (active) {
-          setState({ ...initialState, status: "error", message: describeMobileSessionError(error) });
+          const message = describeMobileSessionError(error);
+          setState({
+            ...initialState,
+            status: "error",
+            accountRead: classifyMobileAccountReadFailure(error, message),
+            message,
+          });
         }
       }
     })();
@@ -101,18 +124,27 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     operation: Exclude<MobileSessionOperation, "sign-out" | null>,
     prepare: () => Promise<SessionSummary>,
   ) => {
-    setState((current) => ({ ...current, operation, message: "正在完成安全身份校验…" }));
+    setState((current) => ({
+      ...current,
+      operation,
+      accountRead: mobileAccountReadLoading,
+      message: "正在完成安全身份校验…",
+    }));
     let summary: SessionSummary | null = null;
     try {
       summary = await prepare();
       setState(await verifiedState(summary.expiresAt, null));
     } catch (error) {
-      const currentSummary = summary ?? await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null }));
+      const currentSummary = await mobileOidcAdapter.readSummary().catch(
+        (): SessionSummary => summary ?? { present: false, expiresAt: null },
+      );
+      const message = describeMobileSessionError(error);
       setState({
         ...initialState,
         status: currentSummary.present ? "unverified" : "signed-out",
         expiresAt: currentSummary.expiresAt,
-        message: describeMobileSessionError(error),
+        accountRead: classifyMobileAccountReadFailure(error, message),
+        message,
       });
     }
   }, []);
@@ -136,18 +168,21 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
       setState({
         ...initialState,
         status: "signed-out",
+        accountRead: mobileAccountAuthenticationRequired(),
         message: result.refreshTokenRevoked
           ? "远端 Refresh Token 已撤销，本机安全会话已清除。"
           : "本机没有需要结束的登录会话。",
       });
     } catch (error) {
       const summary = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null }));
+      const message = describeMobileSessionError(error);
       setState((current) => ({
         ...current,
-        status: summary.present ? "unverified" : "error",
+        status: summary.present ? (current.account ? "authenticated" : "unverified") : "error",
         operation: null,
         expiresAt: summary.expiresAt,
-        message: describeMobileSessionError(error),
+        accountRead: current.account ? current.accountRead : classifyMobileAccountReadFailure(error, message),
+        message,
       }));
     }
   }, []);

@@ -14,6 +14,7 @@ export type ConsumerRoute =
   | "after-sales"
   | "content-publishing"
   | "account-center"
+  | "protected-link-recovery"
   | "ai-results"
   | "created-product"
   | "production-check";

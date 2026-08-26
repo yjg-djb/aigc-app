@@ -4,7 +4,12 @@ import test from "node:test";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
+import {
+  createPendingConsumerProtectedLink,
+  resolveConsumerProtectedLinkContinuation,
+} from "../src/platform/navigation/protectedLinkRecovery.ts";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "../src/platform/navigation/consumerNavigationStack.ts";
+import { classifyMobileAccountReadFailure } from "../src/platform/auth/accountReadState.ts";
 import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
 import { MobileApiError, isMobileApiError } from "../src/platform/network/apiError.ts";
 import { unavailableCapability } from "../src/platform/runtime/capabilityResult.ts";
@@ -319,12 +324,68 @@ test("allows only whitelisted consumer deep links and marks public resources for
     requiresAuthoritativeRefresh: true,
   });
   assert.equal(evaluateConsumerDeepLink("fcztcx://app/content/demo-001").allowed, true);
-  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///orders"), { allowed: false, reason: "authentication-required" });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///orders"), {
+    allowed: false,
+    reason: "authentication-required",
+    target: { kind: "orders" },
+    requiresAuthoritativeRefresh: true,
+  });
+  assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///order/order_2026-0342"), {
+    allowed: false,
+    reason: "authentication-required",
+    target: { kind: "order", id: "order_2026-0342" },
+    requiresAuthoritativeRefresh: true,
+  });
   assert.deepEqual(evaluateConsumerDeepLink("fcztcx://oauth/callback"), { allowed: false, reason: "reserved-auth-callback" });
   assert.deepEqual(evaluateConsumerDeepLink("fcztcx://oauth/callback?code=secret&state=opaque"), { allowed: false, reason: "reserved-auth-callback" });
   assert.deepEqual(evaluateConsumerDeepLink("https://staging.fcztcx.com/product/demo-001"), { allowed: false, reason: "scheme" });
   assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///product/demo-001?paid=true"), { allowed: false, reason: "invalid-url" });
   assert.deepEqual(evaluateConsumerDeepLink("fcztcx:///admin"), { allowed: false, reason: "path" });
+});
+
+test("retains protected deep-link targets until authentication and requires an authoritative read", () => {
+  const rawUrl = "fcztcx:///order/order_2026-0342";
+  const pending = createPendingConsumerProtectedLink(rawUrl, evaluateConsumerDeepLink(rawUrl));
+  assert.deepEqual(pending, {
+    rawUrl,
+    target: { kind: "order", id: "order_2026-0342" },
+    requiresAuthoritativeRefresh: true,
+  });
+  for (const status of ["booting", "signed-out", "unverified", "error"]) {
+    assert.equal(resolveConsumerProtectedLinkContinuation(pending, status).status, "waiting-for-authentication");
+  }
+  assert.deepEqual(resolveConsumerProtectedLinkContinuation(pending, "authenticated"), {
+    status: "ready",
+    pending,
+  });
+  assert.deepEqual(resolveConsumerProtectedLinkContinuation(null, "authenticated"), { status: "idle" });
+});
+
+test("classifies account 401, offline, and protocol failures without demo fallback", () => {
+  assert.deepEqual(classifyMobileAccountReadFailure(new MobileApiError({
+    kind: "authentication",
+    code: "UNAUTHORIZED",
+    message: "登录已失效。",
+    status: 401,
+    traceId: "trace-auth",
+  })), {
+    status: "authentication-required",
+    code: "UNAUTHORIZED",
+    message: "登录已失效。",
+    retryable: false,
+    traceId: "trace-auth",
+  });
+  assert.equal(classifyMobileAccountReadFailure(new MobileApiError({
+    kind: "network",
+    code: "NETWORK_UNAVAILABLE",
+    message: "网络不可用。",
+    retryable: true,
+  })).status, "offline");
+  assert.equal(classifyMobileAccountReadFailure(new MobileApiError({
+    kind: "protocol",
+    code: "ACCOUNT_RESPONSE_INVALID",
+    message: "账号响应无效。",
+  })).status, "error");
 });
 
 test("deduplicates immediate consumer deep-link replays without changing business state", () => {
@@ -360,21 +421,24 @@ test("wires Android system back and incoming links into the main navigation shel
   assert.match(app, /replaceConsumerRouteStack\("public-content-detail"\)/);
 });
 
-test("surfaces rejected consumer links without exposing or consuming reserved OIDC callbacks", async () => {
+test("recovers protected links and surfaces invalid links without consuming reserved OIDC callbacks", async () => {
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const notice = await readFile(new URL("../src/shared/ui/NavigationStatusNotice.tsx", import.meta.url), "utf8");
   const messages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
 
   assert.match(app, /decision\.reason === "reserved-auth-callback"/);
   assert.match(app, /decision\.reason === "authentication-required"/);
-  assert.match(app, /setNavigationNotice\(decision\.reason/);
+  assert.match(app, /createPendingConsumerProtectedLink\(rawUrl, decision\)/);
+  assert.match(app, /replaceConsumerRouteStack\("account-center"\)/);
+  assert.match(app, /pendingDestination=\{pendingProtectedLink/);
+  assert.match(app, /setNavigationNotice\(\{ title: zhCN\.navigation\.invalidLinkTitle/);
   assert.match(app, /initialLinkErrorTitle/);
   assert.doesNotMatch(app, /console\.warn\("无法读取启动 Deep Link/);
   assert.match(notice, /accessibilityLiveRegion="assertive"/);
   assert.match(notice, /accessibilityRole="alert"/);
   assert.match(notice, /accessibilityLabel=\{zhCN\.navigation\.dismissNotice\}/);
-  assert.match(messages, /需要安全登录/);
-  assert.match(messages, /不会展示本地演示数据/);
+  assert.match(messages, /登录并验证真实账号后继续打开/);
+  assert.match(messages, /不会回退为演示账号/);
   assert.match(messages, /此链接不在移动端允许的路由范围内/);
 });
 
@@ -1514,6 +1578,29 @@ test("keeps account writes bounded while the approved real session remains expli
   assert.match(capability, /"auth" \| "linking" \| "media" \| "payment" \| "push" \| "sharing"/);
   assert.match(capability, /status: "unavailable"/);
   assert.doesNotMatch(capability, /status: "success"|status: "ready"/);
+});
+
+test("renders explicit account loading, 401, offline, error, retry, and accessibility states", async () => {
+  const [account, provider, readState, messages] = await Promise.all([
+    readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/accountReadState.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(provider, /accountRead: mobileAccountReadLoading/);
+  assert.match(provider, /accountRead: mobileAccountReadReady/);
+  assert.match(provider, /classifyMobileAccountReadFailure/);
+  assert.match(provider, /const currentSummary = await mobileOidcAdapter\.readSummary\(\)/);
+  assert.match(readState, /"authentication-required" \| "offline" \| "error"/);
+  assert.match(readState, /error\.kind === "network" \|\| error\.kind === "timeout"/);
+  assert.match(account, /<ActivityIndicator accessibilityLabel=\{zhCN\.accountSession\.loadingTitle\}/);
+  assert.match(account, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
+  assert.match(account, /zhCN\.accountSession\.retryAction/);
+  assert.match(account, /\{session\.account \? \(/);
+  assert.doesNotMatch(account, /useState\("演示用户"\)/);
+  assert.match(messages, /当前无法连接账号服务/);
+  assert.match(messages, /不会回退为演示账号/);
 });
 
 test("routes approved OIDC and SecureStore only through the platform adapter and formal provider", async () => {
