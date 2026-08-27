@@ -25,6 +25,7 @@ const RESERVED_CONSUMER_EMAILS = {
   buyerA:"ido-verify-buyer-a@staging.invalid",
   buyerB:"ido-verify-buyer-b@staging.invalid",
 };
+const RESOURCE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export class StagingVerificationError extends Error {}
 
@@ -105,17 +106,24 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   if (missing.length) throw new StagingVerificationError(`Missing staging configuration: ${missing.join(", ")}`);
   const verifyWrites = String(env.STAGING_VERIFY_WRITES || "").toLowerCase() === "true";
   const verifyAccountWrites = String(env.STAGING_VERIFY_ACCOUNT_WRITES || "").toLowerCase() === "true";
+  const verifyCommerceWrites = String(env.STAGING_VERIFY_COMMERCE_WRITES || "").toLowerCase() === "true";
   if (verificationScope === "consumer-mobile" && verifyWrites) {
     throw new StagingVerificationError("STAGING_VERIFY_WRITES must remain false for consumer-mobile verification");
   }
   if (verifyAccountWrites && verificationScope !== "consumer-mobile") {
     throw new StagingVerificationError("STAGING_VERIFY_ACCOUNT_WRITES requires STAGING_VERIFY_SCOPE=consumer-mobile");
   }
-  if (verifyAccountWrites) {
+  if (verifyCommerceWrites && verificationScope !== "consumer-mobile") {
+    throw new StagingVerificationError("STAGING_VERIFY_COMMERCE_WRITES requires STAGING_VERIFY_SCOPE=consumer-mobile");
+  }
+  if (verifyAccountWrites && verifyCommerceWrites) {
+    throw new StagingVerificationError("Run account and commerce write verification separately");
+  }
+  if (verifyAccountWrites || verifyCommerceWrites) {
     for (const [name, email] of Object.entries(RESERVED_CONSUMER_EMAILS)) {
       const [emailKey] = ACCOUNT_ENV[name];
       if (String(env[emailKey] || "").trim() !== email) {
-        throw new StagingVerificationError(`STAGING_VERIFY_ACCOUNT_WRITES requires the reserved ${name} account`);
+        throw new StagingVerificationError(`Consumer write verification requires the reserved ${name} account`);
       }
     }
   }
@@ -126,6 +134,7 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
     verificationScope,
     rotatedAt,
     verifyAccountWrites,
+    verifyCommerceWrites,
     verifyWrites,
     writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
     accounts:Object.fromEntries(requiredAccountNames.map(name => {
@@ -403,6 +412,255 @@ async function verifyAccountWrites(fetchImpl, config, sessions) {
   if (verificationFailure) throw verificationFailure;
 }
 
+function assertMutationReceipt(result, key, replayed, label) {
+  assertRequestId(result, label);
+  assert(result.headers?.get("x-idempotency-key") === key, `${label} response returned the wrong idempotency key`);
+  assert(result.headers?.get("x-idempotency-replayed") === String(replayed), `${label} response returned the wrong replay state`);
+}
+
+function exactItem(rows, id, label) {
+  const matches = rows.filter(item => String(item?.id) === String(id));
+  assert(matches.length === 1, `${label} did not contain exactly one expected item`);
+  return matches[0];
+}
+
+async function removeVerificationCart(fetchImpl, config, session, cartId, runId, verifyReplay = false) {
+  const { payload } = await api(fetchImpl, config, "/api/cart", { label:"cart cleanup read", token:session.token });
+  const current = items(payload).find(item => String(item?.id) === String(cartId));
+  if (!current) return;
+  assert(current.customization?.stagingVerification === runId, "Cart cleanup refused to remove an unrecognized item");
+  const key = crypto.randomUUID();
+  const body = { expectedUpdatedAt:current.updated_at };
+  const removed = await api(fetchImpl, config, `/api/cart/${encodeURIComponent(cartId)}`, {
+    body,headers:{ "Idempotency-Key":key },label:"cart cleanup",method:"DELETE",token:session.token,
+  });
+  assertMutationReceipt(removed, key, false, "cart cleanup");
+  if (verifyReplay) {
+    const replay = await api(fetchImpl, config, `/api/cart/${encodeURIComponent(cartId)}`, {
+      body,headers:{ "Idempotency-Key":key },label:"cart cleanup replay",method:"DELETE",token:session.token,
+    });
+    assertMutationReceipt(replay, key, true, "cart cleanup replay");
+  }
+}
+
+async function removeVerificationAddress(fetchImpl, config, session, addressId, runId, verifyReplay = false) {
+  const { payload } = await api(fetchImpl, config, "/api/addresses", { label:"address cleanup read", token:session.token });
+  const current = items(payload).find(item => String(item?.id) === String(addressId));
+  if (!current) return;
+  assert(String(current.detail || "").includes(runId), "Address cleanup refused to remove an unrecognized address");
+  const key = crypto.randomUUID();
+  const body = { expectedUpdatedAt:current.updated_at };
+  const removed = await api(fetchImpl, config, `/api/addresses/${encodeURIComponent(addressId)}`, {
+    body,headers:{ "Idempotency-Key":key },label:"address cleanup",method:"DELETE",token:session.token,
+  });
+  assertMutationReceipt(removed, key, false, "address cleanup");
+  if (verifyReplay) {
+    const replay = await api(fetchImpl, config, `/api/addresses/${encodeURIComponent(addressId)}`, {
+      body,headers:{ "Idempotency-Key":key },label:"address cleanup replay",method:"DELETE",token:session.token,
+    });
+    assertMutationReceipt(replay, key, true, "address cleanup replay");
+  }
+}
+
+async function verifyCommerceWrites(fetchImpl, config, sessions, before) {
+  const session = sessions.buyerA;
+  const runId = crypto.randomUUID();
+  const occupiedProducts = new Set([...before.buyerA.cart, ...before.buyerB.cart].map(item => String(item?.product_id || "")));
+  const { payload:catalogBefore } = await api(fetchImpl, config, "/api/products", { label:"commerce verification catalog" });
+  const product = items(catalogBefore).find(item => (
+    RESOURCE_UUID.test(String(item?.id || ""))
+    && RESOURCE_UUID.test(String(item?.price_version || ""))
+    && Number(item?.base_price) > 0
+    && Array.isArray(item?.product_variants)
+    && item.product_variants.length === 0
+    && !occupiedProducts.has(String(item.id))
+  ));
+  assert(product, "Commerce verification requires an active base product without variants or inventory mutation");
+
+  let addressId = null;
+  let cartId = null;
+  let orderId = null;
+  let verificationFailure = null;
+  try {
+    const addressKey = crypto.randomUUID();
+    const addressBody = {
+      recipient:`Staging Checkout ${runId.slice(0, 8)}`,
+      phone:"18800000000",
+      province:"Staging",
+      city:"Staging",
+      district:"Staging",
+      detail:`Controlled consumer commerce verification ${runId}`,
+      isDefault:false,
+    };
+    const addressCreate = await api(fetchImpl, config, "/api/addresses", {
+      body:addressBody,expected:[201],headers:{ "Idempotency-Key":addressKey },label:"checkout address create",method:"POST",token:session.token,
+    });
+    addressId = String(addressCreate.payload?.id || "");
+    assert(RESOURCE_UUID.test(addressId), "Checkout address create returned an invalid id");
+    assertMutationReceipt(addressCreate, addressKey, false, "checkout address create");
+    const addressReplay = await api(fetchImpl, config, "/api/addresses", {
+      body:addressBody,expected:[200],headers:{ "Idempotency-Key":addressKey },label:"checkout address replay",method:"POST",token:session.token,
+    });
+    assertMutationReceipt(addressReplay, addressKey, true, "checkout address replay");
+    assert(String(addressReplay.payload?.id) === addressId, "Checkout address replay returned a different address");
+    const addressConflict = await api(fetchImpl, config, "/api/addresses", {
+      body:{ ...addressBody,detail:`Conflicting ${runId}` },expected:[409],headers:{ "Idempotency-Key":addressKey },label:"checkout address conflict",method:"POST",token:session.token,
+    });
+    assert(addressConflict.payload?.code === "COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT", "Checkout address changed-payload replay did not conflict");
+    const addressAfterCreate = await readAccountAssets(fetchImpl, config, session);
+    const authoritativeAddress = exactItem(addressAfterCreate.addresses, addressId, "Authoritative address read");
+    assert(authoritativeAddress.detail === addressBody.detail, "Authoritative address read lost the created address");
+    const buyerBAfterAddress = await readAccountAssets(fetchImpl, config, sessions.buyerB);
+    assert(!buyerBAfterAddress.addresses.some(item => String(item?.id) === addressId), "Buyer B can read Buyer A's checkout address");
+
+    const cartBody = {
+      productId:product.id,
+      variantId:null,
+      quantity:1,
+      customization:{ stagingVerification:runId },
+    };
+    const cartKey = crypto.randomUUID();
+    const cartCreate = await api(fetchImpl, config, "/api/cart", {
+      body:cartBody,expected:[201],headers:{ "Idempotency-Key":cartKey },label:"cart create",method:"POST",token:session.token,
+    });
+    cartId = String(cartCreate.payload?.id || "");
+    assert(RESOURCE_UUID.test(cartId), "Cart create returned an invalid id");
+    assertMutationReceipt(cartCreate, cartKey, false, "cart create");
+    assert(cartCreate.payload?.quantity === 1 && String(cartCreate.payload?.product_id) === String(product.id), "Cart create returned different content");
+    const cartReplay = await api(fetchImpl, config, "/api/cart", {
+      body:cartBody,expected:[200],headers:{ "Idempotency-Key":cartKey },label:"cart create replay",method:"POST",token:session.token,
+    });
+    assertMutationReceipt(cartReplay, cartKey, true, "cart create replay");
+    assert(String(cartReplay.payload?.id) === cartId, "Cart create replay returned a different item");
+    const cartConflict = await api(fetchImpl, config, "/api/cart", {
+      body:{ ...cartBody,quantity:2 },expected:[409],headers:{ "Idempotency-Key":cartKey },label:"cart create conflict",method:"POST",token:session.token,
+    });
+    assert(cartConflict.payload?.code === "COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT", "Cart changed-payload replay did not conflict");
+    const cartAfterCreate = await readAccountAssets(fetchImpl, config, session);
+    const authoritativeCart = exactItem(cartAfterCreate.cart, cartId, "Authoritative cart read");
+    assert(authoritativeCart.quantity === 1 && authoritativeCart.customization?.stagingVerification === runId, "Authoritative cart read lost the created item");
+    const buyerBAfterCart = await readAccountAssets(fetchImpl, config, sessions.buyerB);
+    assert(!buyerBAfterCart.cart.some(item => String(item?.id) === cartId), "Buyer B can read Buyer A's cart item");
+
+    await new Promise(resolve => setTimeout(resolve, 10));
+    const cartUpdateKey = crypto.randomUUID();
+    const cartUpdateBody = { quantity:2,customization:cartBody.customization,expectedUpdatedAt:authoritativeCart.updated_at };
+    const cartUpdate = await api(fetchImpl, config, `/api/cart/${encodeURIComponent(cartId)}`, {
+      body:cartUpdateBody,headers:{ "Idempotency-Key":cartUpdateKey },label:"cart quantity update",method:"PATCH",token:session.token,
+    });
+    assertMutationReceipt(cartUpdate, cartUpdateKey, false, "cart quantity update");
+    assert(cartUpdate.payload?.quantity === 2, "Cart quantity update returned the wrong quantity");
+    const cartUpdateReplay = await api(fetchImpl, config, `/api/cart/${encodeURIComponent(cartId)}`, {
+      body:cartUpdateBody,headers:{ "Idempotency-Key":cartUpdateKey },label:"cart quantity replay",method:"PATCH",token:session.token,
+    });
+    assertMutationReceipt(cartUpdateReplay, cartUpdateKey, true, "cart quantity replay");
+    assert(cartUpdateReplay.payload?.updated_at === cartUpdate.payload?.updated_at, "Cart quantity replay changed the authoritative version");
+    const cartUpdateConflict = await api(fetchImpl, config, `/api/cart/${encodeURIComponent(cartId)}`, {
+      body:{ ...cartUpdateBody,quantity:3 },expected:[409],headers:{ "Idempotency-Key":cartUpdateKey },label:"cart update conflict",method:"PATCH",token:session.token,
+    });
+    assert(cartUpdateConflict.payload?.code === "COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT", "Cart update changed-payload replay did not conflict");
+    const staleCart = await api(fetchImpl, config, `/api/cart/${encodeURIComponent(cartId)}`, {
+      body:{ ...cartUpdateBody,quantity:3 },expected:[409],headers:{ "Idempotency-Key":crypto.randomUUID() },label:"cart stale version",method:"PATCH",token:session.token,
+    });
+    assert(staleCart.payload?.code === "CART_VERSION_CONFLICT", "Cart stale version did not return the expected conflict");
+
+    await removeVerificationCart(fetchImpl, config, session, cartId, runId, true);
+    cartId = null;
+    const checkoutCartKey = crypto.randomUUID();
+    const checkoutCart = await api(fetchImpl, config, "/api/cart", {
+      body:{ ...cartBody,quantity:2 },expected:[201],headers:{ "Idempotency-Key":checkoutCartKey },label:"checkout cart create",method:"POST",token:session.token,
+    });
+    cartId = String(checkoutCart.payload?.id || "");
+    assert(RESOURCE_UUID.test(cartId), "Checkout cart create returned an invalid id");
+    assertMutationReceipt(checkoutCart, checkoutCartKey, false, "checkout cart create");
+
+    const checkoutBody = {
+      addressId,
+      items:[{
+        product_id:product.id,
+        variant_id:null,
+        quantity:2,
+        expected_price_version:product.price_version,
+        customization:cartBody.customization,
+      }],
+      note:`staging-consumer-commerce:${runId}`,
+    };
+    const preflight = await api(fetchImpl, config, "/api/orders/preflight", {
+      body:checkoutBody,label:"checkout preflight",method:"POST",token:session.token,
+    });
+    assertRequestId(preflight, "checkout preflight");
+    assert(preflight.payload?.ready === true && preflight.payload?.currency === "CNY", "Checkout preflight is not ready in CNY");
+    assert(Array.isArray(preflight.payload?.lines) && preflight.payload.lines.length === 1, "Checkout preflight returned the wrong line count");
+    const preflightLine = preflight.payload.lines[0];
+    assert(String(preflightLine.product_id) === String(product.id) && preflightLine.quantity === 2, "Checkout preflight returned a different line");
+    assert(String(preflightLine.price_version) === String(product.price_version), "Checkout preflight returned a different price version");
+    assert(Number(preflightLine.unit_price) === Number(product.base_price), "Checkout preflight returned a different server price");
+    const stalePrice = await api(fetchImpl, config, "/api/orders/preflight", {
+      body:{ ...checkoutBody,items:[{ ...checkoutBody.items[0],expected_price_version:crypto.randomUUID() }] },
+      expected:[409],label:"checkout stale price",method:"POST",token:session.token,
+    });
+    assert(stalePrice.payload?.code === "CHECKOUT_PRICE_CHANGED", "Checkout stale price did not return the expected conflict");
+
+    const orderKey = crypto.randomUUID();
+    const orderCreate = await api(fetchImpl, config, "/api/orders", {
+      body:checkoutBody,expected:[201],headers:{ "Idempotency-Key":orderKey },label:"pending order create",method:"POST",token:session.token,
+    });
+    orderId = String(orderCreate.payload?.id || "");
+    assert(RESOURCE_UUID.test(orderId), "Pending order create returned an invalid id");
+    assertRequestId(orderCreate, "pending order create");
+    assert(orderCreate.payload?.status === "pending_payment" && orderCreate.payload?.payment_status === "unpaid", "New order escaped the pending-payment boundary");
+    assert(Number(orderCreate.payload?.total) === Number(preflight.payload?.total), "Order total disagrees with checkout preflight");
+    const orderReplay = await api(fetchImpl, config, "/api/orders", {
+      body:checkoutBody,expected:[200],headers:{ "Idempotency-Key":orderKey },label:"pending order replay",method:"POST",token:session.token,
+    });
+    assertRequestId(orderReplay, "pending order replay");
+    assert(String(orderReplay.payload?.id) === orderId, "Pending order replay created a second order");
+    const orderConflict = await api(fetchImpl, config, "/api/orders", {
+      body:{ ...checkoutBody,note:`conflicting:${runId}` },expected:[409],headers:{ "Idempotency-Key":orderKey },label:"pending order conflict",method:"POST",token:session.token,
+    });
+    assert(orderConflict.payload?.code === "ORDER_IDEMPOTENCY_CONFLICT", "Order changed-payload replay did not conflict");
+
+    const orderDetail = await api(fetchImpl, config, `/api/orders/${encodeURIComponent(orderId)}`, {
+      label:"pending order authoritative detail",token:session.token,
+    });
+    assert(orderDetail.payload?.status === "pending_payment" && orderDetail.payload?.payment_status === "unpaid", "Authoritative order detail escaped the unpaid boundary");
+    assert(Number(orderDetail.payload?.total) === Number(preflight.payload?.total), "Authoritative order total disagrees with preflight");
+    const afterOrder = await readAccountAssets(fetchImpl, config, session);
+    assert(afterOrder.orders.length === before.buyerA.orders.length + 1, "Buyer A order list did not advance exactly once");
+    exactItem(afterOrder.orders, orderId, "Buyer A order list");
+    assert(!afterOrder.cart.some(item => String(item?.id) === cartId), "Order creation did not consume the checkout cart item");
+    cartId = null;
+    const buyerBAfterOrder = await readAccountAssets(fetchImpl, config, sessions.buyerB);
+    assert(sameValues(buyerBAfterOrder.orders, before.buyerB.orders), "Buyer A order write changed Buyer B order list");
+    const buyerBDetail = await api(fetchImpl, config, `/api/orders/${encodeURIComponent(orderId)}`, {
+      expected:[404],label:"buyer B order detail isolation",token:sessions.buyerB.token,
+    });
+    assert(buyerBDetail.payload?.code === "ORDER_NOT_FOUND", "Buyer B order detail did not fail with the expected isolation code");
+
+    const { payload:catalogAfter } = await api(fetchImpl, config, "/api/products", { label:"post-order catalog verification" });
+    const productAfter = exactItem(items(catalogAfter), product.id, "Post-order catalog");
+    assert(Array.isArray(productAfter.product_variants) && productAfter.product_variants.length === 0, "Commerce verification unexpectedly introduced inventory state");
+    assert(String(productAfter.price_version) === String(product.price_version) && Number(productAfter.base_price) === Number(product.base_price), "Commerce verification changed the public product price");
+
+    await removeVerificationAddress(fetchImpl, config, session, addressId, runId, true);
+    addressId = null;
+    const restored = await readAccountAssets(fetchImpl, config, session);
+    assert(sameValues(restored.addresses, before.buyerA.addresses), "Commerce verification did not restore Buyer A addresses");
+    assert(sameValues(restored.cart, before.buyerA.cart), "Commerce verification did not restore Buyer A cart");
+  } catch (error) {
+    verificationFailure = error;
+  }
+
+  try {
+    if (cartId) await removeVerificationCart(fetchImpl, config, session, cartId, runId);
+    if (addressId) await removeVerificationAddress(fetchImpl, config, session, addressId, runId);
+  } catch (error) {
+    throw new StagingVerificationError(`Commerce verification cleanup failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  if (verificationFailure) throw verificationFailure;
+  return { orderId };
+}
+
 async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
   const merchantToken = sessions.merchant.token;
   const adminToken = sessions.admin.token;
@@ -620,10 +878,17 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
     } else {
       logger.log("SKIP account profile/preferences writes; set STAGING_VERIFY_ACCOUNT_WRITES=true only for reserved consumers");
     }
+    if (config.verifyCommerceWrites) {
+      await verifyCommerceWrites(fetchImpl, config, sessions, before);
+      logger.log("PASS address/cart writes, receipts, conflicts, checkout preflight, pending order, isolation, and cleanup");
+    } else {
+      logger.log("SKIP cart/checkout/order writes; set STAGING_VERIFY_COMMERCE_WRITES=true only for reserved consumers");
+    }
     logger.log("SKIP other user business writes, merchant, administrator, payment, push, and real-user AI by consumer-mobile scope");
     return {
       accounts:2,
       accountWriteVerification:config.verifyAccountWrites,
+      commerceWriteVerification:config.verifyCommerceWrites,
       verificationScope:config.verificationScope,
       writeVerification:false,
     };
@@ -657,7 +922,7 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   } else {
     logger.log("SKIP write verification; set STAGING_VERIFY_WRITES=true after backup approval");
   }
-  return { accounts:4, accountWriteVerification:false, verificationScope:config.verificationScope, writeVerification:config.verifyWrites };
+  return { accounts:4, accountWriteVerification:false, commerceWriteVerification:false, verificationScope:config.verificationScope, writeVerification:config.verifyWrites };
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";

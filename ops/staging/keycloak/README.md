@@ -32,6 +32,18 @@ including after a failed assertion. Version counters, security audit events,
 and idempotency receipts intentionally remain advanced on the dedicated test
 account. The gate does not create cart, order, payment, push, or AI work.
 
+After the account-write acceptance passes, run the commerce gate separately
+with `STAGING_VERIFY_COMMERCE_WRITES=true`. It accepts only the same reserved
+consumer accounts and selects an active public base product with no variants,
+so the run cannot decrement inventory. It verifies address and cart mutation
+receipts, identical replays, changed-payload and stale-version conflicts,
+authoritative reads, Buyer A/Buyer B isolation, checkout price preflight, and
+one idempotent `pending_payment / unpaid` order. The temporary address and cart
+are removed before exit, including the guarded cleanup path after a failed
+assertion. The pending test order, its address snapshot, audit records, and
+in-app notification remain as real staging evidence. No payment transition,
+external push, merchant/admin action, or AI request is executed.
+
 Run it only on the verified Alibaba Cloud staging host:
 
 ```bash

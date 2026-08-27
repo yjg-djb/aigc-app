@@ -48,14 +48,37 @@ function readonlyFetch() {
     "merchant@example.test":"merchant",
     "admin@example.test":"admin",
   };
+  const product = {
+    id:"d0000000-0000-4000-8000-000000000012",
+    name:"Staging base product",
+    base_price:2499,
+    shipping_fee:0,
+    price_version:"63c4eb1a-f629-4673-9a6d-5898ef93fdc4",
+    product_variants:[],
+  };
   const accountCenters = Object.fromEntries(["buyerA", "buyerB", "merchant", "admin"].map(role => [role, {
     profile:{ display_name:`Staging ${role}`,bio:null,avatar_url:null,version:1,account_status:"active",updated_at:new Date().toISOString() },
     preferences:{ auto_save_creations:true,publish_public_by_default:false,personalized_recommendations:false,analytics_consent:false,discoverable_profile:false,version:1,updated_at:new Date().toISOString() },
     exports:[],deletion:null,
   }]));
-  const receipts = { profile:new Map(),preferences:new Map() };
+  const addresses = { buyerA:[],buyerB:[] };
+  const carts = { buyerA:[],buyerB:[] };
+  const orders = { buyerA:[],buyerB:[] };
+  const receipts = {
+    profile:new Map(),preferences:new Map(),addressCreate:new Map(),addressDelete:new Map(),
+    cartCreate:new Map(),cartUpdate:new Map(),cartDelete:new Map(),order:new Map(),
+  };
   let requestSequence = 0;
+  let resourceSequence = 0;
+  let timestampSequence = Date.parse("2026-08-27T00:00:00.000Z");
+  const resourceId = () => `70000000-0000-4000-8000-${String(++resourceSequence).padStart(12, "0")}`;
+  const timestamp = () => new Date(timestampSequence += 1000).toISOString();
   const withRequestId = (status, payload) => json(status, payload, { "X-Request-Id":`request-${++requestSequence}` });
+  const mutation = (status, payload, key, replayed) => json(status, payload, {
+    "X-Request-Id":`request-${++requestSequence}`,
+    "X-Idempotency-Key":key,
+    "X-Idempotency-Replayed":String(replayed),
+  });
   return vi.fn(async (input, init = {}) => {
     const url = new URL(String(input));
     if (url.hostname === "identity.example.test") {
@@ -67,6 +90,7 @@ function readonlyFetch() {
     const role = authorization ? Object.keys(roleByEmail).map(email=>roleByEmail[email]).find(candidate=>authorization===`Bearer ${accessToken(candidate)}`)||"anonymous" : "anonymous";
     const method = init.method || "GET";
     const body = init.body ? JSON.parse(String(init.body)) : null;
+    const key = new Headers(init.headers).get("Idempotency-Key");
     if (url.pathname === "/api/health") return json(200, {
       ok:true,
       runtimeMode:"staging",
@@ -80,6 +104,7 @@ function readonlyFetch() {
     if (url.pathname === "/api/ai/budget") return json(503, { code:"AI_REAL_USER_TRAFFIC_DISABLED" });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname === "/api/account" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
+    if (url.pathname === "/api/products") return withRequestId(200, { items:[structuredClone(product)] });
     if (url.pathname === "/api/account" && method === "GET") return json(200, structuredClone(accountCenters[role]));
     if (url.pathname === "/api/account/profile" && method === "PATCH") {
       const center = accountCenters[role];
@@ -119,10 +144,112 @@ function readonlyFetch() {
     }
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
+    if (url.pathname === "/api/addresses" && method === "GET") return withRequestId(200, { items:structuredClone(addresses[role] || []) });
+    if (url.pathname === "/api/addresses" && method === "POST") {
+      const fingerprint = JSON.stringify(body);
+      const receipt = receipts.addressCreate.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return mutation(200, structuredClone(receipt.payload), key, true);
+      const item = {
+        id:resourceId(),user_id:`user-${role}`,recipient:body.recipient,phone:body.phone,province:body.province,
+        city:body.city,district:body.district,detail:body.detail,is_default:body.isDefault,created_at:timestamp(),updated_at:timestamp(),
+      };
+      addresses[role].push(item);
+      receipts.addressCreate.set(key, { fingerprint,payload:structuredClone(item) });
+      return mutation(201, structuredClone(item), key, false);
+    }
+    if (url.pathname.startsWith("/api/addresses/") && method === "DELETE") {
+      const id = decodeURIComponent(url.pathname.slice("/api/addresses/".length));
+      const fingerprint = JSON.stringify({ id,...body });
+      const receipt = receipts.addressDelete.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return mutation(200, structuredClone(receipt.payload), key, true);
+      const index = addresses[role].findIndex(item => item.id === id);
+      if (index < 0) return json(404, { code:"ADDRESS_NOT_FOUND" });
+      if (addresses[role][index].updated_at !== body.expectedUpdatedAt) return json(409, { code:"ADDRESS_VERSION_CONFLICT" });
+      addresses[role].splice(index, 1);
+      const payload = { ok:true };
+      receipts.addressDelete.set(key, { fingerprint,payload });
+      return mutation(200, payload, key, false);
+    }
+    if (url.pathname === "/api/cart" && method === "GET") return withRequestId(200, { items:structuredClone(carts[role] || []) });
+    if (url.pathname === "/api/cart" && method === "POST") {
+      const fingerprint = JSON.stringify(body);
+      const receipt = receipts.cartCreate.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return mutation(200, structuredClone(receipt.payload), key, true);
+      const item = {
+        id:resourceId(),user_id:`user-${role}`,product_id:body.productId,variant_id:body.variantId,quantity:body.quantity,
+        customization:structuredClone(body.customization),created_at:timestamp(),updated_at:timestamp(),
+      };
+      carts[role].push(item);
+      receipts.cartCreate.set(key, { fingerprint,payload:structuredClone(item) });
+      return mutation(201, structuredClone(item), key, false);
+    }
+    if (url.pathname.startsWith("/api/cart/") && method === "PATCH") {
+      const id = decodeURIComponent(url.pathname.slice("/api/cart/".length));
+      const fingerprint = JSON.stringify({ id,...body });
+      const receipt = receipts.cartUpdate.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return mutation(200, structuredClone(receipt.payload), key, true);
+      const current = carts[role].find(item => item.id === id);
+      if (!current) return json(404, { code:"CART_ITEM_NOT_FOUND" });
+      if (current.updated_at !== body.expectedUpdatedAt) return json(409, { code:"CART_VERSION_CONFLICT" });
+      Object.assign(current,{ quantity:body.quantity,customization:structuredClone(body.customization),updated_at:timestamp() });
+      receipts.cartUpdate.set(key, { fingerprint,payload:structuredClone(current) });
+      return mutation(200, structuredClone(current), key, false);
+    }
+    if (url.pathname.startsWith("/api/cart/") && method === "DELETE") {
+      const id = decodeURIComponent(url.pathname.slice("/api/cart/".length));
+      const fingerprint = JSON.stringify({ id,...body });
+      const receipt = receipts.cartDelete.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"COMMERCE_MUTATION_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return mutation(200, structuredClone(receipt.payload), key, true);
+      const index = carts[role].findIndex(item => item.id === id);
+      if (index < 0) return json(404, { code:"CART_ITEM_NOT_FOUND" });
+      if (carts[role][index].updated_at !== body.expectedUpdatedAt) return json(409, { code:"CART_VERSION_CONFLICT" });
+      carts[role].splice(index, 1);
+      const payload = { ok:true };
+      receipts.cartDelete.set(key, { fingerprint,payload });
+      return mutation(200, payload, key, false);
+    }
+    if (url.pathname === "/api/orders/preflight" && method === "POST") {
+      const line = body.items[0];
+      if (line.expected_price_version !== product.price_version) return json(409, { code:"CHECKOUT_PRICE_CHANGED" });
+      const subtotal = product.base_price * line.quantity;
+      return withRequestId(200, {
+        ready:true,checked_at:timestamp(),currency:"CNY",subtotal,shipping_fee:0,total:subtotal,
+        lines:[{ product_id:product.id,variant_id:null,status:"ready",quantity:line.quantity,unit_price:product.base_price,line_total:subtotal,price_version:product.price_version,shipping_fee:0 }],
+      });
+    }
+    if (url.pathname === "/api/orders" && method === "POST") {
+      const fingerprint = JSON.stringify(body);
+      const receipt = receipts.order.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"ORDER_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return withRequestId(200, structuredClone(receipt.payload));
+      const line = body.items[0];
+      const order = {
+        id:resourceId(),user_id:`user-${role}`,order_no:`ORDER-${resourceSequence}`,status:"pending_payment",payment_status:"unpaid",
+        subtotal:product.base_price * line.quantity,shipping_fee:0,total:product.base_price * line.quantity,currency:"CNY",note:body.note,
+        addresses:structuredClone(addresses[role].find(item => item.id === body.addressId) || null),
+        order_items:[{ id:resourceId(),product_id:product.id,variant_id:null,quantity:line.quantity,unit_price:product.base_price,line_total:product.base_price * line.quantity,price_version:product.price_version,customization:structuredClone(line.customization) }],
+        order_fulfillments:[],created_at:timestamp(),updated_at:timestamp(),
+      };
+      orders[role].unshift(order);
+      for (let index = carts[role].length - 1;index >= 0;index -= 1) if (carts[role][index].product_id === product.id) carts[role].splice(index, 1);
+      receipts.order.set(key, { fingerprint,payload:structuredClone(order) });
+      return withRequestId(201, structuredClone(order));
+    }
+    if (url.pathname === "/api/orders" && method === "GET") return withRequestId(200, { items:structuredClone(orders[role] || []) });
+    if (url.pathname.startsWith("/api/orders/") && method === "GET") {
+      const id = decodeURIComponent(url.pathname.slice("/api/orders/".length));
+      const order = (orders[role] || []).find(item => item.id === id);
+      return order ? withRequestId(200, structuredClone(order)) : json(404, { code:"ORDER_NOT_FOUND" });
+    }
     if (url.pathname === "/api/merchant/store") return json(200, { store:{ id:"store-merchant" } });
     if (url.pathname === "/api/merchant/products" || url.pathname === "/api/merchant/orders") return json(200, { items:[] });
     if (url.pathname.startsWith("/api/admin/")) return json(200, { items:[] });
-    const ownedEndpoints = new Set(["/api/addresses", "/api/cart", "/api/creations", "/api/orders"]);
+    const ownedEndpoints = new Set(["/api/creations"]);
     if (ownedEndpoints.has(url.pathname)) return json(200, { items:[{ id:`${url.pathname}-${role}`, user_id:`user-${role}` }] });
     if (url.pathname === "/api/favorites") return json(200, { items:[] });
     throw new Error(`Unexpected request: ${url.pathname}`);
@@ -238,7 +365,7 @@ describe("staging verifier", () => {
     const fetchImpl = readonlyFetch();
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env:verificationEnv(), fetchImpl, logger }))
-      .resolves.toEqual({ accounts:4, accountWriteVerification:false, verificationScope:"full", writeVerification:false });
+      .resolves.toEqual({ accounts:4, accountWriteVerification:false, commerceWriteVerification:false, verificationScope:"full", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).not.toContain("buyer-a@example.test");
     expect(output).not.toContain("secret");
@@ -256,11 +383,12 @@ describe("staging verifier", () => {
     const fetchImpl = readonlyFetch();
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env, fetchImpl, logger }))
-      .resolves.toEqual({ accounts:2, accountWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
+      .resolves.toEqual({ accounts:2, accountWriteVerification:false, commerceWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).toContain("PASS consumer account centers");
     expect(output).toContain("PASS consumer account-owned asset isolation");
     expect(output).toContain("SKIP account profile/preferences writes");
+    expect(output).toContain("SKIP cart/checkout/order writes");
     expect(output).toContain("SKIP other user business writes, merchant, administrator, payment, push, and real-user AI");
     expect(fetchImpl.mock.calls.some(([, init]) => String(init?.body || "").includes("merchant@example.test"))).toBe(false);
   });
@@ -277,12 +405,27 @@ describe("staging verifier", () => {
       STAGING_VERIFY_SCOPE:"consumer-mobile",
       STAGING_VERIFY_ACCOUNT_WRITES:"true",
     }))).toThrow(/reserved buyerA account/);
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_COMMERCE_WRITES:"true",
+    }))).toThrow(/reserved buyerA account/);
   });
 
   it("refuses the account-only write flag outside the consumer mobile scope", () => {
     expect(() => stagingConfiguration(verificationEnv({
       STAGING_VERIFY_ACCOUNT_WRITES:"true",
     }))).toThrow(/requires STAGING_VERIFY_SCOPE=consumer-mobile/);
+  });
+
+  it("separates commerce writes from account writes and full-scope verification", () => {
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_COMMERCE_WRITES:"true",
+    }))).toThrow(/requires STAGING_VERIFY_SCOPE=consumer-mobile/);
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_ACCOUNT_WRITES:"true",
+      STAGING_VERIFY_COMMERCE_WRITES:"true",
+    }))).toThrow(/separately/);
   });
 
   it("verifies account writes, conflicts, isolation, authoritative reads, and restoration", async () => {
@@ -298,9 +441,29 @@ describe("staging verifier", () => {
     });
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env, fetchImpl:readonlyFetch(), logger }))
-      .resolves.toEqual({ accounts:2, accountWriteVerification:true, verificationScope:"consumer-mobile", writeVerification:false });
+      .resolves.toEqual({ accounts:2, accountWriteVerification:true, commerceWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).toContain("PASS account profile/preferences writes, idempotency, conflicts, authoritative reads, isolation, and restore");
+    expect(output).not.toContain("staging.invalid");
+    expect(output).not.toContain("secret");
+  });
+
+  it("verifies address and cart receipts, checkout price, one unpaid order, isolation, and cleanup", async () => {
+    const env = verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_COMMERCE_WRITES:"true",
+      STAGING_BUYER_A_EMAIL:"ido-verify-buyer-a@staging.invalid",
+      STAGING_BUYER_B_EMAIL:"ido-verify-buyer-b@staging.invalid",
+      STAGING_MERCHANT_EMAIL:"",
+      STAGING_MERCHANT_PASSWORD:"",
+      STAGING_ADMIN_EMAIL:"",
+      STAGING_ADMIN_PASSWORD:"",
+    });
+    const logger = { log:vi.fn() };
+    await expect(runStagingVerification({ env,fetchImpl:readonlyFetch(),logger }))
+      .resolves.toEqual({ accounts:2,accountWriteVerification:false,commerceWriteVerification:true,verificationScope:"consumer-mobile",writeVerification:false });
+    const output = logger.log.mock.calls.flat().join("\n");
+    expect(output).toContain("PASS address/cart writes, receipts, conflicts, checkout preflight, pending order, isolation, and cleanup");
     expect(output).not.toContain("staging.invalid");
     expect(output).not.toContain("secret");
   });
@@ -349,7 +512,7 @@ describe("staging verifier", () => {
         fetchImpl:writableFetch(),
         logger,
         now:evidenceNow,
-      })).resolves.toEqual({ accounts:4, accountWriteVerification:false, verificationScope:"full", writeVerification:true });
+      })).resolves.toEqual({ accounts:4, accountWriteVerification:false, commerceWriteVerification:false, verificationScope:"full", writeVerification:true });
       expect(logger.log.mock.calls.flat().join("\n")).toContain("PASS write, idempotency, price, inventory");
     } finally {
       rmSync(directory, { recursive:true, force:true });
