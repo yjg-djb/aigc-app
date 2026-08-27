@@ -67,6 +67,12 @@ function readonlyFetch() {
     });
     if (url.pathname === "/api/ai/budget") return json(503, { code:"AI_REAL_USER_TRAFFIC_DISABLED" });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
+    if (url.pathname === "/api/account" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
+    if (url.pathname === "/api/account") return json(200, {
+      profile:{ display_name:`Staging ${role}`,bio:null,avatar_url:null,version:1,account_status:"active",updated_at:new Date().toISOString() },
+      preferences:{ auto_save_creations:true,publish_public_by_default:false,personalized_recommendations:false,analytics_consent:false,discoverable_profile:false,version:1,updated_at:new Date().toISOString() },
+      exports:[],deletion:null,
+    });
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/store") return json(200, { store:{ id:"store-merchant" } });
@@ -100,6 +106,7 @@ function writableFetch() {
     if (url.pathname === "/api/health") return json(200, { ok:true, runtimeMode:"staging", configured:{ postgres:true, doubao:false, openai:false, image:false, identity:true }, postgres:{ configured:true,reachable:true }, objectStorage:{ configured:false,provider:"unconfigured" }, imageProvider:"openai", paymentConfigured:false, aiRealUserTrafficAllowed:false });
     if (url.pathname === "/api/ai/budget") return json(503, { code:"AI_REAL_USER_TRAFFIC_DISABLED" });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
+    if (url.pathname === "/api/account" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/store") return json(200, { store:state.store || null });
@@ -187,11 +194,37 @@ describe("staging verifier", () => {
     const fetchImpl = readonlyFetch();
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env:verificationEnv(), fetchImpl, logger }))
-      .resolves.toEqual({ accounts:4, writeVerification:false });
+      .resolves.toEqual({ accounts:4, verificationScope:"full", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).not.toContain("buyer-a@example.test");
     expect(output).not.toContain("secret");
     expect(output).toContain("PASS account-owned asset isolation");
+  });
+
+  it("verifies only two isolated consumers in the mobile scope and forbids writes", async () => {
+    const env = verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_MERCHANT_EMAIL:"",
+      STAGING_MERCHANT_PASSWORD:"",
+      STAGING_ADMIN_EMAIL:"",
+      STAGING_ADMIN_PASSWORD:"",
+    });
+    const fetchImpl = readonlyFetch();
+    const logger = { log:vi.fn() };
+    await expect(runStagingVerification({ env, fetchImpl, logger }))
+      .resolves.toEqual({ accounts:2, verificationScope:"consumer-mobile", writeVerification:false });
+    const output = logger.log.mock.calls.flat().join("\n");
+    expect(output).toContain("PASS consumer account centers");
+    expect(output).toContain("PASS consumer account-owned asset isolation");
+    expect(output).toContain("SKIP user business writes, merchant, administrator, payment, push, and real-user AI");
+    expect(fetchImpl.mock.calls.some(([, init]) => String(init?.body || "").includes("merchant@example.test"))).toBe(false);
+  });
+
+  it("refuses write verification in the consumer mobile scope", () => {
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_WRITES:"true",
+    }))).toThrow(/STAGING_VERIFY_WRITES must remain false/);
   });
 
   it("rejects an old API process that does not report the payment boundary", async () => {
@@ -238,7 +271,7 @@ describe("staging verifier", () => {
         fetchImpl:writableFetch(),
         logger,
         now:evidenceNow,
-      })).resolves.toEqual({ accounts:4, writeVerification:true });
+      })).resolves.toEqual({ accounts:4, verificationScope:"full", writeVerification:true });
       expect(logger.log.mock.calls.flat().join("\n")).toContain("PASS write, idempotency, price, inventory");
     } finally {
       rmSync(directory, { recursive:true, force:true });

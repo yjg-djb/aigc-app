@@ -8,6 +8,7 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const SAFE_LOCAL_KEYS = new Set([
   "APP_RUNTIME_MODE",
   "STAGING_SECRET_ROTATED_AT",
+  "STAGING_VERIFY_SCOPE",
   "OIDC_ISSUER_URL",
   "OIDC_VERIFIER_CLIENT_ID",
   "VITE_API_BASE_URL",
@@ -18,6 +19,8 @@ const ACCOUNT_ENV = {
   merchant:["STAGING_MERCHANT_EMAIL", "STAGING_MERCHANT_PASSWORD"],
   admin:["STAGING_ADMIN_EMAIL", "STAGING_ADMIN_PASSWORD"],
 };
+const CONSUMER_MOBILE_ACCOUNTS = ["buyerA", "buyerB"];
+const VERIFICATION_SCOPES = new Set(["full", "consumer-mobile"]);
 
 export class StagingVerificationError extends Error {}
 
@@ -84,26 +87,37 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   const apiBaseUrl = baseUrl(env.STAGING_API_BASE_URL || env.VITE_API_BASE_URL || "http://127.0.0.1:8787");
   const issuerUrl = baseUrl(env.STAGING_OIDC_ISSUER_URL || env.OIDC_ISSUER_URL);
   const verifierClientId = String(env.STAGING_OIDC_VERIFIER_CLIENT_ID || env.OIDC_VERIFIER_CLIENT_ID || "ido-staging-verifier").trim();
+  const verificationScope = String(env.STAGING_VERIFY_SCOPE || "full").trim().toLowerCase();
   const rotatedAt = requireRecentTimestamp(env.STAGING_SECRET_ROTATED_AT, "STAGING_SECRET_ROTATED_AT", now);
   if (runtimeMode !== "staging") missing.push("APP_RUNTIME_MODE=staging");
   if (!issuerUrl) missing.push("STAGING_OIDC_ISSUER_URL or OIDC_ISSUER_URL");
   if (!verifierClientId) missing.push("STAGING_OIDC_VERIFIER_CLIENT_ID or OIDC_VERIFIER_CLIENT_ID");
-  for (const keys of Object.values(ACCOUNT_ENV)) {
+  if (!VERIFICATION_SCOPES.has(verificationScope)) missing.push("STAGING_VERIFY_SCOPE=full or consumer-mobile");
+  const requiredAccountNames = verificationScope === "consumer-mobile" ? CONSUMER_MOBILE_ACCOUNTS : Object.keys(ACCOUNT_ENV);
+  for (const name of requiredAccountNames) {
+    const keys = ACCOUNT_ENV[name];
     for (const key of keys) if (!String(env[key] || "").trim()) missing.push(key);
   }
   if (missing.length) throw new StagingVerificationError(`Missing staging configuration: ${missing.join(", ")}`);
   const verifyWrites = String(env.STAGING_VERIFY_WRITES || "").toLowerCase() === "true";
+  if (verificationScope === "consumer-mobile" && verifyWrites) {
+    throw new StagingVerificationError("STAGING_VERIFY_WRITES must remain false for consumer-mobile verification");
+  }
   return {
     apiBaseUrl,
     issuerUrl,
     verifierClientId,
+    verificationScope,
     rotatedAt,
     verifyWrites,
     writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
-    accounts:Object.fromEntries(Object.entries(ACCOUNT_ENV).map(([role, [emailKey, passwordKey]]) => [role, {
-      email:String(env[emailKey]).trim(),
-      password:String(env[passwordKey]),
-    }])),
+    accounts:Object.fromEntries(requiredAccountNames.map(name => {
+      const [emailKey, passwordKey] = ACCOUNT_ENV[name];
+      return [name, {
+        email:String(env[emailKey]).trim(),
+        password:String(env[passwordKey]),
+      }];
+    })),
   };
 }
 
@@ -195,6 +209,16 @@ async function readAccountAssets(fetchImpl, config, session) {
     assertOwned(result[label], session.id, label);
   }
   return result;
+}
+
+async function readAccountCenter(fetchImpl, config, session, label) {
+  const { payload } = await api(fetchImpl, config, "/api/account", { token:session.token, label });
+  assert(payload?.profile && payload?.preferences, `${label} returned an incomplete account center`);
+  assert(Number.isInteger(payload.profile.version) && payload.profile.version >= 1, `${label} returned an invalid profile version`);
+  assert(payload.profile.account_status === "active", `${label} account is not active`);
+  assert(Number.isInteger(payload.preferences.version) && payload.preferences.version >= 1, `${label} returned an invalid preferences version`);
+  assert(Array.isArray(payload.exports), `${label} returned an invalid export list`);
+  return payload;
 }
 
 async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
@@ -379,16 +403,40 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   logger.log("PASS health and fail-closed runtime policy");
 
   await api(fetchImpl, config, "/api/orders", { expected:[401], label:"unauthenticated orders" });
+  await api(fetchImpl, config, "/api/account", { expected:[401], label:"unauthenticated account" });
   logger.log("PASS unauthenticated API boundary");
 
   const sessions = {};
-  for (const role of Object.keys(ACCOUNT_ENV)) sessions[role] = await signIn(fetchImpl, config, role);
-  assert(new Set(Object.values(sessions).map(session => session.id)).size === 4, "Staging verification accounts must be four distinct users");
-  assert(sessions.admin.role === "admin", "Administrator account is missing app_metadata.role=admin");
+  for (const role of Object.keys(config.accounts)) sessions[role] = await signIn(fetchImpl, config, role);
+  assert(
+    new Set(Object.values(sessions).map(session => session.id)).size === Object.keys(sessions).length,
+    "Staging verification accounts must be distinct users",
+  );
   assert(sessions.buyerA.role !== "admin" && sessions.buyerB.role !== "admin", "Buyer account has administrator privileges");
 
   await api(fetchImpl, config, "/api/admin/orders?status=all", { expected:[403], label:"buyer admin boundary", token:sessions.buyerA.token });
   await api(fetchImpl, config, "/api/merchant/orders?status=all", { expected:[403], label:"buyer merchant boundary", token:sessions.buyerA.token });
+
+  if (config.verificationScope === "consumer-mobile") {
+    assert(sessions.buyerA.role === "consumer" && sessions.buyerB.role === "consumer", "Buyer account is missing the consumer role boundary");
+    await Promise.all([
+      readAccountCenter(fetchImpl, config, sessions.buyerA, "buyer A account"),
+      readAccountCenter(fetchImpl, config, sessions.buyerB, "buyer B account"),
+    ]);
+    logger.log("PASS consumer account centers");
+    const before = {
+      buyerA:await readAccountAssets(fetchImpl, config, sessions.buyerA),
+      buyerB:await readAccountAssets(fetchImpl, config, sessions.buyerB),
+    };
+    for (const label of ["addresses", "cart", "creations", "orders"]) {
+      assertDisjoint(ids(before.buyerA[label]), ids(before.buyerB[label]), label);
+    }
+    logger.log("PASS consumer account-owned asset isolation");
+    logger.log("SKIP user business writes, merchant, administrator, payment, push, and real-user AI by consumer-mobile scope");
+    return { accounts:2, verificationScope:config.verificationScope, writeVerification:false };
+  }
+
+  assert(sessions.admin.role === "admin", "Administrator account is missing app_metadata.role=admin");
   await api(fetchImpl, config, "/api/admin/orders?status=all", { label:"admin orders", token:sessions.admin.token });
   await api(fetchImpl, config, "/api/admin/store-applications?status=active", { label:"admin stores", token:sessions.admin.token });
   await api(fetchImpl, config, "/api/admin/product-reviews?status=active", { label:"admin products", token:sessions.admin.token });
@@ -416,7 +464,7 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   } else {
     logger.log("SKIP write verification; set STAGING_VERIFY_WRITES=true after backup approval");
   }
-  return { accounts:4, writeVerification:config.verifyWrites };
+  return { accounts:4, verificationScope:config.verificationScope, writeVerification:config.verifyWrites };
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";
