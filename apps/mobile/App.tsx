@@ -60,6 +60,7 @@ function ConsumerApp() {
   const [selectedProductId, setSelectedProductId] = useState<DemoProductId>("lava");
   const [selectedPublicProductId, setSelectedPublicProductId] = useState<string | null>(null);
   const [selectedPublicContentId, setSelectedPublicContentId] = useState<string | null>(null);
+  const [contentFeedRevision, setContentFeedRevision] = useState(0);
   const [selectedStoreId, setSelectedStoreId] = useState<DemoStoreId>("snowline");
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [profileInitialTab, setProfileInitialTab] = useState(0);
@@ -293,7 +294,7 @@ function ConsumerApp() {
   }, [activeRoute, clearProtectedLinkState, routeStack]);
 
   const mainScreen = activeEntry === "discover"
-    ? <DiscoverScreen onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenProduct={openProduct} />
+    ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create"
       ? <CreateScreen onComplete={() => pushRoute("created-product")} />
       : activeEntry === "studio"
@@ -312,7 +313,7 @@ function ConsumerApp() {
       : activeRoute === "public-product-detail" && selectedPublicProductId
         ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={() => pushRoute("account-center")} onOpenCart={() => pushRoute("cart")} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
-        ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onOpenProduct={openProduct} />
+        ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
       : commerceRoutes.includes(activeRoute)

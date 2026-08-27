@@ -1,5 +1,12 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import type { PublicContent, PublicContentFeedPage, PublicContentKind } from "./publicContentTypes.ts";
+import type {
+  PublicContent,
+  PublicContentComment,
+  PublicContentCommentPage,
+  PublicContentCommentState,
+  PublicContentFeedPage,
+  PublicContentKind,
+} from "./publicContentTypes.ts";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -90,4 +97,54 @@ export function decodePublicContentFeed(value: unknown): PublicContentFeedPage {
       .map((item, index) => decodePublicContent(item, `contentFeed.items[${index}]`)),
     nextCursor: source.next_cursor === undefined ? null : nullableText(source.next_cursor, "contentFeed.next_cursor"),
   };
+}
+
+export function decodePublicContentComment(value: unknown, path = "comment"): PublicContentComment {
+  const source = record(value, path);
+  const author = record(source.author, `${path}.author`);
+  return {
+    id: nonEmptyText(source.id, `${path}.id`),
+    creationId: nonEmptyText(source.creation_id, `${path}.creation_id`),
+    parentId: nullableText(source.parent_id, `${path}.parent_id`),
+    author: {
+      id: text(author.id, `${path}.author.id`),
+      name: nonEmptyText(author.name, `${path}.author.name`),
+      avatarUrl: nullableText(author.avatar_url, `${path}.author.avatar_url`),
+    },
+    body: nonEmptyText(source.body, `${path}.body`),
+    moderationStatus: nonEmptyText(source.moderation_status, `${path}.moderation_status`),
+    presentationState: enumValue<PublicContentCommentState>(
+      source.presentation_state,
+      ["active", "reviewing", "hidden", "deleted"],
+      `${path}.presentation_state`,
+    ),
+    viewerCanDelete: booleanValue(source.viewer_can_delete, `${path}.viewer_can_delete`),
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+  };
+}
+
+export function decodePublicContentComments(value: unknown): PublicContentCommentPage {
+  const source = record(value, "comments");
+  return {
+    items: array(source.items, "comments.items")
+      .map((item, index) => decodePublicContentComment(item, `comments.items[${index}]`)),
+    nextCursor: source.next_cursor === undefined ? null : nullableText(source.next_cursor, "comments.next_cursor"),
+  };
+}
+
+export function decodeContentActiveReceipt(value: unknown): boolean {
+  return booleanValue(record(value, "interaction").active, "interaction.active");
+}
+
+export function decodeContentReactionReceipt(value: unknown, expectedKind: "like" | "save"): boolean {
+  const source = record(value, "reaction");
+  if (source.kind !== expectedKind) invalid("reaction.kind");
+  return booleanValue(source.active, "reaction.active");
+}
+
+export function decodeDeletedContentComment(value: unknown, expectedCommentId: string): string {
+  const source = record(value, "deletedComment");
+  const id = nonEmptyText(source.id, "deletedComment.id");
+  if (id !== expectedCommentId || source.status !== "deleted") invalid("deletedComment.status");
+  return id;
 }

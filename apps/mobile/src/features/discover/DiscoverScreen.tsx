@@ -19,6 +19,7 @@ import {
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -27,6 +28,7 @@ import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { discoverStories as stories, type DiscoverProduct as Product, type DiscoverStory as Story } from "./discoverPreviewData";
+import { PublicDiscoverScreen } from "./PublicDiscoverScreen.tsx";
 
 const copy = zhCN.entries.discover;
 const avatar = require("../../../assets/ido-auth-original.png");
@@ -255,7 +257,22 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
   );
 }
 
-export function DiscoverScreen({ onCheckout, onCustomize, onOpen, onOpenProduct }: { onCheckout: (id: string) => void; onCustomize: () => void; onOpen: (route: ConsumerRoute) => void; onOpenProduct: (id: string) => void }) {
+type DiscoverScreenProps = {
+  readonly contentFeedRevision: number;
+  readonly onCheckout: (id: string) => void;
+  readonly onCustomize: () => void;
+  readonly onOpen: (route: ConsumerRoute) => void;
+  readonly onOpenContent: (contentId: string) => void;
+  readonly onOpenProduct: (id: string) => void;
+};
+
+export function DiscoverScreen(props: DiscoverScreenProps) {
+  return mobileApiConfiguration.status === "configured"
+    ? <PublicDiscoverScreen contentFeedRevision={props.contentFeedRevision} onOpenContent={props.onOpenContent} onOpenProduct={props.onOpenProduct} onSearch={() => props.onOpen("search")} />
+    : <PreviewDiscoverScreen {...props} />;
+}
+
+function PreviewDiscoverScreen({ onCheckout, onCustomize, onOpen, onOpenProduct }: DiscoverScreenProps) {
   const reducedMotion = useReducedMotion();
   const listRef = useRef<FlatList<Story>>(null);
   const [feedHeight, setFeedHeight] = useState(0);

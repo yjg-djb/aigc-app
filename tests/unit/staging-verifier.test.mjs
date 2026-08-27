@@ -64,9 +64,17 @@ function readonlyFetch() {
   const addresses = { buyerA:[],buyerB:[] };
   const carts = { buyerA:[],buyerB:[] };
   const orders = { buyerA:[],buyerB:[] };
+  const contentId = "90000000-0000-4000-8000-000000000001";
+  const contentAuthorId = "90000000-0000-4000-8000-000000000002";
+  const contentViewers = {
+    buyerA:{ liked:false,saved:false,following:false },
+    buyerB:{ liked:false,saved:false,following:false },
+  };
+  const contentComments = [];
   const receipts = {
     profile:new Map(),preferences:new Map(),addressCreate:new Map(),addressDelete:new Map(),
     cartCreate:new Map(),cartUpdate:new Map(),cartDelete:new Map(),order:new Map(),
+    content:new Map(),
   };
   let requestSequence = 0;
   let resourceSequence = 0;
@@ -91,6 +99,33 @@ function readonlyFetch() {
     const method = init.method || "GET";
     const body = init.body ? JSON.parse(String(init.body)) : null;
     const key = new Headers(init.headers).get("Idempotency-Key");
+    const viewer = contentViewers[role] || { liked:false,saved:false,following:false };
+    const contentPayload = () => ({
+      id:contentId,
+      author:{ id:contentAuthorId,name:"Staging creator",avatar_url:null },
+      title:"Staging public creation",
+      kind:"image",
+      media_url:"https://cdn.example.test/staging-content.jpg",
+      thumbnail_url:"https://cdn.example.test/staging-content.jpg",
+      published_at:"2026-08-27T00:00:00.000Z",
+      like_count:12 + Object.values(contentViewers).filter(item => item.liked).length,
+      comment_count:contentComments.filter(item => item.presentation_state === "active").length,
+      share_count:3,
+      viewer_liked:Boolean(viewer.liked),
+      viewer_saved:Boolean(viewer.saved),
+      viewer_following:Boolean(viewer.following),
+    });
+    const contentMutation = (status, mutate) => {
+      if (!key || body?.idempotency_key !== key) return json(400, { code:"INVALID_IDEMPOTENCY_KEY" });
+      const receiptKey = `${method}:${url.pathname}:${key}`;
+      const fingerprint = JSON.stringify(body);
+      const receipt = receipts.content.get(receiptKey);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return mutation(receipt.status, structuredClone(receipt.payload), key, true);
+      const payload = mutate();
+      receipts.content.set(receiptKey, { fingerprint,payload:structuredClone(payload),status });
+      return mutation(status, structuredClone(payload), key, false);
+    };
     if (url.pathname === "/api/health") return json(200, {
       ok:true,
       runtimeMode:"staging",
@@ -105,6 +140,44 @@ function readonlyFetch() {
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname === "/api/account" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname === "/api/products") return withRequestId(200, { items:[structuredClone(product)] });
+    if (url.pathname === "/api/content/feed" && method === "GET") return withRequestId(200, { items:[contentPayload()],next_cursor:null });
+    if (url.pathname === `/api/content/creations/${contentId}/comments` && method === "GET") return withRequestId(200, {
+      items:contentComments.map(item => ({ ...structuredClone(item),viewer_can_delete:item.owner_role === role && item.presentation_state === "active" })),
+      next_cursor:null,
+    });
+    if (url.pathname === `/api/content/creations/${contentId}/comments` && method === "POST") return contentMutation(201, () => {
+      const comment = {
+        id:resourceId(),creation_id:contentId,parent_id:body.parent_id,body:body.body,
+        author:{ id:`user-${role}`,name:`Staging ${role}`,avatar_url:null },
+        moderation_status:"approved",presentation_state:"active",viewer_can_delete:true,
+        created_at:timestamp(),owner_role:role,
+      };
+      contentComments.unshift(comment);
+      return comment;
+    });
+    if (url.pathname.startsWith("/api/content/comments/") && method === "DELETE") return contentMutation(200, () => {
+      const id = decodeURIComponent(url.pathname.slice("/api/content/comments/".length));
+      const comment = contentComments.find(item => item.id === id && item.owner_role === role);
+      if (!comment) return { id,status:"not_found" };
+      comment.body = "";
+      comment.presentation_state = "deleted";
+      comment.moderation_status = "deleted";
+      comment.viewer_can_delete = false;
+      return { id,status:"deleted" };
+    });
+    if (url.pathname === `/api/content/creations/${contentId}` && method === "GET") return withRequestId(200, contentPayload());
+    if (url.pathname === `/api/content/creators/${contentAuthorId}/follow` && method === "PUT") return contentMutation(200, () => {
+      viewer.following = Boolean(body.active);
+      return { creator_id:contentAuthorId,active:viewer.following };
+    });
+    if (url.pathname === `/api/content/creations/${contentId}/reactions/like` && method === "PUT") return contentMutation(200, () => {
+      viewer.liked = Boolean(body.active);
+      return { creation_id:contentId,kind:"like",active:viewer.liked };
+    });
+    if (url.pathname === `/api/content/creations/${contentId}/reactions/save` && method === "PUT") return contentMutation(200, () => {
+      viewer.saved = Boolean(body.active);
+      return { creation_id:contentId,kind:"save",active:viewer.saved };
+    });
     if (url.pathname === "/api/account" && method === "GET") return json(200, structuredClone(accountCenters[role]));
     if (url.pathname === "/api/account/profile" && method === "PATCH") {
       const center = accountCenters[role];
@@ -383,13 +456,13 @@ describe("staging verifier", () => {
     const fetchImpl = readonlyFetch();
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env, fetchImpl, logger }))
-      .resolves.toEqual({ accounts:2, accountWriteVerification:false, commerceWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
+      .resolves.toEqual({ accounts:2, accountWriteVerification:false, commerceWriteVerification:false, contentWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).toContain("PASS consumer account centers");
     expect(output).toContain("PASS consumer account-owned asset isolation");
     expect(output).toContain("SKIP account profile/preferences writes");
     expect(output).toContain("SKIP cart/checkout/order writes");
-    expect(output).toContain("SKIP other user business writes, merchant, administrator, payment, push, and real-user AI");
+    expect(output).toContain("SKIP other user business writes, share metrics, reports, merchant, administrator, payment, push, and real-user AI");
     expect(fetchImpl.mock.calls.some(([, init]) => String(init?.body || "").includes("merchant@example.test"))).toBe(false);
   });
 
@@ -409,11 +482,18 @@ describe("staging verifier", () => {
       STAGING_VERIFY_SCOPE:"consumer-mobile",
       STAGING_VERIFY_COMMERCE_WRITES:"true",
     }))).toThrow(/reserved buyerA account/);
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_CONTENT_WRITES:"true",
+    }))).toThrow(/reserved buyerA account/);
   });
 
   it("refuses the account-only write flag outside the consumer mobile scope", () => {
     expect(() => stagingConfiguration(verificationEnv({
       STAGING_VERIFY_ACCOUNT_WRITES:"true",
+    }))).toThrow(/requires STAGING_VERIFY_SCOPE=consumer-mobile/);
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_CONTENT_WRITES:"true",
     }))).toThrow(/requires STAGING_VERIFY_SCOPE=consumer-mobile/);
   });
 
@@ -425,6 +505,11 @@ describe("staging verifier", () => {
       STAGING_VERIFY_SCOPE:"consumer-mobile",
       STAGING_VERIFY_ACCOUNT_WRITES:"true",
       STAGING_VERIFY_COMMERCE_WRITES:"true",
+    }))).toThrow(/separately/);
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_COMMERCE_WRITES:"true",
+      STAGING_VERIFY_CONTENT_WRITES:"true",
     }))).toThrow(/separately/);
   });
 
@@ -441,7 +526,7 @@ describe("staging verifier", () => {
     });
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env, fetchImpl:readonlyFetch(), logger }))
-      .resolves.toEqual({ accounts:2, accountWriteVerification:true, commerceWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
+      .resolves.toEqual({ accounts:2, accountWriteVerification:true, commerceWriteVerification:false, contentWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).toContain("PASS account profile/preferences writes, idempotency, conflicts, authoritative reads, isolation, and restore");
     expect(output).not.toContain("staging.invalid");
@@ -461,9 +546,30 @@ describe("staging verifier", () => {
     });
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env,fetchImpl:readonlyFetch(),logger }))
-      .resolves.toEqual({ accounts:2,accountWriteVerification:false,commerceWriteVerification:true,verificationScope:"consumer-mobile",writeVerification:false });
+      .resolves.toEqual({ accounts:2,accountWriteVerification:false,commerceWriteVerification:true,contentWriteVerification:false,verificationScope:"consumer-mobile",writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).toContain("PASS address/cart writes, receipts, conflicts, checkout preflight, pending order, isolation, and cleanup");
+    expect(output).not.toContain("staging.invalid");
+    expect(output).not.toContain("secret");
+  });
+
+  it("verifies content interactions, receipts, conflicts, isolation, authoritative reads, and restoration", async () => {
+    const env = verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_CONTENT_WRITES:"true",
+      STAGING_BUYER_A_EMAIL:"ido-verify-buyer-a@staging.invalid",
+      STAGING_BUYER_B_EMAIL:"ido-verify-buyer-b@staging.invalid",
+      STAGING_MERCHANT_EMAIL:"",
+      STAGING_MERCHANT_PASSWORD:"",
+      STAGING_ADMIN_EMAIL:"",
+      STAGING_ADMIN_PASSWORD:"",
+    });
+    const logger = { log:vi.fn() };
+    await expect(runStagingVerification({ env,fetchImpl:readonlyFetch(),logger }))
+      .resolves.toEqual({ accounts:2,accountWriteVerification:false,commerceWriteVerification:false,contentWriteVerification:true,verificationScope:"consumer-mobile",writeVerification:false });
+    const output = logger.log.mock.calls.flat().join("\n");
+    expect(output).toContain("PASS content feed, follow, like, save, comments, receipts, conflicts, authoritative reads, isolation, and restore");
+    expect(output).toContain("SKIP other user business writes, share metrics, reports");
     expect(output).not.toContain("staging.invalid");
     expect(output).not.toContain("secret");
   });

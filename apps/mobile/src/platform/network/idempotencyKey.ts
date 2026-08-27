@@ -10,7 +10,12 @@ export type MobileMutationOperation =
   | "commerce-address-delete"
   | "commerce-cart-add"
   | "commerce-cart-update"
-  | "commerce-cart-delete";
+  | "commerce-cart-delete"
+  | "content-follow"
+  | "content-like"
+  | "content-save"
+  | "content-comment-create"
+  | "content-comment-delete";
 
 function hash32(value: string, seed: number): number {
   let hash = seed >>> 0;

@@ -1,39 +1,43 @@
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { isMobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
 import { usePublicContentDetail } from "./usePublicContentDetail.ts";
+import { PublicContentInteractionBar } from "./PublicContentInteractionBar.tsx";
 
 type Props = {
   readonly contentId: string;
   readonly onBack: () => void;
+  readonly onContentChange: () => void;
   readonly onOpenProduct: (productId: string) => void;
 };
 
-export function PublicContentDetailScreen({ contentId, onBack, onOpenProduct }: Props) {
+export function PublicContentDetailScreen({ contentId, onBack, onContentChange, onOpenProduct }: Props) {
   const detail = usePublicContentDetail(contentId);
   const title = detail.state.status === "content" ? detail.state.data.title : "作品详情";
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回搜索" title={title} subtitle="预发布真实数据 · 公开只读" onBack={onBack} />
+      <DetailHeader backLabel="返回" title={title} subtitle="预发布真实数据 · 登录后可互动" onBack={onBack} />
       {detail.state.status === "loading"
         ? <ContentDetailState busy title="正在读取作品详情" body="正在读取作者、作品内容与关联商品。" />
         : detail.state.status === "error"
-          ? <ContentDetailState title="作品详情暂时无法读取" body={detail.state.error.message} action="重新加载" onAction={detail.retry} />
+          ? <ContentDetailState title="作品详情暂时无法读取" body={detail.state.error.message} meta={errorMeta(detail.state.error)} action="重新加载" onAction={detail.retry} />
           : detail.state.status === "empty"
             ? <ContentDetailState title="作品暂未发布" body="这个作品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
-            : <ContentDetailContent content={detail.state.data} onOpenProduct={onOpenProduct} />}
+            : <ContentDetailContent content={detail.state.data} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} onOpenProduct={onOpenProduct} />}
     </View>
   );
 }
 
-function ContentDetailState({ title, body, action, busy = false, onAction }: {
+function ContentDetailState({ title, body, action, meta, busy = false, onAction }: {
   readonly title: string;
   readonly body: string;
   readonly action?: string;
+  readonly meta?: string | null;
   readonly busy?: boolean;
   readonly onAction?: () => void;
 }) {
@@ -42,13 +46,19 @@ function ContentDetailState({ title, body, action, busy = false, onAction }: {
       <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.stateMarkText}>IDO</Text>}</View>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateBody}>{body}</Text>
+      {meta ? <Text selectable style={styles.stateMeta}>{meta}</Text> : null}
       {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}
     </View>
   );
 }
 
-function ContentDetailContent({ content, onOpenProduct }: {
+function errorMeta(error: unknown): string | null {
+  return isMobileApiError(error) ? `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}` : null;
+}
+
+function ContentDetailContent({ content, onContentChange, onOpenProduct }: {
   readonly content: PublicContent;
+  readonly onContentChange: (content: PublicContent) => void;
   readonly onOpenProduct: (productId: string) => void;
 }) {
   return (
@@ -69,6 +79,7 @@ function ContentDetailContent({ content, onOpenProduct }: {
           <Metric label="评论" value={formatCount(content.metrics.comments)} />
           <Metric label="分享" value={formatCount(content.metrics.shares)} />
         </View>
+        <View style={styles.interactions}><PublicContentInteractionBar compact content={content} onContentChange={onContentChange} /></View>
       </View>
 
       <View style={styles.sectionCard}>
@@ -77,7 +88,7 @@ function ContentDetailContent({ content, onOpenProduct }: {
           {content.author.avatarUrl
             ? <Image accessibilityLabel={`${content.author.name}头像`} source={{ uri: content.author.avatarUrl }} style={styles.avatar} />
             : <View accessibilityLabel="创作者头像待补充" style={styles.avatarPlaceholder}><Text style={styles.avatarPlaceholderText}>ID</Text></View>}
-          <View style={styles.authorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.authorMeta}>关注和互动将在安全登录接入后开放</Text></View>
+          <View style={styles.authorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.authorMeta}>真实关注状态会在写入后重新读取服务端</Text></View>
         </View>
       </View>
 
@@ -95,8 +106,8 @@ function ContentDetailContent({ content, onOpenProduct }: {
       </View>
 
       <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
-        <Text style={styles.readOnlyTitle}>当前为真实只读详情</Text>
-        <Text style={styles.readOnlyBody}>作品、作者和数据来自 staging；点赞、收藏、关注、评论与分享不会在未登录时伪造成功。</Text>
+        <Text style={styles.readOnlyTitle}>真实互动边界</Text>
+        <Text style={styles.readOnlyBody}>作品、作者与互动来自 staging；点赞、收藏、关注和评论需要安全登录，写入后会重读权威状态。分享仍不会伪造成功。</Text>
       </View>
     </ScrollView>
   );
@@ -129,6 +140,7 @@ const styles = StyleSheet.create({
   stateMarkText: { ...typography.label, color: colors.inverse },
   stateTitle: { ...typography.heading, color: colors.ink, marginTop: spacing.md, textAlign: "center" },
   stateBody: { ...typography.body, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
+  stateMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
   retryButton: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   retryButtonText: { ...typography.label, color: colors.inverse },
   hero: { height: 300, borderRadius: radii.xl, overflow: "hidden", backgroundColor: colors.softFill, ...shadows.card },
@@ -143,6 +155,7 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: colors.ink, marginTop: spacing.xxs },
   body: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.sm },
   metrics: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },
+  interactions: { marginTop: spacing.md },
   metric: { flex: 1, minHeight: 64, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface, alignItems: "center", justifyContent: "center" },
   metricValue: { ...typography.heading, color: colors.ink },
   metricLabel: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },

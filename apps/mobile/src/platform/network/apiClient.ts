@@ -2,7 +2,7 @@ import { isMobileApiSessionRecoveryError, type MobileApiSessionProvider } from "
 import type { MobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "./apiError.ts";
 
-export type MobileApiMethod = "GET" | "HEAD" | "POST" | "PATCH" | "DELETE";
+export type MobileApiMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type MobileApiAuthMode = "none" | "optional" | "required";
 
 export type MobileApiRequestOptions = {

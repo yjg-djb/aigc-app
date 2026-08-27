@@ -107,6 +107,7 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   const verifyWrites = String(env.STAGING_VERIFY_WRITES || "").toLowerCase() === "true";
   const verifyAccountWrites = String(env.STAGING_VERIFY_ACCOUNT_WRITES || "").toLowerCase() === "true";
   const verifyCommerceWrites = String(env.STAGING_VERIFY_COMMERCE_WRITES || "").toLowerCase() === "true";
+  const verifyContentWrites = String(env.STAGING_VERIFY_CONTENT_WRITES || "").toLowerCase() === "true";
   if (verificationScope === "consumer-mobile" && verifyWrites) {
     throw new StagingVerificationError("STAGING_VERIFY_WRITES must remain false for consumer-mobile verification");
   }
@@ -116,10 +117,13 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   if (verifyCommerceWrites && verificationScope !== "consumer-mobile") {
     throw new StagingVerificationError("STAGING_VERIFY_COMMERCE_WRITES requires STAGING_VERIFY_SCOPE=consumer-mobile");
   }
-  if (verifyAccountWrites && verifyCommerceWrites) {
-    throw new StagingVerificationError("Run account and commerce write verification separately");
+  if (verifyContentWrites && verificationScope !== "consumer-mobile") {
+    throw new StagingVerificationError("STAGING_VERIFY_CONTENT_WRITES requires STAGING_VERIFY_SCOPE=consumer-mobile");
   }
-  if (verifyAccountWrites || verifyCommerceWrites) {
+  if ([verifyAccountWrites, verifyCommerceWrites, verifyContentWrites].filter(Boolean).length > 1) {
+    throw new StagingVerificationError("Run account, commerce, and content write verification separately");
+  }
+  if (verifyAccountWrites || verifyCommerceWrites || verifyContentWrites) {
     for (const [name, email] of Object.entries(RESERVED_CONSUMER_EMAILS)) {
       const [emailKey] = ACCOUNT_ENV[name];
       if (String(env[emailKey] || "").trim() !== email) {
@@ -135,6 +139,7 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
     rotatedAt,
     verifyAccountWrites,
     verifyCommerceWrites,
+    verifyContentWrites,
     verifyWrites,
     writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
     accounts:Object.fromEntries(requiredAccountNames.map(name => {
@@ -661,6 +666,136 @@ async function verifyCommerceWrites(fetchImpl, config, sessions, before) {
   return { orderId };
 }
 
+async function verifyContentWrites(fetchImpl, config, sessions) {
+  const session = sessions.buyerA;
+  const { payload:feedPayload } = await api(fetchImpl, config, "/api/content/feed?feed=recommend&limit=30", {
+    label:"content interaction feed",token:session.token,
+  });
+  const candidate = items(feedPayload).find(item => (
+    RESOURCE_UUID.test(String(item?.id || ""))
+    && RESOURCE_UUID.test(String(item?.author?.id || ""))
+    && String(item.author.id) !== session.id
+  ));
+  assert(candidate, "Content verification requires a public creation owned by a different staging account");
+  const contentId = String(candidate.id);
+  const creatorId = String(candidate.author.id);
+  const detailPath = `/api/content/creations/${encodeURIComponent(contentId)}`;
+  const commentsPath = `${detailPath}/comments?limit=30`;
+  const original = (await api(fetchImpl, config, detailPath, { label:"content interaction baseline",token:session.token })).payload;
+  const buyerBOriginal = (await api(fetchImpl, config, detailPath, { label:"buyer B content baseline",token:sessions.buyerB.token })).payload;
+  await api(fetchImpl, config, commentsPath, { label:"content comments baseline",token:session.token });
+  const originalViewer = {
+    liked:Boolean(original?.viewer_liked),
+    saved:Boolean(original?.viewer_saved),
+    following:Boolean(original?.viewer_following),
+  };
+  let commentId = null;
+  let verificationFailure = null;
+
+  const write = async (pathname, method, body, label, expected = [200]) => {
+    const key = crypto.randomUUID();
+    const payload = { ...body,idempotency_key:key };
+    const result = await api(fetchImpl, config, pathname, {
+      body:payload,expected,headers:{ "Idempotency-Key":key },label,method,token:session.token,
+    });
+    assertMutationReceipt(result, key, false, label);
+    const replay = await api(fetchImpl, config, pathname, {
+      body:payload,expected,headers:{ "Idempotency-Key":key },label:`${label} replay`,method,token:session.token,
+    });
+    assertMutationReceipt(replay, key, true, `${label} replay`);
+    return { key,payload,result };
+  };
+
+  const setFollow = (active, label) => write(
+    `/api/content/creators/${encodeURIComponent(creatorId)}/follow`,"PUT",{ active },label,
+  );
+  const setReaction = (kind, active, label) => write(
+    `${detailPath}/reactions/${kind}`,"PUT",{ active },label,
+  );
+
+  try {
+    const follow = await setFollow(!originalViewer.following, "content follow toggle");
+    assert(Boolean(follow.result.payload?.active) === !originalViewer.following, "Follow toggle returned the wrong state");
+    const followConflict = await api(fetchImpl, config, `/api/content/creators/${encodeURIComponent(creatorId)}/follow`, {
+      body:{ active:originalViewer.following,idempotency_key:follow.key },expected:[409],headers:{ "Idempotency-Key":follow.key },label:"content follow idempotency conflict",method:"PUT",token:session.token,
+    });
+    assert(followConflict.payload?.code === "CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT", "Follow changed-payload replay did not conflict");
+    let authoritative = (await api(fetchImpl, config, detailPath, { label:"follow authoritative read",token:session.token })).payload;
+    assert(Boolean(authoritative?.viewer_following) === !originalViewer.following, "Follow authoritative read lost the write");
+
+    const like = await setReaction("like", !originalViewer.liked, "content like toggle");
+    assert(like.result.payload?.kind === "like" && Boolean(like.result.payload?.active) === !originalViewer.liked, "Like toggle returned the wrong state");
+    const likeConflict = await api(fetchImpl, config, `${detailPath}/reactions/like`, {
+      body:{ active:originalViewer.liked,idempotency_key:like.key },expected:[409],headers:{ "Idempotency-Key":like.key },label:"content like idempotency conflict",method:"PUT",token:session.token,
+    });
+    assert(likeConflict.payload?.code === "CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT", "Like changed-payload replay did not conflict");
+    authoritative = (await api(fetchImpl, config, detailPath, { label:"like authoritative read",token:session.token })).payload;
+    assert(Boolean(authoritative?.viewer_liked) === !originalViewer.liked, "Like authoritative read lost the write");
+
+    const save = await setReaction("save", !originalViewer.saved, "content save toggle");
+    assert(save.result.payload?.kind === "save" && Boolean(save.result.payload?.active) === !originalViewer.saved, "Save toggle returned the wrong state");
+    authoritative = (await api(fetchImpl, config, detailPath, { label:"save authoritative read",token:session.token })).payload;
+    assert(Boolean(authoritative?.viewer_saved) === !originalViewer.saved, "Save authoritative read lost the write");
+
+    const buyerBAfterInteractions = (await api(fetchImpl, config, detailPath, { label:"buyer B content isolation",token:sessions.buyerB.token })).payload;
+    assert(Boolean(buyerBAfterInteractions?.viewer_liked) === Boolean(buyerBOriginal?.viewer_liked), "Buyer A like changed Buyer B viewer state");
+    assert(Boolean(buyerBAfterInteractions?.viewer_saved) === Boolean(buyerBOriginal?.viewer_saved), "Buyer A save changed Buyer B viewer state");
+    assert(Boolean(buyerBAfterInteractions?.viewer_following) === Boolean(buyerBOriginal?.viewer_following), "Buyer A follow changed Buyer B viewer state");
+    const anonymousDetail = (await api(fetchImpl, config, detailPath, { label:"anonymous content viewer state" })).payload;
+    assert(anonymousDetail?.viewer_liked === false && anonymousDetail?.viewer_saved === false && anonymousDetail?.viewer_following === false, "Anonymous content detail leaked authenticated viewer state");
+
+    const commentBody = `staging-consumer-content:${crypto.randomUUID()}`;
+    const comment = await write(detailPath + "/comments", "POST", { body:commentBody,parent_id:null }, "content comment create", [201]);
+    commentId = String(comment.result.payload?.id || "");
+    assert(RESOURCE_UUID.test(commentId), "Comment create returned an invalid id");
+    assert(comment.result.payload?.body === commentBody && comment.result.payload?.viewer_can_delete === true, "Comment create returned different content or ownership");
+    const commentConflict = await api(fetchImpl, config, detailPath + "/comments", {
+      body:{ ...comment.payload,body:`conflicting:${commentBody}` },expected:[409],headers:{ "Idempotency-Key":comment.key },label:"content comment idempotency conflict",method:"POST",token:session.token,
+    });
+    assert(commentConflict.payload?.code === "CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT", "Comment changed-payload replay did not conflict");
+    const authoritativeComments = items((await api(fetchImpl, config, commentsPath, { label:"comment authoritative read",token:session.token })).payload);
+    const authoritativeComment = exactItem(authoritativeComments, commentId, "Authoritative comments");
+    assert(authoritativeComment.body === commentBody && authoritativeComment.viewer_can_delete === true, "Authoritative comment read lost the write");
+    const buyerBComments = items((await api(fetchImpl, config, commentsPath, { label:"buyer B comment visibility",token:sessions.buyerB.token })).payload);
+    const buyerBComment = exactItem(buyerBComments, commentId, "Buyer B comments");
+    assert(buyerBComment.viewer_can_delete === false, "Buyer B can delete Buyer A's comment");
+
+    const deletion = await write(`/api/content/comments/${encodeURIComponent(commentId)}`, "DELETE", {}, "content comment delete");
+    assert(String(deletion.result.payload?.id) === commentId && deletion.result.payload?.status === "deleted", "Comment delete returned the wrong state");
+    const deletedCommentId = commentId;
+    commentId = null;
+    const deletedComments = items((await api(fetchImpl, config, commentsPath, { label:"comment delete authoritative read",token:session.token })).payload);
+    const deletedComment = exactItem(deletedComments, deletedCommentId, "Deleted comments");
+    assert(deletedComment.presentation_state === "deleted" && deletedComment.viewer_can_delete === false, "Deleted comment remained active or deletable");
+
+    await setReaction("save", originalViewer.saved, "content save restore");
+    await setReaction("like", originalViewer.liked, "content like restore");
+    await setFollow(originalViewer.following, "content follow restore");
+    authoritative = (await api(fetchImpl, config, detailPath, { label:"content interaction restore verification",token:session.token })).payload;
+    assert(Boolean(authoritative?.viewer_liked) === originalViewer.liked, "Like restore did not recover the original viewer state");
+    assert(Boolean(authoritative?.viewer_saved) === originalViewer.saved, "Save restore did not recover the original viewer state");
+    assert(Boolean(authoritative?.viewer_following) === originalViewer.following, "Follow restore did not recover the original viewer state");
+    assert(Number(authoritative?.like_count) === Number(original?.like_count), "Like restore did not recover the original count");
+    assert(Number(authoritative?.comment_count) === Number(original?.comment_count), "Comment cleanup did not recover the original count");
+    await api(fetchImpl, config, commentsPath, { label:"content comments cleanup verification",token:session.token });
+  } catch (error) {
+    verificationFailure = error;
+  }
+
+  try {
+    if (commentId) {
+      await write(`/api/content/comments/${encodeURIComponent(commentId)}`, "DELETE", {}, "content comment emergency cleanup");
+    }
+    const current = (await api(fetchImpl, config, detailPath, { label:"content interaction cleanup read",token:session.token })).payload;
+    if (Boolean(current?.viewer_saved) !== originalViewer.saved) await setReaction("save", originalViewer.saved, "content save emergency restore");
+    if (Boolean(current?.viewer_liked) !== originalViewer.liked) await setReaction("like", originalViewer.liked, "content like emergency restore");
+    if (Boolean(current?.viewer_following) !== originalViewer.following) await setFollow(originalViewer.following, "content follow emergency restore");
+  } catch (error) {
+    throw new StagingVerificationError(`Content verification cleanup failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  if (verificationFailure) throw verificationFailure;
+}
+
 async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
   const merchantToken = sessions.merchant.token;
   const adminToken = sessions.admin.token;
@@ -884,11 +1019,18 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
     } else {
       logger.log("SKIP cart/checkout/order writes; set STAGING_VERIFY_COMMERCE_WRITES=true only for reserved consumers");
     }
-    logger.log("SKIP other user business writes, merchant, administrator, payment, push, and real-user AI by consumer-mobile scope");
+    if (config.verifyContentWrites) {
+      await verifyContentWrites(fetchImpl, config, sessions);
+      logger.log("PASS content feed, follow, like, save, comments, receipts, conflicts, authoritative reads, isolation, and restore");
+    } else {
+      logger.log("SKIP content interaction writes; set STAGING_VERIFY_CONTENT_WRITES=true only for reserved consumers");
+    }
+    logger.log("SKIP other user business writes, share metrics, reports, merchant, administrator, payment, push, and real-user AI by consumer-mobile scope");
     return {
       accounts:2,
       accountWriteVerification:config.verifyAccountWrites,
       commerceWriteVerification:config.verifyCommerceWrites,
+      contentWriteVerification:config.verifyContentWrites,
       verificationScope:config.verificationScope,
       writeVerification:false,
     };

@@ -10,13 +10,14 @@ import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 export function usePublicContentDetail(contentId: string): {
   readonly state: PublicReadState<PublicContent>;
   readonly retry: () => void;
+  readonly acceptAuthoritative: (content: PublicContent) => void;
 } {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<PublicReadState<PublicContent>>(publicReadLoading);
+  const requestKey = `${contentId}:${attempt}`;
+  const [result, setResult] = useState<{ readonly key: string; readonly state: PublicReadState<PublicContent> }>({ key:requestKey,state:publicReadLoading });
 
   useEffect(() => {
     let active = true;
-    setState(publicReadLoading);
     void settlePublicRead(async () => {
       const snapshots = await runtimeReadinessRepository.getSnapshots();
       const assessment = assessRuntimeReadiness(snapshots, "public-read");
@@ -30,14 +31,16 @@ export function usePublicContentDetail(contentId: string): {
       }
       return publicContent.getContent(contentId);
     }, () => false).then((nextState) => {
-      if (active) setState(nextState);
+      if (active) setResult({ key:requestKey,state:nextState });
     });
 
     return () => {
       active = false;
     };
-  }, [attempt, contentId]);
+  }, [contentId, requestKey]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  return { state, retry };
+  const acceptAuthoritative = useCallback((content: PublicContent) => setResult({ key:requestKey,state:{ status: "content", data: content } }), [requestKey]);
+  const state = result.key === requestKey ? result.state : publicReadLoading;
+  return { state, retry, acceptAuthoritative };
 }

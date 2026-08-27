@@ -1150,6 +1150,65 @@ test("decodes the public recommended feed through the typed optional-auth reposi
   assert.equal(requestUrl.searchParams.get("limit"), "12");
 });
 
+test("routes following, reactions, and comments through typed authenticated idempotent content operations", async () => {
+  const requests = [];
+  const commentFixture = {
+    id: "50000000-0000-4000-8000-000000000003",
+    creation_id: publicContentFixture.id,
+    parent_id: null,
+    author: { id: "50000000-0000-4000-8000-000000000004", name: "IDO 用户", avatar_url: "/avatars/commenter.webp" },
+    body: "真实评论",
+    moderation_status: "active",
+    presentation_state: "active",
+    viewer_can_delete: true,
+    created_at: "2026-08-27T00:00:00.000Z",
+  };
+  const idempotencyKey = "50000000-0000-5000-8000-000000000005";
+  const repository = createPublicContentRepository({
+    async request(path, options) {
+      requests.push({ transport: "request", path, options });
+      if (path.startsWith("/api/content/feed")) return { items: [publicContentFixture], next_cursor: null };
+      if (path.includes("/comments")) return { items: [commentFixture], next_cursor: null };
+      return publicContentFixture;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ transport: "metadata", path, options });
+      const data = path.endsWith("/follow")
+        ? { active: true }
+        : path.endsWith("/reactions/like")
+          ? { kind: "like", active: true }
+          : options.method === "POST"
+            ? commentFixture
+            : { id: commentFixture.id, creation_id: publicContentFixture.id, status: "deleted" };
+      return { data, status: options.method === "POST" ? 201 : 200, clientRequestId: "mobile-test", requestId: "request-test", traceId: null, idempotencyKey: options.idempotencyKey, idempotencyReplayed: false };
+    },
+  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+
+  const following = await repository.listFollowing({ limit: 8 });
+  const comments = await repository.listComments(publicContentFixture.id, { limit: 10 });
+  assert.equal(following.items.length, 1);
+  assert.equal(comments.items[0].viewerCanDelete, true);
+  assert.equal(comments.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
+  assert.equal(await repository.setFollow(publicContentFixture.author.id, true, idempotencyKey), true);
+  assert.equal(await repository.setReaction(publicContentFixture.id, "like", true, idempotencyKey), true);
+  const createdComment = await repository.createComment(publicContentFixture.id, "  真实   评论  ", null, idempotencyKey);
+  assert.equal(createdComment.body, "真实评论");
+  assert.equal(createdComment.author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
+  await repository.deleteComment(commentFixture.id, idempotencyKey);
+
+  const followingUrl = new URL(`https://mobile.invalid${requests[0].path}`);
+  assert.equal(followingUrl.searchParams.get("feed"), "following");
+  assert.equal(requests[1].options.auth, "optional");
+  for (const request of requests.filter((item) => item.transport === "metadata")) {
+    assert.equal(request.options.auth, "required");
+    assert.equal(request.options.idempotencyKey, idempotencyKey);
+    assert.equal(request.options.body.idempotency_key, idempotencyKey);
+  }
+  assert.equal(requests.find((item) => item.path.endsWith("/follow")).options.method, "PUT");
+  assert.equal(requests.find((item) => item.path.endsWith("/reactions/like")).options.method, "PUT");
+  assert.equal(requests.find((item) => item.path.includes("/comments") && item.transport === "metadata" && item.options.method === "POST").options.body.body, "真实 评论");
+});
+
 test("loads one public content detail and rejects unsafe media URLs", async () => {
   const requests = [];
   const repository = createPublicContentRepository({
@@ -1253,7 +1312,7 @@ test("uses the real public search endpoint with explicit loading, empty, error, 
   assert.doesNotMatch(screen, /fetch\(|onCheckout|mock success/iu);
 });
 
-test("opens real public content from search in an explicit read-only detail flow", async () => {
+test("opens real public content from search with authenticated authoritative interactions", async () => {
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const search = await readFile(new URL("../src/features/content/PublicSearchScreen.tsx", import.meta.url), "utf8");
@@ -1267,10 +1326,41 @@ test("opens real public content from search in an explicit read-only detail flow
   assert.match(search, /accessibilityLabel=\{`查看作品\$\{item\.title\}`\}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicContent\.getContent\(contentId\)/);
-  assert.match(screen, /当前为真实只读详情/);
-  assert.match(screen, /不会在未登录时伪造成功/);
+  assert.match(screen, /<PublicContentInteractionBar/);
+  assert.match(screen, /真实互动边界/);
+  assert.match(screen, /写入后会重读权威状态/);
   assert.match(screen, /minHeight: touchTargets\.minimum/);
   assert.doesNotMatch(`${hook}\n${screen}`, /\bfetch\s*\(|mock success/iu);
+});
+
+test("switches configured Discover to the real feed without silently falling back to preview writes", async () => {
+  const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
+  const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
+  const connected = await readFile(new URL("../src/features/discover/PublicDiscoverScreen.tsx", import.meta.url), "utf8");
+  const feed = await readFile(new URL("../src/features/content/usePublicContentFeed.ts", import.meta.url), "utf8");
+  const actions = await readFile(new URL("../src/features/content/usePublicContentActions.ts", import.meta.url), "utf8");
+  const comments = await readFile(new URL("../src/features/content/usePublicContentComments.ts", import.meta.url), "utf8");
+  const repository = await readFile(new URL("../src/shared/content/publicContentRepository.ts", import.meta.url), "utf8");
+  const apiClient = await readFile(new URL("../src/platform/network/apiClient.ts", import.meta.url), "utf8");
+
+  assert.match(app, /onOpenContent=\{openContent\}/);
+  assert.match(app, /contentFeedRevision=\{contentFeedRevision\}/);
+  assert.match(app, /onContentChange=\{\(\) => setContentFeedRevision/);
+  assert.match(discover, /mobileApiConfiguration\.status === "configured"/);
+  assert.match(discover, /<PublicDiscoverScreen/);
+  assert.match(connected, /<PublicContentInteractionBar/);
+  assert.match(connected, /onEndReached=\{feed\.loadMore\}/);
+  assert.match(connected, /usePublicContentFeed\(mode, contentFeedRevision\)/);
+  assert.match(feed, /publicContent\.listRecommended/);
+  assert.match(feed, /publicContent\.listFollowing/);
+  assert.match(actions, /publicContent\.getContent\(content\.id\)/);
+  assert.match(comments, /Promise\.all/);
+  assert.match(comments, /publicContent\.listComments/);
+  assert.match(repository, /requestWithMetadata/);
+  assert.match(repository, /CONTENT_IDEMPOTENCY_RECEIPT_INVALID/);
+  assert.match(repository, /normalizeCommentAssets/);
+  assert.match(apiClient, /"PUT"/);
+  assert.doesNotMatch(`${connected}\n${feed}\n${actions}\n${comments}`, /\bfetch\s*\(|mock success|LocalPreviewNotice/iu);
 });
 
 test("verifies complete staging public data, details, search, and image responses without writes", async () => {

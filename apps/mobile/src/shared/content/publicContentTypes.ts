@@ -31,3 +31,26 @@ export type PublicContentFeedPage = {
   readonly items: readonly PublicContent[];
   readonly nextCursor: string | null;
 };
+
+export type PublicContentCommentState = "active" | "reviewing" | "hidden" | "deleted";
+
+export type PublicContentComment = {
+  readonly id: string;
+  readonly creationId: string;
+  readonly parentId: string | null;
+  readonly author: {
+    readonly id: string;
+    readonly name: string;
+    readonly avatarUrl: string | null;
+  };
+  readonly body: string;
+  readonly moderationStatus: string;
+  readonly presentationState: PublicContentCommentState;
+  readonly viewerCanDelete: boolean;
+  readonly createdAt: string;
+};
+
+export type PublicContentCommentPage = {
+  readonly items: readonly PublicContentComment[];
+  readonly nextCursor: string | null;
+};

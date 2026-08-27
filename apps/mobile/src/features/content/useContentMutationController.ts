@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";
+import { classifyContentMutationFailure, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";
+
+export type ContentMutationOperation = Extract<MobileMutationOperation,
+  | "content-follow"
+  | "content-like"
+  | "content-save"
+  | "content-comment-create"
+  | "content-comment-delete"
+>;
+
+export type ContentMutationFeedback =
+  | { readonly status: "idle" }
+  | { readonly status: "submitting"; readonly operation: ContentMutationOperation; readonly targetId: string }
+  | { readonly status: "success"; readonly message: string; readonly operation: ContentMutationOperation; readonly targetId: string }
+  | ({ readonly status: "failure"; readonly operation: ContentMutationOperation; readonly targetId: string; readonly authorityRefreshed: boolean } & ContentMutationFailure);
+
+type MutationCommand<T> = {
+  readonly fingerprint: string;
+  readonly operation: ContentMutationOperation;
+  readonly targetId: string;
+  readonly successMessage: string;
+  mutate(idempotencyKey: string): Promise<void>;
+  readAuthority(): Promise<T>;
+  acceptAuthority(value: T): void;
+  verifyAuthority(value: T): void;
+};
+
+type PendingOperation = {
+  readonly command: MutationCommand<unknown>;
+  readonly idempotencyKey: string;
+};
+
+type BoundFeedback = {
+  readonly sessionBinding: string | null;
+  readonly value: ContentMutationFeedback;
+};
+
+export type ContentMutationOutcome = "success" | "conflict-refreshed" | "failure";
+
+export function useContentMutationController(sessionBinding: string | null) {
+  const [boundFeedback, setBoundFeedback] = useState<BoundFeedback>({ sessionBinding, value: { status: "idle" } });
+  const pending = useRef<PendingOperation | null>(null);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  const binding = useRef(sessionBinding);
+
+  useEffect(() => {
+    binding.current = sessionBinding;
+    pending.current = null;
+  }, [sessionBinding]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const publish = useCallback((value: ContentMutationFeedback) => {
+    setBoundFeedback({ sessionBinding, value });
+  }, [sessionBinding]);
+
+  const reset = useCallback(() => {
+    pending.current = null;
+    publish({ status: "idle" });
+  }, [publish]);
+
+  const execute = useCallback(async <T,>(command: MutationCommand<T>, retry = false): Promise<ContentMutationOutcome> => {
+    if (inFlight.current) return "failure";
+    inFlight.current = true;
+    const currentBinding = sessionBinding;
+    try {
+      const previous = pending.current;
+      const reuse = retry && previous?.command.fingerprint === command.fingerprint && previous.command.operation === command.operation;
+      const idempotencyKey = reuse
+        ? previous.idempotencyKey
+        : createSessionBoundIdempotencyKey(currentBinding, command.operation);
+      pending.current = { command: command as MutationCommand<unknown>, idempotencyKey };
+      publish({ status: "submitting", operation: command.operation, targetId: command.targetId });
+      await command.mutate(idempotencyKey);
+      const authoritative = await command.readAuthority();
+      command.verifyAuthority(authoritative);
+      if (!mounted.current || binding.current !== currentBinding) return "failure";
+      command.acceptAuthority(authoritative);
+      pending.current = null;
+      publish({ status: "success", message: command.successMessage, operation: command.operation, targetId: command.targetId });
+      return "success";
+    } catch (error) {
+      const failure = classifyContentMutationFailure(error);
+      if (failure.retryPolicy !== "same-key") pending.current = null;
+      let authorityRefreshed = false;
+      if (failure.retryPolicy === "refresh") {
+        try {
+          const authoritative = await command.readAuthority();
+          if (mounted.current && binding.current === currentBinding) {
+            command.acceptAuthority(authoritative);
+            authorityRefreshed = true;
+          }
+        } catch {
+          authorityRefreshed = false;
+        }
+      }
+      if (mounted.current && binding.current === currentBinding) {
+        publish({ status: "failure", operation: command.operation, targetId: command.targetId, authorityRefreshed, ...failure });
+      }
+      return authorityRefreshed ? "conflict-refreshed" : "failure";
+    } finally {
+      inFlight.current = false;
+    }
+  }, [publish, sessionBinding]);
+
+  const retry = useCallback((): Promise<ContentMutationOutcome> => {
+    const current = pending.current;
+    return current ? execute(current.command, true) : Promise.resolve("failure");
+  }, [execute]);
+
+  const feedback = boundFeedback.sessionBinding === sessionBinding ? boundFeedback.value : { status: "idle" } as const;
+  return { feedback, busy: feedback.status === "submitting", execute, reset, retry };
+}

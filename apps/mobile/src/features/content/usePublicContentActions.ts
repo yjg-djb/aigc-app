@@ -1,0 +1,83 @@
+import { useCallback } from "react";
+
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";
+import { publicContent } from "../../shared/content/publicContent.ts";
+import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
+import { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";
+
+type ViewerField = "liked" | "saved" | "followingAuthor";
+
+export function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {
+  const session = useMobileSession();
+  const mutation = useContentMutationController(session.sessionBinding);
+
+  const toggle = useCallback(async (
+    operation: ContentMutationOperation,
+    field: ViewerField,
+    desired: boolean,
+    mutate: (idempotencyKey: string) => Promise<boolean>,
+    successMessage: string,
+  ) => mutation.execute({
+    fingerprint: contentMutationFingerprint({ contentId: content.id, field, desired }),
+    operation,
+    targetId: content.id,
+    successMessage,
+    mutate: async (key) => {
+      const active = await mutate(key);
+      if (active !== desired) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",
+          message: "互动回执与请求状态不一致，当前结果尚未确认。",
+        });
+      }
+    },
+    readAuthority: () => publicContent.getContent(content.id),
+    acceptAuthority: acceptAuthoritative,
+    verifyAuthority: (authoritative) => {
+      if (authoritative.viewer[field] !== desired) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "CONTENT_AUTHORITY_MISMATCH",
+          message: "互动回执与服务端权威重读不一致，当前结果尚未确认。",
+        });
+      }
+    },
+  }), [acceptAuthoritative, content.id, mutation]);
+
+  const toggleLike = useCallback(() => toggle(
+    "content-like",
+    "liked",
+    !content.viewer.liked,
+    (key) => publicContent.setReaction(content.id, "like", !content.viewer.liked, key),
+    content.viewer.liked ? "已取消点赞，并完成服务端权威重读。" : "已点赞，并完成服务端权威重读。",
+  ), [content.id, content.viewer.liked, toggle]);
+
+  const toggleSave = useCallback(() => toggle(
+    "content-save",
+    "saved",
+    !content.viewer.saved,
+    (key) => publicContent.setReaction(content.id, "save", !content.viewer.saved, key),
+    content.viewer.saved ? "已取消收藏，并完成服务端权威重读。" : "已收藏，并完成服务端权威重读。",
+  ), [content.id, content.viewer.saved, toggle]);
+
+  const toggleFollow = useCallback(() => toggle(
+    "content-follow",
+    "followingAuthor",
+    !content.viewer.followingAuthor,
+    (key) => publicContent.setFollow(content.author.id, !content.viewer.followingAuthor, key),
+    content.viewer.followingAuthor ? "已取消关注，并完成服务端权威重读。" : "已关注创作者，并完成服务端权威重读。",
+  ), [content.author.id, content.viewer.followingAuthor, toggle]);
+
+  return {
+    authenticate: session.status === "unverified" ? session.verify : session.signIn,
+    sessionBusy: session.busy,
+    sessionStatus: session.status,
+    mutation,
+    toggleFollow,
+    toggleLike,
+    toggleSave,
+  };
+}

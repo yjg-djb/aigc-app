@@ -1,0 +1,107 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { MobileApiError, isMobileApiError } from "../../platform/network/apiError.ts";
+import { publicReadLoading, settlePublicRead, type PublicReadState } from "../../shared/api/publicReadState.ts";
+import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
+import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
+import { publicContent } from "../../shared/content/publicContent.ts";
+import type { PublicContent, PublicContentFeedPage } from "../../shared/content/publicContentTypes.ts";
+
+export type PublicContentFeedMode = "recommend" | "following";
+
+export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevision = 0): {
+  readonly state: PublicReadState<PublicContentFeedPage>;
+  readonly retry: () => void;
+  readonly acceptAuthoritative: (content: PublicContent) => void;
+  readonly loadMore: () => void;
+  readonly loadingMore: boolean;
+  readonly loadMoreError: MobileApiError | null;
+} {
+  const session = useMobileSession();
+  const [attempt, setAttempt] = useState(0);
+  const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}`;
+  const scopeRef = useRef(scope);
+  const paginationInFlight = useRef<string | null>(null);
+  const [result, setResult] = useState<{ readonly scope: string; readonly state: PublicReadState<PublicContentFeedPage> }>({ scope,state:publicReadLoading });
+  const [pageActivity, setPageActivity] = useState<{ readonly scope: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ scope,loading:false,error:null });
+
+  useEffect(() => {
+    let active = true;
+    scopeRef.current = scope;
+    paginationInFlight.current = null;
+    void settlePublicRead(async () => {
+      if (mode === "following" && session.status !== "authenticated") {
+        throw new MobileApiError({
+          kind: "authentication",
+          code: "AUTHENTICATION_REQUIRED",
+          message: session.status === "unverified" ? "请重新验号后读取真实关注内容。" : "请先安全登录后读取真实关注内容。",
+          status: 401,
+        });
+      }
+      const snapshots = await runtimeReadinessRepository.getSnapshots();
+      const assessment = assessRuntimeReadiness(snapshots, "public-read");
+      if (assessment.status === "blocked") {
+        throw new MobileApiError({
+          kind: "configuration",
+          code: "PUBLIC_READ_NOT_READY",
+          message: "预发布真实内容流尚未达到移动端接入条件。",
+          details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
+        });
+      }
+      return mode === "following"
+        ? publicContent.listFollowing({ limit: 20 })
+        : publicContent.listRecommended({ limit: 20 });
+    }, (page) => page.items.length === 0).then((next) => {
+      if (active) setResult({ scope,state:next });
+    });
+    return () => { active = false; };
+  }, [mode, scope, session.status]);
+
+  const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  const state = result.scope === scope ? result.state : publicReadLoading;
+  const loadingMore = pageActivity.scope === scope && pageActivity.loading;
+  const loadMoreError = pageActivity.scope === scope ? pageActivity.error : null;
+  const loadMore = useCallback(() => {
+    if (result.scope !== scope || paginationInFlight.current === scope || state.status !== "content" || !state.data.nextCursor) return;
+    const cursor = state.data.nextCursor;
+    const requestScope = scope;
+    paginationInFlight.current = requestScope;
+    setPageActivity({ scope:requestScope,loading:true,error:null });
+    const request = mode === "following"
+      ? publicContent.listFollowing({ cursor, limit: 20 })
+      : publicContent.listRecommended({ cursor, limit: 20 });
+    void request.then((page) => {
+      if (scopeRef.current !== requestScope) return;
+      setResult((current) => {
+        if (current.scope !== requestScope || current.state.status !== "content" || current.state.data.nextCursor !== cursor) return current;
+        const known = new Set(current.state.data.items.map((item) => item.id));
+        return { scope:requestScope,state:{ status: "content", data: { items: [...current.state.data.items, ...page.items.filter((item) => !known.has(item.id))], nextCursor: page.nextCursor } } };
+      });
+    }).catch((error: unknown) => {
+      if (scopeRef.current !== requestScope) return;
+      setPageActivity({ scope:requestScope,loading:false,error:isMobileApiError(error) ? error : new MobileApiError({
+        kind: "protocol",
+        code: "CONTENT_FEED_PAGE_FAILED",
+        message: "更多真实内容读取失败，请稍后重试。",
+        cause: error,
+      }) });
+    }).finally(() => {
+      if (paginationInFlight.current === requestScope) paginationInFlight.current = null;
+      if (scopeRef.current === requestScope) {
+        setPageActivity((current) => current.scope === requestScope ? { ...current,loading:false } : current);
+      }
+    });
+  }, [mode, result.scope, scope, state]);
+  const acceptAuthoritative = useCallback((content: PublicContent) => {
+    setResult((current) => {
+      if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
+      const items = mode === "following" && !content.viewer.followingAuthor
+        ? current.state.data.items.filter((item) => item.author.id !== content.author.id)
+        : current.state.data.items.map((item) => item.id === content.id ? content : item);
+      const data = { ...current.state.data, items };
+      return { scope,state:items.length ? { status: "content", data } : { status: "empty", data } };
+    });
+  }, [mode, scope]);
+  return { state, retry, acceptAuthoritative, loadMore, loadingMore, loadMoreError };
+}
