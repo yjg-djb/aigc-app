@@ -27,10 +27,10 @@ function verificationEnv(overrides = {}) {
   };
 }
 
-function json(status, payload) {
+function json(status, payload, headers = {}) {
   return new Response(JSON.stringify(payload), {
     status,
-    headers:{ "Content-Type":"application/json" },
+    headers:{ "Content-Type":"application/json",...headers },
   });
 }
 
@@ -43,9 +43,19 @@ function readonlyFetch() {
   const roleByEmail = {
     "buyer-a@example.test":"buyerA",
     "buyer-b@example.test":"buyerB",
+    "ido-verify-buyer-a@staging.invalid":"buyerA",
+    "ido-verify-buyer-b@staging.invalid":"buyerB",
     "merchant@example.test":"merchant",
     "admin@example.test":"admin",
   };
+  const accountCenters = Object.fromEntries(["buyerA", "buyerB", "merchant", "admin"].map(role => [role, {
+    profile:{ display_name:`Staging ${role}`,bio:null,avatar_url:null,version:1,account_status:"active",updated_at:new Date().toISOString() },
+    preferences:{ auto_save_creations:true,publish_public_by_default:false,personalized_recommendations:false,analytics_consent:false,discoverable_profile:false,version:1,updated_at:new Date().toISOString() },
+    exports:[],deletion:null,
+  }]));
+  const receipts = { profile:new Map(),preferences:new Map() };
+  let requestSequence = 0;
+  const withRequestId = (status, payload) => json(status, payload, { "X-Request-Id":`request-${++requestSequence}` });
   return vi.fn(async (input, init = {}) => {
     const url = new URL(String(input));
     if (url.hostname === "identity.example.test") {
@@ -55,6 +65,8 @@ function readonlyFetch() {
     }
     const authorization = new Headers(init.headers).get("Authorization");
     const role = authorization ? Object.keys(roleByEmail).map(email=>roleByEmail[email]).find(candidate=>authorization===`Bearer ${accessToken(candidate)}`)||"anonymous" : "anonymous";
+    const method = init.method || "GET";
+    const body = init.body ? JSON.parse(String(init.body)) : null;
     if (url.pathname === "/api/health") return json(200, {
       ok:true,
       runtimeMode:"staging",
@@ -68,11 +80,43 @@ function readonlyFetch() {
     if (url.pathname === "/api/ai/budget") return json(503, { code:"AI_REAL_USER_TRAFFIC_DISABLED" });
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname === "/api/account" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
-    if (url.pathname === "/api/account") return json(200, {
-      profile:{ display_name:`Staging ${role}`,bio:null,avatar_url:null,version:1,account_status:"active",updated_at:new Date().toISOString() },
-      preferences:{ auto_save_creations:true,publish_public_by_default:false,personalized_recommendations:false,analytics_consent:false,discoverable_profile:false,version:1,updated_at:new Date().toISOString() },
-      exports:[],deletion:null,
-    });
+    if (url.pathname === "/api/account" && method === "GET") return json(200, structuredClone(accountCenters[role]));
+    if (url.pathname === "/api/account/profile" && method === "PATCH") {
+      const center = accountCenters[role];
+      const { idempotency_key:key,...fingerprintInput } = body;
+      const fingerprint = JSON.stringify(fingerprintInput);
+      const receipt = receipts.profile.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return withRequestId(200, structuredClone(receipt.payload));
+      if (body.expected_version !== center.profile.version) return json(409, { code:"ACCOUNT_PROFILE_VERSION_CONFLICT" });
+      center.profile = {
+        ...center.profile,
+        display_name:body.display_name,
+        bio:body.bio,
+        avatar_url:body.avatar_url,
+        version:center.profile.version + 1,
+        updated_at:new Date().toISOString(),
+      };
+      receipts.profile.set(key, { fingerprint,payload:structuredClone(center.profile) });
+      return withRequestId(200, structuredClone(center.profile));
+    }
+    if (url.pathname === "/api/account/preferences" && method === "PATCH") {
+      const center = accountCenters[role];
+      const { idempotency_key:key,expected_version:expectedVersion,...values } = body;
+      const fingerprint = JSON.stringify({ expected_version:expectedVersion,...values });
+      const receipt = receipts.preferences.get(key);
+      if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
+      if (receipt) return withRequestId(200, structuredClone(receipt.payload));
+      if (expectedVersion !== center.preferences.version) return json(409, { code:"ACCOUNT_PREFERENCES_VERSION_CONFLICT" });
+      center.preferences = {
+        ...center.preferences,
+        ...values,
+        version:center.preferences.version + 1,
+        updated_at:new Date().toISOString(),
+      };
+      receipts.preferences.set(key, { fingerprint,payload:structuredClone(center.preferences) });
+      return withRequestId(200, structuredClone(center.preferences));
+    }
     if (url.pathname.startsWith("/api/admin/") && role !== "admin") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/orders" && role !== "merchant") return json(403, { code:"FORBIDDEN" });
     if (url.pathname === "/api/merchant/store") return json(200, { store:{ id:"store-merchant" } });
@@ -194,7 +238,7 @@ describe("staging verifier", () => {
     const fetchImpl = readonlyFetch();
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env:verificationEnv(), fetchImpl, logger }))
-      .resolves.toEqual({ accounts:4, verificationScope:"full", writeVerification:false });
+      .resolves.toEqual({ accounts:4, accountWriteVerification:false, verificationScope:"full", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).not.toContain("buyer-a@example.test");
     expect(output).not.toContain("secret");
@@ -212,11 +256,12 @@ describe("staging verifier", () => {
     const fetchImpl = readonlyFetch();
     const logger = { log:vi.fn() };
     await expect(runStagingVerification({ env, fetchImpl, logger }))
-      .resolves.toEqual({ accounts:2, verificationScope:"consumer-mobile", writeVerification:false });
+      .resolves.toEqual({ accounts:2, accountWriteVerification:false, verificationScope:"consumer-mobile", writeVerification:false });
     const output = logger.log.mock.calls.flat().join("\n");
     expect(output).toContain("PASS consumer account centers");
     expect(output).toContain("PASS consumer account-owned asset isolation");
-    expect(output).toContain("SKIP user business writes, merchant, administrator, payment, push, and real-user AI");
+    expect(output).toContain("SKIP account profile/preferences writes");
+    expect(output).toContain("SKIP other user business writes, merchant, administrator, payment, push, and real-user AI");
     expect(fetchImpl.mock.calls.some(([, init]) => String(init?.body || "").includes("merchant@example.test"))).toBe(false);
   });
 
@@ -225,6 +270,39 @@ describe("staging verifier", () => {
       STAGING_VERIFY_SCOPE:"consumer-mobile",
       STAGING_VERIFY_WRITES:"true",
     }))).toThrow(/STAGING_VERIFY_WRITES must remain false/);
+  });
+
+  it("limits account write verification to the two reserved consumers", () => {
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_ACCOUNT_WRITES:"true",
+    }))).toThrow(/reserved buyerA account/);
+  });
+
+  it("refuses the account-only write flag outside the consumer mobile scope", () => {
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_ACCOUNT_WRITES:"true",
+    }))).toThrow(/requires STAGING_VERIFY_SCOPE=consumer-mobile/);
+  });
+
+  it("verifies account writes, conflicts, isolation, authoritative reads, and restoration", async () => {
+    const env = verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_ACCOUNT_WRITES:"true",
+      STAGING_BUYER_A_EMAIL:"ido-verify-buyer-a@staging.invalid",
+      STAGING_BUYER_B_EMAIL:"ido-verify-buyer-b@staging.invalid",
+      STAGING_MERCHANT_EMAIL:"",
+      STAGING_MERCHANT_PASSWORD:"",
+      STAGING_ADMIN_EMAIL:"",
+      STAGING_ADMIN_PASSWORD:"",
+    });
+    const logger = { log:vi.fn() };
+    await expect(runStagingVerification({ env, fetchImpl:readonlyFetch(), logger }))
+      .resolves.toEqual({ accounts:2, accountWriteVerification:true, verificationScope:"consumer-mobile", writeVerification:false });
+    const output = logger.log.mock.calls.flat().join("\n");
+    expect(output).toContain("PASS account profile/preferences writes, idempotency, conflicts, authoritative reads, isolation, and restore");
+    expect(output).not.toContain("staging.invalid");
+    expect(output).not.toContain("secret");
   });
 
   it("rejects an old API process that does not report the payment boundary", async () => {
@@ -271,7 +349,7 @@ describe("staging verifier", () => {
         fetchImpl:writableFetch(),
         logger,
         now:evidenceNow,
-      })).resolves.toEqual({ accounts:4, verificationScope:"full", writeVerification:true });
+      })).resolves.toEqual({ accounts:4, accountWriteVerification:false, verificationScope:"full", writeVerification:true });
       expect(logger.log.mock.calls.flat().join("\n")).toContain("PASS write, idempotency, price, inventory");
     } finally {
       rmSync(directory, { recursive:true, force:true });

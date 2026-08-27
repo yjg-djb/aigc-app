@@ -21,6 +21,10 @@ const ACCOUNT_ENV = {
 };
 const CONSUMER_MOBILE_ACCOUNTS = ["buyerA", "buyerB"];
 const VERIFICATION_SCOPES = new Set(["full", "consumer-mobile"]);
+const RESERVED_CONSUMER_EMAILS = {
+  buyerA:"ido-verify-buyer-a@staging.invalid",
+  buyerB:"ido-verify-buyer-b@staging.invalid",
+};
 
 export class StagingVerificationError extends Error {}
 
@@ -100,8 +104,20 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   }
   if (missing.length) throw new StagingVerificationError(`Missing staging configuration: ${missing.join(", ")}`);
   const verifyWrites = String(env.STAGING_VERIFY_WRITES || "").toLowerCase() === "true";
+  const verifyAccountWrites = String(env.STAGING_VERIFY_ACCOUNT_WRITES || "").toLowerCase() === "true";
   if (verificationScope === "consumer-mobile" && verifyWrites) {
     throw new StagingVerificationError("STAGING_VERIFY_WRITES must remain false for consumer-mobile verification");
+  }
+  if (verifyAccountWrites && verificationScope !== "consumer-mobile") {
+    throw new StagingVerificationError("STAGING_VERIFY_ACCOUNT_WRITES requires STAGING_VERIFY_SCOPE=consumer-mobile");
+  }
+  if (verifyAccountWrites) {
+    for (const [name, email] of Object.entries(RESERVED_CONSUMER_EMAILS)) {
+      const [emailKey] = ACCOUNT_ENV[name];
+      if (String(env[emailKey] || "").trim() !== email) {
+        throw new StagingVerificationError(`STAGING_VERIFY_ACCOUNT_WRITES requires the reserved ${name} account`);
+      }
+    }
   }
   return {
     apiBaseUrl,
@@ -109,6 +125,7 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
     verifierClientId,
     verificationScope,
     rotatedAt,
+    verifyAccountWrites,
     verifyWrites,
     writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
     accounts:Object.fromEntries(requiredAccountNames.map(name => {
@@ -149,7 +166,7 @@ async function requestJson(fetchImpl, url, {
     const code = payload?.code ? ` ${payload.code}` : "";
     throw new StagingVerificationError(`${label || "request"} returned HTTP ${response.status}${code}`);
   }
-  return { payload, status:response.status };
+  return { headers:response.headers, payload, status:response.status };
 }
 
 async function signIn(fetchImpl, config, role) {
@@ -219,6 +236,171 @@ async function readAccountCenter(fetchImpl, config, session, label) {
   assert(Number.isInteger(payload.preferences.version) && payload.preferences.version >= 1, `${label} returned an invalid preferences version`);
   assert(Array.isArray(payload.exports), `${label} returned an invalid export list`);
   return payload;
+}
+
+function profileRecordValues(profile) {
+  return {
+    display_name:profile.display_name,
+    bio:profile.bio,
+    avatar_url:profile.avatar_url,
+    account_status:profile.account_status,
+  };
+}
+
+function profileValues(center) {
+  return profileRecordValues(center.profile);
+}
+
+function preferenceRecordValues(preferences) {
+  return {
+    auto_save_creations:preferences.auto_save_creations,
+    publish_public_by_default:preferences.publish_public_by_default,
+    personalized_recommendations:preferences.personalized_recommendations,
+    analytics_consent:preferences.analytics_consent,
+    discoverable_profile:preferences.discoverable_profile,
+  };
+}
+
+function preferenceValues(center) {
+  return preferenceRecordValues(center.preferences);
+}
+
+function sameValues(left, right) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function assertRequestId(result, label) {
+  assert(String(result.headers?.get("x-request-id") || "").trim(), `${label} response is missing X-Request-Id`);
+}
+
+async function restoreAccountCenter(fetchImpl, config, session, original) {
+  let current = await readAccountCenter(fetchImpl, config, session, "account restore read");
+  if (!sameValues(profileValues(current), profileValues(original))) {
+    const restored = await api(fetchImpl, config, "/api/account/profile", {
+      body:{
+        expected_version:current.profile.version,
+        display_name:original.profile.display_name,
+        bio:original.profile.bio,
+        avatar_url:original.profile.avatar_url,
+        idempotency_key:crypto.randomUUID(),
+      },
+      label:"account profile restore", method:"PATCH", token:session.token,
+    });
+    assertRequestId(restored, "account profile restore");
+    current = await readAccountCenter(fetchImpl, config, session, "account profile restore verification");
+  }
+  if (!sameValues(preferenceValues(current), preferenceValues(original))) {
+    const restored = await api(fetchImpl, config, "/api/account/preferences", {
+      body:{
+        expected_version:current.preferences.version,
+        ...preferenceValues(original),
+        idempotency_key:crypto.randomUUID(),
+      },
+      label:"account preferences restore", method:"PATCH", token:session.token,
+    });
+    assertRequestId(restored, "account preferences restore");
+    current = await readAccountCenter(fetchImpl, config, session, "account preferences restore verification");
+  }
+  assert(sameValues(profileValues(current), profileValues(original)), "Account profile restore did not recover the original values");
+  assert(sameValues(preferenceValues(current), preferenceValues(original)), "Account preferences restore did not recover the original values");
+  assert(sameValues(current.exports, original.exports), "Account verification changed export history");
+  assert(sameValues(current.deletion, original.deletion), "Account verification changed deletion state");
+}
+
+async function verifyAccountWrites(fetchImpl, config, sessions) {
+  const session = sessions.buyerA;
+  const original = await readAccountCenter(fetchImpl, config, session, "buyer A account write baseline");
+  const buyerBBefore = await readAccountCenter(fetchImpl, config, sessions.buyerB, "buyer B account write baseline");
+  const runId = crypto.randomUUID();
+  let verificationFailure = null;
+  try {
+    const profileKey = crypto.randomUUID();
+    const profileBody = {
+      expected_version:original.profile.version,
+      display_name:`Staging Consumer ${runId.slice(0, 8)}`,
+      bio:`Controlled account verification ${runId}`,
+      avatar_url:null,
+      idempotency_key:profileKey,
+    };
+    const profileWrite = await api(fetchImpl, config, "/api/account/profile", {
+      body:profileBody,label:"account profile write",method:"PATCH",token:session.token,
+    });
+    assertRequestId(profileWrite, "account profile write");
+    assert(profileWrite.payload?.version === original.profile.version + 1, "Account profile version did not advance exactly once");
+    const expectedProfile = {
+      display_name:profileBody.display_name,
+      bio:profileBody.bio,
+      avatar_url:profileBody.avatar_url,
+      account_status:original.profile.account_status,
+    };
+    assert(sameValues(profileRecordValues(profileWrite.payload || {}), expectedProfile), "Account profile write returned different values");
+
+    const profileReplay = await api(fetchImpl, config, "/api/account/profile", {
+      body:profileBody,label:"account profile idempotent replay",method:"PATCH",token:session.token,
+    });
+    assertRequestId(profileReplay, "account profile idempotent replay");
+    assert(profileReplay.payload?.version === profileWrite.payload.version, "Account profile replay advanced the version twice");
+    assert(sameValues(profileRecordValues(profileReplay.payload || {}), expectedProfile), "Account profile replay returned different values");
+    const profileConflict = await api(fetchImpl, config, "/api/account/profile", {
+      body:{ ...profileBody,bio:`conflicting ${runId}` },expected:[409],label:"account profile idempotency conflict",method:"PATCH",token:session.token,
+    });
+    assert(profileConflict.payload?.code === "ACCOUNT_IDEMPOTENCY_CONFLICT", "Account profile changed-payload replay did not return the expected conflict");
+    const profileStale = await api(fetchImpl, config, "/api/account/profile", {
+      body:{ ...profileBody,idempotency_key:crypto.randomUUID() },expected:[409],label:"account profile stale version",method:"PATCH",token:session.token,
+    });
+    assert(profileStale.payload?.code === "ACCOUNT_PROFILE_VERSION_CONFLICT", "Account profile stale version did not return the expected conflict");
+    const profileAuthoritative = await readAccountCenter(fetchImpl, config, session, "account profile authoritative read");
+    assert(profileAuthoritative.profile.version === profileWrite.payload.version, "Account profile authoritative version disagrees with the write");
+    assert(sameValues(profileValues(profileAuthoritative), expectedProfile), "Account profile authoritative read lost the write");
+
+    const preferencesKey = crypto.randomUUID();
+    const preferencesBody = {
+      expected_version:profileAuthoritative.preferences.version,
+      ...preferenceValues(profileAuthoritative),
+      discoverable_profile:!profileAuthoritative.preferences.discoverable_profile,
+      idempotency_key:preferencesKey,
+    };
+    const preferencesWrite = await api(fetchImpl, config, "/api/account/preferences", {
+      body:preferencesBody,label:"account preferences write",method:"PATCH",token:session.token,
+    });
+    assertRequestId(preferencesWrite, "account preferences write");
+    assert(preferencesWrite.payload?.version === original.preferences.version + 1, "Account preferences version did not advance exactly once");
+    const expectedPreferences = preferenceRecordValues(preferencesBody);
+    assert(sameValues(preferenceRecordValues(preferencesWrite.payload || {}), expectedPreferences), "Account preferences write returned different values");
+
+    const preferencesReplay = await api(fetchImpl, config, "/api/account/preferences", {
+      body:preferencesBody,label:"account preferences idempotent replay",method:"PATCH",token:session.token,
+    });
+    assertRequestId(preferencesReplay, "account preferences idempotent replay");
+    assert(preferencesReplay.payload?.version === preferencesWrite.payload.version, "Account preferences replay advanced the version twice");
+    assert(sameValues(preferenceRecordValues(preferencesReplay.payload || {}), expectedPreferences), "Account preferences replay returned different values");
+    const preferencesConflict = await api(fetchImpl, config, "/api/account/preferences", {
+      body:{ ...preferencesBody,analytics_consent:!preferencesBody.analytics_consent },expected:[409],label:"account preferences idempotency conflict",method:"PATCH",token:session.token,
+    });
+    assert(preferencesConflict.payload?.code === "ACCOUNT_IDEMPOTENCY_CONFLICT", "Account preferences changed-payload replay did not return the expected conflict");
+    const preferencesStale = await api(fetchImpl, config, "/api/account/preferences", {
+      body:{ ...preferencesBody,idempotency_key:crypto.randomUUID() },expected:[409],label:"account preferences stale version",method:"PATCH",token:session.token,
+    });
+    assert(preferencesStale.payload?.code === "ACCOUNT_PREFERENCES_VERSION_CONFLICT", "Account preferences stale version did not return the expected conflict");
+    const authoritative = await readAccountCenter(fetchImpl, config, session, "account preferences authoritative read");
+    assert(authoritative.preferences.version === preferencesWrite.payload.version, "Account preferences authoritative version disagrees with the write");
+    assert(sameValues(preferenceValues(authoritative), expectedPreferences), "Account preferences authoritative read lost the write");
+
+    const buyerBAfter = await readAccountCenter(fetchImpl, config, sessions.buyerB, "buyer B account write isolation");
+    assert(sameValues(profileValues(buyerBAfter), profileValues(buyerBBefore)), "Buyer A profile write changed Buyer B profile");
+    assert(sameValues(preferenceValues(buyerBAfter), preferenceValues(buyerBBefore)), "Buyer A preferences write changed Buyer B preferences");
+    assert(buyerBAfter.profile.version === buyerBBefore.profile.version, "Buyer A profile write advanced Buyer B profile version");
+    assert(buyerBAfter.preferences.version === buyerBBefore.preferences.version, "Buyer A preferences write advanced Buyer B preferences version");
+  } catch (error) {
+    verificationFailure = error;
+  }
+
+  try {
+    await restoreAccountCenter(fetchImpl, config, session, original);
+  } catch (error) {
+    throw new StagingVerificationError(`Account verification restore failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  if (verificationFailure) throw verificationFailure;
 }
 
 async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
@@ -432,8 +614,19 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
       assertDisjoint(ids(before.buyerA[label]), ids(before.buyerB[label]), label);
     }
     logger.log("PASS consumer account-owned asset isolation");
-    logger.log("SKIP user business writes, merchant, administrator, payment, push, and real-user AI by consumer-mobile scope");
-    return { accounts:2, verificationScope:config.verificationScope, writeVerification:false };
+    if (config.verifyAccountWrites) {
+      await verifyAccountWrites(fetchImpl, config, sessions);
+      logger.log("PASS account profile/preferences writes, idempotency, conflicts, authoritative reads, isolation, and restore");
+    } else {
+      logger.log("SKIP account profile/preferences writes; set STAGING_VERIFY_ACCOUNT_WRITES=true only for reserved consumers");
+    }
+    logger.log("SKIP other user business writes, merchant, administrator, payment, push, and real-user AI by consumer-mobile scope");
+    return {
+      accounts:2,
+      accountWriteVerification:config.verifyAccountWrites,
+      verificationScope:config.verificationScope,
+      writeVerification:false,
+    };
   }
 
   assert(sessions.admin.role === "admin", "Administrator account is missing app_metadata.role=admin");
@@ -464,7 +657,7 @@ export async function runStagingVerification({ env = process.env, fetchImpl = fe
   } else {
     logger.log("SKIP write verification; set STAGING_VERIFY_WRITES=true after backup approval");
   }
-  return { accounts:4, verificationScope:config.verificationScope, writeVerification:config.verifyWrites };
+  return { accounts:4, accountWriteVerification:false, verificationScope:config.verificationScope, writeVerification:config.verifyWrites };
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";

@@ -22,6 +22,16 @@ profile, preferences, and identity-role rows; that is the service's
 authoritative identity bootstrap boundary, not mock data or a client-side
 success fallback.
 
+After the read-only acceptance passes, `STAGING_VERIFY_ACCOUNT_WRITES=true`
+may be supplied only with `STAGING_VERIFY_SCOPE=consumer-mobile` and the exact
+two reserved consumer accounts. That narrower gate verifies profile and
+preference versioning, idempotent replay, changed-payload and stale-version
+conflicts, authoritative server re-reads, and cross-account isolation. It
+restores the original visible profile and preference values before exiting,
+including after a failed assertion. Version counters, security audit events,
+and idempotency receipts intentionally remain advanced on the dedicated test
+account. The gate does not create cart, order, payment, push, or AI work.
+
 Run it only on the verified Alibaba Cloud staging host:
 
 ```bash
