@@ -39,7 +39,7 @@ function accessToken(role){
   return `header.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`;
 }
 
-function readonlyFetch() {
+function readonlyFetch({ contentAvailable = true } = {}) {
   const roleByEmail = {
     "buyer-a@example.test":"buyerA",
     "buyer-b@example.test":"buyerB",
@@ -71,6 +71,8 @@ function readonlyFetch() {
     buyerB:{ liked:false,saved:false,following:false },
   };
   const contentComments = [];
+  let contentPublished = contentAvailable;
+  let contentCreation = contentAvailable ? null : null;
   const receipts = {
     profile:new Map(),preferences:new Map(),addressCreate:new Map(),addressDelete:new Map(),
     cartCreate:new Map(),cartUpdate:new Map(),cartDelete:new Map(),order:new Map(),
@@ -140,7 +142,24 @@ function readonlyFetch() {
     if (url.pathname === "/api/orders" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname === "/api/account" && role === "anonymous") return json(401, { code:"UNAUTHORIZED" });
     if (url.pathname === "/api/products") return withRequestId(200, { items:[structuredClone(product)] });
-    if (url.pathname === "/api/content/feed" && method === "GET") return withRequestId(200, { items:[contentPayload()],next_cursor:null });
+    if (url.pathname === "/api/content/feed" && method === "GET") return withRequestId(200, { items:contentPublished ? [contentPayload()] : [],next_cursor:null });
+    if (url.pathname === "/api/creations" && method === "GET" && !contentAvailable) {
+      return withRequestId(200, { items:role === "buyerB" && contentCreation ? [structuredClone(contentCreation)] : [] });
+    }
+    if (url.pathname === "/api/creations" && method === "POST" && !contentAvailable && role === "buyerB") {
+      contentCreation = {
+        id:contentId,user_id:"user-buyerB",title:body.title,payload:structuredClone(body.payload),
+        publication_status:"draft",publication_version:0,
+      };
+      return withRequestId(201, structuredClone(contentCreation));
+    }
+    if (url.pathname === `/api/content/publications/${contentId}` && method === "PATCH" && !contentAvailable && role === "buyerB") {
+      return contentMutation(200, () => {
+        contentPublished = true;
+        contentCreation = { ...contentCreation,publication_status:"published",publication_version:1 };
+        return structuredClone(contentCreation);
+      });
+    }
     if (url.pathname === `/api/content/creations/${contentId}/comments` && method === "GET") return withRequestId(200, {
       items:contentComments.map(item => ({ ...structuredClone(item),viewer_can_delete:item.owner_role === role && item.presentation_state === "active" })),
       next_cursor:null,
@@ -513,6 +532,13 @@ describe("staging verifier", () => {
     }))).toThrow(/separately/);
   });
 
+  it("requires content writes before provisioning a staging content fixture", () => {
+    expect(() => stagingConfiguration(verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_PROVISION_CONTENT_FIXTURE:"true",
+    }))).toThrow(/requires STAGING_VERIFY_CONTENT_WRITES=true/);
+  });
+
   it("verifies account writes, conflicts, isolation, authoritative reads, and restoration", async () => {
     const env = verificationEnv({
       STAGING_VERIFY_SCOPE:"consumer-mobile",
@@ -572,6 +598,27 @@ describe("staging verifier", () => {
     expect(output).toContain("SKIP other user business writes, share metrics, reports");
     expect(output).not.toContain("staging.invalid");
     expect(output).not.toContain("secret");
+  });
+
+  it("provisions one reusable public staging fixture when the content feed is empty", async () => {
+    const env = verificationEnv({
+      STAGING_VERIFY_SCOPE:"consumer-mobile",
+      STAGING_VERIFY_CONTENT_WRITES:"true",
+      STAGING_PROVISION_CONTENT_FIXTURE:"true",
+      STAGING_BUYER_A_EMAIL:"ido-verify-buyer-a@staging.invalid",
+      STAGING_BUYER_B_EMAIL:"ido-verify-buyer-b@staging.invalid",
+      STAGING_MERCHANT_EMAIL:"",
+      STAGING_MERCHANT_PASSWORD:"",
+      STAGING_ADMIN_EMAIL:"",
+      STAGING_ADMIN_PASSWORD:"",
+    });
+    const fetchImpl = readonlyFetch({ contentAvailable:false });
+    const logger = { log:vi.fn() };
+    await expect(runStagingVerification({ env,fetchImpl,logger })).resolves.toMatchObject({ contentWriteVerification:true });
+    await expect(runStagingVerification({ env,fetchImpl,logger })).resolves.toMatchObject({ contentWriteVerification:true });
+    const creationWrites = fetchImpl.mock.calls.filter(([input, init]) => new URL(String(input)).pathname === "/api/creations" && init?.method === "POST");
+    expect(creationWrites).toHaveLength(1);
+    expect(logger.log.mock.calls.flat().join("\n")).not.toContain("staging.invalid");
   });
 
   it("rejects an old API process that does not report the payment boundary", async () => {

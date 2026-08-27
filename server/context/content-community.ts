@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { IdentityPrincipal } from "./account.ts";
 
 export type ContentResourceType="creation"|"comment";
+export interface ContentMutationResult{readonly status:200|201;readonly item:Readonly<Record<string,unknown>>;readonly replayed:boolean;}
 export interface ContentRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   listCreations(userId:string):Promise<readonly Readonly<Record<string,unknown>>[]>;
@@ -18,11 +19,11 @@ export interface ContentRepository{
   reviewPublication(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   submitPublicationAppeal(userId:string,id:string,expectedVersion:number,reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   reviewPublicationAppeal(actorId:string,id:string,action:"approve"|"reject",reason:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
-  setFollow(userId:string,creatorId:string,active:boolean,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
-  setReaction(userId:string,creationId:string,kind:"like"|"save",active:boolean,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  setFollow(userId:string,creatorId:string,active:boolean,key:string,fingerprint:string):Promise<ContentMutationResult>;
+  setReaction(userId:string,creationId:string,kind:"like"|"save",active:boolean,key:string,fingerprint:string):Promise<ContentMutationResult>;
   listComments(viewerId:string|null,creationId:string,cursor:{readonly at:string;readonly id:string}|null,limit:number):Promise<{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null}>;
-  createComment(userId:string,creationId:string,input:CommentInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<Readonly<Record<string,unknown>>>;
-  deleteComment(userId:string,commentId:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
+  createComment(userId:string,creationId:string,input:CommentInput,key:string,fingerprint:string,decision:"allow"|"review"):Promise<ContentMutationResult>;
+  deleteComment(userId:string,commentId:string,key:string,fingerprint:string):Promise<ContentMutationResult>;
   recordShare(userId:string,creationId:string,channel:string,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   submitReport(userId:string,input:ReportInput,key:string,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   submitModerationAppeal(userId:string,input:ModerationAppealInput,key:string):Promise<Readonly<Record<string,unknown>>>;

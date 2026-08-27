@@ -108,6 +108,7 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   const verifyAccountWrites = String(env.STAGING_VERIFY_ACCOUNT_WRITES || "").toLowerCase() === "true";
   const verifyCommerceWrites = String(env.STAGING_VERIFY_COMMERCE_WRITES || "").toLowerCase() === "true";
   const verifyContentWrites = String(env.STAGING_VERIFY_CONTENT_WRITES || "").toLowerCase() === "true";
+  const provisionContentFixture = String(env.STAGING_PROVISION_CONTENT_FIXTURE || "").toLowerCase() === "true";
   if (verificationScope === "consumer-mobile" && verifyWrites) {
     throw new StagingVerificationError("STAGING_VERIFY_WRITES must remain false for consumer-mobile verification");
   }
@@ -119,6 +120,9 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
   }
   if (verifyContentWrites && verificationScope !== "consumer-mobile") {
     throw new StagingVerificationError("STAGING_VERIFY_CONTENT_WRITES requires STAGING_VERIFY_SCOPE=consumer-mobile");
+  }
+  if (provisionContentFixture && !verifyContentWrites) {
+    throw new StagingVerificationError("STAGING_PROVISION_CONTENT_FIXTURE requires STAGING_VERIFY_CONTENT_WRITES=true");
   }
   if ([verifyAccountWrites, verifyCommerceWrites, verifyContentWrites].filter(Boolean).length > 1) {
     throw new StagingVerificationError("Run account, commerce, and content write verification separately");
@@ -140,6 +144,7 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
     verifyAccountWrites,
     verifyCommerceWrites,
     verifyContentWrites,
+    provisionContentFixture,
     verifyWrites,
     writeEvidence:verifyWrites ? writeEvidence(env, now) : null,
     accounts:Object.fromEntries(requiredAccountNames.map(name => {
@@ -150,6 +155,66 @@ export function stagingConfiguration(env = process.env, now = Date.now()) {
       }];
     })),
   };
+}
+
+const CONTENT_FIXTURE_MARKER = "ido-staging-content-interaction-v1";
+const CONTENT_FIXTURE_TITLE = "IDO Staging 内容互动验收样本";
+
+function contentCandidate(rows, viewerId) {
+  return rows.find(item => (
+    RESOURCE_UUID.test(String(item?.id || ""))
+    && RESOURCE_UUID.test(String(item?.author?.id || ""))
+    && String(item.author.id) !== viewerId
+  ));
+}
+
+async function provisionContentFixture(fetchImpl, config, sessions) {
+  const author = sessions.buyerB;
+  const viewer = sessions.buyerA;
+  const { payload:ownedPayload } = await api(fetchImpl, config, "/api/creations", {
+    label:"staging content fixture ownership read",token:author.token,
+  });
+  let fixture = items(ownedPayload).find(item => item?.payload?.stagingVerificationFixture === CONTENT_FIXTURE_MARKER);
+  if (!fixture) {
+    const { payload:created } = await api(fetchImpl, config, "/api/creations", {
+      body:{
+        title:CONTENT_FIXTURE_TITLE,
+        payload:{
+          stagingVerificationFixture:CONTENT_FIXTURE_MARKER,
+          title:CONTENT_FIXTURE_TITLE,
+          story:"仅用于预发布环境的内容互动与真机验收，不代表正式用户内容。",
+        },
+      },
+      expected:[201],label:"staging content fixture create",method:"POST",token:author.token,
+    });
+    fixture = created;
+  }
+  const fixtureId = String(fixture?.id || "");
+  assert(RESOURCE_UUID.test(fixtureId), "Staging content fixture returned an invalid creation id");
+  if (String(fixture?.publication_status || "") !== "published") {
+    const key = crypto.randomUUID();
+    const body = {
+      expected_version:Number(fixture?.publication_version || 0),
+      content_kind:"product",
+      title:CONTENT_FIXTURE_TITLE,
+      body:"仅用于预发布环境的内容互动与真机验收，不代表正式用户内容。",
+      cover_asset_ref:null,
+      video_asset_ref:null,
+      related_product_ids:[],
+      idempotency_key:key,
+    };
+    const pathname = `/api/content/publications/${encodeURIComponent(fixtureId)}`;
+    const published = await api(fetchImpl, config, pathname, {
+      body,headers:{ "Idempotency-Key":key },label:"staging content fixture publish",method:"PATCH",token:author.token,
+    });
+    assert(published.payload?.publication_status === "published", "Staging content fixture was not published");
+  }
+  const { payload:feedPayload } = await api(fetchImpl, config, "/api/content/feed?feed=recommend&limit=30", {
+    label:"staging content fixture authoritative feed read",token:viewer.token,
+  });
+  const candidate = items(feedPayload).find(item => String(item?.id || "") === fixtureId);
+  assert(candidate && contentCandidate([candidate], viewer.id), "Published staging content fixture is not visible to the other reserved consumer");
+  return candidate;
 }
 
 async function responsePayload(response) {
@@ -671,11 +736,10 @@ async function verifyContentWrites(fetchImpl, config, sessions) {
   const { payload:feedPayload } = await api(fetchImpl, config, "/api/content/feed?feed=recommend&limit=30", {
     label:"content interaction feed",token:session.token,
   });
-  const candidate = items(feedPayload).find(item => (
-    RESOURCE_UUID.test(String(item?.id || ""))
-    && RESOURCE_UUID.test(String(item?.author?.id || ""))
-    && String(item.author.id) !== session.id
-  ));
+  let candidate = contentCandidate(items(feedPayload), session.id);
+  if (!candidate && config.provisionContentFixture) {
+    candidate = await provisionContentFixture(fetchImpl, config, sessions);
+  }
   assert(candidate, "Content verification requires a public creation owned by a different staging account");
   const contentId = String(candidate.id);
   const creatorId = String(candidate.author.id);
