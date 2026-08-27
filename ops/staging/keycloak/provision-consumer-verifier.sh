@@ -170,8 +170,8 @@ create_consumer() {
   id="$(kc get users -r "$KEYCLOAK_REALM" -q exact=true -q username="$username" --fields id | sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
   [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]]
   printf -v "$output_variable" '%s' "$id"
-  kc set-password -r "$KEYCLOAK_REALM" --uid "$id" --new-password "$password" --temporary=false >/dev/null
-  kc add-roles -r "$KEYCLOAK_REALM" --uid "$id" --rolename consumer >/dev/null
+  kc set-password -r "$KEYCLOAK_REALM" --username "$username" --new-password "$password" >/dev/null
+  kc add-roles -r "$KEYCLOAK_REALM" --uusername "$username" --rolename consumer >/dev/null
 }
 
 password_a="$(openssl rand -base64 32 | tr -d '\r\n')"

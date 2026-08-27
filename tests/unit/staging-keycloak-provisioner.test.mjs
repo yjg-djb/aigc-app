@@ -25,6 +25,13 @@ describe("staging consumer verifier provisioning policy", () => {
     expect(script).not.toMatch(/AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED=true/u);
   });
 
+  it("uses the deployed Keycloak CLI password and role flags", () => {
+    expect(script).toContain('set-password -r "$KEYCLOAK_REALM" --username "$username" --new-password "$password"');
+    expect(script).toContain('add-roles -r "$KEYCLOAK_REALM" --uusername "$username" --rolename consumer');
+    expect(script).not.toContain("--temporary=false");
+    expect(script).not.toMatch(/set-password[^\n]*--uid(?:\s|=)/u);
+  });
+
   it("refuses overwrite and has an explicit partial-run rollback", () => {
     expect(script).toContain("refusing to rotate or overwrite credentials");
     expect(script).toContain("rollback()");
