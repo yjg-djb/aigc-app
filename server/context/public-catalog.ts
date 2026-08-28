@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export type SearchResourceType = "all" | "content" | "product" | "store" | "creator";
 
 export interface ProductCategoryAttribute {
@@ -112,6 +114,7 @@ export interface PublicProductReview {
 }
 
 export interface SearchCursor {
+  readonly scope: string;
   readonly score: number;
   readonly at: string;
   readonly type: Exclude<SearchResourceType, "all">;
@@ -281,24 +284,39 @@ export function normalizeSearchLimit(value: string | null): number {
   return limit;
 }
 
-export function encodeSearchCursor(item: SearchCandidate): string {
+function searchCursorScope(query: string, type: SearchResourceType): string {
+  return createHash("sha256").update(`${query}\u0000${type}`, "utf8").digest("base64url").slice(0,22);
+}
+
+export function encodeSearchCursor(item: SearchCandidate, query: string, type: SearchResourceType): string {
+  const timestamp = String(item.sort_at);
+  const resourceId = item.resource_id.trim().toLowerCase();
+  if (!Number.isFinite(item.score) || timestamp.length > 80 || !Number.isFinite(new Date(timestamp).getTime())
+    || !UUID_PATTERN.test(resourceId)) {
+    throw publicCatalogError("搜索分页候选无效", 500, "DISCOVERY_SEARCH_CURSOR_SOURCE_INVALID");
+  }
   return Buffer.from(JSON.stringify({
-    score:item.score,at:item.sort_at,type:item.resource_type,id:item.resource_id,
+    v:1,scope:searchCursorScope(query,type),score:item.score,at:timestamp,
+    type:item.resource_type,id:resourceId,
   }), "utf8").toString("base64url");
 }
 
-export function decodeSearchCursor(value: string | null): SearchCursor | null {
+export function decodeSearchCursor(value: string | null, query: string, type: SearchResourceType): SearchCursor | null {
   if (!value) return null;
   try {
+    if (value.length > 1_000 || !/^[A-Za-z0-9_-]+$/u.test(value)) throw new Error("invalid cursor encoding");
     const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
     const score = Number(parsed.score);
-    const at = new Date(String(parsed.at || ""));
-    const type = normalizeSearchType(String(parsed.type || ""));
-    const id = String(parsed.id || "").trim();
-    if (!Number.isFinite(score) || !Number.isFinite(at.getTime()) || type === "all" || !id || id.length > 160) {
+    const at = String(parsed.at || "");
+    const resourceType = normalizeSearchType(String(parsed.type || ""));
+    const id = String(parsed.id || "").trim().toLowerCase();
+    const scope = String(parsed.scope || "");
+    if (parsed.v !== 1 || scope !== searchCursorScope(query,type) || !Number.isFinite(score)
+      || at.length > 80 || !Number.isFinite(new Date(at).getTime()) || resourceType === "all"
+      || !UUID_PATTERN.test(id)) {
       throw new Error("invalid cursor");
     }
-    return { score,at:at.toISOString(),type,id };
+    return { scope,score,at,type:resourceType,id };
   } catch {
     throw publicCatalogError("搜索分页游标无效", 400, "DISCOVERY_SEARCH_CURSOR_INVALID");
   }

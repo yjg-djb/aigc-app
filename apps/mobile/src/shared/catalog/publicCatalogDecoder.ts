@@ -41,6 +41,12 @@ function nullableText(value: unknown, path: string): string | null {
   return value === null ? null : text(value, path);
 }
 
+function opaqueCursor(value: unknown, path: string): string | null {
+  const cursor = nullableText(value,path);
+  if (cursor !== null && (!cursor || cursor.length > 1_000 || !/^[A-Za-z0-9_-]+$/u.test(cursor))) invalid(path);
+  return cursor;
+}
+
 function finiteNumber(value: unknown, path: string): number {
   return typeof value === "number" && Number.isFinite(value) ? value : invalid(path);
 }
@@ -221,7 +227,7 @@ export function decodePublicSearchPage(value: unknown): PublicSearchPage {
   const meta = record(source.meta, "search.meta");
   return {
     items: array(source.items, "search.items").map((item, index) => decodeSearchResult(item, `search.items[${index}]`)),
-    nextCursor: source.next_cursor === undefined ? null : nullableText(source.next_cursor, "search.next_cursor"),
+    nextCursor: source.next_cursor === undefined ? null : opaqueCursor(source.next_cursor, "search.next_cursor"),
     suggestions: stringArray(source.suggestions, "search.suggestions"),
     meta: {
       query: nonEmptyText(meta.query, "search.meta.query"),

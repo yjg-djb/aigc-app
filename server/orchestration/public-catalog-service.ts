@@ -170,12 +170,12 @@ export function createPublicCatalogService(
       const type = normalizeSearchType(input.type);
       const limit = normalizeSearchLimit(input.limit);
       const rows = await repository.search({
-        query,type,cursor:decodeSearchCursor(input.cursor),limit:limit+1,
+        query,type,cursor:decodeSearchCursor(input.cursor,query,type),limit:limit+1,
       });
       const visible = rows.slice(0,limit);
       return {
         items:visible.map(publicSearchResult),
-        next_cursor:rows.length > limit && visible.length ? encodeSearchCursor(visible[visible.length-1]!) : null,
+        next_cursor:rows.length > limit && visible.length ? encodeSearchCursor(visible[visible.length-1]!,query,type) : null,
         suggestions:[...new Set(visible.map(item => item.title).filter(Boolean))].slice(0,5),
         meta:{
           query,type,result_count:visible.length,

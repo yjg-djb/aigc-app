@@ -1110,18 +1110,43 @@ test("normalizes public search and keeps optional identity explicit", async () =
           target: { type: "product", resource_id: publicProductFixture.id },
           product: { category: "滑雪服", base_price: 1280, currency: "CNY", customizable: true },
         }],
-        next_cursor: null,
+        next_cursor: "next-search-cursor",
         suggestions: [publicProductFixture.name],
         meta: { query: "熔岩 雪服", type: "product", result_count: 1, latency_bucket: "lt_100ms", authenticated: false },
       };
     },
   });
 
-  const page = await repository.search({ query: "  熔岩   雪服  ", type: "product", limit: 12 });
+  const page = await repository.search({ query: "  熔岩   雪服  ", type: "product", cursor:"opaque+/cursor=",limit: 12 });
   assert.equal(page.items[0].product.basePrice, 1280);
+  assert.equal(page.nextCursor, "next-search-cursor");
   assert.equal(requests[0].options.auth, "optional");
   assert.match(requests[0].path, /^\/api\/search\?/u);
-  assert.equal(new URL(`https://mobile.invalid${requests[0].path}`).searchParams.get("q"), "熔岩 雪服");
+  const searchParameters = new URL(`https://mobile.invalid${requests[0].path}`).searchParams;
+  assert.equal(searchParameters.get("q"), "熔岩 雪服");
+  assert.equal(searchParameters.get("cursor"), "opaque+/cursor=");
+
+  const invalidPage = (overrides = {}) => ({
+    items:[],next_cursor:null,suggestions:[],
+    meta:{ query:"熔岩 雪服",type:"product",result_count:0,latency_bucket:"lt_100ms",authenticated:false },
+    ...overrides,
+  });
+  const mismatched = createPublicCatalogRepository({ async request() { return invalidPage({ meta:{ query:"其他",type:"product",result_count:0,latency_bucket:"lt_100ms",authenticated:false } }); } });
+  await assert.rejects(mismatched.search({ query:"熔岩 雪服",type:"product" }), (error) => {
+    assert.equal(error.code,"DISCOVERY_SEARCH_SCOPE_MISMATCH");
+    return true;
+  });
+  const stalled = createPublicCatalogRepository({ async request() { return invalidPage({ next_cursor:"same-cursor" }); } });
+  await assert.rejects(stalled.search({ query:"熔岩 雪服",type:"product",cursor:"same-cursor" }), (error) => {
+    assert.equal(error.code,"DISCOVERY_SEARCH_CURSOR_STALLED");
+    return true;
+  });
+  const malformedCursor = createPublicCatalogRepository({ async request() { return invalidPage({ next_cursor:"bad/cursor" }); } });
+  await assert.rejects(malformedCursor.search({ query:"熔岩 雪服",type:"product" }), (error) => {
+    assert.equal(error.code,"INVALID_PUBLIC_API_RESPONSE");
+    assert.deepEqual(error.details,{ path:"search.next_cursor" });
+    return true;
+  });
 });
 
 test("decodes the public market experience without attaching identity", async () => {
@@ -1405,12 +1430,21 @@ test("uses the real public search endpoint with explicit loading, empty, error, 
   assert.match(flow, /<PreviewSearchScreen/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.search\(\{ query, type, limit: 20 \}\)/);
+  assert.match(hook, /publicCatalog\.search\(\{ query,type,cursor,limit:20 \}\)/);
   assert.match(hook, /page\.items\.length === 0/);
-  assert.match(screen, /onSubmitEditing=\{\(\) => submit\(\)\}/);
+  assert.match(hook, /mergePublicSearchPages/);
+  assert.match(screen, /onSubmitEditing=\{\(\) => onSubmit\(\)\}/);
+  assert.match(screen, /<FlatList<PublicSearchResult>/);
   assert.match(screen, /search\.state\.status === "loading"/);
   assert.match(screen, /search\.state\.status === "error"/);
   assert.match(screen, /search\.state\.status === "empty"/);
   assert.match(screen, /onAction=\{search\.retry\}/);
+  assert.match(screen, /search\.loadMore/);
+  assert.match(screen, /更多搜索结果读取失败/);
+  assert.match(screen, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
+  assert.match(screen, /Trace ID/);
+  assert.match(screen, /当前数量和搜索建议只基于已加载结果/);
+  assert.doesNotMatch(screen, /page\.items\.map/);
   assert.match(screen, /item\.type === "product"/);
   assert.match(screen, /公开详情将在后续接入/);
   assert.doesNotMatch(screen, /fetch\(|onCheckout|mock success/iu);

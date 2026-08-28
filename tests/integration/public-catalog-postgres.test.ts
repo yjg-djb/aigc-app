@@ -142,6 +142,35 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(first.next_cursor).toBeTruthy();
     const second = await service.search({ query:"星环",type:"all",cursor:first.next_cursor,limit:"2",authenticated:false });
     expect([...first.items,...second.items].map(item => item.type).sort()).toEqual(["content","creator","product","store"]);
+    await expect(service.search({ query:"星环",type:"product",cursor:first.next_cursor,limit:"2",authenticated:false }))
+      .rejects.toMatchObject({ code:"DISCOVERY_SEARCH_CURSOR_INVALID" });
+  });
+
+  it("paginates a large same-millisecond search result set without duplicates", async () => {
+    const productIds = Array.from({ length:55 },(_,index) => `43000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`);
+    const timestamps = productIds.map((_,index) => `2026-08-03 00:00:00.${String(index+1).padStart(6,"0")}+00`);
+    await database.query(`
+      insert into products (id,store_id,category_id,sku,name,category,description,base_price,status,metadata,created_at,updated_at)
+      select id,$3::uuid,$4::uuid,'SEARCH-PAGE-'||ordinality,'分页检索商品 '||ordinality,'戒指','搜索分页连续性测试',
+        88,'active','{}'::jsonb,created_at,created_at
+      from unnest($1::uuid[],$2::timestamptz[]) with ordinality as source(id,created_at,ordinality)
+      on conflict (id) do update set name=excluded.name,status='active',updated_at=excluded.updated_at
+    `,[productIds,timestamps,ids.store,ids.category]);
+
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    for (let pageNumber=0;pageNumber<10;pageNumber+=1) {
+      const page = await service.search({ query:"分页检索",type:"product",cursor,limit:"20",authenticated:false });
+      expect(page.items.length).toBeLessThanOrEqual(20);
+      for (const item of page.items) {
+        expect(seen.has(item.id)).toBe(false);
+        seen.add(item.id);
+      }
+      cursor = page.next_cursor;
+      if (!cursor) break;
+    }
+    expect(cursor).toBeNull();
+    expect(seen).toEqual(new Set(productIds));
   });
 
   it("loads the current market version and hides database internals", async () => {

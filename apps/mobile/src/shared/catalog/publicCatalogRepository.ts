@@ -138,6 +138,22 @@ export function createPublicCatalogRepository(
       if (input.cursor) parameters.set("cursor", input.cursor);
       const payload = await client.request<unknown>(`/api/search?${parameters.toString()}`, { auth: "optional" });
       const page = decodePublicSearchPage(payload);
+      if (page.meta.query !== query || page.meta.type !== type) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "DISCOVERY_SEARCH_SCOPE_MISMATCH",
+          message: "搜索结果不属于当前关键词或筛选范围。",
+          details: { expectedQuery:query,expectedType:type,receivedQuery:page.meta.query,receivedType:page.meta.type },
+        });
+      }
+      if (page.nextCursor && (page.items.length === 0 || page.nextCursor === input.cursor)) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "DISCOVERY_SEARCH_CURSOR_STALLED",
+          message: "搜索分页游标没有推进，已停止继续读取。",
+          details: { cursor:input.cursor ?? null },
+        });
+      }
       return {
         ...page,
         items: page.items.map((item) => ({

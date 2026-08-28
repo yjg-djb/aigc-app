@@ -37,9 +37,12 @@ describe("public catalog context", () => {
       resource_type:"product" as const,resource_id:productId,title:"星环戒指",subtitle:"星环商店",
       image_ref:null,badge:"戒指",score:12,sort_at:"2026-08-01T00:00:00.000Z",metadata:{},
     };
-    expect(decodeSearchCursor(encodeSearchCursor(search))).toEqual({
-      score:12,at:search.sort_at,type:"product",id:productId,
+    const searchCursor = encodeSearchCursor(search,"星环","all");
+    expect(decodeSearchCursor(searchCursor,"星环","all")).toEqual({
+      scope:expect.any(String),score:12,at:search.sort_at,type:"product",id:productId,
     });
+    expect(() => decodeSearchCursor(searchCursor,"雪服","all")).toThrow("搜索分页游标无效");
+    expect(() => decodeSearchCursor(searchCursor,"星环","product")).toThrow("搜索分页游标无效");
     const market = {
       id:marketItemId,item_key:"star-store",item_type:"store" as const,sort_order:10,
       store_id:null,title:"星环商店",subtitle:"",asset_url:null,payload:{},is_enabled:true,store:null,
