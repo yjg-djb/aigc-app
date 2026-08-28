@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import type { CommerceReadFailure, CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
-import type { CommerceAddress, CommerceCartItem } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { createCheckoutSnapshot } from "./checkoutModel.ts";
@@ -50,11 +50,20 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
     );
   }
 
-  const addressData = addresses.state.status === "content" ? addresses.state.data : [];
-  const cartData = cart.state.status === "content" ? cart.state.data : [];
+  if (addresses.state.status !== "content" || cart.state.status !== "content") {
+    return (
+      <View style={styles.screen}>
+        <DetailHeader backLabel="返回购物车" title="结算预检" subtitle="真实地址、购物车与价格版本" onBack={onBack} />
+        <CommerceReadStateView title="结算依据状态异常" body="地址或购物车没有进入可确认状态，已停止结算。" actionLabel="重新读取" onAction={refreshAuthority} />
+      </View>
+    );
+  }
+  const addressData = addresses.state.data;
+  const cartData = cart.state.data;
   const authorityVersion = JSON.stringify({
     addresses: addressData.map((item) => [item.id, item.updatedAt]).sort(([left], [right]) => String(left).localeCompare(String(right))),
-    cart: cartData.map((item) => [item.id, item.updatedAt, item.product?.priceVersion ?? null]).sort(([left], [right]) => String(left).localeCompare(String(right))),
+    cartVersion: cartData.version,
+    cart: cartData.items.map((item) => [item.id, item.updatedAt, item.product?.priceVersion ?? null]).sort(([left], [right]) => String(left).localeCompare(String(right))),
   });
   return (
     <CheckoutSessionContent
@@ -73,7 +82,7 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
 function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenOrder, onRefreshAuthority, sessionBinding }: {
   readonly addresses: readonly CommerceAddress[];
   readonly authenticate: () => void | Promise<unknown>;
-  readonly cart: readonly CommerceCartItem[];
+  readonly cart: CommerceCartSnapshot;
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
   readonly onRefreshAuthority: () => void;
@@ -84,6 +93,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
   const [cartVersionSelected, setCartVersionSelected] = useState(false);
   const [pendingPaymentAcknowledged, setPendingPaymentAcknowledged] = useState(false);
   const checkout = useCheckoutController(sessionBinding, onRefreshAuthority);
+  const cartItems = cart.items;
 
   if (checkout.state.status === "success") {
     const success = checkout.state;
@@ -102,8 +112,8 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
   const controlsLocked = checkout.busy || checkout.payloadLocked;
   const readyToPreflight = Boolean(selectedAddress)
     && cartVersionSelected
-    && selectedPriceVersionIds.size === cart.length
-    && cart.every((item) => item.product?.priceVersion && selectedPriceVersionIds.has(item.id));
+    && selectedPriceVersionIds.size === cartItems.length
+    && cartItems.every((item) => item.product?.priceVersion && selectedPriceVersionIds.has(item.id));
   const preflightReady = checkout.state.status === "preflight-ready" && checkout.state.receipt.preflight.ready;
   const submitLabel = checkout.state.status === "preflighting"
     ? "正在预检"
@@ -144,7 +154,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
           <Text style={styles.boundaryBody}>本流程只核对地址、库存、价格和购物车版本；成功后订单仍为待支付/未支付，不调用任何支付 SDK。</Text>
         </View>
         <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onSelect={(id) => { invalidatePreflight(); setSelectedAddressId(id); }} />
-        <CheckoutCartVersionSection items={cart} selectedIds={selectedPriceVersionIds} cartVersionSelected={cartVersionSelected} disabled={controlsLocked} onToggleCartVersion={() => { invalidatePreflight(); setCartVersionSelected((current) => !current); }} onToggleItem={togglePriceVersion} />
+        <CheckoutCartVersionSection items={cartItems} selectedIds={selectedPriceVersionIds} cartVersionSelected={cartVersionSelected} disabled={controlsLocked} onToggleCartVersion={() => { invalidatePreflight(); setCartVersionSelected((current) => !current); }} onToggleItem={togglePriceVersion} />
         {checkout.state.status === "preflight-ready" ? (
           <CheckoutPreflightSection preflight={checkout.state.receipt.preflight} requestId={checkout.state.receipt.requestId ?? checkout.state.receipt.clientRequestId} />
         ) : null}
@@ -193,7 +203,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
 
 type Boundary = { readonly kind: "loading" | "addresses-empty" | "cart-empty" | "failure"; readonly title: string; readonly body: string; readonly failure?: CommerceReadFailure };
 
-function resolveBoundary(addresses: CommerceReadState<readonly CommerceAddress[]>, cart: CommerceReadState<readonly CommerceCartItem[]>): Boundary | null {
+function resolveBoundary(addresses: CommerceReadState<readonly CommerceAddress[]>, cart: CommerceReadState<CommerceCartSnapshot>): Boundary | null {
   if (addresses.status === "loading" || cart.status === "loading") return { kind: "loading", title: "正在读取结算依据", body: "正在从服务端读取真实地址、购物车和价格版本。" };
   if (addresses.status === "authentication-required" || addresses.status === "offline" || addresses.status === "error") return { kind: "failure", title: addresses.status === "authentication-required" ? "需要安全登录" : addresses.status === "offline" ? "当前网络不可用" : "地址读取失败", body: addresses.message, failure: addresses };
   if (cart.status === "authentication-required" || cart.status === "offline" || cart.status === "error") return { kind: "failure", title: cart.status === "authentication-required" ? "需要安全登录" : cart.status === "offline" ? "当前网络不可用" : "购物车读取失败", body: cart.message, failure: cart };

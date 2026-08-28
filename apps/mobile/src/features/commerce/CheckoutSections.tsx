@@ -159,6 +159,7 @@ export function CheckoutSuccessSection({ order, requestId, replayed, onOpenOrder
         <Amount label="订单号" value={order.number} />
         <Amount label="订单状态" value="pending_payment" />
         <Amount label="支付状态" value="unpaid" />
+        {order.paymentDueAt ? <Amount label="库存保留至" value={formatCommerceDate(order.paymentDueAt)} /> : null}
         <Amount emphasized label="订单金额" value={formatCommerceMoney(order.total, order.currency)} />
       </View>
       <Text selectable style={styles.requestId}>Request ID：{requestId}{replayed ? " · 同一幂等请求回放" : " · 首次写入"}</Text>

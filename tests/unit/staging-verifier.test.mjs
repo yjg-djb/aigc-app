@@ -63,6 +63,7 @@ function readonlyFetch({ contentAvailable = true } = {}) {
   }]));
   const addresses = { buyerA:[],buyerB:[] };
   const carts = { buyerA:[],buyerB:[] };
+  const cartVersions = { buyerA:"61000000-0000-4000-8000-000000000001",buyerB:"61000000-0000-4000-8000-000000000002" };
   const orders = { buyerA:[],buyerB:[] };
   const contentId = "90000000-0000-4000-8000-000000000001";
   const contentAuthorId = "90000000-0000-4000-8000-000000000002";
@@ -264,7 +265,7 @@ function readonlyFetch({ contentAvailable = true } = {}) {
       receipts.addressDelete.set(key, { fingerprint,payload });
       return mutation(200, payload, key, false);
     }
-    if (url.pathname === "/api/cart" && method === "GET") return withRequestId(200, { items:structuredClone(carts[role] || []) });
+    if (url.pathname === "/api/cart" && method === "GET") return withRequestId(200, { items:structuredClone(carts[role] || []),cart_version:cartVersions[role] });
     if (url.pathname === "/api/cart" && method === "POST") {
       const fingerprint = JSON.stringify(body);
       const receipt = receipts.cartCreate.get(key);
@@ -275,6 +276,7 @@ function readonlyFetch({ contentAvailable = true } = {}) {
         customization:structuredClone(body.customization),created_at:timestamp(),updated_at:timestamp(),
       };
       carts[role].push(item);
+      cartVersions[role]=resourceId();
       receipts.cartCreate.set(key, { fingerprint,payload:structuredClone(item) });
       return mutation(201, structuredClone(item), key, false);
     }
@@ -288,6 +290,7 @@ function readonlyFetch({ contentAvailable = true } = {}) {
       if (!current) return json(404, { code:"CART_ITEM_NOT_FOUND" });
       if (current.updated_at !== body.expectedUpdatedAt) return json(409, { code:"CART_VERSION_CONFLICT" });
       Object.assign(current,{ quantity:body.quantity,customization:structuredClone(body.customization),updated_at:timestamp() });
+      cartVersions[role]=resourceId();
       receipts.cartUpdate.set(key, { fingerprint,payload:structuredClone(current) });
       return mutation(200, structuredClone(current), key, false);
     }
@@ -301,16 +304,18 @@ function readonlyFetch({ contentAvailable = true } = {}) {
       if (index < 0) return json(404, { code:"CART_ITEM_NOT_FOUND" });
       if (carts[role][index].updated_at !== body.expectedUpdatedAt) return json(409, { code:"CART_VERSION_CONFLICT" });
       carts[role].splice(index, 1);
+      cartVersions[role]=resourceId();
       const payload = { ok:true };
       receipts.cartDelete.set(key, { fingerprint,payload });
       return mutation(200, payload, key, false);
     }
     if (url.pathname === "/api/orders/preflight" && method === "POST") {
       const line = body.items[0];
+      if (body.expected_cart_version !== cartVersions[role]) return json(409, { code:"CHECKOUT_CART_VERSION_CONFLICT" });
       if (line.expected_price_version !== product.price_version) return json(409, { code:"CHECKOUT_PRICE_CHANGED" });
       const subtotal = product.base_price * line.quantity;
       return withRequestId(200, {
-        ready:true,checked_at:timestamp(),currency:"CNY",subtotal,shipping_fee:0,total:subtotal,
+        ready:true,checked_at:timestamp(),cart_version:cartVersions[role],currency:"CNY",subtotal,shipping_fee:0,total:subtotal,
         lines:[{ product_id:product.id,variant_id:null,status:"ready",quantity:line.quantity,unit_price:product.base_price,line_total:subtotal,price_version:product.price_version,shipping_fee:0 }],
       });
     }
@@ -318,21 +323,28 @@ function readonlyFetch({ contentAvailable = true } = {}) {
       const fingerprint = JSON.stringify(body);
       const receipt = receipts.order.get(key);
       if (receipt && receipt.fingerprint !== fingerprint) return json(409, { code:"ORDER_IDEMPOTENCY_CONFLICT" });
-      if (receipt) return withRequestId(200, structuredClone(receipt.payload));
+      if (receipt) return mutation(200, structuredClone(receipt.payload), key, true);
       const line = body.items[0];
+      if (body.expected_cart_version !== cartVersions[role]) return json(409, { code:"CHECKOUT_CART_VERSION_CONFLICT" });
       const order = {
         id:resourceId(),user_id:`user-${role}`,order_no:`ORDER-${resourceSequence}`,status:"pending_payment",payment_status:"unpaid",
         subtotal:product.base_price * line.quantity,shipping_fee:0,total:product.base_price * line.quantity,currency:"CNY",note:body.note,
         addresses:structuredClone(addresses[role].find(item => item.id === body.addressId) || null),
         order_items:[{ id:resourceId(),product_id:product.id,variant_id:null,quantity:line.quantity,unit_price:product.base_price,line_total:product.base_price * line.quantity,price_version:product.price_version,customization:structuredClone(line.customization) }],
-        order_fulfillments:[],created_at:timestamp(),updated_at:timestamp(),
+        order_fulfillments:[],payment_due_at:new Date(Date.now()+30*60*1000).toISOString(),created_at:timestamp(),updated_at:timestamp(),
       };
       orders[role].unshift(order);
       for (let index = carts[role].length - 1;index >= 0;index -= 1) if (carts[role][index].product_id === product.id) carts[role].splice(index, 1);
+      cartVersions[role]=resourceId();
       receipts.order.set(key, { fingerprint,payload:structuredClone(order) });
-      return withRequestId(201, structuredClone(order));
+      return mutation(201, structuredClone(order), key, false);
     }
     if (url.pathname === "/api/orders" && method === "GET") return withRequestId(200, { items:structuredClone(orders[role] || []) });
+    if (url.pathname.startsWith("/api/orders/by-idempotency/") && method === "GET") {
+      const recoveryKey = decodeURIComponent(url.pathname.slice("/api/orders/by-idempotency/".length));
+      const receipt = receipts.order.get(recoveryKey);
+      return receipt ? withRequestId(200, structuredClone(receipt.payload)) : json(404, { code:"ORDER_IDEMPOTENCY_NOT_FOUND" });
+    }
     if (url.pathname.startsWith("/api/orders/") && method === "GET") {
       const id = decodeURIComponent(url.pathname.slice("/api/orders/".length));
       const order = (orders[role] || []).find(item => item.id === id);
@@ -355,7 +367,7 @@ function writableFetch() {
     "merchant@example.test":"merchant",
     "admin@example.test":"admin",
   };
-  const state = { address:null, creation:null, order:null, favorite:false, stock:5 };
+  const state = { address:null, creation:null, order:null, favorite:false, stock:5,cartVersion:"62000000-0000-4000-8000-000000000001" };
   return vi.fn(async (input, init = {}) => {
     const url = new URL(String(input));
     const method = init.method || "GET";
@@ -387,10 +399,10 @@ function writableFetch() {
     if (url.pathname === "/api/admin/store-applications" || url.pathname === "/api/admin/product-reviews") return json(200, { items:[] });
     if (url.pathname === "/api/admin/orders") return json(200, { items:state.order ? [state.order] : [] });
     if (url.pathname === "/api/products" && method === "GET") return json(200, { items:[{
-      id:"product-1", status:"active", product_variants:[{ id:"variant-1", product_id:"product-1", price:123.45, stock:state.stock }],
+      id:"product-1", status:"active", product_variants:[{ id:"variant-1", product_id:"product-1", price:123.45, price_version:"62000000-0000-4000-8000-000000000002", stock:state.stock }],
     }] });
     if (url.pathname === "/api/favorites" && method === "POST") { state.favorite = true; return json(201, { product_id:"product-1" }); }
-    if (url.pathname === "/api/cart" && method === "POST") return json(201, { id:"cart-1", user_id:"user-buyerA", product_id:"product-1" });
+    if (url.pathname === "/api/cart" && method === "POST") { state.cartVersion="62000000-0000-4000-8000-000000000003";return json(201, { id:"cart-1", user_id:"user-buyerA", product_id:"product-1" }); }
     if (url.pathname === "/api/addresses" && method === "POST") { state.address = { id:"address-1", user_id:"user-buyerA", ...body }; return json(201, state.address); }
     if (url.pathname === "/api/creations" && method === "POST") { state.creation = { id:"creation-1", user_id:"user-buyerA", payload:body.payload }; return json(201, state.creation); }
     if (url.pathname === "/api/orders" && method === "POST") {
@@ -406,7 +418,7 @@ function writableFetch() {
     if (url.pathname === "/api/addresses") return json(200, { items:owned && state.address ? [state.address] : [] });
     if (url.pathname === "/api/creations") return json(200, { items:owned && state.creation ? [state.creation] : [] });
     if (url.pathname === "/api/orders") return json(200, { items:owned && state.order ? [state.order] : [] });
-    if (url.pathname === "/api/cart") return json(200, { items:[] });
+    if (url.pathname === "/api/cart") return json(200, { items:[],cart_version:state.cartVersion });
     if (url.pathname === "/api/favorites") return json(200, { items:owned && state.favorite ? [{ product_id:"product-1" }] : [] });
     throw new Error(`Unexpected request: ${method} ${url.pathname}`);
   });
@@ -435,8 +447,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0011_legacy_data_continuity",
-        remoteApplied:["0011_legacy_data_continuity"],
+        localHead:"0012_checkout_authority",
+        remoteApplied:["0012_checkout_authority"],
         schemaDrift:false,
         drift:[],
       }));
@@ -649,8 +661,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0011_legacy_data_continuity",
-        remoteApplied:["0011_legacy_data_continuity"],
+        localHead:"0012_checkout_authority",
+        remoteApplied:["0012_checkout_authority"],
         schemaDrift:false,
         drift:[],
       }));

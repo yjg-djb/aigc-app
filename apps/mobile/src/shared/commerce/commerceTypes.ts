@@ -42,6 +42,11 @@ export type CommerceCartItem = {
   readonly updatedAt: string;
 };
 
+export type CommerceCartSnapshot = {
+  readonly items: readonly CommerceCartItem[];
+  readonly version: string;
+};
+
 export type CommerceCartInput = {
   readonly productId: string;
   readonly variantId?: string | null;
@@ -61,12 +66,14 @@ export type CommerceCheckoutLineInput = {
 export type CommerceCheckoutInput = {
   readonly items: readonly CommerceCheckoutLineInput[];
   readonly addressId: string;
+  readonly expectedCartVersion: string;
   readonly note?: string;
 };
 
 export type CommerceCheckoutPreflight = {
   readonly ready: boolean;
   readonly checkedAt: string;
+  readonly cartVersion: string;
   readonly currency: string;
   readonly subtotal: number;
   readonly shippingFee: number;
@@ -148,4 +155,6 @@ export type CommerceOrder = {
   readonly completedAt: string | null;
   readonly cancelledAt: string | null;
   readonly refundedAt: string | null;
+  readonly paymentDueAt: string | null;
+  readonly expiredAt: string | null;
 };

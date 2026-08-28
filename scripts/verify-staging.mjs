@@ -302,6 +302,10 @@ async function readAccountAssets(fetchImpl, config, session) {
   for (const [label, pathname] of Object.entries(endpoints)) {
     const { payload } = await api(fetchImpl, config, pathname, { token:session.token, label:`${label} list` });
     result[label] = items(payload);
+    if (label === "cart") {
+      assert(RESOURCE_UUID.test(String(payload?.cart_version || "")), "cart list returned an invalid aggregate version");
+      result.cartVersion = String(payload.cart_version);
+    }
     assertOwned(result[label], session.id, label);
   }
   return result;
@@ -643,9 +647,12 @@ async function verifyCommerceWrites(fetchImpl, config, sessions, before) {
     cartId = String(checkoutCart.payload?.id || "");
     assert(RESOURCE_UUID.test(cartId), "Checkout cart create returned an invalid id");
     assertMutationReceipt(checkoutCart, checkoutCartKey, false, "checkout cart create");
+    const checkoutCartAuthority = await readAccountAssets(fetchImpl, config, session);
+    exactItem(checkoutCartAuthority.cart, cartId, "Checkout authoritative cart read");
 
     const checkoutBody = {
       addressId,
+      expected_cart_version:checkoutCartAuthority.cartVersion,
       items:[{
         product_id:product.id,
         variant_id:null,
@@ -678,17 +685,24 @@ async function verifyCommerceWrites(fetchImpl, config, sessions, before) {
     orderId = String(orderCreate.payload?.id || "");
     assert(RESOURCE_UUID.test(orderId), "Pending order create returned an invalid id");
     assertRequestId(orderCreate, "pending order create");
+    assertMutationReceipt(orderCreate, orderKey, false, "pending order create");
     assert(orderCreate.payload?.status === "pending_payment" && orderCreate.payload?.payment_status === "unpaid", "New order escaped the pending-payment boundary");
+    assert(new Date(String(orderCreate.payload?.payment_due_at || "")).getTime() > Date.now(), "Pending order did not expose a future payment deadline");
     assert(Number(orderCreate.payload?.total) === Number(preflight.payload?.total), "Order total disagrees with checkout preflight");
     const orderReplay = await api(fetchImpl, config, "/api/orders", {
       body:checkoutBody,expected:[200],headers:{ "Idempotency-Key":orderKey },label:"pending order replay",method:"POST",token:session.token,
     });
     assertRequestId(orderReplay, "pending order replay");
+    assertMutationReceipt(orderReplay, orderKey, true, "pending order replay");
     assert(String(orderReplay.payload?.id) === orderId, "Pending order replay created a second order");
     const orderConflict = await api(fetchImpl, config, "/api/orders", {
       body:{ ...checkoutBody,note:`conflicting:${runId}` },expected:[409],headers:{ "Idempotency-Key":orderKey },label:"pending order conflict",method:"POST",token:session.token,
     });
     assert(orderConflict.payload?.code === "ORDER_IDEMPOTENCY_CONFLICT", "Order changed-payload replay did not conflict");
+    const orderRecovery = await api(fetchImpl, config, `/api/orders/by-idempotency/${encodeURIComponent(orderKey)}`, {
+      label:"pending order idempotency recovery",token:session.token,
+    });
+    assert(String(orderRecovery.payload?.id) === orderId, "Order idempotency recovery returned a different order");
 
     const orderDetail = await api(fetchImpl, config, `/api/orders/${encodeURIComponent(orderId)}`, {
       label:"pending order authoritative detail",token:session.token,
@@ -957,9 +971,11 @@ async function verifyWrites(fetchImpl, config, sessions, before, selection, runI
   });
 
   const idempotencyKey = crypto.randomUUID();
+  const checkoutAssets = await readAccountAssets(fetchImpl, config, sessions.buyerA);
   const orderBody = {
     addressId:address.id,
-    items:[{ product_id:product.id, variant_id:variant.id, quantity:1, customization:{ stagingVerification:runId } }],
+    expected_cart_version:checkoutAssets.cartVersion,
+    items:[{ product_id:product.id, variant_id:variant.id, quantity:1, expected_price_version:variant.price_version, customization:{ stagingVerification:runId } }],
     note:`staging-verification:${runId}`,
   };
   const first = await api(fetchImpl, config, "/api/orders", {

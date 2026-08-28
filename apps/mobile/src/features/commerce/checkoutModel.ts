@@ -1,8 +1,8 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type {
   CommerceAddress,
   CommerceCartItem,
+  CommerceCartSnapshot,
   CommerceCheckoutInput,
   CommerceCheckoutPreflight,
   CommerceOrder,
@@ -19,29 +19,19 @@ function conflict(code: string, message: string): MobileApiError {
   return new MobileApiError({ kind: "server", code, message, status: 409 });
 }
 
-export function commerceCartVersion(items: readonly CommerceCartItem[]): string {
-  return commerceMutationFingerprint([...items].sort((left, right) => left.id.localeCompare(right.id)).map((item) => ({
-    id: item.id,
-    productId: item.productId,
-    variantId: item.variantId,
-    quantity: item.quantity,
-    customization: item.customization,
-    updatedAt: item.updatedAt,
-    priceVersion: item.product?.priceVersion ?? null,
-  })));
-}
-
 export function createCheckoutSnapshot(
-  cartItems: readonly CommerceCartItem[],
+  cart: CommerceCartSnapshot,
   address: CommerceAddress,
   selectedPriceVersionIds: ReadonlySet<string>,
 ): CommerceCheckoutSnapshot {
+  const cartItems = cart.items;
   if (!cartItems.length) throw conflict("CHECKOUT_CART_EMPTY", "购物车为空，无法发起结算预检。");
   if (selectedPriceVersionIds.size !== cartItems.length || cartItems.some((item) => !selectedPriceVersionIds.has(item.id))) {
     throw conflict("CHECKOUT_PRICE_VERSION_SELECTION_REQUIRED", "请逐条确认购物车内每件商品的价格版本。");
   }
   const input: CommerceCheckoutInput = {
     addressId: address.id,
+    expectedCartVersion: cart.version,
     items: cartItems.map((item) => {
       if (!item.product?.priceVersion) {
         throw conflict("CHECKOUT_PRICE_VERSION_UNAVAILABLE", "商品价格版本暂不可用，请重新读取购物车。");
@@ -55,15 +45,15 @@ export function createCheckoutSnapshot(
       };
     }),
   };
-  return { address, cartItems: [...cartItems], cartVersion: commerceCartVersion(cartItems), input };
+  return { address, cartItems: [...cartItems], cartVersion: cart.version, input };
 }
 
 export function assertCheckoutAuthority(
   snapshot: CommerceCheckoutSnapshot,
-  currentCart: readonly CommerceCartItem[],
+  currentCart: CommerceCartSnapshot,
   currentAddresses: readonly CommerceAddress[],
 ): void {
-  if (commerceCartVersion(currentCart) !== snapshot.cartVersion) {
+  if (currentCart.version !== snapshot.cartVersion) {
     throw conflict("CHECKOUT_CART_VERSION_CONFLICT", "购物车版本已经变化，请重新选择价格版本并预检。");
   }
   const address = currentAddresses.find((item) => item.id === snapshot.address.id);
@@ -77,6 +67,9 @@ export function assertCheckoutPreflight(
   preflight: CommerceCheckoutPreflight,
 ): void {
   if (!preflight.ready) return;
+  if (preflight.cartVersion !== snapshot.cartVersion) {
+    throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_CART_VERSION_MISMATCH", message: "预检回执的购物车版本与已选择版本不一致，已停止创建订单。" });
+  }
   if (preflight.lines.length !== snapshot.input.items.length) {
     throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_LINE_MISMATCH", message: "预检行数与购物车快照不一致，已停止创建订单。" });
   }

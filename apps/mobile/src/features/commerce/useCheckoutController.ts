@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { commerceRepository } from "../../shared/commerce/commerce.ts";
 import type { CommerceOrderReceipt, CommercePreflightReceipt } from "../../shared/commerce/commerceRepository.ts";
@@ -35,6 +36,7 @@ type PendingCreate = {
   readonly snapshot: CommerceCheckoutSnapshot;
   readonly preflightReceipt: CommercePreflightReceipt;
   readonly authorityChecked: boolean;
+  readonly mayHaveReachedServer: boolean;
 };
 
 export function useCheckoutController(
@@ -92,17 +94,35 @@ export function useCheckoutController(
     try {
       let activePending = pending;
       if (!activePending.authorityChecked) {
-        const [cart, addresses] = await Promise.all([commerceRepository.listCart(), commerceRepository.listAddresses()]);
+        const [cart, addresses] = await Promise.all([commerceRepository.listCartSnapshot(), commerceRepository.listAddresses()]);
         if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
         assertCheckoutAuthority(activePending.snapshot, cart, addresses);
         activePending = { ...activePending, authorityChecked: true };
         rememberPending(activePending);
       }
+      if (activePending.mayHaveReachedServer) {
+        try {
+          const recoveryReceipt = await commerceRepository.getOrderByIdempotencyKeyWithReceipt(activePending.idempotencyKey);
+          if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
+          if (recoveryReceipt.order.status !== "pending_payment" || recoveryReceipt.order.paymentStatus !== "unpaid") {
+            throw new MobileApiError({ kind: "server", status: 409, code: "ORDER_RECOVERY_STATE_CONFLICT", message: "该提交对应的订单状态已经变化，请重新读取订单。" });
+          }
+          assertAuthoritativeOrder(activePending.snapshot, activePending.preflightReceipt.preflight, recoveryReceipt.order, recoveryReceipt.order);
+          rememberPending(null);
+          publish({ status: "success", order: recoveryReceipt.order, orderReceipt: recoveryReceipt, preflightReceipt: activePending.preflightReceipt });
+          return;
+        } catch (error) {
+          if (!(isMobileApiError(error) && error.status === 404 && error.code === "ORDER_IDEMPOTENCY_NOT_FOUND")) throw error;
+        }
+      }
+      activePending = { ...activePending, mayHaveReachedServer: true };
+      rememberPending(activePending);
       const orderReceipt = await commerceRepository.createOrderWithReceipt(activePending.snapshot.input, activePending.idempotencyKey);
       if (!mounted.current) return;
       const authoritativeOrder = await commerceRepository.getOrder(orderReceipt.order.id);
       if (!mounted.current) return;
       assertAuthoritativeOrder(activePending.snapshot, activePending.preflightReceipt.preflight, orderReceipt.order, authoritativeOrder);
+      rememberPending(null);
       publish({ status: "success", order: authoritativeOrder, orderReceipt, preflightReceipt: activePending.preflightReceipt });
     } catch (error) {
       if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
@@ -132,6 +152,7 @@ export function useCheckoutController(
       snapshot: state.snapshot,
       preflightReceipt: state.receipt,
       authorityChecked: false,
+      mayHaveReachedServer: false,
     };
     rememberPending(pending);
     await executeCreate(pending);

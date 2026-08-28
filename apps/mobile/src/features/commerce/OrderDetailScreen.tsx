@@ -84,12 +84,14 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
         <Text accessibilityRole="header" style={styles.sectionTitle}>订单记录</Text>
         <MetaRow label="订单编号" value={order.number} selectable />
         <MetaRow label="下单时间" value={formatCommerceDate(order.createdAt)} />
+        {order.paymentDueAt ? <MetaRow label="待支付截止" value={formatCommerceDate(order.paymentDueAt)} /> : null}
         <MetaRow label="最近更新" value={formatCommerceDate(order.updatedAt)} />
         {order.paidAt ? <MetaRow label="支付确认" value={formatCommerceDate(order.paidAt)} /> : null}
         {order.processingAt ? <MetaRow label="开始处理" value={formatCommerceDate(order.processingAt)} /> : null}
         {order.shippedAt ? <MetaRow label="发货时间" value={formatCommerceDate(order.shippedAt)} /> : null}
         {order.completedAt ? <MetaRow label="完成时间" value={formatCommerceDate(order.completedAt)} /> : null}
         {order.cancelledAt ? <MetaRow label="取消时间" value={formatCommerceDate(order.cancelledAt)} /> : null}
+        {order.expiredAt ? <MetaRow label="超时关闭" value={formatCommerceDate(order.expiredAt)} /> : null}
         {order.refundedAt ? <MetaRow label="退款时间" value={formatCommerceDate(order.refundedAt)} /> : null}
       </View>
 

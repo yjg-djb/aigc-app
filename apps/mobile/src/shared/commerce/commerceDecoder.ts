@@ -2,6 +2,7 @@ import { MobileApiError } from "../../platform/network/apiError.ts";
 import type {
   CommerceAddress,
   CommerceCartItem,
+  CommerceCartSnapshot,
   CommerceCheckoutPreflight,
   CommerceOrder,
   CommerceOrderAddress,
@@ -128,8 +129,15 @@ export function decodeCommerceCartItem(value: unknown, path = "cartItem"): Comme
 }
 
 export function decodeCommerceCart(value: unknown): readonly CommerceCartItem[] {
+  return decodeCommerceCartSnapshot(value).items;
+}
+
+export function decodeCommerceCartSnapshot(value: unknown): CommerceCartSnapshot {
   const source = record(value, "cart");
-  return array(source.items, "cart.items").map((item, index) => decodeCommerceCartItem(item, `cart.items[${index}]`));
+  return {
+    items: array(source.items, "cart.items").map((item, index) => decodeCommerceCartItem(item, `cart.items[${index}]`)),
+    version: nonEmptyText(source.cart_version, "cart.cart_version"),
+  };
 }
 
 function nullableNumber(value: unknown, path: string): number | null {
@@ -141,6 +149,7 @@ export function decodeCommercePreflight(value: unknown): CommerceCheckoutPreflig
   return {
     ready: booleanValue(source.ready, "preflight.ready"),
     checkedAt: dateText(source.checked_at, "preflight.checked_at"),
+    cartVersion: nonEmptyText(source.cart_version, "preflight.cart_version"),
     currency: nonEmptyText(source.currency, "preflight.currency"),
     subtotal: numberValue(source.subtotal, "preflight.subtotal"),
     shippingFee: numberValue(source.shipping_fee, "preflight.shipping_fee"),
@@ -242,6 +251,8 @@ export function decodeCommerceOrder(value: unknown, path = "order"): CommerceOrd
     completedAt: nullableDateText(source.completed_at, `${path}.completed_at`),
     cancelledAt: nullableDateText(source.cancelled_at, `${path}.cancelled_at`),
     refundedAt: nullableDateText(source.refunded_at, `${path}.refunded_at`),
+    paymentDueAt: nullableDateText(source.payment_due_at, `${path}.payment_due_at`),
+    expiredAt: nullableDateText(source.expired_at, `${path}.expired_at`),
   };
 }
 

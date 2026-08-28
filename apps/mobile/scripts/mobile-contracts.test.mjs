@@ -138,6 +138,7 @@ const checkoutFixture = {
     customization: { engraving: "IDO" },
   }],
   addressId: "40000000-0000-4000-8000-000000000001",
+  expectedCartVersion: "30000000-0000-4000-8000-000000000001",
   note: "工作日送达",
 };
 
@@ -1289,7 +1290,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(cartHook, /useCommerceCart\(\)/);
   assert.match(cartHook, /operation: "commerce-cart-add"/);
   assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
-  assert.match(cartHook, /readAuthority: \(\) => commerceRepository\.listCart\(\)/);
+  assert.match(cartHook, /readAuthority: \(\) => commerceRepository\.listCartSnapshot\(\)/);
   assert.match(cartHook, /current\.updatedAt === expected\.updatedAt/);
   assert.match(cartHook, /current\.variantId === targetVariantId/);
   assert.match(cartPanel, /accessibilityRole="radio"/);
@@ -1468,6 +1469,7 @@ test("sends checkout preflight with required identity and price versions", async
   const preflightPayload = {
     ready: true,
     checked_at: "2026-08-23T00:30:00.000Z",
+    cart_version: checkoutFixture.expectedCartVersion,
     currency: "CNY",
     subtotal: 1280,
     shipping_fee: 0,
@@ -1512,6 +1514,7 @@ test("sends checkout preflight with required identity and price versions", async
   assert.equal(requests[0].options.auth, "required");
   assert.equal(requests[0].options.replayPolicy, "safe-read");
   assert.equal(requests[0].options.body.items[0].expected_price_version, checkoutFixture.items[0].expectedPriceVersion);
+  assert.equal(requests[0].options.body.expected_cart_version, checkoutFixture.expectedCartVersion);
   const receipt = await repository.preflightWithMetadata(checkoutFixture);
   assert.equal(receipt.requestId, "server-preflight");
   assert.equal(receipt.traceId, "trace-preflight");
@@ -1544,9 +1547,15 @@ test("creates only pending unpaid orders with an explicit idempotency key", asyn
   assert.equal(requests[0].options.auth, "required");
   assert.equal(requests[0].options.idempotencyKey, idempotencyKey);
   assert.equal(requests[0].options.body.items[0].expected_price_version, checkoutFixture.items[0].expectedPriceVersion);
+  assert.equal(requests[0].options.body.expected_cart_version, checkoutFixture.expectedCartVersion);
   const receipt = await repository.createOrderWithReceipt(checkoutFixture, "60000000-0000-4000-8000-000000000009");
   assert.equal(receipt.requestId, "server-order-create");
   assert.equal(receipt.replayed, false);
+  const recovery = await repository.getOrderByIdempotencyKeyWithReceipt(idempotencyKey);
+  assert.equal(recovery.order.id, order.id);
+  assert.equal(recovery.idempotencyKey, idempotencyKey);
+  assert.equal(recovery.replayed, true);
+  assert.equal(requests[2].path, `/api/orders/by-idempotency/${idempotencyKey}`);
 });
 
 test("rejects stale checkout inputs before transport and unexpected paid creation responses", async () => {
@@ -1643,13 +1652,15 @@ test("locks authoritative cart and price versions before accepting a pending unp
     updated_at: "2026-08-23T00:00:00.000Z",
   });
   assert.throws(
-    () => createCheckoutSnapshot([cartItem], address, new Set()),
+    () => createCheckoutSnapshot({ items: [cartItem], version: checkoutFixture.expectedCartVersion }, address, new Set()),
     (error) => isMobileApiError(error) && error.code === "CHECKOUT_PRICE_VERSION_SELECTION_REQUIRED",
   );
-  const snapshot = createCheckoutSnapshot([cartItem], address, new Set([cartItem.id]));
+  const cartSnapshot = { items: [cartItem], version: checkoutFixture.expectedCartVersion };
+  const snapshot = createCheckoutSnapshot(cartSnapshot, address, new Set([cartItem.id]));
   const preflight = decodeCommercePreflight({
     ready: true,
     checked_at: "2026-08-23T00:30:00.000Z",
+    cart_version: checkoutFixture.expectedCartVersion,
     currency: "CNY",
     subtotal: 1280,
     shipping_fee: 0,
@@ -1668,10 +1679,10 @@ test("locks authoritative cart and price versions before accepting a pending unp
       shipping_fee: 0,
     }],
   });
-  assert.doesNotThrow(() => assertCheckoutAuthority(snapshot, [cartItem], [address]));
+  assert.doesNotThrow(() => assertCheckoutAuthority(snapshot, cartSnapshot, [address]));
   assert.doesNotThrow(() => assertCheckoutPreflight(snapshot, preflight));
   assert.throws(
-    () => assertCheckoutAuthority(snapshot, [{ ...cartItem, quantity: 2 }], [address]),
+    () => assertCheckoutAuthority(snapshot, { items: [cartItem], version: "30000000-0000-4000-8000-000000000002" }, [address]),
     (error) => isMobileApiError(error) && error.code === "CHECKOUT_CART_VERSION_CONFLICT",
   );
   const order = decodeCommerceOrder(orderApiFixture);
@@ -2112,6 +2123,7 @@ test("reads protected cart and orders through one client and normalizes trusted 
       requests.push({ path, options });
       if (path === "/api/cart") {
         return {
+          cart_version: checkoutFixture.expectedCartVersion,
           items: [{
             id: "70000000-0000-4000-8000-000000000001",
             product_id: checkoutFixture.items[0].productId,
@@ -2273,10 +2285,16 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkoutController, /if \(!activePending\.authorityChecked\)/);
   assert.match(checkoutController, /authorityChecked: true/);
   assert.match(checkoutController, /commerceRepository\.getOrder/);
+  assert.match(checkoutController, /getOrderByIdempotencyKeyWithReceipt/);
+  assert.match(checkoutController, /mayHaveReachedServer: true/);
+  assert.match(checkoutController, /ORDER_IDEMPOTENCY_NOT_FOUND/);
   assert.match(checkoutController, /assertAuthoritativeOrder/);
   assert.match(checkoutModel, /CHECKOUT_CART_VERSION_CONFLICT/);
+  assert.match(checkoutModel, /preflight\.cartVersion !== snapshot\.cartVersion/);
   assert.match(checkoutModel, /CHECKOUT_ORDER_AUTHORITY_MISMATCH/);
   assert.match(repository, /createOrderWithReceipt/);
+  assert.match(repository, /expected_cart_version/);
+  assert.match(repository, /\/api\/orders\/by-idempotency\//);
   assert.match(repository, /const createOrderWithReceipt = async/);
   assert.doesNotMatch(repository, /this\.createOrderWithReceipt/);
   assert.match(repository, /COMMERCE_IDEMPOTENCY_RECEIPT_INVALID/);
@@ -2314,7 +2332,7 @@ test("wires versioned address and cart writes through receipts and authoritative
   assert.match(addresses, /commerceRepository\.listAddresses\(\)/);
   assert.match(addresses, /base\.updatedAt/);
   assert.match(addresses, /确认删除/);
-  assert.match(cart, /commerceRepository\.listCart\(\)/);
+  assert.match(cart, /commerceRepository\.listCartSnapshot\(\)/);
   assert.match(cart, /item\.updatedAt/);
   assert.match(cart, /确认移除/);
   assert.match(`${addresses}\n${cart}`, /accessibilityLiveRegion="assertive"/);

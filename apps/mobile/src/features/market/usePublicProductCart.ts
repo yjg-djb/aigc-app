@@ -23,7 +23,7 @@ export function usePublicProductCart(product: PublicProduct) {
   const selectionReady = product.variants.length === 0 || Boolean(selectedVariant && selectedVariant.stock > 0);
   const targetVariantId = selectedVariant?.id ?? null;
   const existingItem = selectionReady && cart.state.status === "content"
-    ? cart.state.data.find((item) => sameLine(item, product.id, targetVariantId)) ?? null
+    ? cart.state.data.items.find((item) => sameLine(item, product.id, targetVariantId)) ?? null
     : null;
 
   const selectVariant = useCallback((variant: PublicProductVariant) => {
@@ -42,11 +42,11 @@ export function usePublicProductCart(product: PublicProduct) {
       targetId: `${product.id}:${targetVariantId ?? "base"}`,
       successMessage: "商品已加入购物车，并完成服务端权威重读。",
       mutate: async (key) => { written = await commerceRepository.addCartItem(input, key); },
-      readAuthority: () => commerceRepository.listCart(),
+      readAuthority: () => commerceRepository.listCartSnapshot(),
       acceptAuthority: cart.acceptAuthoritative,
       verifyAuthority: (authoritative) => {
         const expected = written as CommerceCartItem | null;
-        if (!expected || !authoritative.some((current) => (
+        if (!expected || !authoritative.items.some((current) => (
           current.id === expected.id
           && current.productId === product.id
           && current.variantId === targetVariantId

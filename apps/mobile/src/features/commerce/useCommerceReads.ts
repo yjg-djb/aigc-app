@@ -8,10 +8,14 @@ import {
   commerceAuthenticationRequired,
   type CommerceReadState,
 } from "../../shared/commerce/commerceReadState.ts";
-import type { CommerceAddress, CommerceCartItem, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCartSnapshot, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 
-type CommerceCollection = readonly CommerceOrder[] | readonly CommerceCartItem[] | readonly CommerceAddress[];
+type CommerceCollection = readonly CommerceOrder[] | readonly CommerceAddress[] | CommerceCartSnapshot;
 type BoundReadState<T> = { readonly requestKey: string; readonly value: CommerceReadState<T> };
+
+function collectionIsEmpty(value: CommerceCollection): boolean {
+  return Array.isArray(value) ? value.length === 0 : (value as CommerceCartSnapshot).items.length === 0;
+}
 
 function useCommerceCollection<T extends CommerceCollection>(
   read: () => Promise<T>,
@@ -50,7 +54,7 @@ function useCommerceCollection<T extends CommerceCollection>(
     void read()
       .then((data) => {
         if (!active || expectedSessionBinding !== session.sessionBinding) return;
-        setBoundState({ requestKey, value: data.length ? { status: "content", data } : { status: "empty" } });
+        setBoundState({ requestKey, value: collectionIsEmpty(data) ? { status: "empty" } : { status: "content", data } });
       })
       .catch((error: unknown) => {
         if (active && expectedSessionBinding === session.sessionBinding) {
@@ -62,7 +66,7 @@ function useCommerceCollection<T extends CommerceCollection>(
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const acceptAuthoritative = useCallback((data: T) => {
-    setBoundState({ requestKey, value: data.length ? { status: "content", data } : { status: "empty" } });
+    setBoundState({ requestKey, value: collectionIsEmpty(data) ? { status: "empty" } : { status: "content", data } });
   }, [requestKey]);
   const state = boundaryState ?? (boundState.requestKey === requestKey ? boundState.value : { status: "loading" });
   return { state, retry, acceptAuthoritative };
@@ -70,7 +74,7 @@ function useCommerceCollection<T extends CommerceCollection>(
 
 const readAddresses = () => commerceRepository.listAddresses();
 const readOrders = () => commerceRepository.listOrders();
-const readCart = () => commerceRepository.listCart();
+const readCart = () => commerceRepository.listCartSnapshot();
 
 export function useCommerceAddresses() {
   return useCommerceCollection(readAddresses);

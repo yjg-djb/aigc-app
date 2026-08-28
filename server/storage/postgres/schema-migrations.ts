@@ -1023,6 +1023,31 @@ create table if not exists legacy_import_records(
 `;
 const legacyDataContinuityMigration:PostgresMigration={id:"0011_legacy_data_continuity",checksum:createHash("sha256").update(legacyDataContinuitySql).digest("hex"),async up(transaction){await transaction.query(legacyDataContinuitySql);}};
 
+const checkoutAuthoritySql=`
+create table if not exists commerce_cart_states(
+ user_id uuid primary key references profiles(id) on delete cascade,version uuid not null default gen_random_uuid(),updated_at timestamptz not null default now()
+);
+insert into commerce_cart_states(user_id) select distinct user_id from cart_items on conflict(user_id) do nothing;
+create or replace function rotate_commerce_cart_version() returns trigger language plpgsql as $$ declare owner_id uuid;begin if tg_op='DELETE' then owner_id=old.user_id;else owner_id=new.user_id;end if;insert into commerce_cart_states(user_id) values(owner_id) on conflict(user_id) do update set version=gen_random_uuid(),updated_at=now();if tg_op='DELETE' then return old;end if;return new;end $$;
+drop trigger if exists cart_items_rotate_cart_version on cart_items;create trigger cart_items_rotate_cart_version after insert or update or delete on cart_items for each row execute function rotate_commerce_cart_version();
+alter table commerce_cart_states enable row level security;
+do $$ begin if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='commerce_cart_states' and policyname='commerce_cart_states_owner') then create policy commerce_cart_states_owner on commerce_cart_states using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;end $$;
+alter table orders add column if not exists checkout_cart_version uuid,add column if not exists payment_due_at timestamptz,add column if not exists expired_at timestamptz;
+update orders set payment_due_at=created_at+interval '30 minutes' where status='pending_payment' and payment_status='unpaid' and payment_due_at is null;
+create index if not exists orders_pending_payment_due_idx on orders(payment_due_at,id) where status='pending_payment' and payment_status='unpaid';
+create index if not exists orders_user_idempotency_idx on orders(user_id,idempotency_key);
+create table if not exists order_lifecycle_events(
+ id uuid primary key default gen_random_uuid(),order_id uuid not null references orders(id) on delete restrict,user_id uuid not null references profiles(id) on delete restrict,
+ event_type text not null check(event_type in('pending_payment_expired')),from_status text not null,to_status text not null,source_event_key text not null unique,
+ metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+);
+create index if not exists order_lifecycle_events_order_idx on order_lifecycle_events(order_id,created_at,id);
+drop trigger if exists order_lifecycle_events_immutable on order_lifecycle_events;create trigger order_lifecycle_events_immutable before update or delete on order_lifecycle_events for each row execute function prevent_financial_evidence_mutation();
+alter table order_lifecycle_events enable row level security;
+do $$ begin if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='order_lifecycle_events' and policyname='order_lifecycle_events_owner') then create policy order_lifecycle_events_owner on order_lifecycle_events using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;end $$;
+`;
+const checkoutAuthorityMigration:PostgresMigration={id:"0012_checkout_authority",checksum:createHash("sha256").update(checkoutAuthoritySql).digest("hex"),async up(transaction){await transaction.query(checkoutAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1035,4 +1060,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   platformGovernanceMigration,
   observabilityReleaseMigration,
   legacyDataContinuityMigration,
+  checkoutAuthorityMigration,
 ];

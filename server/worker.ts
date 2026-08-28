@@ -6,6 +6,7 @@ import { createPostgresRuntime,loadPostgresRuntimeConfiguration } from "./bootst
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
+import { createPostgresCommerceRepository } from "./storage/postgres/commerce-repository.ts";
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
 
 function loadLocalEnvironment():void {
@@ -45,11 +46,13 @@ const engine=createProviderAiEngine({
   allowDemo:String(process.env.ENABLE_PRESENTATION_DEMO||"false").toLowerCase()==="true",
 });
 const service=createAiGenerationService(createPostgresAiGenerationRepository(runtime.database),engine);
+const commerceRepository=createPostgresCommerceRepository(runtime.database);
 const workerId=String(process.env.AI_WORKER_ID||`worker-${process.pid}`);
 const pollMs=positiveInteger(process.env.AI_WORKER_POLL_MS,1_000);
 const once=process.argv.includes("--once");
 let stopping=false;
 let lastHeartbeat=0;
+let lastCommerceMaintenance=0;
 for(const signal of ["SIGINT","SIGTERM"] as const)process.once(signal,()=>{stopping=true;});
 
 try {
@@ -57,6 +60,7 @@ try {
   await service.recoverStale(new Date(Date.now()-120_000).toISOString());
   do {
     if(Date.now()-lastHeartbeat>=15_000){await service.heartbeat(workerId);lastHeartbeat=Date.now();}
+    if(Date.now()-lastCommerceMaintenance>=15_000){try{const expired=await commerceRepository.expirePendingOrders(100);if(expired>0)await commerceRepository.dispatchOutbox(100);}catch(error){const message=error instanceof Error?error.message:"Commerce maintenance failed";process.stderr.write(`${JSON.stringify({level:"error",event:"commerce_pending_order_expiry_failed",workerId,message})}\n`);}lastCommerceMaintenance=Date.now();}
     try { await service.processNext(workerId,90); }
     catch(error){
       const message=error instanceof Error?error.message:"AI worker failed";

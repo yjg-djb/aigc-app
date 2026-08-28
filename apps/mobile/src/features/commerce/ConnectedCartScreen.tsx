@@ -6,7 +6,7 @@ import { MobileApiError } from "../../platform/network/apiError.ts";
 import { commerceRepository } from "../../shared/commerce/commerce.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
-import type { CommerceCartItem } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceCartItem, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { CartMutationFeedbackView } from "./CartMutationFeedback.tsx";
@@ -36,7 +36,7 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly
               ? <CommerceReadStateView title="购物车读取失败" body={cart.state.message} failure={cart.state} actionLabel={cart.state.retryable ? "重新读取" : "返回市场"} onAction={cart.state.retryable ? cart.retry : onBack} />
               : cart.state.status === "empty"
                 ? <CommerceReadStateView title="购物车为空" body="交易服务没有返回购物车条目。请从真实商品详情显式选择规格后加入，再运行结算预检。" actionLabel="浏览市场" onAction={onMarket} />
-                : <CartContent items={cart.state.data} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onCheckout={onCheckout} onRefresh={cart.retry} />}
+                : <CartContent items={cart.state.data.items} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onCheckout={onCheckout} onRefresh={cart.retry} />}
     </View>
   );
 }
@@ -44,7 +44,7 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly
 function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }: {
   readonly items: readonly CommerceCartItem[];
   readonly mutation: ReturnType<typeof useCommerceMutationController>;
-  readonly onAuthoritative: (items: readonly CommerceCartItem[]) => void;
+  readonly onAuthoritative: (snapshot: CommerceCartSnapshot) => void;
   readonly onCheckout: () => void;
   readonly onRefresh: () => void;
 }) {
@@ -60,11 +60,11 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       targetId: item.id,
       successMessage: `数量已更新为 ${quantity}，并完成服务端权威重读。`,
       mutate: async (key) => { written = await commerceRepository.updateCartItem(item.id, { quantity, customization: item.customization }, item.updatedAt, key); },
-      readAuthority: () => commerceRepository.listCart(),
+      readAuthority: () => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
       verifyAuthority: (authoritative) => {
         const expected = written;
-        if (!expected || !authoritative.some((current) => current.id === expected.id && current.updatedAt === expected.updatedAt && current.quantity === quantity)) {
+        if (!expected || !authoritative.items.some((current) => current.id === expected.id && current.updatedAt === expected.updatedAt && current.quantity === quantity)) {
           throw new MobileApiError({ kind: "protocol", code: "COMMERCE_AUTHORITY_MISMATCH", message: "购物车数量回执与服务端重读结果不一致，当前结果尚未确认。" });
         }
       },
@@ -78,10 +78,10 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       targetId: item.id,
       successMessage: "商品已移出购物车，并完成服务端权威重读。",
       mutate: (key) => commerceRepository.removeCartItem(item.id, item.updatedAt, key),
-      readAuthority: () => commerceRepository.listCart(),
+      readAuthority: () => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
       verifyAuthority: (authoritative) => {
-        if (authoritative.some((current) => current.id === item.id)) {
+        if (authoritative.items.some((current) => current.id === item.id)) {
           throw new MobileApiError({ kind: "protocol", code: "COMMERCE_AUTHORITY_MISMATCH", message: "购物车删除回执与服务端重读结果不一致，当前结果尚未确认。" });
         }
       },
