@@ -29,6 +29,7 @@ export const colors = {
   rose: "#E11D48",
   roseSoft: "#FFF1F2",
   success: "#17705A",
+  successSoft: "#ECFDF5",
   warning: "#8A5B12",
 } as const;
 

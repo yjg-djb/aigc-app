@@ -1048,6 +1048,18 @@ do $$ begin if not exists(select 1 from pg_policies where schemaname=current_sch
 `;
 const checkoutAuthorityMigration:PostgresMigration={id:"0012_checkout_authority",checksum:createHash("sha256").update(checkoutAuthoritySql).digest("hex"),async up(transaction){await transaction.query(checkoutAuthoritySql);}};
 
+const contentPublicationAuthoritySql=`
+create table if not exists content_creation_events(
+ id uuid primary key default gen_random_uuid(),user_id uuid not null references profiles(id) on delete cascade,
+ creation_id uuid not null references creation_projects(id) on delete cascade,action text not null check(action in('create')),
+ source_event_key text not null unique,request_fingerprint text not null,created_at timestamptz not null default now()
+);
+create index if not exists content_creation_events_owner_created_idx on content_creation_events(user_id,created_at desc,id desc);
+alter table content_creation_events enable row level security;
+do $$ begin if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='content_creation_events' and policyname='content_creation_events_owner') then create policy content_creation_events_owner on content_creation_events using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;end $$;
+`;
+const contentPublicationAuthorityMigration:PostgresMigration={id:"0013_content_publication_authority",checksum:createHash("sha256").update(contentPublicationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(contentPublicationAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1061,4 +1073,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   observabilityReleaseMigration,
   legacyDataContinuityMigration,
   checkoutAuthorityMigration,
+  contentPublicationAuthorityMigration,
 ];

@@ -59,6 +59,7 @@ import {
 import { createAccountSessionRepository } from "../src/shared/account/accountSessionRepository.ts";
 import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
 import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
+import { createOwnedContentRepository } from "../src/shared/content/ownedContentRepository.ts";
 
 const publicProductFixture = {
   id: "10000000-0000-4000-8000-000000000001",
@@ -105,6 +106,27 @@ const publicContentFixture = {
   viewer_liked: false,
   viewer_saved: false,
   viewer_following: false,
+};
+
+const ownedContentFixture = {
+  id: "51000000-0000-4000-8000-000000000001",
+  user_id: "51000000-0000-4000-8000-000000000002",
+  title: "真实个人作品",
+  body: "服务端保存的作品说明",
+  kind: "product",
+  creation_status: "draft",
+  publication_status: "draft",
+  moderation_status: "active",
+  visibility: "private",
+  publication_version: 0,
+  policy_decision: "allow",
+  review_note: null,
+  cover_asset_ref: null,
+  video_asset_ref: null,
+  related_product_ids: [],
+  published_at: null,
+  created_at: "2026-08-28T01:00:00.000Z",
+  updated_at: "2026-08-28T01:00:00.000Z",
 };
 
 const accountCenterFixture = {
@@ -1159,6 +1181,54 @@ test("decodes the public recommended feed through the typed optional-auth reposi
   assert.equal(requestUrl.pathname, "/api/content/feed");
   assert.equal(requestUrl.searchParams.get("feed"), "recommend");
   assert.equal(requestUrl.searchParams.get("limit"), "12");
+});
+
+test("reads and writes owned publications through verified idempotent contracts", async () => {
+  const requests = [];
+  const key = "51000000-0000-4000-8000-000000000003";
+  const repository = createOwnedContentRepository({
+    async request(path, options) {
+      requests.push({ transport: "request", path, options });
+      return path === "/api/content/publications/mine" ? { items: [ownedContentFixture] } : ownedContentFixture;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ transport: "metadata", path, options });
+      const publication = options.method === "PATCH"
+        ? { ...ownedContentFixture, creation_status: "published", publication_status: "published", visibility: "public", publication_version: 1, published_at: "2026-08-28T01:02:00.000Z", updated_at: "2026-08-28T01:02:00.000Z" }
+        : options.method === "DELETE"
+          ? { ...ownedContentFixture, publication_status: "deleted", publication_version: 2, updated_at: "2026-08-28T01:03:00.000Z" }
+          : ownedContentFixture;
+      return { data: publication, status: options.method === "POST" ? 201 : 200, clientRequestId: "mobile-owned", requestId: "request-owned", traceId: "trace-owned", idempotencyKey: options.idempotencyKey, idempotencyReplayed: false };
+    },
+  });
+
+  const items = await repository.listPublications();
+  const authority = await repository.getPublication(ownedContentFixture.id);
+  const draft = await repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, key);
+  const published = await repository.publish({ creationId: ownedContentFixture.id, expectedVersion: 0, kind: "product", title: "真实个人作品", body: "服务端保存的作品说明" }, key);
+  const withdrawn = await repository.withdraw({ creationId: ownedContentFixture.id, expectedVersion: 1, reason: "用户主动撤回" }, key);
+
+  assert.equal(items[0].publicationStatus, "draft");
+  assert.equal(authority.id, ownedContentFixture.id);
+  assert.equal(draft.requestId, "request-owned");
+  assert.equal(published.publication.publicationStatus, "published");
+  assert.equal(withdrawn.publication.publicationStatus, "deleted");
+  for (const request of requests.filter((item) => item.transport === "metadata")) {
+    assert.equal(request.options.auth, "required");
+    assert.equal(request.options.idempotencyKey, key);
+    assert.equal(request.options.body.idempotency_key, key);
+  }
+  assert.equal(requests.find((item) => item.path === "/api/creations" && item.transport === "metadata").options.method, "POST");
+  assert.equal(requests.find((item) => item.options?.method === "PATCH").options.body.expected_version, 0);
+  assert.equal(requests.find((item) => item.options?.method === "DELETE").options.body.expected_version, 1);
+});
+
+test("rejects owned publication success without a verifiable idempotency receipt", async () => {
+  const repository = createOwnedContentRepository({
+    async request() { return { items: [] }; },
+    async requestWithMetadata() { return { data: ownedContentFixture, status: 201, clientRequestId: "mobile-owned", requestId: null, traceId: null, idempotencyKey: null, idempotencyReplayed: null }; },
+  });
+  await assert.rejects(repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, "51000000-0000-4000-8000-000000000004"), (error) => isMobileApiError(error) && error.code === "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID");
 });
 
 test("routes following, reactions, and comments through typed authenticated idempotent content operations", async () => {
@@ -2370,19 +2440,33 @@ test("keeps viewing history responsive, reversible before clear, and locally rou
   assert.ok(iconAssets.every((asset) => asset.length > 0));
 });
 
-test("keeps after-sales and publishing actions local until authoritative services exist", async () => {
+test("keeps after-sales local while publishing uses authoritative typed services", async () => {
   const afterSales = await readFile(new URL("../src/features/afterSales/AfterSalesScreen.tsx", import.meta.url), "utf8");
   const publishing = await readFile(new URL("../src/features/publication/ContentPublishingScreen.tsx", import.meta.url), "utf8");
-  const copy = `${afterSales}\n${publishing}`;
+  const composer = await readFile(new URL("../src/features/publication/PublicationComposer.tsx", import.meta.url), "utf8");
+  const list = await readFile(new URL("../src/features/publication/OwnedPublicationList.tsx", import.meta.url), "utf8");
+  const profileWorks = await readFile(new URL("../src/features/profile/ProfileOwnedWorks.tsx", import.meta.url), "utf8");
+  const repository = await readFile(new URL("../src/shared/content/ownedContentRepository.ts", import.meta.url), "utf8");
+  const controller = await readFile(new URL("../src/features/publication/useOwnedContentMutationController.ts", import.meta.url), "utf8");
 
   assert.match(afterSales, /本页不会模拟退款成功/);
   assert.match(afterSales, /当前未向售后服务提交/);
   assert.match(afterSales, /最终以平台审核和原支付渠道状态为准/);
   assert.doesNotMatch(afterSales, /demoOrders|serviceRecords|SF1234567890|refundAmount/);
-  assert.match(publishing, /当前只验证内容发布 UI/);
-  assert.match(publishing, /当前未发送到审核服务/);
-  assert.match(publishing, /当前未改变服务端状态/);
-  assert.doesNotMatch(copy, /["“](退款成功|审核提交成功|内容已撤回)["”]/);
+  assert.match(publishing, /SERVER AUTHORITY · IDEMPOTENT WRITES/);
+  assert.match(publishing, /不提供视频上传、分享、举报、支付、推送或真实 AI/);
+  assert.match(composer, /保存真实草稿/);
+  assert.match(composer, /视频未开放/);
+  assert.match(list, /确认撤回当前版本/);
+  assert.match(list, /reasonTouched/);
+  assert.match(profileWorks, /state\.items\.slice\(0, 6\)/);
+  assert.match(profileWorks, /打开真实发布管理/);
+  assert.match(repository, /requestWithMetadata/);
+  assert.match(repository, /OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID/);
+  assert.match(controller, /ownedContent\.getPublication/);
+  assert.match(controller, /createSessionBoundIdempotencyKey/);
+  assert.match(controller, /retry && previous/);
+  assert.doesNotMatch(`${publishing}\n${composer}\n${list}\n${profileWorks}\n${repository}\n${controller}`, /\bfetch\s*\(|demoOrders|mock success/i);
 });
 
 test("connects real profile and preference writes while keeping sensitive account actions bounded", async () => {
@@ -2674,7 +2758,6 @@ test("cancels keyed local preview timers on replacement, route change, dismiss, 
     "../src/features/account/AccountCenterScreen.tsx",
     "../src/features/create/CreateScreen.tsx",
     "../src/features/creation/CreationFlowScreen.tsx",
-    "../src/features/publication/ContentPublishingScreen.tsx",
     "../src/features/studio/StudioScreen.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const create = timedSources[1];

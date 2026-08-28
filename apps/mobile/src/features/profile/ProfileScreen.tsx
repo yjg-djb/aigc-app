@@ -10,6 +10,8 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
+import { useOwnedContentPublications } from "../publication/useOwnedContentPublications.ts";
+import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 
 const copy = zhCN.entries.profile;
 const avatar = require("../../../assets/ido-auth-original.png");
@@ -50,6 +52,7 @@ type ProfileScreenProps = {
 
 export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
+  const ownedWorks = useOwnedContentPublications();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [activeTab, setActiveTab] = useState(initialTab);
   const [settingsVisible, setSettingsVisible] = useState(false);
@@ -60,6 +63,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   const unreadCount = notifications.filter((item) => item.unread).length;
   const visibleNotifications = messageCategory === "全部" ? notifications : notifications.filter((item) => item.cat === messageCategory);
   const savedWorks = profileWorks.filter((work) => savedIds.includes(work.id));
+  const ownedWorkCount = ownedWorks.state.status === "content" || ownedWorks.state.status === "empty" ? ownedWorks.state.items.length : null;
   const selectSection = (index: number) => {
     if (index === 1) {
       onOpenOrders();
@@ -93,7 +97,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
         <View style={styles.stats}>
           {copy.stats.map((stat, index) => (
             <Pressable key={stat.label} accessibilityRole="button" onPress={() => selectSection(index)} style={[styles.stat, index > 0 && styles.statDivider]}>
-              <Text style={styles.statValue}>{index === 1 ? demoOrders.length : index === 2 ? savedWorks.length : stat.value}</Text>
+              <Text style={styles.statValue}>{index === 0 ? ownedWorkCount ?? "—" : index === 1 ? demoOrders.length : index === 2 ? savedWorks.length : stat.value}</Text>
               <Text style={styles.statLabel}>{stat.label}</Text>
             </Pressable>
           ))}
@@ -123,7 +127,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
                 <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={({ pressed }) => [styles.createButton, pressed && styles.pressed]}><View style={styles.buttonLabel}><AppIcon color={colors.ink} name="plus" size={14} /><Text style={styles.createButtonText}>{copy.create}</Text></View></Pressable>
               </View>
             </View>
-            <WorkGrid works={profileWorks} />
+            <ProfileOwnedWorks busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={() => void ownedWorks.session.signIn()} state={ownedWorks.state} />
           </>
         ) : null}
 

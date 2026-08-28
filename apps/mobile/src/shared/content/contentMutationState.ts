@@ -42,7 +42,7 @@ export function classifyContentMutationFailure(error: unknown): ContentMutationF
   return {
     kind: "error",
     code: "CONTENT_MUTATION_FAILED",
-    message: "互动结果尚未确认，请使用同一请求重试。",
+    message: "内容写入结果尚未确认，请使用同一请求重试。",
     retryPolicy: "same-key",
     traceId: null,
   };

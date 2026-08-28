@@ -176,6 +176,7 @@ async function provisionContentFixture(fetchImpl, config, sessions) {
   });
   let fixture = items(ownedPayload).find(item => item?.payload?.stagingVerificationFixture === CONTENT_FIXTURE_MARKER);
   if (!fixture) {
+    const draftKey = crypto.randomUUID();
     const { payload:created } = await api(fetchImpl, config, "/api/creations", {
       body:{
         title:CONTENT_FIXTURE_TITLE,
@@ -184,8 +185,9 @@ async function provisionContentFixture(fetchImpl, config, sessions) {
           title:CONTENT_FIXTURE_TITLE,
           story:"仅用于预发布环境的内容互动与真机验收，不代表正式用户内容。",
         },
+        idempotency_key:draftKey,
       },
-      expected:[201],label:"staging content fixture create",method:"POST",token:author.token,
+      expected:[201],headers:{ "Idempotency-Key":draftKey },label:"staging content fixture create",method:"POST",token:author.token,
     });
     fixture = created;
   }
@@ -969,9 +971,10 @@ async function verifyWrites(fetchImpl, config, sessions, before, selection, runI
     },
     expected:[201], headers:{ "Idempotency-Key":crypto.randomUUID() }, label:"address create", method:"POST", token:sessions.buyerA.token,
   });
+  const creationKey = crypto.randomUUID();
   const { payload:creation } = await api(fetchImpl, config, "/api/creations", {
-    body:{ payload:{ title:`Staging Verify ${runId}`, productId:product.id, stagingVerification:runId } },
-    expected:[201], label:"creation create", method:"POST", token:sessions.buyerA.token,
+    body:{ payload:{ title:`Staging Verify ${runId}`, productId:product.id, stagingVerification:runId },idempotency_key:creationKey },
+    expected:[201],headers:{ "Idempotency-Key":creationKey }, label:"creation create", method:"POST", token:sessions.buyerA.token,
   });
 
   const idempotencyKey = crypto.randomUUID();

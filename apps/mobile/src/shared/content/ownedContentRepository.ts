@@ -1,0 +1,132 @@
+import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import { decodeOwnedContentPublication, decodeOwnedContentPublications } from "./ownedContentDecoder.ts";
+import type {
+  CreateOwnedDraftInput,
+  OwnedContentMutationReceipt,
+  OwnedContentPublication,
+  PublishOwnedContentInput,
+  WithdrawOwnedContentInput,
+} from "./ownedContentTypes.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+export interface OwnedContentRepository {
+  listPublications(): Promise<readonly OwnedContentPublication[]>;
+  getPublication(creationId: string): Promise<OwnedContentPublication>;
+  createDraft(input: CreateOwnedDraftInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
+  publish(input: PublishOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
+  withdraw(input: WithdrawOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
+}
+
+function configuration(code: string, message: string): MobileApiError {
+  return new MobileApiError({ kind: "configuration", code, message });
+}
+
+function contentId(value: string): string {
+  const result = value.trim().toLowerCase();
+  if (!UUID.test(result)) throw configuration("INVALID_OWNED_CONTENT_ID", "作品标识无效。");
+  return result;
+}
+
+function idempotencyKey(value: string): string {
+  const result = value.trim().toLowerCase();
+  if (!UUID.test(result)) throw configuration("INVALID_OWNED_CONTENT_IDEMPOTENCY_KEY", "内容写入幂等键无效。");
+  return result;
+}
+
+function title(value: string): string {
+  const result = value.normalize("NFKC").trim();
+  if (!result || result.length > 120) throw configuration("INVALID_OWNED_CONTENT_TITLE", "作品标题必须为 1 到 120 个字符。");
+  return result;
+}
+
+function body(value: string): string {
+  const result = value.normalize("NFKC").trim();
+  if (!result || result.length > 2_000) throw configuration("INVALID_OWNED_CONTENT_BODY", "作品说明必须为 1 到 2000 个字符。");
+  return result;
+}
+
+function version(value: number): number {
+  if (!Number.isInteger(value) || value < 0) throw configuration("INVALID_OWNED_CONTENT_VERSION", "作品发布版本无效。");
+  return value;
+}
+
+async function verifiedMutation(
+  client: MobileApiClient,
+  path: string,
+  options: MobileApiRequestOptions,
+  keyInput: string,
+): Promise<OwnedContentMutationReceipt> {
+  const key = idempotencyKey(keyInput);
+  const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey: key });
+  if (response.idempotencyKey !== key || response.idempotencyReplayed === null) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      message: "内容写入缺少可验证的幂等回执，当前结果尚未确认。",
+      status: response.status,
+      traceId: response.traceId,
+      details: { expectedKey: key, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
+    });
+  }
+  return {
+    publication: decodeOwnedContentPublication(response.data),
+    idempotencyKey: key,
+    replayed: response.idempotencyReplayed,
+    requestId: response.requestId ?? response.clientRequestId,
+    traceId: response.traceId,
+  };
+}
+
+export function createOwnedContentRepository(client: MobileApiClient): OwnedContentRepository {
+  return {
+    async listPublications() {
+      return decodeOwnedContentPublications(await client.request<unknown>("/api/content/publications/mine", { auth: "required" }));
+    },
+
+    async getPublication(creationIdInput) {
+      const id = contentId(creationIdInput);
+      return decodeOwnedContentPublication(await client.request<unknown>(`/api/creations/${encodeURIComponent(id)}`, { auth: "required" }));
+    },
+
+    async createDraft(input, keyInput) {
+      const normalizedTitle = title(input.title);
+      const normalizedBody = body(input.body);
+      const key = idempotencyKey(keyInput);
+      return verifiedMutation(client, "/api/creations", {
+        method: "POST",
+        auth: "required",
+        body: { title: normalizedTitle, payload: { title: normalizedTitle, story: normalizedBody }, idempotency_key: key },
+      }, key);
+    },
+
+    async publish(input, keyInput) {
+      const id = contentId(input.creationId);
+      const key = idempotencyKey(keyInput);
+      return verifiedMutation(client, `/api/content/publications/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        auth: "required",
+        body: {
+          expected_version: version(input.expectedVersion),
+          content_kind: input.kind,
+          title: title(input.title),
+          body: body(input.body),
+          idempotency_key: key,
+        },
+      }, key);
+    },
+
+    async withdraw(input, keyInput) {
+      const id = contentId(input.creationId);
+      const reason = input.reason.normalize("NFKC").trim();
+      if (reason.length < 4 || reason.length > 500) throw configuration("INVALID_OWNED_CONTENT_WITHDRAW_REASON", "撤回原因必须为 4 到 500 个字符。");
+      const key = idempotencyKey(keyInput);
+      return verifiedMutation(client, `/api/content/publications/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        auth: "required",
+        body: { expected_version: version(input.expectedVersion), reason, idempotency_key: key },
+      }, key);
+    },
+  };
+}

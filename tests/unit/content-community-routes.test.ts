@@ -34,6 +34,20 @@ describe("content community idempotency receipts",()=>{
     expect(send).toHaveBeenCalledWith(expect.anything(),200,{kind:"like",active:true});
   });
 
+  it("returns idempotency receipts for draft creation and publication writes",async()=>{
+    const key="90000000-0000-4000-8000-000000000006";
+    const item={id:"90000000-0000-4000-8000-000000000007",publication_status:"draft"};
+    const saveCreation=vi.fn().mockResolvedValue({status:201,item,replayed:false});
+    const send=vi.fn(),setHeader=vi.fn(),body={title:"真实草稿",payload:{story:"服务端草稿"},idempotency_key:key};
+    const route=createContentCommunityRoutes({service:{saveCreation} as never,authenticate:vi.fn().mockResolvedValue(principal),optionalAuthenticate:vi.fn(),readJsonBody:vi.fn().mockResolvedValue(body),send});
+    const handled=await route({req:{method:"POST",headers:{"idempotency-key":key}} as never,res:{setHeader} as never,url:new URL("https://api.example.test/api/creations")});
+    expect(handled).toBe(true);
+    expect(saveCreation).toHaveBeenCalledWith(principal,body,key);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
+    expect(send).toHaveBeenCalledWith(expect.anything(),201,item);
+  });
+
   it("fails before writing when the request header and body keys differ",async()=>{
     const repositorySetReaction=vi.fn();
     const service=createContentCommunityService({
@@ -45,5 +59,12 @@ describe("content community idempotency receipts",()=>{
       "90000000-0000-4000-8000-000000000005",
     )).rejects.toMatchObject({code:"CONTENT_IDEMPOTENCY_KEY_MISMATCH",statusCode:400});
     expect(repositorySetReaction).not.toHaveBeenCalled();
+  });
+
+  it("fails draft creation before writing when request keys differ",async()=>{
+    const saveCreation=vi.fn();
+    const service=createContentCommunityService({ensurePrincipal:vi.fn(),saveCreation} as never);
+    await expect(service.saveCreation(principal,{title:"草稿",payload:{story:"内容"},idempotency_key:"90000000-0000-4000-8000-000000000008"},"90000000-0000-4000-8000-000000000009")).rejects.toMatchObject({code:"CONTENT_IDEMPOTENCY_KEY_MISMATCH",statusCode:400});
+    expect(saveCreation).not.toHaveBeenCalled();
   });
 });
