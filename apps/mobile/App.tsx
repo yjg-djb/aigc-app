@@ -66,8 +66,6 @@ function ConsumerApp() {
   const [profileInitialTab, setProfileInitialTab] = useState(0);
   const [viewingHistoryState, setViewingHistoryState] = useState(initialViewingHistoryState);
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
-  const [checkoutItemIds, setCheckoutItemIds] = useState<DemoProductId[]>(["lava"]);
-  const [checkoutQuantities, setCheckoutQuantities] = useState<Record<string, number>>({ lava: 1 });
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const linkReplayGuard = useRef(new ConsumerLinkReplayGuard()).current;
@@ -135,11 +133,13 @@ function ConsumerApp() {
     pushRoute("store-detail");
   };
   const startCheckout = (ids: readonly string[], requestedQuantities: Record<string, number> = {}) => {
-    const validIds = [...new Set(ids.filter(isDemoProductId))];
-    const nextIds = validIds.length ? validIds : [selectedProductId];
-    setCheckoutItemIds(nextIds);
-    setCheckoutQuantities(Object.fromEntries(nextIds.map((id) => [id, Math.max(1, requestedQuantities[id] ?? 1)])));
-    pushRoute("checkout");
+    void ids;
+    void requestedQuantities;
+    setNavigationNotice({
+      title: "请从真实购物车发起结算",
+      body: "当前购买入口属于本地设计预览，没有对应的服务端购物车版本。请从真实市场商品详情加入购物车后，再运行结算预检。",
+    });
+    navigateEntry("market");
   };
   const openOrder = (orderId: string) => {
     setSelectedOrderId(orderId);
@@ -317,7 +317,7 @@ function ConsumerApp() {
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
       : commerceRoutes.includes(activeRoute)
-      ? <CommerceFlowScreen cartItemIds={cartItemIds} checkoutItemIds={checkoutItemIds} checkoutQuantities={checkoutQuantities} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
+      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
       : creationRoutes.includes(activeRoute)
         ? <CreationFlowScreen cartIds={cartItemIds} route={activeRoute} onAddToCart={addToCart} onBack={popRoute} onCheckout={() => startCheckout(["lava"])} onPush={pushRoute} onNavigate={navigateEntry} />
         : activeRoute === "account-center"

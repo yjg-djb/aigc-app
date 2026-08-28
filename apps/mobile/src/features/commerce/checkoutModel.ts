@@ -1,0 +1,137 @@
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
+import type {
+  CommerceAddress,
+  CommerceCartItem,
+  CommerceCheckoutInput,
+  CommerceCheckoutPreflight,
+  CommerceOrder,
+} from "../../shared/commerce/commerceTypes.ts";
+
+export type CommerceCheckoutSnapshot = {
+  readonly address: CommerceAddress;
+  readonly cartItems: readonly CommerceCartItem[];
+  readonly cartVersion: string;
+  readonly input: CommerceCheckoutInput;
+};
+
+function conflict(code: string, message: string): MobileApiError {
+  return new MobileApiError({ kind: "server", code, message, status: 409 });
+}
+
+export function commerceCartVersion(items: readonly CommerceCartItem[]): string {
+  return commerceMutationFingerprint([...items].sort((left, right) => left.id.localeCompare(right.id)).map((item) => ({
+    id: item.id,
+    productId: item.productId,
+    variantId: item.variantId,
+    quantity: item.quantity,
+    customization: item.customization,
+    updatedAt: item.updatedAt,
+    priceVersion: item.product?.priceVersion ?? null,
+  })));
+}
+
+export function createCheckoutSnapshot(
+  cartItems: readonly CommerceCartItem[],
+  address: CommerceAddress,
+  selectedPriceVersionIds: ReadonlySet<string>,
+): CommerceCheckoutSnapshot {
+  if (!cartItems.length) throw conflict("CHECKOUT_CART_EMPTY", "购物车为空，无法发起结算预检。");
+  if (selectedPriceVersionIds.size !== cartItems.length || cartItems.some((item) => !selectedPriceVersionIds.has(item.id))) {
+    throw conflict("CHECKOUT_PRICE_VERSION_SELECTION_REQUIRED", "请逐条确认购物车内每件商品的价格版本。");
+  }
+  const input: CommerceCheckoutInput = {
+    addressId: address.id,
+    items: cartItems.map((item) => {
+      if (!item.product?.priceVersion) {
+        throw conflict("CHECKOUT_PRICE_VERSION_UNAVAILABLE", "商品价格版本暂不可用，请重新读取购物车。");
+      }
+      return {
+        productId: item.productId,
+        variantId: item.variantId,
+        quantity: item.quantity,
+        expectedPriceVersion: item.product.priceVersion,
+        customization: item.customization,
+      };
+    }),
+  };
+  return { address, cartItems: [...cartItems], cartVersion: commerceCartVersion(cartItems), input };
+}
+
+export function assertCheckoutAuthority(
+  snapshot: CommerceCheckoutSnapshot,
+  currentCart: readonly CommerceCartItem[],
+  currentAddresses: readonly CommerceAddress[],
+): void {
+  if (commerceCartVersion(currentCart) !== snapshot.cartVersion) {
+    throw conflict("CHECKOUT_CART_VERSION_CONFLICT", "购物车版本已经变化，请重新选择价格版本并预检。");
+  }
+  const address = currentAddresses.find((item) => item.id === snapshot.address.id);
+  if (!address || address.updatedAt !== snapshot.address.updatedAt) {
+    throw conflict("CHECKOUT_ADDRESS_VERSION_CONFLICT", "收货地址已经变化，请重新选择后预检。");
+  }
+}
+
+export function assertCheckoutPreflight(
+  snapshot: CommerceCheckoutSnapshot,
+  preflight: CommerceCheckoutPreflight,
+): void {
+  if (!preflight.ready) return;
+  if (preflight.lines.length !== snapshot.input.items.length) {
+    throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_LINE_MISMATCH", message: "预检行数与购物车快照不一致，已停止创建订单。" });
+  }
+  for (const input of snapshot.input.items) {
+    const line = preflight.lines.find((item) => item.productId === input.productId && item.variantId === (input.variantId ?? null));
+    if (!line || line.status !== "ready" || line.quantity !== input.quantity || line.priceVersion !== input.expectedPriceVersion) {
+      throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_VERSION_MISMATCH", message: "预检回执与已选择的商品或价格版本不一致，已停止创建订单。" });
+    }
+  }
+}
+
+function addressMatches(snapshot: CommerceAddress, order: CommerceOrder): boolean {
+  const address = order.address;
+  return Boolean(address)
+    && address!.recipient === snapshot.recipient
+    && address!.phone === snapshot.phone
+    && address!.province === snapshot.province
+    && address!.city === snapshot.city
+    && address!.district === snapshot.district
+    && address!.detail === snapshot.detail;
+}
+
+export function assertAuthoritativeOrder(
+  snapshot: CommerceCheckoutSnapshot,
+  preflight: CommerceCheckoutPreflight,
+  receiptOrder: CommerceOrder,
+  authoritativeOrder: CommerceOrder,
+): void {
+  const receiptMatches = receiptOrder.id === authoritativeOrder.id
+    && receiptOrder.updatedAt === authoritativeOrder.updatedAt
+    && receiptOrder.status === authoritativeOrder.status
+    && receiptOrder.paymentStatus === authoritativeOrder.paymentStatus;
+  const amountMatches = authoritativeOrder.currency === preflight.currency
+    && authoritativeOrder.subtotal === preflight.subtotal
+    && authoritativeOrder.shippingFee === preflight.shippingFee
+    && authoritativeOrder.total === preflight.total;
+  const itemsMatch = authoritativeOrder.items.length === snapshot.input.items.length
+    && snapshot.input.items.every((input) => authoritativeOrder.items.some((item) => (
+      item.productId === input.productId
+      && item.variantId === (input.variantId ?? null)
+      && item.quantity === input.quantity
+      && item.priceVersion === input.expectedPriceVersion
+    )));
+  if (
+    !receiptMatches
+    || authoritativeOrder.status !== "pending_payment"
+    || authoritativeOrder.paymentStatus !== "unpaid"
+    || !amountMatches
+    || !itemsMatch
+    || !addressMatches(snapshot.address, authoritativeOrder)
+  ) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "CHECKOUT_ORDER_AUTHORITY_MISMATCH",
+      message: "订单回执与服务端权威重读不一致，当前结果尚未确认。",
+    });
+  }
+}

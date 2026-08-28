@@ -47,8 +47,15 @@ import {
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
+import { decodeCommerceAddress, decodeCommerceCartItem, decodeCommerceOrder, decodeCommercePreflight } from "../src/shared/commerce/commerceDecoder.ts";
 import { classifyCommerceMutationFailure } from "../src/shared/commerce/commerceMutationState.ts";
 import { classifyCommerceReadFailure } from "../src/shared/commerce/commerceReadState.ts";
+import {
+  assertAuthoritativeOrder,
+  assertCheckoutAuthority,
+  assertCheckoutPreflight,
+  createCheckoutSnapshot,
+} from "../src/features/commerce/checkoutModel.ts";
 import { createAccountSessionRepository } from "../src/shared/account/accountSessionRepository.ts";
 import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
 import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
@@ -606,6 +613,9 @@ test("keeps account mutation retry policy explicit and session-bound keys unique
   const second = createSessionBoundIdempotencyKey("session-binding-for-contract-tests", "account-profile", 1_777_000_000_000);
   assert.match(first, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/u);
   assert.notEqual(first, second);
+  const firstOrderIntent = createSessionBoundIdempotencyKey("session-binding-for-contract-tests", "commerce-order-create", 1_777_000_000_000);
+  const secondOrderIntent = createSessionBoundIdempotencyKey("session-binding-for-contract-tests", "commerce-order-create", 1_777_000_000_000);
+  assert.notEqual(firstOrderIntent, secondOrderIntent, "separate identical checkout intents must not permanently replay one order");
   const stable = createSessionBoundFingerprintIdempotencyKey("session-binding-for-contract-tests", "account-profile", '{"expectedVersion":1}');
   assert.equal(stable, createSessionBoundFingerprintIdempotencyKey("session-binding-for-contract-tests", "account-profile", '{"expectedVersion":1}'));
   assert.notEqual(stable, createSessionBoundFingerprintIdempotencyKey("session-binding-for-contract-tests", "account-profile", '{"expectedVersion":2}'));
@@ -1455,29 +1465,42 @@ test("allows an explicitly read-only POST to recover authentication once", async
 
 test("sends checkout preflight with required identity and price versions", async () => {
   const requests = [];
+  const preflightPayload = {
+    ready: true,
+    checked_at: "2026-08-23T00:30:00.000Z",
+    currency: "CNY",
+    subtotal: 1280,
+    shipping_fee: 0,
+    total: 1280,
+    lines: [{
+      line_key: `${checkoutFixture.items[0].productId}:${checkoutFixture.items[0].variantId}`,
+      product_id: checkoutFixture.items[0].productId,
+      variant_id: checkoutFixture.items[0].variantId,
+      status: "ready",
+      code: null,
+      message: null,
+      quantity: 1,
+      unit_price: 1280,
+      line_total: 1280,
+      price_version: checkoutFixture.items[0].expectedPriceVersion,
+      shipping_fee: 0,
+    }],
+  };
   const repository = createCommerceRepository({
     async request(path, options) {
       requests.push({ path, options });
+      return preflightPayload;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
       return {
-        ready: true,
-        checked_at: "2026-08-23T00:30:00.000Z",
-        currency: "CNY",
-        subtotal: 1280,
-        shipping_fee: 0,
-        total: 1280,
-        lines: [{
-          line_key: `${checkoutFixture.items[0].productId}:${checkoutFixture.items[0].variantId}`,
-          product_id: checkoutFixture.items[0].productId,
-          variant_id: checkoutFixture.items[0].variantId,
-          status: "ready",
-          code: null,
-          message: null,
-          quantity: 1,
-          unit_price: 1280,
-          line_total: 1280,
-          price_version: checkoutFixture.items[0].expectedPriceVersion,
-          shipping_fee: 0,
-        }],
+        data: preflightPayload,
+        status: 200,
+        clientRequestId: "client-preflight",
+        requestId: "server-preflight",
+        traceId: "trace-preflight",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
       };
     },
   });
@@ -1489,14 +1512,28 @@ test("sends checkout preflight with required identity and price versions", async
   assert.equal(requests[0].options.auth, "required");
   assert.equal(requests[0].options.replayPolicy, "safe-read");
   assert.equal(requests[0].options.body.items[0].expected_price_version, checkoutFixture.items[0].expectedPriceVersion);
+  const receipt = await repository.preflightWithMetadata(checkoutFixture);
+  assert.equal(receipt.requestId, "server-preflight");
+  assert.equal(receipt.traceId, "trace-preflight");
+  assert.equal(receipt.preflight.lines[0].priceVersion, checkoutFixture.items[0].expectedPriceVersion);
+  assert.equal(requests[1].options.replayPolicy, "safe-read");
 });
 
 test("creates only pending unpaid orders with an explicit idempotency key", async () => {
   const requests = [];
   const repository = createCommerceRepository({
-    async request(path, options) {
+    async request() { throw new Error("order creation must use requestWithMetadata()"); },
+    async requestWithMetadata(path, options) {
       requests.push({ path, options });
-      return orderApiFixture;
+      return {
+        data: orderApiFixture,
+        status: 201,
+        clientRequestId: "client-order-create",
+        requestId: "server-order-create",
+        traceId: "trace-order-create",
+        idempotencyKey: options.idempotencyKey,
+        idempotencyReplayed: false,
+      };
     },
   });
   const idempotencyKey = "60000000-0000-4000-8000-000000000001";
@@ -1507,6 +1544,9 @@ test("creates only pending unpaid orders with an explicit idempotency key", asyn
   assert.equal(requests[0].options.auth, "required");
   assert.equal(requests[0].options.idempotencyKey, idempotencyKey);
   assert.equal(requests[0].options.body.items[0].expected_price_version, checkoutFixture.items[0].expectedPriceVersion);
+  const receipt = await repository.createOrderWithReceipt(checkoutFixture, "60000000-0000-4000-8000-000000000009");
+  assert.equal(receipt.requestId, "server-order-create");
+  assert.equal(receipt.replayed, false);
 });
 
 test("rejects stale checkout inputs before transport and unexpected paid creation responses", async () => {
@@ -1515,6 +1555,18 @@ test("rejects stale checkout inputs before transport and unexpected paid creatio
     async request() {
       transportCalls += 1;
       return { ...orderApiFixture, status: "paid", payment_status: "paid", paid_at: "2026-08-23T01:01:00.000Z" };
+    },
+    async requestWithMetadata(_path, options) {
+      transportCalls += 1;
+      return {
+        data: { ...orderApiFixture, status: "paid", payment_status: "paid", paid_at: "2026-08-23T01:01:00.000Z" },
+        status: 201,
+        clientRequestId: "client-paid",
+        requestId: "server-paid",
+        traceId: "trace-paid",
+        idempotencyKey: options.idempotencyKey,
+        idempotencyReplayed: false,
+      };
     },
   });
 
@@ -1537,6 +1589,97 @@ test("rejects stale checkout inputs before transport and unexpected paid creatio
     return true;
   });
   assert.equal(transportCalls, 1);
+});
+
+test("requires a verified idempotency receipt for order creation", async () => {
+  const repository = createCommerceRepository({
+    async request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return {
+        data: orderApiFixture,
+        status: 201,
+        clientRequestId: "client-order-missing-receipt",
+        requestId: "server-order-missing-receipt",
+        traceId: "trace-order-missing-receipt",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  });
+  await assert.rejects(
+    repository.createOrder(checkoutFixture, "60000000-0000-4000-8000-000000000014"),
+    (error) => isMobileApiError(error) && error.code === "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID",
+  );
+});
+
+test("locks authoritative cart and price versions before accepting a pending unpaid order", () => {
+  const address = decodeCommerceAddress({
+    id: checkoutFixture.addressId,
+    recipient: "张三",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "徐汇区",
+    detail: "漕溪北路 1 号",
+    is_default: true,
+    created_at: "2026-08-23T00:00:00.000Z",
+    updated_at: "2026-08-23T00:00:00.000Z",
+  });
+  const cartItem = decodeCommerceCartItem({
+    id: "70000000-0000-4000-8000-000000000001",
+    product_id: checkoutFixture.items[0].productId,
+    variant_id: checkoutFixture.items[0].variantId,
+    quantity: 1,
+    customization: checkoutFixture.items[0].customization,
+    products: {
+      id: checkoutFixture.items[0].productId,
+      name: "熔岩雪脊滑雪服",
+      cover_url: null,
+      base_price: 1280,
+      currency: "CNY",
+      price_version: checkoutFixture.items[0].expectedPriceVersion,
+    },
+    created_at: "2026-08-23T00:00:00.000Z",
+    updated_at: "2026-08-23T00:00:00.000Z",
+  });
+  assert.throws(
+    () => createCheckoutSnapshot([cartItem], address, new Set()),
+    (error) => isMobileApiError(error) && error.code === "CHECKOUT_PRICE_VERSION_SELECTION_REQUIRED",
+  );
+  const snapshot = createCheckoutSnapshot([cartItem], address, new Set([cartItem.id]));
+  const preflight = decodeCommercePreflight({
+    ready: true,
+    checked_at: "2026-08-23T00:30:00.000Z",
+    currency: "CNY",
+    subtotal: 1280,
+    shipping_fee: 0,
+    total: 1280,
+    lines: [{
+      line_key: `${cartItem.productId}:${cartItem.variantId}`,
+      product_id: cartItem.productId,
+      variant_id: cartItem.variantId,
+      status: "ready",
+      code: null,
+      message: null,
+      quantity: 1,
+      unit_price: 1280,
+      line_total: 1280,
+      price_version: cartItem.product.priceVersion,
+      shipping_fee: 0,
+    }],
+  });
+  assert.doesNotThrow(() => assertCheckoutAuthority(snapshot, [cartItem], [address]));
+  assert.doesNotThrow(() => assertCheckoutPreflight(snapshot, preflight));
+  assert.throws(
+    () => assertCheckoutAuthority(snapshot, [{ ...cartItem, quantity: 2 }], [address]),
+    (error) => isMobileApiError(error) && error.code === "CHECKOUT_CART_VERSION_CONFLICT",
+  );
+  const order = decodeCommerceOrder(orderApiFixture);
+  assert.doesNotThrow(() => assertAuthoritativeOrder(snapshot, preflight, order, order));
+  assert.throws(
+    () => assertAuthoritativeOrder(snapshot, preflight, order, { ...order, paymentStatus: "paid" }),
+    (error) => isMobileApiError(error) && error.code === "CHECKOUT_ORDER_AUTHORITY_MISMATCH",
+  );
 });
 
 test("requires verified idempotency receipts for address and cart mutations", async () => {
@@ -1635,7 +1778,9 @@ test("rejects missing commerce receipts and classifies safe retry boundaries", a
     isDefault: true,
   }, "60000000-0000-4000-8000-000000000012"), (error) => isMobileApiError(error) && error.code === "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID");
 
-  assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "network", code: "NETWORK_UNAVAILABLE", message: "offline" })).retryPolicy, "same-key");
+  const offlineFailure = classifyCommerceMutationFailure(new MobileApiError({ kind: "network", code: "NETWORK_UNAVAILABLE", message: "offline", traceId: "trace-checkout-offline" }));
+  assert.equal(offlineFailure.retryPolicy, "same-key");
+  assert.equal(offlineFailure.traceId, "trace-checkout-offline");
   assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "server", status: 409, code: "CART_VERSION_CONFLICT", message: "conflict" })).retryPolicy, "refresh");
   assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "authentication", status: 401, code: "UNAUTHORIZED", message: "auth" })).retryPolicy, "sign-in");
 });
@@ -2065,6 +2210,11 @@ test("connects cart and orders to authoritative reads without local transaction 
   const orderCenter = await readFile(new URL("../src/features/orders/OrderCenterScreen.tsx", import.meta.url), "utf8");
   const commerce = await readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8");
   const connectedCart = await readFile(new URL("../src/features/commerce/ConnectedCartScreen.tsx", import.meta.url), "utf8");
+  const checkout = await readFile(new URL("../src/features/commerce/ConnectedCheckoutScreen.tsx", import.meta.url), "utf8");
+  const checkoutSections = await readFile(new URL("../src/features/commerce/CheckoutSections.tsx", import.meta.url), "utf8");
+  const checkoutController = await readFile(new URL("../src/features/commerce/useCheckoutController.ts", import.meta.url), "utf8");
+  const checkoutModel = await readFile(new URL("../src/features/commerce/checkoutModel.ts", import.meta.url), "utf8");
+  const repository = await readFile(new URL("../src/shared/commerce/commerceRepository.ts", import.meta.url), "utf8");
   const orderDetail = await readFile(new URL("../src/features/commerce/OrderDetailScreen.tsx", import.meta.url), "utf8");
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 
@@ -2082,20 +2232,60 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.doesNotMatch(orderCenter, /demoOrders|DemoOrder/);
   assert.match(app, /replaceConsumerRouteStack\("order-center", "order-detail"\)/);
   assert.match(app, /<OrderCenterScreen/);
+  assert.match(app, /请从真实购物车发起结算/);
+  assert.match(app, /当前购买入口属于本地设计预览/);
+  assert.match(commerce, /前往真实市场/);
   assert.match(app, /mobileApiConfiguration\.status === "configured" \? \[\] : \[\.\.\.initialCartProductIds\]/);
   assert.match(app, /badges=\{mobileApiConfiguration\.status === "configured" \? \{\} : \{ market: cartCount, profile: 3 \}\}/);
   assert.match(commerce, /<ConnectedCartScreen/);
-  assert.match(commerce, /真实结算尚未开放/);
+  assert.match(commerce, /<ConnectedCheckoutScreen/);
+  assert.doesNotMatch(commerce, /真实结算尚未开放|本地结算演示/);
   assert.doesNotMatch(commerce, /生成待支付演示单/);
   assert.match(connectedCart, /金额以结算预检为准/);
   assert.match(connectedCart, /商品基础价/);
   assert.doesNotMatch(connectedCart, /reduce\([^\n]*basePrice/);
+  assert.match(connectedCart, /onCheckout/);
+  assert.match(checkout, /createCheckoutSnapshot/);
+  assert.match(checkout, /selectedPriceVersionIds/);
+  assert.match(checkout, /cartVersionSelected/);
+  assert.match(checkout, /pendingPaymentAcknowledged/);
+  assert.match(checkout, /retryPolicy === "none" \? "返回购物车"/);
+  assert.match(checkout, /checkout\.state\.status === "failure"/);
+  assert.match(checkout, /contentContainerStyle=\{styles\.successContent\}/);
+  assert.match(checkout, /const authorityVersion = JSON\.stringify/);
+  assert.match(checkout, /key=\{`\$\{session\.sessionBinding \?\? "missing-session"\}:\$\{authorityVersion\}`\}/);
+  assert.match(checkoutSections, /Request ID/);
+  assert.match(checkoutSections, /pending_payment/);
+  assert.match(checkoutSections, /unpaid/);
+  assert.match(checkoutSections, /accessibilityLiveRegion="assertive"/);
+  assert.match(checkoutController, /createSessionBoundIdempotencyKey\(sessionBinding, "commerce-order-create"\)/);
+  assert.doesNotMatch(checkoutController, /createSessionBoundFingerprintIdempotencyKey/);
+  assert.match(checkoutController, /pendingCreate\.current/);
+  assert.match(checkoutController, /if \(pendingCreate\.current \|\| state\.status !== "preflight-ready"/);
+  assert.match(checkoutController, /preflightInFlight\.current/);
+  assert.match(checkoutController, /lastPreflight\.current = snapshot;[\s\S]*publish\(\{ status: "preflighting" \}\)/);
+  assert.match(checkoutController, /if \(!mounted\.current\) return/);
+  assert.match(checkoutController, /const \[hasPendingCreate, setHasPendingCreate\] = useState\(false\)/);
+  assert.doesNotMatch(checkoutController, /binding\.current = sessionBinding/);
+  assert.match(checkoutController, /pendingCreate\.current\?\.idempotencyKey !== pending\.idempotencyKey/);
+  assert.match(checkoutController, /requestId: failure\.traceId/);
+  assert.match(checkoutController, /authorityChecked: false/);
+  assert.match(checkoutController, /if \(!activePending\.authorityChecked\)/);
+  assert.match(checkoutController, /authorityChecked: true/);
+  assert.match(checkoutController, /commerceRepository\.getOrder/);
+  assert.match(checkoutController, /assertAuthoritativeOrder/);
+  assert.match(checkoutModel, /CHECKOUT_CART_VERSION_CONFLICT/);
+  assert.match(checkoutModel, /CHECKOUT_ORDER_AUTHORITY_MISMATCH/);
+  assert.match(repository, /createOrderWithReceipt/);
+  assert.match(repository, /const createOrderWithReceipt = async/);
+  assert.doesNotMatch(repository, /this\.createOrderWithReceipt/);
+  assert.match(repository, /COMMERCE_IDEMPOTENCY_RECEIPT_INVALID/);
   assert.match(orderDetail, /useCommerceOrder\(orderId\)/);
   assert.match(orderDetail, /服务端权威订单/);
   assert.match(orderDetail, /支付能力当前未开放/);
   assert.doesNotMatch(orderDetail, /demoOrders|DemoCatalogProduct|本地演示订单|预计到达/);
   assert.doesNotMatch(app, /#DEMO-PENDING|#2026-/);
-  assert.doesNotMatch(`${commerce}\n${orderDetail}`, /订单已创建，等待真实支付确认/);
+  assert.doesNotMatch(`${commerce}\n${checkout}\n${checkoutSections}\n${checkoutController}\n${checkoutModel}\n${orderDetail}`, /\bfetch\s*\(|mock success/iu);
 });
 
 test("wires versioned address and cart writes through receipts and authoritative re-reads", async () => {
@@ -2518,6 +2708,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
   const [shareSheet, createScreen, history, studioPanels, commerce, discover, profile] = modalSources;
   const accountWrites = await readFile(new URL("../src/features/account/AccountWriteSections.tsx", import.meta.url), "utf8");
+  const addressCenter = await readFile(new URL("../src/features/commerce/AddressCenterScreen.tsx", import.meta.url), "utf8");
   const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
   const conversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");
   const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
@@ -2547,9 +2738,9 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(conversation, /accessibilityLabel="创作描述"/);
   assert.match(createPanels, /accessibilityLabel="刻字内容"/);
   assert.match(createPanels, /accessibilityLabel="AI 设计师称呼"/);
-  assert.match(commerce, /accessibilityLabel="收货人"/);
-  assert.match(commerce, /accessibilityLabel="手机号"/);
-  assert.match(commerce, /accessibilityLabel="省市区及详细地址"/);
+  assert.match(addressCenter, /label="收货人（必填）"/);
+  assert.match(addressCenter, /keyboardType="phone-pad" label="联系电话（必填）"/);
+  assert.match(addressCenter, /label="详细地址（必填）"/);
   assert.match(market, /cartCount > 99 \? "99\+"/);
   assert.match(profile, /unreadCount > 99 \? "99\+"/);
   assert.match(bottomEntryBar, /badgeCount \? `\$\{entry\.accessibilityLabel\}，\$\{badgeCount\} 项`/);
@@ -2563,16 +2754,17 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
 test("keeps page and bottom-sheet inputs visible when the software keyboard opens", async () => {
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const create = await readFile(new URL("../src/features/create/CreateScreen.tsx", import.meta.url), "utf8");
-  const commerce = await readFile(new URL("../src/features/commerce/CommerceFlowScreen.tsx", import.meta.url), "utf8");
+  const addressCenter = await readFile(new URL("../src/features/commerce/AddressCenterScreen.tsx", import.meta.url), "utf8");
   const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
 
-  for (const source of [app, create, commerce, discover]) {
+  for (const source of [app, create, discover]) {
     assert.match(source, /KeyboardAvoidingView/);
     assert.match(source, /behavior=\{Platform\.OS === "ios" \? "padding" : "height"\}/);
   }
   assert.match(discover, /accessibilityLabel="评论内容"/);
-  assert.match(commerce, /accessibilityLabel="收货人"/);
-  assert.match(commerce, /accessibilityLabel="手机号" keyboardType="phone-pad"/);
+  assert.match(addressCenter, /contentContainerStyle=\{styles\.content\} keyboardShouldPersistTaps="handled"/);
+  assert.match(addressCenter, /label="收货人（必填）"/);
+  assert.match(addressCenter, /keyboardType="phone-pad" label="联系电话（必填）"/);
   assert.match(create, /accessibilityLabel="关闭创作面板" accessibilityRole="button"/);
 });
 
@@ -2592,7 +2784,7 @@ test("respects reduced-motion settings and keeps long sheets scrollable on short
 
   assert.match(reducedMotionHook, /AccessibilityInfo\.isReduceMotionEnabled\(\)/);
   assert.match(reducedMotionHook, /addEventListener\("reduceMotionChanged"/);
-  assert.ok(modalTags.length >= 10);
+  assert.ok(modalTags.length >= 9);
   assert.ok(modalTags.every((tag) => /animationType=\{reducedMotion \? "none" : "(?:slide|fade)"\}/.test(tag)));
   assert.match(discover, /animated: !reducedMotion/);
   assert.match(profile, /maxHeight: layoutPolicy\.sheetMaxHeight/);
@@ -2600,7 +2792,6 @@ test("respects reduced-motion settings and keeps long sheets scrollable on short
   assert.match(discover, /maxHeight: layoutPolicy\.sheetMaxHeight/);
   assert.match(discover, /<ScrollView contentContainerStyle=\{styles\.commentList\} keyboardShouldPersistTaps="handled"/);
   assert.match(commerce, /maxHeight: layoutPolicy\.sheetMaxHeight/);
-  assert.match(commerce, /<ScrollView contentContainerStyle=\{styles\.addressSheetContent\} keyboardShouldPersistTaps="handled"/);
 });
 
 test("reserves useful reading space across compact, wide, short-screen, and 200% text scenarios", () => {

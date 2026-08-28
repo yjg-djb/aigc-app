@@ -1,4 +1,4 @@
-import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
+import type { MobileApiClient, MobileApiRequestOptions, MobileApiResponse } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import {
   decodeCommerceAddress,
@@ -33,10 +33,28 @@ export interface CommerceRepository {
   updateCartItem(itemId: string, input: Pick<CommerceCartInput, "quantity" | "customization">, expectedUpdatedAt: string, idempotencyKey: string): Promise<CommerceCartItem>;
   removeCartItem(itemId: string, expectedUpdatedAt: string, idempotencyKey: string): Promise<void>;
   preflight(input: CommerceCheckoutInput): Promise<CommerceCheckoutPreflight>;
+  preflightWithMetadata(input: CommerceCheckoutInput): Promise<CommercePreflightReceipt>;
   createOrder(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrder>;
+  createOrderWithReceipt(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt>;
   listOrders(): Promise<readonly CommerceOrder[]>;
   getOrder(orderId: string): Promise<CommerceOrder>;
 }
+
+export type CommercePreflightReceipt = {
+  readonly preflight: CommerceCheckoutPreflight;
+  readonly clientRequestId: string;
+  readonly requestId: string | null;
+  readonly traceId: string | null;
+};
+
+export type CommerceOrderReceipt = {
+  readonly order: CommerceOrder;
+  readonly clientRequestId: string;
+  readonly requestId: string | null;
+  readonly traceId: string | null;
+  readonly idempotencyKey: string;
+  readonly replayed: boolean;
+};
 
 export type CreateCommerceRepositoryOptions = {
   readonly publicAssetOrigin?: string;
@@ -156,7 +174,7 @@ async function verifiedMutation<T>(
   options: MobileApiRequestOptions,
   idempotencyKeyInput: string,
   decode: (value: unknown) => T,
-): Promise<T> {
+): Promise<MobileApiResponse<T>> {
   const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
   const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey });
   if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
@@ -173,7 +191,7 @@ async function verifiedMutation<T>(
       },
     });
   }
-  return decode(response.data);
+  return { ...response, data: decode(response.data) };
 }
 
 export function createCommerceRepository(
@@ -194,19 +212,34 @@ export function createCommerceRepository(
       productImage: normalizePublicAssetUrl(item.productImage, publicAssetOrigin),
     })),
   });
+  const createOrderWithReceipt = async (input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt> => {
+    const response = await verifiedMutation(client, "/api/orders", {
+      method: "POST",
+      auth: "required",
+      body: checkoutBody(input),
+    }, idempotencyKey, decodeCommerceOrder);
+    return {
+      order: normalizeOrder(assertNewOrderState(response.data)),
+      clientRequestId: response.clientRequestId,
+      requestId: response.requestId,
+      traceId: response.traceId,
+      idempotencyKey: response.idempotencyKey!,
+      replayed: response.idempotencyReplayed!,
+    };
+  };
   return {
     async listAddresses() {
       return decodeCommerceAddressList(await client.request<unknown>("/api/addresses", { auth: "required" }));
     },
     async createAddress(input, idempotencyKey) {
-      return verifiedMutation(client, "/api/addresses", {
+      return (await verifiedMutation(client, "/api/addresses", {
         method: "POST", auth: "required", body: addressBody(input),
-      }, idempotencyKey, decodeCommerceAddress);
+      }, idempotencyKey, decodeCommerceAddress)).data;
     },
     async updateAddress(addressId, input, expectedUpdatedAt, idempotencyKey) {
-      return verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
+      return (await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
         method: "PATCH", auth: "required", body: { ...addressBody(input), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "收货地址") },
-      }, idempotencyKey, decodeCommerceAddress);
+      }, idempotencyKey, decodeCommerceAddress)).data;
     },
     async deleteAddress(addressId, expectedUpdatedAt, idempotencyKey) {
       await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
@@ -217,16 +250,16 @@ export function createCommerceRepository(
       return decodeCommerceCart(await client.request<unknown>("/api/cart", { auth: "required" })).map(normalizeCartItem);
     },
     async addCartItem(input, idempotencyKey) {
-      return normalizeCartItem(await verifiedMutation(client, "/api/cart", {
+      return normalizeCartItem((await verifiedMutation(client, "/api/cart", {
         method: "POST", auth: "required", body: cartBody(input),
-      }, idempotencyKey, decodeCommerceCartItem));
+      }, idempotencyKey, decodeCommerceCartItem)).data);
     },
     async updateCartItem(itemId, input, expectedUpdatedAt, idempotencyKey) {
-      return normalizeCartItem(await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
+      return normalizeCartItem((await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
         method: "PATCH",
         auth: "required",
         body: { quantity: quantity(input.quantity), customization: plainRecord(input.customization, "定制信息"), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "购物车条目") },
-      }, idempotencyKey, decodeCommerceCartItem));
+      }, idempotencyKey, decodeCommerceCartItem)).data);
     },
     async removeCartItem(itemId, expectedUpdatedAt, idempotencyKey) {
       await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
@@ -238,15 +271,22 @@ export function createCommerceRepository(
         method: "POST", auth: "required", replayPolicy: "safe-read", body: checkoutBody(input),
       }));
     },
+    async preflightWithMetadata(input) {
+      const response = await client.requestWithMetadata<unknown>("/api/orders/preflight", {
+        method: "POST", auth: "required", replayPolicy: "safe-read", body: checkoutBody(input),
+      });
+      return {
+        preflight: decodeCommercePreflight(response.data),
+        clientRequestId: response.clientRequestId,
+        requestId: response.requestId,
+        traceId: response.traceId,
+      };
+    },
     async createOrder(input, idempotencyKeyInput) {
-      const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
-      const order = decodeCommerceOrder(await client.request<unknown>("/api/orders", {
-        method: "POST",
-        auth: "required",
-        idempotencyKey,
-        body: checkoutBody(input),
-      }));
-      return normalizeOrder(assertNewOrderState(order));
+      return (await createOrderWithReceipt(input, idempotencyKeyInput)).order;
+    },
+    async createOrderWithReceipt(input, idempotencyKeyInput) {
+      return createOrderWithReceipt(input, idempotencyKeyInput);
     },
     async listOrders() {
       return decodeCommerceOrders(await client.request<unknown>("/api/orders", { auth: "required" })).map(normalizeOrder);

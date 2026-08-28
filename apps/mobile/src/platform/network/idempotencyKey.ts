@@ -11,6 +11,7 @@ export type MobileMutationOperation =
   | "commerce-cart-add"
   | "commerce-cart-update"
   | "commerce-cart-delete"
+  | "commerce-order-create"
   | "content-follow"
   | "content-like"
   | "content-save"

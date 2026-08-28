@@ -14,7 +14,7 @@ import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceCart } from "./useCommerceReads.ts";
 import { useCommerceMutationController } from "./useCommerceMutationController.ts";
 
-export function ConnectedCartScreen({ onBack, onMarket }: { readonly onBack: () => void; readonly onMarket: () => void }) {
+export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly onBack: () => void; readonly onCheckout: () => void; readonly onMarket: () => void }) {
   const session = useMobileSession();
   const cart = useCommerceCart();
   const mutation = useCommerceMutationController(session.sessionBinding);
@@ -22,7 +22,7 @@ export function ConnectedCartScreen({ onBack, onMarket }: { readonly onBack: () 
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回市场" title="购物车" subtitle="真实数量与删除写入 · 结算仍未开放" onBack={onBack} />
+      <DetailHeader backLabel="返回市场" title="购物车" subtitle="真实数量、版本写入与结算预检" onBack={onBack} />
       {mutation.feedback.status === "idle" || mutation.feedback.status === "submitting"
         ? null
         : <View style={styles.bannerSlot}><CartMutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} /></View>}
@@ -35,16 +35,17 @@ export function ConnectedCartScreen({ onBack, onMarket }: { readonly onBack: () 
             : cart.state.status === "error"
               ? <CommerceReadStateView title="购物车读取失败" body={cart.state.message} failure={cart.state} actionLabel={cart.state.retryable ? "重新读取" : "返回市场"} onAction={cart.state.retryable ? cart.retry : onBack} />
               : cart.state.status === "empty"
-                ? <CommerceReadStateView title="购物车为空" body="交易服务没有返回购物车条目。可从真实商品详情显式选择规格后加入；结算仍未开放。" actionLabel="浏览市场" onAction={onMarket} />
-                : <CartContent items={cart.state.data} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onRefresh={cart.retry} />}
+                ? <CommerceReadStateView title="购物车为空" body="交易服务没有返回购物车条目。请从真实商品详情显式选择规格后加入，再运行结算预检。" actionLabel="浏览市场" onAction={onMarket} />
+                : <CartContent items={cart.state.data} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onCheckout={onCheckout} onRefresh={cart.retry} />}
     </View>
   );
 }
 
-function CartContent({ items, mutation, onAuthoritative, onRefresh }: {
+function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }: {
   readonly items: readonly CommerceCartItem[];
   readonly mutation: ReturnType<typeof useCommerceMutationController>;
   readonly onAuthoritative: (items: readonly CommerceCartItem[]) => void;
+  readonly onCheckout: () => void;
   readonly onRefresh: () => void;
 }) {
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -105,7 +106,7 @@ function CartContent({ items, mutation, onAuthoritative, onRefresh }: {
           <Text style={styles.footerMeta}>{totalQuantity} 件 · {items.length} 个条目</Text>
           <Text style={styles.footerPrice}>金额以结算预检为准</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: true }} disabled style={styles.disabledAction}><Text style={styles.disabledActionText}>结算写入待开放</Text></Pressable>
+        <Pressable accessibilityHint="进入真实地址、购物车和价格版本预检，不会发起支付" accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onCheckout} style={({ pressed }) => [styles.checkoutAction, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.checkoutActionText}>结算预检</Text></Pressable>
       </View>
     </>
   );
@@ -168,8 +169,8 @@ const styles = StyleSheet.create({
   footerCopy: { flex: 1, minWidth: 0 },
   footerMeta: { ...typography.small, color: colors.muted },
   footerPrice: { ...typography.heading, color: colors.ink, marginTop: spacing.xxs },
-  disabledAction: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.subduedFill, alignItems: "center", justifyContent: "center" },
-  disabledActionText: { ...typography.label, color: colors.quiet },
+  checkoutAction: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  checkoutActionText: { ...typography.label, color: colors.inverse },
   bannerSlot: { marginHorizontal: spacing.lg, marginTop: spacing.sm },
   pressed: { opacity: 0.68 },
   disabled: { opacity: 0.4 },
