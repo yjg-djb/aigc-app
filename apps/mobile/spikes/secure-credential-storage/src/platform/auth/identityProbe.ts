@@ -256,7 +256,7 @@ export async function signOutAndClear(): Promise<SignOutProbeResult> {
     browserSessionEnded = true;
   }
 
-  let remoteRevocationVerified = false;
+  let remoteRevocationVerified: boolean;
   try {
     remoteRevocationVerified = await revokeAsync({
       clientId: authPolicy.clientId,

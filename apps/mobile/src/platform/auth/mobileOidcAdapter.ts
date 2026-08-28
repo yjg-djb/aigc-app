@@ -333,7 +333,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       browserSessionEnded = true;
     }
 
-    let refreshTokenRevoked = false;
+    let refreshTokenRevoked: boolean;
     try {
       refreshTokenRevoked = await revokeAsync({
         clientId: configuration.clientId,

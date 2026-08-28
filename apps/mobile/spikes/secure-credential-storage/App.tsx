@@ -131,7 +131,7 @@ export default function App() {
             setPkce(result);
             setMessage(result.challengePresent && result.redirectSchemeValid ? "PKCE S256 与精确回调基础检查通过；未打开身份提供商。" : "PKCE 基础检查未通过。");
           })} />
-          {pkce ? <Text style={styles.result}>S256：{pkce.challengePresent ? "通过" : "失败"}　回调：{pkce.redirectSchemeValid ? "通过" : "失败"}　外部登录：未打开</Text> : null}
+          {pkce ? <Text style={styles.result}>S256：{pkce.challengePresent ? "通过" : "失败"} · 回调：{pkce.redirectSchemeValid ? "通过" : "失败"} · 外部登录：未打开</Text> : null}
         </View>
 
         <Text style={styles.sectionLabel}>真实 Staging 登录</Text>
