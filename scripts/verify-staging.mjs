@@ -296,7 +296,7 @@ async function readAccountAssets(fetchImpl, config, session) {
     cart:"/api/cart",
     creations:"/api/creations",
     favorites:"/api/favorites",
-    orders:"/api/orders",
+    orders:"/api/orders?limit=20",
   };
   const result = {};
   for (const [label, pathname] of Object.entries(endpoints)) {
@@ -305,6 +305,10 @@ async function readAccountAssets(fetchImpl, config, session) {
     if (label === "cart") {
       assert(RESOURCE_UUID.test(String(payload?.cart_version || "")), "cart list returned an invalid aggregate version");
       result.cartVersion = String(payload.cart_version);
+    }
+    if (label === "orders") {
+      assert(payload?.next_cursor === null || typeof payload?.next_cursor === "string", "order list returned an invalid pagination cursor");
+      result.orderNextCursor = payload.next_cursor ?? null;
     }
     assertOwned(result[label], session.id, label);
   }

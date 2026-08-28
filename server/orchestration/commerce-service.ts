@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { requirePlatformAdmin,type IdentityPrincipal } from "../context/account.ts";
 import {
   commerceError,commerceFingerprint,normalizeAddressInput,normalizeCartInput,normalizeCartUpdate,normalizeCheckoutInput,normalizeExpectedUpdatedAt,normalizeNotificationPreferences,
-  normalizeFulfillmentBatch,normalizeOrderAction,requireCommerceUuid,requireIdempotencyKey,requireOrderStatus,assertMerchantAction,type CommerceRepository,
+  normalizeFulfillmentBatch,normalizeOrderAction,normalizeOrderPage,requireCommerceUuid,requireIdempotencyKey,requireOrderStatus,assertMerchantAction,type CommerceRepository,
 } from "../context/commerce.ts";
 
 export function createCommerceService(repository:CommerceRepository){
@@ -23,7 +23,7 @@ export function createCommerceService(repository:CommerceRepository){
     async removeCart(principal:IdentityPrincipal,itemId:string,body:unknown,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(itemId,"购物车条目"),expectedUpdatedAt=normalizeExpectedUpdatedAt(body,true),key=requireIdempotencyKey(keyHeader);return repository.removeCart(principal.accountId,id,expectedUpdatedAt,key,commerceFingerprint({id,expectedUpdatedAt}));},
     async removeCartProduct(principal:IdentityPrincipal,productId:string,keyHeader:unknown){await prepare(principal);const id=requireCommerceUuid(productId,"商品"),key=requireIdempotencyKey(keyHeader);return repository.removeCartProduct(principal.accountId,id,key,commerceFingerprint({id}));},
     async preflight(principal:IdentityPrincipal,body:unknown){await prepare(principal);return repository.preflight(principal.accountId,normalizeCheckoutInput(body));},
-    async listOrders(principal:IdentityPrincipal){await prepare(principal);await expireFor(principal);return{items:await repository.listOrders(principal.accountId)};},
+    async listOrders(principal:IdentityPrincipal,cursorValue:unknown,limitValue:unknown){const query=normalizeOrderPage({cursor:cursorValue,limit:limitValue},principal.accountId);await prepare(principal);await expireFor(principal);const page=await repository.listOrders(principal.accountId,query.cursor,query.limit);return{items:page.items,next_cursor:page.nextCursor};},
     async getOrder(principal:IdentityPrincipal,orderId:string){await prepare(principal);await expireFor(principal);const item=await repository.getOrder(principal.accountId,requireCommerceUuid(orderId,"订单"));if(!item)throw commerceError("订单不存在",404,"ORDER_NOT_FOUND");return item;},
     async getOrderByIdempotencyKey(principal:IdentityPrincipal,keyValue:unknown){await prepare(principal);await expireFor(principal);const item=await repository.getOrderByIdempotencyKey(principal.accountId,requireIdempotencyKey(keyValue));if(!item)throw commerceError("未找到该提交标识对应的订单",404,"ORDER_IDEMPOTENCY_NOT_FOUND");return item;},
     async createOrder(principal:IdentityPrincipal,body:unknown,keyHeader:unknown){const input=normalizeCheckoutInput(body),key=requireIdempotencyKey(keyHeader);await prepare(principal);await expireFor(principal);const result=await repository.createOrder(principal.accountId,input,key,commerceFingerprint(input));await dispatch();return result;},

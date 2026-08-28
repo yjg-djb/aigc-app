@@ -6,7 +6,7 @@ import {
   decodeCommerceCartSnapshot,
   decodeCommerceCartItem,
   decodeCommerceOrder,
-  decodeCommerceOrders,
+  decodeCommerceOrderPage,
   decodeCommercePreflight,
   decodeMutationResult,
 } from "./commerceDecoder.ts";
@@ -19,6 +19,7 @@ import type {
   CommerceCheckoutInput,
   CommerceCheckoutPreflight,
   CommerceOrder,
+  CommerceOrderPage,
 } from "./commerceTypes.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 
@@ -39,6 +40,7 @@ export interface CommerceRepository {
   createOrder(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrder>;
   createOrderWithReceipt(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt>;
   listOrders(): Promise<readonly CommerceOrder[]>;
+  listOrderPage(input?: CommerceOrderPageInput): Promise<CommerceOrderPage>;
   getOrder(orderId: string): Promise<CommerceOrder>;
   getOrderByIdempotencyKey(idempotencyKey: string): Promise<CommerceOrder>;
   getOrderByIdempotencyKeyWithReceipt(idempotencyKey: string): Promise<CommerceOrderReceipt>;
@@ -62,6 +64,11 @@ export type CommerceOrderReceipt = {
 
 export type CreateCommerceRepositoryOptions = {
   readonly publicAssetOrigin?: string;
+};
+
+export type CommerceOrderPageInput = {
+  readonly cursor?: string | null;
+  readonly limit?: number;
 };
 
 function configurationError(code: string, message: string): MobileApiError {
@@ -220,6 +227,20 @@ export function createCommerceRepository(
     const snapshot = decodeCommerceCartSnapshot(await client.request<unknown>("/api/cart", { auth: "required" }));
     return { ...snapshot, items: snapshot.items.map(normalizeCartItem) };
   };
+  const listOrderPage = async (input: CommerceOrderPageInput = {}): Promise<CommerceOrderPage> => {
+    const limit = input.limit ?? 20;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      throw configurationError("ORDER_PAGE_LIMIT_INVALID", "订单分页大小必须在 1 到 50 之间。");
+    }
+    const cursor = input.cursor?.trim() || null;
+    if (cursor && cursor.length > 1_000) {
+      throw configurationError("ORDER_CURSOR_INVALID", "订单分页游标无效。");
+    }
+    const parameters = new URLSearchParams({ limit: String(limit) });
+    if (cursor) parameters.set("cursor", cursor);
+    const page = decodeCommerceOrderPage(await client.request<unknown>(`/api/orders?${parameters.toString()}`, { auth: "required" }));
+    return { ...page, items: page.items.map(normalizeOrder) };
+  };
   const createOrderWithReceipt = async (input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt> => {
     const response = await verifiedMutation(client, "/api/orders", {
       method: "POST",
@@ -314,7 +335,10 @@ export function createCommerceRepository(
       return createOrderWithReceipt(input, idempotencyKeyInput);
     },
     async listOrders() {
-      return decodeCommerceOrders(await client.request<unknown>("/api/orders", { auth: "required" })).map(normalizeOrder);
+      return (await listOrderPage()).items;
+    },
+    async listOrderPage(input) {
+      return listOrderPage(input);
     },
     async getOrder(orderId) {
       return normalizeOrder(decodeCommerceOrder(await client.request<unknown>(`/api/orders/${encodeURIComponent(uuid(orderId, "订单"))}`, {

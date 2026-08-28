@@ -8,6 +8,7 @@ import type {
   CommerceOrderAddress,
   CommerceOrderFulfillment,
   CommerceOrderItem,
+  CommerceOrderPage,
   CommerceOrderStatus,
   CommercePaymentStatus,
 } from "./commerceTypes.ts";
@@ -257,8 +258,15 @@ export function decodeCommerceOrder(value: unknown, path = "order"): CommerceOrd
 }
 
 export function decodeCommerceOrders(value: unknown): readonly CommerceOrder[] {
+  return decodeCommerceOrderPage(value).items;
+}
+
+export function decodeCommerceOrderPage(value: unknown): CommerceOrderPage {
   const source = record(value, "orders");
-  return array(source.items, "orders.items").map((item, index) => decodeCommerceOrder(item, `orders.items[${index}]`));
+  return {
+    items: array(source.items, "orders.items").map((item, index) => decodeCommerceOrder(item, `orders.items[${index}]`)),
+    nextCursor: source.next_cursor === undefined ? null : nullableText(source.next_cursor, "orders.next_cursor"),
+  };
 }
 
 export function decodeMutationResult(value: unknown): void {

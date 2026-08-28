@@ -339,7 +339,7 @@ function readonlyFetch({ contentAvailable = true } = {}) {
       receipts.order.set(key, { fingerprint,payload:structuredClone(order) });
       return mutation(201, structuredClone(order), key, false);
     }
-    if (url.pathname === "/api/orders" && method === "GET") return withRequestId(200, { items:structuredClone(orders[role] || []) });
+    if (url.pathname === "/api/orders" && method === "GET") return withRequestId(200, { items:structuredClone(orders[role] || []),next_cursor:null });
     if (url.pathname.startsWith("/api/orders/by-idempotency/") && method === "GET") {
       const recoveryKey = decodeURIComponent(url.pathname.slice("/api/orders/by-idempotency/".length));
       const receipt = receipts.order.get(recoveryKey);
@@ -417,7 +417,7 @@ function writableFetch() {
     const owned = role === "buyerA";
     if (url.pathname === "/api/addresses") return json(200, { items:owned && state.address ? [state.address] : [] });
     if (url.pathname === "/api/creations") return json(200, { items:owned && state.creation ? [state.creation] : [] });
-    if (url.pathname === "/api/orders") return json(200, { items:owned && state.order ? [state.order] : [] });
+    if (url.pathname === "/api/orders") return json(200, { items:owned && state.order ? [state.order] : [],next_cursor:null });
     if (url.pathname === "/api/cart") return json(200, { items:[],cart_version:state.cartVersion });
     if (url.pathname === "/api/favorites") return json(200, { items:owned && state.favorite ? [{ product_id:"product-1" }] : [] });
     throw new Error(`Unexpected request: ${method} ${url.pathname}`);

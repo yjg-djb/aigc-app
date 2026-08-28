@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -8,9 +8,9 @@ import {
   commerceAuthenticationRequired,
   type CommerceReadState,
 } from "../../shared/commerce/commerceReadState.ts";
-import type { CommerceAddress, CommerceCartSnapshot, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCartSnapshot, CommerceOrder, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
 
-type CommerceCollection = readonly CommerceOrder[] | readonly CommerceAddress[] | CommerceCartSnapshot;
+type CommerceCollection = readonly CommerceAddress[] | CommerceCartSnapshot | CommerceOrderPage;
 type BoundReadState<T> = { readonly requestKey: string; readonly value: CommerceReadState<T> };
 
 function collectionIsEmpty(value: CommerceCollection): boolean {
@@ -73,7 +73,7 @@ function useCommerceCollection<T extends CommerceCollection>(
 }
 
 const readAddresses = () => commerceRepository.listAddresses();
-const readOrders = () => commerceRepository.listOrders();
+const readOrderPage = () => commerceRepository.listOrderPage({ limit: 20 });
 const readCart = () => commerceRepository.listCartSnapshot();
 
 export function useCommerceAddresses() {
@@ -81,7 +81,44 @@ export function useCommerceAddresses() {
 }
 
 export function useCommerceOrders() {
-  return useCommerceCollection(readOrders);
+  const firstPage = useCommerceCollection(readOrderPage);
+  const paginationInFlight = useRef<string | null>(null);
+  const [pageActivity, setPageActivity] = useState<{
+    readonly cursor: string | null;
+    readonly loading: boolean;
+    readonly failure: ReturnType<typeof classifyCommerceReadFailure> | null;
+  }>({ cursor: null, loading: false, failure: null });
+  const currentCursor = firstPage.state.status === "content" ? firstPage.state.data.nextCursor : null;
+  const loadingMore = Boolean(currentCursor && pageActivity.cursor === currentCursor && pageActivity.loading);
+  const loadMoreFailure = currentCursor && pageActivity.cursor === currentCursor ? pageActivity.failure : null;
+  const loadMore = useCallback(() => {
+    if (firstPage.state.status !== "content" || !firstPage.state.data.nextCursor || paginationInFlight.current) return;
+    const currentPage = firstPage.state.data;
+    const cursor = currentPage.nextCursor;
+    paginationInFlight.current = cursor;
+    setPageActivity({ cursor, loading: true, failure: null });
+    void commerceRepository.listOrderPage({ cursor, limit: 20 }).then((page) => {
+      if (paginationInFlight.current !== cursor) return;
+      const known = new Set(currentPage.items.map((item) => item.id));
+      firstPage.acceptAuthoritative({
+        items: [...currentPage.items, ...page.items.filter((item) => !known.has(item.id))],
+        nextCursor: page.nextCursor,
+      });
+    }).catch((error: unknown) => {
+      if (paginationInFlight.current === cursor) {
+        setPageActivity({ cursor, loading: false, failure: classifyCommerceReadFailure(error) });
+      }
+    }).finally(() => {
+      if (paginationInFlight.current === cursor) paginationInFlight.current = null;
+      setPageActivity((current) => current.cursor === cursor ? { ...current, loading: false } : current);
+    });
+  }, [firstPage]);
+  const retry = useCallback(() => {
+    paginationInFlight.current = null;
+    setPageActivity({ cursor: null, loading: false, failure: null });
+    firstPage.retry();
+  }, [firstPage]);
+  return { state: firstPage.state, retry, loadMore, loadingMore, loadMoreFailure };
 }
 
 export function useCommerceCart() {

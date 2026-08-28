@@ -10,6 +10,7 @@ import {
   type CommerceOrderFilter,
 } from "../../shared/commerce/commercePresentation.ts";
 import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
@@ -75,13 +76,27 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
     );
   }
 
-  return <OrderCenterContent orders={orders.state.data} onAfterSales={onAfterSales} onBack={onBack} onOpenOrder={onOpenOrder} onRefresh={orders.retry} />;
+  return <OrderCenterContent
+    hasMore={Boolean(orders.state.data.nextCursor)}
+    loadMoreFailure={orders.loadMoreFailure}
+    loadingMore={orders.loadingMore}
+    orders={orders.state.data.items}
+    onAfterSales={onAfterSales}
+    onBack={onBack}
+    onLoadMore={orders.loadMore}
+    onOpenOrder={onOpenOrder}
+    onRefresh={orders.retry}
+  />;
 }
 
-function OrderCenterContent({ orders, onAfterSales, onBack, onOpenOrder, onRefresh }: {
+function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onAfterSales, onBack, onLoadMore, onOpenOrder, onRefresh }: {
   readonly orders: readonly CommerceOrder[];
+  readonly hasMore: boolean;
+  readonly loadingMore: boolean;
+  readonly loadMoreFailure: CommerceReadFailure | null;
   readonly onAfterSales: () => void;
   readonly onBack: () => void;
+  readonly onLoadMore: () => void;
   readonly onOpenOrder: (orderId: string) => void;
   readonly onRefresh: () => void;
 }) {
@@ -120,7 +135,7 @@ function OrderCenterContent({ orders, onAfterSales, onBack, onOpenOrder, onRefre
           return (
             <Pressable
               key={entry.id}
-              accessibilityLabel={entry.id === "after_sales" ? entry.label : `${entry.label}，${count ? `${count}${copy.countSuffix}` : "暂无订单"}`}
+              accessibilityLabel={entry.id === "after_sales" ? entry.label : `${entry.label}，当前已加载 ${count}${copy.countSuffix}`}
               accessibilityRole="button"
               accessibilityState={entry.id === "after_sales" ? undefined : { selected }}
               onPress={() => entry.id === "after_sales" ? onAfterSales() : setFilter(entry.id)}
@@ -141,12 +156,28 @@ function OrderCenterContent({ orders, onAfterSales, onBack, onOpenOrder, onRefre
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         keyExtractor={(order) => order.id}
-        ListHeaderComponent={<View style={styles.listHeader}><Text accessibilityRole="header" style={styles.listTitle}>{sectionTitle}</Text><Text style={styles.listCount}>{visibleOrders.length}{copy.countSuffix}</Text></View>}
-        ListEmptyComponent={<View accessibilityRole="summary" style={styles.emptyState}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View><Text style={styles.emptyTitle}>没有匹配订单</Text><Text style={styles.emptyBody}>{normalizedQuery ? "请更换订单号或商品关键词。" : "当前筛选下没有订单。"}</Text></View>}
-        ListFooterComponent={<Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}><Text style={styles.refreshButtonText}>重新读取服务端</Text></Pressable>}
+        ListHeaderComponent={<View style={styles.listHeader}><Text accessibilityRole="header" style={styles.listTitle}>{sectionTitle}</Text><Text style={styles.listCount}>已加载 {visibleOrders.length}{copy.countSuffix}</Text></View>}
+        ListEmptyComponent={<View accessibilityRole="summary" style={styles.emptyState}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View><Text style={styles.emptyTitle}>没有匹配订单</Text><Text style={styles.emptyBody}>{normalizedQuery ? "当前已加载订单中没有匹配项，请更换订单号或商品关键词。" : "当前筛选下没有订单。"}</Text></View>}
+        ListFooterComponent={<OrderListFooter failure={loadMoreFailure} hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} onRefresh={onRefresh} />}
         renderItem={({ item }) => <OrderCard order={item} onOpen={() => onOpenOrder(item.id)} />}
         showsVerticalScrollIndicator={false}
       />
+    </View>
+  );
+}
+
+function OrderListFooter({ failure, hasMore, loading, onLoadMore, onRefresh }: {
+  readonly failure: CommerceReadFailure | null;
+  readonly hasMore: boolean;
+  readonly loading: boolean;
+  readonly onLoadMore: () => void;
+  readonly onRefresh: () => void;
+}) {
+  return (
+    <View style={styles.listFooter}>
+      {failure ? <View accessibilityRole="alert" style={styles.pageFailure}><Text style={styles.pageFailureTitle}>更多订单读取失败</Text><Text style={styles.pageFailureBody}>{failure.message}</Text>{failure.traceId ? <Text selectable style={styles.pageFailureTrace}>请求 ID：{failure.traceId}</Text> : null}</View> : null}
+      {hasMore ? <Pressable accessibilityRole="button" accessibilityState={{ busy: loading, disabled: loading }} disabled={loading} onPress={onLoadMore} style={({ pressed }) => [styles.loadMoreButton, loading && styles.loadMoreButtonDisabled, pressed && !loading && styles.pressed]}><Text style={styles.loadMoreButtonText}>{loading ? "正在读取更多订单…" : failure ? "重试加载更多" : "加载更多真实订单"}</Text></Pressable> : <Text accessibilityRole="summary" style={styles.pageEnd}>已展示全部已读取订单</Text>}
+      <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}><Text style={styles.refreshButtonText}>从第一页重新读取服务端</Text></Pressable>
     </View>
   );
 }
@@ -220,6 +251,15 @@ const styles = StyleSheet.create({
   emptyMark: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   emptyTitle: { ...typography.heading, color: colors.ink, marginTop: spacing.md },
   emptyBody: { ...typography.body, color: colors.muted, textAlign: "center", marginTop: spacing.xxs },
+  listFooter: { gap: spacing.sm, marginTop: spacing.sm },
+  pageFailure: { borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: spacing.md },
+  pageFailureTitle: { ...typography.body, color: colors.ink, fontWeight: "900" },
+  pageFailureBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
+  pageFailureTrace: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
+  loadMoreButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  loadMoreButtonDisabled: { opacity: 0.58 },
+  loadMoreButtonText: { ...typography.label, color: colors.inverse, fontWeight: "900" },
+  pageEnd: { ...typography.small, color: colors.muted, textAlign: "center", paddingVertical: spacing.xs },
   refreshButton: { minHeight: touchTargets.minimum, marginTop: spacing.sm, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   refreshButtonText: { ...typography.label, color: colors.ink },
   pressed: { opacity: 0.62 },

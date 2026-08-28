@@ -158,3 +158,8 @@ export type CommerceOrder = {
   readonly paymentDueAt: string | null;
   readonly expiredAt: string | null;
 };
+
+export type CommerceOrderPage = {
+  readonly items: readonly CommerceOrder[];
+  readonly nextCursor: string | null;
+};

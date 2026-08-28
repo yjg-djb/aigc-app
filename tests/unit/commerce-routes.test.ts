@@ -15,6 +15,27 @@ const principal = {
 };
 
 describe("commerce route authority receipts", () => {
+  it("passes opaque order cursors and bounded page sizes to the service", async () => {
+    const listOrders = vi.fn().mockResolvedValue({ items: [], next_cursor: null });
+    const send = vi.fn();
+    const route = createCommerceRoutes({
+      service: { listOrders } as never,
+      authenticate: vi.fn().mockResolvedValue(principal),
+      readJsonBody: vi.fn(),
+      send,
+    });
+
+    const handled = await route({
+      req: { method: "GET", headers: {} } as never,
+      res: { setHeader: vi.fn() } as never,
+      url: new URL("https://api.example.test/api/orders?cursor=opaque%2Bcursor&limit=20"),
+    });
+
+    expect(handled).toBe(true);
+    expect(listOrders).toHaveBeenCalledWith(principal, "opaque+cursor", "20");
+    expect(send).toHaveBeenCalledWith(expect.anything(), 200, { items: [], next_cursor: null });
+  });
+
   it("returns the order idempotency key and replay state as response headers", async () => {
     const key = "90000000-0000-4000-8000-000000000002";
     const createOrder = vi.fn().mockResolvedValue({ status: 201, item: { id: "order-1" }, replayed: false });

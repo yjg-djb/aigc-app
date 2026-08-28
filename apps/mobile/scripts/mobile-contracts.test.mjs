@@ -2148,16 +2148,18 @@ test("reads protected cart and orders through one client and normalizes trusted 
           ...orderApiFixture,
           order_items: [{ ...orderApiFixture.order_items[0], product_image: "/assets/order-cover.png" }],
         }],
+        next_cursor: "opaque+/next=",
       };
     },
   }, { publicAssetOrigin: "https://api.example.com" });
 
-  const [cart, orders] = await Promise.all([repository.listCart(), repository.listOrders()]);
+  const [cart, page] = await Promise.all([repository.listCart(), repository.listOrderPage({ cursor: "opaque+/cursor=", limit: 5 })]);
   assert.equal(cart[0].product.coverUrl, "https://api.example.com/assets/cart-cover.png");
-  assert.equal(orders[0].items[0].productImage, "https://api.example.com/assets/order-cover.png");
+  assert.equal(page.items[0].items[0].productImage, "https://api.example.com/assets/order-cover.png");
+  assert.equal(page.nextCursor, "opaque+/next=");
   assert.deepEqual(requests.map(({ path, options }) => [path, options.auth]), [
     ["/api/cart", "required"],
-    ["/api/orders", "required"],
+    ["/api/orders?limit=5&cursor=opaque%2B%2Fcursor%3D", "required"],
   ]);
 });
 
@@ -2169,6 +2171,9 @@ test("drops commerce read results when the protected session binding changes", a
   assert.match(source, /isMobileApiError\(error\) && error\.status === 404/);
   assert.match(source, /type BoundReadState/);
   assert.match(source, /boundState\.requestKey === requestKey/);
+  assert.match(source, /paginationInFlight/);
+  assert.match(source, /listOrderPage\(\{ cursor, limit: 20 \}\)/);
+  assert.match(source, /page\.items\.filter\(\(item\) => !known\.has\(item\.id\)\)/);
   assert.doesNotMatch(source, /demo|fallback|\bfetch\s*\(/i);
 });
 

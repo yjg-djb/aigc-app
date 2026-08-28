@@ -88,7 +88,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address + IdempotencyReceiptHeaders" },
   { method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
   { method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
-  { method:"GET",path:"/api/orders",access:"user",successStatus:200,successShape:"{ items: Order[] }" },
+  { method:"GET",path:"/api/orders?cursor&limit",access:"user",successStatus:200,successShape:"{ items: Order[], next_cursor: string|null }" },
   { method:"POST",path:"/api/orders",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (requires expected_cart_version)" },
   { method:"POST",path:"/api/orders/preflight",access:"user",successStatus:200,successShape:"CheckoutPreflight (requires expected_cart_version)" },
   { method:"GET",path:"/api/orders/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"Order" },
