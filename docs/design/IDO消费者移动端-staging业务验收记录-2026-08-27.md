@@ -42,7 +42,7 @@ App API Gateway 提交 `b2b4c00e132dc374b3c27021161b7279e19e21ab` 已部署到�
 
 1. 主 App 当前仍没有包含本批 JS/TS 成果的兼容二进制，现有身份 Spike 包不能替代主 App 验收。
 2. 在不新增 native-like 依赖的前提下，可继续接移动端结算预检与仅创建 `pending_payment / unpaid` 订单的 UI；成功必须依赖幂等回执和服务端重读，支付入口继续关闭。
-3. 约 2026-08-31，相关 Expo/TypeScript 版本满足仓库 `minimumReleaseAge=10080` 后，按单变量方式对齐版本并争取 Expo Doctor 21/21；不能直接追 `latest`。
+3. 2026-08-28 后续审计修正：Expo CLI 当前完整候选要到北京时间 2026-09-03 04:02:58 才满足仓库 `minimumReleaseAge=10080`，且候选漂移会继续顺延。执行前重新核对精确候选和 registry 时间，再按单变量方式对齐并争取 Expo Doctor 21/21；不能直接追 `latest`。
 4. 依赖稳定后，只有在用户明确授权时才生成新的主 App Android/iOS Development 与 Release-evidence 二进制。原生依赖或配置变化必须使用新二进制，不能用 OTA 替代。
 5. 双平台真机统一覆盖登录、401、断网、同键重试、冲突、换账号、杀进程/重启、受保护 Deep Link、账户、购物车/订单、内容互动、Safe Area、键盘、100%/135%/200% 字体、TalkBack/VoiceOver。
 6. 分享/举报、内容发布、真实 AI、支付、退款、推送和 Internal Release 继续分别立项，不从本次 staging 结果推断为已开放。
