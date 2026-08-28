@@ -10,8 +10,15 @@ export type OwnedContentReadState =
   | { readonly status: "authentication-required"; readonly message: string; readonly code: string; readonly traceId: string | null }
   | { readonly status: "offline"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
   | { readonly status: "error"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
-  | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[] }
-  | { readonly status: "content"; readonly items: readonly OwnedContentPublication[] };
+  | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: null }
+  | { readonly status: "content"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: string | null };
+
+export type OwnedContentPageFailure = {
+  readonly message: string;
+  readonly code: string;
+  readonly traceId: string | null;
+  readonly retryable: boolean;
+};
 
 function sorted(items: readonly OwnedContentPublication[]): readonly OwnedContentPublication[] {
   return [...items].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || right.id.localeCompare(left.id));
@@ -22,16 +29,25 @@ export function useOwnedContentPublications() {
   const [attempt, setAttempt] = useState(0);
   const scope = `${session.status}:${session.sessionBinding ?? "none"}:${attempt}`;
   const scopeRef = useRef(scope);
+  const paginationInFlight = useRef(false);
+  const paginationOwner = useRef<string | null>(null);
   const [snapshot, setSnapshot] = useState<{ readonly scope: string; readonly state: OwnedContentReadState }>({ scope, state: { status: "loading" } });
+  const [loadingMoreState, setLoadingMoreState] = useState<{ readonly scope: string; readonly value: boolean }>({ scope, value: false });
+  const [pageFailureState, setPageFailureState] = useState<{ readonly scope: string; readonly failure: OwnedContentPageFailure | null }>({ scope, failure: null });
+
+  useEffect(() => {
+    scopeRef.current = scope;
+  }, [scope]);
 
   useEffect(() => {
     let active = true;
-    scopeRef.current = scope;
+    paginationInFlight.current = false;
+    paginationOwner.current = null;
     if (session.status !== "authenticated") return () => { active = false; };
-    void ownedContent.listPublications().then((items) => {
+    void ownedContent.listPublicationPage({ limit: 20 }).then((page) => {
       if (!active || scopeRef.current !== scope) return;
-      const ordered = sorted(items);
-      setSnapshot({ scope, state: ordered.length ? { status: "content", items: ordered } : { status: "empty", items: ordered } });
+      const ordered = sorted(page.items);
+      setSnapshot({ scope, state: ordered.length ? { status: "content", items: ordered, nextCursor: page.nextCursor } : { status: "empty", items: ordered, nextCursor: null } });
     }).catch((error: unknown) => {
       if (!active || scopeRef.current !== scope) return;
       const failure = classifyMobileAccountReadFailure(error, "个人作品读取失败，请稍后重试。");
@@ -44,11 +60,45 @@ export function useOwnedContentPublications() {
   }, [scope, session.status]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
+  const loadMore = useCallback(() => {
+    if (session.status !== "authenticated" || snapshot.scope !== scope || snapshot.state.status !== "content" || !snapshot.state.nextCursor || paginationInFlight.current) return;
+    const requestedScope = scope;
+    const cursor = snapshot.state.nextCursor;
+    paginationInFlight.current = true;
+    paginationOwner.current = requestedScope;
+    setLoadingMoreState({ scope: requestedScope, value: true });
+    setPageFailureState({ scope: requestedScope, failure: null });
+    void ownedContent.listPublicationPage({ cursor, limit: 20 }).then((page) => {
+      if (scopeRef.current !== requestedScope) return;
+      setSnapshot((current) => {
+        if (current.scope !== requestedScope || current.state.status !== "content") return current;
+        const byId = new Map(current.state.items.map((item) => [item.id, item]));
+        for (const item of page.items) byId.set(item.id, item);
+        return { scope: requestedScope, state: { status: "content", items: sorted([...byId.values()]), nextCursor: page.nextCursor } };
+      });
+    }).catch((error: unknown) => {
+      if (scopeRef.current !== requestedScope) return;
+      const failure = classifyMobileAccountReadFailure(error, "更多个人作品读取失败，请稍后重试。");
+      if (failure.status === "authentication-required") {
+        setSnapshot({ scope: requestedScope, state: { status: "authentication-required", message: failure.message, code: failure.code, traceId: failure.traceId } });
+        return;
+      }
+      if (failure.status !== "loading" && failure.status !== "ready") {
+        setPageFailureState({ scope: requestedScope, failure: { message: failure.message, code: failure.code, traceId: failure.traceId, retryable: failure.retryable } });
+      }
+    }).finally(() => {
+      if (scopeRef.current === requestedScope) setLoadingMoreState({ scope: requestedScope, value: false });
+      if (paginationOwner.current === requestedScope) {
+        paginationInFlight.current = false;
+        paginationOwner.current = null;
+      }
+    });
+  }, [scope, session.status, snapshot]);
   const acceptAuthoritative = useCallback((publication: OwnedContentPublication) => {
     setSnapshot((current) => {
       if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
       const items = sorted([publication, ...current.state.items.filter((item) => item.id !== publication.id)]);
-      return { scope, state: { status: "content", items } };
+      return { scope, state: { status: "content", items, nextCursor: current.state.nextCursor } };
     });
   }, [scope]);
 
@@ -67,6 +117,9 @@ export function useOwnedContentPublications() {
     session,
     state,
     retry,
+    loadMore,
+    loadingMore: loadingMoreState.scope === scope && loadingMoreState.value,
+    pageFailure: pageFailureState.scope === scope ? pageFailureState.failure : null,
     acceptAuthoritative,
   };
 }

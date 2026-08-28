@@ -61,7 +61,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"DELETE",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"MutationResult" },
   { method:"GET",path:"/api/content/feed",access:"public",successStatus:200,successShape:"ContentFeedPage" },
   { method:"GET",path:"/api/content/creations/:creationId",access:"public",successStatus:200,successShape:"PublicContent" },
-  { method:"GET",path:"/api/content/publications/mine",access:"user",successStatus:200,successShape:"{ items: PrivateContentPublication[] }" },
+  { method:"GET",path:"/api/content/publications/mine?cursor&limit",access:"user",successStatus:200,successShape:"{ items: PrivateContentPublication[], next_cursor: string|null }" },
   { method:"POST",path:"/api/content/publications",access:"user",successStatus:201,successShape:"PrivateContentPublication" },
   { method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication" },
   { method:"DELETE",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication" },

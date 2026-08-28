@@ -1,5 +1,5 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import type { OwnedContentKind, OwnedContentPublication, OwnedPublicationStatus } from "./ownedContentTypes.ts";
+import type { OwnedContentKind, OwnedContentPublication, OwnedContentPublicationPage, OwnedPublicationStatus } from "./ownedContentTypes.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const KINDS = new Set<OwnedContentKind>(["design", "product", "scene", "video"]);
@@ -82,8 +82,15 @@ export function decodeOwnedContentPublication(value: unknown, path = "publicatio
   };
 }
 
-export function decodeOwnedContentPublications(value: unknown): readonly OwnedContentPublication[] {
+export function decodeOwnedContentPublicationPage(value: unknown): OwnedContentPublicationPage {
   const source = record(value, "publicationPage");
   if (!Array.isArray(source.items)) throw protocol("publicationPage.items 格式无效。");
-  return source.items.map((item, index) => decodeOwnedContentPublication(item, `publicationPage.items[${index}]`));
+  const nextCursor = nullableText(source.next_cursor, "publicationPage.next_cursor");
+  if (nextCursor !== null && (nextCursor.length > 4096 || !/^[A-Za-z0-9_-]+$/u.test(nextCursor))) {
+    throw protocol("publicationPage.next_cursor 格式无效。");
+  }
+  return {
+    items: source.items.map((item, index) => decodeOwnedContentPublication(item, `publicationPage.items[${index}]`)),
+    nextCursor,
+  };
 }

@@ -1,10 +1,11 @@
 import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import { decodeOwnedContentPublication, decodeOwnedContentPublications } from "./ownedContentDecoder.ts";
+import { decodeOwnedContentPublication, decodeOwnedContentPublicationPage } from "./ownedContentDecoder.ts";
 import type {
   CreateOwnedDraftInput,
   OwnedContentMutationReceipt,
   OwnedContentPublication,
+  OwnedContentPublicationPage,
   PublishOwnedContentInput,
   WithdrawOwnedContentInput,
 } from "./ownedContentTypes.ts";
@@ -12,7 +13,7 @@ import type {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export interface OwnedContentRepository {
-  listPublications(): Promise<readonly OwnedContentPublication[]>;
+  listPublicationPage(input?: { readonly cursor?: string | null; readonly limit?: number }): Promise<OwnedContentPublicationPage>;
   getPublication(creationId: string): Promise<OwnedContentPublication>;
   createDraft(input: CreateOwnedDraftInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
   publish(input: PublishOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
@@ -27,6 +28,19 @@ function contentId(value: string): string {
   const result = value.trim().toLowerCase();
   if (!UUID.test(result)) throw configuration("INVALID_OWNED_CONTENT_ID", "作品标识无效。");
   return result;
+}
+
+function pageLimit(value: number | undefined): number {
+  if (value === undefined) return 20;
+  if (!Number.isInteger(value) || value < 1 || value > 50) throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_PAGE_LIMIT_INVALID", message: "个人作品分页数量无效。" });
+  return value;
+}
+
+function pageCursor(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  const cursor = value.trim();
+  if (!cursor || cursor.length > 4096 || !/^[A-Za-z0-9_-]+$/u.test(cursor)) throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_CURSOR_INVALID", message: "个人作品分页游标无效。" });
+  return cursor;
 }
 
 function idempotencyKey(value: string): string {
@@ -81,8 +95,12 @@ async function verifiedMutation(
 
 export function createOwnedContentRepository(client: MobileApiClient): OwnedContentRepository {
   return {
-    async listPublications() {
-      return decodeOwnedContentPublications(await client.request<unknown>("/api/content/publications/mine", { auth: "required" }));
+    async listPublicationPage(input = {}) {
+      const limit = pageLimit(input.limit);
+      const cursor = pageCursor(input.cursor);
+      const query = new URLSearchParams({ limit: String(limit) });
+      if (cursor) query.set("cursor", cursor);
+      return decodeOwnedContentPublicationPage(await client.request<unknown>(`/api/content/publications/mine?${query.toString()}`, { auth: "required" }));
     },
 
     async getPublication(creationIdInput) {

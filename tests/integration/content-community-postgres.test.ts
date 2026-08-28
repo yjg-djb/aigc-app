@@ -1,7 +1,7 @@
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";
-import { contentFingerprint } from "../../server/context/content-community.ts";
+import { contentFingerprint,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -21,6 +21,22 @@ suite.sequential("content community PostgreSQL contract",()=>{
   afterAll(async()=>{await database?.close();});
 
   it("isolates private creations and keeps draft creation replay-safe",async()=>{const input={product_id:null,title:"Private design",payload:{story:"private"}},key="82000000-0000-4000-8000-000000000010",fingerprint=contentFingerprint(input),saved=await repository.saveCreation(author.accountId,input,key,fingerprint),replay=await repository.saveCreation(author.accountId,input,key,fingerprint);creationId=String(saved.item.id);expect(saved.replayed).toBe(false);expect(replay.replayed).toBe(true);expect(replay.item.id).toBe(creationId);await expect(repository.saveCreation(author.accountId,{...input,title:"Changed"},key,contentFingerprint({...input,title:"Changed"}))).rejects.toMatchObject({code:"CONTENT_DRAFT_IDEMPOTENCY_CONFLICT",statusCode:409});expect((await repository.listCreations(author.accountId)).some(item=>item.id===creationId)).toBe(true);expect(await repository.getOwnedCreation(viewer.accountId,creationId)).toBeNull();expect((await repository.listCreations(viewer.accountId)).some(item=>item.id===creationId)).toBe(false);await repository.setProductFavorite(author.accountId,productId,true);expect(await repository.listFavorites(author.accountId)).toHaveLength(1);expect(await repository.listFavorites(viewer.accountId)).toHaveLength(0);});
+
+  it("paginates owned publications without duplicates and preserves account isolation",async()=>{
+    for(const [index,key] of ["82000000-0000-4000-8000-000000000020","82000000-0000-4000-8000-000000000021"].entries()){
+      const input={product_id:null,title:`Paged design ${index}`,payload:{story:`page ${index}`}};
+      await repository.saveCreation(author.accountId,input,key,contentFingerprint(input));
+    }
+    const first=await repository.listPublications(author.accountId,null,2);
+    expect(first.items).toHaveLength(2);
+    expect(first.nextCursor).toEqual(expect.any(String));
+    const cursor=parseOwnedPublicationCursor(first.nextCursor,author.accountId);
+    const second=await repository.listPublications(author.accountId,cursor,2);
+    expect(second.items.length).toBeGreaterThan(0);
+    expect(new Set([...first.items,...second.items].map(item=>item.id)).size).toBe(first.items.length+second.items.length);
+    expect(()=>parseOwnedPublicationCursor(first.nextCursor,viewer.accountId)).toThrowError(expect.objectContaining({code:"CONTENT_PUBLICATION_CURSOR_ACCOUNT_MISMATCH"}));
+    expect((await repository.listPublications(viewer.accountId,null,20)).items).toHaveLength(0);
+  });
 
   it("publishes and withdraws with version and idempotency protection",async()=>{const input={expectedVersion:0,contentKind:"product" as const,title:"Public design",body:"A public design story",coverAssetRef:null,videoAssetRef:null,relatedProductIds:[productId]},key="82000000-0000-4000-8000-000000000001",fingerprint=contentFingerprint({creationId,input});const published=await repository.publish(author.accountId,creationId,input,key,fingerprint,"allow"),replay=await repository.publish(author.accountId,creationId,input,key,fingerprint,"allow");expect(published.item.publication_status).toBe("published");expect(published.replayed).toBe(false);expect(replay.item.publication_version).toBe(1);expect(replay.replayed).toBe(true);expect((await repository.listFeed(null,null,20)).items.some(item=>item.id===creationId)).toBe(true);await expect(repository.publish(author.accountId,creationId,{...input,title:"Changed"},key,contentFingerprint({creationId,input:{...input,title:"Changed"}}),"allow")).rejects.toMatchObject({code:"CONTENT_PUBLICATION_IDEMPOTENCY_CONFLICT",statusCode:409});const withdrawn=await repository.withdraw(author.accountId,creationId,1,"No longer public","82000000-0000-4000-8000-000000000002",contentFingerprint({creationId,version:1,why:"No longer public"}));expect(withdrawn.item.publication_status).toBe("deleted");expect(withdrawn.replayed).toBe(false);expect(await repository.getPublicCreation(null,creationId)).toBeNull();});
 

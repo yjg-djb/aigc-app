@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
@@ -12,8 +12,11 @@ import { useOwnedContentPublications, type OwnedContentReadState } from "./useOw
 export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
   const publications = useOwnedContentPublications();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const items = useMemo(() => publications.state.status === "content" || publications.state.status === "empty" ? publications.state.items : [], [publications.state]);
-  const selected = useMemo(() => items.find((item) => item.id === selectedId) ?? null, [items, selectedId]);
+  const readyState = publications.state.status === "content" || publications.state.status === "empty" ? publications.state : null;
+  const ready = readyState !== null;
+  const items = readyState?.items ?? [];
+  const nextCursor = readyState?.nextCursor ?? null;
+  const selected = items.find((item) => item.id === selectedId) ?? null;
   const mutations = useOwnedContentMutationController({
     sessionBinding: publications.session.sessionBinding,
     acceptAuthority: publications.acceptAuthoritative,
@@ -24,14 +27,16 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
     <View style={styles.screen}>
       <DetailHeader backLabel="我的" title="内容发布" subtitle="草稿、发布、审核与撤回均以服务端为准" onBack={onBack} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={styles.authorityBanner}>
+        <OwnedPublicationList
+          busy={mutations.busy}
+          header={<>
+            <View style={styles.authorityBanner}>
             <Text style={styles.authorityEyebrow}>SERVER AUTHORITY · IDEMPOTENT WRITES</Text>
             <Text accessibilityRole="header" style={styles.authorityTitle}>只确认真实草稿与发布状态</Text>
             <Text style={styles.authorityBody}>每次写入都校验幂等回执，再重新读取作品权威状态。当前不提供视频上传、分享、举报、支付、推送或真实 AI。</Text>
-          </View>
-          <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={() => void publications.session.signIn()} />
-          {publications.state.status === "content" || publications.state.status === "empty" ? (
+            </View>
+            <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={() => void publications.session.signIn()} />
+            {ready ? (
             <>
               <PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={() => void mutations.retry()} onSignIn={() => void publications.session.signIn()} />
               <PublicationComposer
@@ -43,16 +48,20 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
                 payloadLocked={mutations.payloadLocked}
                 selected={selected}
               />
-              <OwnedPublicationList
-                busy={mutations.busy}
-                items={items}
-                onSelect={(publication) => setSelectedId(publication.id)}
-                onWithdraw={(publication, reason) => void mutations.withdraw({ creationId: publication.id, expectedVersion: publication.publicationVersion, reason })}
-                selectedId={selectedId}
-              />
             </>
           ) : null}
-        </ScrollView>
+          </>}
+          items={items}
+          loadingMore={publications.loadingMore}
+          nextCursor={nextCursor}
+          onLoadMore={publications.loadMore}
+          onRestart={publications.retry}
+          onSelect={(publication) => setSelectedId(publication.id)}
+          onWithdraw={(publication, reason) => void mutations.withdraw({ creationId: publication.id, expectedVersion: publication.publicationVersion, reason })}
+          pageFailure={publications.pageFailure}
+          ready={ready}
+          selectedId={selectedId}
+        />
       </KeyboardAvoidingView>
     </View>
   );
@@ -80,7 +89,6 @@ function PublicationReadState({ state, busy, onRetry, onSignIn }: {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
   authorityBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: spacing.md },
   authorityEyebrow: { ...typography.utility, color: colors.inverseQuiet },
   authorityTitle: { ...typography.heading, color: colors.inverse, marginTop: spacing.xxs },

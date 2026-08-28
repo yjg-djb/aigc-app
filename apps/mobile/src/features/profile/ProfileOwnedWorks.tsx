@@ -22,7 +22,7 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
   return (
     <View style={styles.grid}>
       {visibleItems.map((work) => <Pressable key={work.id} accessibilityHint="打开真实发布管理" accessibilityLabel={`${work.title || "未命名草稿"}，${statusLabels[work.publicationStatus]}，版本 ${work.publicationVersion}`} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.card, pressed && styles.pressed]}><View style={styles.cardTop}><Text numberOfLines={2} style={styles.cardTitle}>{work.title || "未命名草稿"}</Text><View style={styles.status}><Text style={styles.statusText}>{work.moderationStatus === "hidden" ? "平台已隐藏" : statusLabels[work.publicationStatus]}</Text></View></View>{work.body ? <Text numberOfLines={3} style={styles.cardBody}>{work.body}</Text> : null}<Text style={styles.meta}>版本 {work.publicationVersion} · {new Date(work.updatedAt).toLocaleDateString("zh-CN")}</Text></Pressable>)}
-      {state.items.length > visibleItems.length ? <Pressable accessibilityHint={`还有 ${state.items.length - visibleItems.length} 个作品`} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>查看全部 {state.items.length} 个作品</Text></Pressable> : null}
+      {state.nextCursor || state.items.length > visibleItems.length ? <Pressable accessibilityHint={state.nextCursor ? `当前已加载 ${state.items.length} 个作品，发布管理可继续读取更多` : `还有 ${state.items.length - visibleItems.length} 个作品`} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{state.nextCursor ? "查看全部作品" : `查看全部 ${state.items.length} 个作品`}</Text></Pressable> : null}
     </View>
   );
 }

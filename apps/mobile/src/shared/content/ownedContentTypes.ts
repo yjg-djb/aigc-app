@@ -22,6 +22,11 @@ export type OwnedContentPublication = {
   readonly updatedAt: string;
 };
 
+export type OwnedContentPublicationPage = {
+  readonly items: readonly OwnedContentPublication[];
+  readonly nextCursor: string | null;
+};
+
 export type OwnedContentMutationReceipt = {
   readonly publication: OwnedContentPublication;
   readonly idempotencyKey: string;

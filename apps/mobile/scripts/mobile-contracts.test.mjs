@@ -1189,7 +1189,7 @@ test("reads and writes owned publications through verified idempotent contracts"
   const repository = createOwnedContentRepository({
     async request(path, options) {
       requests.push({ transport: "request", path, options });
-      return path === "/api/content/publications/mine" ? { items: [ownedContentFixture] } : ownedContentFixture;
+      return path.startsWith("/api/content/publications/mine?") ? { items: [ownedContentFixture], next_cursor: "next-page" } : ownedContentFixture;
     },
     async requestWithMetadata(path, options) {
       requests.push({ transport: "metadata", path, options });
@@ -1202,13 +1202,14 @@ test("reads and writes owned publications through verified idempotent contracts"
     },
   });
 
-  const items = await repository.listPublications();
+  const page = await repository.listPublicationPage({ cursor: "current-page", limit: 12 });
   const authority = await repository.getPublication(ownedContentFixture.id);
   const draft = await repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, key);
   const published = await repository.publish({ creationId: ownedContentFixture.id, expectedVersion: 0, kind: "product", title: "真实个人作品", body: "服务端保存的作品说明" }, key);
   const withdrawn = await repository.withdraw({ creationId: ownedContentFixture.id, expectedVersion: 1, reason: "用户主动撤回" }, key);
 
-  assert.equal(items[0].publicationStatus, "draft");
+  assert.equal(page.items[0].publicationStatus, "draft");
+  assert.equal(page.nextCursor, "next-page");
   assert.equal(authority.id, ownedContentFixture.id);
   assert.equal(draft.requestId, "request-owned");
   assert.equal(published.publication.publicationStatus, "published");
@@ -1221,6 +1222,17 @@ test("reads and writes owned publications through verified idempotent contracts"
   assert.equal(requests.find((item) => item.path === "/api/creations" && item.transport === "metadata").options.method, "POST");
   assert.equal(requests.find((item) => item.options?.method === "PATCH").options.body.expected_version, 0);
   assert.equal(requests.find((item) => item.options?.method === "DELETE").options.body.expected_version, 1);
+  const pageRequest = new URL(`https://mobile.invalid${requests.find((item) => item.path.startsWith("/api/content/publications/mine?")).path}`);
+  assert.equal(pageRequest.searchParams.get("cursor"), "current-page");
+  assert.equal(pageRequest.searchParams.get("limit"), "12");
+});
+
+test("rejects invalid owned publication page boundaries before transport", async () => {
+  let calls = 0;
+  const repository = createOwnedContentRepository({ async request() { calls += 1; return { items: [], next_cursor: null }; } });
+  await assert.rejects(repository.listPublicationPage({ limit: 0 }), (error) => isMobileApiError(error) && error.code === "OWNED_CONTENT_PAGE_LIMIT_INVALID");
+  await assert.rejects(repository.listPublicationPage({ cursor: "not a cursor!" }), (error) => isMobileApiError(error) && error.code === "OWNED_CONTENT_CURSOR_INVALID");
+  assert.equal(calls, 0);
 });
 
 test("rejects owned publication success without a verifiable idempotency receipt", async () => {
