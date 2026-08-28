@@ -93,9 +93,36 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     await expect(service.listCategories()).resolves.toMatchObject([
       { id:ids.category,name:"戒指",attributes:[{ id:ids.attribute,key:"material" }] },
     ]);
-    await expect(service.listProducts()).resolves.toMatchObject([
+    await expect(service.listProducts(null,"20")).resolves.toMatchObject({ items:[
       { id:ids.product,name:"星环戒指",base_price:199,stores:{ id:ids.store },product_variants:[{ id:ids.variant,price:219,stock:8 }] },
-    ]);
+    ] });
+  });
+
+  it("paginates same-millisecond products without duplicates or precision loss", async () => {
+    const productIds = Array.from({ length:55 },(_,index) => `41000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`);
+    const timestamps = productIds.map((_,index) => `2026-08-02 00:00:00.${String(index+1).padStart(6,"0")}+00`);
+    await database.query(`
+      insert into products (id,store_id,category_id,sku,name,category,description,base_price,status,metadata,created_at,updated_at)
+      select id, $3::uuid, $4::uuid, 'PAGE-'||ordinality, '分页商品 '||ordinality, '戒指', '分页连续性测试',
+        99, 'active', '{}'::jsonb, created_at, created_at
+      from unnest($1::uuid[],$2::timestamptz[]) with ordinality as source(id,created_at,ordinality)
+      on conflict (id) do update set created_at=excluded.created_at,updated_at=excluded.updated_at,status='active'
+    `,[productIds,timestamps,ids.store,ids.category]);
+
+    const seen = new Set<string>();
+    let cursor: string | null = null;
+    for (let pageNumber=0;pageNumber<20;pageNumber+=1) {
+      const page = await service.listProducts(cursor,"20");
+      expect(page.items.length).toBeLessThanOrEqual(20);
+      for (const product of page.items) {
+        expect(seen.has(product.id)).toBe(false);
+        seen.add(product.id);
+      }
+      cursor = page.next_cursor;
+      if (!cursor) break;
+    }
+    expect(cursor).toBeNull();
+    expect(productIds.every(id => seen.has(id))).toBe(true);
   });
 
   it("returns commerce snapshots and stable review cursors", async () => {

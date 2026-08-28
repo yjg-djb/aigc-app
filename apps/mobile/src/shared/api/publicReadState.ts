@@ -8,6 +8,18 @@ export type PublicReadState<T> =
 
 export const publicReadLoading = { status: "loading" } as const;
 
+export function classifyPublicReadFailure(error: unknown, message = "公开数据读取失败，请稍后重试。"): MobileApiError {
+  return isMobileApiError(error)
+    ? error
+    : new MobileApiError({
+        kind: "protocol",
+        code: "PUBLIC_READ_FAILED",
+        message,
+        retryable: true,
+        cause: error,
+      });
+}
+
 export async function settlePublicRead<T>(
   loader: () => Promise<T>,
   isEmpty: (data: T) => boolean,
@@ -18,14 +30,7 @@ export async function settlePublicRead<T>(
   } catch (error) {
     return {
       status: "error",
-      error: isMobileApiError(error)
-        ? error
-        : new MobileApiError({
-            kind: "protocol",
-            code: "PUBLIC_READ_FAILED",
-            message: "公开数据读取失败，请稍后重试。",
-            cause: error,
-          }),
+      error: classifyPublicReadFailure(error),
     };
   }
 }

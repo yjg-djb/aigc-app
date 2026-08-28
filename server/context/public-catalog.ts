@@ -92,6 +92,16 @@ export interface PublicProduct {
   readonly stores: PublicStore | null;
 }
 
+export interface ProductCursor {
+  readonly at: string;
+  readonly id: string;
+}
+
+export interface PublicProductPage {
+  readonly items: readonly PublicProduct[];
+  readonly nextCursor: string | null;
+}
+
 export interface PublicProductReview {
   readonly id: string;
   readonly product_id: string;
@@ -156,7 +166,7 @@ export interface MarketExperienceSnapshot {
 
 export interface CatalogReadRepository {
   listCategories(): Promise<readonly ProductCategorySchema[]>;
-  listProducts(): Promise<readonly PublicProduct[]>;
+  listProducts(cursor: ProductCursor | null, limit: number): Promise<PublicProductPage>;
   findProduct(productId: string): Promise<PublicProduct | null>;
   listProductReviews(
     productId: string,
@@ -191,6 +201,38 @@ export function requirePublicProductId(value: string): string {
 export function normalizeReviewLimit(value: string | null): number {
   const parsed = Number(value || 6);
   return Number.isInteger(parsed) ? Math.min(20, Math.max(1, parsed)) : 6;
+}
+
+export function normalizeProductLimit(value: string | null): number {
+  if (!value) return 20;
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw publicCatalogError("商品分页数量必须在 1 到 50 之间", 400, "PUBLIC_PRODUCT_PAGE_LIMIT_INVALID");
+  }
+  return limit;
+}
+
+export function encodeProductCursor(at: unknown, id: unknown): string {
+  const timestamp = at instanceof Date ? at.toISOString() : String(at);
+  if (timestamp.length > 80 || !Number.isFinite(new Date(timestamp).getTime())) {
+    throw publicCatalogError("商品分页时间无效", 500, "PUBLIC_PRODUCT_CURSOR_TIMESTAMP_INVALID");
+  }
+  return Buffer.from(JSON.stringify({ v:1,at:timestamp,id:requirePublicProductId(String(id)) }), "utf8").toString("base64url");
+}
+
+export function decodeProductCursor(value: string | null): ProductCursor | null {
+  if (!value) return null;
+  try {
+    if (value.length > 1_000 || !/^[A-Za-z0-9_-]+$/u.test(value)) throw new Error("invalid cursor encoding");
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
+    const at = String(parsed.at || "");
+    if (parsed.v !== 1 || at.length > 80 || !Number.isFinite(new Date(at).getTime())) {
+      throw new Error("invalid cursor payload");
+    }
+    return { at,id:requirePublicProductId(String(parsed.id || "")) };
+  } catch {
+    throw publicCatalogError("商品分页游标无效", 400, "PUBLIC_PRODUCT_CURSOR_INVALID");
+  }
 }
 
 export function encodeReviewCursor(review: PublicProductReview): string {

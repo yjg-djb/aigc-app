@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 interface PublicCatalogRoutesService {
   listCategories(): Promise<unknown>;
-  listProducts(): Promise<unknown>;
+  listProducts(cursor: string | null, limit: string | null): Promise<unknown>;
   productDetail(productId: string, reviewCursor: string | null, reviewLimit: string | null): Promise<unknown>;
   search(input: {
     readonly query: string | null;
@@ -54,7 +54,7 @@ export function createPublicCatalogRoutes(service: PublicCatalogRoutesService, s
       return true;
     }
     if (req.method === "GET" && url.pathname === "/api/products") {
-      send(res,200,{ items:await service.listProducts() });
+      send(res,200,await service.listProducts(url.searchParams.get("cursor"),url.searchParams.get("limit")));
       return true;
     }
     const detail = url.pathname.match(/^\/api\/products\/([^/]+)\/detail$/u);

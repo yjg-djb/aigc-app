@@ -5,11 +5,13 @@ import type {
   MarketExperienceSnapshot,
   ProductCategoryAttribute,
   ProductCategorySchema,
+  ProductCursor,
   PublicProduct,
   PublicProductReview,
   PublicProductVariant,
   SearchCandidate,
 } from "../../context/public-catalog.ts";
+import { encodeProductCursor } from "../../context/public-catalog.ts";
 
 type JsonObject = Record<string, unknown>;
 
@@ -50,6 +52,7 @@ interface ProductRow {
   readonly metadata: JsonObject;
   readonly created_at: Date | string;
   readonly updated_at: Date | string;
+  readonly cursor_at?: string;
   readonly store_name: string | null;
   readonly store_type: "brand" | "creator" | "merchant" | null;
   readonly store_status: string | null;
@@ -182,7 +185,7 @@ const productSelect = `
     product.delivery_min_days,product.delivery_max_days,product.after_sales_summary,
     product.shipping_method,product.shipping_fee,product.price_version,product.price_updated_at,
     product.customizable,product.customization_schema,product.status,product.metadata,
-    product.created_at,product.updated_at,store.name as store_name,store.store_type,
+    product.created_at,product.created_at::text as cursor_at,product.updated_at,store.name as store_name,store.store_type,
     store.status as store_status,store.owner_id as store_owner_id
   from products product
   join stores store on store.id=product.store_id
@@ -237,10 +240,25 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       }));
     },
 
-    async listProducts() {
-      const result = await database.query<ProductRow>(`${productSelect} order by product.created_at desc,product.id desc`);
-      const variants = await loadVariants(database, result.rows.map(row => row.id));
-      return result.rows.map(row => mapProduct(row, variants.get(row.id) || []));
+    async listProducts(cursor: ProductCursor | null, limit: number) {
+      const parameters: unknown[] = [];
+      const cursorSql = cursor
+        ? "and (product.created_at,product.id) < ($1::timestamptz,$2::uuid)"
+        : "";
+      if (cursor) parameters.push(cursor.at,cursor.id);
+      parameters.push(limit+1);
+      const result = await database.query<ProductRow>(
+        `${productSelect} ${cursorSql} order by product.created_at desc,product.id desc limit $${parameters.length}`,
+        parameters,
+      );
+      const hasMore = result.rows.length > limit;
+      const pageRows = result.rows.slice(0,limit);
+      const variants = await loadVariants(database, pageRows.map(row => row.id));
+      const last = pageRows.at(-1);
+      return {
+        items:pageRows.map(row => mapProduct(row, variants.get(row.id) || [])),
+        nextCursor:hasMore && last ? encodeProductCursor(last.cursor_at ?? last.created_at,last.id) : null,
+      };
     },
 
     async findProduct(productId) {

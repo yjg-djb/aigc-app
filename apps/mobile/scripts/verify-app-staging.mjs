@@ -66,7 +66,7 @@ async function verify() {
     request("/api/health"),
     request("/api/health/ready"),
     request("/api/market/experience?limit=40"),
-    request("/api/products"),
+    request("/api/products?limit=20"),
     request(`/api/search?q=${encodeURIComponent("滑雪服")}&type=all&limit=20`),
     request("/api/content/feed?feed=recommend&limit=10"),
     request("/api/account"),

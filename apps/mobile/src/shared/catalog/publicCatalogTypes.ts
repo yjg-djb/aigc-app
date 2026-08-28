@@ -47,6 +47,11 @@ export type PublicProduct = {
   readonly store: PublicStore | null;
 };
 
+export type PublicProductPage = {
+  readonly items: readonly PublicProduct[];
+  readonly nextCursor: string | null;
+};
+
 export type PublicProductDetail = {
   readonly product: PublicProduct;
   readonly commerce: {

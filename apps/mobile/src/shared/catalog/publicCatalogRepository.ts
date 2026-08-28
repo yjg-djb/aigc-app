@@ -4,7 +4,7 @@ import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publ
 import {
   decodePublicMarketExperience,
   decodePublicProductDetail,
-  decodePublicProductList,
+  decodePublicProductPage,
   decodePublicSearchPage,
 } from "./publicCatalogDecoder.ts";
 import type {
@@ -12,6 +12,7 @@ import type {
   PublicMarketExperience,
   PublicProduct,
   PublicProductDetail,
+  PublicProductPage,
   PublicSearchPage,
 } from "./publicCatalogTypes.ts";
 
@@ -30,7 +31,10 @@ export type CreatePublicCatalogRepositoryOptions = {
 };
 
 export interface PublicCatalogRepository {
-  listProducts(): Promise<readonly PublicProduct[]>;
+  listProductPage(options?: {
+    readonly cursor?: string | null;
+    readonly limit?: number;
+  }): Promise<PublicProductPage>;
   getProductDetail(productId: string, options?: {
     readonly reviewCursor?: string | null;
     readonly reviewLimit?: number;
@@ -90,9 +94,24 @@ export function createPublicCatalogRepository(
 ): PublicCatalogRepository {
   const publicAssetOrigin = normalizePublicAssetOrigin(options.publicAssetOrigin);
   return {
-    async listProducts() {
-      const payload = await client.request<unknown>("/api/products", { auth: "none" });
-      return decodePublicProductList(payload).map((product) => normalizedProductAssets(product, publicAssetOrigin));
+    async listProductPage(options = {}) {
+      const limit = normalizedLimit(options.limit, 20, 50, "PUBLIC_PRODUCT_PAGE_LIMIT_INVALID");
+      const parameters = new URLSearchParams({ limit:String(limit) });
+      if (options.cursor) parameters.set("cursor",options.cursor);
+      const payload = await client.request<unknown>(`/api/products?${parameters.toString()}`, { auth: "none" });
+      const page = decodePublicProductPage(payload);
+      if (page.nextCursor && (page.items.length === 0 || page.nextCursor === options.cursor)) {
+        throw new MobileApiError({
+          kind:"protocol",
+          code:"PUBLIC_PRODUCT_PAGE_CURSOR_STALLED",
+          message:"商品目录分页游标没有推进，已停止继续读取。",
+          details:{ cursor:options.cursor ?? null },
+        });
+      }
+      return {
+        ...page,
+        items:page.items.map((product) => normalizedProductAssets(product, publicAssetOrigin)),
+      };
     },
 
     async getProductDetail(productIdInput, options = {}) {

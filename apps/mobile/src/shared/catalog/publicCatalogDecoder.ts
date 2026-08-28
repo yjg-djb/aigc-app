@@ -5,6 +5,7 @@ import type {
   PublicMarketExperience,
   PublicProduct,
   PublicProductDetail,
+  PublicProductPage,
   PublicProductVariant,
   PublicSearchPage,
   PublicSearchResult,
@@ -137,8 +138,15 @@ export function decodePublicProduct(value: unknown, path = "product"): PublicPro
 }
 
 export function decodePublicProductList(value: unknown): readonly PublicProduct[] {
+  return decodePublicProductPage(value).items;
+}
+
+export function decodePublicProductPage(value: unknown): PublicProductPage {
   const source = record(value, "products");
-  return array(source.items, "products.items").map((item, index) => decodePublicProduct(item, `products.items[${index}]`));
+  return {
+    items:array(source.items, "products.items").map((item, index) => decodePublicProduct(item, `products.items[${index}]`)),
+    nextCursor:source.next_cursor === undefined ? null : nullableText(source.next_cursor, "products.next_cursor"),
+  };
 }
 
 export function decodePublicProductDetail(value: unknown): PublicProductDetail {

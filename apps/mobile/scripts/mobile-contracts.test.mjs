@@ -1035,21 +1035,22 @@ test("owns idempotency and protected headers inside the network client", async (
   });
 });
 
-test("decodes public products through one anonymous repository", async () => {
+test("decodes bounded public product pages through one anonymous repository", async () => {
   const requests = [];
   const repository = createPublicCatalogRepository({
     async request(path, options) {
       requests.push({ path, options });
-      return { items: [publicProductFixture] };
+      return { items: [publicProductFixture], next_cursor:"opaque-product-cursor" };
     },
   });
 
-  const products = await repository.listProducts();
-  assert.equal(products.length, 1);
-  assert.equal(products[0].name, "熔岩雪脊滑雪服");
-  assert.deepEqual(products[0].deliveryDays, { minimum: 7, maximum: 14 });
-  assert.equal(products[0].basePrice, 1280);
-  assert.deepEqual(requests, [{ path: "/api/products", options: { auth: "none" } }]);
+  const page = await repository.listProductPage({ cursor:"opaque+/cursor=",limit:20 });
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].name, "熔岩雪脊滑雪服");
+  assert.deepEqual(page.items[0].deliveryDays, { minimum: 7, maximum: 14 });
+  assert.equal(page.items[0].basePrice, 1280);
+  assert.equal(page.nextCursor, "opaque-product-cursor");
+  assert.deepEqual(requests, [{ path: "/api/products?limit=20&cursor=opaque%2B%2Fcursor%3D", options: { auth: "none" } }]);
 });
 
 test("resolves public asset paths against the configured public origin and rejects unsafe schemes", async () => {
@@ -1075,7 +1076,7 @@ test("resolves public asset paths against the configured public origin and rejec
     },
   }, { publicAssetOrigin: "https://staging.fcztcx.com" });
 
-  const [product] = await repository.listProducts();
+  const { items:[product] } = await repository.listProductPage();
   assert.equal(product.coverUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
   assert.equal(product.gallery[0], "https://cdn.example.com/gallery/lava.webp");
   assert.equal(product.variants[0].imageUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
@@ -1085,7 +1086,7 @@ test("resolves public asset paths against the configured public origin and rejec
       return { items: [{ ...publicProductFixture, cover_url: "data:image/png;base64,unsafe" }] };
     },
   }, { publicAssetOrigin: "https://staging.fcztcx.com" });
-  await assert.rejects(unsafeRepository.listProducts(), (error) => {
+  await assert.rejects(unsafeRepository.listProductPage(), (error) => {
     assert.equal(isMobileApiError(error), true);
     assert.equal(error.code, "INVALID_PUBLIC_ASSET_URL");
     return true;
@@ -1334,20 +1335,28 @@ test("loads one public content detail and rejects unsafe media URLs", async () =
 test("connects the staging market only after the public-read gate and never treats errors as demo success", async () => {
   const hook = await readFile(new URL("../src/features/market/useMarketCatalog.ts", import.meta.url), "utf8");
   const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const connected = await readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx", import.meta.url), "utf8");
   const eas = JSON.parse(await readFile(new URL("../eas.json", import.meta.url), "utf8"));
 
   assert.match(hook, /mobileApiConfiguration\.status === "configured" \? publicReadLoading : \{ status: "preview" \}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getMarketExperience\(\)/);
-  assert.match(hook, /publicCatalog\.listProducts\(\)/);
+  assert.match(hook, /publicCatalog\.listProductPage\(\{ limit:20 \}\)/);
+  assert.match(hook, /nextProductCursor/);
+  assert.match(hook, /filter\(\(product\) => !known\.has\(product\.id\)\)/);
   assert.match(hook, /settlePublicRead/);
   assert.doesNotMatch(hook, /catch[\s\S]*status: "preview"/);
   assert.match(market, /connectedMarket\.state\.status !== "preview"/);
-  assert.match(market, /class MarketFeatureBoundary extends Component/);
-  assert.match(market, /<ActivityIndicator color=\{colors\.inverse\}/);
-  assert.match(market, /accessibilityState=\{\{ busy \}\}/);
-  assert.match(market, /预发布市场暂未发布内容/);
-  assert.match(market, /查看真实详情 · 购买待账号接入/);
+  assert.match(market, /<ConnectedMarketScreen/);
+  assert.match(connected, /class MarketFeatureBoundary extends Component/);
+  assert.match(connected, /<ActivityIndicator color=\{colors\.inverse\}/);
+  assert.match(connected, /accessibilityState=\{\{ busy \}\}/);
+  assert.match(connected, /<FlatList<PublicProduct>/);
+  assert.match(connected, /更多商品读取失败/);
+  assert.match(connected, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
+  assert.match(connected, /搜索与数量仅作用于已加载/);
+  assert.match(connected, /预发布市场暂未发布内容/);
+  assert.match(connected, /查看真实详情 · 购买待账号接入/);
   assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/app-api");
 });
 
@@ -1355,6 +1364,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
+  const connected = await readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx", import.meta.url), "utf8");
   const hook = await readFile(new URL("../src/features/market/usePublicProductDetail.ts", import.meta.url), "utf8");
   const screen = await readFile(new URL("../src/features/market/PublicProductDetailScreen.tsx", import.meta.url), "utf8");
   const cartHook = await readFile(new URL("../src/features/market/usePublicProductCart.ts", import.meta.url), "utf8");
@@ -1364,7 +1374,8 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(app, /setSelectedPublicProductId\(id\)/);
   assert.match(app, /<PublicProductDetailScreen productId=\{selectedPublicProductId\}/);
   assert.match(app, /onOpenCart=\{\(\) => pushRoute\("cart"\)\}/);
-  assert.match(market, /onOpen=\{\(\) => onOpenProduct\(product\.id\)\}/);
+  assert.match(market, /onOpenProduct=\{onOpenProduct\}/);
+  assert.match(connected, /renderItem=\{\(\{ item \}\) => <ProductCard product=\{item\} onOpen=\{\(\) => onOpenProduct\(item\.id\)\}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getProductDetail\(productId\)/);
   assert.match(screen, /<PublicProductCartPanel/);
@@ -1460,7 +1471,7 @@ test("verifies complete staging public data, details, search, and image response
   const verifier = await readFile(new URL("./verify-app-staging.mjs", import.meta.url), "utf8");
 
   assert.match(verifier, /\/api\/market\/experience\?limit=40/);
-  assert.match(verifier, /request\("\/api\/products"\)/);
+  assert.match(verifier, /request\("\/api\/products\?limit=20"\)/);
   assert.match(verifier, /\/api\/search\?q=/);
   assert.match(verifier, /\/api\/content\/feed\?feed=recommend&limit=10/);
   assert.match(verifier, /decodePublicContentFeed/);
@@ -1481,7 +1492,7 @@ test("rejects malformed public payloads and invalid product identifiers", async 
     },
   });
 
-  await assert.rejects(repository.listProducts(), (error) => {
+  await assert.rejects(repository.listProductPage(), (error) => {
     assert.equal(isMobileApiError(error), true);
     assert.equal(error.code, "INVALID_PUBLIC_API_RESPONSE");
     assert.deepEqual(error.details, { path: "products.items[0].base_price" });
@@ -1490,6 +1501,19 @@ test("rejects malformed public payloads and invalid product identifiers", async 
   await assert.rejects(repository.getProductDetail("not-a-product-id"), (error) => {
     assert.equal(isMobileApiError(error), true);
     assert.equal(error.code, "INVALID_RESOURCE_ID");
+    return true;
+  });
+  await assert.rejects(repository.listProductPage({ limit:51 }), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "PUBLIC_PRODUCT_PAGE_LIMIT_INVALID");
+    return true;
+  });
+  const stalledRepository = createPublicCatalogRepository({
+    async request() { return { items:[],next_cursor:"stalled-cursor" }; },
+  });
+  await assert.rejects(stalledRepository.listProductPage({ cursor:"stalled-cursor" }), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "PUBLIC_PRODUCT_PAGE_CURSOR_STALLED");
     return true;
   });
   assert.equal(transportCalls, 1);

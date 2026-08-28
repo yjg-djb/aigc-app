@@ -20,7 +20,7 @@ export function createCatalogRoutes({
       return true;
     }
     if (url.pathname === "/api/products" && req.method === "GET") {
-      send(res, 200, { items:await catalogService.listActive() });
+      send(res, 200, { items:await catalogService.listActive(),next_cursor:null });
       return true;
     }
     if (url.pathname === "/api/merchant/store" && req.method === "GET") {

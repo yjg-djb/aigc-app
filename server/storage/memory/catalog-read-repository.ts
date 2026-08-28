@@ -8,6 +8,7 @@ import type {
   SearchCursor,
   SearchResourceType,
 } from "../../context/public-catalog.ts";
+import { encodeProductCursor } from "../../context/public-catalog.ts";
 
 export interface MemoryCatalogReadData {
   readonly categories?: readonly ProductCategorySchema[];
@@ -40,8 +41,17 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
         .filter(item => item.status === "active" && item.allows_products)
         .sort((left,right) => left.sort_order-right.sort_order || left.name.localeCompare(right.name));
     },
-    async listProducts() {
-      return products;
+    async listProducts(cursor,limit) {
+      const page = products
+        .filter(item => !cursor || item.created_at < cursor.at || (item.created_at === cursor.at && item.id < cursor.id))
+        .sort((left,right) => right.created_at.localeCompare(left.created_at) || right.id.localeCompare(left.id))
+        .slice(0,limit+1);
+      const visible = page.slice(0,limit);
+      const last = visible.at(-1);
+      return {
+        items:visible,
+        nextCursor:page.length > limit && last ? encodeProductCursor(last.created_at,last.id) : null,
+      };
     },
     async findProduct(productId) {
       return products.find(item => item.id === productId) || null;

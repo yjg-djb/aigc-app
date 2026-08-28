@@ -1,15 +1,19 @@
-import { describe,expect,it } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 import {
   decodeMarketCursor,
+  decodeProductCursor,
   decodeReviewCursor,
   decodeSearchCursor,
   encodeMarketCursor,
+  encodeProductCursor,
   encodeReviewCursor,
   encodeSearchCursor,
   normalizeSearchQuery,
+  normalizeProductLimit,
 } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
+import { createPublicCatalogRoutes } from "../../server/api/routes/public-catalog-routes.ts";
 import { createMemoryCatalogReadRepository } from "../../server/storage/memory/catalog-read-repository.ts";
 
 const productId = "40000000-0000-4000-8000-000000000001";
@@ -17,7 +21,11 @@ const reviewId = "60000000-0000-4000-8000-000000000001";
 const marketItemId = "80000000-0000-4000-8000-000000000001";
 
 describe("public catalog context", () => {
-  it("round-trips stable review, search, and market cursors", () => {
+  it("round-trips stable product, review, search, and market cursors", () => {
+    const productTimestamp = "2026-08-01 00:00:00.000123+00";
+    expect(decodeProductCursor(encodeProductCursor(productTimestamp,productId))).toEqual({
+      at:productTimestamp,id:productId,
+    });
     const review = {
       id:reviewId,product_id:productId,reviewer_name:"测试用户",rating:5,body:"很好",
       published_at:"2026-08-01T00:00:00.000Z",
@@ -42,6 +50,16 @@ describe("public catalog context", () => {
   it("normalizes search text and rejects control characters", () => {
     expect(normalizeSearchQuery("  星环   戒指 ")).toBe("星环 戒指");
     expect(() => normalizeSearchQuery("星环\u0000戒指")).toThrow("搜索关键词");
+  });
+
+  it("enforces strict public product page sizes and opaque cursor versions", () => {
+    expect(normalizeProductLimit(null)).toBe(20);
+    expect(normalizeProductLimit("50")).toBe(50);
+    for (const value of ["0","51","1.5","invalid"]) {
+      expect(() => normalizeProductLimit(value)).toThrow("商品分页数量");
+    }
+    const invalidVersion = Buffer.from(JSON.stringify({ v:2,at:"2026-08-01T00:00:00Z",id:productId }),"utf8").toString("base64url");
+    expect(() => decodeProductCursor(invalidVersion)).toThrow("商品分页游标无效");
   });
 });
 
@@ -74,5 +92,21 @@ describe("public catalog service with memory repository", () => {
     await expect(service.marketExperience(null,"40")).resolves.toMatchObject({
       fallback:true,items:[],version:{ source:"release_fallback",label:"IDO 市场基线" },
     });
+  });
+});
+
+describe("public catalog routes", () => {
+  it("forwards the opaque product cursor and strict page size", async () => {
+    const listProducts = vi.fn(async () => ({ items:[],next_cursor:null }));
+    const sent: unknown[] = [];
+    const route = createPublicCatalogRoutes({ listProducts } as never,(_response,status,payload) => sent.push({ status,payload }));
+    const handled = await route({
+      req:{ method:"GET",headers:{} } as never,
+      res:{} as never,
+      url:new URL("http://test/api/products?cursor=opaque%2B%2Fcursor%3D&limit=25"),
+    });
+    expect(handled).toBe(true);
+    expect(listProducts).toHaveBeenCalledWith("opaque+/cursor=","25");
+    expect(sent).toEqual([{ status:200,payload:{ items:[],next_cursor:null } }]);
   });
 });

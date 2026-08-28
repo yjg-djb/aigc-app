@@ -1,16 +1,16 @@
-import { Component, useState, type ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useState } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { demoStores } from "../../shared/catalog/demoStores";
-import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
-import { useMarketCatalog, type ConnectedMarketData, type MarketCatalogState } from "./useMarketCatalog";
+import { ConnectedMarketScreen } from "./ConnectedMarketScreen";
+import { useMarketCatalog } from "./useMarketCatalog";
 
 const copy = zhCN.entries.market;
 const productImages = [
@@ -51,7 +51,14 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
   const [savedFeatures, setSavedFeatures] = useState<number[]>([]);
   const connectedMarket = useMarketCatalog();
   if (connectedMarket.state.status !== "preview") {
-    return <MarketFeatureBoundary onReset={connectedMarket.retry}><ConnectedMarketScreen state={connectedMarket.state} onOpenProduct={onOpenProduct} onRetry={connectedMarket.retry} /></MarketFeatureBoundary>;
+    return <ConnectedMarketScreen
+      loadingMoreProducts={connectedMarket.loadingMoreProducts}
+      productPageFailure={connectedMarket.productPageFailure}
+      state={connectedMarket.state}
+      onLoadMoreProducts={connectedMarket.loadMoreProducts}
+      onOpenProduct={onOpenProduct}
+      onRetry={connectedMarket.retry}
+    />;
   }
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleProducts = marketProducts.filter((product) => {
@@ -155,163 +162,6 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
       </View>
     </ScrollView>
     </>
-  );
-}
-
-type ConnectedMarketState = Exclude<MarketCatalogState, { readonly status: "preview" }>;
-
-class MarketFeatureBoundary extends Component<{
-  readonly children: ReactNode;
-  readonly onReset: () => void;
-}, { readonly failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError(): { readonly failed: true } {
-    return { failed: true };
-  }
-
-  componentDidCatch(error: unknown): void {
-    console.error("market_render_failed", error);
-  }
-
-  private readonly reset = (): void => {
-    this.setState({ failed: false });
-    this.props.onReset();
-  };
-
-  render(): ReactNode {
-    return this.state.failed
-      ? <ScrollView contentContainerStyle={styles.content}><ConnectedMarketStateCard title="市场页面暂时无法显示" body="页面渲染遇到异常，请重新加载真实市场数据。" action="重新加载" onAction={this.reset} /></ScrollView>
-      : this.props.children;
-  }
-}
-
-function ConnectedMarketScreen({ state, onOpenProduct, onRetry }: {
-  state: ConnectedMarketState;
-  onOpenProduct: (id: string) => void;
-  onRetry: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-
-  return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.headerRow}>
-        <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
-        <View accessibilityLabel="预发布真实数据，只读" style={styles.readOnlyPill}>
-          <View style={styles.liveDot} />
-          <Text style={styles.readOnlyPillText}>真实数据 · 只读</Text>
-        </View>
-      </View>
-
-      <View accessibilityLabel={copy.search} style={styles.search}>
-        <SearchGlyph />
-        <TextInput
-          accessibilityLabel={copy.search}
-          autoCapitalize="none"
-          editable={state.status === "content"}
-          onChangeText={setQuery}
-          placeholder={state.status === "content" ? copy.search : "等待市场数据加载"}
-          placeholderTextColor={colors.quiet}
-          returnKeyType="search"
-          style={styles.searchInput}
-          value={query}
-        />
-        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={({ pressed }) => [styles.clearSearch, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
-      </View>
-
-      {state.status === "loading"
-        ? <ConnectedMarketStateCard title="正在连接预发布市场" body="正在核对服务版本和公开目录，请稍候。" busy />
-        : state.status === "error"
-          ? <ConnectedMarketStateCard title="市场数据暂时无法读取" body={state.error.message} action="重新加载" onAction={onRetry} />
-          : state.status === "empty"
-            ? <ConnectedMarketStateCard title="预发布市场暂未发布内容" body="连接和数据协议均正常；等待运营录入首批商品与市场栏目。" action="重新检查" onAction={onRetry} />
-            : <ConnectedMarketContent data={state.data} normalizedQuery={normalizedQuery} onOpenProduct={onOpenProduct} onRetry={onRetry} />}
-    </ScrollView>
-  );
-}
-
-function ConnectedMarketStateCard({ title, body, action, busy = false, onAction }: {
-  title: string;
-  body: string;
-  action?: string;
-  busy?: boolean;
-  onAction?: () => void;
-}) {
-  return (
-    <View accessibilityLiveRegion="polite" accessibilityState={{ busy }} style={styles.networkState}>
-      <View style={styles.networkStateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.networkStateMarkText}>IDO</Text>}</View>
-      <Text style={styles.networkStateTitle}>{title}</Text>
-      <Text style={styles.networkStateBody}>{body}</Text>
-      {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={styles.retryButton}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}
-    </View>
-  );
-}
-
-function ConnectedMarketContent({ data, normalizedQuery, onOpenProduct, onRetry }: {
-  data: ConnectedMarketData;
-  normalizedQuery: string;
-  onOpenProduct: (id: string) => void;
-  onRetry: () => void;
-}) {
-  const experienceItems = data.experience.items.filter((item) => !normalizedQuery || `${item.title}${item.subtitle}`.toLocaleLowerCase().includes(normalizedQuery));
-  const products = data.products.filter((product) => !normalizedQuery || `${product.name}${product.category}${product.description ?? ""}`.toLocaleLowerCase().includes(normalizedQuery));
-  const resultCount = experienceItems.length + products.length;
-
-  return (
-    <>
-      <View style={styles.liveStatusRow}>
-        <Text style={styles.liveStatusText}>市场版本 {data.experience.version.number}</Text>
-        <Text style={styles.liveStatusMeta}>{data.experience.version.label}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="刷新真实市场数据" onPress={onRetry} style={styles.liveRefresh}><Text style={styles.liveRefreshText}>刷新</Text></Pressable>
-      </View>
-
-      {experienceItems.length ? <View style={styles.sectionBlock}>
-        <SectionHeading title="市场精选" action={`${experienceItems.length} 项`} />
-        <View style={styles.liveExperienceGrid}>
-          {experienceItems.map((item) => (
-            <View key={item.id} style={styles.liveExperienceCard}>
-              {item.assetUrl ? <Image source={{ uri: item.assetUrl }} resizeMode="cover" style={styles.liveExperienceImage} /> : <View style={styles.liveAssetPlaceholder}><Text style={styles.liveAssetPlaceholderText}>IDO</Text></View>}
-              <View style={styles.liveExperienceShade} />
-              <View style={styles.liveExperienceCopy}>
-                <Text numberOfLines={1} style={styles.liveExperienceTitle}>{item.title}</Text>
-                <Text numberOfLines={2} style={styles.liveExperienceSubtitle}>{item.subtitle}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View> : null}
-
-      {products.length ? <View style={styles.sectionBlock}>
-        <SectionHeading title="真实商品目录" action={`${products.length} 件`} />
-        <View style={styles.grid}>
-          {products.map((product) => <ConnectedProductCard key={product.id} product={product} onOpen={() => onOpenProduct(product.id)} />)}
-        </View>
-      </View> : null}
-
-      {!resultCount ? <ConnectedMarketStateCard title="没有匹配结果" body="换一个关键词，或清除搜索内容后重试。" /> : null}
-    </>
-  );
-}
-
-function formatProductPrice(product: PublicProduct): string {
-  const amount = Number.isInteger(product.basePrice) ? product.basePrice.toFixed(0) : product.basePrice.toFixed(2);
-  return `${product.currency === "CNY" ? "¥" : `${product.currency} `}${amount}`;
-}
-
-function ConnectedProductCard({ product, onOpen }: { product: PublicProduct; onOpen: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}只读详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard, pressed && styles.pressed]}>
-      <View style={styles.productImageWrap}>
-        {product.coverUrl ? <Image source={{ uri: product.coverUrl }} resizeMode="cover" style={styles.productImage} /> : <View style={styles.liveAssetPlaceholder}><Text style={styles.liveAssetPlaceholderText}>IDO</Text></View>}
-        <View style={styles.productBadges}><Text style={styles.productBadge}>{product.category}</Text>{product.customizable ? <Text style={styles.customBadge}>支持定制</Text> : null}</View>
-      </View>
-      <View style={styles.productFooter}>
-        <View style={styles.productTitleRow}><Text numberOfLines={2} style={styles.productName}>{product.name}</Text><Text style={styles.productPrice}>{formatProductPrice(product)}</Text></View>
-        <Text numberOfLines={2} style={styles.productMeta}>{product.description || `${product.deliveryDays.minimum}–${product.deliveryDays.maximum} 天交付`}</Text>
-        <View style={styles.connectedReadOnlyAction}><Text style={styles.connectedReadOnlyActionText}>查看真实详情 · 购买待账号接入</Text></View>
-      </View>
-    </Pressable>
   );
 }
 
@@ -428,31 +278,5 @@ const styles = StyleSheet.create({
   emptyBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 4 },
   resetButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", marginTop: 14 },
   resetButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
-  readOnlyPill: { minHeight: 34, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", gap: 6 },
-  readOnlyPillText: { ...typography.utility, color: colors.secondaryInk, fontWeight: "800" },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.teal },
-  networkState: { minHeight: 280, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", padding: 26, marginTop: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, ...shadows.card },
-  networkStateMark: { width: 50, height: 50, borderRadius: 17, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  networkStateMarkText: { ...typography.utility, color: colors.inverse, fontWeight: "900", letterSpacing: 0.8 },
-  networkStateTitle: { ...typography.heading, color: colors.ink, textAlign: "center", marginTop: 15 },
-  networkStateBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 6, maxWidth: 280 },
-  retryButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", marginTop: 16 },
-  retryButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
-  liveStatusRow: { minHeight: touchTargets.minimum, marginTop: 12, borderRadius: 14, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingLeft: 12, flexDirection: "row", alignItems: "center", gap: 7 },
-  liveStatusText: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  liveStatusMeta: { ...typography.utility, color: colors.muted, flex: 1 },
-  liveRefresh: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  liveRefreshText: { ...typography.utility, color: colors.teal, fontWeight: "900" },
-  liveExperienceGrid: { marginTop: 8, gap: 10 },
-  liveExperienceCard: { minHeight: 150, borderRadius: 20, overflow: "hidden", backgroundColor: colors.softFill, ...shadows.card },
-  liveExperienceImage: { width: "100%", height: 150 },
-  liveExperienceShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.28)" },
-  liveAssetPlaceholder: { flex: 1, minHeight: 150, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  liveAssetPlaceholderText: { ...typography.heading, color: colors.quiet, fontWeight: "900", letterSpacing: 1.5 },
-  liveExperienceCopy: { position: "absolute", left: 14, right: 14, bottom: 13 },
-  liveExperienceTitle: { ...typography.heading, color: colors.inverse, fontWeight: "900" },
-  liveExperienceSubtitle: { ...typography.small, color: colors.inverseMuted, marginTop: 3 },
-  connectedReadOnlyAction: { minHeight: touchTargets.minimum, borderRadius: 11, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, marginTop: 10 },
-  connectedReadOnlyActionText: { ...typography.utility, color: colors.secondaryInk, textAlign: "center", fontWeight: "800" },
   pressed: { opacity: 0.62 },
 });

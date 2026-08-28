@@ -8,6 +8,7 @@ import type {
 } from "../context/public-catalog.ts";
 import {
   decodeMarketCursor,
+  decodeProductCursor,
   decodeReviewCursor,
   decodeSearchCursor,
   encodeMarketCursor,
@@ -15,6 +16,7 @@ import {
   encodeSearchCursor,
   latencyBucket,
   normalizeMarketLimit,
+  normalizeProductLimit,
   normalizeReviewLimit,
   normalizeSearchLimit,
   normalizeSearchQuery,
@@ -118,8 +120,9 @@ export function createPublicCatalogService(
     listCategories() {
       return repository.listCategories();
     },
-    listProducts() {
-      return repository.listProducts();
+    async listProducts(cursorInput: string | null, limitInput: string | null) {
+      const page = await repository.listProducts(decodeProductCursor(cursorInput),normalizeProductLimit(limitInput));
+      return { items:page.items,next_cursor:page.nextCursor };
     },
     async productDetail(productIdInput: string, reviewCursorInput: string | null, reviewLimitInput: string | null) {
       const productId = requirePublicProductId(productIdInput);
