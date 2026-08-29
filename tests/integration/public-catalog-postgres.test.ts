@@ -189,9 +189,9 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     await database.run(async transaction => {
       await transaction.query(`
         insert into stores (id,owner_id,name,slug,store_type,status,qualification_expires_at)
-        values ($1,$2,'失效店铺','inactive-market-store','merchant','draft','2099-01-01')
+        values ($1,null,'失效店铺','inactive-market-store','merchant','draft','2099-01-01')
         on conflict (id) do update set status='draft'
-      `,[inactiveStore,ids.profile]);
+      `,[inactiveStore]);
       await transaction.query(`
         insert into market_experience_items (id,version_id,item_key,item_type,sort_order,title,subtitle,payload,is_enabled)
         select id,$2::uuid,'page-section-'||ordinality,'section',100+ordinality,'分页栏目 '||ordinality,'有界读取','{}'::jsonb,true
