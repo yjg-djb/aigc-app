@@ -10,6 +10,7 @@ import {
   encodeReviewCursor,
   encodeSearchCursor,
   normalizeSearchQuery,
+  normalizeMarketLimit,
   normalizeProductLimit,
 } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
@@ -19,6 +20,11 @@ import { createMemoryCatalogReadRepository } from "../../server/storage/memory/c
 const productId = "40000000-0000-4000-8000-000000000001";
 const reviewId = "60000000-0000-4000-8000-000000000001";
 const marketItemId = "80000000-0000-4000-8000-000000000001";
+const marketVersion = {
+  id:"70000000-0000-4000-8000-000000000001",version_no:1,label:"八月精选",status:"published" as const,
+  cache_version:"71000000-0000-4000-8000-000000000001",layout:{},effective_from:"2026-08-01T00:00:00.000Z",
+  effective_until:null,published_at:"2026-08-01T00:00:00.000Z",
+};
 
 describe("public catalog context", () => {
   it("round-trips stable product, review, search, and market cursors", () => {
@@ -47,7 +53,9 @@ describe("public catalog context", () => {
       id:marketItemId,item_key:"star-store",item_type:"store" as const,sort_order:10,
       store_id:null,title:"星环商店",subtitle:"",asset_url:null,payload:{},is_enabled:true,store:null,
     };
-    expect(decodeMarketCursor(encodeMarketCursor(market))).toEqual({ sortOrder:10,id:marketItemId });
+    expect(decodeMarketCursor(encodeMarketCursor(marketVersion,market))).toEqual({
+      versionId:marketVersion.id,cacheVersion:marketVersion.cache_version,sortOrder:10,id:marketItemId,
+    });
   });
 
   it("normalizes search text and rejects control characters", () => {
@@ -63,6 +71,17 @@ describe("public catalog context", () => {
     }
     const invalidVersion = Buffer.from(JSON.stringify({ v:2,at:"2026-08-01T00:00:00Z",id:productId }),"utf8").toString("base64url");
     expect(() => decodeProductCursor(invalidVersion)).toThrow("商品分页游标无效");
+  });
+
+  it("enforces strict market page sizes and versioned cursor payloads", () => {
+    expect(normalizeMarketLimit(null)).toBe(40);
+    expect(normalizeMarketLimit("50")).toBe(50);
+    for (const value of ["0","51","1.5","invalid"]) {
+      expect(() => normalizeMarketLimit(value)).toThrow("市场分页数量");
+    }
+    const legacyCursor = Buffer.from(JSON.stringify({ sortOrder:10,id:marketItemId }),"utf8").toString("base64url");
+    expect(() => decodeMarketCursor(legacyCursor)).toThrow("市场分页游标不正确");
+    expect(() => decodeMarketCursor("not/a/base64url/cursor")).toThrow("市场分页游标不正确");
   });
 });
 
@@ -96,6 +115,25 @@ describe("public catalog service with memory repository", () => {
       fallback:true,items:[],version:{ source:"release_fallback",label:"IDO 市场基线" },
     });
   });
+
+  it("keeps market pages on one published version", async () => {
+    const items = [10,20,30].map((sortOrder,index) => ({
+      id:`80000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`,
+      item_key:`section-${index}`,item_type:"section" as const,sort_order:sortOrder,store_id:null,
+      title:`栏目 ${index}`,subtitle:"",asset_url:null,payload:{},is_enabled:true,store:null,
+    }));
+    const service = createPublicCatalogService(createMemoryCatalogReadRepository({ marketExperience:{ version:marketVersion,items } }));
+    const first = await service.marketExperience(null,"1");
+    expect(first.items).toHaveLength(1);
+    expect(first.next_cursor).toBeTruthy();
+    const second = await service.marketExperience(first.next_cursor,"1");
+    expect(second.items[0]).toMatchObject({ id:items[1]!.id });
+
+    const changed = { ...marketVersion,id:"70000000-0000-4000-8000-000000000002",version_no:2 };
+    const changedService = createPublicCatalogService(createMemoryCatalogReadRepository({ marketExperience:{ version:changed,items } }));
+    await expect(changedService.marketExperience(first.next_cursor,"1"))
+      .rejects.toMatchObject({ code:"MARKET_EXPERIENCE_VERSION_CHANGED" });
+  });
 });
 
 describe("public catalog routes", () => {
@@ -111,5 +149,32 @@ describe("public catalog routes", () => {
     expect(handled).toBe(true);
     expect(listProducts).toHaveBeenCalledWith("opaque+/cursor=","25");
     expect(sent).toEqual([{ status:200,payload:{ items:[],next_cursor:null } }]);
+  });
+
+  it("uses distinct ETags for distinct pages of the same market version", async () => {
+    const marketExperience = vi.fn(async (cursor: string | null) => ({
+      version:{ cache_version:marketVersion.cache_version },
+      items:[{ id:cursor ? "page-2" : "page-1" }],
+      next_cursor:cursor ? null : "cursor-2",
+      fallback:false,
+    }));
+    const route = createPublicCatalogRoutes({ marketExperience } as never,vi.fn());
+    const headers: string[] = [];
+    const response = () => ({
+      writeHead(_status: number, values: Record<string,string>) { headers.push(values.ETag); },
+      end() { return undefined; },
+    });
+    await route({
+      req:{ method:"GET",headers:{} } as never,
+      res:response() as never,
+      url:new URL("http://test/api/market/experience?limit=1"),
+    });
+    await route({
+      req:{ method:"GET",headers:{} } as never,
+      res:response() as never,
+      url:new URL("http://test/api/market/experience?limit=1&cursor=cursor-2"),
+    });
+    expect(headers).toHaveLength(2);
+    expect(headers[0]).not.toBe(headers[1]);
   });
 });

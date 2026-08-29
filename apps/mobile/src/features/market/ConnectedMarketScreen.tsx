@@ -1,5 +1,5 @@
 import { Component, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import type { MobileApiError } from "../../platform/network/apiError";
 import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes";
@@ -7,6 +7,7 @@ import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
+import { buildConnectedMarketRows, type ConnectedMarketRow, type MarketExperienceItem } from "./connectedMarketRows";
 import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog";
 
 const copy = zhCN.entries.market;
@@ -16,7 +17,10 @@ type Props = {
   readonly state: ConnectedMarketState;
   readonly loadingMoreProducts: boolean;
   readonly productPageFailure: MobileApiError | null;
+  readonly loadingMoreExperience: boolean;
+  readonly experiencePageFailure: MobileApiError | null;
   readonly onLoadMoreProducts: () => void;
+  readonly onLoadMoreExperience: () => void;
   readonly onOpenProduct: (id: string) => void;
   readonly onRetry: () => void;
 };
@@ -47,27 +51,19 @@ class MarketFeatureBoundary extends Component<{
   }
 }
 
-function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, onLoadMoreProducts, onOpenProduct, onRetry }: Props) {
+function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, loadingMoreExperience, experiencePageFailure, onLoadMoreProducts, onLoadMoreExperience, onOpenProduct, onRetry }: Props) {
   const [query,setQuery] = useState("");
-  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const viewport = useWindowDimensions();
   const data = state.status === "content" ? state.data : null;
-  const experienceItems = data?.experience.items.filter((item) => !normalizedQuery || `${item.title}${item.subtitle}`.toLocaleLowerCase().includes(normalizedQuery)) ?? [];
-  const products = data?.products.filter((product) => !normalizedQuery || `${product.name}${product.category}${product.description ?? ""}`.toLocaleLowerCase().includes(normalizedQuery)) ?? [];
-  const resultCount = experienceItems.length+products.length;
-  return <FlatList<PublicProduct>
-    columnWrapperStyle={products.length ? styles.productRow : undefined}
+  const singleColumn = viewport.fontScale >= 1.6 || viewport.width < 360;
+  const rows = data ? buildConnectedMarketRows(data,query,singleColumn ? 1 : 2) : [];
+  return <FlatList<ConnectedMarketRow>
     contentContainerStyle={styles.content}
-    data={products}
-    extraData={`${state.status}:${normalizedQuery}:${loadingMoreProducts}:${productPageFailure?.code ?? "none"}`}
+    data={rows}
+    extraData={`${state.status}:${query}:${singleColumn}:${loadingMoreExperience}:${experiencePageFailure?.code ?? "none"}:${loadingMoreProducts}:${productPageFailure?.code ?? "none"}`}
     keyboardDismissMode="on-drag"
     keyboardShouldPersistTaps="handled"
-    keyExtractor={(product) => product.id}
-    ListEmptyComponent={data && ((normalizedQuery && resultCount === 0) || (!normalizedQuery && data.products.length === 0))
-      ? <MarketStateCard
-          title={normalizedQuery ? "没有匹配结果" : "真实商品目录暂为空"}
-          body={normalizedQuery ? "搜索只覆盖当前已加载商品；可以清除关键词或继续加载下一页。" : "市场栏目可用，但当前没有可购买商品。"}
-        />
-      : null}
+    keyExtractor={(row) => row.id}
     ListFooterComponent={data ? <ProductPagination
       failure={productPageFailure}
       loading={loadingMoreProducts}
@@ -78,25 +74,29 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
     /> : null}
     ListHeaderComponent={<MarketHeader
       data={data}
-      experienceItems={experienceItems}
       query={query}
       state={state}
-      visibleProductCount={products.length}
       onQueryChange={setQuery}
       onRetry={onRetry}
     />}
-    numColumns={2}
-    renderItem={({ item }) => <ProductCard product={item} onOpen={() => onOpenProduct(item.id)} />}
+    renderItem={({ item }) => <ConnectedMarketRowView
+      data={data!}
+      experienceFailure={experiencePageFailure}
+      experienceLoading={loadingMoreExperience}
+      productColumns={singleColumn ? 1 : 2}
+      row={item}
+      onLoadMoreExperience={onLoadMoreExperience}
+      onOpenProduct={onOpenProduct}
+      onRestart={onRetry}
+    />}
     showsVerticalScrollIndicator={false}
   />;
 }
 
-function MarketHeader({ state, data, experienceItems, query, visibleProductCount, onQueryChange, onRetry }: {
+function MarketHeader({ state, data, query, onQueryChange, onRetry }: {
   readonly state: ConnectedMarketState;
   readonly data: ConnectedMarketData | null;
-  readonly experienceItems: ConnectedMarketData["experience"]["items"];
   readonly query: string;
-  readonly visibleProductCount: number;
   readonly onQueryChange: (value: string) => void;
   readonly onRetry: () => void;
 }) {
@@ -124,7 +124,7 @@ function MarketHeader({ state, data, experienceItems, query, visibleProductCount
     {state.status === "loading"
       ? <MarketStateCard title="正在连接预发布市场" body="正在核对服务版本和公开目录，请稍候。" busy />
       : state.status === "error"
-        ? <MarketStateCard alert title="市场数据暂时无法读取" body={state.error.message} action="重新加载" onAction={onRetry} />
+        ? <MarketStateCard alert title="市场数据暂时无法读取" body={state.error.message} meta={failureMeta(state.error)} action="重新加载" onAction={onRetry} />
         : state.status === "empty"
           ? <MarketStateCard title="预发布市场暂未发布内容" body="连接和数据协议均正常；等待运营录入首批商品与市场栏目。" action="重新检查" onAction={onRetry} />
           : data ? <>
@@ -133,20 +133,83 @@ function MarketHeader({ state, data, experienceItems, query, visibleProductCount
               <Text style={styles.liveStatusMeta}>{data.experience.version.label}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="刷新真实市场数据" onPress={onRetry} style={({ pressed }) => [styles.liveRefresh, pressed && styles.pressed]}><Text style={styles.liveRefreshText}>刷新</Text></Pressable>
             </View>
-            {experienceItems.length ? <View style={styles.sectionBlock}>
-              <SectionHeading title="市场精选" action={`${experienceItems.length} 项`} />
-              <View style={styles.experienceGrid}>{experienceItems.map((item) => <View key={item.id} style={styles.experienceCard}>
-                {item.assetUrl ? <Image accessibilityLabel={`${item.title}市场图片`} source={{ uri:item.assetUrl }} resizeMode="cover" style={styles.experienceImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
-                <View style={styles.experienceShade} />
-                <View style={styles.experienceCopy}><Text style={styles.experienceTitle}>{item.title}</Text><Text style={styles.experienceSubtitle}>{item.subtitle}</Text></View>
-              </View>)}</View>
-            </View> : null}
-            <View style={styles.catalogHeading}>
-              <SectionHeading title="真实商品目录" action={`当前显示 ${visibleProductCount} 件`} />
-              <Text style={styles.loadedScope}>搜索与数量仅作用于已加载的 {data.products.length} 件商品；{data.nextProductCursor ? "服务端仍有更多记录。" : "已到达服务端目录末尾。"}</Text>
-            </View>
           </> : null}
   </>;
+}
+
+function ConnectedMarketRowView({ row, data, productColumns, experienceLoading, experienceFailure, onLoadMoreExperience, onOpenProduct, onRestart }: {
+  readonly row: ConnectedMarketRow;
+  readonly data: ConnectedMarketData;
+  readonly productColumns: 1 | 2;
+  readonly experienceLoading: boolean;
+  readonly experienceFailure: MobileApiError | null;
+  readonly onLoadMoreExperience: () => void;
+  readonly onOpenProduct: (id: string) => void;
+  readonly onRestart: () => void;
+}) {
+  if (row.kind === "experience-heading") {
+    return <View style={styles.sectionHeading}><SectionHeading title="市场精选" action={`当前显示 ${row.visibleCount} 项`} /><Text style={styles.loadedScope}>搜索与数量仅作用于已加载的 {data.experience.items.length} 个栏目。</Text></View>;
+  }
+  if (row.kind === "experience") return <ExperienceCard item={row.item} />;
+  if (row.kind === "experience-pagination") {
+    return <ExperiencePagination
+      count={data.experience.items.length}
+      failure={experienceFailure}
+      loading={experienceLoading}
+      nextCursor={data.experience.nextCursor}
+      onLoadMore={onLoadMoreExperience}
+      onRestart={onRestart}
+    />;
+  }
+  if (row.kind === "catalog-heading") {
+    return <View style={styles.catalogHeading}>
+      <SectionHeading title="真实商品目录" action={`当前显示 ${row.visibleCount} 件`} />
+      <Text style={styles.loadedScope}>搜索与数量仅作用于已加载的 {data.products.length} 件商品；{data.nextProductCursor ? "服务端仍有更多记录。" : "已到达服务端目录末尾。"}</Text>
+    </View>;
+  }
+  if (row.kind === "product-row") {
+    return <View style={[styles.productRow,productColumns === 1 && styles.productRowSingle]}>{row.products.map(product => <ProductCard key={product.id} product={product} singleColumn={productColumns === 1} onOpen={() => onOpenProduct(product.id)} />)}</View>;
+  }
+  return <MarketStateCard
+    title={row.filtered ? "没有匹配结果" : "真实市场暂时没有可展示内容"}
+    body={row.filtered ? "搜索只覆盖当前已加载栏目与商品；可以清除关键词或继续读取后续页面。" : "连接和数据协议正常，等待运营发布市场栏目或商品。"}
+  />;
+}
+
+function ExperienceCard({ item }: { readonly item: MarketExperienceItem }) {
+  return <View style={styles.experienceCard}>
+    {item.assetUrl ? <Image accessibilityLabel={`${item.title}市场图片`} source={{ uri:item.assetUrl }} resizeMode="cover" style={styles.experienceImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
+    <View style={styles.experienceShade} />
+    <View style={styles.experienceCopy}><Text style={styles.experienceTitle}>{item.title}</Text><Text style={styles.experienceSubtitle}>{item.subtitle}</Text></View>
+  </View>;
+}
+
+function ExperiencePagination({ count, nextCursor, loading, failure, onLoadMore, onRestart }: {
+  readonly count: number;
+  readonly nextCursor: string | null;
+  readonly loading: boolean;
+  readonly failure: MobileApiError | null;
+  readonly onLoadMore: () => void;
+  readonly onRestart: () => void;
+}) {
+  const restart = Boolean(failure && !failure.retryable);
+  return <View style={styles.pagination}>
+    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{nextCursor ? `已加载 ${count} 个市场栏目，服务端仍有更多记录。` : `已读取全部 ${count} 个服务端市场栏目。`}</Text>
+    {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
+      <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多市场栏目读取失败</Text>
+      <Text style={styles.pageFailureBody}>{failure.message}</Text>
+      <Text selectable style={styles.pageFailureMeta}>错误代码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
+    </View> : null}
+    {nextCursor ? <Pressable
+      accessibilityHint={restart ? "丢弃当前版本游标并重新读取市场" : failure ? "使用同一个版本游标重试下一页" : "读取市场精选的下一页"}
+      accessibilityLabel={loading ? "正在读取更多市场栏目" : restart ? "重新读取市场" : failure ? "重试读取更多市场栏目" : "读取更多市场栏目"}
+      accessibilityRole="button"
+      accessibilityState={{ busy:loading,disabled:loading }}
+      disabled={loading}
+      onPress={restart ? onRestart : onLoadMore}
+      style={({ pressed }) => [styles.loadMore,loading && styles.disabled,pressed && !loading && styles.pressed]}
+    >{loading ? <ActivityIndicator color={colors.inverse} /> : null}<Text style={styles.loadMoreText}>{loading ? "正在读取更多…" : restart ? "重新读取市场" : failure ? "重试读取更多" : "读取更多精选"}</Text></Pressable> : null}
+  </View>;
 }
 
 function ProductPagination({ productCount, nextCursor, loading, failure, onLoadMore, onRestart }: {
@@ -177,10 +240,11 @@ function ProductPagination({ productCount, nextCursor, loading, failure, onLoadM
   </View>;
 }
 
-function MarketStateCard({ title, body, action, alert = false, busy = false, onAction }: {
+function MarketStateCard({ title, body, action, meta, alert = false, busy = false, onAction }: {
   readonly title: string;
   readonly body: string;
   readonly action?: string;
+  readonly meta?: string;
   readonly alert?: boolean;
   readonly busy?: boolean;
   readonly onAction?: () => void;
@@ -188,6 +252,7 @@ function MarketStateCard({ title, body, action, alert = false, busy = false, onA
   return <View accessibilityLiveRegion={alert ? "assertive" : "polite"} accessibilityRole={alert ? "alert" : undefined} accessibilityState={{ busy }} style={styles.networkState}>
     <View style={styles.networkStateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.networkStateMarkText}>IDO</Text>}</View>
     <Text style={styles.networkStateTitle}>{title}</Text><Text style={styles.networkStateBody}>{body}</Text>
+    {meta ? <Text selectable style={styles.networkStateMeta}>{meta}</Text> : null}
     {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}
   </View>;
 }
@@ -197,8 +262,8 @@ function formatProductPrice(product: PublicProduct): string {
   return `${product.currency === "CNY" ? "¥" : `${product.currency} `}${amount}`;
 }
 
-function ProductCard({ product,onOpen }: { readonly product: PublicProduct;readonly onOpen: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}只读详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard, pressed && styles.pressed]}>
+function ProductCard({ product,singleColumn,onOpen }: { readonly product: PublicProduct;readonly singleColumn: boolean;readonly onOpen: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}只读详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,singleColumn && styles.productCardSingle,pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
       {product.coverUrl ? <Image accessibilityLabel={`${product.name}商品图片`} source={{ uri:product.coverUrl }} resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
       <View style={styles.productBadges}><Text style={styles.productBadge}>{product.category}</Text>{product.customizable ? <Text style={styles.customBadge}>支持定制</Text> : null}</View>
@@ -209,6 +274,10 @@ function ProductCard({ product,onOpen }: { readonly product: PublicProduct;reado
       <View style={styles.readOnlyAction}><Text style={styles.readOnlyActionText}>查看真实详情 · 购买待账号接入</Text></View>
     </View>
   </Pressable>;
+}
+
+function failureMeta(error: MobileApiError): string {
+  return `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}`;
 }
 
 const styles = StyleSheet.create({
@@ -226,9 +295,8 @@ const styles = StyleSheet.create({
   liveStatusMeta: { ...typography.utility,color:colors.muted,flex:1 },
   liveRefresh: { minWidth:touchTargets.minimum,minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },
   liveRefreshText: { ...typography.utility,color:colors.teal,fontWeight:"900" },
-  sectionBlock: { marginTop:15 },
-  experienceGrid: { marginTop:8,gap:10 },
-  experienceCard: { minHeight:150,borderRadius:20,overflow:"hidden",backgroundColor:colors.softFill,...shadows.card },
+  sectionHeading: { marginTop:spacing.lg,marginBottom:spacing.xs },
+  experienceCard: { minHeight:150,marginTop:spacing.sm,borderRadius:20,overflow:"hidden",backgroundColor:colors.softFill,...shadows.card },
   experienceImage: { width:"100%",height:150 },
   experienceShade: { ...StyleSheet.absoluteFill,backgroundColor:"rgba(0,0,0,0.28)" },
   experienceCopy: { position:"absolute",left:14,right:14,bottom:13 },
@@ -237,8 +305,10 @@ const styles = StyleSheet.create({
   assetPlaceholder: { flex:1,minHeight:150,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center" },
   assetPlaceholderText: { ...typography.heading,color:colors.quiet,fontWeight:"900",letterSpacing:1.5 },
   catalogHeading: { marginTop:spacing.lg,marginBottom:spacing.sm },
-  productRow: { justifyContent:"space-between",marginBottom:spacing.md },
+  productRow: { flexDirection:"row",justifyContent:"space-between",gap:spacing.sm,marginBottom:spacing.md },
+  productRowSingle: { flexDirection:"column" },
   productCard: { width:"48.4%",borderRadius:20,overflow:"hidden",backgroundColor:colors.surface,...shadows.card },
+  productCardSingle: { width:"100%" },
   productImageWrap: { height:185,overflow:"hidden",backgroundColor:colors.softFill },
   productImage: { width:"100%",height:"100%" },
   productBadges: { position:"absolute",left:9,top:9,right:9,flexDirection:"row",flexWrap:"wrap",gap:4 },
@@ -265,6 +335,7 @@ const styles = StyleSheet.create({
   networkStateMarkText: { ...typography.utility,color:colors.inverse,fontWeight:"900",letterSpacing:0.8 },
   networkStateTitle: { ...typography.heading,color:colors.ink,textAlign:"center",marginTop:15 },
   networkStateBody: { ...typography.small,color:colors.muted,textAlign:"center",marginTop:6,maxWidth:280 },
+  networkStateMeta: { ...typography.utility,color:colors.muted,textAlign:"center",marginTop:spacing.xs },
   retryButton: { minHeight:touchTargets.minimum,borderRadius:radii.pill,backgroundColor:colors.ink,paddingHorizontal:20,alignItems:"center",justifyContent:"center",marginTop:16 },
   retryButtonText: { ...typography.small,color:colors.inverse,fontWeight:"900" },
   pressed: { opacity:0.62 },

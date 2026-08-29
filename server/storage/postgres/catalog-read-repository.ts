@@ -1,6 +1,7 @@
 import type { Database } from "../../core/database.ts";
 import type {
   CatalogReadRepository,
+  MarketCursor,
   MarketExperienceItem,
   MarketExperienceSnapshot,
   ProductCategoryAttribute,
@@ -11,7 +12,7 @@ import type {
   PublicProductVariant,
   SearchCandidate,
 } from "../../context/public-catalog.ts";
-import { encodeProductCursor } from "../../context/public-catalog.ts";
+import { assertMarketCursorVersion,encodeProductCursor } from "../../context/public-catalog.ts";
 
 type JsonObject = Record<string, unknown>;
 
@@ -101,6 +102,7 @@ interface MarketVersionRow {
 
 interface MarketItemRow extends Omit<MarketExperienceItem, "store" | "payload"> {
   readonly payload: JsonObject;
+  readonly topic_store_ids: unknown;
   readonly store_name: string | null;
   readonly store_type: "brand" | "creator" | "merchant" | null;
   readonly store_status: string | null;
@@ -352,40 +354,72 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       }));
     },
 
-    async loadMarketExperience(now) {
-      const versionResult = await database.query<MarketVersionRow>(`
-        select id,version_no,label,status,cache_version,layout,effective_from,effective_until,published_at
-        from market_experience_versions
-        where status='published' and effective_from <= $1
-          and (effective_until is null or effective_until > $1)
-        order by version_no desc limit 1
-      `, [now]);
-      const version = versionResult.rows[0];
-      if (!version) return null;
-      const itemsResult = await database.query<MarketItemRow>(`
-        select item.id,item.item_key,item.item_type,item.sort_order,item.store_id,item.title,item.subtitle,
-          item.asset_url,item.payload,item.is_enabled,store.name as store_name,store.store_type,
-          store.status as store_status,store.owner_id as store_owner_id,store.logo_url as store_logo_url,
-          store.description as store_description
-        from market_experience_items item left join stores store
-          on store.id=item.store_id and store.status='active' and store.qualification_expires_at > now()
-        where item.version_id=$1 and item.is_enabled=true order by item.sort_order,item.id
-      `, [version.id]);
-      return {
-        version:{
+    async loadMarketExperience(now, cursor: MarketCursor | null, limit) {
+      return database.run(async transaction => {
+        const versionResult = await transaction.query<MarketVersionRow>(`
+          select id,version_no,label,status,cache_version,layout,effective_from,effective_until,published_at
+          from market_experience_versions
+          where status='published' and effective_from <= $1
+            and (effective_until is null or effective_until > $1)
+          order by version_no desc limit 1
+        `, [now]);
+        const version = versionResult.rows[0];
+        if (!version) return null;
+        const publicVersion: MarketExperienceSnapshot["version"] = {
           ...version,version_no:Number(version.version_no),effective_from:iso(version.effective_from),
           effective_until:nullableIso(version.effective_until),published_at:nullableIso(version.published_at),
-        },
-        items:itemsResult.rows.map(row => ({
-          id:row.id,item_key:row.item_key,item_type:row.item_type,sort_order:row.sort_order,
-          store_id:row.store_id,title:row.title,subtitle:row.subtitle,asset_url:row.asset_url,
-          payload:row.payload,is_enabled:row.is_enabled,
-          store:row.store_id && row.store_name && row.store_type && row.store_status ? {
-            id:row.store_id,name:row.store_name,store_type:row.store_type,status:row.store_status,
-            owner_id:row.store_owner_id,logo_url:row.store_logo_url,description:row.store_description,
-          } : null,
-        })),
-      } satisfies MarketExperienceSnapshot;
+        };
+        assertMarketCursorVersion(cursor,publicVersion);
+        const itemsResult = await transaction.query<MarketItemRow>(`
+          with valid_stores as materialized (
+            select item.id as item_id,item.item_key,item.store_id,store.name as store_name,store.store_type,
+              store.status as store_status,store.owner_id as store_owner_id,store.logo_url as store_logo_url,
+              store.description as store_description
+            from market_experience_items item join stores store on store.id=item.store_id
+            where item.version_id=$1::uuid and item.is_enabled=true and item.item_type='store'
+              and store.status='active' and store.qualification_expires_at>$2::timestamptz
+          ), valid_store_refs as materialized (
+            select item_key as ref from valid_stores
+            union
+            select store_id::text as ref from valid_stores where store_id is not null
+          )
+          select item.id,item.item_key,item.item_type,item.sort_order,item.store_id,item.title,item.subtitle,
+            item.asset_url,item.payload,item.is_enabled,store.store_name,store.store_type,store.store_status,
+            store.store_owner_id,store.store_logo_url,store.store_description,
+            case when item.item_type='topic' then array(
+              select topic_ref.value
+              from jsonb_array_elements_text(case when jsonb_typeof(item.payload->'store_ids')='array'
+                then item.payload->'store_ids' else '[]'::jsonb end) with ordinality topic_ref(value,ordinality)
+              join valid_store_refs valid_ref on valid_ref.ref=topic_ref.value
+              order by topic_ref.ordinality
+            ) else null end as topic_store_ids
+          from market_experience_items item left join valid_stores store on store.item_id=item.id
+          where item.version_id=$1::uuid and item.is_enabled=true
+            and (item.item_type<>'store' or store.item_id is not null)
+            and (item.item_type<>'topic' or exists (
+              select 1 from jsonb_array_elements_text(case when jsonb_typeof(item.payload->'store_ids')='array'
+                then item.payload->'store_ids' else '[]'::jsonb end) topic_ref(value)
+              join valid_store_refs valid_ref on valid_ref.ref=topic_ref.value
+            ))
+            and ($3::integer is null or (item.sort_order,item.id)>($3::integer,$4::uuid))
+          order by item.sort_order,item.id limit $5
+        `, [version.id,now,cursor?.sortOrder ?? null,cursor?.id ?? null,limit]);
+        return {
+          version:publicVersion,
+          items:itemsResult.rows.map(row => ({
+            id:row.id,item_key:row.item_key,item_type:row.item_type,sort_order:row.sort_order,
+            store_id:row.store_id,title:row.title,subtitle:row.subtitle,asset_url:row.asset_url,
+            payload:row.item_type === "topic"
+              ? { ...row.payload,store_ids:stringArray(row.topic_store_ids) }
+              : row.payload,
+            is_enabled:row.is_enabled,
+            store:row.store_id && row.store_name && row.store_type && row.store_status ? {
+              id:row.store_id,name:row.store_name,store_type:row.store_type,status:row.store_status,
+              owner_id:row.store_owner_id,logo_url:row.store_logo_url,description:row.store_description,
+            } : null,
+          })),
+        } satisfies MarketExperienceSnapshot;
+      });
     },
   };
 }

@@ -8,6 +8,7 @@ import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessReposit
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
 import type { PublicMarketExperience, PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { mergeMarketExperiencePages } from "./marketExperiencePagination.ts";
 
 export type ConnectedMarketData = {
   readonly experience: PublicMarketExperience;
@@ -19,24 +20,31 @@ export type MarketCatalogState =
   | { readonly status: "preview" }
   | PublicReadState<ConnectedMarketData>;
 
+type PageActivity = {
+  readonly scope: number;
+  readonly loading: boolean;
+  readonly failure: MobileApiError | null;
+};
+
 export function useMarketCatalog(): {
   readonly state: MarketCatalogState;
   readonly retry: () => void;
   readonly loadMoreProducts: () => void;
   readonly loadingMoreProducts: boolean;
   readonly productPageFailure: MobileApiError | null;
+  readonly loadMoreExperience: () => void;
+  readonly loadingMoreExperience: boolean;
+  readonly experiencePageFailure: MobileApiError | null;
 } {
   const [attempt, setAttempt] = useState(0);
   const scopeRef = useRef(attempt);
-  const paginationOwner = useRef<string | null>(null);
+  const productPaginationOwner = useRef<string | null>(null);
+  const experiencePaginationOwner = useRef<string | null>(null);
   const [state, setState] = useState<MarketCatalogState>(
     mobileApiConfiguration.status === "configured" ? publicReadLoading : { status: "preview" },
   );
-  const [pageActivity, setPageActivity] = useState<{
-    readonly scope: number;
-    readonly loading: boolean;
-    readonly failure: MobileApiError | null;
-  }>({ scope: attempt, loading: false, failure: null });
+  const [productPageActivity, setProductPageActivity] = useState<PageActivity>({ scope:attempt,loading:false,failure:null });
+  const [experiencePageActivity, setExperiencePageActivity] = useState<PageActivity>({ scope:attempt,loading:false,failure:null });
 
   useEffect(() => {
     if (mobileApiConfiguration.status !== "configured") {
@@ -56,7 +64,7 @@ export function useMarketCatalog(): {
         });
       }
       const [experience, productPage] = await Promise.all([
-        publicCatalog.getMarketExperience(),
+        publicCatalog.getMarketExperience({ limit:20 }),
         publicCatalog.listProductPage({ limit:20 }),
       ]);
       return { experience, products:productPage.items,nextProductCursor:productPage.nextCursor };
@@ -73,20 +81,22 @@ export function useMarketCatalog(): {
   const retry = useCallback(() => {
     const nextAttempt = scopeRef.current + 1;
     scopeRef.current = nextAttempt;
-    paginationOwner.current = null;
+    productPaginationOwner.current = null;
+    experiencePaginationOwner.current = null;
     setState(publicReadLoading);
-    setPageActivity({ scope: nextAttempt, loading: false, failure: null });
+    setProductPageActivity({ scope:nextAttempt,loading:false,failure:null });
+    setExperiencePageActivity({ scope:nextAttempt,loading:false,failure:null });
     setAttempt(nextAttempt);
   }, []);
   const loadMoreProducts = useCallback(() => {
-    if (state.status !== "content" || !state.data.nextProductCursor || paginationOwner.current) return;
+    if (state.status !== "content" || !state.data.nextProductCursor || productPaginationOwner.current) return;
     const requestedScope = attempt;
     const cursor = state.data.nextProductCursor;
     const owner = `${requestedScope}:${cursor}`;
-    paginationOwner.current = owner;
-    setPageActivity({ scope:requestedScope,loading:true,failure:null });
+    productPaginationOwner.current = owner;
+    setProductPageActivity({ scope:requestedScope,loading:true,failure:null });
     void publicCatalog.listProductPage({ cursor,limit:20 }).then((page) => {
-      if (scopeRef.current !== requestedScope || paginationOwner.current !== owner) return;
+      if (scopeRef.current !== requestedScope || productPaginationOwner.current !== owner) return;
       setState((current) => {
         if (current.status !== "content") return current;
         const known = new Set(current.data.products.map((product) => product.id));
@@ -100,17 +110,51 @@ export function useMarketCatalog(): {
         };
       });
     }).catch((error: unknown) => {
-      if (scopeRef.current === requestedScope && paginationOwner.current === owner) {
-        setPageActivity({
+      if (scopeRef.current === requestedScope && productPaginationOwner.current === owner) {
+        setProductPageActivity({
           scope:requestedScope,
           loading:false,
           failure:classifyPublicReadFailure(error,"更多商品读取失败，请稍后重试。"),
         });
       }
     }).finally(() => {
-      if (paginationOwner.current === owner) paginationOwner.current = null;
+      if (productPaginationOwner.current === owner) productPaginationOwner.current = null;
       if (scopeRef.current === requestedScope) {
-        setPageActivity((current) => current.scope === requestedScope ? { ...current,loading:false } : current);
+        setProductPageActivity((current) => current.scope === requestedScope ? { ...current,loading:false } : current);
+      }
+    });
+  }, [attempt,state]);
+  const loadMoreExperience = useCallback(() => {
+    if (state.status !== "content" || !state.data.experience.nextCursor || experiencePaginationOwner.current) return;
+    const requestedScope = attempt;
+    const currentExperience = state.data.experience;
+    const cursor = currentExperience.nextCursor;
+    const owner = `${requestedScope}:${cursor}`;
+    experiencePaginationOwner.current = owner;
+    setExperiencePageActivity({ scope:requestedScope,loading:true,failure:null });
+    void publicCatalog.getMarketExperience({
+      cursor,limit:20,
+      expectedVersion:{ id:currentExperience.version.id,cacheVersion:currentExperience.version.cacheVersion },
+    }).then((page) => {
+      if (scopeRef.current !== requestedScope || experiencePaginationOwner.current !== owner) return;
+      setState((current) => {
+        if (current.status !== "content" || current.data.experience.nextCursor !== cursor) return current;
+        return { status:"content",data:{
+          ...current.data,
+          experience:mergeMarketExperiencePages(current.data.experience,page),
+        } };
+      });
+    }).catch((error: unknown) => {
+      if (scopeRef.current === requestedScope && experiencePaginationOwner.current === owner) {
+        setExperiencePageActivity({
+          scope:requestedScope,loading:false,
+          failure:classifyPublicReadFailure(error,"更多市场栏目读取失败，请稍后重试。"),
+        });
+      }
+    }).finally(() => {
+      if (experiencePaginationOwner.current === owner) experiencePaginationOwner.current = null;
+      if (scopeRef.current === requestedScope) {
+        setExperiencePageActivity((current) => current.scope === requestedScope ? { ...current,loading:false } : current);
       }
     });
   }, [attempt,state]);
@@ -118,7 +162,10 @@ export function useMarketCatalog(): {
     state,
     retry,
     loadMoreProducts,
-    loadingMoreProducts:pageActivity.scope === attempt && pageActivity.loading,
-    productPageFailure:pageActivity.scope === attempt ? pageActivity.failure : null,
+    loadingMoreProducts:productPageActivity.scope === attempt && productPageActivity.loading,
+    productPageFailure:productPageActivity.scope === attempt ? productPageActivity.failure : null,
+    loadMoreExperience,
+    loadingMoreExperience:experiencePageActivity.scope === attempt && experiencePageActivity.loading,
+    experiencePageFailure:experiencePageActivity.scope === attempt ? experiencePageActivity.failure : null,
   };
 }

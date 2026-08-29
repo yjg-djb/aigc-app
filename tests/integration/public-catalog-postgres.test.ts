@@ -180,6 +180,73 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     });
   });
 
+  it("keeps market projection bounded, filters invalid store references, and rejects version drift", async () => {
+    const sectionIds = Array.from({ length:55 },(_,index) => `81000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`);
+    const inactiveStore = "20000000-0000-4000-8000-000000000002";
+    const inactiveStoreItem = "82000000-0000-4000-8000-000000000001";
+    const mixedTopic = "83000000-0000-4000-8000-000000000001";
+    const invalidTopic = "83000000-0000-4000-8000-000000000002";
+    await database.run(async transaction => {
+      await transaction.query(`
+        insert into stores (id,owner_id,name,slug,store_type,status,qualification_expires_at)
+        values ($1,$2,'失效店铺','inactive-market-store','merchant','draft','2099-01-01')
+        on conflict (id) do update set status='draft'
+      `,[inactiveStore,ids.profile]);
+      await transaction.query(`
+        insert into market_experience_items (id,version_id,item_key,item_type,sort_order,title,subtitle,payload,is_enabled)
+        select id,$2::uuid,'page-section-'||ordinality,'section',100+ordinality,'分页栏目 '||ordinality,'有界读取','{}'::jsonb,true
+        from unnest($1::uuid[]) with ordinality as source(id,ordinality)
+        on conflict (id) do update set is_enabled=true,sort_order=excluded.sort_order
+      `,[sectionIds,ids.marketVersion]);
+      await transaction.query(`
+        insert into market_experience_items (id,version_id,item_key,item_type,sort_order,store_id,title,subtitle,payload,is_enabled)
+        values
+          ($1,$4,'inactive-ref','store',20,$5,'失效店铺','不应公开','{}',true),
+          ($2,$4,'mixed-topic','topic',30,null,'有效主题','只保留有效引用','{"store_ids":["star-ring","inactive-ref"]}',true),
+          ($3,$4,'invalid-topic','topic',40,null,'失效主题','不应公开','{"store_ids":["inactive-ref"]}',true)
+        on conflict (id) do update set is_enabled=true,payload=excluded.payload
+      `,[inactiveStoreItem,mixedTopic,invalidTopic,ids.marketVersion,inactiveStore]);
+    });
+
+    const seen = new Set<string>();
+    const projected = new Map<string,Record<string,unknown>>();
+    let cursor: string | null = null;
+    let firstCursor: string | null = null;
+    for (let pageNumber=0;pageNumber<10;pageNumber+=1) {
+      const page = await service.marketExperience(cursor,"20");
+      expect(page.items.length).toBeLessThanOrEqual(20);
+      for (const item of page.items) {
+        expect(seen.has(String(item.id))).toBe(false);
+        seen.add(String(item.id));
+        projected.set(String(item.id),item);
+      }
+      if (pageNumber === 0) firstCursor = page.next_cursor;
+      cursor = page.next_cursor;
+      if (!cursor) break;
+    }
+    expect(cursor).toBeNull();
+    expect(firstCursor).toBeTruthy();
+    expect(sectionIds.every(id => seen.has(id))).toBe(true);
+    expect(seen.has(ids.marketItem)).toBe(true);
+    expect(seen.has(mixedTopic)).toBe(true);
+    expect(seen.has(inactiveStoreItem)).toBe(false);
+    expect(seen.has(invalidTopic)).toBe(false);
+    expect(projected.get(mixedTopic)).toMatchObject({ payload:{ store_ids:["star-ring"] } });
+
+    const nextVersion = "70000000-0000-4000-8000-000000000002";
+    await database.query(`
+      insert into market_experience_versions (id,version_no,label,status,layout,effective_from,published_at)
+      values ($1,2,'九月精选','published','{}','2026-08-01T00:00:00Z','2026-08-02T00:00:00Z')
+      on conflict (id) do update set status='published',version_no=2
+    `,[nextVersion]);
+    try {
+      await expect(service.marketExperience(firstCursor,"20"))
+        .rejects.toMatchObject({ code:"MARKET_EXPERIENCE_VERSION_CHANGED" });
+    } finally {
+      await database.query("update market_experience_versions set status='archived' where id=$1",[nextVersion]);
+    }
+  });
+
   it("uses the public catalog index for the stable list order", async () => {
     const plan = await database.run(async transaction => {
       await transaction.query("set local enable_seqscan=off");

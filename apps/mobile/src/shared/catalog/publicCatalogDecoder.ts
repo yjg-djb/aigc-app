@@ -265,7 +265,7 @@ export function decodePublicMarketExperience(value: unknown): PublicMarketExperi
         payload: unknownRecord(marketItem.payload, `${path}.payload`),
       };
     }),
-    nextCursor: nullableText(source.next_cursor, "market.next_cursor"),
+    nextCursor: opaqueCursor(source.next_cursor, "market.next_cursor"),
     fallback: booleanValue(source.fallback, "market.fallback"),
   };
 }

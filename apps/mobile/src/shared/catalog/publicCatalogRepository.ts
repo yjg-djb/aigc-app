@@ -43,6 +43,7 @@ export interface PublicCatalogRepository {
   getMarketExperience(options?: {
     readonly cursor?: string | null;
     readonly limit?: number;
+    readonly expectedVersion?: Pick<PublicMarketExperience["version"], "id" | "cacheVersion">;
   }): Promise<PublicMarketExperience>;
 }
 
@@ -164,11 +165,33 @@ export function createPublicCatalogRepository(
     },
 
     async getMarketExperience(options = {}) {
-      const limit = normalizedLimit(options.limit, 40, 50, "MARKET_EXPERIENCE_INVALID");
+      const limit = normalizedLimit(options.limit, 20, 50, "MARKET_EXPERIENCE_INVALID");
+      if (options.cursor && !options.expectedVersion) {
+        throw configurationError("MARKET_EXPERIENCE_VERSION_REQUIRED", "读取更多市场栏目时必须保留首屏发布版本。");
+      }
       const parameters = new URLSearchParams({ limit: String(limit) });
       if (options.cursor) parameters.set("cursor", options.cursor);
       const payload = await client.request<unknown>(`/api/market/experience?${parameters.toString()}`, { auth: "none" });
       const experience = decodePublicMarketExperience(payload);
+      if (options.expectedVersion && (experience.version.id !== options.expectedVersion.id
+        || experience.version.cacheVersion !== options.expectedVersion.cacheVersion)) {
+        throw new MobileApiError({
+          kind:"protocol",
+          code:"MARKET_EXPERIENCE_VERSION_MISMATCH",
+          message:"市场发布版本已变化，请重新读取。",
+          details:{ expected:options.expectedVersion,received:{
+            id:experience.version.id,cacheVersion:experience.version.cacheVersion,
+          } },
+        });
+      }
+      if (experience.nextCursor && (experience.items.length === 0 || experience.nextCursor === options.cursor)) {
+        throw new MobileApiError({
+          kind:"protocol",
+          code:"MARKET_EXPERIENCE_CURSOR_STALLED",
+          message:"市场栏目分页游标没有推进，已停止继续读取。",
+          details:{ cursor:options.cursor ?? null },
+        });
+      }
       return {
         ...experience,
         items: experience.items.map((item) => ({

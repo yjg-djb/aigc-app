@@ -52,9 +52,12 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
   const connectedMarket = useMarketCatalog();
   if (connectedMarket.state.status !== "preview") {
     return <ConnectedMarketScreen
+      experiencePageFailure={connectedMarket.experiencePageFailure}
       loadingMoreProducts={connectedMarket.loadingMoreProducts}
+      loadingMoreExperience={connectedMarket.loadingMoreExperience}
       productPageFailure={connectedMarket.productPageFailure}
       state={connectedMarket.state}
+      onLoadMoreExperience={connectedMarket.loadMoreExperience}
       onLoadMoreProducts={connectedMarket.loadMoreProducts}
       onOpenProduct={onOpenProduct}
       onRetry={connectedMarket.retry}

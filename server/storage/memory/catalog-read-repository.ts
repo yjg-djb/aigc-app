@@ -1,5 +1,6 @@
 import type {
   CatalogReadRepository,
+  MarketCursor,
   MarketExperienceSnapshot,
   ProductCategorySchema,
   PublicProduct,
@@ -8,7 +9,7 @@ import type {
   SearchCursor,
   SearchResourceType,
 } from "../../context/public-catalog.ts";
-import { encodeProductCursor } from "../../context/public-catalog.ts";
+import { assertMarketCursorVersion,encodeProductCursor } from "../../context/public-catalog.ts";
 
 export interface MemoryCatalogReadData {
   readonly categories?: readonly ProductCategorySchema[];
@@ -28,6 +29,26 @@ function afterSearchCursor(item: SearchCandidate, cursor: SearchCursor | null): 
 
 function matchesType(candidate: SearchCandidate, type: SearchResourceType): boolean {
   return type === "all" || candidate.resource_type === type;
+}
+
+function afterMarketCursor(sortOrder: number, id: string, cursor: MarketCursor | null): boolean {
+  return !cursor || sortOrder > cursor.sortOrder || (sortOrder === cursor.sortOrder && id > cursor.id);
+}
+
+function visibleMarketItems(snapshot: MarketExperienceSnapshot) {
+  const validStores = snapshot.items.filter(item => item.is_enabled && item.item_type === "store" && item.store);
+  const storeRefs = new Set(validStores.flatMap(item => [item.item_key,item.store_id].filter((value): value is string => Boolean(value))));
+  return snapshot.items
+    .filter(item => item.is_enabled && (item.item_type !== "store" || Boolean(item.store)))
+    .map(item => {
+      if (item.item_type !== "topic") return item;
+      const refs = Array.isArray(item.payload.store_ids)
+        ? item.payload.store_ids.map(String).filter(ref => storeRefs.has(ref))
+        : [];
+      return { ...item,payload:{ ...item.payload,store_ids:refs } };
+    })
+    .filter(item => item.item_type !== "topic" || (item.payload.store_ids as readonly string[]).length > 0)
+    .sort((left,right) => left.sort_order-right.sort_order || left.id.localeCompare(right.id));
 }
 
 export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): CatalogReadRepository {
@@ -80,8 +101,16 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
         .filter(item => afterSearchCursor(item,input.cursor))
         .slice(0,input.limit);
     },
-    async loadMarketExperience() {
-      return data.marketExperience || null;
+    async loadMarketExperience(_now, cursor, limit) {
+      const snapshot = data.marketExperience || null;
+      if (!snapshot) return null;
+      assertMarketCursorVersion(cursor,snapshot.version);
+      return {
+        version:snapshot.version,
+        items:visibleMarketItems(snapshot)
+          .filter(item => afterMarketCursor(item.sort_order,item.id,cursor))
+          .slice(0,limit),
+      };
     },
   };
 }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 interface PublicCatalogRoutesService {
@@ -32,7 +33,9 @@ function sendMarketExperience(
   response: ServerResponse,
   payload: Awaited<ReturnType<PublicCatalogRoutesService["marketExperience"]>>,
 ): void {
-  const etag = `"market-${payload.version.cache_version}-${payload.items.length}-${payload.next_cursor || "end"}"`;
+  const body = JSON.stringify(payload);
+  const representation = createHash("sha256").update(body,"utf8").digest("base64url").slice(0,22);
+  const etag = `"market-${payload.version.cache_version}-${representation}"`;
   const headers = {
     ETag:etag,
     "Cache-Control":"public, max-age=60, stale-while-revalidate=300",
@@ -44,7 +47,7 @@ function sendMarketExperience(
     return;
   }
   response.writeHead(200,{ ...headers,"Content-Type":"application/json; charset=utf-8" });
-  response.end(JSON.stringify(payload));
+  response.end(body);
 }
 
 export function createPublicCatalogRoutes(service: PublicCatalogRoutesService, send: SendResponse) {

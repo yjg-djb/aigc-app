@@ -167,6 +167,13 @@ export interface MarketExperienceSnapshot {
   readonly items: readonly MarketExperienceItem[];
 }
 
+export interface MarketCursor {
+  readonly versionId: string;
+  readonly cacheVersion: string;
+  readonly sortOrder: number;
+  readonly id: string;
+}
+
 export interface CatalogReadRepository {
   listCategories(): Promise<readonly ProductCategorySchema[]>;
   listProducts(cursor: ProductCursor | null, limit: number): Promise<PublicProductPage>;
@@ -183,7 +190,7 @@ export interface CatalogReadRepository {
     readonly cursor: SearchCursor | null;
     readonly limit: number;
   }): Promise<readonly SearchCandidate[]>;
-  loadMarketExperience(now: string): Promise<MarketExperienceSnapshot | null>;
+  loadMarketExperience(now: string, cursor: MarketCursor | null, limit: number): Promise<MarketExperienceSnapshot | null>;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -331,20 +338,35 @@ export function normalizeMarketLimit(value: string | null): number {
   return limit;
 }
 
-export function encodeMarketCursor(item: MarketExperienceItem): string {
-  return Buffer.from(JSON.stringify({ sortOrder:item.sort_order,id:item.id }), "utf8").toString("base64url");
+export function encodeMarketCursor(version: MarketExperienceVersion, item: MarketExperienceItem): string {
+  return Buffer.from(JSON.stringify({
+    v:1,versionId:version.id,cacheVersion:version.cache_version,
+    sortOrder:item.sort_order,id:item.id,
+  }), "utf8").toString("base64url");
 }
 
-export function decodeMarketCursor(value: string | null): { readonly sortOrder: number;readonly id: string } | null {
+export function decodeMarketCursor(value: string | null): MarketCursor | null {
   if (!value) return null;
   try {
+    if (value.length > 1_000 || !/^[A-Za-z0-9_-]+$/u.test(value)) throw new Error("invalid cursor encoding");
     const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
     const sortOrder = Number(parsed.sortOrder);
-    const id = requirePublicProductId(String(parsed.id || ""));
-    if (!Number.isInteger(sortOrder) || sortOrder < 0) throw new Error("invalid cursor");
-    return { sortOrder,id };
+    const id = String(parsed.id || "").trim().toLowerCase();
+    const versionId = String(parsed.versionId || "").trim().toLowerCase();
+    const cacheVersion = String(parsed.cacheVersion || "").trim().toLowerCase();
+    if (parsed.v !== 1 || !Number.isInteger(sortOrder) || sortOrder < 0
+      || !UUID_PATTERN.test(id) || !UUID_PATTERN.test(versionId) || !UUID_PATTERN.test(cacheVersion)) {
+      throw new Error("invalid cursor");
+    }
+    return { versionId,cacheVersion,sortOrder,id };
   } catch {
     throw publicCatalogError("市场分页游标不正确", 400, "MARKET_EXPERIENCE_CURSOR_INVALID");
+  }
+}
+
+export function assertMarketCursorVersion(cursor: MarketCursor | null, version: MarketExperienceVersion): void {
+  if (cursor && (cursor.versionId !== version.id || cursor.cacheVersion !== version.cache_version)) {
+    throw publicCatalogError("市场发布版本已经变化，请重新读取", 409, "MARKET_EXPERIENCE_VERSION_CHANGED");
   }
 }
 

@@ -1151,39 +1151,80 @@ test("normalizes public search and keeps optional identity explicit", async () =
 
 test("decodes the public market experience without attaching identity", async () => {
   const requests = [];
+  const version = {
+    id: "30000000-0000-4000-8000-000000000001",
+    version_no: 2,
+    label: "IDO 市场",
+    cache_version: "30000000-0000-4000-8000-000000000002",
+    source: "database",
+  };
+  const item = {
+    id: "30000000-0000-4000-8000-000000000003",
+    item_key: "zdy-lab",
+    item_type: "store",
+    sort_order: 1,
+    store_id: "30000000-0000-4000-8000-000000000004",
+    title: "Z.D.Y LAB",
+    subtitle: "机能服装 / 雪山叙事",
+    asset_url: null,
+    payload: { type: "品牌", qualification_current: true },
+  };
   const repository = createPublicCatalogRepository({
     async request(path, options) {
       requests.push({ path, options });
       return {
-        version: {
-          id: "30000000-0000-4000-8000-000000000001",
-          version_no: 2,
-          label: "IDO 市场",
-          cache_version: "30000000-0000-4000-8000-000000000002",
-          source: "database",
-        },
-        items: [{
-          id: "30000000-0000-4000-8000-000000000003",
-          item_key: "zdy-lab",
-          item_type: "store",
-          sort_order: 1,
-          store_id: "30000000-0000-4000-8000-000000000004",
-          title: "Z.D.Y LAB",
-          subtitle: "机能服装 / 雪山叙事",
-          asset_url: null,
-          payload: { type: "品牌", qualification_current: true },
-        }],
-        next_cursor: null,
+        version,
+        items: [item],
+        next_cursor: path.includes("cursor=") ? null : "market-cursor-1",
         fallback: false,
       };
     },
   });
 
   const experience = await repository.getMarketExperience({ limit: 20 });
+  const continuation = await repository.getMarketExperience({
+    cursor:experience.nextCursor,
+    limit:20,
+    expectedVersion:{ id:experience.version.id,cacheVersion:experience.version.cacheVersion },
+  });
   assert.equal(experience.version.source, "database");
   assert.equal(experience.items[0].title, "Z.D.Y LAB");
+  assert.equal(continuation.nextCursor, null);
   assert.equal(requests[0].options.auth, "none");
+  assert.equal(requests[1].options.auth, "none");
   assert.equal(new URL(`https://mobile.invalid${requests[0].path}`).searchParams.get("limit"), "20");
+  assert.equal(new URL(`https://mobile.invalid${requests[1].path}`).searchParams.get("cursor"), "market-cursor-1");
+
+  await assert.rejects(repository.getMarketExperience({ cursor:"market-cursor-1" }), (error) => {
+    assert.equal(error.code,"MARKET_EXPERIENCE_VERSION_REQUIRED");
+    return true;
+  });
+  const mismatched = createPublicCatalogRepository({ async request() {
+    return { version:{ ...version,cache_version:"30000000-0000-4000-8000-000000000005" },items:[item],next_cursor:null,fallback:false };
+  } });
+  await assert.rejects(mismatched.getMarketExperience({
+    cursor:"market-cursor-1",expectedVersion:{ id:version.id,cacheVersion:version.cache_version },
+  }), (error) => {
+    assert.equal(error.code,"MARKET_EXPERIENCE_VERSION_MISMATCH");
+    return true;
+  });
+  const stalled = createPublicCatalogRepository({ async request() {
+    return { version,items:[item],next_cursor:"market-cursor-1",fallback:false };
+  } });
+  await assert.rejects(stalled.getMarketExperience({
+    cursor:"market-cursor-1",expectedVersion:{ id:version.id,cacheVersion:version.cache_version },
+  }), (error) => {
+    assert.equal(error.code,"MARKET_EXPERIENCE_CURSOR_STALLED");
+    return true;
+  });
+  const malformed = createPublicCatalogRepository({ async request() {
+    return { version,items:[item],next_cursor:"bad/cursor",fallback:false };
+  } });
+  await assert.rejects(malformed.getMarketExperience(), (error) => {
+    assert.equal(error.code,"INVALID_PUBLIC_API_RESPONSE");
+    assert.deepEqual(error.details,{ path:"market.next_cursor" });
+    return true;
+  });
 });
 
 test("decodes the public recommended feed through the typed optional-auth repository", async () => {
@@ -1365,7 +1406,9 @@ test("connects the staging market only after the public-read gate and never trea
 
   assert.match(hook, /mobileApiConfiguration\.status === "configured" \? publicReadLoading : \{ status: "preview" \}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
-  assert.match(hook, /publicCatalog\.getMarketExperience\(\)/);
+  assert.match(hook, /publicCatalog\.getMarketExperience\(\{ limit:20 \}\)/);
+  assert.match(hook, /expectedVersion:\{ id:currentExperience\.version\.id,cacheVersion:currentExperience\.version\.cacheVersion \}/);
+  assert.match(hook, /mergeMarketExperiencePages/);
   assert.match(hook, /publicCatalog\.listProductPage\(\{ limit:20 \}\)/);
   assert.match(hook, /nextProductCursor/);
   assert.match(hook, /filter\(\(product\) => !known\.has\(product\.id\)\)/);
@@ -1376,7 +1419,9 @@ test("connects the staging market only after the public-read gate and never trea
   assert.match(connected, /class MarketFeatureBoundary extends Component/);
   assert.match(connected, /<ActivityIndicator color=\{colors\.inverse\}/);
   assert.match(connected, /accessibilityState=\{\{ busy \}\}/);
-  assert.match(connected, /<FlatList<PublicProduct>/);
+  assert.match(connected, /<FlatList<ConnectedMarketRow>/);
+  assert.doesNotMatch(connected, /experienceItems\.map/);
+  assert.match(connected, /更多市场栏目读取失败/);
   assert.match(connected, /更多商品读取失败/);
   assert.match(connected, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
   assert.match(connected, /搜索与数量仅作用于已加载/);
@@ -1400,7 +1445,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(app, /<PublicProductDetailScreen productId=\{selectedPublicProductId\}/);
   assert.match(app, /onOpenCart=\{\(\) => pushRoute\("cart"\)\}/);
   assert.match(market, /onOpenProduct=\{onOpenProduct\}/);
-  assert.match(connected, /renderItem=\{\(\{ item \}\) => <ProductCard product=\{item\} onOpen=\{\(\) => onOpenProduct\(item\.id\)\}/);
+  assert.match(connected, /row\.products\.map\(product => <ProductCard/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getProductDetail\(productId\)/);
   assert.match(screen, /<PublicProductCartPanel/);

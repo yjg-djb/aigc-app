@@ -74,13 +74,10 @@ function publicSearchResult(record: SearchCandidate): Record<string, unknown> {
   return result;
 }
 
-function afterMarketCursor(item: MarketExperienceItem, cursor: { readonly sortOrder: number;readonly id: string } | null): boolean {
-  return !cursor || item.sort_order > cursor.sortOrder
-    || (item.sort_order === cursor.sortOrder && item.id > cursor.id);
-}
-
-function projectMarketItem(item: MarketExperienceItem): Record<string, unknown> | null {
-  if (item.item_type === "store" && !item.store) return null;
+function projectMarketItem(item: MarketExperienceItem): Record<string, unknown> {
+  if (item.item_type === "store" && !item.store) {
+    throw publicCatalogError("市场栏目投影无效", 500, "MARKET_EXPERIENCE_PROJECTION_INVALID");
+  }
   const store = item.store;
   const asset = safePublicImage(store?.logo_url || item.asset_url);
   return {
@@ -187,34 +184,23 @@ export function createPublicCatalogService(
     async marketExperience(cursorInput: string | null, limitInput: string | null) {
       const cursor = decodeMarketCursor(cursorInput);
       const limit = normalizeMarketLimit(limitInput);
-      const snapshot = await repository.loadMarketExperience(now());
-      const sourceItems = snapshot?.items || [];
-      const projected = sourceItems
-        .filter(item => item.is_enabled && afterMarketCursor(item,cursor))
-        .map(projectMarketItem)
-        .filter((item): item is Record<string, unknown> => Boolean(item));
-      const visibleStoreIds = new Set(projected
-        .filter(item => item.item_type === "store")
-        .flatMap(item => [item.item_key,item.store_id].filter((value): value is string => typeof value === "string")));
-      const topicFiltered = projected.map(item => {
-        if (item.item_type !== "topic") return item;
-        const payload = item.payload as Record<string, unknown>;
-        const storeIds = Array.isArray(payload.store_ids)
-          ? payload.store_ids.map(String).filter(id => visibleStoreIds.has(id))
-          : [];
-        return { ...item,payload:{ ...payload,store_ids:storeIds } };
-      }).filter(item => item.item_type !== "topic"
-        || ((item.payload as Record<string, unknown>).store_ids as readonly string[]).length > 0);
-      const page = topicFiltered.slice(0,limit+1);
-      const items = page.slice(0,limit);
-      const lastSource = items.length
-        ? sourceItems.find(item => item.id === items[items.length-1]!.id)
-        : null;
+      const snapshot = await repository.loadMarketExperience(now(),cursor,limit+1);
+      if (!snapshot) {
+        if (cursor) throw publicCatalogError("市场发布版本已经变化，请重新读取",409,"MARKET_EXPERIENCE_VERSION_CHANGED");
+        return {
+          version:{ ...FALLBACK_VERSION,source:"release_fallback" as const },
+          items:[],next_cursor:null,fallback:true,
+        };
+      }
+      const sourceItems = snapshot.items.slice(0,limit);
+      const lastSource = sourceItems.at(-1);
       return {
-        version:{ ...(snapshot?.version || FALLBACK_VERSION),source:snapshot ? "database" : "release_fallback" },
-        items,
-        next_cursor:page.length > limit && lastSource ? encodeMarketCursor(lastSource) : null,
-        fallback:!snapshot,
+        version:{ ...snapshot.version,source:"database" as const },
+        items:sourceItems.map(projectMarketItem),
+        next_cursor:snapshot.items.length > limit && lastSource
+          ? encodeMarketCursor(snapshot.version,lastSource)
+          : null,
+        fallback:false,
       };
     },
   };
