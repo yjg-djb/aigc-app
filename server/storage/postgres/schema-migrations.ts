@@ -1120,6 +1120,14 @@ drop trigger if exists platform_operational_alert_events_immutable on platform_o
 `;
 const paymentAnomalyAlertOutboxMigration:PostgresMigration={id:"0016_payment_anomaly_alert_outbox",checksum:createHash("sha256").update(paymentAnomalyAlertOutboxSql).digest("hex"),async up(transaction){await transaction.query(paymentAnomalyAlertOutboxSql);}};
 
+const paymentOperationsObservabilitySql=`
+create index if not exists payment_provider_events_orphaned_received_idx on payment_provider_events(received_at desc,id desc) where outcome='orphaned';
+create index if not exists payment_provider_events_orphaned_provider_received_idx on payment_provider_events(provider,received_at desc,id desc) where outcome='orphaned';
+create index if not exists payments_query_backlog_due_idx on payments((coalesce(last_provider_query_at,updated_at,created_at)),id) where status='pending' and provider_payment_id is not null;
+create index if not exists payments_query_backlog_page_idx on payments(created_at,id) where status='pending' and provider_payment_id is not null;
+`;
+const paymentOperationsObservabilityMigration:PostgresMigration={id:"0017_payment_operations_observability",checksum:createHash("sha256").update(paymentOperationsObservabilitySql).digest("hex"),async up(transaction){await transaction.query(paymentOperationsObservabilitySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1137,4 +1145,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   paymentAuthorityMigration,
   paymentAnomalyObservabilityMigration,
   paymentAnomalyAlertOutboxMigration,
+  paymentOperationsObservabilityMigration,
 ];
