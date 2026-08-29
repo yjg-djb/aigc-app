@@ -13,6 +13,7 @@ import { initializeRequestContext, readJsonBody, send, sendError } from "./api/h
 import { createRouter } from "./api/router.mjs";
 import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
+import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
 import { createContentCommunityRoutes } from "./api/routes/content-community-routes.ts";
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
 import { createSettlementRoutes } from "./api/routes/settlement-routes.ts";
@@ -47,6 +48,7 @@ import { createProductGovernanceService } from "./orchestration/product-governan
 import { createProductAssetService } from "./orchestration/product-asset-service.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createCommerceService } from "./orchestration/commerce-service.ts";
+import { createPaymentService } from "./orchestration/payment-service.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createSettlementService } from "./orchestration/settlement-service.ts";
@@ -66,6 +68,7 @@ import { createPostgresMerchantCatalogRepository } from "./storage/postgres/merc
 import { createPostgresProductGovernanceRepository } from "./storage/postgres/product-governance-repository.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
 import { createPostgresCommerceRepository } from "./storage/postgres/commerce-repository.ts";
+import { createPostgresPaymentRepository } from "./storage/postgres/payment-repository.ts";
 import { createPostgresContentRepository } from "./storage/postgres/content-community-repository.ts";
 import { createPostgresAfterSalesRepository } from "./storage/postgres/after-sales-repository.ts";
 import { createPostgresSettlementRepository } from "./storage/postgres/settlement-repository.ts";
@@ -424,8 +427,12 @@ const aiGenerationService = createAiGenerationService(
     : createMemoryAiGenerationRepository(),
   providerAiEngine,
 );
-const commerceService = postgresRuntime
-  ? createCommerceService(createPostgresCommerceRepository(postgresRuntime.database))
+const commerceRepository = postgresRuntime
+  ? createPostgresCommerceRepository(postgresRuntime.database)
+  : null;
+const commerceService = commerceRepository ? createCommerceService(commerceRepository) : null;
+const paymentService = postgresRuntime
+  ? createPaymentService(createPostgresPaymentRepository(postgresRuntime.database),paymentGateway,commerceRepository ?? undefined)
   : null;
 const contentCommunityService = postgresRuntime
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database))
@@ -493,6 +500,7 @@ const dispatchApiRoute = createRouter([
     send,
   })] : []),
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
+  ...(paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),

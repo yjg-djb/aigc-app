@@ -40,6 +40,20 @@ describe("API contract registry", () => {
       successShape: "AccountCenter",
     });
     expect(apiContracts).toContainEqual({
+      method: "POST",
+      path: "/api/orders/:orderId/payment-intents",
+      access: "user",
+      successStatus: 201,
+      successShape: "PaymentAuthority + IdempotencyReceiptHeaders",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "POST",
+      path: "/api/payments/provider-events/:provider",
+      access: "public",
+      successStatus: 200,
+      successShape: "VerifiedPaymentEventReceipt",
+    });
+    expect(apiContracts).toContainEqual({
       method: "PUT",
       path: "/api/content/creations/:creationId/reactions/:kind",
       access: "user",

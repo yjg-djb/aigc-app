@@ -1060,6 +1060,39 @@ do $$ begin if not exists(select 1 from pg_policies where schemaname=current_sch
 `;
 const contentPublicationAuthorityMigration:PostgresMigration={id:"0013_content_publication_authority",checksum:createHash("sha256").update(contentPublicationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(contentPublicationAuthoritySql);}};
 
+const paymentAuthoritySql=`
+alter table payments
+ add column if not exists amount_minor bigint,
+ add column if not exists idempotency_key uuid,
+ add column if not exists request_fingerprint text,
+ add column if not exists client_action jsonb not null default '{}'::jsonb,
+ add column if not exists provider_expires_at timestamptz,
+ add column if not exists failure_code text,
+ add column if not exists last_provider_query_at timestamptz,
+ add column if not exists completed_at timestamptz;
+update payments set amount_minor=round(amount*100)::bigint where amount_minor is null;
+alter table payments alter column amount_minor set not null;
+do $$ begin
+ if not exists(select 1 from pg_constraint where conname='payments_amount_minor_nonnegative') then alter table payments add constraint payments_amount_minor_nonnegative check(amount_minor>=0);end if;
+ if not exists(select 1 from pg_constraint where conname='payments_intent_evidence_complete') then alter table payments add constraint payments_intent_evidence_complete check((idempotency_key is null and request_fingerprint is null) or (idempotency_key is not null and request_fingerprint is not null));end if;
+end $$;
+create unique index if not exists payments_order_idempotency_idx on payments(order_id,idempotency_key) where idempotency_key is not null;
+create index if not exists payments_order_status_created_idx on payments(order_id,status,created_at desc,id desc);
+alter table orders add column if not exists payment_anomaly text;
+do $$ begin if not exists(select 1 from pg_constraint where conname='orders_payment_anomaly_allowed') then alter table orders add constraint orders_payment_anomaly_allowed check(payment_anomaly is null or payment_anomaly in('late_succeeded','duplicate_succeeded','amount_mismatch'));end if;end $$;
+create table if not exists payment_provider_events(
+ id uuid primary key default gen_random_uuid(),payment_id uuid references payments(id) on delete restrict,order_id uuid references orders(id) on delete restrict,
+ source_event_key text not null unique,outcome text not null check(outcome in('pending','failed','succeeded','late_succeeded','duplicate_succeeded','amount_mismatch','orphaned')),
+ provider text not null,provider_event_id text not null,provider_payment_id text not null,verification_method text not null check(verification_method in('webhook_signature','provider_query')),
+ signature_verified boolean not null default false,payload_hash text not null,amount_minor bigint not null check(amount_minor>=0),currency text not null,
+ occurred_at timestamptz not null,received_at timestamptz not null default now(),metadata jsonb not null default '{}'::jsonb
+);
+create index if not exists payment_provider_events_order_received_idx on payment_provider_events(order_id,received_at desc,id desc);
+create index if not exists payment_provider_events_provider_reference_idx on payment_provider_events(provider,provider_payment_id,occurred_at desc,id desc);
+drop trigger if exists payment_provider_events_immutable on payment_provider_events;create trigger payment_provider_events_immutable before update or delete on payment_provider_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const paymentAuthorityMigration:PostgresMigration={id:"0014_payment_authority",checksum:createHash("sha256").update(paymentAuthoritySql).digest("hex"),async up(transaction){await transaction.query(paymentAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1074,4 +1107,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   legacyDataContinuityMigration,
   checkoutAuthorityMigration,
   contentPublicationAuthorityMigration,
+  paymentAuthorityMigration,
 ];
