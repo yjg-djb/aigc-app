@@ -1100,6 +1100,26 @@ create index if not exists payment_provider_events_anomaly_outcome_received_idx 
 `;
 const paymentAnomalyObservabilityMigration:PostgresMigration={id:"0015_payment_anomaly_observability",checksum:createHash("sha256").update(paymentAnomalyObservabilitySql).digest("hex"),async up(transaction){await transaction.query(paymentAnomalyObservabilitySql);}};
 
+const paymentAnomalyAlertOutboxSql=`
+create unique index if not exists payment_provider_events_alert_link_idx on payment_provider_events(id,order_id,payment_id);
+create table if not exists platform_operational_alert_events(
+ id uuid primary key default gen_random_uuid(),deployment_scope text not null,event_type text not null check(event_type in('payment_anomaly')),
+ outcome text not null check(outcome in('amount_mismatch','duplicate_succeeded','late_succeeded')),provider text not null,
+ source_provider_event_id uuid not null unique,order_id uuid not null references orders(id) on delete restrict,payment_id uuid not null references payments(id) on delete restrict,
+ source_event_key text not null unique,created_at timestamptz not null default now(),
+ foreign key(source_provider_event_id,order_id,payment_id) references payment_provider_events(id,order_id,payment_id) on delete restrict
+);
+create index if not exists platform_operational_alert_window_idx on platform_operational_alert_events(deployment_scope,created_at desc,id desc);
+alter table platform_alert_delivery_jobs alter column alert_event_id drop not null;
+alter table platform_alert_delivery_jobs add column if not exists operational_event_id uuid references platform_operational_alert_events(id) on delete restrict;
+create unique index if not exists platform_alert_delivery_operational_event_idx on platform_alert_delivery_jobs(operational_event_id) where operational_event_id is not null;
+do $$ begin if not exists(select 1 from pg_constraint where conname='platform_alert_delivery_exactly_one_source') then alter table platform_alert_delivery_jobs add constraint platform_alert_delivery_exactly_one_source check(num_nonnulls(alert_event_id,operational_event_id)=1);end if;end $$;
+create or replace function validate_payment_anomaly_alert_source() returns trigger language plpgsql as $$ begin if not exists(select 1 from payment_provider_events e where e.id=new.source_provider_event_id and e.order_id=new.order_id and e.payment_id=new.payment_id and e.outcome=new.outcome and e.provider=new.provider and e.outcome in('amount_mismatch','duplicate_succeeded','late_succeeded')) then raise exception 'PAYMENT_ANOMALY_ALERT_SOURCE_INVALID';end if;return new;end $$;
+drop trigger if exists platform_operational_alert_source_valid on platform_operational_alert_events;create trigger platform_operational_alert_source_valid before insert or update on platform_operational_alert_events for each row execute function validate_payment_anomaly_alert_source();
+drop trigger if exists platform_operational_alert_events_immutable on platform_operational_alert_events;create trigger platform_operational_alert_events_immutable before update or delete on platform_operational_alert_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const paymentAnomalyAlertOutboxMigration:PostgresMigration={id:"0016_payment_anomaly_alert_outbox",checksum:createHash("sha256").update(paymentAnomalyAlertOutboxSql).digest("hex"),async up(transaction){await transaction.query(paymentAnomalyAlertOutboxSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1116,4 +1136,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   contentPublicationAuthorityMigration,
   paymentAuthorityMigration,
   paymentAnomalyObservabilityMigration,
+  paymentAnomalyAlertOutboxMigration,
 ];

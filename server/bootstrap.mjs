@@ -432,7 +432,7 @@ const commerceRepository = postgresRuntime
   : null;
 const commerceService = commerceRepository ? createCommerceService(commerceRepository) : null;
 const paymentService = postgresRuntime
-  ? createPaymentService(createPostgresPaymentRepository(postgresRuntime.database),paymentGateway,commerceRepository ?? undefined)
+  ? createPaymentService(createPostgresPaymentRepository(postgresRuntime.database,{deploymentScope:DEPLOYMENT_SCOPE,providerCode:alertDeliveryEngine.state.providerCode||"unconfigured"}),paymentGateway,commerceRepository ?? undefined)
   : null;
 const contentCommunityService = postgresRuntime
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database))
