@@ -54,6 +54,13 @@ describe("API contract registry", () => {
       successShape: "VerifiedPaymentEventReceipt",
     });
     expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/admin/payment-anomalies?outcome&cursor&limit",
+      access: "admin",
+      successStatus: 200,
+      successShape: "{ items: PaymentAnomalyItem[]; next_cursor: string|null }",
+    });
+    expect(apiContracts).toContainEqual({
       method: "PUT",
       path: "/api/content/creations/:creationId/reactions/:kind",
       access: "user",

@@ -1093,6 +1093,13 @@ drop trigger if exists payment_provider_events_immutable on payment_provider_eve
 `;
 const paymentAuthorityMigration:PostgresMigration={id:"0014_payment_authority",checksum:createHash("sha256").update(paymentAuthoritySql).digest("hex"),async up(transaction){await transaction.query(paymentAuthoritySql);}};
 
+const paymentAnomalyObservabilitySql=`
+do $$ begin if not exists(select 1 from pg_constraint where conname='payment_provider_events_anomaly_linked') then alter table payment_provider_events add constraint payment_provider_events_anomaly_linked check(outcome not in('amount_mismatch','duplicate_succeeded','late_succeeded') or (payment_id is not null and order_id is not null));end if;end $$;
+create index if not exists payment_provider_events_anomaly_received_idx on payment_provider_events(received_at desc,id desc) where outcome in('amount_mismatch','duplicate_succeeded','late_succeeded');
+create index if not exists payment_provider_events_anomaly_outcome_received_idx on payment_provider_events(outcome,received_at desc,id desc) where outcome in('amount_mismatch','duplicate_succeeded','late_succeeded');
+`;
+const paymentAnomalyObservabilityMigration:PostgresMigration={id:"0015_payment_anomaly_observability",checksum:createHash("sha256").update(paymentAnomalyObservabilitySql).digest("hex"),async up(transaction){await transaction.query(paymentAnomalyObservabilitySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1108,4 +1115,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   checkoutAuthorityMigration,
   contentPublicationAuthorityMigration,
   paymentAuthorityMigration,
+  paymentAnomalyObservabilityMigration,
 ];

@@ -6,6 +6,8 @@ import type { OrderStatus,PaymentStatus } from "./commerce.ts";
 export type PaymentAttemptStatus="pending"|"succeeded"|"failed"|"partially_refunded"|"refunded";
 export type PaymentFactStatus="pending"|"succeeded"|"failed";
 export type PaymentVerificationMethod="webhook_signature"|"provider_query";
+export type PaymentAnomalyOutcome="amount_mismatch"|"duplicate_succeeded"|"late_succeeded";
+export type PaymentAnomalyScope="all"|PaymentAnomalyOutcome;
 
 export interface PaymentGatewayState { readonly configured:boolean;readonly providers:readonly string[]; }
 export interface PaymentOrderAuthority { readonly id:string;readonly orderNo:string;readonly status:OrderStatus;readonly paymentStatus:PaymentStatus;readonly totalMinor:number;readonly currency:string;readonly paymentDueAt:string|null;readonly paymentAnomaly:string|null; }
@@ -20,6 +22,14 @@ export interface ProviderWebhookRequest { readonly provider:string;readonly rawB
 export interface VerifiedPaymentFact { readonly provider:string;readonly providerPaymentId:string;readonly providerEventId:string;readonly status:PaymentFactStatus;readonly amountMinor:number;readonly currency:string;readonly occurredAt:string;readonly payloadHash:string;readonly verificationMethod:PaymentVerificationMethod;readonly signatureVerified:boolean;readonly failureCode:string|null;readonly metadata:Readonly<Record<string,unknown>>; }
 export interface PaymentFactResult { readonly applied:boolean;readonly replayed:boolean;readonly outcome:"pending"|"failed"|"succeeded"|"late_succeeded"|"duplicate_succeeded"|"amount_mismatch"|"orphaned";readonly orderId:string|null; }
 export interface PaymentMutationResult { readonly status:200|201;readonly item:PaymentAuthority;readonly replayed:boolean; }
+export interface PaymentAnomalyCursor { readonly at:string;readonly id:string; }
+export interface PaymentAnomalyQuery { readonly outcome:PaymentAnomalyScope;readonly cursor:PaymentAnomalyCursor|null;readonly limit:number; }
+export interface PaymentAnomalyItem { readonly id:string;readonly outcome:PaymentAnomalyOutcome;readonly receivedAt:string;readonly occurredAt:string;readonly provider:string;readonly providerEventId:string;readonly providerPaymentId:string;readonly payloadHash:string;readonly verificationMethod:PaymentVerificationMethod;readonly signatureVerified:boolean;readonly amountMinor:number;readonly currency:string;readonly orderId:string;readonly orderNo:string;readonly orderStatus:OrderStatus;readonly orderPaymentStatus:PaymentStatus;readonly orderPaymentAnomaly:string|null;readonly paymentId:string;readonly paymentStatus:PaymentAttemptStatus; }
+export interface PaymentAnomalyPage { readonly items:readonly PaymentAnomalyItem[];readonly nextCursor:string|null; }
+export interface PaymentAnomalySummary { readonly windowDays:number;readonly windowStartedAt:string;readonly windowEndedAt:string;readonly totalEvents:number;readonly distinctOrders:number;readonly outcomes:Readonly<Record<PaymentAnomalyOutcome,number>>; }
+export interface PaymentAnomalyAttemptEvidence { readonly id:string;readonly orderId:string;readonly provider:string;readonly providerPaymentId:string|null;readonly amountMinor:number;readonly currency:string;readonly status:PaymentAttemptStatus;readonly providerExpiresAt:string|null;readonly failureCode:string|null;readonly createdAt:string;readonly updatedAt:string; }
+export interface PaymentProviderEvidence { readonly id:string;readonly outcome:PaymentFactResult["outcome"];readonly receivedAt:string;readonly occurredAt:string;readonly provider:string;readonly providerEventId:string;readonly providerPaymentId:string;readonly payloadHash:string;readonly verificationMethod:PaymentVerificationMethod;readonly signatureVerified:boolean;readonly amountMinor:number;readonly currency:string;readonly paymentId:string|null; }
+export interface PaymentAnomalyDetail { readonly order:PaymentOrderAuthority;readonly attempts:readonly PaymentAnomalyAttemptEvidence[];readonly hasMoreAttempts:boolean;readonly events:readonly PaymentProviderEvidence[];readonly hasMoreEvents:boolean; }
 
 export interface PaymentGateway {
   readonly configured:boolean;
@@ -39,11 +49,15 @@ export interface PaymentRepository {
   intentByIdempotencyKey(userId:string,orderId:string,idempotencyKey:string):Promise<PaymentAttempt|null>;
   latestQueryable(userId:string,orderId:string):Promise<PaymentAttempt|null>;
   applyProviderFact(fact:VerifiedPaymentFact):Promise<PaymentFactResult>;
+  listAnomalies(query:PaymentAnomalyQuery):Promise<PaymentAnomalyPage>;
+  anomalySummary(windowDays:number):Promise<PaymentAnomalySummary>;
+  anomalyDetail(orderId:string):Promise<PaymentAnomalyDetail|null>;
 }
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const PROVIDER=/^[a-z0-9][a-z0-9_-]{0,39}$/u;
 const HASH=/^[a-f0-9]{64}$/u;
+const ANOMALY_OUTCOMES:readonly PaymentAnomalyOutcome[]=["amount_mismatch","duplicate_succeeded","late_succeeded"];
 
 function object(value:unknown):Readonly<Record<string,unknown>>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Readonly<Record<string,unknown>>:{};}
 function boundedObject(value:unknown,label:string,max=16_000):Readonly<Record<string,unknown>>{const result=object(value);if(JSON.stringify(result).length>max)throw paymentError(`${label}过长`,502,"PAYMENT_PROVIDER_RESPONSE_INVALID");return result;}
@@ -59,6 +73,14 @@ export function requirePaymentUuid(value:unknown,label="资源"):string{const re
 export function requirePaymentIdempotencyKey(value:unknown):string{return requirePaymentUuid(value,"幂等键");}
 export function normalizePaymentIntent(value:unknown):PaymentIntentInput{return{provider:providerText(object(value).provider)};}
 export function paymentFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
+
+function anomalyScope(value:unknown):PaymentAnomalyScope{const result=String(value??"all").trim().toLowerCase()||"all";if(result!=="all"&&!ANOMALY_OUTCOMES.includes(result as PaymentAnomalyOutcome))throw paymentError("支付异常筛选无效",400,"PAYMENT_ANOMALY_SCOPE_INVALID");return result as PaymentAnomalyScope;}
+function anomalyScopeHash(scope:PaymentAnomalyScope):string{return createHash("sha256").update(`payment-anomaly:${scope}`).digest("hex").slice(0,24);}
+export function normalizePaymentAnomalyLimit(value:unknown):number{if(value==null||value==="")return 20;const result=Number(value);if(!Number.isInteger(result)||result<1||result>50)throw paymentError("支付异常分页大小必须为 1 至 50",400,"PAYMENT_ANOMALY_LIMIT_INVALID");return result;}
+export function normalizePaymentAnomalyWindowDays(value:unknown):number{if(value==null||value==="")return 30;const result=Number(value);if(!Number.isInteger(result)||result<1||result>90)throw paymentError("支付异常统计窗口必须为 1 至 90 天",400,"PAYMENT_ANOMALY_WINDOW_INVALID");return result;}
+export function encodePaymentAnomalyCursor(at:string,id:string,scopeValue:unknown):string{const scope=anomalyScope(scopeValue),cursorAt=String(at??"").trim(),cursorId=requirePaymentUuid(id,"支付异常事件");if(cursorAt.length>80||!Number.isFinite(new Date(cursorAt).getTime()))throw paymentError("支付异常分页游标时间无效",400,"PAYMENT_ANOMALY_CURSOR_INVALID");return Buffer.from(JSON.stringify({v:1,at:cursorAt,id:cursorId,scope:anomalyScopeHash(scope)})).toString("base64url");}
+export function decodePaymentAnomalyCursor(value:unknown,scopeValue:unknown):PaymentAnomalyCursor|null{if(value==null||value==="")return null;const scope=anomalyScope(scopeValue);try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,at=String(parsed.at??"").trim(),id=String(parsed.id??"").trim().toLowerCase();if(parsed.v!==1||parsed.scope!==anomalyScopeHash(scope)||at.length>80||!Number.isFinite(new Date(at).getTime())||!UUID.test(id))throw new Error("invalid");return{at,id};}catch{throw paymentError("支付异常分页游标无效或与当前筛选不匹配",400,"PAYMENT_ANOMALY_CURSOR_INVALID");}}
+export function normalizePaymentAnomalyQuery(input:{readonly outcome:unknown;readonly cursor:unknown;readonly limit:unknown}):PaymentAnomalyQuery{const outcome=anomalyScope(input.outcome);return{outcome,cursor:decodePaymentAnomalyCursor(input.cursor,outcome),limit:normalizePaymentAnomalyLimit(input.limit)};}
 
 export function normalizeProviderIntentResult(value:unknown,expected:ProviderIntentRequest):ProviderIntentResult{
   const source=object(value),provider=providerText(source.provider);
