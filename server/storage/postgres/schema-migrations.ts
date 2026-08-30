@@ -1158,6 +1158,36 @@ insert into payment_query_jobs(payment_id,order_id,status,next_attempt_at)
 `;
 const paymentQuerySchedulerMigration:PostgresMigration={id:"0018_payment_query_scheduler",checksum:createHash("sha256").update(paymentQuerySchedulerSql).digest("hex"),async up(transaction){await transaction.query(paymentQuerySchedulerSql);}};
 
+const checkoutSubmissionRecoverySql=`
+create unique index if not exists orders_id_user_unique_idx on orders(id,user_id);
+create table if not exists checkout_order_submission_intents(
+ user_id uuid not null references profiles(id) on delete restrict,idempotency_key uuid not null,session_binding_id uuid not null,
+ status text not null default 'prepared' check(status in('prepared','submitted','resolved','consumed','expired','failed')),
+ checkout_payload jsonb check(checkout_payload is null or(jsonb_typeof(checkout_payload)='object' and octet_length(checkout_payload::text)<=700000)),request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ order_id uuid,failure_code text,expires_at timestamptz not null default now()+interval '30 minutes',
+ created_at timestamptz not null default now(),updated_at timestamptz not null default now(),primary key(user_id,idempotency_key),
+ foreign key(order_id,user_id) references orders(id,user_id) on delete restrict
+);
+create unique index if not exists checkout_order_submission_intents_active_session_idx on checkout_order_submission_intents(user_id,session_binding_id) where status in('prepared','submitted');
+create index if not exists checkout_order_submission_intents_recovery_idx on checkout_order_submission_intents(user_id,session_binding_id,created_at desc,idempotency_key desc) where status<>'consumed';
+create index if not exists checkout_order_submission_intents_retention_idx on checkout_order_submission_intents(expires_at,user_id,idempotency_key) where checkout_payload is not null;
+create table if not exists checkout_order_submission_intent_events(
+ id uuid primary key default gen_random_uuid(),user_id uuid not null,idempotency_key uuid not null,
+ event_type text not null check(event_type in('prepared','submitted','resolved','consumed','expired','failed')),
+ order_id uuid,failure_code text,created_at timestamptz not null default now(),
+ foreign key(user_id,idempotency_key) references checkout_order_submission_intents(user_id,idempotency_key) on delete restrict,
+ foreign key(order_id,user_id) references orders(id,user_id) on delete restrict,
+ unique(user_id,idempotency_key,event_type)
+);
+create index if not exists checkout_order_submission_intent_events_intent_idx on checkout_order_submission_intent_events(user_id,idempotency_key,created_at,id);
+drop trigger if exists checkout_order_submission_intent_events_immutable on checkout_order_submission_intent_events;create trigger checkout_order_submission_intent_events_immutable before update or delete on checkout_order_submission_intent_events for each row execute function prevent_financial_evidence_mutation();
+alter table checkout_order_submission_intents enable row level security;
+alter table checkout_order_submission_intent_events enable row level security;
+do $$ begin if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='checkout_order_submission_intents' and policyname='checkout_order_submission_intents_owner') then create policy checkout_order_submission_intents_owner on checkout_order_submission_intents using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;end $$;
+do $$ begin if not exists(select 1 from pg_policies where schemaname=current_schema() and tablename='checkout_order_submission_intent_events' and policyname='checkout_order_submission_intent_events_owner') then create policy checkout_order_submission_intent_events_owner on checkout_order_submission_intent_events using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);end if;end $$;
+`;
+const checkoutSubmissionRecoveryMigration:PostgresMigration={id:"0019_checkout_submission_recovery",checksum:createHash("sha256").update(checkoutSubmissionRecoverySql).digest("hex"),async up(transaction){await transaction.query(checkoutSubmissionRecoverySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1177,4 +1207,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   paymentAnomalyAlertOutboxMigration,
   paymentOperationsObservabilityMigration,
   paymentQuerySchedulerMigration,
+  checkoutSubmissionRecoveryMigration,
 ];

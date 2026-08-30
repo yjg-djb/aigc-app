@@ -115,7 +115,9 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
     && selectedPriceVersionIds.size === cartItems.length
     && cartItems.every((item) => item.product?.priceVersion && selectedPriceVersionIds.has(item.id));
   const preflightReady = checkout.state.status === "preflight-ready" && checkout.state.receipt.preflight.ready;
-  const submitLabel = checkout.state.status === "preflighting"
+  const submitLabel = checkout.state.status === "recovering"
+    ? "正在恢复未确认提交"
+    : checkout.state.status === "preflighting"
     ? "正在预检"
     : checkout.state.status === "creating"
       ? "正在创建并权威重读"
@@ -153,6 +155,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
           <Text style={styles.boundaryTitle}>支付边界保持关闭</Text>
           <Text style={styles.boundaryBody}>本流程只核对地址、库存、价格和购物车版本；成功后订单仍为待支付/未支付，不调用任何支付 SDK。</Text>
         </View>
+        {checkout.state.status === "recovering" ? <View accessible accessibilityLabel="正在恢复上次结算提交，仅查询当前账号与会话绑定的服务端恢复记录" accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>正在恢复上次提交</Text><Text style={styles.recoveryBody}>仅查询当前账号与会话绑定的服务端恢复记录；不会创建新幂等键或重复发送另一份结算载荷。</Text></View></View> : null}
         <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onSelect={(id) => { invalidatePreflight(); setSelectedAddressId(id); }} />
         <CheckoutCartVersionSection items={cartItems} selectedIds={selectedPriceVersionIds} cartVersionSelected={cartVersionSelected} disabled={controlsLocked} onToggleCartVersion={() => { invalidatePreflight(); setCartVersionSelected((current) => !current); }} onToggleItem={togglePriceVersion} />
         {checkout.state.status === "preflight-ready" ? (
@@ -220,6 +223,10 @@ const styles = StyleSheet.create({
   boundaryCard: { borderRadius: radii.lg, backgroundColor: colors.softFill, padding: spacing.md },
   boundaryTitle: { ...typography.heading, color: colors.ink },
   boundaryBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
+  recoveryCard: { minHeight: touchTargets.minimum, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, padding: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  recoveryCopy: { flex: 1, gap: spacing.xs },
+  recoveryTitle: { ...typography.label, color: colors.ink },
+  recoveryBody: { ...typography.body, color: colors.secondaryInk },
   acknowledgement: { minHeight: touchTargets.minimum, borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   checkbox: { minWidth: 58, minHeight: 32, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
   checkboxChecked: { backgroundColor: colors.ink },

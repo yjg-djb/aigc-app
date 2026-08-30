@@ -5,6 +5,7 @@ import type {
   CommerceCartSnapshot,
   CommerceCheckoutPreflight,
   CommerceOrder,
+  CommerceOrderSubmissionIntent,
   CommerceOrderAddress,
   CommerceOrderFulfillment,
   CommerceOrderItem,
@@ -173,6 +174,25 @@ export function decodeCommercePreflight(value: unknown): CommerceCheckoutPreflig
       };
     }),
   };
+}
+
+export function decodeCommerceOrderSubmissionIntent(value: unknown, path = "orderSubmissionIntent"): CommerceOrderSubmissionIntent {
+  const source = record(value, path);
+  return {
+    idempotencyKey: nonEmptyText(source.idempotency_key, `${path}.idempotency_key`),
+    sessionBindingId: nonEmptyText(source.session_binding_id, `${path}.session_binding_id`),
+    status: enumValue(source.status, ["prepared", "submitted", "resolved", "consumed", "expired", "failed"], `${path}.status`),
+    orderId: nullableText(source.order_id, `${path}.order_id`),
+    failureCode: nullableText(source.failure_code, `${path}.failure_code`),
+    expiresAt: dateText(source.expires_at, `${path}.expires_at`),
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+    updatedAt: dateText(source.updated_at, `${path}.updated_at`),
+  };
+}
+
+export function decodeCurrentCommerceOrderSubmissionIntent(value: unknown): CommerceOrderSubmissionIntent | null {
+  const source = record(value, "orderSubmissionIntentRecovery");
+  return source.intent === null ? null : decodeCommerceOrderSubmissionIntent(source.intent, "orderSubmissionIntentRecovery.intent");
 }
 
 function decodeOrderAddress(value: unknown, path: string): CommerceOrderAddress | null {

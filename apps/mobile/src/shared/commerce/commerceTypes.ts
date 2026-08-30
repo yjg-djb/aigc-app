@@ -93,6 +93,17 @@ export type CommerceCheckoutPreflight = {
   }[];
 };
 
+export type CommerceOrderSubmissionIntent = {
+  readonly idempotencyKey: string;
+  readonly sessionBindingId: string;
+  readonly status: "prepared" | "submitted" | "resolved" | "consumed" | "expired" | "failed";
+  readonly orderId: string | null;
+  readonly failureCode: string | null;
+  readonly expiresAt: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
 export type CommerceOrderAddress = {
   readonly recipient: string;
   readonly phone: string;

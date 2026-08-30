@@ -1743,6 +1743,56 @@ test("creates only pending unpaid orders with an explicit idempotency key", asyn
   assert.equal(requests[2].path, `/api/orders/by-idempotency/${idempotencyKey}`);
 });
 
+test("recovers checkout submission from an account-session server journal", async () => {
+  const requests = [];
+  const idempotencyKey = "60000000-0000-4000-8000-000000000015";
+  const sessionBindingId = "60000000-0000-4000-8000-000000000016";
+  const intent = {
+    idempotency_key: idempotencyKey,
+    session_binding_id: sessionBindingId,
+    status: "prepared",
+    order_id: null,
+    failure_code: null,
+    expires_at: "2026-08-23T01:30:00.000Z",
+    created_at: "2026-08-23T01:00:00.000Z",
+    updated_at: "2026-08-23T01:00:00.000Z",
+  };
+  const repository = createCommerceRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return { intent };
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
+      return {
+        data: path.endsWith("/commit") ? orderApiFixture : path.endsWith("/consume") ? { ok: true } : intent,
+        status: path.endsWith("/commit") || path.endsWith("/consume") ? 200 : 201,
+        clientRequestId: "client-checkout-recovery",
+        requestId: "server-checkout-recovery",
+        traceId: "trace-checkout-recovery",
+        idempotencyKey: options.idempotencyKey,
+        idempotencyReplayed: false,
+      };
+    },
+  });
+
+  const prepared = await repository.prepareOrderSubmissionIntent(checkoutFixture, sessionBindingId, idempotencyKey);
+  assert.equal(prepared.intent.status, "prepared");
+  assert.equal(prepared.idempotencyKey, idempotencyKey);
+  assert.equal(requests[0].path, "/api/orders/submission-intents");
+  assert.equal(requests[0].options.body.session_binding_id, sessionBindingId);
+  assert.equal(requests[0].options.body.checkout.expected_cart_version, checkoutFixture.expectedCartVersion);
+  assert.equal((await repository.getCurrentOrderSubmissionIntent(sessionBindingId)).idempotencyKey, idempotencyKey);
+  assert.equal(requests[1].path, `/api/orders/submission-intents/current?session_binding_id=${sessionBindingId}`);
+  const committed = await repository.commitOrderSubmissionIntent(idempotencyKey, sessionBindingId);
+  assert.equal(committed.order.status, "pending_payment");
+  assert.equal(requests[2].path, `/api/orders/submission-intents/${idempotencyKey}/commit`);
+  assert.equal(requests[2].options.idempotencyKey, idempotencyKey);
+  await repository.consumeOrderSubmissionIntent(idempotencyKey, sessionBindingId);
+  assert.equal(requests[3].path, `/api/orders/submission-intents/${idempotencyKey}/consume`);
+  assert.equal(requests[3].options.idempotencyKey, idempotencyKey);
+});
+
 test("rejects stale checkout inputs before transport and unexpected paid creation responses", async () => {
   let transportCalls = 0;
   const repository = createCommerceRepository({
@@ -2461,13 +2511,13 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkoutSections, /unpaid/);
   assert.match(checkoutSections, /accessibilityLiveRegion="assertive"/);
   assert.match(checkoutController, /createSessionBoundIdempotencyKey\(sessionBinding, "commerce-order-create"\)/);
-  assert.doesNotMatch(checkoutController, /createSessionBoundFingerprintIdempotencyKey/);
+  assert.match(checkoutController, /createSessionBoundFingerprintIdempotencyKey\(sessionBinding, "commerce-order-create", "checkout-submission-recovery-v1"\)/);
   assert.match(checkoutController, /pendingCreate\.current/);
-  assert.match(checkoutController, /if \(pendingCreate\.current \|\| state\.status !== "preflight-ready"/);
+  assert.match(checkoutController, /if \(pendingCreate\.current \|\| pendingRecovery\.current \|\| state\.status !== "preflight-ready"/);
   assert.match(checkoutController, /preflightInFlight\.current/);
   assert.match(checkoutController, /lastPreflight\.current = snapshot;[\s\S]*publish\(\{ status: "preflighting" \}\)/);
   assert.match(checkoutController, /if \(!mounted\.current\) return/);
-  assert.match(checkoutController, /const \[hasPendingCreate, setHasPendingCreate\] = useState\(false\)/);
+  assert.match(checkoutController, /const \[hasPendingCreate, setHasPendingCreate\] = useState\(Boolean\(sessionBinding\)\)/);
   assert.doesNotMatch(checkoutController, /binding\.current = sessionBinding/);
   assert.match(checkoutController, /pendingCreate\.current\?\.idempotencyKey !== pending\.idempotencyKey/);
   assert.match(checkoutController, /requestId: failure\.traceId/);
@@ -2475,10 +2525,13 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkoutController, /if \(!activePending\.authorityChecked\)/);
   assert.match(checkoutController, /authorityChecked: true/);
   assert.match(checkoutController, /commerceRepository\.getOrder/);
-  assert.match(checkoutController, /getOrderByIdempotencyKeyWithReceipt/);
-  assert.match(checkoutController, /mayHaveReachedServer: true/);
-  assert.match(checkoutController, /ORDER_IDEMPOTENCY_NOT_FOUND/);
+  assert.match(checkoutController, /getCurrentOrderSubmissionIntent/);
+  assert.match(checkoutController, /prepareOrderSubmissionIntent/);
+  assert.match(checkoutController, /commitOrderSubmissionIntent/);
+  assert.match(checkoutController, /consumeOrderSubmissionIntent/);
+  assert.match(checkoutController, /status: "recovering"/);
   assert.match(checkoutController, /assertAuthoritativeOrder/);
+  assert.match(checkoutController, /assertRecoveredAuthoritativeOrder/);
   assert.match(checkoutModel, /CHECKOUT_CART_VERSION_CONFLICT/);
   assert.match(checkoutModel, /preflight\.cartVersion !== snapshot\.cartVersion/);
   assert.match(checkoutModel, /CHECKOUT_ORDER_AUTHORITY_MISMATCH/);
@@ -2488,6 +2541,9 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(repository, /const createOrderWithReceipt = async/);
   assert.doesNotMatch(repository, /this\.createOrderWithReceipt/);
   assert.match(repository, /COMMERCE_IDEMPOTENCY_RECEIPT_INVALID/);
+  assert.match(repository, /\/api\/orders\/submission-intents/);
+  assert.match(repository, /session_binding_id/);
+  assert.doesNotMatch(`${checkoutController}\n${repository}`, /SecureStore|AsyncStorage/);
   assert.match(orderDetail, /useCommerceOrder\(orderId\)/);
   assert.match(orderDetail, /服务端权威订单/);
   assert.match(orderDetail, /支付能力当前未开放/);

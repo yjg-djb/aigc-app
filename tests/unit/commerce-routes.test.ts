@@ -83,4 +83,47 @@ describe("commerce route authority receipts", () => {
     expect(getOrder).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith(expect.anything(), 200, { id: "order-1" });
   });
+
+  it("routes the account-session checkout recovery lifecycle with verifiable receipts", async () => {
+    const key = "90000000-0000-4000-8000-000000000005";
+    const session = "90000000-0000-4000-8000-000000000006";
+    const body = { session_binding_id: session };
+    const prepareOrderSubmissionIntent = vi.fn().mockResolvedValue({ status: 201, item: { status: "prepared" }, replayed: false });
+    const currentOrderSubmissionIntent = vi.fn().mockResolvedValue({ intent: { status: "prepared" } });
+    const commitOrderSubmissionIntent = vi.fn().mockResolvedValue({ status: 200, item: { id: "order-1" }, replayed: true });
+    const consumeOrderSubmissionIntent = vi.fn().mockResolvedValue({ status: 200, item: { ok: true }, replayed: false });
+    const send = vi.fn();
+    const setHeader = vi.fn();
+    const readJsonBody = vi.fn().mockResolvedValue(body);
+    const route = createCommerceRoutes({
+      service: { prepareOrderSubmissionIntent, currentOrderSubmissionIntent, commitOrderSubmissionIntent, consumeOrderSubmissionIntent } as never,
+      authenticate: vi.fn().mockResolvedValue(principal),
+      readJsonBody,
+      send,
+    });
+
+    expect(await route({ req: { method: "POST", headers: { "idempotency-key": key } } as never, res: { setHeader } as never, url: new URL("https://api.example.test/api/orders/submission-intents") })).toBe(true);
+    expect(prepareOrderSubmissionIntent).toHaveBeenCalledWith(principal, body, key);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key", key);
+    expect(await route({ req: { method: "GET", headers: {} } as never, res: { setHeader } as never, url: new URL(`https://api.example.test/api/orders/submission-intents/current?session_binding_id=${session}`) })).toBe(true);
+    expect(currentOrderSubmissionIntent).toHaveBeenCalledWith(principal, session);
+    expect(await route({ req: { method: "POST", headers: { "idempotency-key": key } } as never, res: { setHeader } as never, url: new URL(`https://api.example.test/api/orders/submission-intents/${key}/commit`) })).toBe(true);
+    expect(commitOrderSubmissionIntent).toHaveBeenCalledWith(principal, key, body);
+    expect(await route({ req: { method: "POST", headers: { "idempotency-key": key } } as never, res: { setHeader } as never, url: new URL(`https://api.example.test/api/orders/submission-intents/${key}/consume`) })).toBe(true);
+    expect(consumeOrderSubmissionIntent).toHaveBeenCalledWith(principal, key, body);
+  });
+
+  it("rejects a checkout recovery path/header key mismatch before committing", async () => {
+    const route = createCommerceRoutes({
+      service: { commitOrderSubmissionIntent: vi.fn() } as never,
+      authenticate: vi.fn().mockResolvedValue(principal),
+      readJsonBody: vi.fn(),
+      send: vi.fn(),
+    });
+    await expect(route({
+      req: { method: "POST", headers: { "idempotency-key": "90000000-0000-4000-8000-000000000008" } } as never,
+      res: { setHeader: vi.fn() } as never,
+      url: new URL("https://api.example.test/api/orders/submission-intents/90000000-0000-4000-8000-000000000007/commit"),
+    })).rejects.toMatchObject({ statusCode: 400, code: "CHECKOUT_SUBMISSION_INTENT_KEY_MISMATCH" });
+  });
 });

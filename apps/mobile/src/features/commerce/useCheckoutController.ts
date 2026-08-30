@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
-import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { MobileApiError } from "../../platform/network/apiError.ts";
+import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { commerceRepository } from "../../shared/commerce/commerce.ts";
 import type { CommerceOrderReceipt, CommercePreflightReceipt } from "../../shared/commerce/commerceRepository.ts";
 import { classifyCommerceMutationFailure, type CommerceMutationFailure } from "../../shared/commerce/commerceMutationState.ts";
@@ -10,6 +10,7 @@ import {
   assertAuthoritativeOrder,
   assertCheckoutAuthority,
   assertCheckoutPreflight,
+  assertRecoveredAuthoritativeOrder,
   type CommerceCheckoutSnapshot,
 } from "./checkoutModel.ts";
 
@@ -20,6 +21,7 @@ type CheckoutFailure = CommerceMutationFailure & {
 
 export type CheckoutControllerState =
   | { readonly status: "idle" }
+  | { readonly status: "recovering" }
   | { readonly status: "preflighting" }
   | { readonly status: "preflight-ready"; readonly snapshot: CommerceCheckoutSnapshot; readonly receipt: CommercePreflightReceipt }
   | { readonly status: "creating"; readonly snapshot: CommerceCheckoutSnapshot; readonly receipt: CommercePreflightReceipt }
@@ -28,29 +30,40 @@ export type CheckoutControllerState =
       readonly status: "success";
       readonly order: CommerceOrder;
       readonly orderReceipt: CommerceOrderReceipt;
-      readonly preflightReceipt: CommercePreflightReceipt;
+      readonly preflightReceipt: CommercePreflightReceipt | null;
     };
 
 type PendingCreate = {
   readonly idempotencyKey: string;
+  readonly sessionBindingId: string;
   readonly snapshot: CommerceCheckoutSnapshot;
   readonly preflightReceipt: CommercePreflightReceipt;
   readonly authorityChecked: boolean;
-  readonly mayHaveReachedServer: boolean;
+  readonly intentPrepared: boolean;
 };
+
+type PendingRecovery = { readonly idempotencyKey: string | null; readonly sessionBindingId: string };
+
+function checkoutRecoverySessionId(sessionBinding: string): string {
+  return createSessionBoundFingerprintIdempotencyKey(sessionBinding, "commerce-order-create", "checkout-submission-recovery-v1");
+}
 
 export function useCheckoutController(
   sessionBinding: string | null,
   onRefreshAuthority: () => void,
 ) {
-  const [state, setState] = useState<CheckoutControllerState>({ status: "idle" });
-  const [hasPendingCreate, setHasPendingCreate] = useState(false);
+  const [state, setState] = useState<CheckoutControllerState>(sessionBinding ? { status: "recovering" } : { status: "idle" });
+  const [hasPendingCreate, setHasPendingCreate] = useState(Boolean(sessionBinding));
   const mounted = useRef(true);
   const lastPreflight = useRef<CommerceCheckoutSnapshot | null>(null);
   const preflightInFlight = useRef<object | null>(null);
   const pendingCreate = useRef<PendingCreate | null>(null);
+  const pendingRecovery = useRef<PendingRecovery | null>(null);
 
-  useEffect(() => () => { mounted.current = false; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const publish = useCallback((next: CheckoutControllerState) => {
     if (mounted.current) setState(next);
@@ -58,7 +71,12 @@ export function useCheckoutController(
 
   const rememberPending = useCallback((pending: PendingCreate | null) => {
     pendingCreate.current = pending;
-    if (mounted.current) setHasPendingCreate(pending !== null);
+    if (mounted.current) setHasPendingCreate(pending !== null || pendingRecovery.current !== null);
+  }, []);
+
+  const rememberRecovery = useCallback((pending: PendingRecovery | null) => {
+    pendingRecovery.current = pending;
+    if (mounted.current) setHasPendingCreate(pending !== null || pendingCreate.current !== null);
   }, []);
 
   const executePreflight = useCallback(async (snapshot: CommerceCheckoutSnapshot) => {
@@ -87,6 +105,67 @@ export function useCheckoutController(
     }
   }, [onRefreshAuthority, publish, sessionBinding]);
 
+  const executeRecovery = useCallback(async (pending: PendingRecovery) => {
+    if (!sessionBinding) return;
+    publish({ status: "recovering" });
+    try {
+      const intent = await commerceRepository.getCurrentOrderSubmissionIntent(pending.sessionBindingId);
+      if (!mounted.current || pendingRecovery.current?.sessionBindingId !== pending.sessionBindingId) return;
+      if (!intent) {
+        rememberRecovery(null);
+        publish({ status: "idle" });
+        return;
+      }
+      const active = { idempotencyKey: intent.idempotencyKey, sessionBindingId: pending.sessionBindingId };
+      rememberRecovery(active);
+      if (intent.status === "expired" || intent.status === "failed") {
+        await commerceRepository.consumeOrderSubmissionIntent(intent.idempotencyKey, pending.sessionBindingId);
+        if (!mounted.current || pendingRecovery.current?.idempotencyKey !== intent.idempotencyKey) return;
+        rememberRecovery(null);
+        onRefreshAuthority();
+        publish({
+          status: "failure",
+          failure: {
+            kind: "conflict",
+            code: intent.failureCode ?? (intent.status === "expired" ? "CHECKOUT_SUBMISSION_INTENT_EXPIRED" : "CHECKOUT_SUBMISSION_INTENT_FAILED"),
+            message: intent.status === "expired" ? "上次未确认的结算提交已经过期，请重新读取购物车并预检。" : "上次结算提交未能完成，请根据最新购物车重新预检。",
+            retryPolicy: "refresh",
+            traceId: null,
+            phase: "create",
+            requestId: null,
+          },
+        });
+        return;
+      }
+      const orderReceipt = await commerceRepository.commitOrderSubmissionIntent(intent.idempotencyKey, pending.sessionBindingId);
+      if (!mounted.current || pendingRecovery.current?.idempotencyKey !== intent.idempotencyKey) return;
+      const authoritativeOrder = await commerceRepository.getOrder(orderReceipt.order.id);
+      if (!mounted.current || pendingRecovery.current?.idempotencyKey !== intent.idempotencyKey) return;
+      assertRecoveredAuthoritativeOrder(orderReceipt.order, authoritativeOrder);
+      await commerceRepository.consumeOrderSubmissionIntent(intent.idempotencyKey, pending.sessionBindingId);
+      if (!mounted.current || pendingRecovery.current?.idempotencyKey !== intent.idempotencyKey) return;
+      rememberRecovery(null);
+      publish({ status: "success", order: authoritativeOrder, orderReceipt, preflightReceipt: null });
+    } catch (error) {
+      if (!mounted.current || pendingRecovery.current?.sessionBindingId !== pending.sessionBindingId) return;
+      const failure = classifyCommerceMutationFailure(error);
+      if (failure.retryPolicy !== "same-key") rememberRecovery(null);
+      if (failure.retryPolicy === "refresh") onRefreshAuthority();
+      publish({ status: "failure", failure: { ...failure, phase: "create", requestId: failure.traceId } });
+    }
+  }, [onRefreshAuthority, publish, rememberRecovery, sessionBinding]);
+
+  useEffect(() => {
+    if (!sessionBinding) {
+      rememberRecovery(null);
+      publish({ status: "idle" });
+      return;
+    }
+    const pending: PendingRecovery = { idempotencyKey: null, sessionBindingId: checkoutRecoverySessionId(sessionBinding) };
+    rememberRecovery(pending);
+    void executeRecovery(pending);
+  }, [executeRecovery, publish, rememberRecovery, sessionBinding]);
+
   const executeCreate = useCallback(async (pending: PendingCreate) => {
     const expectedBinding = sessionBinding;
     if (!expectedBinding) return;
@@ -100,28 +179,22 @@ export function useCheckoutController(
         activePending = { ...activePending, authorityChecked: true };
         rememberPending(activePending);
       }
-      if (activePending.mayHaveReachedServer) {
-        try {
-          const recoveryReceipt = await commerceRepository.getOrderByIdempotencyKeyWithReceipt(activePending.idempotencyKey);
-          if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
-          if (recoveryReceipt.order.status !== "pending_payment" || recoveryReceipt.order.paymentStatus !== "unpaid") {
-            throw new MobileApiError({ kind: "server", status: 409, code: "ORDER_RECOVERY_STATE_CONFLICT", message: "该提交对应的订单状态已经变化，请重新读取订单。" });
-          }
-          assertAuthoritativeOrder(activePending.snapshot, activePending.preflightReceipt.preflight, recoveryReceipt.order, recoveryReceipt.order);
-          rememberPending(null);
-          publish({ status: "success", order: recoveryReceipt.order, orderReceipt: recoveryReceipt, preflightReceipt: activePending.preflightReceipt });
-          return;
-        } catch (error) {
-          if (!(isMobileApiError(error) && error.status === 404 && error.code === "ORDER_IDEMPOTENCY_NOT_FOUND")) throw error;
+      if (!activePending.intentPrepared) {
+        const prepared = await commerceRepository.prepareOrderSubmissionIntent(activePending.snapshot.input, activePending.sessionBindingId, activePending.idempotencyKey);
+        if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
+        if (prepared.intent.idempotencyKey !== activePending.idempotencyKey || prepared.intent.sessionBindingId !== activePending.sessionBindingId || prepared.intent.status !== "prepared") {
+          throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_SUBMISSION_INTENT_RECEIPT_INVALID", message: "服务端结算恢复记录与当前提交不一致，已停止创建订单。" });
         }
+        activePending = { ...activePending, intentPrepared: true };
+        rememberPending(activePending);
       }
-      activePending = { ...activePending, mayHaveReachedServer: true };
-      rememberPending(activePending);
-      const orderReceipt = await commerceRepository.createOrderWithReceipt(activePending.snapshot.input, activePending.idempotencyKey);
-      if (!mounted.current) return;
+      const orderReceipt = await commerceRepository.commitOrderSubmissionIntent(activePending.idempotencyKey, activePending.sessionBindingId);
+      if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
       const authoritativeOrder = await commerceRepository.getOrder(orderReceipt.order.id);
-      if (!mounted.current) return;
+      if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
       assertAuthoritativeOrder(activePending.snapshot, activePending.preflightReceipt.preflight, orderReceipt.order, authoritativeOrder);
+      await commerceRepository.consumeOrderSubmissionIntent(activePending.idempotencyKey, activePending.sessionBindingId);
+      if (!mounted.current || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
       rememberPending(null);
       publish({ status: "success", order: authoritativeOrder, orderReceipt, preflightReceipt: activePending.preflightReceipt });
     } catch (error) {
@@ -141,40 +214,45 @@ export function useCheckoutController(
   }, [onRefreshAuthority, publish, rememberPending, sessionBinding]);
 
   const preflight = useCallback(async (snapshot: CommerceCheckoutSnapshot) => {
-    if (pendingCreate.current) return;
+    if (pendingCreate.current || pendingRecovery.current) return;
     await executePreflight(snapshot);
   }, [executePreflight]);
 
   const createOrder = useCallback(async () => {
-    if (pendingCreate.current || state.status !== "preflight-ready" || !state.receipt.preflight.ready || !sessionBinding) return;
+    if (pendingCreate.current || pendingRecovery.current || state.status !== "preflight-ready" || !state.receipt.preflight.ready || !sessionBinding) return;
     const pending: PendingCreate = {
       idempotencyKey: createSessionBoundIdempotencyKey(sessionBinding, "commerce-order-create"),
+      sessionBindingId: checkoutRecoverySessionId(sessionBinding),
       snapshot: state.snapshot,
       preflightReceipt: state.receipt,
       authorityChecked: false,
-      mayHaveReachedServer: false,
+      intentPrepared: false,
     };
     rememberPending(pending);
     await executeCreate(pending);
   }, [executeCreate, rememberPending, sessionBinding, state]);
 
   const retry = useCallback(async () => {
+    if (pendingRecovery.current) {
+      await executeRecovery(pendingRecovery.current);
+      return;
+    }
     if (pendingCreate.current) {
       await executeCreate(pendingCreate.current);
       return;
     }
     if (lastPreflight.current) await executePreflight(lastPreflight.current);
-  }, [executeCreate, executePreflight]);
+  }, [executeCreate, executePreflight, executeRecovery]);
 
   const reset = useCallback(() => {
-    if (pendingCreate.current) return;
+    if (pendingCreate.current || pendingRecovery.current) return;
     lastPreflight.current = null;
     setState({ status: "idle" });
   }, []);
 
   return {
     state,
-    busy: state.status === "preflighting" || state.status === "creating",
+    busy: state.status === "recovering" || state.status === "preflighting" || state.status === "creating",
     payloadLocked: hasPendingCreate,
     preflight,
     createOrder,

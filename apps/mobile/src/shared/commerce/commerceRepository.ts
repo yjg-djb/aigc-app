@@ -6,8 +6,10 @@ import {
   decodeCommerceCartSnapshot,
   decodeCommerceCartItem,
   decodeCommerceOrder,
+  decodeCommerceOrderSubmissionIntent,
   decodeCommerceOrderPage,
   decodeCommercePreflight,
+  decodeCurrentCommerceOrderSubmissionIntent,
   decodeMutationResult,
 } from "./commerceDecoder.ts";
 import type {
@@ -19,6 +21,7 @@ import type {
   CommerceCheckoutInput,
   CommerceCheckoutPreflight,
   CommerceOrder,
+  CommerceOrderSubmissionIntent,
   CommerceOrderPage,
 } from "./commerceTypes.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
@@ -37,6 +40,10 @@ export interface CommerceRepository {
   removeCartItem(itemId: string, expectedUpdatedAt: string, idempotencyKey: string): Promise<void>;
   preflight(input: CommerceCheckoutInput): Promise<CommerceCheckoutPreflight>;
   preflightWithMetadata(input: CommerceCheckoutInput): Promise<CommercePreflightReceipt>;
+  prepareOrderSubmissionIntent(input: CommerceCheckoutInput, sessionBindingId: string, idempotencyKey: string): Promise<CommerceOrderSubmissionIntentReceipt>;
+  getCurrentOrderSubmissionIntent(sessionBindingId: string): Promise<CommerceOrderSubmissionIntent | null>;
+  commitOrderSubmissionIntent(idempotencyKey: string, sessionBindingId: string): Promise<CommerceOrderReceipt>;
+  consumeOrderSubmissionIntent(idempotencyKey: string, sessionBindingId: string): Promise<void>;
   createOrder(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrder>;
   createOrderWithReceipt(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt>;
   listOrders(): Promise<readonly CommerceOrder[]>;
@@ -55,6 +62,15 @@ export type CommercePreflightReceipt = {
 
 export type CommerceOrderReceipt = {
   readonly order: CommerceOrder;
+  readonly clientRequestId: string;
+  readonly requestId: string | null;
+  readonly traceId: string | null;
+  readonly idempotencyKey: string;
+  readonly replayed: boolean;
+};
+
+export type CommerceOrderSubmissionIntentReceipt = {
+  readonly intent: CommerceOrderSubmissionIntent;
   readonly clientRequestId: string;
   readonly requestId: string | null;
   readonly traceId: string | null;
@@ -256,6 +272,21 @@ export function createCommerceRepository(
       replayed: response.idempotencyReplayed!,
     };
   };
+  const orderReceipt = async (path: string, idempotencyKey: string, sessionBindingId: string): Promise<CommerceOrderReceipt> => {
+    const response = await verifiedMutation(client, path, {
+      method: "POST",
+      auth: "required",
+      body: { session_binding_id: uuid(sessionBindingId, "结算恢复会话") },
+    }, idempotencyKey, decodeCommerceOrder);
+    return {
+      order: normalizeOrder(assertNewOrderState(response.data)),
+      clientRequestId: response.clientRequestId,
+      requestId: response.requestId,
+      traceId: response.traceId,
+      idempotencyKey: response.idempotencyKey!,
+      replayed: response.idempotencyReplayed!,
+    };
+  };
   const getOrderByIdempotencyKeyWithReceipt = async (idempotencyKeyInput: string): Promise<CommerceOrderReceipt> => {
     const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
     const response = await client.requestWithMetadata<unknown>(`/api/orders/by-idempotency/${encodeURIComponent(idempotencyKey)}`, {
@@ -327,6 +358,38 @@ export function createCommerceRepository(
         requestId: response.requestId,
         traceId: response.traceId,
       };
+    },
+    async prepareOrderSubmissionIntent(input, sessionBindingIdInput, idempotencyKeyInput) {
+      const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
+      const response = await verifiedMutation(client, "/api/orders/submission-intents", {
+        method: "POST",
+        auth: "required",
+        body: { session_binding_id: uuid(sessionBindingIdInput, "结算恢复会话"), checkout: checkoutBody(input) },
+      }, idempotencyKey, decodeCommerceOrderSubmissionIntent);
+      return {
+        intent: response.data,
+        clientRequestId: response.clientRequestId,
+        requestId: response.requestId,
+        traceId: response.traceId,
+        idempotencyKey: response.idempotencyKey!,
+        replayed: response.idempotencyReplayed!,
+      };
+    },
+    async getCurrentOrderSubmissionIntent(sessionBindingIdInput) {
+      const sessionBindingId = uuid(sessionBindingIdInput, "结算恢复会话");
+      return decodeCurrentCommerceOrderSubmissionIntent(await client.request<unknown>(`/api/orders/submission-intents/current?session_binding_id=${encodeURIComponent(sessionBindingId)}`, { auth: "required" }));
+    },
+    async commitOrderSubmissionIntent(idempotencyKey, sessionBindingId) {
+      const key = uuid(idempotencyKey, "幂等键");
+      return orderReceipt(`/api/orders/submission-intents/${encodeURIComponent(key)}/commit`, key, sessionBindingId);
+    },
+    async consumeOrderSubmissionIntent(idempotencyKeyInput, sessionBindingIdInput) {
+      const key = uuid(idempotencyKeyInput, "幂等键");
+      await verifiedMutation(client, `/api/orders/submission-intents/${encodeURIComponent(key)}/consume`, {
+        method: "POST",
+        auth: "required",
+        body: { session_binding_id: uuid(sessionBindingIdInput, "结算恢复会话") },
+      }, key, decodeMutationResult);
     },
     async createOrder(input, idempotencyKeyInput) {
       return (await createOrderWithReceipt(input, idempotencyKeyInput)).order;

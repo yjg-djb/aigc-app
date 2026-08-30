@@ -128,3 +128,32 @@ export function assertAuthoritativeOrder(
     });
   }
 }
+
+export function assertRecoveredAuthoritativeOrder(
+  receiptOrder: CommerceOrder,
+  authoritativeOrder: CommerceOrder,
+): void {
+  const receiptLines = receiptOrder.items.map((item) => [item.productId, item.variantId, item.quantity, item.priceVersion, item.lineTotal]).sort();
+  const authoritativeLines = authoritativeOrder.items.map((item) => [item.productId, item.variantId, item.quantity, item.priceVersion, item.lineTotal]).sort();
+  const receiptAddress = receiptOrder.address ? Object.values(receiptOrder.address) : null;
+  const authoritativeAddress = authoritativeOrder.address ? Object.values(authoritativeOrder.address) : null;
+  if (
+    receiptOrder.id !== authoritativeOrder.id
+    || receiptOrder.updatedAt !== authoritativeOrder.updatedAt
+    || authoritativeOrder.status !== "pending_payment"
+    || authoritativeOrder.paymentStatus !== "unpaid"
+    || receiptOrder.subtotal !== authoritativeOrder.subtotal
+    || receiptOrder.shippingFee !== authoritativeOrder.shippingFee
+    || receiptOrder.discount !== authoritativeOrder.discount
+    || receiptOrder.total !== authoritativeOrder.total
+    || receiptOrder.currency !== authoritativeOrder.currency
+    || JSON.stringify(receiptLines) !== JSON.stringify(authoritativeLines)
+    || JSON.stringify(receiptAddress) !== JSON.stringify(authoritativeAddress)
+  ) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "CHECKOUT_RECOVERY_AUTHORITY_MISMATCH",
+      message: "恢复回执与服务端权威订单不一致，已停止确认并保留同一提交标识。",
+    });
+  }
+}
