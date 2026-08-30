@@ -4,11 +4,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "allowImportingTsExtensions": true,
-    "types": ["react"],
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./*"]
-    }
+    "types": ["react"]
   },
   "include": ["App.tsx", "src/**/*.ts", "src/**/*.tsx", "expo-env.d.ts"]
 }

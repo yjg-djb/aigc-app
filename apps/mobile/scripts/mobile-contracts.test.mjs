@@ -3125,3 +3125,18 @@ test("gives every mobile press target an explicit accessibility role", async () 
     assert.ok(pressables.every((tag) => /accessibilityRole=/.test(tag)), `${entry} contains a Pressable without an accessibility role`);
   }
 });
+
+test("locks the mobile TypeScript 6 toolchain without hiding deprecated compiler options", async () => {
+  const mobilePackage = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  const mobileTsconfig = JSON.parse(await readFile(new URL("../tsconfig.json", import.meta.url), "utf8"));
+  const mobileLock = await readFile(new URL("../pnpm-lock.yaml", import.meta.url), "utf8");
+
+  assert.equal(mobilePackage.packageManager, "pnpm@11.9.0");
+  assert.equal(mobilePackage.devDependencies.typescript, "6.0.3");
+  assert.equal(mobileTsconfig.compilerOptions.baseUrl, undefined);
+  assert.equal(mobileTsconfig.compilerOptions.paths, undefined);
+  assert.equal(mobileTsconfig.compilerOptions.ignoreDeprecations, undefined);
+  assert.match(mobileLock, /typescript:\r?\n\s+specifier: 6\.0\.3\r?\n\s+version: 6\.0\.3/u);
+  assert.match(mobileLock, /typescript@6\.0\.3:/u);
+  assert.doesNotMatch(mobileLock, /typescript@5\.9\.3/u);
+});

@@ -72,3 +72,13 @@ Expo CLI 展示的是兼容范围（例如 `~57.0.17`）；仓库仍要求 `pack
 - Expo Doctor 21/21；移动端和全仓门禁保持通过。
 - 没有新增未经批准依赖，没有忽略供应链或架构检查。
 - 在新二进制和双平台真机证据完成前，只能称为“依赖代码对齐完成”，不能称为主 App 可发布。
+
+## 6. 2026-08-31 TypeScript 单变量执行记录
+
+- 执行起始检查点：`179b78cbf2a0da1597056b3ad1d1f64ce026b5a6`；Codex 隔离 worktree 为 detached HEAD，固定分支引用仍保持在规定起点 `f2d139f9b1025b45a65155de16e1e4520dcefc0f`，执行前工作区干净。
+- npm 官方 registry 执行时复核：`typescript@6.0.3` 发布于 `2026-04-16T23:38:27.905Z`，满龄时刻为 `2026-04-23T23:38:27.905Z`；北京时间 2026-08-31 执行时约满龄 195399 分钟，超过 `minimumReleaseAge=10080`。
+- 只把主 App 的移动端 TypeScript 从精确 `5.9.3` 对齐到精确 `6.0.3`，使用仓库指定 `pnpm@11.9.0` 更新 `apps/mobile/package.json` 与独立 `apps/mobile/pnpm-lock.yaml`。锁文件版本集合只移除 `5.9.3`、新增 `6.0.3`；Expo、React Native、React 与已批准身份模块版本未变化。
+- TypeScript 6 预检发现既有 `baseUrl` 已弃用并触发 TS5101。移动端源码没有 `@/*` 导入，因此删除无效的 `baseUrl` 与 `paths`，没有用 `ignoreDeprecations`、`--force` 或关闭类型检查掩盖问题。
+- 增加移动合同，固定 `typescript@6.0.3`、`pnpm@11.9.0`、独立 lockfile 和无弃用屏蔽边界。移动端与根仓库实际编译器均为 6.0.3；离线 `--frozen-lockfile` 复验通过。
+- 本次没有运行 Expo CLI，因为用户固定要求完整 Expo 候选不得早于北京时间 2026-09-03 04:03 重新核对。没有修改 Expo/RN/native-like 版本、Expo/native 配置或 SDK registry，没有运行 EAS，也没有部署 staging/production。
+- 本次 TypeScript 工具链变化不需要新二进制；它也不构成 Expo Doctor 21/21 或主 App 发布证据。完整 native-like 对齐仍按新的执行时 CLI 候选和 npm `publishedAt + 10080 分钟` 重新判断，候选漂移则顺延。
