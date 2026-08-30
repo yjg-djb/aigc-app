@@ -68,6 +68,13 @@ describe("API contract registry", () => {
       successShape: "{ items: AfterSaleRequest[], next_cursor: string | null }",
     });
     expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/after-sales/:requestId/messages?cursor&limit",
+      access: "user",
+      successStatus: 200,
+      successShape: "AfterSaleMessagePage",
+    });
+    expect(apiContracts).toContainEqual({
       method: "PUT",
       path: "/api/content/creations/:creationId/reactions/:kind",
       access: "user",
