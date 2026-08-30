@@ -1188,6 +1188,15 @@ do $$ begin if not exists(select 1 from pg_policies where schemaname=current_sch
 `;
 const checkoutSubmissionRecoveryMigration:PostgresMigration={id:"0019_checkout_submission_recovery",checksum:createHash("sha256").update(checkoutSubmissionRecoverySql).digest("hex"),async up(transaction){await transaction.query(checkoutSubmissionRecoverySql);}};
 
+const afterSalesReadPaginationSql=`
+create index if not exists after_sale_user_page_idx on after_sale_requests(user_id,created_at desc,id desc);
+create index if not exists after_sale_store_page_idx on after_sale_requests(store_id,created_at desc,id desc);
+create index if not exists after_sale_order_page_idx on after_sale_requests(order_id,created_at desc,id desc);
+create index if not exists after_sale_status_page_idx on after_sale_requests(status,created_at desc,id desc);
+create index if not exists after_sale_created_page_idx on after_sale_requests(created_at desc,id desc);
+`;
+const afterSalesReadPaginationMigration:PostgresMigration={id:"0020_after_sales_read_pagination",checksum:createHash("sha256").update(afterSalesReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(afterSalesReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1208,4 +1217,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   paymentOperationsObservabilityMigration,
   paymentQuerySchedulerMigration,
   checkoutSubmissionRecoveryMigration,
+  afterSalesReadPaginationMigration,
 ];
