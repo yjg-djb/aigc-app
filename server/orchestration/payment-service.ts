@@ -1,6 +1,6 @@
 import { requirePlatformAdmin,type IdentityPrincipal } from "../context/account.ts";
 import {
-  normalizePaymentAnomalyQuery,normalizePaymentAnomalyWindowDays,normalizePaymentIntent,normalizePaymentOrphanQuery,normalizePaymentQueryBacklogQuery,normalizePaymentQueryStaleMinutes,normalizeProviderIntentResult,normalizeVerifiedPaymentFact,paymentError,paymentFingerprint,paymentGatewayError,
+  normalizePaymentAnomalyQuery,normalizePaymentAnomalyWindowDays,normalizePaymentIntent,normalizePaymentOrphanQuery,normalizePaymentQueryBacklogQuery,normalizePaymentQueryJobQuery,normalizePaymentQueryStaleMinutes,normalizeProviderIntentResult,normalizeVerifiedPaymentFact,paymentError,paymentFingerprint,paymentGatewayError,
   requirePaymentIdempotencyKey,requirePaymentUuid,type PaymentGateway,type PaymentMutationResult,type PaymentRepository,
 } from "../context/payment.ts";
 
@@ -33,6 +33,7 @@ export function createPaymentService(repository:PaymentRepository,gateway:Paymen
     async paymentOperationsSummary(principal:IdentityPrincipal,windowDaysValue:unknown,staleMinutesValue:unknown){await prepareAdmin(principal);return repository.paymentOperationsSummary(normalizePaymentAnomalyWindowDays(windowDaysValue),normalizePaymentQueryStaleMinutes(staleMinutesValue));},
     async orphanedFacts(principal:IdentityPrincipal,query:{readonly provider:unknown;readonly cursor:unknown;readonly limit:unknown}){await prepareAdmin(principal);const page=await repository.listOrphanedFacts(normalizePaymentOrphanQuery(query));return{items:page.items,next_cursor:page.nextCursor};},
     async queryBacklog(principal:IdentityPrincipal,query:{readonly provider:unknown;readonly staleMinutes:unknown;readonly cursor:unknown;readonly limit:unknown}){await prepareAdmin(principal);const page=await repository.listQueryBacklog(normalizePaymentQueryBacklogQuery(query));return{as_of:page.asOf,items:page.items,next_cursor:page.nextCursor};},
+    async queryJobs(principal:IdentityPrincipal,query:{readonly status:unknown;readonly provider:unknown;readonly cursor:unknown;readonly limit:unknown}){await prepareAdmin(principal);const page=await repository.listQueryJobs(normalizePaymentQueryJobQuery(query));return{items:page.items,next_cursor:page.nextCursor,gateway:{configured:gateway.state.configured,providers:gateway.state.providers}};},
     async webhook(providerValue:unknown,rawBody:Buffer,headers:Readonly<Record<string,string|readonly string[]|undefined>>){const provider=String(providerValue??"").trim().toLowerCase();assertGateway(provider);const fact=normalizeVerifiedPaymentFact(await gateway.verifyWebhook({provider,rawBody,headers}),provider);if(fact.verificationMethod!=="webhook_signature"||!fact.signatureVerified)throw paymentError("支付回调未通过签名验证",401,"PAYMENT_WEBHOOK_SIGNATURE_INVALID");const result=await repository.applyProviderFact(fact);return{accepted:true,applied:result.applied,replayed:result.replayed,outcome:result.outcome};},
   };
 }

@@ -49,6 +49,7 @@ import { createProductAssetService } from "./orchestration/product-asset-service
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createCommerceService } from "./orchestration/commerce-service.ts";
 import { createPaymentService } from "./orchestration/payment-service.ts";
+import { createPaymentQueryScheduler } from "./orchestration/payment-query-scheduler.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
 import { createSettlementService } from "./orchestration/settlement-service.ts";
@@ -431,8 +432,14 @@ const commerceRepository = postgresRuntime
   ? createPostgresCommerceRepository(postgresRuntime.database)
   : null;
 const commerceService = commerceRepository ? createCommerceService(commerceRepository) : null;
-const paymentService = postgresRuntime
-  ? createPaymentService(createPostgresPaymentRepository(postgresRuntime.database,{deploymentScope:DEPLOYMENT_SCOPE,providerCode:alertDeliveryEngine.state.providerCode||"unconfigured"}),paymentGateway,commerceRepository ?? undefined)
+const paymentRepository = postgresRuntime
+  ? createPostgresPaymentRepository(postgresRuntime.database,{deploymentScope:DEPLOYMENT_SCOPE,providerCode:alertDeliveryEngine.state.providerCode||"unconfigured"})
+  : null;
+const paymentService = paymentRepository
+  ? createPaymentService(paymentRepository,paymentGateway,commerceRepository ?? undefined)
+  : null;
+const paymentQueryScheduler = paymentRepository
+  ? createPaymentQueryScheduler(paymentRepository,paymentGateway)
   : null;
 const contentCommunityService = postgresRuntime
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database))
@@ -530,7 +537,9 @@ async function handle(req, res) {
 
 let aiWorkerTimer = null;
 let observabilityTimer = null;
+let paymentQueryTimer = null;
 let aiWorkerBusy = false;
+let paymentQueryBusy = false;
 let aiWorkerLastHeartbeat = 0;
 function startInlineAiWorker() {
   if (!AI_REAL_USER_TRAFFIC_ALLOWED) return;
@@ -556,6 +565,8 @@ function startInlineAiWorker() {
 }
 
 function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(15_000,Number(process.env.OBSERVABILITY_INTERVAL_MS||60_000)),workerId=`observability-${process.pid}`;const tick=()=>observabilityService.evaluateAndDeliver(workerId).catch(error=>apiLogger.warn("observability_worker_failed",{error}));void tick();observabilityTimer=setInterval(()=>void tick(),interval);observabilityTimer.unref();}
+
+function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.configured||!paymentGateway.state.configured||String(process.env.PAYMENT_QUERY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.PAYMENT_QUERY_POLL_MS||5_000)),workerId=`payment-query-${process.pid}`,tick=async()=>{if(paymentQueryBusy)return;paymentQueryBusy=true;try{await paymentQueryScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("payment_query_worker_failed",{workerId,error});}finally{paymentQueryBusy=false;}};void tick();paymentQueryTimer=setInterval(()=>void tick(),interval);paymentQueryTimer.unref();}
 
 export async function startServer() {
   const migrationResult = postgresRuntime
@@ -614,6 +625,7 @@ export async function startServer() {
     closeResources: async () => {
       if (aiWorkerTimer) { clearInterval(aiWorkerTimer);aiWorkerTimer=null; }
       if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
+      if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
       await (postgresRuntime?.close() ?? Promise.resolve());
     },
   });
@@ -621,6 +633,7 @@ export async function startServer() {
     await runtime.start();
     startInlineAiWorker();
     startObservabilityWorker();
+    startPaymentQueryWorker();
   } catch (error) {
     await runtime.shutdown("startup_failure");
     throw error;

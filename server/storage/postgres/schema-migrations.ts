@@ -1128,6 +1128,36 @@ create index if not exists payments_query_backlog_page_idx on payments(created_a
 `;
 const paymentOperationsObservabilityMigration:PostgresMigration={id:"0017_payment_operations_observability",checksum:createHash("sha256").update(paymentOperationsObservabilitySql).digest("hex"),async up(transaction){await transaction.query(paymentOperationsObservabilitySql);}};
 
+const paymentQuerySchedulerSql=`
+create unique index if not exists payments_id_order_unique_idx on payments(id,order_id);
+create table if not exists payment_query_jobs(
+ id uuid primary key default gen_random_uuid(),payment_id uuid not null unique,order_id uuid not null,
+ status text not null default 'scheduled' check(status in('scheduled','leased','retry_wait','completed','dead_letter')),
+ attempt_count integer not null default 0 check(attempt_count>=0),max_attempts integer not null default 8 check(max_attempts between 1 and 20),
+ next_attempt_at timestamptz not null default now(),lease_owner text,lease_until timestamptz,
+ last_error_code text,last_error_message text,last_error_retryable boolean,last_outcome text check(last_outcome is null or last_outcome in('pending','failed','succeeded','late_succeeded','duplicate_succeeded','amount_mismatch','orphaned')),
+ completed_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
+ foreign key(payment_id,order_id) references payments(id,order_id) on delete restrict,
+ check((status='leased' and lease_owner is not null and lease_until is not null) or (status<>'leased' and lease_owner is null and lease_until is null))
+);
+create index if not exists payment_query_jobs_due_idx on payment_query_jobs(next_attempt_at,id) where status in('scheduled','retry_wait');
+create index if not exists payment_query_jobs_expired_lease_idx on payment_query_jobs(lease_until,id) where status='leased';
+create index if not exists payment_query_jobs_status_created_idx on payment_query_jobs(status,created_at,id);
+create table if not exists payment_query_job_events(
+ id uuid primary key default gen_random_uuid(),job_id uuid not null references payment_query_jobs(id) on delete restrict,
+ attempt_no integer not null check(attempt_no>=1),event_type text not null check(event_type in('claimed','query_fact','retry_scheduled','completed','dead_letter')),
+ worker_id text not null,outcome text check(outcome is null or outcome in('pending','failed','succeeded','late_succeeded','duplicate_succeeded','amount_mismatch','orphaned')),
+ error_code text,error_message text,retryable boolean,created_at timestamptz not null default now(),unique(job_id,attempt_no,event_type)
+);
+create index if not exists payment_query_job_events_job_created_idx on payment_query_job_events(job_id,created_at,id);
+drop trigger if exists payment_query_job_events_immutable on payment_query_job_events;create trigger payment_query_job_events_immutable before update or delete on payment_query_job_events for each row execute function prevent_financial_evidence_mutation();
+insert into payment_query_jobs(payment_id,order_id,status,next_attempt_at)
+ select p.id,p.order_id,'scheduled',coalesce(p.last_provider_query_at,p.updated_at,p.created_at)
+ from payments p where p.status='pending' and p.provider_payment_id is not null
+ on conflict(payment_id) do nothing;
+`;
+const paymentQuerySchedulerMigration:PostgresMigration={id:"0018_payment_query_scheduler",checksum:createHash("sha256").update(paymentQuerySchedulerSql).digest("hex"),async up(transaction){await transaction.query(paymentQuerySchedulerSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1146,4 +1176,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   paymentAnomalyObservabilityMigration,
   paymentAnomalyAlertOutboxMigration,
   paymentOperationsObservabilityMigration,
+  paymentQuerySchedulerMigration,
 ];
