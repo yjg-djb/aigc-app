@@ -75,6 +75,13 @@ describe("API contract registry", () => {
       successShape: "AfterSaleMessagePage",
     });
     expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/admin/settlement-batches?status&cursor&limit",
+      access: "admin",
+      successStatus: 200,
+      successShape: "{ items: SettlementBatch[], next_cursor: string | null }",
+    });
+    expect(apiContracts).toContainEqual({
       method: "PUT",
       path: "/api/content/creations/:creationId/reactions/:kind",
       access: "user",

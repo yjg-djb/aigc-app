@@ -169,7 +169,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"PATCH",path:"/api/admin/after-sales/:requestId/messages/read",access:"admin",successStatus:200,successShape:"MutationResult" },
   { method:"POST",path:"/api/payments/webhooks/stripe",access:"public",successStatus:200,successShape:"WebhookReceipt" },
   { method:"GET",path:"/api/merchant/settlements",access:"merchant",successStatus:200,successShape:"MerchantSettlementReport" },
-  { method:"GET",path:"/api/admin/settlement-batches",access:"admin",successStatus:200,successShape:"{ items: SettlementBatch[] }" },
+  { method:"GET",path:"/api/admin/settlement-batches?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: SettlementBatch[], next_cursor: string | null }" },
   { method:"POST",path:"/api/admin/settlement-batches",access:"admin",successStatus:201,successShape:"SettlementBatch" },
   { method:"POST",path:"/api/admin/settlement-batches/:batchId/actions",access:"admin",successStatus:200,successShape:"SettlementBatch" },
   { method:"GET",path:"/api/admin/settlement-reconciliations",access:"admin",successStatus:200,successShape:"{ items: SettlementReconciliation[] }" },

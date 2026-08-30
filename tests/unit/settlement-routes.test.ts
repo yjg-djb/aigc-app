@@ -1,0 +1,10 @@
+import { describe,expect,it,vi } from "vitest";
+import { createSettlementRoutes } from "../../server/api/routes/settlement-routes.ts";
+import { createSettlementService } from "../../server/orchestration/settlement-service.ts";
+
+const principal={accountId:"90000000-0000-4000-8000-000000000040",subject:"settlement-admin",issuer:"test",email:null,displayName:"Settlement Admin",avatarUrl:null,role:"admin" as const,assuranceLevel:"aal2" as const,authenticationMethods:[]};
+
+describe("settlement routes",()=>{
+  it("forwards bounded batch-page scope and exposes the continuation",async()=>{const listBatches=vi.fn().mockResolvedValue({items:[],next_cursor:"next-batch-page"}),send=vi.fn(),route=createSettlementRoutes({service:{listBatches} as never,authenticate:vi.fn().mockResolvedValue(principal),readJsonBody:vi.fn(),send});const handled=await route({req:{method:"GET"} as never,res:{} as never,url:new URL("https://api.example.test/api/admin/settlement-batches?status=paid&cursor=current-page&limit=13")});expect(handled).toBe(true);expect(listBatches).toHaveBeenCalledWith(principal,{status:"paid",cursor:"current-page",limit:"13"});expect(send).toHaveBeenCalledWith(expect.anything(),200,{items:[],next_cursor:"next-batch-page"});});
+  it("requires AAL2 and normalizes the account-bound page before repository access",async()=>{const listBatches=vi.fn().mockResolvedValue({items:[],nextCursor:"next-page"}),repository={ensurePrincipal:vi.fn(),listBatches},service=createSettlementService(repository as never);await expect(service.listBatches(principal,{status:"paid",cursor:null,limit:"25"})).resolves.toEqual({items:[],next_cursor:"next-page"});expect(listBatches).toHaveBeenCalledWith(principal.accountId,{status:"paid",cursor:null,limit:25});await expect(service.listBatches({...principal,assuranceLevel:"aal1"},{status:"paid",cursor:null,limit:20})).rejects.toMatchObject({code:"AAL2_REQUIRED"});await expect(service.listBatches(principal,{status:"paid",cursor:null,limit:"51"})).rejects.toMatchObject({code:"SETTLEMENT_BATCH_PAGE_LIMIT_INVALID"});expect(listBatches).toHaveBeenCalledTimes(1);});
+});

@@ -4,7 +4,7 @@ import type { IdentityPrincipal } from "./account.ts";
 export interface SettlementRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   merchantReport(actorId:string):Promise<Readonly<Record<string,unknown>>>;
-  listBatches(status:string):Promise<readonly Readonly<Record<string,unknown>>[]>;
+  listBatches(actorId:string,query:SettlementBatchListQuery):Promise<SettlementBatchPage>;
   createBatch(actorId:string,input:SettlementBatchInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   transitionBatch(actorId:string,id:string,input:SettlementActionInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   listReconciliations():Promise<readonly Readonly<Record<string,unknown>>[]>;
@@ -14,6 +14,10 @@ export interface SettlementRepository{
   createAdjustment(actorId:string,input:AdjustmentInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   transitionAdjustment(actorId:string,id:string,input:AdjustmentActionInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
 }
+export type SettlementBatchStatus="all"|"draft"|"approved"|"paid"|"failed";
+export interface SettlementBatchListCursor{readonly at:string;readonly id:string;}
+export interface SettlementBatchListQuery{readonly status:SettlementBatchStatus;readonly cursor:SettlementBatchListCursor|null;readonly limit:number;}
+export interface SettlementBatchPage{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null;}
 export interface SettlementBatchInput{readonly storeId:string;readonly cutoffAt:string;readonly currency:string;readonly idempotencyKey:string;}
 export interface SettlementActionInput{readonly action:"approve"|"mark_paid"|"mark_failed";readonly note:string;readonly payoutProvider:string;readonly payoutReference:string;readonly idempotencyKey:string;}
 export interface ReconciliationRow{readonly batch_no:string;readonly provider_reference:string;readonly amount:number;readonly currency:string;readonly status:string;}
@@ -25,6 +29,12 @@ function object(value:unknown):Readonly<Record<string,unknown>>{return value&&ty
 function requiredUuid(value:unknown):string{const id=String(value||"").trim().toLowerCase();if(!UUID.test(id))throw settlementError("资源标识无效",400,"SETTLEMENT_ID_INVALID");return id;}
 export function settlementError(message:string,statusCode=400,code="SETTLEMENT_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
 export function settlementFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(value)).digest("hex");}
+function settlementBatchCursorTimestamp(value:unknown):string{const text=String(value??"").trim();if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/u.test(text)||Number.isNaN(Date.parse(text)))throw new Error("invalid");return text;}
+function settlementBatchListScopeHash(actorId:string,status:SettlementBatchStatus):string{return createHash("sha256").update(`settlement-batch-list:${actorId}:${status}`).digest("hex").slice(0,24);}
+export function normalizeSettlementBatchListLimit(value:unknown):number{if(value==null||value==="")return 20;const result=Number(value);if(!Number.isInteger(result)||result<1||result>50)throw settlementError("结算批次分页大小必须为 1 至 50",400,"SETTLEMENT_BATCH_PAGE_LIMIT_INVALID");return result;}
+export function encodeSettlementBatchListCursor(at:unknown,id:unknown,actorId:string,status:SettlementBatchStatus):string{const cursorAt=settlementBatchCursorTimestamp(at),cursorId=requiredUuid(id);return Buffer.from(JSON.stringify({v:1,at:cursorAt,id:cursorId,scope:settlementBatchListScopeHash(actorId,status)})).toString("base64url");}
+export function decodeSettlementBatchListCursor(value:unknown,actorId:string,status:SettlementBatchStatus):SettlementBatchListCursor|null{if(value==null||value==="")return null;try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,at=settlementBatchCursorTimestamp(parsed.at),id=String(parsed.id??"").trim().toLowerCase();if(parsed.v!==1||parsed.scope!==settlementBatchListScopeHash(actorId,status)||!UUID.test(id))throw new Error("invalid");return{at,id};}catch{throw settlementError("结算批次分页游标无效或与当前账号、状态筛选不匹配",400,"SETTLEMENT_BATCH_CURSOR_INVALID");}}
+export function normalizeSettlementBatchListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string):SettlementBatchListQuery{const status=String(input.status||"all") as SettlementBatchStatus;if(!["all","draft","approved","paid","failed"].includes(status))throw settlementError("结算状态筛选无效",400,"SETTLEMENT_STATUS_INVALID");return{status,cursor:decodeSettlementBatchListCursor(input.cursor,actorId,status),limit:normalizeSettlementBatchListLimit(input.limit)};}
 export function normalizeSettlementBatch(value:unknown):SettlementBatchInput{const body=object(value),date=new Date(String(body.cutoffAt??body.cutoff_at??Date.now())),currency=String(body.currency||"CNY").trim().toUpperCase();if(Number.isNaN(date.getTime())||date.getTime()>Date.now()+1000||!/^[A-Z]{3}$/u.test(currency))throw settlementError("结算截止时间或币种无效");return{storeId:requiredUuid(body.storeId??body.store_id),cutoffAt:date.toISOString(),currency,idempotencyKey:requiredUuid(body.idempotencyKey??body.idempotency_key)};}
 export function normalizeSettlementAction(value:unknown):SettlementActionInput{const body=object(value),action=String(body.action||"") as SettlementActionInput["action"],note=String(body.note||"").trim().slice(0,1000),payoutProvider=String((body.payoutProvider??body.payout_provider)||"").trim().slice(0,80),payoutReference=String((body.payoutReference??body.payout_reference)||"").trim().slice(0,160);if(!["approve","mark_paid","mark_failed"].includes(action))throw settlementError("结算操作无效");if(action==="mark_paid"&&(!payoutProvider||!payoutReference))throw settlementError("确认打款必须填写渠道和凭证",400,"SETTLEMENT_PAYOUT_REFERENCE_REQUIRED");if(action==="mark_failed"&&note.length<4)throw settlementError("失败说明至少需要 4 个字符");return{action,note,payoutProvider,payoutReference,idempotencyKey:requiredUuid(body.idempotencyKey??body.idempotency_key)};}
 function parseCsvLine(line:string):string[]{const values:string[]=[],pattern=/(?:^|,)(?:"((?:""|[^"])*)"|([^,]*))/gu;let match:RegExpExecArray|null;while((match=pattern.exec(line)))values.push((match[1]??match[2]??"").replace(/""/gu,'"').trim());return values;}

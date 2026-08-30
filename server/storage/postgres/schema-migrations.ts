@@ -1197,6 +1197,13 @@ create index if not exists after_sale_created_page_idx on after_sale_requests(cr
 `;
 const afterSalesReadPaginationMigration:PostgresMigration={id:"0020_after_sales_read_pagination",checksum:createHash("sha256").update(afterSalesReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(afterSalesReadPaginationSql);}};
 
+const settlementBatchReadPaginationSql=`
+create index if not exists settlement_batches_created_page_idx on store_settlement_batches(created_at desc,id desc);
+create index if not exists settlement_batches_status_page_idx on store_settlement_batches(status,created_at desc,id desc);
+create index if not exists settlement_batch_events_batch_created_idx on store_settlement_batch_events(batch_id,created_at,id);
+`;
+const settlementBatchReadPaginationMigration:PostgresMigration={id:"0021_settlement_batch_read_pagination",checksum:createHash("sha256").update(settlementBatchReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(settlementBatchReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1218,4 +1225,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   paymentQuerySchedulerMigration,
   checkoutSubmissionRecoveryMigration,
   afterSalesReadPaginationMigration,
+  settlementBatchReadPaginationMigration,
 ];
