@@ -6,10 +6,11 @@ import { refundInventoryAuthorityFingerprint,refundInventoryAuthorityItem } from
 
 type Row=Record<string,unknown>;
 const MAX_COMPENSATION_ATTEMPTS=20;
-const COMPENSATABLE_REASONS=new Set([
+export const REFUND_INVENTORY_COMPENSATABLE_REASONS=[
   "inventory_scope_count_mismatch","inventory_scope_item_mismatch","inventory_variant_unavailable",
   "inventory_partially_restored","inventory_partially_restored_at_preparation","inventory_restore_incomplete",
-]);
+] as const;
+const COMPENSATABLE_REASONS=new Set<string>(REFUND_INVENTORY_COMPENSATABLE_REASONS);
 
 function first<T extends object>(value:{readonly rows:readonly T[]}):T|null{return value.rows[0]??null;}
 function number(value:unknown):number{return Number(value??0);}
