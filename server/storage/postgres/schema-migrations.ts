@@ -1346,6 +1346,11 @@ create trigger payment_refund_inventory_effects_immutable before update or delet
 `;
 const refundInventoryAuthorityMigration:PostgresMigration={id:"0032_refund_inventory_authority",checksum:createHash("sha256").update(refundInventoryAuthoritySql).digest("hex"),async up(transaction){await transaction.query(refundInventoryAuthoritySql);}};
 
+const refundInventoryOperationsReadSql=`
+create index if not exists payment_refund_inventory_effects_created_page_idx on payment_refund_inventory_effects(created_at desc,refund_id desc) include(decision_reason,inventory_action,restored_quantity);
+`;
+const refundInventoryOperationsReadMigration:PostgresMigration={id:"0033_refund_inventory_operations_read",checksum:createHash("sha256").update(refundInventoryOperationsReadSql).digest("hex"),async up(transaction){await transaction.query(refundInventoryOperationsReadSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1379,4 +1384,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementAdjustmentCreationHardeningMigration,
   refundCommandRecoveryMigration,
   refundInventoryAuthorityMigration,
+  refundInventoryOperationsReadMigration,
 ];
