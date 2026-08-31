@@ -1229,6 +1229,11 @@ drop trigger if exists settlement_reconciliation_export_events_immutable on sett
 `;
 const settlementReconciliationExportAuditMigration:PostgresMigration={id:"0024_settlement_reconciliation_export_audit",checksum:createHash("sha256").update(settlementReconciliationExportAuditSql).digest("hex"),async up(transaction){await transaction.query(settlementReconciliationExportAuditSql);}};
 
+const settlementReconciliationImportBatchingSql=`
+create index if not exists settlement_batches_provider_paid_reconciliation_idx on store_settlement_batches(payout_provider,batch_no,id) where status='paid';
+`;
+const settlementReconciliationImportBatchingMigration:PostgresMigration={id:"0025_settlement_reconciliation_import_batching",checksum:createHash("sha256").update(settlementReconciliationImportBatchingSql).digest("hex"),async up(transaction){await transaction.query(settlementReconciliationImportBatchingSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1254,4 +1259,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementReconciliationReadPaginationMigration,
   settlementAdjustmentReadPaginationMigration,
   settlementReconciliationExportAuditMigration,
+  settlementReconciliationImportBatchingMigration,
 ];
