@@ -96,6 +96,13 @@ describe("API contract registry", () => {
       successShape: "{ items: SettlementReconciliationItem[], next_cursor: string | null }",
     });
     expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/admin/settlement-adjustments?status&cursor&limit",
+      access: "admin",
+      successStatus: 200,
+      successShape: "{ items: SettlementAdjustment[], next_cursor: string | null }",
+    });
+    expect(apiContracts).toContainEqual({
       method: "PUT",
       path: "/api/content/creations/:creationId/reactions/:kind",
       access: "user",

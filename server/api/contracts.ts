@@ -176,7 +176,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/settlement-reconciliations/:importId/items?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: SettlementReconciliationItem[], next_cursor: string | null }" },
   { method:"POST",path:"/api/admin/settlement-reconciliations",access:"admin",successStatus:201,successShape:"SettlementReconciliation" },
   { method:"GET",path:"/api/admin/settlement-reconciliations/export.csv",access:"admin",successStatus:200,successShape:"CSV" },
-  { method:"GET",path:"/api/admin/settlement-adjustments",access:"admin",successStatus:200,successShape:"{ items: SettlementAdjustment[] }" },
+  { method:"GET",path:"/api/admin/settlement-adjustments?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: SettlementAdjustment[], next_cursor: string | null }" },
   { method:"POST",path:"/api/admin/settlement-adjustments",access:"admin",successStatus:201,successShape:"SettlementAdjustment" },
   { method:"POST",path:"/api/admin/settlement-adjustments/:adjustmentId/actions",access:"admin",successStatus:200,successShape:"SettlementAdjustment" },
   { method:"GET",path:"/api/admin/access",access:"admin",successStatus:200,successShape:"PlatformAccess" },
