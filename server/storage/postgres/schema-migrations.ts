@@ -1446,6 +1446,45 @@ create trigger refund_inventory_compensation_events_immutable before update or d
 `;
 const refundInventoryCompensationMigration:PostgresMigration={id:"0035_refund_inventory_compensation",checksum:createHash("sha256").update(refundInventoryCompensationSql).digest("hex"),async up(transaction){await transaction.query(refundInventoryCompensationSql);}};
 
+const refundInventoryRemediationAlertSchedulerSql=`
+create or replace function refund_inventory_remediation_alert_fingerprint(
+ deployment_scope_value text,compensation_id_value uuid,refund_id_value uuid,sla_minutes_value integer,pending_since_value timestamptz,observed_at_value timestamptz
+) returns text language sql immutable strict parallel safe as $$
+ select encode(sha256(convert_to(concat_ws('|','v1',deployment_scope_value,compensation_id_value::text,refund_id_value::text,sla_minutes_value::text,
+  to_char(pending_since_value at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),to_char(observed_at_value at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),'UTF8')),'hex')
+$$;
+create table if not exists platform_refund_inventory_remediation_alert_events(
+ id uuid primary key default gen_random_uuid(),deployment_scope text not null,event_type text not null default 'refund_inventory_compensation_review_overdue' check(event_type='refund_inventory_compensation_review_overdue'),
+ compensation_id uuid not null,refund_id uuid not null,sla_minutes integer not null check(sla_minutes between 1 and 1440),pending_since timestamptz not null,observed_at timestamptz not null,
+ source_fingerprint text not null check(source_fingerprint~'^[0-9a-f]{64}$'),source_event_key text not null unique,created_at timestamptz not null,
+ foreign key(compensation_id,refund_id) references refund_inventory_compensations(id,refund_id) on delete restrict,
+ constraint platform_refund_inventory_remediation_alert_scope unique(deployment_scope,compensation_id,sla_minutes),
+ check(observed_at>=pending_since+make_interval(mins=>sla_minutes)),check(created_at=observed_at)
+);
+create unique index if not exists refund_inventory_compensation_events_create_idx on refund_inventory_compensation_events(compensation_id) where action='create';
+create index if not exists refund_inventory_compensations_pending_alert_idx on refund_inventory_compensations(created_at,id) where status='pending';
+create index if not exists platform_refund_inventory_remediation_alert_window_idx on platform_refund_inventory_remediation_alert_events(deployment_scope,created_at desc,id desc);
+create or replace function validate_refund_inventory_remediation_alert_source() returns trigger language plpgsql as $$
+begin
+ if new.source_event_key<>'refund-inventory-remediation:v1:'||new.deployment_scope||':'||new.compensation_id::text||':'||new.sla_minutes::text
+  or new.source_fingerprint<>refund_inventory_remediation_alert_fingerprint(new.deployment_scope,new.compensation_id,new.refund_id,new.sla_minutes,new.pending_since,new.observed_at)
+  or not exists(select 1 from refund_inventory_compensations c join refund_inventory_compensation_events e on e.compensation_id=c.id and e.action='create' and e.from_status is null and e.to_status='pending'
+   where c.id=new.compensation_id and c.refund_id=new.refund_id and c.status='pending' and e.created_at=new.pending_since) then
+  raise exception 'REFUND_INVENTORY_REMEDIATION_ALERT_SOURCE_INVALID';
+ end if;
+ return new;
+end $$;
+drop trigger if exists platform_refund_inventory_remediation_alert_source_valid on platform_refund_inventory_remediation_alert_events;
+create trigger platform_refund_inventory_remediation_alert_source_valid before insert or update on platform_refund_inventory_remediation_alert_events for each row execute function validate_refund_inventory_remediation_alert_source();
+drop trigger if exists platform_refund_inventory_remediation_alert_events_immutable on platform_refund_inventory_remediation_alert_events;
+create trigger platform_refund_inventory_remediation_alert_events_immutable before update or delete on platform_refund_inventory_remediation_alert_events for each row execute function prevent_financial_evidence_mutation();
+alter table platform_alert_delivery_jobs drop constraint if exists platform_alert_delivery_exactly_one_source;
+alter table platform_alert_delivery_jobs add column if not exists refund_inventory_remediation_event_id uuid references platform_refund_inventory_remediation_alert_events(id) on delete restrict;
+create unique index if not exists platform_alert_delivery_refund_inventory_remediation_event_idx on platform_alert_delivery_jobs(refund_inventory_remediation_event_id) where refund_inventory_remediation_event_id is not null;
+alter table platform_alert_delivery_jobs add constraint platform_alert_delivery_exactly_one_source check(num_nonnulls(alert_event_id,operational_event_id,refund_inventory_remediation_event_id)=1);
+`;
+const refundInventoryRemediationAlertSchedulerMigration:PostgresMigration={id:"0036_refund_inventory_remediation_alert_scheduler",checksum:createHash("sha256").update(refundInventoryRemediationAlertSchedulerSql).digest("hex"),async up(transaction){await transaction.query(refundInventoryRemediationAlertSchedulerSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1482,4 +1521,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   refundInventoryOperationsReadMigration,
   refundInventoryItemAuthorityMigration,
   refundInventoryCompensationMigration,
+  refundInventoryRemediationAlertSchedulerMigration,
 ];

@@ -8,10 +8,11 @@ export interface FunnelEvent{readonly name:FunnelEventName;readonly routeGroup:R
 export interface SloObjective{readonly code:string;readonly label:string;readonly actual:number;readonly target:number;readonly unit:"count"|"milliseconds"|"percent"|"seconds";readonly status:"met"|"warning"|"critical"|"insufficient_data";}
 export interface ExperienceSnapshot{readonly schemaVersion:1;readonly checkedAt:string;readonly deploymentScope:string;readonly releaseSha:string|null;readonly windowMinutes:number;readonly status:"healthy"|"attention"|"critical"|"awaiting_data";readonly issues:readonly string[];readonly vitals:Readonly<Record<string,Readonly<Record<string,number|null>>>>;readonly api:Readonly<Record<string,number|null>>;readonly frontend:Readonly<Record<string,number>>;readonly operational:Readonly<Record<string,Readonly<Record<string,number>>>>;readonly slo:{readonly status:"healthy"|"warning"|"critical"|"insufficient_data";readonly warningCount:number;readonly criticalCount:number;readonly evaluatedCount:number;readonly objectives:readonly SloObjective[]};}
 export interface AlertDeliveryAdapterState{readonly configured:boolean;readonly ready:boolean;readonly providerCode:string|null;readonly mode:"webhook"|"unconfigured";}
-export type AlertSourceType="operational"|"slo";
+export type AlertSourceType="operational"|"refund_inventory_remediation"|"slo";
 export interface AlertDeliveryJob{readonly id:string;readonly alertEventId:string;readonly alertSourceType:AlertSourceType;readonly deploymentScope:string;readonly providerCode:string;readonly objectiveCode:string;readonly severity:string;readonly status:string;readonly attemptCount:number;readonly maxAttempts:number;readonly nextAttemptAt:string;readonly updatedAt:string;}
 export interface AlertDeliveryResult{readonly delivered:boolean;readonly retryable:boolean;readonly errorCode:string|null;readonly providerReference:string|null;readonly durationMs:number;}
 export interface AlertDeliveryEngine{readonly state:AlertDeliveryAdapterState;deliver(job:AlertDeliveryJob):Promise<AlertDeliveryResult>;}
+export interface RefundInventoryRemediationAlertSchedulerConfiguration{readonly slaMinutes:number;readonly batchSize:number;}
 export interface ObservabilityRepository{
  recordTelemetry(events:readonly TelemetryEvent[],metadata:{deploymentScope:string;releaseSha:string|null;requestId:string|null}):Promise<number>;
  experience(deploymentScope:string,releaseSha:string|null):Promise<ExperienceSnapshot>;
@@ -19,6 +20,7 @@ export interface ObservabilityRepository{
  recordFunnel(events:readonly FunnelEvent[],metadata:{deploymentScope:string;releaseSha:string|null}):Promise<number>;
  funnel(deploymentScope:string,windowDays:number):Promise<Readonly<Record<string,unknown>>>;
  persistSloTransitions(snapshot:ExperienceSnapshot,providerCode:string):Promise<number>;
+ materializeRefundInventoryRemediationAlerts(deploymentScope:string,providerCode:string,slaMinutes:number,limit:number):Promise<number>;
  listAlertJobs(deploymentScope:string,scope:string,cursor:string|null,limit:number):Promise<Readonly<Record<string,unknown>>>;
  alertJob(deploymentScope:string,id:string,cursor:string|null,limit:number):Promise<Readonly<Record<string,unknown>>|null>;
  requeueAlertJob(deploymentScope:string,id:string,actorId:string,input:{reason:string;idempotencyKey:string;expectedUpdatedAt:string;fingerprint:string},providerCode:string):Promise<Readonly<Record<string,unknown>>>;
@@ -54,3 +56,5 @@ export function normalizeAlertScope(value:unknown):"active"|"dead_letter"|"deliv
 export function normalizeAlertPageSize(value:unknown):number{if(value==null||value==="")return 40;const parsed=Number(value);if(!Number.isInteger(parsed)||parsed<1||parsed>100)throw observabilityError("告警分页大小必须是 1–100 的整数",400,"ALERT_DELIVERY_PAGE_SIZE_INVALID");return parsed;}
 export function normalizeAlertRequeue(value:unknown):{reason:string;idempotencyKey:string;expectedUpdatedAt:string}{const body=object(value),reason=String(body.reason||"").trim(),idempotencyKey=String(body.idempotency_key||"").trim(),date=new Date(String(body.expected_updated_at||""));if(reason.length<4||reason.length>500||!/^[0-9a-f-]{36}$/iu.test(idempotencyKey)||!Number.isFinite(date.getTime()))throw observabilityError("告警重排参数无效",400,"ALERT_DELIVERY_REQUEUE_INVALID");return{reason,idempotencyKey,expectedUpdatedAt:date.toISOString()};}
 export function alertFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(value)).digest("hex");}
+function strictEnvironmentInteger(value:string|undefined,fallback:number,min:number,max:number,name:string):number{if(value==null||value.trim()==="")return fallback;const parsed=Number(value);if(!Number.isInteger(parsed)||parsed<min||parsed>max)throw new Error(`${name} must be an integer between ${min} and ${max}`);return parsed;}
+export function loadRefundInventoryRemediationAlertSchedulerConfiguration(environment:NodeJS.ProcessEnv=process.env):RefundInventoryRemediationAlertSchedulerConfiguration{return{slaMinutes:strictEnvironmentInteger(environment.REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES,60,1,1440,"REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES"),batchSize:strictEnvironmentInteger(environment.REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE,50,1,100,"REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE")};}
