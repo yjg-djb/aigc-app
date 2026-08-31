@@ -21,6 +21,10 @@ export interface RefundRequest{readonly localRefundId:string;readonly providerPa
 export interface RefundGateway{readonly provider:"stripe";readonly configured:boolean;requestRefund(input:RefundRequest):Promise<ProviderRefundResult>;verifyWebhook(rawBody:Buffer,signatureHeader:unknown):{readonly ignored:boolean;readonly result?:ProviderRefundResult};}
 export interface RefundCommand{readonly id:string;readonly refundId:string;readonly afterSaleId:string;readonly paymentId:string;readonly actorId:string;readonly action:"prepare_refund"|"retry_refund";readonly idempotencyKey:string;readonly requestFingerprint:string;readonly providerIdempotencyKey:string;readonly provider:"stripe";readonly providerPaymentId:string;readonly amount:number;readonly currency:string;readonly status:RefundCommandStatus;readonly attemptCount:number;readonly maxAttempts:number;readonly nextAttemptAt:string;readonly leaseUntil:string|null;readonly lastErrorCode:string|null;readonly lastErrorRetryable:boolean|null;readonly providerStatus:"pending"|"succeeded"|"failed"|null;readonly createdAt:string;readonly updatedAt:string;}
 export interface RefundCommandRunResult{readonly gatewayConfigured:boolean;readonly claimed:boolean;readonly commandId:string|null;readonly status:RefundCommandStatus|null;readonly providerStatus:"pending"|"succeeded"|"failed"|null;readonly errorCode:string|null;}
+export type RefundInventoryAction="none"|"restore_if_unshipped"|"restore_returned";
+export interface RefundInventoryPolicyInput{readonly requestType:AfterSaleType;readonly amount:number;readonly scopeAmount:number;readonly scopeKind:"fulfillment"|"order_item";readonly itemCount:number;readonly fulfillmentStatus:string;readonly fulfillmentShipped:boolean;readonly returnReceived:boolean;readonly inspected:boolean;}
+export interface RefundInventoryPolicy{readonly action:RefundInventoryAction;readonly reason:string;readonly fulfillmentRefundComplete:boolean;}
+export const REFUND_INVENTORY_MAX_ITEMS=50;
 export interface AfterSalesRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   list(actorId:string,role:AfterSaleRole,query:AfterSaleListQuery):Promise<AfterSalePage>;
@@ -72,4 +76,22 @@ export function assertAfterSaleAction(role:AfterSaleRole,status:AfterSaleStatus,
   if(role==="merchant"&&action==="accept"){if(status!=="pending_merchant")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");return ["cancel_refund","refund_only","return_refund"].includes(type)?"pending_platform":"replacement_pending";}
   if(role==="platform"&&action==="approve"){if(status!=="pending_platform")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");return type==="return_refund"?"awaiting_consumer_return":["cancel_refund","refund_only"].includes(type)?"approved_pending_refund":"replacement_pending";}
   const rule=common[`${role}:${action}`];if(!rule||!rule[0].includes(status))throw afterSaleError("当前售后状态不允许执行该操作",409,"AFTER_SALE_TRANSITION_CONFLICT");return rule[1];
+}
+
+export function decideRefundInventoryPolicy(input:RefundInventoryPolicyInput):RefundInventoryPolicy{
+  if(!Number.isInteger(input.itemCount)||input.itemCount<0||input.itemCount>REFUND_INVENTORY_MAX_ITEMS)throw afterSaleError("退款库存目标超过 50 条，必须先人工拆分并核对",409,"REFUND_INVENTORY_SCOPE_TOO_LARGE");
+  if(input.scopeKind==="order_item"&&input.itemCount!==1)throw afterSaleError("退款指定订单项不属于当前履约单",409,"REFUND_INVENTORY_ITEM_SCOPE_INVALID");
+  const fullScopeAmount=Math.round(input.scopeAmount*100)===Math.round(input.amount*100);
+  let action:RefundInventoryAction="none",reason="refund_type_does_not_restore_inventory";
+  if(!fullScopeAmount)reason="partial_refund_has_no_quantity_authority";
+  else if(input.requestType==="refund_only")reason="refund_only_goods_retained";
+  else if(input.requestType==="cancel_refund"){
+    if(["paid","processing"].includes(input.fulfillmentStatus)&&!input.fulfillmentShipped){action="restore_if_unshipped";reason="cancel_refund_unshipped";}
+    else reason="cancel_refund_fulfillment_advanced";
+  }else if(input.requestType==="return_refund"){
+    if(input.returnReceived&&input.inspected){action="restore_returned";reason="return_refund_inspection_approved";}
+    else reason="return_refund_missing_inspection_authority";
+  }
+  if(action!=="none"&&input.itemCount===0)throw afterSaleError("退款库存目标为空，不能调用退款渠道",409,"REFUND_INVENTORY_SCOPE_EMPTY");
+  return{action,reason,fulfillmentRefundComplete:input.scopeKind==="fulfillment"&&fullScopeAmount};
 }

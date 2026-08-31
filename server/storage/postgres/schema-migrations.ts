@@ -1313,6 +1313,39 @@ create trigger payment_refund_command_events_immutable before update or delete o
 `;
 const refundCommandRecoveryMigration:PostgresMigration={id:"0031_refund_command_recovery",checksum:createHash("sha256").update(refundCommandRecoverySql).digest("hex"),async up(transaction){await transaction.query(refundCommandRecoverySql);}};
 
+const refundInventoryAuthoritySql=`
+do $$ begin
+ if exists(select 1 from payment_refunds where status in('pending','processing')) or exists(select 1 from after_sale_requests where status='refund_processing') then
+  raise exception 'REFUND_INVENTORY_AUTHORITY_MIGRATION_REQUIRES_ACTIVE_REFUND_RECONCILIATION';
+ end if;
+end $$;
+alter table payment_refunds add column if not exists inventory_action text not null default 'none';
+alter table payment_refunds add column if not exists inventory_scope_kind text not null default 'fulfillment';
+alter table payment_refunds add column if not exists inventory_scope_order_item_id uuid references order_items(id) on delete restrict;
+alter table payment_refunds add column if not exists inventory_scope_amount numeric(12,2) not null default 0;
+alter table payment_refunds add column if not exists inventory_expected_item_count integer not null default 0;
+alter table payment_refunds add column if not exists inventory_decision_reason text not null default 'legacy_unbound';
+alter table payment_refunds add column if not exists fulfillment_refund_complete boolean not null default false;
+do $$ begin
+ if not exists(select 1 from pg_constraint where conname='payment_refunds_inventory_action_check') then alter table payment_refunds add constraint payment_refunds_inventory_action_check check(inventory_action in('none','restore_if_unshipped','restore_returned'));end if;
+ if not exists(select 1 from pg_constraint where conname='payment_refunds_inventory_scope_check') then alter table payment_refunds add constraint payment_refunds_inventory_scope_check check((inventory_scope_kind='fulfillment' and inventory_scope_order_item_id is null) or (inventory_scope_kind='order_item' and inventory_scope_order_item_id is not null));end if;
+ if not exists(select 1 from pg_constraint where conname='payment_refunds_inventory_scope_amount_check') then alter table payment_refunds add constraint payment_refunds_inventory_scope_amount_check check(inventory_scope_amount>=0);end if;
+ if not exists(select 1 from pg_constraint where conname='payment_refunds_inventory_item_count_check') then alter table payment_refunds add constraint payment_refunds_inventory_item_count_check check(inventory_expected_item_count between 0 and 50);end if;
+end $$;
+create table if not exists payment_refund_inventory_effects(
+ refund_id uuid primary key references payment_refunds(id) on delete restrict,after_sale_id uuid not null references after_sale_requests(id) on delete restrict,
+ fulfillment_id uuid not null references order_fulfillments(id) on delete restrict,order_item_id uuid references order_items(id) on delete restrict,
+ request_type text not null check(request_type in('cancel_refund','refund_only','return_refund')),inventory_action text not null check(inventory_action in('none','restore_if_unshipped','restore_returned')),
+ decision_reason text not null,expected_item_count integer not null check(expected_item_count between 0 and 50),target_item_count integer not null check(target_item_count between 0 and 51),
+ restored_item_count integer not null check(restored_item_count between 0 and 50),restored_quantity integer not null check(restored_quantity>=0),movement_count integer not null check(movement_count between 0 and 50),
+ provider_event_id text not null,created_at timestamptz not null default now()
+);
+create index if not exists payment_refund_inventory_effects_decision_idx on payment_refund_inventory_effects(decision_reason,created_at desc,refund_id);
+drop trigger if exists payment_refund_inventory_effects_immutable on payment_refund_inventory_effects;
+create trigger payment_refund_inventory_effects_immutable before update or delete on payment_refund_inventory_effects for each row execute function prevent_financial_evidence_mutation();
+`;
+const refundInventoryAuthorityMigration:PostgresMigration={id:"0032_refund_inventory_authority",checksum:createHash("sha256").update(refundInventoryAuthoritySql).digest("hex"),async up(transaction){await transaction.query(refundInventoryAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1345,4 +1378,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementAdjustmentActionHardeningMigration,
   settlementAdjustmentCreationHardeningMigration,
   refundCommandRecoveryMigration,
+  refundInventoryAuthorityMigration,
 ];
