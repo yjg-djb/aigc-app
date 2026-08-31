@@ -447,8 +447,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0033_refund_inventory_operations_read",
-        remoteApplied:["0033_refund_inventory_operations_read"],
+        localHead:"0034_refund_inventory_item_authority",
+        remoteApplied:["0034_refund_inventory_item_authority"],
         schemaDrift:false,
         drift:[],
       }));
@@ -661,8 +661,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0033_refund_inventory_operations_read",
-        remoteApplied:["0033_refund_inventory_operations_read"],
+        localHead:"0034_refund_inventory_item_authority",
+        remoteApplied:["0034_refund_inventory_item_authority"],
         schemaDrift:false,
         drift:[],
       }));

@@ -1351,6 +1351,45 @@ create index if not exists payment_refund_inventory_effects_created_page_idx on 
 `;
 const refundInventoryOperationsReadMigration:PostgresMigration={id:"0033_refund_inventory_operations_read",checksum:createHash("sha256").update(refundInventoryOperationsReadSql).digest("hex"),async up(transaction){await transaction.query(refundInventoryOperationsReadSql);}};
 
+const refundInventoryItemAuthoritySql=`
+do $$ begin
+ if exists(select 1 from payment_refunds where status in('pending','processing')) or exists(select 1 from after_sale_requests where status='refund_processing') then
+  raise exception 'REFUND_INVENTORY_ITEM_AUTHORITY_MIGRATION_REQUIRES_ACTIVE_REFUND_RECONCILIATION';
+ end if;
+end $$;
+alter table payment_refunds add column if not exists inventory_scope_fingerprint text;
+do $$ begin
+ if not exists(select 1 from pg_constraint where conname='payment_refunds_inventory_scope_fingerprint_check') then alter table payment_refunds add constraint payment_refunds_inventory_scope_fingerprint_check check(inventory_scope_fingerprint is null or inventory_scope_fingerprint~'^[0-9a-f]{64}$');end if;
+ if not exists(select 1 from pg_constraint where conname='payment_refunds_active_inventory_scope_check') then alter table payment_refunds add constraint payment_refunds_active_inventory_scope_check check(inventory_scope_fingerprint is not null or status in('succeeded','failed'));end if;
+end $$;
+create table if not exists payment_refund_inventory_scope_items(
+ refund_id uuid not null references payment_refunds(id) on delete restrict,scope_ordinal integer not null check(scope_ordinal between 1 and 50),
+ order_item_id uuid not null references order_items(id) on delete restrict,fulfillment_id uuid not null references order_fulfillments(id) on delete restrict,
+ store_id uuid not null,product_id uuid,variant_id uuid,quantity integer not null check(quantity between 1 and 99),line_total numeric(12,2) not null check(line_total>=0),
+ was_inventory_restored boolean not null,created_at timestamptz not null default now(),primary key(refund_id,order_item_id),unique(refund_id,scope_ordinal)
+);
+create index if not exists payment_refund_inventory_scope_items_order_item_idx on payment_refund_inventory_scope_items(order_item_id,refund_id);
+drop trigger if exists payment_refund_inventory_scope_items_immutable on payment_refund_inventory_scope_items;
+create trigger payment_refund_inventory_scope_items_immutable before update or delete on payment_refund_inventory_scope_items for each row execute function prevent_financial_evidence_mutation();
+create or replace function prevent_refund_inventory_authority_mutation() returns trigger language plpgsql as $$
+begin
+ if old.inventory_action is distinct from new.inventory_action or old.inventory_scope_kind is distinct from new.inventory_scope_kind
+  or old.inventory_scope_order_item_id is distinct from new.inventory_scope_order_item_id or old.inventory_scope_amount is distinct from new.inventory_scope_amount
+  or old.inventory_expected_item_count is distinct from new.inventory_expected_item_count or old.inventory_decision_reason is distinct from new.inventory_decision_reason
+  or old.fulfillment_refund_complete is distinct from new.fulfillment_refund_complete or old.inventory_scope_fingerprint is distinct from new.inventory_scope_fingerprint then
+  raise exception 'REFUND_INVENTORY_AUTHORITY_IMMUTABLE';
+ end if;
+ return new;
+end $$;
+drop trigger if exists payment_refunds_inventory_authority_immutable on payment_refunds;
+create trigger payment_refunds_inventory_authority_immutable before update on payment_refunds for each row execute function prevent_refund_inventory_authority_mutation();
+alter table payment_refund_inventory_effects add column if not exists inventory_scope_fingerprint text;
+do $$ begin
+ if not exists(select 1 from pg_constraint where conname='payment_refund_inventory_effects_scope_fingerprint_check') then alter table payment_refund_inventory_effects add constraint payment_refund_inventory_effects_scope_fingerprint_check check(inventory_scope_fingerprint is null or inventory_scope_fingerprint~'^[0-9a-f]{64}$');end if;
+end $$;
+`;
+const refundInventoryItemAuthorityMigration:PostgresMigration={id:"0034_refund_inventory_item_authority",checksum:createHash("sha256").update(refundInventoryItemAuthoritySql).digest("hex"),async up(transaction){await transaction.query(refundInventoryItemAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1385,4 +1424,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   refundCommandRecoveryMigration,
   refundInventoryAuthorityMigration,
   refundInventoryOperationsReadMigration,
+  refundInventoryItemAuthorityMigration,
 ];
