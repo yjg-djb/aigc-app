@@ -1216,6 +1216,19 @@ create index if not exists settlement_adjustments_status_created_page_idx on set
 `;
 const settlementAdjustmentReadPaginationMigration:PostgresMigration={id:"0023_settlement_adjustment_read_pagination",checksum:createHash("sha256").update(settlementAdjustmentReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(settlementAdjustmentReadPaginationSql);}};
 
+const settlementReconciliationExportAuditSql=`
+create table if not exists settlement_reconciliation_export_events(
+  id uuid primary key default gen_random_uuid(),export_id uuid not null,actor_id uuid not null references profiles(id) on delete restrict,import_id uuid,
+  event_type text not null check(event_type in('requested','prepared','rejected_too_large','rejected_not_found')),observed_row_count integer check(observed_row_count is null or observed_row_count>=0),row_count_complete boolean not null,max_rows integer not null check(max_rows>0),source_event_key text not null unique,created_at timestamptz not null default now(),unique(export_id,event_type)
+);
+create index if not exists settlement_reconciliation_export_events_actor_created_idx on settlement_reconciliation_export_events(actor_id,created_at desc,id desc);
+create index if not exists settlement_reconciliation_export_events_import_created_idx on settlement_reconciliation_export_events(import_id,created_at desc,id desc) where import_id is not null;
+create index if not exists settlement_reconciliation_items_export_created_idx on settlement_reconciliation_items(import_id,created_at desc,id desc);
+create index if not exists settlement_reconciliation_items_export_all_created_idx on settlement_reconciliation_items(created_at desc,id desc);
+drop trigger if exists settlement_reconciliation_export_events_immutable on settlement_reconciliation_export_events;create trigger settlement_reconciliation_export_events_immutable before update or delete on settlement_reconciliation_export_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const settlementReconciliationExportAuditMigration:PostgresMigration={id:"0024_settlement_reconciliation_export_audit",checksum:createHash("sha256").update(settlementReconciliationExportAuditSql).digest("hex"),async up(transaction){await transaction.query(settlementReconciliationExportAuditSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1240,4 +1253,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementBatchReadPaginationMigration,
   settlementReconciliationReadPaginationMigration,
   settlementAdjustmentReadPaginationMigration,
+  settlementReconciliationExportAuditMigration,
 ];

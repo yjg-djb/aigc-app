@@ -97,6 +97,13 @@ describe("API contract registry", () => {
     });
     expect(apiContracts).toContainEqual({
       method: "GET",
+      path: "/api/admin/settlement-reconciliations/export.csv?importId",
+      access: "admin",
+      successStatus: 200,
+      successShape: "CSV + X-Reconciliation-Export-Id/Rows/Max-Rows",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "GET",
       path: "/api/admin/settlement-adjustments?status&cursor&limit",
       access: "admin",
       successStatus: 200,

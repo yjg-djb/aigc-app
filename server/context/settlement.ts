@@ -10,7 +10,7 @@ export interface SettlementRepository{
   listReconciliations(actorId:string,query:ReconciliationImportListQuery):Promise<ReconciliationImportPage>;
   listReconciliationItems(actorId:string,importId:string,query:ReconciliationItemListQuery):Promise<ReconciliationItemPage>;
   importReconciliation(actorId:string,input:ReconciliationInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
-  exportReconciliation(importId:string|null):Promise<string>;
+  exportReconciliation(actorId:string,importId:string|null):Promise<ReconciliationExport>;
   listAdjustments(actorId:string,query:AdjustmentListQuery):Promise<AdjustmentPage>;
   createAdjustment(actorId:string,input:AdjustmentInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   transitionAdjustment(actorId:string,id:string,input:AdjustmentActionInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
@@ -25,6 +25,8 @@ export interface ReconciliationImportPage{readonly items:readonly Readonly<Recor
 export interface ReconciliationItemListCursor{readonly sourceRow:number|null;readonly id:string;}
 export interface ReconciliationItemListQuery{readonly cursor:ReconciliationItemListCursor|null;readonly limit:number;}
 export interface ReconciliationItemPage{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null;}
+export interface ReconciliationExport{readonly csv:string;readonly exportId:string;readonly importId:string|null;readonly rowCount:number;readonly maxRows:number;}
+export const RECONCILIATION_EXPORT_MAX_ROWS=5000;
 export type AdjustmentStatus="all"|"pending"|"approved"|"rejected";
 export interface AdjustmentListCursor{readonly at:string;readonly id:string;}
 export interface AdjustmentListQuery{readonly status:AdjustmentStatus;readonly cursor:AdjustmentListCursor|null;readonly limit:number;}
@@ -50,6 +52,7 @@ function reconciliationImportListScopeHash(actorId:string):string{return createH
 function reconciliationItemListScopeHash(actorId:string,importId:string):string{return createHash("sha256").update(`reconciliation-item-list:${actorId}:${importId}`).digest("hex").slice(0,24);}
 function reconciliationPageLimit(value:unknown,code:string,label:string):number{if(value==null||value==="")return 20;const result=Number(value);if(!Number.isInteger(result)||result<1||result>50)throw settlementError(`${label}分页大小必须为 1 至 50`,400,code);return result;}
 export function normalizeReconciliationImportId(value:unknown):string{const id=String(value??"").trim().toLowerCase();if(!UUID.test(id))throw settlementError("对账导入标识无效",400,"SETTLEMENT_RECONCILIATION_IMPORT_ID_INVALID");return id;}
+export function normalizeReconciliationExportImportId(value:unknown):string|null{return value==null||value===""?null:normalizeReconciliationImportId(value);}
 export function encodeReconciliationImportListCursor(at:unknown,id:unknown,actorId:string):string{const cursorAt=settlementBatchCursorTimestamp(at),cursorId=requiredUuid(id);return Buffer.from(JSON.stringify({v:1,at:cursorAt,id:cursorId,scope:reconciliationImportListScopeHash(actorId)})).toString("base64url");}
 export function decodeReconciliationImportListCursor(value:unknown,actorId:string):ReconciliationImportListCursor|null{if(value==null||value==="")return null;try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,at=settlementBatchCursorTimestamp(parsed.at),id=String(parsed.id??"").trim().toLowerCase();if(parsed.v!==1||parsed.scope!==reconciliationImportListScopeHash(actorId)||!UUID.test(id))throw new Error("invalid");return{at,id};}catch{throw settlementError("对账导入分页游标无效或与当前账号不匹配",400,"SETTLEMENT_RECONCILIATION_CURSOR_INVALID");}}
 export function normalizeReconciliationImportListQuery(input:{readonly cursor:unknown;readonly limit:unknown},actorId:string):ReconciliationImportListQuery{return{cursor:decodeReconciliationImportListCursor(input.cursor,actorId),limit:reconciliationPageLimit(input.limit,"SETTLEMENT_RECONCILIATION_PAGE_LIMIT_INVALID","对账导入")};}
