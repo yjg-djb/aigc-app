@@ -1390,6 +1390,62 @@ end $$;
 `;
 const refundInventoryItemAuthorityMigration:PostgresMigration={id:"0034_refund_inventory_item_authority",checksum:createHash("sha256").update(refundInventoryItemAuthoritySql).digest("hex"),async up(transaction){await transaction.query(refundInventoryItemAuthoritySql);}};
 
+const refundInventoryCompensationSql=`
+alter table inventory_movements add column if not exists source_event_key text;
+create unique index if not exists inventory_movements_source_event_key_idx on inventory_movements(source_event_key) where source_event_key is not null;
+create table if not exists refund_inventory_compensations(
+ id uuid primary key default gen_random_uuid(),refund_id uuid not null references payment_refund_inventory_effects(refund_id) on delete restrict,
+ inventory_scope_fingerprint text not null check(inventory_scope_fingerprint~'^[0-9a-f]{64}$'),selection_fingerprint text not null check(selection_fingerprint~'^[0-9a-f]{64}$'),
+ expected_item_count integer not null check(expected_item_count between 1 and 50),total_quantity integer not null check(total_quantity between 1 and 4950),
+ reason text not null check(char_length(reason) between 8 and 500),status text not null default 'pending' check(status in('pending','approved','rejected')),
+ requested_by uuid not null references profiles(id) on delete restrict,reviewed_by uuid references profiles(id) on delete restrict,review_note text,
+ idempotency_key uuid not null,request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),updated_at timestamptz not null default now(),reviewed_at timestamptz,
+ constraint ric_requests_actor_key unique(requested_by,idempotency_key),unique(id,refund_id),
+ check((status='pending' and reviewed_by is null and review_note is null and reviewed_at is null) or (status in('approved','rejected') and reviewed_by is not null and reviewed_by<>requested_by and review_note is not null and char_length(review_note) between 8 and 500 and reviewed_at is not null))
+);
+create unique index if not exists refund_inventory_compensations_active_refund_idx on refund_inventory_compensations(refund_id) where status in('pending','approved');
+create index if not exists refund_inventory_compensations_refund_created_idx on refund_inventory_compensations(refund_id,created_at desc,id desc);
+create table if not exists refund_inventory_compensation_items(
+ compensation_id uuid not null,refund_id uuid not null,order_item_id uuid not null,created_at timestamptz not null default now(),
+ primary key(compensation_id,order_item_id),foreign key(compensation_id,refund_id) references refund_inventory_compensations(id,refund_id) on delete restrict,
+ foreign key(refund_id,order_item_id) references payment_refund_inventory_scope_items(refund_id,order_item_id) on delete restrict
+);
+create index if not exists refund_inventory_compensation_items_refund_item_idx on refund_inventory_compensation_items(refund_id,order_item_id,compensation_id);
+create table if not exists refund_inventory_compensation_events(
+ id uuid primary key default gen_random_uuid(),compensation_id uuid not null references refund_inventory_compensations(id) on delete restrict,
+ actor_id uuid not null references profiles(id) on delete restrict,action text not null check(action in('create','approve','reject')),
+ from_status text check(from_status is null or from_status in('pending','approved','rejected')),to_status text not null check(to_status in('pending','approved','rejected')),
+ note text not null check(char_length(note) between 8 and 500),source_event_key text not null,idempotency_key uuid not null,
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),created_at timestamptz not null default now(),
+ check((action='create' and from_status is null and to_status='pending') or (action='approve' and from_status='pending' and to_status='approved') or (action='reject' and from_status='pending' and to_status='rejected')),
+ constraint ric_events_source_key unique(source_event_key),constraint ric_events_actor_key unique(actor_id,idempotency_key)
+);
+create index if not exists refund_inventory_compensation_events_parent_idx on refund_inventory_compensation_events(compensation_id,created_at,id);
+create or replace function govern_refund_inventory_compensation_mutation() returns trigger language plpgsql as $$
+begin
+ if tg_op='DELETE' then raise exception 'REFUND_INVENTORY_COMPENSATION_IMMUTABLE';end if;
+ if old.id is distinct from new.id or old.refund_id is distinct from new.refund_id or old.inventory_scope_fingerprint is distinct from new.inventory_scope_fingerprint
+  or old.selection_fingerprint is distinct from new.selection_fingerprint or old.expected_item_count is distinct from new.expected_item_count
+  or old.total_quantity is distinct from new.total_quantity or old.reason is distinct from new.reason or old.requested_by is distinct from new.requested_by
+  or old.idempotency_key is distinct from new.idempotency_key or old.request_fingerprint is distinct from new.request_fingerprint or old.created_at is distinct from new.created_at then
+  raise exception 'REFUND_INVENTORY_COMPENSATION_AUTHORITY_IMMUTABLE';
+ end if;
+ if old.status=new.status or old.status<>'pending' or new.status not in('approved','rejected')
+  or new.reviewed_by is null or new.reviewed_by=new.requested_by or new.review_note is null or char_length(new.review_note)<8 or new.reviewed_at is null then
+  raise exception 'REFUND_INVENTORY_COMPENSATION_TRANSITION_INVALID';
+ end if;
+ return new;
+end $$;
+drop trigger if exists refund_inventory_compensations_governed on refund_inventory_compensations;
+create trigger refund_inventory_compensations_governed before update or delete on refund_inventory_compensations for each row execute function govern_refund_inventory_compensation_mutation();
+drop trigger if exists refund_inventory_compensation_items_immutable on refund_inventory_compensation_items;
+create trigger refund_inventory_compensation_items_immutable before update or delete on refund_inventory_compensation_items for each row execute function prevent_financial_evidence_mutation();
+drop trigger if exists refund_inventory_compensation_events_immutable on refund_inventory_compensation_events;
+create trigger refund_inventory_compensation_events_immutable before update or delete on refund_inventory_compensation_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const refundInventoryCompensationMigration:PostgresMigration={id:"0035_refund_inventory_compensation",checksum:createHash("sha256").update(refundInventoryCompensationSql).digest("hex"),async up(transaction){await transaction.query(refundInventoryCompensationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1425,4 +1481,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   refundInventoryAuthorityMigration,
   refundInventoryOperationsReadMigration,
   refundInventoryItemAuthorityMigration,
+  refundInventoryCompensationMigration,
 ];
