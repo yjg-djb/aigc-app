@@ -1266,6 +1266,14 @@ drop trigger if exists settlement_adjustment_events_immutable on settlement_adju
 `;
 const settlementAdjustmentActionHardeningMigration:PostgresMigration={id:"0029_settlement_adjustment_action_hardening",checksum:createHash("sha256").update(settlementAdjustmentActionHardeningSql).digest("hex"),async up(transaction){await transaction.query(settlementAdjustmentActionHardeningSql);}};
 
+const settlementAdjustmentCreationHardeningSql=`
+drop trigger if exists settlement_adjustment_events_immutable on settlement_adjustment_events;
+update settlement_adjustment_events e set idempotency_key=a.idempotency_key,request_fingerprint=a.request_fingerprint from settlement_adjustments a where e.adjustment_id=a.id and e.action='create' and e.idempotency_key is null and e.request_fingerprint is null and e.source_event_key='adjustment:create:'||a.requested_by::text||':'||a.idempotency_key::text;
+create unique index if not exists settlement_adjustments_active_item_idx on settlement_adjustments(reconciliation_item_id) where status in('pending','approved');
+create trigger settlement_adjustment_events_immutable before update or delete on settlement_adjustment_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const settlementAdjustmentCreationHardeningMigration:PostgresMigration={id:"0030_settlement_adjustment_creation_hardening",checksum:createHash("sha256").update(settlementAdjustmentCreationHardeningSql).digest("hex"),async up(transaction){await transaction.query(settlementAdjustmentCreationHardeningSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1296,4 +1304,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementBatchCreationHardeningMigration,
   settlementBatchActionHardeningMigration,
   settlementAdjustmentActionHardeningMigration,
+  settlementAdjustmentCreationHardeningMigration,
 ];
