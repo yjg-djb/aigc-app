@@ -1274,6 +1274,45 @@ create trigger settlement_adjustment_events_immutable before update or delete on
 `;
 const settlementAdjustmentCreationHardeningMigration:PostgresMigration={id:"0030_settlement_adjustment_creation_hardening",checksum:createHash("sha256").update(settlementAdjustmentCreationHardeningSql).digest("hex"),async up(transaction){await transaction.query(settlementAdjustmentCreationHardeningSql);}};
 
+const refundCommandRecoverySql=`
+do $$ begin
+ if exists(select 1 from payment_refunds where status in('pending','processing')) or exists(select 1 from after_sale_requests where status='refund_processing') then
+  raise exception 'REFUND_COMMAND_MIGRATION_REQUIRES_ACTIVE_REFUND_RECONCILIATION';
+ end if;
+end $$;
+alter table payment_refund_events add column if not exists actor_id uuid references profiles(id) on delete restrict;
+alter table payment_refund_events add column if not exists idempotency_key uuid;
+alter table payment_refund_events add column if not exists request_fingerprint text;
+alter table payment_refund_events add constraint payment_refund_events_request_fingerprint_check check(request_fingerprint is null or request_fingerprint~'^[0-9a-f]{64}$');
+create unique index if not exists payment_refund_events_actor_idempotency_idx on payment_refund_events(actor_id,idempotency_key) where actor_id is not null and idempotency_key is not null;
+create unique index if not exists payment_refunds_id_after_sale_payment_idx on payment_refunds(id,after_sale_id,payment_id);
+create table if not exists payment_refund_commands(
+ id uuid primary key default gen_random_uuid(),refund_id uuid not null,after_sale_id uuid not null,payment_id uuid not null,actor_id uuid not null references profiles(id) on delete restrict,
+ action text not null check(action in('prepare_refund','retry_refund')),idempotency_key uuid not null,request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),provider_idempotency_key uuid not null,
+ provider text not null,provider_payment_id text not null,amount numeric(12,2) not null check(amount>0),currency text not null,
+ status text not null default 'scheduled' check(status in('scheduled','leased','retry_wait','completed','dead_letter')),
+ attempt_count integer not null default 0 check(attempt_count>=0),max_attempts integer not null default 8 check(max_attempts between 1 and 20),next_attempt_at timestamptz not null default now(),
+ lease_owner text,lease_until timestamptz,last_error_code text,last_error_message text,last_error_retryable boolean,
+ provider_status text check(provider_status is null or provider_status in('pending','succeeded','failed')),provider_refund_id text,completed_at timestamptz,
+ created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(actor_id,idempotency_key),
+ foreign key(refund_id,after_sale_id,payment_id) references payment_refunds(id,after_sale_id,payment_id) on delete restrict,
+ check((status='leased' and lease_owner is not null and lease_until is not null) or (status<>'leased' and lease_owner is null and lease_until is null))
+);
+create unique index if not exists payment_refund_commands_active_refund_idx on payment_refund_commands(refund_id) where status in('scheduled','leased','retry_wait');
+create index if not exists payment_refund_commands_due_idx on payment_refund_commands(provider,next_attempt_at,id) where status in('scheduled','retry_wait');
+create index if not exists payment_refund_commands_expired_lease_idx on payment_refund_commands(provider,lease_until,id) where status='leased';
+create table if not exists payment_refund_command_events(
+ id uuid primary key default gen_random_uuid(),command_id uuid not null references payment_refund_commands(id) on delete restrict,attempt_no integer not null check(attempt_no>=0),
+ event_type text not null check(event_type in('scheduled','claimed','provider_result','retry_scheduled','completed','dead_letter')),worker_id text not null,
+ provider_status text check(provider_status is null or provider_status in('pending','succeeded','failed')),provider_event_id text,provider_refund_id text,
+ error_code text,error_message text,retryable boolean,created_at timestamptz not null default now(),unique(command_id,attempt_no,event_type)
+);
+create index if not exists payment_refund_command_events_command_created_idx on payment_refund_command_events(command_id,created_at,id);
+drop trigger if exists payment_refund_command_events_immutable on payment_refund_command_events;
+create trigger payment_refund_command_events_immutable before update or delete on payment_refund_command_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const refundCommandRecoveryMigration:PostgresMigration={id:"0031_refund_command_recovery",checksum:createHash("sha256").update(refundCommandRecoverySql).digest("hex"),async up(transaction){await transaction.query(refundCommandRecoverySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1305,4 +1344,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementBatchActionHardeningMigration,
   settlementAdjustmentActionHardeningMigration,
   settlementAdjustmentCreationHardeningMigration,
+  refundCommandRecoveryMigration,
 ];

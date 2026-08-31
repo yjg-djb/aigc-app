@@ -52,6 +52,7 @@ import { createPaymentService } from "./orchestration/payment-service.ts";
 import { createPaymentQueryScheduler } from "./orchestration/payment-query-scheduler.ts";
 import { createContentCommunityService } from "./orchestration/content-community-service.ts";
 import { createAfterSalesService } from "./orchestration/after-sales-service.ts";
+import { createRefundCommandScheduler } from "./orchestration/refund-command-scheduler.ts";
 import { createSettlementService } from "./orchestration/settlement-service.ts";
 import { createPlatformGovernanceService } from "./orchestration/platform-governance-service.ts";
 import { createObservabilityService } from "./orchestration/observability-service.ts";
@@ -444,8 +445,14 @@ const paymentQueryScheduler = paymentRepository
 const contentCommunityService = postgresRuntime
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database))
   : null;
-const afterSalesService = postgresRuntime
-  ? createAfterSalesService(createPostgresAfterSalesRepository(postgresRuntime.database),refundGateway)
+const afterSalesRepository = postgresRuntime
+  ? createPostgresAfterSalesRepository(postgresRuntime.database)
+  : null;
+const afterSalesService = afterSalesRepository
+  ? createAfterSalesService(afterSalesRepository,refundGateway)
+  : null;
+const refundCommandScheduler = afterSalesRepository
+  ? createRefundCommandScheduler(afterSalesRepository,refundGateway)
   : null;
 const settlementService = postgresRuntime
   ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database))
@@ -538,8 +545,10 @@ async function handle(req, res) {
 let aiWorkerTimer = null;
 let observabilityTimer = null;
 let paymentQueryTimer = null;
+let refundCommandTimer = null;
 let aiWorkerBusy = false;
 let paymentQueryBusy = false;
+let refundCommandBusy = false;
 let aiWorkerLastHeartbeat = 0;
 function startInlineAiWorker() {
   if (!AI_REAL_USER_TRAFFIC_ALLOWED) return;
@@ -567,6 +576,8 @@ function startInlineAiWorker() {
 function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(15_000,Number(process.env.OBSERVABILITY_INTERVAL_MS||60_000)),workerId=`observability-${process.pid}`;const tick=()=>observabilityService.evaluateAndDeliver(workerId).catch(error=>apiLogger.warn("observability_worker_failed",{error}));void tick();observabilityTimer=setInterval(()=>void tick(),interval);observabilityTimer.unref();}
 
 function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.configured||!paymentGateway.state.configured||String(process.env.PAYMENT_QUERY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.PAYMENT_QUERY_POLL_MS||5_000)),workerId=`payment-query-${process.pid}`,tick=async()=>{if(paymentQueryBusy)return;paymentQueryBusy=true;try{await paymentQueryScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("payment_query_worker_failed",{workerId,error});}finally{paymentQueryBusy=false;}};void tick();paymentQueryTimer=setInterval(()=>void tick(),interval);paymentQueryTimer.unref();}
+
+function startRefundCommandWorker(){if(!refundCommandScheduler||!refundGateway.configured||String(process.env.REFUND_COMMAND_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.REFUND_COMMAND_POLL_MS||5_000)),workerId=`refund-command-${process.pid}`,tick=async()=>{if(refundCommandBusy)return;refundCommandBusy=true;try{await refundCommandScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("refund_command_worker_failed",{workerId,error});}finally{refundCommandBusy=false;}};void tick();refundCommandTimer=setInterval(()=>void tick(),interval);refundCommandTimer.unref();}
 
 export async function startServer() {
   const migrationResult = postgresRuntime
@@ -626,6 +637,7 @@ export async function startServer() {
       if (aiWorkerTimer) { clearInterval(aiWorkerTimer);aiWorkerTimer=null; }
       if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
       if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
+      if (refundCommandTimer) { clearInterval(refundCommandTimer);refundCommandTimer=null; }
       await (postgresRuntime?.close() ?? Promise.resolve());
     },
   });
@@ -634,6 +646,7 @@ export async function startServer() {
     startInlineAiWorker();
     startObservabilityWorker();
     startPaymentQueryWorker();
+    startRefundCommandWorker();
   } catch (error) {
     await runtime.shutdown("startup_failure");
     throw error;
