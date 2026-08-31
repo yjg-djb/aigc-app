@@ -1241,6 +1241,11 @@ create index if not exists settlement_batches_merchant_paid_summary_idx on store
 `;
 const merchantSettlementReportPaginationMigration:PostgresMigration={id:"0026_merchant_settlement_report_pagination",checksum:createHash("sha256").update(merchantSettlementReportPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantSettlementReportPaginationSql);}};
 
+const settlementBatchCreationHardeningSql=`
+create index if not exists settlement_entries_batch_candidate_idx on store_settlement_entries(store_id,currency,available_at,created_at,id) include(amount);
+`;
+const settlementBatchCreationHardeningMigration:PostgresMigration={id:"0027_settlement_batch_creation_hardening",checksum:createHash("sha256").update(settlementBatchCreationHardeningSql).digest("hex"),async up(transaction){await transaction.query(settlementBatchCreationHardeningSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1268,4 +1273,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementReconciliationExportAuditMigration,
   settlementReconciliationImportBatchingMigration,
   merchantSettlementReportPaginationMigration,
+  settlementBatchCreationHardeningMigration,
 ];

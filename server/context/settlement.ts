@@ -34,6 +34,7 @@ export interface ReconciliationItemPage{readonly items:readonly Readonly<Record<
 export interface ReconciliationExport{readonly csv:string;readonly exportId:string;readonly importId:string|null;readonly rowCount:number;readonly maxRows:number;}
 export const RECONCILIATION_EXPORT_MAX_ROWS=5000;
 export const RECONCILIATION_IMPORT_MAX_ROWS=2000;
+export const SETTLEMENT_BATCH_MAX_ENTRIES=2000;
 export type AdjustmentStatus="all"|"pending"|"approved"|"rejected";
 export interface AdjustmentListCursor{readonly at:string;readonly id:string;}
 export interface AdjustmentListQuery{readonly status:AdjustmentStatus;readonly cursor:AdjustmentListCursor|null;readonly limit:number;}
