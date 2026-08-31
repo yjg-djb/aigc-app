@@ -76,6 +76,27 @@ describe("API contract registry", () => {
     });
     expect(apiContracts).toContainEqual({
       method: "GET",
+      path: "/api/merchant/settlements?currency&entryLimit&batchLimit",
+      access: "merchant",
+      successStatus: 200,
+      successShape: "MerchantSettlementReport",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/merchant/settlement-entries?currency&cursor&limit",
+      access: "merchant",
+      successStatus: 200,
+      successShape: "{ items: SettlementEntry[], next_cursor: string | null }",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "GET",
+      path: "/api/merchant/settlement-batches?currency&cursor&limit",
+      access: "merchant",
+      successStatus: 200,
+      successShape: "{ items: SettlementBatch[], next_cursor: string | null }",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "GET",
       path: "/api/admin/settlement-batches?status&cursor&limit",
       access: "admin",
       successStatus: 200,

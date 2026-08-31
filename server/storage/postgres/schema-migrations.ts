@@ -1234,6 +1234,13 @@ create index if not exists settlement_batches_provider_paid_reconciliation_idx o
 `;
 const settlementReconciliationImportBatchingMigration:PostgresMigration={id:"0025_settlement_reconciliation_import_batching",checksum:createHash("sha256").update(settlementReconciliationImportBatchingSql).digest("hex"),async up(transaction){await transaction.query(settlementReconciliationImportBatchingSql);}};
 
+const merchantSettlementReportPaginationSql=`
+create index if not exists settlement_entries_merchant_page_idx on store_settlement_entries(store_id,currency,created_at desc,id desc);
+create index if not exists settlement_batches_merchant_page_idx on store_settlement_batches(store_id,currency,created_at desc,id desc);
+create index if not exists settlement_batches_merchant_paid_summary_idx on store_settlement_batches(store_id,currency) include(payable_amount) where status='paid';
+`;
+const merchantSettlementReportPaginationMigration:PostgresMigration={id:"0026_merchant_settlement_report_pagination",checksum:createHash("sha256").update(merchantSettlementReportPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantSettlementReportPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1260,4 +1267,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementAdjustmentReadPaginationMigration,
   settlementReconciliationExportAuditMigration,
   settlementReconciliationImportBatchingMigration,
+  merchantSettlementReportPaginationMigration,
 ];

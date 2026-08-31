@@ -3,7 +3,9 @@ import type { IdentityPrincipal } from "./account.ts";
 
 export interface SettlementRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
-  merchantReport(actorId:string):Promise<Readonly<Record<string,unknown>>>;
+  merchantReport(actorId:string,query:MerchantSettlementOverviewQuery):Promise<Readonly<Record<string,unknown>>>;
+  listMerchantSettlementEntries(actorId:string,query:MerchantSettlementListQuery):Promise<MerchantSettlementPage>;
+  listMerchantSettlementBatches(actorId:string,query:MerchantSettlementListQuery):Promise<MerchantSettlementPage>;
   listBatches(actorId:string,query:SettlementBatchListQuery):Promise<SettlementBatchPage>;
   createBatch(actorId:string,input:SettlementBatchInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   transitionBatch(actorId:string,id:string,input:SettlementActionInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
@@ -15,6 +17,10 @@ export interface SettlementRepository{
   createAdjustment(actorId:string,input:AdjustmentInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
   transitionAdjustment(actorId:string,id:string,input:AdjustmentActionInput,fingerprint:string):Promise<Readonly<Record<string,unknown>>>;
 }
+export type MerchantSettlementPageKind="entries"|"batches";
+export interface MerchantSettlementOverviewQuery{readonly currency:string;readonly entryLimit:number;readonly batchLimit:number;}
+export interface MerchantSettlementListQuery{readonly currency:string;readonly cursor:string|null;readonly limit:number;}
+export interface MerchantSettlementPage{readonly items:readonly Readonly<Record<string,unknown>>[];readonly nextCursor:string|null;}
 export type SettlementBatchStatus="all"|"draft"|"approved"|"paid"|"failed";
 export interface SettlementBatchListCursor{readonly at:string;readonly id:string;}
 export interface SettlementBatchListQuery{readonly status:SettlementBatchStatus;readonly cursor:SettlementBatchListCursor|null;readonly limit:number;}
@@ -44,6 +50,13 @@ function requiredUuid(value:unknown):string{const id=String(value||"").trim().to
 export function settlementError(message:string,statusCode=400,code="SETTLEMENT_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
 export function settlementFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(value)).digest("hex");}
 function settlementBatchCursorTimestamp(value:unknown):string{const text=String(value??"").trim();if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/u.test(text)||Number.isNaN(Date.parse(text)))throw new Error("invalid");return text;}
+function merchantSettlementCurrency(value:unknown):string{const currency=String(value||"CNY").trim().toUpperCase();if(!/^[A-Z]{3}$/u.test(currency))throw settlementError("商家结算币种无效",400,"MERCHANT_SETTLEMENT_CURRENCY_INVALID");return currency;}
+function merchantSettlementPageLimit(value:unknown):number{if(value==null||value==="")return 20;const limit=Number(value);if(!Number.isInteger(limit)||limit<1||limit>50)throw settlementError("商家结算分页大小必须为 1 至 50",400,"MERCHANT_SETTLEMENT_PAGE_LIMIT_INVALID");return limit;}
+function merchantSettlementCursorScope(actorId:string,storeId:string,currency:string,kind:MerchantSettlementPageKind):string{return createHash("sha256").update(`merchant-settlement:${kind}:${actorId}:${storeId}:${currency}`).digest("hex").slice(0,24);}
+export function normalizeMerchantSettlementOverviewQuery(input:{readonly currency:unknown;readonly entryLimit:unknown;readonly batchLimit:unknown}):MerchantSettlementOverviewQuery{return{currency:merchantSettlementCurrency(input.currency),entryLimit:merchantSettlementPageLimit(input.entryLimit),batchLimit:merchantSettlementPageLimit(input.batchLimit)};}
+export function normalizeMerchantSettlementListQuery(input:{readonly currency:unknown;readonly cursor:unknown;readonly limit:unknown}):MerchantSettlementListQuery{return{currency:merchantSettlementCurrency(input.currency),cursor:input.cursor==null||input.cursor===""?null:String(input.cursor),limit:merchantSettlementPageLimit(input.limit)};}
+export function encodeMerchantSettlementCursor(at:unknown,id:unknown,actorId:string,storeId:string,currency:string,kind:MerchantSettlementPageKind):string{const cursorAt=settlementBatchCursorTimestamp(at),cursorId=requiredUuid(id),normalizedStoreId=requiredUuid(storeId),normalizedCurrency=merchantSettlementCurrency(currency);return Buffer.from(JSON.stringify({v:1,at:cursorAt,id:cursorId,scope:merchantSettlementCursorScope(actorId,normalizedStoreId,normalizedCurrency,kind)})).toString("base64url");}
+export function decodeMerchantSettlementCursor(value:unknown,actorId:string,storeId:string,currency:string,kind:MerchantSettlementPageKind):SettlementBatchListCursor|null{if(value==null||value==="")return null;try{const normalizedStoreId=requiredUuid(storeId),normalizedCurrency=merchantSettlementCurrency(currency),parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,at=settlementBatchCursorTimestamp(parsed.at),id=String(parsed.id??"").trim().toLowerCase();if(parsed.v!==1||parsed.scope!==merchantSettlementCursorScope(actorId,normalizedStoreId,normalizedCurrency,kind)||!UUID.test(id))throw new Error("invalid");return{at,id};}catch{throw settlementError("商家结算分页游标无效或与当前账号、店铺、币种或页面类型不匹配",400,"MERCHANT_SETTLEMENT_CURSOR_INVALID");}}
 function settlementBatchListScopeHash(actorId:string,status:SettlementBatchStatus):string{return createHash("sha256").update(`settlement-batch-list:${actorId}:${status}`).digest("hex").slice(0,24);}
 export function normalizeSettlementBatchListLimit(value:unknown):number{if(value==null||value==="")return 20;const result=Number(value);if(!Number.isInteger(result)||result<1||result>50)throw settlementError("结算批次分页大小必须为 1 至 50",400,"SETTLEMENT_BATCH_PAGE_LIMIT_INVALID");return result;}
 export function encodeSettlementBatchListCursor(at:unknown,id:unknown,actorId:string,status:SettlementBatchStatus):string{const cursorAt=settlementBatchCursorTimestamp(at),cursorId=requiredUuid(id);return Buffer.from(JSON.stringify({v:1,at:cursorAt,id:cursorId,scope:settlementBatchListScopeHash(actorId,status)})).toString("base64url");}

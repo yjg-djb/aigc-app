@@ -1,7 +1,10 @@
 import { apiRequest } from "../../services/httpClient";
-import type { AfterSaleRequest,AfterSaleRole,SettlementReport } from "./types";
+import type { AfterSaleRequest,AfterSaleRole,SettlementBatch,SettlementEntry,SettlementPage,SettlementReport } from "./types";
 function prefix(role:AfterSaleRole):string{return role==="consumer"?"/api/after-sales":role==="merchant"?"/api/merchant/after-sales":"/api/admin/after-sales";}
 export async function listAfterSales(role:AfterSaleRole="consumer",orderId?:string):Promise<AfterSaleRequest[]>{const query=orderId?`?orderId=${encodeURIComponent(orderId)}`:"";return(await apiRequest<{items:AfterSaleRequest[]}>(`${prefix(role)}${query}`)).items;}
 export function createAfterSale(input:Readonly<Record<string,unknown>>):Promise<AfterSaleRequest>{return apiRequest("/api/after-sales",{method:"POST",body:JSON.stringify({...input,idempotencyKey:crypto.randomUUID()})});}
 export function actAfterSale(role:AfterSaleRole,id:string,input:Readonly<Record<string,unknown>>):Promise<AfterSaleRequest>{return apiRequest(`${prefix(role)}/${encodeURIComponent(id)}/actions`,{method:"POST",body:JSON.stringify({...input,idempotencyKey:crypto.randomUUID()})});}
-export function getMerchantSettlements():Promise<SettlementReport>{return apiRequest("/api/merchant/settlements");}
+function settlementQuery(currency:string,cursor:string|null,limit:number):string{const query=new URLSearchParams({currency,limit:String(limit)});if(cursor)query.set("cursor",cursor);return query.toString();}
+export function getMerchantSettlements(currency="CNY",limit=20):Promise<SettlementReport>{const query=new URLSearchParams({currency,entryLimit:String(limit),batchLimit:String(limit)});return apiRequest(`/api/merchant/settlements?${query.toString()}`);}
+export function listMerchantSettlementEntries(currency:string,cursor:string,limit=20):Promise<SettlementPage<SettlementEntry>>{return apiRequest(`/api/merchant/settlement-entries?${settlementQuery(currency,cursor,limit)}`);}
+export function listMerchantSettlementBatches(currency:string,cursor:string,limit=20):Promise<SettlementPage<SettlementBatch>>{return apiRequest(`/api/merchant/settlement-batches?${settlementQuery(currency,cursor,limit)}`);}
