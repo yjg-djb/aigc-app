@@ -1246,6 +1246,16 @@ create index if not exists settlement_entries_batch_candidate_idx on store_settl
 `;
 const settlementBatchCreationHardeningMigration:PostgresMigration={id:"0027_settlement_batch_creation_hardening",checksum:createHash("sha256").update(settlementBatchCreationHardeningSql).digest("hex"),async up(transaction){await transaction.query(settlementBatchCreationHardeningSql);}};
 
+const settlementBatchActionHardeningSql=`
+alter table store_settlement_batch_events add column if not exists idempotency_key uuid;
+alter table store_settlement_batch_events add column if not exists request_fingerprint text;
+update store_settlement_batch_events set idempotency_key=split_part(source_event_key,':',4)::uuid,request_fingerprint=note where idempotency_key is null and request_fingerprint is null and source_event_key~*'^settlement:action:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' and note~'^[0-9a-f]{64}$';
+do $$begin if not exists(select 1 from pg_constraint where conname='settlement_batch_event_fingerprint_valid') then alter table store_settlement_batch_events add constraint settlement_batch_event_fingerprint_valid check(request_fingerprint is null or request_fingerprint~'^[0-9a-f]{64}$');end if;end$$;
+create unique index if not exists settlement_batch_events_actor_idempotency_idx on store_settlement_batch_events(actor_id,idempotency_key) where idempotency_key is not null;
+drop trigger if exists settlement_batch_events_immutable on store_settlement_batch_events;create trigger settlement_batch_events_immutable before update or delete on store_settlement_batch_events for each row execute function prevent_financial_evidence_mutation();
+`;
+const settlementBatchActionHardeningMigration:PostgresMigration={id:"0028_settlement_batch_action_hardening",checksum:createHash("sha256").update(settlementBatchActionHardeningSql).digest("hex"),async up(transaction){await transaction.query(settlementBatchActionHardeningSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1274,4 +1284,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   settlementReconciliationImportBatchingMigration,
   merchantSettlementReportPaginationMigration,
   settlementBatchCreationHardeningMigration,
+  settlementBatchActionHardeningMigration,
 ];
