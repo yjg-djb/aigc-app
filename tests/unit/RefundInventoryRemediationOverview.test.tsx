@@ -18,13 +18,16 @@ const summary: RefundInventorySummary = {
   restoredEffects: 3,
   noActionEffects: 2,
   reconciliationEffects: 10,
+  pendingSlaMinutes: 60,
   remediationUnrequestedEffects: 2,
   remediationPendingEffects: 3,
   remediationApprovedEffects: 1,
   remediationRetryableEffects: 2,
   remediationBlockedEffects: 2,
+  overduePendingEffects: 2,
   restoredQuantity: 4,
   oldestReconciliationAt: "2026-08-20T00:00:00.000Z",
+  oldestPendingAt: "2026-08-31T20:00:00.000Z",
 };
 
 const effect: RefundInventoryEffect = {
@@ -46,6 +49,7 @@ const effect: RefundInventoryEffect = {
   latestCompensationId: "compensation-2",
   latestCompensationStatus: "rejected",
   latestRemediationAt: "2026-09-01T00:00:00.000Z",
+  pendingAgeMinutes: null,
   expectedItemCount: 1,
   targetItemCount: 1,
   restoredItemCount: 0,
@@ -58,12 +62,15 @@ const effect: RefundInventoryEffect = {
 describe("RefundInventoryRemediationOverview", () => {
   it("exposes exact counts, selected state, busy state, and filter actions", () => {
     const onSelect = vi.fn();
+    const onSelectPendingSlaMinutes = vi.fn();
     const { rerender } = render(
       <RefundInventoryRemediationOverview
         summary={summary}
         selected="pending"
+        pendingSlaMinutes={60}
         busy={false}
         onSelect={onSelect}
+        onSelectPendingSlaMinutes={onSelectPendingSlaMinutes}
       />,
     );
 
@@ -76,13 +83,19 @@ describe("RefundInventoryRemediationOverview", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "不可自动处置" }));
     expect(onSelect).toHaveBeenCalledWith("blocked");
+    fireEvent.change(screen.getByRole("combobox", { name: "待复核 SLA 阈值" }), {
+      target: { value: "240" },
+    });
+    expect(onSelectPendingSlaMinutes).toHaveBeenCalledWith(240);
 
     rerender(
       <RefundInventoryRemediationOverview
         summary={summary}
         selected="blocked"
+        pendingSlaMinutes={240}
         busy
         onSelect={onSelect}
+        onSelectPendingSlaMinutes={onSelectPendingSlaMinutes}
       />,
     );
     expect(screen.getByRole("region", { name: "派生补偿处置队列" })).toHaveAttribute(
@@ -92,6 +105,7 @@ describe("RefundInventoryRemediationOverview", () => {
     for (const button of screen.getAllByRole("button")) {
       expect(button).toBeDisabled();
     }
+    expect(screen.getByRole("combobox", { name: "待复核 SLA 阈值" })).toBeDisabled();
   });
 
   it("announces retryable status and attempt count without relying on color", () => {
@@ -105,5 +119,22 @@ describe("RefundInventoryRemediationOverview", () => {
       <RefundInventoryRemediationBadge item={{ ...effect, remediationStatus: "not_applicable" }} />,
     );
     expect(screen.queryByLabelText(/库存补偿处置/)).not.toBeInTheDocument();
+  });
+
+  it("announces the database-derived pending age in text", () => {
+    render(
+      <RefundInventoryRemediationBadge
+        item={{
+          ...effect,
+          remediationStatus: "pending",
+          latestCompensationStatus: "pending",
+          pendingAgeMinutes: 125,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByLabelText("库存补偿处置：待复核，历史申请 2 次，已等待 2 小时 5 分钟"),
+    ).toHaveTextContent("待复核 · 2 · 等待 2 小时 5 分钟");
   });
 });
