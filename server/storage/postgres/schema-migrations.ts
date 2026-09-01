@@ -1529,6 +1529,28 @@ create trigger platform_alert_requeue_receipt_valid before insert on platform_al
 `;
 const alertRequeueReceiptsMigration:PostgresMigration={id:"0038_alert_requeue_receipts",checksum:createHash("sha256").update(alertRequeueReceiptsSql).digest("hex"),async up(transaction){await transaction.query(alertRequeueReceiptsSql);}};
 
+const observabilityIngestReceiptsSql=`
+create table observability_ingest_receipts(
+ idempotency_key uuid primary key,ingest_kind text not null check(ingest_kind in('client_telemetry','conversion_funnel')),
+ deployment_scope text not null check(length(btrim(deployment_scope)) between 1 and 200),actor_id uuid references profiles(id) on delete restrict,
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),accepted_count smallint not null check(accepted_count between 1 and 20),
+ created_at timestamptz not null default now(),
+ constraint observability_ingest_receipt_actor_shape check((ingest_kind='client_telemetry' and actor_id is null) or (ingest_kind='conversion_funnel' and actor_id is not null))
+);
+create index observability_ingest_receipts_retention_idx on observability_ingest_receipts(created_at,idempotency_key);
+alter table experience_metrics add column ingest_idempotency_key uuid references observability_ingest_receipts(idempotency_key) on delete restrict;
+alter table experience_metrics add column ingest_ordinal smallint;
+alter table experience_metrics add constraint experience_metrics_ingest_receipt_shape check((ingest_idempotency_key is null and ingest_ordinal is null) or (ingest_idempotency_key is not null and ingest_ordinal between 1 and 20));
+create unique index experience_metrics_ingest_receipt_ordinal_idx on experience_metrics(ingest_idempotency_key,ingest_ordinal) where ingest_idempotency_key is not null;
+alter table conversion_funnel_events add column ingest_idempotency_key uuid references observability_ingest_receipts(idempotency_key) on delete restrict;
+alter table conversion_funnel_events add column ingest_ordinal smallint;
+alter table conversion_funnel_events add constraint conversion_funnel_events_ingest_receipt_shape check((ingest_idempotency_key is null and ingest_ordinal is null) or (ingest_idempotency_key is not null and ingest_ordinal between 1 and 20));
+create unique index conversion_funnel_events_ingest_receipt_ordinal_idx on conversion_funnel_events(ingest_idempotency_key,ingest_ordinal) where ingest_idempotency_key is not null;
+create or replace function prevent_observability_ingest_receipt_update() returns trigger language plpgsql as $$ begin raise exception 'OBSERVABILITY_INGEST_RECEIPT_IMMUTABLE';end $$;
+create trigger observability_ingest_receipts_immutable before update on observability_ingest_receipts for each row execute function prevent_observability_ingest_receipt_update();
+`;
+const observabilityIngestReceiptsMigration:PostgresMigration={id:"0039_observability_ingest_receipts",checksum:createHash("sha256").update(observabilityIngestReceiptsSql).digest("hex"),async up(transaction){await transaction.query(observabilityIngestReceiptsSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1568,4 +1590,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   refundInventoryRemediationAlertSchedulerMigration,
   alertDeliveryLeaseFencingMigration,
   alertRequeueReceiptsMigration,
+  observabilityIngestReceiptsMigration,
 ];

@@ -14,14 +14,15 @@ export interface AlertDeliveryLease extends AlertDeliveryJob{readonly leaseOwner
 export interface AlertDeliveryResult{readonly delivered:boolean;readonly retryable:boolean;readonly errorCode:string|null;readonly providerReference:string|null;readonly durationMs:number;}
 export interface AlertDeliveryEngine{readonly state:AlertDeliveryAdapterState;deliver(job:AlertDeliveryJob):Promise<AlertDeliveryResult>;}
 export interface AlertRequeueResult{readonly item:Readonly<Record<string,unknown>>;readonly idempotencyKey:string;readonly replayed:boolean;}
+export interface ObservabilityIngestResult{readonly accepted:number;readonly idempotencyKey:string;readonly replayed:boolean;}
 export interface RefundInventoryRemediationAlertSchedulerConfiguration{readonly slaMinutes:number;readonly batchSize:number;}
 export interface ObservabilityWorkerConfiguration{readonly intervalMs:number;readonly deliveryBatchSize:number;}
-export interface ObservabilityRetentionCleanupResult{readonly experienceMetrics:number;readonly conversionFunnelEvents:number;}
+export interface ObservabilityRetentionCleanupResult{readonly experienceMetrics:number;readonly conversionFunnelEvents:number;readonly ingestReceipts:number;}
 export interface ObservabilityRepository{
- recordTelemetry(events:readonly TelemetryEvent[],metadata:{deploymentScope:string;releaseSha:string|null;requestId:string|null}):Promise<number>;
+ recordTelemetry(events:readonly TelemetryEvent[],metadata:{deploymentScope:string;releaseSha:string|null;requestId:string|null;idempotencyKey:string;requestFingerprint:string}):Promise<ObservabilityIngestResult>;
  experience(deploymentScope:string,releaseSha:string|null):Promise<ExperienceSnapshot>;
  hasAnalyticsConsent(userId:string):Promise<boolean>;
- recordFunnel(events:readonly FunnelEvent[],metadata:{deploymentScope:string;releaseSha:string|null}):Promise<number>;
+ recordFunnel(events:readonly FunnelEvent[],metadata:{deploymentScope:string;releaseSha:string|null;actorId:string;idempotencyKey:string;requestFingerprint:string}):Promise<ObservabilityIngestResult>;
  funnel(deploymentScope:string,windowDays:number):Promise<Readonly<Record<string,unknown>>>;
  cleanupRetention():Promise<ObservabilityRetentionCleanupResult>;
  persistSloTransitions(snapshot:ExperienceSnapshot,providerCode:string):Promise<number>;
@@ -50,6 +51,10 @@ function rating(name:MetricName,value:number):TelemetryEvent["rating"]{if(["fron
 export function normalizeTelemetryBatch(value:unknown):readonly TelemetryEvent[]{const body=object(value),events=list(body.events);if(body.schema_version!==1||events.length<1||events.length>20)throw observabilityError("体验指标批次格式无效",400,"CLIENT_TELEMETRY_INVALID");return events.map((candidate,index)=>{const item=object(candidate),name=String(item.name||"") as MetricName,routeGroup=String(item.route_group||"unknown") as RouteGroup;if(!metricNames.has(name)||!routeGroups.has(routeGroup))throw observabilityError(`第 ${index+1} 条体验指标分类无效`);const maximum=name==="cls"?5:["frontend_error","resource_error","unhandled_rejection"].includes(name)?1:120000,value=bounded(item.value,0,maximum,"体验指标");let apiSurface:string|null=null,outcome:string|null=null;if(name==="api_latency"){apiSurface=String(item.api_surface||"unknown");outcome=String(item.outcome||"");if(!apiSurfaces.has(apiSurface)||!outcomes.has(outcome))throw observabilityError(`第 ${index+1} 条 API 指标分类无效`);}return{name,routeGroup,value,rating:rating(name,value),apiSurface,outcome};});}
 
 export function normalizeFunnelBatch(value:unknown):readonly FunnelEvent[]{const body=object(value),events=list(body.events);if(body.schema_version!==1||events.length<1||events.length>20)throw observabilityError("转化漏斗批次格式无效",400,"CONVERSION_FUNNEL_INVALID");return events.map((candidate,index)=>{const item=object(candidate),name=String(item.name||"") as FunnelEventName,routeGroup=String(item.route_group||"unknown") as RouteGroup,sourceGroup=String(item.source_group||"");if(!funnelNames.has(name)||!routeGroups.has(routeGroup)||!sourceGroups.has(sourceGroup))throw observabilityError(`第 ${index+1} 条转化事件分类无效`,400,"CONVERSION_FUNNEL_INVALID");const quantity=Math.trunc(Number(item.quantity||1));if(!Number.isFinite(quantity)||quantity<1||quantity>50||(name!=="template_impression"&&quantity!==1))throw observabilityError(`第 ${index+1} 条转化事件数量无效`,400,"CONVERSION_FUNNEL_INVALID");return{name,routeGroup,sourceGroup,quantity};});}
+
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+export function normalizeObservabilityIngestKey(value:unknown,headerValue:unknown):string{const key=String(object(value).idempotency_key||"").trim(),header=String(headerValue||"").trim();if(!UUID.test(key)||header!==key)throw observabilityError("请求头与请求体的观测批次幂等键无效或不一致",400,"OBSERVABILITY_INGEST_IDEMPOTENCY_KEY_MISMATCH");return key;}
+export function normalizeFunnelWindowDays(value:unknown):number{if(value==null||value==="")return 30;const parsed=Number(value);if(!Number.isInteger(parsed)||parsed<1||parsed>90)throw observabilityError("漏斗窗口必须是 1–90 的整数天",400,"CONVERSION_FUNNEL_WINDOW_INVALID");return parsed;}
 
 function percentile(values:readonly number[],fraction:number):number|null{if(!values.length)return null;const sorted=[...values].sort((a,b)=>a-b);return sorted[Math.max(0,Math.ceil(sorted.length*fraction)-1)]??null;}
 function summary(events:readonly TelemetryEvent[],name:MetricName):Readonly<Record<string,number|null>>{const selected=events.filter(item=>item.name===name),values=selected.map(item=>item.value);return{sampleCount:selected.length,p75:percentile(values,.75),p95:percentile(values,.95),good:selected.filter(item=>item.rating==="good").length,needsImprovement:selected.filter(item=>item.rating==="needs_improvement").length,poor:selected.filter(item=>item.rating==="poor").length};}

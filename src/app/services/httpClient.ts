@@ -1,17 +1,10 @@
-import { presentationDemoEnabled } from "../runtime/runtimeMode";
 import { recordApiMetric } from "./telemetry";
+import { sendApiRequest } from "./httpTransport";
+import { presentationDemoEnabled } from "../runtime/runtimeMode";
 
 let accessTokenProvider: (() => string | null | Promise<string | null>) | null = null;
 let sessionRecoveryProvider: (() => string | null | Promise<string | null>) | null = null;
 let sessionRecoveryPromise: Promise<string | null> | null = null;
-
-const configuredApiBaseUrl = String(import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
-const localStaticPreviewApiBaseUrl = typeof window !== "undefined"
-  && ["localhost", "127.0.0.1"].includes(window.location.hostname)
-  && window.location.port === "5173"
-  ? "http://127.0.0.1:8787"
-  : "";
-const apiBaseUrl = configuredApiBaseUrl || localStaticPreviewApiBaseUrl;
 
 export function setApiAccessTokenProvider(provider: (() => string | null | Promise<string | null>) | null) {
   accessTokenProvider = provider;
@@ -32,28 +25,16 @@ async function recoverSession(): Promise<string | null> {
   return sessionRecoveryPromise;
 }
 
-async function sendRequest(path: string,init: RequestInit | undefined,accessToken: string | null): Promise<Response> {
-  return fetch(`${apiBaseUrl}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...(presentationDemoEnabled ? { "X-Zdy-Presentation-Demo": "1" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-}
-
 export interface ApiResponseMetadata<T>{readonly data:T;readonly requestId:string|null;readonly idempotencyKey:string|null;readonly idempotencyReplayed:boolean|null;}
 
 export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit): Promise<ApiResponseMetadata<T>> {
   const started=performance.now();
   let response:Response;
-  try { response=await sendRequest(path,init,await accessTokenProvider?.() ?? null); }
+  try { response=await sendApiRequest(path,init,await accessTokenProvider?.() ?? null); }
   catch(error){ recordApiMetric(path,performance.now()-started,0);throw error; }
   if (response.status === 401 && !presentationDemoEnabled && sessionRecoveryProvider) {
     const recoveredToken = await recoverSession();
-    if (recoveredToken) response = await sendRequest(path,init,recoveredToken);
+    if (recoveredToken) response = await sendApiRequest(path,init,recoveredToken);
   }
   recordApiMetric(path,performance.now()-started,response.status);
   const payload = await response.json().catch(() => ({}));

@@ -1,7 +1,11 @@
-import { apiRequest } from "./httpClient";
+import { apiRequestWithMetadata } from "./httpClient";
 import type { ClientRouteGroup } from "./telemetry";
+import { createTelemetryBatchBuffer,type TelemetryBatch } from "./telemetryBatchBuffer";
 type Name="template_impression"|"creation_started"|"cart_item_added"|"checkout_started";type Source="cart"|"catalog"|"checkout"|"creation"|"discovery"|"product_detail"|"unknown";type Event={name:Name;route_group:ClientRouteGroup;source_group:Source;quantity:number;};
-const queue:Event[]=[];let consent=false,timer:number|null=null;
-export function setConversionFunnelConsent(value:boolean){consent=Boolean(value);if(!consent){queue.splice(0);if(timer!==null)window.clearTimeout(timer);timer=null;}}
-export function recordConversionEvent(event:{name:Name;route_group:ClientRouteGroup;source_group:Source;quantity?:number}){if(!consent)return;queue.push({...event,quantity:event.name==="template_impression"?Math.min(50,Math.max(1,Math.trunc(event.quantity||1))):1});if(queue.length>60)queue.splice(0,queue.length-60);if(queue.length>=20)void flushConversionFunnel();else if(timer===null)timer=window.setTimeout(()=>{timer=null;void flushConversionFunnel();},10_000);}
-export async function flushConversionFunnel(){if(!consent||!queue.length)return;const events=queue.splice(0,20);try{await apiRequest("/api/telemetry/funnel",{method:"POST",body:JSON.stringify({schema_version:1,events})});}catch{/* analytics never blocks a product flow */}}
+let consent=false,timer:number|null=null;
+async function sendFunnelBatch(batch:TelemetryBatch<Event>):Promise<{accepted:number}>{const result=await apiRequestWithMetadata<{accepted:number}>("/api/telemetry/funnel",{method:"POST",headers:{"Idempotency-Key":batch.idempotencyKey},body:JSON.stringify({schema_version:1,idempotency_key:batch.idempotencyKey,events:batch.events})});if(result.idempotencyKey!==batch.idempotencyKey||result.idempotencyReplayed===null||!Number.isInteger(result.data.accepted))throw new Error("转化漏斗批次回执无效");return{accepted:result.data.accepted};}
+const buffer=createTelemetryBatchBuffer<Event>({batchSize:20,maxQueue:60,createIdempotencyKey:()=>crypto.randomUUID(),send:sendFunnelBatch,onFailure:error=>console.warn("conversion_funnel_flush_deferred",error),onOverflow:droppedCount=>console.warn("conversion_funnel_buffer_overflow",{droppedCount})});
+function schedule():void{if(timer===null&&buffer.queuedCount())timer=window.setTimeout(()=>{timer=null;void flushConversionFunnel();},10_000);}
+export function setConversionFunnelConsent(value:boolean){consent=Boolean(value);if(!consent){buffer.clear();if(timer!==null)window.clearTimeout(timer);timer=null;}}
+export function recordConversionEvent(event:{name:Name;route_group:ClientRouteGroup;source_group:Source;quantity?:number}){if(!consent)return;buffer.enqueue({...event,quantity:event.name==="template_impression"?Math.min(50,Math.max(1,Math.trunc(event.quantity||1))):1});if(buffer.queuedCount()>=20)void flushConversionFunnel();else schedule();}
+export async function flushConversionFunnel(){if(!consent)return;if(timer!==null){window.clearTimeout(timer);timer=null;}const result=await buffer.flush();if(consent&&buffer.queuedCount())schedule();return result;}
