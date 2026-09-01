@@ -1,7 +1,7 @@
 import type { IncomingMessage,ServerResponse } from "node:http";
 interface Context{readonly req:IncomingMessage;readonly res:ServerResponse;readonly url:URL}
 interface Service<P>{
-  listMerchantProducts(principal:P):Promise<unknown>;createProduct(principal:P,body:unknown):Promise<unknown>;updateProduct(principal:P,id:string,body:unknown):Promise<unknown>;
+  listMerchantProducts(principal:P,status:string|null,cursor:string|null,limit:string|null):Promise<unknown>;createProduct(principal:P,body:unknown):Promise<unknown>;updateProduct(principal:P,id:string,body:unknown):Promise<unknown>;
   listVariants(principal:P,id:string):Promise<unknown>;createVariant(principal:P,id:string,body:unknown):Promise<unknown>;generateVariants(principal:P,id:string,body:unknown):Promise<unknown>;updateVariant(principal:P,id:string,variantId:string,body:unknown):Promise<unknown>;deleteVariant(principal:P,id:string,variantId:string,body:unknown):Promise<unknown>;
   listInventoryAlerts(principal:P):Promise<unknown>;listInventoryMovements(principal:P,limit:string|null):Promise<unknown>;
   listReviewQueue(principal:P,status:string|null,limit:string|null):Promise<unknown>;reviewProduct(principal:P,id:string,body:unknown):Promise<unknown>;reviewProductsBatch(principal:P,body:unknown):Promise<unknown>;
@@ -14,7 +14,7 @@ export function createProductGovernanceRoutes<P>({service,assetService,authentic
   if(url.pathname==="/api/products/assets"&&req.method==="POST"){if(!assetService)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED"});send(res,201,await assetService.storeProductAsset(await authenticate(req),await readJsonBody(req,9*1024*1024)));return true;}
   if(url.pathname==="/api/merchant/inventory-alerts"&&req.method==="GET"){send(res,200,await service.listInventoryAlerts(await authenticate(req)));return true;}
   if(url.pathname==="/api/merchant/inventory-movements"&&req.method==="GET"){send(res,200,await service.listInventoryMovements(await authenticate(req),url.searchParams.get("limit")));return true;}
-  if(url.pathname==="/api/merchant/products"&&req.method==="GET"){send(res,200,await service.listMerchantProducts(await authenticate(req)));return true;}
+  if(url.pathname==="/api/merchant/products"&&req.method==="GET"){send(res,200,await service.listMerchantProducts(await authenticate(req),url.searchParams.get("status"),url.searchParams.get("cursor"),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/products"&&req.method==="POST"){send(res,201,await service.createProduct(await authenticate(req),bodyWithKey(req,await readJsonBody(req))));return true;}
   if(url.pathname==="/api/admin/product-reviews"&&req.method==="GET"){send(res,200,await service.listReviewQueue(await authenticate(req),url.searchParams.get("status"),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/admin/product-reviews/batch"&&req.method==="POST"){send(res,200,await service.reviewProductsBatch(await authenticate(req),bodyWithKey(req,await readJsonBody(req))));return true;}

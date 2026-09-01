@@ -1,5 +1,7 @@
-export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived";
+export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
 export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected">;
+export type MerchantProductListStatus = ProductStatus | "all";
+export type MerchantProductPage = { items:MarketApiProduct[];next_cursor:string|null;has_more:boolean };
 
 export type ProductVariant = {
   id: string;

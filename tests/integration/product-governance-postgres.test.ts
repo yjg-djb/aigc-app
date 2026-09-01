@@ -1,7 +1,8 @@
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";
-import type { Database } from "../../server/core/database.ts";
+import { decodeMerchantProductCursor,normalizeMerchantProductListQuery } from "../../server/context/product-governance.ts";
+import type { Database,DatabaseQueryResult,QueryExecutor } from "../../server/core/database.ts";
 import { createProductGovernanceService } from "../../server/orchestration/product-governance-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { createPostgresProductGovernanceRepository } from "../../server/storage/postgres/product-governance-repository.ts";
@@ -19,10 +20,11 @@ const policyIds={
   expiredLicense:"ef000000-0000-4000-8000-000000000007",channelLicense:"ef000000-0000-4000-8000-000000000008",
   categoryLicense:"ef000000-0000-4000-8000-000000000009",
 };
+function measuredDatabase(target:Database,statements:string[]):Database{return{query<Row extends object=Record<string,unknown>>(statement:string,parameters?:readonly unknown[]):Promise<DatabaseQueryResult<Row>>{statements.push(statement);return target.query<Row>(statement,parameters);},run<Result>(operation:(transaction:QueryExecutor)=>Promise<Result>):Promise<Result>{return target.run(tx=>operation({query<Row extends object=Record<string,unknown>>(statement:string,parameters?:readonly unknown[]):Promise<DatabaseQueryResult<Row>>{statements.push(statement);return tx.query<Row>(statement,parameters);}}));},health(){return target.health();},async close(){}};}
 
 suite.sequential("product governance PostgreSQL contract",()=>{
-  let database:Database;let service:ReturnType<typeof createProductGovernanceService>;let productId="";let updatedAt="";let reviewVersionId="";
-  beforeAll(async()=>{database=createPostgresDatabase({connectionString:databaseUrl||"",applicationName:"product-governance-contract",maxConnections:5});await applyPostgresMigrations(database,postgresSchemaMigrations);const repository=createPostgresProductGovernanceRepository(database);await repository.ensurePrincipal(merchant);await repository.ensurePrincipal(admin);await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'目录测试店','catalog-e3','merchant','active',now()+interval '1 year') on conflict(id) do nothing",[storeId,merchant.accountId]);service=createProductGovernanceService(repository);});
+  let database:Database;let repository:ReturnType<typeof createPostgresProductGovernanceRepository>;let service:ReturnType<typeof createProductGovernanceService>;let productId="";let updatedAt="";let reviewVersionId="";
+  beforeAll(async()=>{database=createPostgresDatabase({connectionString:databaseUrl||"",applicationName:"product-governance-contract",maxConnections:5});await applyPostgresMigrations(database,postgresSchemaMigrations);repository=createPostgresProductGovernanceRepository(database);await repository.ensurePrincipal(merchant);await repository.ensurePrincipal(admin);await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'目录测试店','catalog-e3','merchant','active',now()+interval '1 year') on conflict(id) do nothing",[storeId,merchant.accountId]);service=createProductGovernanceService(repository);});
   afterAll(async()=>database.close());
 
   it("creates and replays product mutations while rejecting payload conflicts",async()=>{
@@ -106,5 +108,15 @@ suite.sequential("product governance PostgreSQL contract",()=>{
     const generated=await service.generateVariants(merchant,productId,body);expect(generated).toMatchObject({skipped:0});expect(generated.items).toHaveLength(2);
     const replay=await service.generateVariants(merchant,productId,body);expect(replay.items.map(item=>item.id)).toEqual(generated.items.map(item=>item.id));
     const skipped=await service.generateVariants(merchant,productId,{...body,idempotency_key:"ee000000-0000-4000-8000-00000000000e"});expect(skipped).toMatchObject({items:[],skipped:2});
+  });
+
+  it("paginates microsecond merchant products without variants, duplicates, or cross-scope cursors",async()=>{
+    const otherMerchant:IdentityPrincipal={...merchant,accountId:"d1000000-0000-4000-8000-000000000001",subject:"d1",email:"other-catalog@example.test"},otherStoreId="d2000000-0000-4000-8000-000000000002";await repository.ensurePrincipal(otherMerchant);await database.query("insert into stores(id,owner_id,name,slug,store_type,status,qualification_expires_at) values($1::uuid,$2::uuid,'另一目录店','catalog-other','merchant','active',now()+interval '1 year') on conflict(id) do update set owner_id=excluded.owner_id,status='active'",[otherStoreId,otherMerchant.accountId]);
+    await database.query(`insert into products(id,store_id,sku,name,category,base_price,status,created_at,updated_at) select ('d3000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,'PAGE-'||n,'分页商品 '||n,'配饰',n,case when n%2=0 then 'draft' else 'archived' end,'2026-09-01T00:00:00Z'::timestamptz+n*interval '1 microsecond','2026-09-01T00:00:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55) n on conflict(id) do update set updated_at=excluded.updated_at,status=excluded.status`,[storeId]);
+    await database.query(`insert into product_variants(id,product_id,name,sku,price,stock) select ('d4000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,('d3000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'默认规格','PAGE-VARIANT-'||n,n,1 from generate_series(1,55) n on conflict(id) do nothing`);
+    const statements:string[]=[],measured=createPostgresProductGovernanceRepository(measuredDatabase(database,statements)),firstQuery=normalizeMerchantProductListQuery({status:"all",cursor:null,limit:13},merchant.accountId,storeId),first=await measured.listMerchantProducts(merchant.accountId,storeId,firstQuery);expect(statements).toHaveLength(1);expect(first.items).toHaveLength(13);expect(first.nextCursor).toBeTruthy();expect(first.items.every(item=>!("product_variants" in item))).toBe(true);expect(decodeMerchantProductCursor(first.nextCursor,merchant.accountId,storeId,"all")?.at).toMatch(/[.]\d{6}Z$/u);
+    const ids=first.items.map(item=>item.id);let cursor=first.nextCursor;while(cursor){const query=normalizeMerchantProductListQuery({status:"all",cursor,limit:13},merchant.accountId,storeId),page=await repository.listMerchantProducts(merchant.accountId,storeId,query);ids.push(...page.items.map(item=>item.id));cursor=page.nextCursor;}const fixtureIds=ids.filter(id=>id.startsWith("d3000000-"));expect(fixtureIds).toHaveLength(55);expect(new Set(fixtureIds).size).toBe(55);expect(fixtureIds[0]).toBe("d3000000-0000-4000-8000-000000000055");expect(fixtureIds.at(-1)).toBe("d3000000-0000-4000-8000-000000000001");
+    expect(()=>normalizeMerchantProductListQuery({status:"draft",cursor:first.nextCursor,limit:13},merchant.accountId,storeId)).toThrow(expect.objectContaining({code:"MERCHANT_PRODUCT_CURSOR_INVALID"}));expect(()=>normalizeMerchantProductListQuery({status:"all",cursor:first.nextCursor,limit:13},otherMerchant.accountId,otherStoreId)).toThrow(expect.objectContaining({code:"MERCHANT_PRODUCT_CURSOR_INVALID"}));
+    const found=await measured.findMerchantProduct(storeId,"d3000000-0000-4000-8000-000000000055");expect(found?.name).toBe("分页商品 55");expect(statements).toHaveLength(2);const indexes=(await database.query<{indexname:string}>("select indexname from pg_indexes where schemaname=current_schema() and indexname=any($1::text[]) order by indexname",[["merchant_products_updated_page_idx","merchant_products_status_updated_page_idx"]])).rows.map(row=>row.indexname);expect(indexes).toEqual(["merchant_products_status_updated_page_idx","merchant_products_updated_page_idx"]);
   });
 });

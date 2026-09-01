@@ -447,8 +447,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0043_product_policy_binding_authority",
-        remoteApplied:["0043_product_policy_binding_authority"],
+        localHead:"0044_merchant_product_read_pagination",
+        remoteApplied:["0044_merchant_product_read_pagination"],
         schemaDrift:false,
         drift:[],
       }));
@@ -661,8 +661,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0043_product_policy_binding_authority",
-        remoteApplied:["0043_product_policy_binding_authority"],
+        localHead:"0044_merchant_product_read_pagination",
+        remoteApplied:["0044_merchant_product_read_pagination"],
         schemaDrift:false,
         drift:[],
       }));

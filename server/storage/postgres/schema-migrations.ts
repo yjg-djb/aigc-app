@@ -1705,6 +1705,12 @@ end $$;
 `;
 const productPolicyBindingAuthorityMigration:PostgresMigration={id:"0043_product_policy_binding_authority",checksum:createHash("sha256").update(productPolicyBindingAuthoritySql).digest("hex"),async up(transaction){await transaction.query(productPolicyBindingAuthoritySql);}};
 
+const merchantProductReadPaginationSql=`
+create index merchant_products_updated_page_idx on products(store_id,updated_at desc,id desc);
+create index merchant_products_status_updated_page_idx on products(store_id,status,updated_at desc,id desc);
+`;
+const merchantProductReadPaginationMigration:PostgresMigration={id:"0044_merchant_product_read_pagination",checksum:createHash("sha256").update(merchantProductReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantProductReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1749,4 +1755,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   conversionFunnelDailyRollupsMigration,
   merchantPolicyOptionPaginationMigration,
   productPolicyBindingAuthorityMigration,
+  merchantProductReadPaginationMigration,
 ];

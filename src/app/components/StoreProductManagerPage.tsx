@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Boxes,
@@ -27,7 +27,7 @@ import {
   updateMerchantProduct,
   uploadProductImage,
 } from "../features/catalog/api";
-import type { MarketApiProduct, ProductVariant, ProductVariantInput } from "../features/catalog/types";
+import type { MarketApiProduct, MerchantProductListStatus, ProductVariant, ProductVariantInput } from "../features/catalog/types";
 import type { MerchantStore } from "../features/merchant/types";
 import { MerchantManufacturingPanel } from "../features/merchant/MerchantManufacturingPanel";
 import { MerchantInventoryCenter } from "../features/merchant/MerchantInventoryCenter";
@@ -180,6 +180,7 @@ function statusMeta(status?: MarketApiProduct["status"]) {
   if (status === "pending_review") return { label: "待审核", className: "bg-indigo-50 text-indigo-700" };
   if (status === "rejected") return { label: "已驳回", className: "bg-rose-50 text-rose-700" };
   if (status === "archived") return { label: "已归档", className: "bg-slate-100 text-slate-500" };
+  if (status === "suspended") return { label: "平台下架", className: "bg-rose-100 text-rose-800" };
   return { label: "草稿", className: "bg-amber-50 text-amber-700" };
 }
 
@@ -204,11 +205,16 @@ function productPublishIssues(product: MarketApiProduct) {
 export function StoreProductManagerPage({ store, onBack, onChanged }: { store: MerchantStore; onBack: () => void; onChanged: () => Promise<void> }) {
   const [mode, setMode] = useState<"list" | "form" | "import" | "variants" | "manufacturing" | "inventory">("list");
   const [products, setProducts] = useState<MarketApiProduct[]>([]);
-  const [filter, setFilter] = useState<"all" | "active" | "pending_review" | "rejected" | "draft" | "archived">("all");
+  const [filter, setFilter] = useState<MerchantProductListStatus>("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [bulkText, setBulkText] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [nextCursor,setNextCursor]=useState<string|null>(null);
+  const [hasMore,setHasMore]=useState(false);
+  const [listError,setListError]=useState("");
+  const [continuationError,setContinuationError]=useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
@@ -221,24 +227,26 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [variantGeneration,setVariantGeneration]=useState({axes:"color|颜色|\nsize|尺寸|",skuPrefix:"",price:"",stock:"0",lowStockThreshold:"5"});
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
   const [variantForm, setVariantForm] = useState<VariantForm>(EMPTY_VARIANT_FORM);
+  const productRequestRevision=useRef(0);
 
-  const loadOwnProducts = useCallback(async () => {
-    setLoading(true);
+  const loadOwnProducts = useCallback(async ({status,cursor=null,append=false}:{status:MerchantProductListStatus;cursor?:string|null;append?:boolean}) => {
+    const revision=++productRequestRevision.current;
+    if(append)setLoadingMore(true);else setLoading(true);
+    if(append)setContinuationError("");else{setListError("");setContinuationError("");}
     try {
-      setProducts(await listMerchantProducts());
+      const page=await listMerchantProducts({status,cursor:cursor||undefined,limit:20});if(revision!==productRequestRevision.current)return false;
+      setProducts(current=>append?[...new Map([...current,...page.items].map(item=>[item.id,item])).values()]:page.items);
+      setNextCursor(page.next_cursor);setHasMore(page.has_more);return true;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "无法读取店铺商品");
+      if(revision!==productRequestRevision.current)return false;const message=error instanceof Error ? error.message : "无法读取店铺商品";
+      if(append)setContinuationError(message);else{setProducts([]);setNextCursor(null);setHasMore(false);setListError(message);}return false;
     } finally {
-      setLoading(false);
+      if(revision===productRequestRevision.current){if(append)setLoadingMore(false);else setLoading(false);}
     }
   }, []);
 
-  useEffect(() => { void loadOwnProducts(); }, [loadOwnProducts]);
-
-  const shownProducts = useMemo(
-    () => filter === "all" ? products : products.filter(product => (product.status || "draft") === filter),
-    [filter, products],
-  );
+  useEffect(() => { let active=true;queueMicrotask(()=>{if(active)void loadOwnProducts({status:filter});});return()=>{active=false;productRequestRevision.current+=1;}; }, [filter,loadOwnProducts]);
+  const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,cursor:nextCursor,append:true});},[filter,loadOwnProducts,loadingMore,nextCursor]);
   const totalVariantStock = useMemo(() => variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0), [variants]);
   const publishIssues = useMemo(() => productFormPublishIssues(form), [form]);
 
@@ -286,7 +294,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     setNotice("");
     try {
       await action();
-      await loadOwnProducts();
+      await loadOwnProducts({status:filter});
       if (refreshMarket) await onChanged();
       setNotice(success);
       return true;
@@ -480,19 +488,25 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
             <div className="grid grid-cols-2 gap-2">
               <button onClick={startNew} className="flex h-11 items-center justify-center gap-2 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white"><Plus size={15} />新增商品</button>
               <button onClick={() => { setMode("import"); setNotice(""); }} className="flex h-11 items-center justify-center gap-2 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-800 ring-1 ring-slate-200"><Upload size={15} />批量导入</button>
-              <button onClick={() => { setMode("manufacturing"); setNotice(""); }} className="flex h-11 items-center justify-center gap-1 rounded-[15px] bg-indigo-50 text-[11px] font-extrabold text-indigo-700 ring-1 ring-indigo-100"><Factory size={14} />制造配置</button>
+              <button onClick={() => { setFilter("all");setMode("manufacturing"); setNotice(""); }} className="flex h-11 items-center justify-center gap-1 rounded-[15px] bg-indigo-50 text-[11px] font-extrabold text-indigo-700 ring-1 ring-indigo-100"><Factory size={14} />制造配置</button>
               <button onClick={() => { setMode("inventory"); setNotice(""); }} className="flex h-11 items-center justify-center gap-1 rounded-[15px] bg-cyan-50 text-[11px] font-extrabold text-cyan-700 ring-1 ring-cyan-100"><Boxes size={14} />库存中心</button>
             </div>
 
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {([['all', `全部 ${products.length}`], ['pending_review', '待审核'], ['rejected', '已驳回'], ['active', '已上架'], ['draft', '草稿'], ['archived', '已归档']] as const).map(([value, label]) => (
-                <button key={value} onClick={() => setFilter(value)} className={`h-8 flex-shrink-0 rounded-full px-3 text-[11px] font-extrabold ${filter === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>
+              {([['all', '全部'], ['pending_review', '待审核'], ['rejected', '已驳回'], ['active', '已上架'], ['draft', '草稿'], ['archived', '已归档'],['suspended','平台下架']] as const).map(([value, label]) => (
+                <button key={value} aria-pressed={filter===value} onClick={() => setFilter(value)} className={`h-11 flex-shrink-0 rounded-full px-3 text-[11px] font-extrabold ${filter === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>
               ))}
             </div>
 
+            <section aria-label="店铺商品列表" aria-busy={loading||loadingMore}>
             {loading ? (
-              <div className="flex items-center justify-center gap-2 py-16 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取店铺商品</div>
-            ) : shownProducts.length === 0 ? (
+              <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-16 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取店铺商品</div>
+            ) : listError ? (
+              <div role="alert" className="rounded-[22px] bg-white px-4 py-10 text-center ring-1 ring-rose-100">
+                <p className="text-[12px] font-bold text-rose-700">{listError}</p>
+                <button onClick={()=>void loadOwnProducts({status:filter})} className="mt-4 h-11 rounded-[14px] bg-slate-950 px-5 text-[12px] font-extrabold text-white">重试读取商品</button>
+              </div>
+            ) : products.length === 0 ? (
               <div className="rounded-[22px] bg-white py-14 text-center ring-1 ring-slate-100">
                 <Package size={28} className="mx-auto mb-3 text-slate-300" />
                 <p className="text-[13px] font-extrabold text-slate-700">当前分类还没有商品</p>
@@ -500,7 +514,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
               </div>
             ) : (
               <div className="space-y-3">
-                {shownProducts.map(product => {
+                {products.map(product => {
                   const state = statusMeta(product.status);
                   const readinessIssues = productPublishIssues(product);
                   return (
@@ -521,22 +535,29 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2">
-                        <button onClick={() => startEdit(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100"><Pencil size={12} />编辑</button>
+                        <button disabled={product.status==="suspended"} onClick={() => startEdit(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100 disabled:opacity-35"><Pencil size={12} />编辑</button>
                         <button onClick={() => startVariants(product)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-cyan-50 text-[10px] font-extrabold text-cyan-700 ring-1 ring-cyan-100"><Boxes size={12} />规格</button>
-                        {product.status === "active" ? (
+                        {product.status === "suspended" ? (
+                          <button disabled className="h-9 rounded-[12px] bg-rose-50 text-[10px] font-extrabold text-rose-700 opacity-60">平台锁定</button>
+                        ) : product.status === "active" ? (
                           <button disabled={busy} onClick={() => void changeStatus(product, "draft")} className="h-9 rounded-[12px] bg-amber-50 text-[10px] font-extrabold text-amber-700 disabled:opacity-40">下架</button>
                         ) : product.status === "pending_review" ? (
                           <button disabled={busy} onClick={() => void changeStatus(product, "draft")} className="h-9 rounded-[12px] bg-indigo-50 text-[10px] font-extrabold text-indigo-700 disabled:opacity-40">撤回审核</button>
                         ) : (
                           <button disabled={busy || readinessIssues.length > 0} onClick={() => void changeStatus(product, "pending_review")} className="h-9 rounded-[12px] bg-emerald-50 text-[10px] font-extrabold text-emerald-700 disabled:cursor-not-allowed disabled:opacity-35">提交审核</button>
                         )}
-                        <button disabled={busy || product.status === "archived"} onClick={() => void changeStatus(product, "archived")} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-500 disabled:opacity-35"><Archive size={12} />归档</button>
+                        <button disabled={busy || product.status === "archived" || product.status==="suspended"} onClick={() => void changeStatus(product, "archived")} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-500 disabled:opacity-35"><Archive size={12} />归档</button>
                       </div>
                     </article>
                   );
                 })}
               </div>
             )}
+            {!loading&&!listError&&products.length>0&&<div className="mt-4 space-y-2 text-center">
+              {continuationError?<div role="alert" className="rounded-[14px] bg-rose-50 px-3 py-3 text-[11px] font-bold text-rose-700"><p>{continuationError}</p><button onClick={loadMoreProducts} className="mt-2 h-11 rounded-[13px] bg-white px-5 text-[11px] font-extrabold text-rose-700 ring-1 ring-rose-200">重试加载下一页</button></div>:hasMore&&<button disabled={loadingMore} onClick={loadMoreProducts} className="h-11 w-full rounded-[14px] bg-white text-[12px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50">{loadingMore?"正在加载更多商品...":"加载更多商品"}</button>}
+              <p role="status" aria-live="polite" aria-atomic="true" className="text-[10px] font-bold text-slate-400">{loadingMore?"正在加载下一页":hasMore?`已加载 ${products.length} 件商品，可继续加载`:`已加载全部 ${products.length} 件商品`}</p>
+            </div>}
+            </section>
           </>
         )}
 
@@ -598,8 +619,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <button disabled={variantProduct.status === "pending_review"} onClick={openVariantGeneration} className="flex h-10 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles size={14} />批量生成组合</button>
-                <button disabled={variantProduct.status === "pending_review"} onClick={startNewVariant} className="flex h-10 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus size={14} />新增单个规格</button>
+                <button disabled={variantProduct.status === "pending_review"||variantProduct.status==="suspended"} onClick={openVariantGeneration} className="flex h-10 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles size={14} />批量生成组合</button>
+                <button disabled={variantProduct.status === "pending_review"||variantProduct.status==="suspended"} onClick={startNewVariant} className="flex h-10 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus size={14} />新增单个规格</button>
               </div>
             </section>
 
@@ -701,7 +722,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
           </section>
         )}
 
-        {mode === "manufacturing" && <MerchantManufacturingPanel products={products} />}
+        {mode === "manufacturing" && <MerchantManufacturingPanel products={products} hasMoreProducts={hasMore} productsBusy={loading||loadingMore} productsError={listError||continuationError} onLoadMoreProducts={loadMoreProducts} onRetryProducts={()=>void loadOwnProducts({status:"all",cursor:nextCursor,append:Boolean(nextCursor)})} />}
 
         {mode === "inventory" && <MerchantInventoryCenter />}
 

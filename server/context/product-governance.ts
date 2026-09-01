@@ -3,6 +3,10 @@ import { createHash } from "node:crypto";
 import type { IdentityPrincipal } from "./account.ts";
 
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
+export type MerchantProductListStatus = ProductStatus | "all";
+export interface MerchantProductListCursor { readonly at:string;readonly id:string }
+export interface MerchantProductListQuery { readonly status:MerchantProductListStatus;readonly cursor:MerchantProductListCursor|null;readonly limit:number }
+export interface MerchantProductPage { readonly items:readonly MerchantProduct[];readonly nextCursor:string|null }
 export interface MerchantProduct {
   readonly id: string;readonly store_id: string;readonly sku: string|null;readonly name: string;readonly category: string;readonly category_id: string|null;
   readonly brand_id: string|null;readonly ip_license_id: string|null;
@@ -53,7 +57,8 @@ export interface ProductVariantGenerationResult {
 export interface ProductGovernanceRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
   findActiveStore(accountId: string): Promise<{ readonly id:string;readonly owner_id:string;readonly name:string }|null>;
-  listMerchantProducts(storeId: string): Promise<readonly MerchantProduct[]>;
+  findMerchantProduct(storeId: string,productId: string): Promise<MerchantProduct|null>;
+  listMerchantProducts(actorId: string,storeId: string,query: MerchantProductListQuery): Promise<MerchantProductPage>;
   createProduct(storeId: string,actorId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;
   updateProduct(storeId: string,actorId: string,productId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;
   listVariants(storeId: string,productId: string): Promise<readonly ProductVariant[]>;
@@ -79,6 +84,35 @@ function object(value: unknown): Record<string,unknown> { return value && typeof
 function stringObject(value: unknown): Record<string,string> { return Object.fromEntries(Object.entries(object(value)).map(([key,item])=>[key,String(item)])); }
 function status(value: unknown): ProductStatus { const result=String(value || "draft") as ProductStatus;if (!["draft","pending_review","active","rejected","archived","suspended"].includes(result)) throw productGovernanceError("商品状态无效");return result; }
 function optionalUuid(value:unknown,current:string|null|undefined,label:string):string|null { if(value===undefined)return current??null;if(value===null||String(value).trim()==="")return null;return requireProductUuid(value,label); }
+
+function merchantProductCursorScope(actorId:string,storeId:string,statusValue:MerchantProductListStatus):string{
+  return createHash("sha256").update(`merchant-products:${requireProductUuid(actorId,"账号")}:${requireProductUuid(storeId,"店铺")}:${statusValue}`).digest("hex");
+}
+function merchantProductCursorTimestamp(value:unknown):string{
+  const timestamp=String(value??"").trim();
+  if(timestamp.length>80||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?Z$/u.test(timestamp)||!Number.isFinite(new Date(timestamp).getTime()))throw new Error("invalid merchant product cursor timestamp");
+  return timestamp;
+}
+export function encodeMerchantProductCursor(at:unknown,id:unknown,actorId:string,storeId:string,statusValue:MerchantProductListStatus):string{
+  return Buffer.from(JSON.stringify({v:1,at:merchantProductCursorTimestamp(at),id:requireProductUuid(id,"商品"),scope:merchantProductCursorScope(actorId,storeId,statusValue)}),"utf8").toString("base64url");
+}
+export function decodeMerchantProductCursor(value:unknown,actorId:string,storeId:string,statusValue:MerchantProductListStatus):MerchantProductListCursor|null{
+  if(value==null||value==="")return null;
+  try{
+    const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");
+    const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;
+    if(parsed.v!==1||parsed.scope!==merchantProductCursorScope(actorId,storeId,statusValue))throw new Error("invalid");
+    return{at:merchantProductCursorTimestamp(parsed.at),id:requireProductUuid(parsed.id,"商品")};
+  }catch{throw productGovernanceError("商家商品分页游标无效或与当前账号、店铺、状态筛选不匹配",400,"MERCHANT_PRODUCT_CURSOR_INVALID");}
+}
+export function normalizeMerchantProductListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string,storeId:string):MerchantProductListQuery{
+  const statusValue=String(input.status||"all") as MerchantProductListStatus;
+  if(!["all","draft","pending_review","active","rejected","archived","suspended"].includes(statusValue))throw productGovernanceError("商家商品状态筛选无效",400,"MERCHANT_PRODUCT_STATUS_INVALID");
+  const rawLimit=input.limit==null||input.limit===""?"20":String(input.limit).trim();
+  if(!/^[0-9]+$/u.test(rawLimit)){throw productGovernanceError("商家商品分页大小必须是 1–50 的整数",400,"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID");}
+  const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("商家商品分页大小必须是 1–50 的整数",400,"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID");
+  return{status:statusValue,cursor:decodeMerchantProductCursor(input.cursor,actorId,storeId,statusValue),limit};
+}
 
 export function normalizeProductMutation(body: Record<string,unknown>,current?: MerchantProduct): ProductMutationInput {
   const idempotency_key=requireProductUuid(body.idempotency_key,"幂等键");const payload={ ...body };delete payload.idempotency_key;delete payload.expected_updated_at;

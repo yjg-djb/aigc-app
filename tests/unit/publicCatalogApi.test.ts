@@ -6,6 +6,7 @@ vi.mock("../../src/app/services/httpClient",() => ({ apiRequest }));
 import {
   getProductCommerceDetail,
   listProductCategorySchemas,
+  listMerchantProducts,
 } from "../../src/app/features/catalog/api";
 import { searchDiscovery } from "../../src/app/features/discover/api";
 import { getPublicMarketExperience } from "../../src/app/features/marketplace/api";
@@ -38,5 +39,11 @@ describe("public catalog feature APIs", () => {
       2,
       "/api/market/experience?limit=50&cursor=opaque%2B%2Fcursor%3D",
     );
+  });
+
+  it("encodes the bounded merchant product status page",async()=>{
+    apiRequest.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false});
+    await listMerchantProducts({status:"pending_review",cursor:"opaque+/cursor=",limit:17});
+    expect(apiRequest).toHaveBeenCalledWith("/api/merchant/products?status=pending_review&limit=17&cursor=opaque%2B%2Fcursor%3D");
   });
 });

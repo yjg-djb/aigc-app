@@ -13,6 +13,8 @@ import type {
   ProductVariantGenerationInput,
   ProductVariantGenerationResult,
   ProductReviewBatchResult,
+  MerchantProductListStatus,
+  MerchantProductPage,
 } from "./types";
 
 export async function listProducts(): Promise<MarketApiProduct[]> {
@@ -49,8 +51,9 @@ export async function reviewProductsBatch(items:Array<{ product_id:string;review
   return apiRequest<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items,decision,reason,idempotency_key:crypto.randomUUID()})});
 }
 
-export async function listMerchantProducts(): Promise<MarketApiProduct[]> {
-  return (await apiRequest<{ items: MarketApiProduct[] }>("/api/merchant/products")).items;
+export async function listMerchantProducts(options:{status?:MerchantProductListStatus;cursor?:string;limit?:number}={}): Promise<MerchantProductPage> {
+  const parameters=new URLSearchParams();parameters.set("status",options.status||"all");parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);
+  return apiRequest<MerchantProductPage>(`/api/merchant/products?${parameters.toString()}`);
 }
 
 export async function updateMerchantProduct(productId: string, patch: MerchantProductPatch,expectedUpdatedAt?: string): Promise<MarketApiProduct> {

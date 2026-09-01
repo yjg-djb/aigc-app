@@ -1,4 +1,4 @@
-import { describe,expect,it } from "vitest";
+import { describe,expect,it,vi } from "vitest";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { createProductGovernanceService } from "../../server/orchestration/product-governance-service.ts";
@@ -37,5 +37,21 @@ describe("product governance service",()=>{
     const body={axes:[{key:"color",label:"颜色",values:["黑色","白色"]}],sku_prefix:"COMBO",price:88,stock:2,low_stock_threshold:5,idempotency_key:"fb000000-0000-4000-8000-00000000000b"};
     const created=await service.generateVariants(merchant,product.id,body);expect(created).toMatchObject({skipped:0});expect(created.items).toHaveLength(2);expect((await service.generateVariants(merchant,product.id,body)).items.map(item=>item.id)).toEqual(created.items.map(item=>item.id));
     const second=await service.generateVariants(merchant,product.id,{...body,idempotency_key:"fc000000-0000-4000-8000-00000000000c"});expect(second).toMatchObject({items:[],skipped:2});
+  });
+
+  it("strictly pages merchant products and binds continuation to the status filter",async()=>{
+    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository);
+    for(const [index,status] of ["draft","draft","pending_review"].entries())await service.createProduct(merchant,{name:`分页商品 ${index}`,category:"配饰",base_price:80+index,description:"商家商品分页合同",cover_url:"https://example.test/page.webp",status,idempotency_key:`fd000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`});
+    const first=await service.listMerchantProducts(merchant,"draft",null,"1");expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(first.items[0]).not.toHaveProperty("product_variants");
+    const second=await service.listMerchantProducts(merchant,"draft",first.next_cursor,"1");expect(second.items).toHaveLength(1);expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
+    await expect(service.listMerchantProducts(merchant,"pending_review",first.next_cursor,"1")).rejects.toMatchObject({statusCode:400,code:"MERCHANT_PRODUCT_CURSOR_INVALID"});
+    await expect(service.listMerchantProducts(merchant,"all",null,"51")).rejects.toMatchObject({code:"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID"});
+    await expect(service.listMerchantProducts(merchant,"unknown",null,"20")).rejects.toMatchObject({code:"MERCHANT_PRODUCT_STATUS_INVALID"});
+  });
+
+  it("reads the owned product directly before a mutation instead of scanning the list",async()=>{
+    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository),created=await service.createProduct(merchant,{name:"直接读取商品",category:"配饰",base_price:99,description:"按 ID 读取更新合同",status:"draft",idempotency_key:"fe000000-0000-4000-8000-000000000001"}),find=vi.spyOn(repository,"findMerchantProduct"),list=vi.spyOn(repository,"listMerchantProducts");
+    await service.updateProduct(merchant,created.id,{status:"archived",expected_updated_at:created.updated_at,idempotency_key:"fe000000-0000-4000-8000-000000000002"});
+    expect(find).toHaveBeenCalledWith(store.id,created.id);expect(list).not.toHaveBeenCalled();
   });
 });
