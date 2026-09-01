@@ -84,7 +84,7 @@ import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
 import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
 import { createProductAssetStorage } from "./engines/product-asset-storage.ts";
 import { normalizeProductAsset } from "./context/product-assets.ts";
-import { loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
+import { loadObservabilityWorkerConfiguration,loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
@@ -132,6 +132,7 @@ const APP_SCHEMA_VERSION = String(process.env.APP_SCHEMA_VERSION || "").trim();
 const DEPLOYMENT_SCOPE = String(process.env.DEPLOYMENT_SCOPE || process.env.APP_ENV || APP_RUNTIME_MODE).trim().slice(0,63) || "development";
 const REQUIRE_ALERT_DELIVERY = String(process.env.REQUIRE_ALERT_DELIVERY || (APP_RUNTIME_MODE === "production" ? "true" : "false")).toLowerCase() === "true";
 const REFUND_INVENTORY_REMEDIATION_ALERTS = loadRefundInventoryRemediationAlertSchedulerConfiguration(process.env);
+const OBSERVABILITY_WORKER = loadObservabilityWorkerConfiguration(process.env);
 const DOUBAO_API_KEY = String(process.env.DOUBAO_API_KEY || "").trim();
 const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
 const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
@@ -466,7 +467,7 @@ const platformGovernanceService = platformGovernanceRepository
   ? createPlatformGovernanceService(platformGovernanceRepository)
   : null;
 const observabilityService = postgresRuntime && platformGovernanceRepository
-  ? createObservabilityService(createPostgresObservabilityRepository(postgresRuntime.database),platformGovernanceRepository,alertDeliveryEngine,{deploymentScope:DEPLOYMENT_SCOPE,releaseSha:APP_RELEASE_SHA||null,refundInventoryRemediationAlerts:REFUND_INVENTORY_REMEDIATION_ALERTS})
+  ? createObservabilityService(createPostgresObservabilityRepository(postgresRuntime.database),platformGovernanceRepository,alertDeliveryEngine,{deploymentScope:DEPLOYMENT_SCOPE,releaseSha:APP_RELEASE_SHA||null,refundInventoryRemediationAlerts:REFUND_INVENTORY_REMEDIATION_ALERTS,worker:OBSERVABILITY_WORKER})
   : null;
 const orderService = createOrderService({
   createId: () => crypto.randomUUID(),
@@ -576,7 +577,7 @@ function startInlineAiWorker() {
   aiWorkerTimer.unref();
 }
 
-function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(15_000,Number(process.env.OBSERVABILITY_INTERVAL_MS||60_000)),workerId=`observability-${process.pid}`,tick=async()=>{if(observabilityBusy)return;observabilityBusy=true;try{await observabilityService.evaluateAndDeliver(workerId);}catch(error){apiLogger.warn("observability_worker_failed",{workerId,error});}finally{observabilityBusy=false;}};void tick();observabilityTimer=setInterval(()=>void tick(),interval);observabilityTimer.unref();}
+function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const workerId=`observability-${process.pid}`,tick=async()=>{if(observabilityBusy)return;observabilityBusy=true;try{await observabilityService.evaluateAndDeliver(workerId);}catch(error){apiLogger.warn("observability_worker_failed",{workerId,error});}finally{observabilityBusy=false;}};void tick();observabilityTimer=setInterval(()=>void tick(),OBSERVABILITY_WORKER.intervalMs);observabilityTimer.unref();}
 
 function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.configured||!paymentGateway.state.configured||String(process.env.PAYMENT_QUERY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.PAYMENT_QUERY_POLL_MS||5_000)),workerId=`payment-query-${process.pid}`,tick=async()=>{if(paymentQueryBusy)return;paymentQueryBusy=true;try{await paymentQueryScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("payment_query_worker_failed",{workerId,error});}finally{paymentQueryBusy=false;}};void tick();paymentQueryTimer=setInterval(()=>void tick(),interval);paymentQueryTimer.unref();}
 

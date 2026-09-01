@@ -15,12 +15,15 @@ export interface AlertDeliveryResult{readonly delivered:boolean;readonly retryab
 export interface AlertDeliveryEngine{readonly state:AlertDeliveryAdapterState;deliver(job:AlertDeliveryJob):Promise<AlertDeliveryResult>;}
 export interface AlertRequeueResult{readonly item:Readonly<Record<string,unknown>>;readonly idempotencyKey:string;readonly replayed:boolean;}
 export interface RefundInventoryRemediationAlertSchedulerConfiguration{readonly slaMinutes:number;readonly batchSize:number;}
+export interface ObservabilityWorkerConfiguration{readonly intervalMs:number;readonly deliveryBatchSize:number;}
+export interface ObservabilityRetentionCleanupResult{readonly experienceMetrics:number;readonly conversionFunnelEvents:number;}
 export interface ObservabilityRepository{
  recordTelemetry(events:readonly TelemetryEvent[],metadata:{deploymentScope:string;releaseSha:string|null;requestId:string|null}):Promise<number>;
  experience(deploymentScope:string,releaseSha:string|null):Promise<ExperienceSnapshot>;
  hasAnalyticsConsent(userId:string):Promise<boolean>;
  recordFunnel(events:readonly FunnelEvent[],metadata:{deploymentScope:string;releaseSha:string|null}):Promise<number>;
  funnel(deploymentScope:string,windowDays:number):Promise<Readonly<Record<string,unknown>>>;
+ cleanupRetention():Promise<ObservabilityRetentionCleanupResult>;
  persistSloTransitions(snapshot:ExperienceSnapshot,providerCode:string):Promise<number>;
  materializeRefundInventoryRemediationAlerts(deploymentScope:string,providerCode:string,slaMinutes:number,limit:number):Promise<number>;
  listAlertJobs(deploymentScope:string,scope:string,cursor:string|null,limit:number):Promise<Readonly<Record<string,unknown>>>;
@@ -60,3 +63,4 @@ export function normalizeAlertRequeue(value:unknown):{reason:string;idempotencyK
 export function alertFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(value)).digest("hex");}
 function strictEnvironmentInteger(value:string|undefined,fallback:number,min:number,max:number,name:string):number{if(value==null||value.trim()==="")return fallback;const parsed=Number(value);if(!Number.isInteger(parsed)||parsed<min||parsed>max)throw new Error(`${name} must be an integer between ${min} and ${max}`);return parsed;}
 export function loadRefundInventoryRemediationAlertSchedulerConfiguration(environment:NodeJS.ProcessEnv=process.env):RefundInventoryRemediationAlertSchedulerConfiguration{return{slaMinutes:strictEnvironmentInteger(environment.REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES,60,1,1440,"REFUND_INVENTORY_REMEDIATION_ALERT_SLA_MINUTES"),batchSize:strictEnvironmentInteger(environment.REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE,50,1,100,"REFUND_INVENTORY_REMEDIATION_ALERT_BATCH_SIZE")};}
+export function loadObservabilityWorkerConfiguration(environment:NodeJS.ProcessEnv=process.env):ObservabilityWorkerConfiguration{return{intervalMs:strictEnvironmentInteger(environment.OBSERVABILITY_INTERVAL_MS,60000,15000,3600000,"OBSERVABILITY_INTERVAL_MS"),deliveryBatchSize:strictEnvironmentInteger(environment.OBSERVABILITY_DELIVERY_BATCH_SIZE,5,1,100,"OBSERVABILITY_DELIVERY_BATCH_SIZE")};}
