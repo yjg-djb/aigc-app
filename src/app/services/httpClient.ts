@@ -44,7 +44,9 @@ async function sendRequest(path: string,init: RequestInit | undefined,accessToke
   });
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export interface ApiResponseMetadata<T>{readonly data:T;readonly requestId:string|null;readonly idempotencyKey:string|null;readonly idempotencyReplayed:boolean|null;}
+
+export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit): Promise<ApiResponseMetadata<T>> {
   const started=performance.now();
   let response:Response;
   try { response=await sendRequest(path,init,await accessTokenProvider?.() ?? null); }
@@ -58,5 +60,8 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   if (!response.ok) {
     throw new Error(payload?.message || "服务暂时不可用，请稍后重试");
   }
-  return payload as T;
+  const replayed=response.headers.get("X-Idempotency-Replayed");
+  return{data:payload as T,requestId:response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),idempotencyKey:response.headers.get("X-Idempotency-Key"),idempotencyReplayed:replayed==="true"?true:replayed==="false"?false:null};
 }
+
+export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {return(await apiRequestWithMetadata<T>(path,init)).data;}

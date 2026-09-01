@@ -1,4 +1,4 @@
-import { apiRequest } from "../../services/httpClient";
+import { apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
 import type { AuditEvent,PlatformAccess,PlatformOverview,PlatformPage,PolicyResource,PolicySummary,RoleAssignment,TakeoverPlan } from "./types";
 export const getPlatformAccess=():Promise<PlatformAccess>=>apiRequest("/api/admin/access");
 export const getPlatformOverview=():Promise<PlatformOverview>=>apiRequest("/api/admin/overview");
@@ -14,4 +14,4 @@ export const transitionPolicy=(collection:"brands"|"licenses"|"rules",id:string,
 export const getExperienceSnapshot=():Promise<Record<string,unknown>>=>apiRequest("/api/admin/operations/experience");
 export const getFunnelSnapshot=():Promise<Record<string,unknown>>=>apiRequest("/api/admin/operations/funnel?windowDays=30");
 export const getAlertDelivery=():Promise<Record<string,unknown>>=>apiRequest("/api/admin/operations/alert-delivery?scope=all&limit=40");
-export const requeueAlertDelivery=(jobId:string,expectedUpdatedAt:string):Promise<Record<string,unknown>>=>apiRequest(`/api/admin/operations/alert-delivery/jobs/${encodeURIComponent(jobId)}/requeue`,{method:"POST",body:JSON.stringify({reason:"Operator verified provider recovery",expected_updated_at:expectedUpdatedAt,idempotency_key:crypto.randomUUID()})});
+export async function requeueAlertDelivery(jobId:string,expectedUpdatedAt:string,idempotencyKey:string):Promise<Record<string,unknown>>{const result=await apiRequestWithMetadata<Record<string,unknown>>(`/api/admin/operations/alert-delivery/jobs/${encodeURIComponent(jobId)}/requeue`,{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({reason:"Operator verified provider recovery",expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey})});if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("告警重排回执无效，请使用同一意图重试");return result.data;}

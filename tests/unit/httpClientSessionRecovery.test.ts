@@ -2,6 +2,7 @@ import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
 
 import {
   apiRequest,
+  apiRequestWithMetadata,
   setApiAccessTokenProvider,
   setApiSessionRecoveryProvider,
 } from "../../src/app/services/httpClient";
@@ -27,4 +28,6 @@ describe("API session recovery",()=>{
     expect(recover).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+
+  it("returns request and idempotency receipt metadata without changing the payload",async()=>{const idempotencyKey="b5000000-0000-4000-8000-000000000006";vi.stubGlobal("fetch",vi.fn().mockResolvedValue(new Response(JSON.stringify({id:"job",status:"queued"}),{status:200,headers:{"X-Request-Id":"request-1","X-Idempotency-Key":idempotencyKey,"X-Idempotency-Replayed":"false"}})));await expect(apiRequestWithMetadata<{id:string;status:string}>("/api/requeue")).resolves.toEqual({data:{id:"job",status:"queued"},requestId:"request-1",idempotencyKey,idempotencyReplayed:false});});
 });

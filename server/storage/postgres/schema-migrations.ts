@@ -1497,6 +1497,38 @@ create index platform_alert_delivery_expired_lease_idx on platform_alert_deliver
 `;
 const alertDeliveryLeaseFencingMigration:PostgresMigration={id:"0037_alert_delivery_lease_fencing",checksum:createHash("sha256").update(alertDeliveryLeaseFencingSql).digest("hex"),async up(transaction){await transaction.query(alertDeliveryLeaseFencingSql);}};
 
+const alertRequeueReceiptsSql=`
+alter table platform_alert_requeue_events add column receipt_version smallint not null default 1;
+alter table platform_alert_requeue_events add column deployment_scope text;
+alter table platform_alert_requeue_events add column provider_code text;
+alter table platform_alert_requeue_events add column idempotency_key uuid;
+alter table platform_alert_requeue_events add column request_fingerprint text;
+alter table platform_alert_requeue_events add column expected_job_updated_at timestamptz;
+alter table platform_alert_requeue_events add column result_status text;
+alter table platform_alert_requeue_events add column result_attempt_count integer;
+alter table platform_alert_requeue_events add column result_max_attempts integer;
+alter table platform_alert_requeue_events add column result_next_attempt_at timestamptz;
+alter table platform_alert_requeue_events add column result_job_updated_at timestamptz;
+alter table platform_alert_requeue_events add constraint platform_alert_requeue_receipt_shape check(
+ (receipt_version=1 and deployment_scope is null and provider_code is null and idempotency_key is null and request_fingerprint is null and expected_job_updated_at is null and result_status is null and result_attempt_count is null and result_max_attempts is null and result_next_attempt_at is null and result_job_updated_at is null)
+ or
+ (receipt_version=2 and length(btrim(deployment_scope)) between 1 and 200 and provider_code~'^[a-z0-9][a-z0-9_-]{1,62}$' and idempotency_key is not null and request_fingerprint~'^[0-9a-f]{64}$' and length(reason) between 4 and 500 and reason not like E'%\n[fingerprint:%' and expected_job_updated_at is not null and result_status='queued' and result_attempt_count between 0 and result_max_attempts and result_max_attempts between 1 and 100 and result_next_attempt_at is not null and result_job_updated_at>=expected_job_updated_at)
+);
+create unique index platform_alert_requeue_idempotency_idx on platform_alert_requeue_events(idempotency_key) where receipt_version=2;
+create index platform_alert_requeue_job_history_idx on platform_alert_requeue_events(job_id,created_at desc,id desc);
+create or replace function validate_platform_alert_requeue_receipt() returns trigger language plpgsql as $$
+begin
+ if new.receipt_version=2 and (
+  new.source_event_key<>'alert-requeue:v2:'||new.idempotency_key::text
+  or not exists(select 1 from platform_alert_delivery_jobs j where j.id=new.job_id and j.deployment_scope=new.deployment_scope and j.provider_code=new.provider_code and j.status=new.result_status and j.attempt_count=new.result_attempt_count and j.max_attempts=new.result_max_attempts and j.next_attempt_at=new.result_next_attempt_at and j.updated_at=new.result_job_updated_at and j.last_error_code is null and j.lease_owner is null and j.lease_expires_at is null)
+ ) then raise exception 'ALERT_REQUEUE_RECEIPT_INVALID';end if;
+ return new;
+end $$;
+drop trigger if exists platform_alert_requeue_receipt_valid on platform_alert_requeue_events;
+create trigger platform_alert_requeue_receipt_valid before insert on platform_alert_requeue_events for each row execute function validate_platform_alert_requeue_receipt();
+`;
+const alertRequeueReceiptsMigration:PostgresMigration={id:"0038_alert_requeue_receipts",checksum:createHash("sha256").update(alertRequeueReceiptsSql).digest("hex"),async up(transaction){await transaction.query(alertRequeueReceiptsSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1535,4 +1567,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   refundInventoryCompensationMigration,
   refundInventoryRemediationAlertSchedulerMigration,
   alertDeliveryLeaseFencingMigration,
+  alertRequeueReceiptsMigration,
 ];
