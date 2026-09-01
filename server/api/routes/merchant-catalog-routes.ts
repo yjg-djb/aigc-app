@@ -1,14 +1,15 @@
 import type { IncomingMessage,ServerResponse } from "node:http";
 
 interface RouteContext { readonly req: IncomingMessage;readonly res: ServerResponse;readonly url: URL }
+interface StoreGovernanceMutation { readonly item: unknown;readonly key: string;readonly replayed: boolean }
 interface MerchantCatalogRouteService<Principal> {
   getStoreApplication(principal: Principal): Promise<unknown>;
   submitStoreApplication(principal: Principal,body: unknown): Promise<unknown>;
   listStoreApplications(principal: Principal,query: { status:string|null;qualification:string|null;limit:string|null }): Promise<unknown>;
   getStoreApplicationDetail(principal: Principal,storeId: string): Promise<unknown>;
   getStoreApplicationHistory(principal: Principal,storeId: string,limit: string|null): Promise<unknown>;
-  updateStoreQualification(principal: Principal,storeId: string,body: unknown): Promise<unknown>;
-  transitionStore(principal: Principal,storeId: string,body: unknown): Promise<unknown>;
+  updateStoreQualification(principal: Principal,storeId: string,body: unknown,key: unknown): Promise<StoreGovernanceMutation>;
+  transitionStore(principal: Principal,storeId: string,body: unknown,key: unknown): Promise<StoreGovernanceMutation>;
   getMerchantStore(principal: Principal): Promise<unknown>;
   updateMerchantStore(principal: Principal,body: unknown): Promise<unknown>;
   getManufacturingProfile(principal: Principal): Promise<unknown>;
@@ -41,6 +42,12 @@ function idempotentBody(request: IncomingMessage,body: unknown): unknown {
   return { ...value,idempotency_key:Array.isArray(header) ? header[0] : header };
 }
 
+function sendGovernance(response: ServerResponse,send: Dependencies<unknown>["send"],result: StoreGovernanceMutation): void {
+  response.setHeader("X-Idempotency-Key",result.key);
+  response.setHeader("X-Idempotency-Replayed",result.replayed ? "true" : "false");
+  send(response,200,result.item);
+}
+
 export function createMerchantCatalogRoutes<Principal>({ service,authenticate,readJsonBody,send }: Dependencies<Principal>) {
   return async function merchantCatalogRoutes({ req,res,url }: RouteContext): Promise<boolean> {
     if (url.pathname==="/api/store-application" && req.method==="GET") { send(res,200,await service.getStoreApplication(await authenticate(req)));return true; }
@@ -51,10 +58,10 @@ export function createMerchantCatalogRoutes<Principal>({ service,authenticate,re
     const historyId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)\/history$/u);
     if (historyId && req.method==="GET") { send(res,200,await service.getStoreApplicationHistory(await authenticate(req),historyId,url.searchParams.get("limit")));return true; }
     const qualificationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)\/qualification$/u);
-    if (qualificationId && req.method==="PATCH") { send(res,200,await service.updateStoreQualification(await authenticate(req),qualificationId,idempotentBody(req,await readJsonBody(req))));return true; }
+    if (qualificationId && req.method==="PATCH") { const result=await service.updateStoreQualification(await authenticate(req),qualificationId,await readJsonBody(req),req.headers["idempotency-key"]);sendGovernance(res,send,result);return true; }
     const applicationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)$/u);
     if (applicationId && req.method==="GET") { send(res,200,await service.getStoreApplicationDetail(await authenticate(req),applicationId));return true; }
-    if (applicationId && req.method==="PATCH") { send(res,200,await service.transitionStore(await authenticate(req),applicationId,idempotentBody(req,await readJsonBody(req))));return true; }
+    if (applicationId && req.method==="PATCH") { const result=await service.transitionStore(await authenticate(req),applicationId,await readJsonBody(req),req.headers["idempotency-key"]);sendGovernance(res,send,result);return true; }
     if (url.pathname==="/api/merchant/store" && req.method==="GET") { send(res,200,await service.getMerchantStore(await authenticate(req)));return true; }
     if (url.pathname==="/api/merchant/store" && req.method==="PATCH") { send(res,200,await service.updateMerchantStore(await authenticate(req),await readJsonBody(req)));return true; }
     if (url.pathname==="/api/merchant/manufacturing-profile" && req.method==="GET") { send(res,200,await service.getManufacturingProfile(await authenticate(req)));return true; }

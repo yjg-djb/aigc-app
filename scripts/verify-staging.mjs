@@ -905,10 +905,12 @@ async function provisionMerchantCatalog(fetchImpl, config, sessions, runId) {
     expected:[200, 201], label:"store application create", method:"POST", token:merchantToken,
   });
   assert(application?.id && application.status === "pending", "Store application did not enter pending review");
-  const { payload:approvedStore } = await api(fetchImpl, config, `/api/admin/store-applications/${encodeURIComponent(application.id)}`, {
-    body:{ decision:"approve", reason:`staging verification ${runId}` },
+  const storeReviewKey=crypto.randomUUID();
+  const { headers:storeReviewHeaders,payload:approvedStore } = await api(fetchImpl, config, `/api/admin/store-applications/${encodeURIComponent(application.id)}`, {
+    body:{ decision:"approve",reason:`staging verification ${runId}`,idempotency_key:storeReviewKey },headers:{ "Idempotency-Key":storeReviewKey },
     label:"store application approval", method:"PATCH", token:adminToken,
   });
+  assert(storeReviewHeaders.get("X-Idempotency-Key")===storeReviewKey&&["true","false"].includes(String(storeReviewHeaders.get("X-Idempotency-Replayed"))),"Store review returned an invalid idempotency receipt");
   assert(approvedStore?.status === "active" && String(approvedStore.owner_id) === sessions.merchant.id, "Approved store is not active or belongs to another account");
 
   const productName = `Staging Verify Product ${runId.slice(0, 8)}`;

@@ -389,7 +389,8 @@ function writableFetch() {
     if (url.pathname === "/api/store-application" && method === "POST") return json(201, { id:"store-1", owner_id:"user-merchant", status:"pending" });
     if (url.pathname === "/api/admin/store-applications/store-1" && method === "PATCH") {
       state.store = { id:"store-1", owner_id:"user-merchant", status:"active" };
-      return json(200, state.store);
+      const key=new Headers(init.headers).get("Idempotency-Key");
+      return json(200,state.store,{"X-Idempotency-Key":key,"X-Idempotency-Replayed":"false"});
     }
     if (url.pathname === "/api/products" && method === "POST") return json(201, { id:"product-1", store_id:"store-1", ...body });
     if (url.pathname === "/api/merchant/products/product-1/variants" && method === "POST") return json(201, { id:"variant-1", product_id:"product-1", ...body });
@@ -447,8 +448,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0048_product_review_authorization_audit",
-        remoteApplied:["0048_product_review_authorization_audit"],
+        localHead:"0049_merchant_store_authorization_audit",
+        remoteApplied:["0049_merchant_store_authorization_audit"],
         schemaDrift:false,
         drift:[],
       }));
@@ -661,8 +662,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0048_product_review_authorization_audit",
-        remoteApplied:["0048_product_review_authorization_audit"],
+        localHead:"0049_merchant_store_authorization_audit",
+        remoteApplied:["0049_merchant_store_authorization_audit"],
         schemaDrift:false,
         drift:[],
       }));

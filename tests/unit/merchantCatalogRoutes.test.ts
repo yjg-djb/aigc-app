@@ -13,4 +13,16 @@ describe("merchant catalog routes",()=>{
     await expect(route({ req:request("/api/products/import","POST",{ "idempotency-key":"d8000000-0000-4000-8000-000000000008" }),res:{} as never,url:new URL("http://test/api/products/import") })).resolves.toBe(true);
     expect(sent).toEqual([{ status:202,payload:{ body:{ items:[{ name:"A" }],idempotency_key:"d8000000-0000-4000-8000-000000000008" } } }]);
   });
+
+  it("forwards the caller key and returns a verifiable store governance receipt",async()=>{
+    const key="d9000000-0000-4000-8000-000000000009",transitionStore=vi.fn(async(_principal:unknown,_id:string,_body:unknown,header:unknown)=>({ item:{ id:"store-1",status:"active" },key:String(header),replayed:false }));
+    const service=new Proxy({ transitionStore } as Record<string,unknown>,{ get(target,name){return target[name as string]||vi.fn();} }) as never;
+    const sent:unknown[]=[],headers=new Map<string,string>();
+    const route=createMerchantCatalogRoutes({service,authenticate:async()=>({id:"reviewer"}),readJsonBody:async()=>({decision:"approve",idempotency_key:key}),send:(_res,status,payload)=>sent.push({status,payload})});
+    const res={setHeader:(name:string,value:string)=>headers.set(name,value)} as never;
+    await expect(route({req:request("/api/admin/store-applications/store-1","PATCH",{"idempotency-key":key}),res,url:new URL("http://test/api/admin/store-applications/store-1")})).resolves.toBe(true);
+    expect(transitionStore).toHaveBeenCalledWith({id:"reviewer"},"store-1",{decision:"approve",idempotency_key:key},key);
+    expect(headers).toEqual(new Map([["X-Idempotency-Key",key],["X-Idempotency-Replayed","false"]]));
+    expect(sent).toEqual([{status:200,payload:{id:"store-1",status:"active"}}]);
+  });
 });

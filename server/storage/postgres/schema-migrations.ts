@@ -1956,6 +1956,93 @@ create constraint trigger product_review_batch_audit_required after insert or up
 `;
 const productReviewAuthorizationAuditMigration:PostgresMigration={id:"0048_product_review_authorization_audit",checksum:createHash("sha256").update(productReviewAuthorizationAuditSql).digest("hex"),async up(transaction){await transaction.query(productReviewAuthorizationAuditSql);}};
 
+const merchantStoreAuthorizationAuditSql=`
+insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+select e.actor_id,case when e.action in('approve','reject') then 'platform.merchant.review' else 'platform.merchant.govern' end,
+       'merchant_store.'||e.action,'merchant_store',e.store_id::text,'merchant-store-audit:'||e.id::text,e.reason,
+       jsonb_build_object('store_status',e.from_status),jsonb_build_object('store_status',e.to_status),
+       jsonb_strip_nulls(jsonb_build_object('request_fingerprint',e.request_fingerprint,'store_governance_event_id',e.id::text,
+         'idempotency_key',split_part(e.source_event_key,':',3),'qualification_type',case when e.action='qualification_update' then e.metadata#>>'{after,type}' end,
+         'qualification_expires_at',case when e.action='qualification_update' then e.metadata#>>'{after,expires_at}' end,'backfilled',true)),e.created_at
+from store_governance_events e
+on conflict(source_event_key) do nothing;
+
+do $$ begin
+ if exists(
+   select 1 from store_governance_events e left join platform_admin_audit_events a on a.source_event_key='merchant-store-audit:'||e.id::text
+   where not(
+     a.id is not null and a.actor_id=e.actor_id
+     and a.permission=case when e.action in('approve','reject') then 'platform.merchant.review' else 'platform.merchant.govern' end
+     and a.action='merchant_store.'||e.action and a.resource_type='merchant_store' and a.resource_id=e.store_id::text
+     and a.before_state->>'store_status'=e.from_status and a.after_state->>'store_status'=e.to_status
+     and a.metadata->>'request_fingerprint'=e.request_fingerprint and a.metadata->>'store_governance_event_id'=e.id::text
+     and a.metadata->>'idempotency_key'=split_part(e.source_event_key,':',3)
+     and (e.action<>'qualification_update' or (
+       coalesce(a.metadata->>'qualification_type','')=coalesce(e.metadata#>>'{after,type}','')
+       and coalesce(a.metadata->>'qualification_expires_at','')=coalesce(e.metadata#>>'{after,expires_at}','')
+     ))
+   )
+ ) then raise exception 'STORE_GOVERNANCE_AUDIT_BACKFILL_INCOMPLETE';end if;
+end $$;
+
+create unique index platform_merchant_store_event_audit_idx on platform_admin_audit_events((metadata->>'store_governance_event_id')) where permission in('platform.merchant.review','platform.merchant.govern') and metadata?'store_governance_event_id';
+
+create or replace function prevent_store_governance_event_mutation() returns trigger language plpgsql as $$ begin raise exception 'STORE_GOVERNANCE_EVENT_IMMUTABLE';end $$;
+drop trigger if exists store_governance_events_immutable on store_governance_events;
+create trigger store_governance_events_immutable before update or delete on store_governance_events for each row execute function prevent_store_governance_event_mutation();
+
+create or replace function require_store_governance_platform_audit() returns trigger language plpgsql as $$
+declare expected_permission text;
+begin
+ expected_permission:=case when new.action in('approve','reject') then 'platform.merchant.review' else 'platform.merchant.govern' end;
+ if not exists(
+   select 1 from platform_admin_audit_events a where a.source_event_key='merchant-store-audit:'||new.id::text
+     and a.actor_id=new.actor_id and a.permission=expected_permission and a.action='merchant_store.'||new.action
+     and a.resource_type='merchant_store' and a.resource_id=new.store_id::text
+     and a.before_state->>'store_status'=new.from_status and a.after_state->>'store_status'=new.to_status
+     and a.metadata->>'request_fingerprint'=new.request_fingerprint and a.metadata->>'store_governance_event_id'=new.id::text
+     and a.metadata->>'idempotency_key'=split_part(new.source_event_key,':',3)
+     and (new.action<>'qualification_update' or (
+       coalesce(a.metadata->>'qualification_type','')=coalesce(new.metadata#>>'{after,type}','')
+       and coalesce(a.metadata->>'qualification_expires_at','')=coalesce(new.metadata#>>'{after,expires_at}','')
+     ))
+ ) then raise exception 'STORE_GOVERNANCE_PLATFORM_AUDIT_REQUIRED';end if;
+ return new;
+end $$;
+drop trigger if exists store_governance_platform_audit_required on store_governance_events;
+create constraint trigger store_governance_platform_audit_required after insert on store_governance_events deferrable initially deferred for each row execute function require_store_governance_platform_audit();
+
+create or replace function require_store_status_governance_event() returns trigger language plpgsql as $$
+declare expected_action text;
+begin
+ expected_action:=case when old.status='pending' and new.status='active' then 'approve' when old.status='pending' and new.status='rejected' then 'reject'
+   when old.status='active' and new.status='disabled' then 'disable' when old.status='disabled' and new.status='active' then 'restore' end;
+ if expected_action is not null and not exists(
+   select 1 from store_governance_events e join platform_admin_audit_events a on a.source_event_key='merchant-store-audit:'||e.id::text
+   where e.store_id=new.id and e.actor_id=new.reviewed_by and e.action=expected_action and e.from_status=old.status and e.to_status=new.status
+     and e.created_at=transaction_timestamp() and a.metadata->>'store_governance_event_id'=e.id::text
+ ) then raise exception 'STORE_STATUS_GOVERNANCE_EVENT_REQUIRED';end if;
+ return new;
+end $$;
+drop trigger if exists store_status_governance_event_required on stores;
+create constraint trigger store_status_governance_event_required after update of status on stores deferrable initially deferred for each row execute function require_store_status_governance_event();
+
+create or replace function require_store_qualification_governance_event() returns trigger language plpgsql as $$
+begin
+ if (old.qualification_type,old.qualification_number,old.qualification_expires_at) is distinct from (new.qualification_type,new.qualification_number,new.qualification_expires_at) and not exists(
+   select 1 from store_governance_events e join platform_admin_audit_events a on a.source_event_key='merchant-store-audit:'||e.id::text
+   where e.store_id=new.id and e.actor_id=new.qualification_updated_by and e.action='qualification_update' and e.from_status=new.status and e.to_status=new.status
+     and e.created_at=transaction_timestamp() and e.metadata#>>'{after,type}'=new.qualification_type and e.metadata#>>'{after,number}'=new.qualification_number
+     and (e.metadata#>>'{after,expires_at}')::timestamptz is not distinct from new.qualification_expires_at
+     and a.metadata->>'store_governance_event_id'=e.id::text
+ ) then raise exception 'STORE_QUALIFICATION_GOVERNANCE_EVENT_REQUIRED';end if;
+ return new;
+end $$;
+drop trigger if exists store_qualification_governance_event_required on stores;
+create constraint trigger store_qualification_governance_event_required after update of qualification_type,qualification_number,qualification_expires_at on stores deferrable initially deferred for each row execute function require_store_qualification_governance_event();
+`;
+const merchantStoreAuthorizationAuditMigration:PostgresMigration={id:"0049_merchant_store_authorization_audit",checksum:createHash("sha256").update(merchantStoreAuthorizationAuditSql).digest("hex"),async up(transaction){await transaction.query(merchantStoreAuthorizationAuditSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2005,4 +2092,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   contentSafetyReadPaginationMigration,
   contentSafetyAuthorizationAuditMigration,
   productReviewAuthorizationAuditMigration,
+  merchantStoreAuthorizationAuditMigration,
 ];

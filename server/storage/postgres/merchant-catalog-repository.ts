@@ -129,13 +129,39 @@ function slug(name: string,accountId: string): string {
 }
 
 function sourceFingerprint(value: unknown): string { return createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
+function governancePermission(action: StoreGovernanceEvent["action"]): "platform.merchant.review" | "platform.merchant.govern" {
+  return action==="approve" || action==="reject" ? "platform.merchant.review" : "platform.merchant.govern";
+}
+function governanceAuditMetadata(event: JsonObject,idempotencyKey: string): JsonObject {
+  const metadata=object(event.metadata),after=object(metadata.after);
+  return {
+    request_fingerprint:String(event.request_fingerprint),store_governance_event_id:String(event.id),idempotency_key:idempotencyKey,
+    ...(event.action==="qualification_update" ? { qualification_type:after.type ?? null,qualification_expires_at:after.expires_at ?? null } : {}),
+  };
+}
+async function writeGovernanceAudit(executor: QueryExecutor,event: JsonObject,idempotencyKey: string): Promise<void> {
+  const action=event.action as StoreGovernanceEvent["action"],metadata=governanceAuditMetadata(event,idempotencyKey);
+  await executor.query(`insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+    values($1::uuid,$2,$3,'merchant_store',$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10::timestamptz)`,[
+    event.actor_id,governancePermission(action),`merchant_store.${action}`,String(event.store_id),`merchant-store-audit:${String(event.id)}`,String(event.reason ?? ""),
+    JSON.stringify({ store_status:String(event.from_status) }),JSON.stringify({ store_status:String(event.to_status) }),JSON.stringify(metadata),event.created_at,
+  ]);
+}
 
-async function replayGovernance(executor: QueryExecutor,sourceEventKey: string,fingerprint: string): Promise<MerchantStore | null> {
+async function replayGovernance(executor: QueryExecutor,sourceEventKey: string,fingerprint: string,idempotencyKey: string) {
   const event=first(await executor.query<JsonObject>("select * from store_governance_events where source_event_key=$1",[sourceEventKey]));
   if (!event) return null;
   if (String(event.request_fingerprint)!==fingerprint) throw merchantCatalogError("幂等键已用于其他治理操作",409,"STORE_GOVERNANCE_IDEMPOTENCY_CONFLICT");
+  const action=event.action as StoreGovernanceEvent["action"],metadata=governanceAuditMetadata(event,idempotencyKey);
+  const audit=first(await executor.query<JsonObject>(`select id from platform_admin_audit_events where source_event_key=$1 and actor_id=$2::uuid and permission=$3
+    and action=$4 and resource_type='merchant_store' and resource_id=$5 and before_state->>'store_status'=$6 and after_state->>'store_status'=$7
+    and metadata->>'store_governance_event_id'=$8 and metadata->>'request_fingerprint'=$9 and metadata->>'idempotency_key'=$10
+    and coalesce(metadata->>'qualification_type','')=coalesce($11,'') and coalesce(metadata->>'qualification_expires_at','')=coalesce($12,'')`,[
+    `merchant-store-audit:${String(event.id)}`,event.actor_id,governancePermission(action),`merchant_store.${action}`,String(event.store_id),String(event.from_status),String(event.to_status),String(event.id),fingerprint,idempotencyKey,metadata.qualification_type ?? null,metadata.qualification_expires_at ?? null,
+  ]));
+  if (!audit) throw merchantCatalogError("店铺治理审计证据缺失或不一致",409,"STORE_GOVERNANCE_AUDIT_INVALID");
   const row=first(await executor.query<JsonObject>("select * from stores where id=$1::uuid",[event.store_id]));
-  return row ? store(row) : null;
+  return row ? { item:store(row),idempotencyKey,replayed:true } : null;
 }
 
 function price(value: unknown,label: string): number {
@@ -239,7 +265,7 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
     updateStoreQualification(input) {
       return database.run(async tx=>{
         const fingerprint=sourceFingerprint(input);
-        const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint);if (replay) return replay;
+        const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint,input.idempotencyKey);if (replay) return replay;
         const currentRow=first(await tx.query<JsonObject>("select * from stores where id=$1::uuid for update",[input.storeId]));
         if (!currentRow) throw merchantCatalogError("店铺不存在",404,"STORE_NOT_FOUND");
         const current=store(currentRow);
@@ -247,16 +273,18 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
           update stores set qualification_type=$2,qualification_number=$3,qualification_expires_at=$4::timestamptz,
             qualification_verified_at=now(),qualification_updated_by=$5::uuid,updated_at=now() where id=$1::uuid returning *
         `,[input.storeId,input.qualificationType,input.qualificationNumber,input.expiresAt,input.actorId]));
-        await tx.query(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint,metadata)
-          values($1::uuid,$2::uuid,'qualification_update',$3,$3,$4,$5,$6,$7::jsonb)`,[input.storeId,input.actorId,current.status,input.reason,input.sourceEventKey,fingerprint,JSON.stringify({ before:{ type:current.qualification_type,number:current.qualification_number,expires_at:current.qualification_expires_at },after:{ type:input.qualificationType,number:input.qualificationNumber,expires_at:input.expiresAt } })]);
         if (!updatedRow) throw merchantCatalogError("店铺资质更新失败",500,"STORE_QUALIFICATION_FAILED");
-        return store(updatedRow);
+        const event=first(await tx.query<JsonObject>(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint,metadata)
+          values($1::uuid,$2::uuid,'qualification_update',$3,$3,$4,$5,$6,$7::jsonb) returning *`,[input.storeId,input.actorId,current.status,input.reason,input.sourceEventKey,fingerprint,JSON.stringify({ before:{ type:current.qualification_type,number:current.qualification_number,expires_at:current.qualification_expires_at },after:{ type:input.qualificationType,number:input.qualificationNumber,expires_at:input.expiresAt } })]));
+        if (!event) throw merchantCatalogError("店铺资质审计事件写入失败",500,"STORE_GOVERNANCE_EVENT_FAILED");
+        await writeGovernanceAudit(tx,event,input.idempotencyKey);
+        return { item:store(updatedRow),idempotencyKey:input.idempotencyKey,replayed:false };
       });
     },
     transitionStore(input) {
       return database.run(async tx=>{
         const fingerprint=sourceFingerprint(input);
-        const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint);if (replay) return replay;
+        const replay=await replayGovernance(tx,input.sourceEventKey,fingerprint,input.idempotencyKey);if (replay) return replay;
         const currentRow=first(await tx.query<JsonObject>("select * from stores where id=$1::uuid for update",[input.storeId]));
         if (!currentRow) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");
         const current=store(currentRow);
@@ -270,10 +298,12 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
             restored_at=case when $3='restore' then now() else restored_at end,reviewed_at=case when $3 in ('approve','reject') then now() else reviewed_at end,
             reviewed_by=$5::uuid,updated_at=now() where id=$1::uuid returning *
         `,[input.storeId,next,input.decision,input.reason,input.actorId]));
-        await tx.query(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint)
-          values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8)`,[input.storeId,input.actorId,input.decision,current.status,next,input.reason,input.sourceEventKey,fingerprint]);
         if (!updatedRow) throw merchantCatalogError("店铺治理操作失败",500,"STORE_GOVERNANCE_FAILED");
-        return store(updatedRow);
+        const event=first(await tx.query<JsonObject>(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint)
+          values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8) returning *`,[input.storeId,input.actorId,input.decision,current.status,next,input.reason,input.sourceEventKey,fingerprint]));
+        if (!event) throw merchantCatalogError("店铺治理审计事件写入失败",500,"STORE_GOVERNANCE_EVENT_FAILED");
+        await writeGovernanceAudit(tx,event,input.idempotencyKey);
+        return { item:store(updatedRow),idempotencyKey:input.idempotencyKey,replayed:false };
       });
     },
     async updateStoreProfile(storeId,ownerId,patch) {

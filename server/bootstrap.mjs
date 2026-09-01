@@ -414,11 +414,11 @@ const publicCatalogService = postgresRuntime
 const accountService = postgresRuntime
   ? createAccountService(createPostgresAccountRepository(postgresRuntime.database))
   : null;
-const merchantCatalogService = postgresRuntime
-  ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database))
-  : null;
 const platformGovernanceRepository = postgresRuntime
   ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
+  : null;
+const merchantCatalogService = postgresRuntime && platformGovernanceRepository
+  ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database),platformGovernanceRepository)
   : null;
 const productGovernanceRepository = postgresRuntime
   ? createPostgresProductGovernanceRepository(postgresRuntime.database)

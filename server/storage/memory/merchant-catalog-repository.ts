@@ -43,18 +43,18 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
     async listStoreHistory(storeId,limit) { return clone(events.filter(item=>item.store_id===storeId).slice(0,limit)); },
     async updateStoreQualification(input) {
       const replay=events.find(item=>item.source_event_key===input.sourceEventKey);
-      if (replay) return clone(storeById(replay.store_id));
+      if (replay) return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true };
       const current=storeById(input.storeId);const timestamp=now();const updated={ ...current,qualification_type:input.qualificationType,qualification_number:input.qualificationNumber,qualification_expires_at:input.expiresAt,qualification_verified_at:timestamp,qualification_updated_by:input.actorId,updated_at:timestamp };
-      stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:"qualification_update",from_status:current.status,to_status:current.status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return clone(updated);
+      stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:"qualification_update",from_status:current.status,to_status:current.status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return { item:clone(updated),idempotencyKey:input.idempotencyKey,replayed:false };
     },
     async transitionStore(input) {
-      const replay=events.find(item=>item.source_event_key===input.sourceEventKey);if (replay) return clone(storeById(replay.store_id));
+      const replay=events.find(item=>item.source_event_key===input.sourceEventKey);if (replay) return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true };
       const current=storeById(input.storeId);const expected={ approve:"pending",reject:"pending",disable:"active",restore:"disabled" }[input.decision];
       if (current.status!==expected) throw merchantCatalogError("店铺状态已变化",409,"STORE_GOVERNANCE_STATE_CONFLICT");
       if (["approve","restore"].includes(input.decision) && !["current","expiring"].includes(qualificationState(current))) throw merchantCatalogError("店铺资质无效",409,"STORE_QUALIFICATION_REQUIRED");
       const status=input.decision==="approve" || input.decision==="restore" ? "active" : input.decision==="disable" ? "disabled" : "rejected";const timestamp=now();
       const updated: MerchantStore={ ...current,status,rejection_reason:input.decision==="reject" ? input.reason : null,suspension_reason:input.decision==="disable" ? input.reason : null,reviewed_at:["approve","reject"].includes(input.decision) ? timestamp : current.reviewed_at,reviewed_by:input.actorId,updated_at:timestamp };
-      stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:input.decision,from_status:current.status,to_status:status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return clone(updated);
+      stores.set(input.storeId,updated);events.unshift({ id:crypto.randomUUID(),store_id:input.storeId,actor_id:input.actorId,action:input.decision,from_status:current.status,to_status:status,reason:input.reason,source_event_key:input.sourceEventKey,metadata:{},created_at:timestamp });return { item:clone(updated),idempotencyKey:input.idempotencyKey,replayed:false };
     },
     async updateStoreProfile(storeId,ownerId,patch) { const current=storeById(storeId);if (current.owner_id!==ownerId || current.status!=="active") throw merchantCatalogError("店铺不可编辑",409,"STORE_PROFILE_CONFLICT");const updated={ ...current,...patch,updated_at:now() };stores.set(storeId,updated);return clone(updated); },
     async getManufacturingProfile(storeId) { return clone(profiles.get(storeId) || null); },

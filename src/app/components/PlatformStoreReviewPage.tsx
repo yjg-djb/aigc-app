@@ -1,6 +1,7 @@
-import { useCallback,useEffect,useState } from "react";
+import { useCallback,useEffect,useRef,useState } from "react";
 import { Ban,CheckCircle2,ChevronLeft,Clock3,Loader2,RotateCcw,ShieldCheck,Store,XCircle } from "lucide-react";
 import {
+  getStoreGovernanceDetail,
   listStoreApplications,
   listStoreGovernanceHistory,
   reviewStoreApplication,
@@ -44,31 +45,42 @@ export function PlatformStoreReviewPage({ onBack }: { onBack:()=>void }) {
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
+  const loadRevision=useRef(0);
+  const reviewIntent=useRef<{ signature:string;key:string }|null>(null);
+  const qualificationIntent=useRef<{ signature:string;key:string }|null>(null);
 
   const load=useCallback(async()=>{
+    const revision=++loadRevision.current;
     setLoading(true);
     try {
       const rows=await listStoreApplications(status);
+      if (revision!==loadRevision.current) return false;
       setItems(rows);
       setSelected(current=>current ? rows.find(item=>item.id===current.id) || null : null);
-    } catch(error) { setNotice(error instanceof Error ? error.message : "无法读取店铺治理队列"); }
-    finally { setLoading(false); }
+      return true;
+    } catch(error) { if (revision===loadRevision.current) setNotice(error instanceof Error ? error.message : "无法读取店铺治理队列");return false; }
+    finally { if (revision===loadRevision.current) setLoading(false); }
   },[status]);
 
-  useEffect(()=>{ void load(); },[load]);
+  useEffect(()=>{ const task=window.setTimeout(()=>void load(),0);return()=>window.clearTimeout(task); },[load]);
 
   const open=async(item: StoreApplication)=>{
+    reviewIntent.current=null;qualificationIntent.current=null;
     setSelected(item);setReason("");setQualificationType(item.qualification_type || "");setQualificationNumber(item.qualification_number || "");
     setQualificationExpiresAt(item.qualification_expires_at?.slice(0,10) || "");setQualificationReason("");
-    try { setHistory(await listStoreGovernanceHistory(item.id)); } catch { setHistory([]); }
+    try { setHistory(await listStoreGovernanceHistory(item.id)); }
+    catch(error) { setHistory([]);setNotice(error instanceof Error ? error.message : "无法读取店铺治理记录"); }
   };
 
   const review=async(decision:"approve"|"reject"|"disable"|"restore")=>{
     if (!selected || busy) return;setBusy(true);setNotice("");
     try {
-      await reviewStoreApplication(selected.id,decision,reason.trim());
-      setNotice(decision==="approve" ? "店铺已通过审核" : decision==="restore" ? "店铺已恢复营业" : decision==="disable" ? "店铺已停用" : "修改意见已发送给申请人");
-      setSelected(null);setReason("");await load();
+      const normalizedReason=reason.trim(),signature=JSON.stringify({ storeId:selected.id,decision,reason:normalizedReason });
+      if (reviewIntent.current?.signature!==signature) reviewIntent.current={ signature,key:crypto.randomUUID() };
+      await reviewStoreApplication(selected.id,decision,normalizedReason,reviewIntent.current.key);
+      reviewIntent.current=null;
+      const receipt=decision==="approve" ? "店铺通过回执已确认" : decision==="restore" ? "店铺恢复回执已确认" : decision==="disable" ? "店铺停用回执已确认" : "店铺驳回回执已确认";
+      setSelected(null);setReason("");const refreshed=await load();setNotice(refreshed ? `${receipt}，权威队列已重读` : `${receipt}，但权威队列重读失败；请重试读取治理队列`);
     } catch(error) { setNotice(error instanceof Error ? error.message : "治理操作失败"); }
     finally { setBusy(false); }
   };
@@ -76,11 +88,17 @@ export function PlatformStoreReviewPage({ onBack }: { onBack:()=>void }) {
   const saveQualification=async()=>{
     if (!selected || busy) return;setBusy(true);setNotice("");
     try {
-      const updated=await updateStoreQualification(selected.id,{
+      const input={
         qualification_type:qualificationType.trim(),qualification_number:qualificationNumber.trim(),
         qualification_expires_at:new Date(`${qualificationExpiresAt}T23:59:59`).toISOString(),reason:qualificationReason.trim(),
-      });
-      setSelected(updated);setNotice("商家资质已更新");setHistory(await listStoreGovernanceHistory(selected.id));
+      },signature=JSON.stringify({ storeId:selected.id,...input });
+      if (qualificationIntent.current?.signature!==signature) qualificationIntent.current={ signature,key:crypto.randomUUID() };
+      await updateStoreQualification(selected.id,input,qualificationIntent.current.key);
+      qualificationIntent.current=null;
+      try {
+        const [detail,events]=await Promise.all([getStoreGovernanceDetail(selected.id),listStoreGovernanceHistory(selected.id)]);
+        setSelected(detail);setHistory(events);setNotice("商家资质回执已确认，权威详情与治理记录已重读");
+      } catch(error) { setNotice(`商家资质回执已确认，但权威重读失败：${error instanceof Error ? error.message : "请稍后重试读取"}`); }
     } catch(error) { setNotice(error instanceof Error ? error.message : "资质更新失败"); }
     finally { setBusy(false); }
   };

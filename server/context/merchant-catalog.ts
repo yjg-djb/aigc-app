@@ -61,6 +61,12 @@ export interface StoreGovernanceEvent {
   readonly created_at: string;
 }
 
+export interface StoreGovernanceMutation {
+  readonly item: MerchantStore;
+  readonly idempotencyKey: string;
+  readonly replayed: boolean;
+}
+
 export interface ManufacturingProfile {
   readonly id: string;
   readonly store_id: string;
@@ -167,8 +173,8 @@ export interface MerchantCatalogRepository {
   listStoreApplications(input: { readonly status: StoreStatus; readonly qualification: QualificationState | null; readonly limit: number }): Promise<readonly MerchantStore[]>;
   findStore(storeId: string): Promise<MerchantStore | null>;
   listStoreHistory(storeId: string,limit: number): Promise<readonly StoreGovernanceEvent[]>;
-  updateStoreQualification(input: { readonly storeId: string; readonly actorId: string; readonly qualificationType: string; readonly qualificationNumber: string; readonly expiresAt: string; readonly reason: string; readonly sourceEventKey: string }): Promise<MerchantStore>;
-  transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly sourceEventKey: string }): Promise<MerchantStore>;
+  updateStoreQualification(input: { readonly storeId: string; readonly actorId: string; readonly qualificationType: string; readonly qualificationNumber: string; readonly expiresAt: string; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string }): Promise<StoreGovernanceMutation>;
+  transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string }): Promise<StoreGovernanceMutation>;
   updateStoreProfile(storeId: string,ownerId: string,patch: { readonly name: string; readonly description: string | null; readonly logo_url: string | null }): Promise<MerchantStore>;
   getManufacturingProfile(storeId: string): Promise<ManufacturingProfile | null>;
   saveManufacturingProfile(storeId: string,input: ManufacturingProfileInput): Promise<{ readonly profile: ManufacturingProfile; readonly templatesDeactivated: number }>;

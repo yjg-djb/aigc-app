@@ -1,4 +1,5 @@
-import { requirePlatformAdmin,type IdentityPrincipal } from "../context/account.ts";
+import type { IdentityPrincipal } from "../context/account.ts";
+import { assertPermission,type PlatformGovernanceRepository } from "../context/platform-governance.ts";
 import {
   merchantCatalogError,
   normalizeCatalogTask,
@@ -12,6 +13,7 @@ import {
   type StoreDecision,
   type StoreStatus,
 } from "../context/merchant-catalog.ts";
+import { createPlatformAuthorizer } from "./platform-authorizer.ts";
 
 function record(value: unknown): Record<string,unknown> {
   if (!value || typeof value!=="object" || Array.isArray(value)) throw merchantCatalogError("请求内容格式无效");
@@ -23,7 +25,16 @@ function boundedLimit(value: unknown,fallback = 30): number {
   return Number.isFinite(parsed) ? Math.min(100,Math.max(1,parsed)) : fallback;
 }
 
-export function createMerchantCatalogService(repository: MerchantCatalogRepository) {
+function governanceKey(body: Record<string,unknown>,headerValue: unknown): string {
+  const bodyKey=requireMerchantUuid(body.idempotency_key,"幂等键");
+  const rawHeader=Array.isArray(headerValue) ? headerValue[0] : headerValue;
+  const headerKey=requireMerchantUuid(rawHeader,"幂等键");
+  if (bodyKey!==headerKey) throw merchantCatalogError("请求头与请求体的幂等键不一致",400,"STORE_GOVERNANCE_IDEMPOTENCY_KEY_MISMATCH");
+  return bodyKey;
+}
+
+export function createMerchantCatalogService(repository: MerchantCatalogRepository,platform?: PlatformGovernanceRepository) {
+  const platformAuthorizer=platform ? createPlatformAuthorizer(platform) : null;
   async function prepare(principal: IdentityPrincipal): Promise<void> { await repository.ensurePrincipal(principal); }
   async function activeStore(principal: IdentityPrincipal) {
     await prepare(principal);
@@ -32,7 +43,13 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
     if (!store || store.status!=="active") throw merchantCatalogError("当前账号没有可管理的营业店铺",403,"ACTIVE_STORE_REQUIRED");
     return store;
   }
-  async function admin(principal: IdentityPrincipal): Promise<void> { requirePlatformAdmin(principal);await prepare(principal); }
+  async function admin(principal: IdentityPrincipal,permission: "platform.merchant.read" | "platform.merchant.review" | "platform.merchant.govern") {
+    if (!platformAuthorizer) throw merchantCatalogError("平台商家授权服务不可用",503,"MERCHANT_PLATFORM_AUTHORIZER_UNAVAILABLE");
+    const access=await platformAuthorizer.authorize(principal,"platform.merchant.read");
+    assertPermission(access,permission);
+    await prepare(principal);
+    return access;
+  }
   return {
     async getStoreApplication(principal: IdentityPrincipal) { await prepare(principal);return { store:await repository.findOwnedStore(principal.accountId) }; },
     async submitStoreApplication(principal: IdentityPrincipal,body: unknown) {
@@ -40,7 +57,7 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       return repository.submitStoreApplication(principal.accountId,normalizeStoreApplication(record(body)));
     },
     async listStoreApplications(principal: IdentityPrincipal,query: { readonly status?: string | null;readonly qualification?: string | null;readonly limit?: string | null }) {
-      await admin(principal);
+      await admin(principal,"platform.merchant.read");
       const status=String(query.status || "pending") as StoreStatus;
       const qualification=query.qualification ? String(query.qualification) : null;
       if (!["pending","active","rejected","disabled"].includes(status)) throw merchantCatalogError("商家治理队列状态不正确",400,"STORE_GOVERNANCE_STATUS_INVALID");
@@ -49,29 +66,32 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       return { items,has_more:false,next_cursor:null };
     },
     async getStoreApplicationDetail(principal: IdentityPrincipal,storeId: string) {
-      await admin(principal);const item=await repository.findStore(requireMerchantUuid(storeId,"店铺"));
+      await admin(principal,"platform.merchant.read");const item=await repository.findStore(requireMerchantUuid(storeId,"店铺"));
       if (!item) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");return item;
     },
     async getStoreApplicationHistory(principal: IdentityPrincipal,storeId: string,limit: unknown) {
-      await admin(principal);return { items:await repository.listStoreHistory(requireMerchantUuid(storeId,"店铺"),boundedLimit(limit)),has_more:false,next_cursor:null };
+      await admin(principal,"platform.merchant.read");return { items:await repository.listStoreHistory(requireMerchantUuid(storeId,"店铺"),boundedLimit(limit)),has_more:false,next_cursor:null };
     },
-    async updateStoreQualification(principal: IdentityPrincipal,storeId: string,body: unknown) {
-      await admin(principal);const input=record(body);
+    async updateStoreQualification(principal: IdentityPrincipal,storeId: string,body: unknown,headerKey: unknown) {
+      await admin(principal,"platform.merchant.govern");const input=record(body);
       const qualificationType=String(input.qualification_type || "").trim();const qualificationNumber=String(input.qualification_number || "").trim();
       const reason=String(input.reason || "").trim();const expiresAt=new Date(String(input.qualification_expires_at || ""));
       if (qualificationType.length<2 || qualificationType.length>80 || qualificationNumber.length<4 || qualificationNumber.length>120 || reason.length<4 || reason.length>500 || !Number.isFinite(expiresAt.getTime()) || expiresAt.getTime()<=Date.now()) {
         throw merchantCatalogError("请完整填写资质类型、编号、未来到期日和更新依据",400,"STORE_QUALIFICATION_INVALID");
       }
-      const key=requireMerchantUuid(input.idempotency_key,"幂等键");
-      return repository.updateStoreQualification({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,qualificationType,qualificationNumber,expiresAt:expiresAt.toISOString(),reason,sourceEventKey:`store-qualification:${principal.accountId}:${key}` });
+      const key=governanceKey(input,headerKey);
+      const result=await repository.updateStoreQualification({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,qualificationType,qualificationNumber,expiresAt:expiresAt.toISOString(),reason,idempotencyKey:key,sourceEventKey:`store-qualification:${principal.accountId}:${key}` });
+      return { item:result.item,key:result.idempotencyKey,replayed:result.replayed };
     },
-    async transitionStore(principal: IdentityPrincipal,storeId: string,body: unknown) {
-      await admin(principal);const input=record(body);const decision=String(input.decision || "") as StoreDecision;
+    async transitionStore(principal: IdentityPrincipal,storeId: string,body: unknown,headerKey: unknown) {
+      const access=await admin(principal,"platform.merchant.read");const input=record(body);const decision=String(input.decision || "") as StoreDecision;
       if (!["approve","reject","disable","restore"].includes(decision)) throw merchantCatalogError("商家治理操作不正确",400,"STORE_GOVERNANCE_DECISION_INVALID");
+      assertPermission(access,["approve","reject"].includes(decision) ? "platform.merchant.review" : "platform.merchant.govern");
       const reason=String(input.reason || "").trim();
       if (["reject","disable","restore"].includes(decision) && reason.length<4) throw merchantCatalogError("请填写至少 4 个字符的明确原因",400,"STORE_GOVERNANCE_REASON_REQUIRED");
-      const key=requireMerchantUuid(input.idempotency_key,"幂等键");
-      return repository.transitionStore({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,decision,reason,sourceEventKey:`store-governance:${principal.accountId}:${key}` });
+      const key=governanceKey(input,headerKey);
+      const result=await repository.transitionStore({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,decision,reason,idempotencyKey:key,sourceEventKey:`store-governance:${principal.accountId}:${key}` });
+      return { item:result.item,key:result.idempotencyKey,replayed:result.replayed };
     },
     async getMerchantStore(principal: IdentityPrincipal) {
       await prepare(principal);const store=await repository.findOwnedStore(principal.accountId);return { store:store?.status==="active" ? store : null };
