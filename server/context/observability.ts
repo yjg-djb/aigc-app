@@ -10,6 +10,7 @@ export interface ExperienceSnapshot{readonly schemaVersion:1;readonly checkedAt:
 export interface AlertDeliveryAdapterState{readonly configured:boolean;readonly ready:boolean;readonly providerCode:string|null;readonly mode:"webhook"|"unconfigured";}
 export type AlertSourceType="operational"|"refund_inventory_remediation"|"slo";
 export interface AlertDeliveryJob{readonly id:string;readonly alertEventId:string;readonly alertSourceType:AlertSourceType;readonly deploymentScope:string;readonly providerCode:string;readonly objectiveCode:string;readonly severity:string;readonly status:string;readonly attemptCount:number;readonly maxAttempts:number;readonly nextAttemptAt:string;readonly updatedAt:string;}
+export interface AlertDeliveryLease extends AlertDeliveryJob{readonly leaseOwner:string;readonly leaseAttempt:number;readonly leaseExpiresAt:string;}
 export interface AlertDeliveryResult{readonly delivered:boolean;readonly retryable:boolean;readonly errorCode:string|null;readonly providerReference:string|null;readonly durationMs:number;}
 export interface AlertDeliveryEngine{readonly state:AlertDeliveryAdapterState;deliver(job:AlertDeliveryJob):Promise<AlertDeliveryResult>;}
 export interface RefundInventoryRemediationAlertSchedulerConfiguration{readonly slaMinutes:number;readonly batchSize:number;}
@@ -24,8 +25,8 @@ export interface ObservabilityRepository{
  listAlertJobs(deploymentScope:string,scope:string,cursor:string|null,limit:number):Promise<Readonly<Record<string,unknown>>>;
  alertJob(deploymentScope:string,id:string,cursor:string|null,limit:number):Promise<Readonly<Record<string,unknown>>|null>;
  requeueAlertJob(deploymentScope:string,id:string,actorId:string,input:{reason:string;idempotencyKey:string;expectedUpdatedAt:string;fingerprint:string},providerCode:string):Promise<Readonly<Record<string,unknown>>>;
- claimAlertJob(deploymentScope:string,providerCode:string,workerId:string):Promise<AlertDeliveryJob|null>;
- completeAlertJob(job:AlertDeliveryJob,result:AlertDeliveryResult):Promise<void>;
+ claimAlertJob(deploymentScope:string,providerCode:string,workerId:string):Promise<AlertDeliveryLease|null>;
+ completeAlertJob(job:AlertDeliveryLease,result:AlertDeliveryResult):Promise<void>;
 }
 
 const metricNames=new Set<MetricName>(["api_latency","cls","fcp","frontend_error","interaction_latency","lcp","resource_error","ttfb","unhandled_rejection"]);

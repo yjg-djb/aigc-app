@@ -1485,6 +1485,18 @@ alter table platform_alert_delivery_jobs add constraint platform_alert_delivery_
 `;
 const refundInventoryRemediationAlertSchedulerMigration:PostgresMigration={id:"0036_refund_inventory_remediation_alert_scheduler",checksum:createHash("sha256").update(refundInventoryRemediationAlertSchedulerSql).digest("hex"),async up(transaction){await transaction.query(refundInventoryRemediationAlertSchedulerSql);}};
 
+const alertDeliveryLeaseFencingSql=`
+update platform_alert_delivery_jobs set status='retry',next_attempt_at=now(),lease_owner=null,lease_expires_at=null,last_error_code='ALERT_DELIVERY_LEASE_PROTOCOL_UPGRADED',updated_at=now() where status='leased';
+update platform_alert_delivery_jobs set lease_owner=null,lease_expires_at=null,updated_at=now() where status<>'leased' and (lease_owner is not null or lease_expires_at is not null);
+alter table platform_alert_delivery_jobs add constraint platform_alert_delivery_attempt_bounds check(attempt_count between 0 and max_attempts and max_attempts between 1 and 100);
+alter table platform_alert_delivery_jobs add constraint platform_alert_delivery_lease_state check(
+ (status='leased' and attempt_count>=1 and lease_owner is not null and length(btrim(lease_owner)) between 1 and 200 and lease_expires_at is not null)
+ or (status<>'leased' and lease_owner is null and lease_expires_at is null)
+);
+create index platform_alert_delivery_expired_lease_idx on platform_alert_delivery_jobs(deployment_scope,provider_code,lease_expires_at,id) where status='leased';
+`;
+const alertDeliveryLeaseFencingMigration:PostgresMigration={id:"0037_alert_delivery_lease_fencing",checksum:createHash("sha256").update(alertDeliveryLeaseFencingSql).digest("hex"),async up(transaction){await transaction.query(alertDeliveryLeaseFencingSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1522,4 +1534,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   refundInventoryItemAuthorityMigration,
   refundInventoryCompensationMigration,
   refundInventoryRemediationAlertSchedulerMigration,
+  alertDeliveryLeaseFencingMigration,
 ];
