@@ -1659,6 +1659,52 @@ create index merchant_policy_active_licenses_page_idx on policy_governance_resou
 `;
 const merchantPolicyOptionPaginationMigration:PostgresMigration={id:"0042_merchant_policy_option_pagination",checksum:createHash("sha256").update(merchantPolicyOptionPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantPolicyOptionPaginationSql);}};
 
+const productPolicyBindingAuthoritySql=`
+alter table products add constraint products_brand_policy_resource_fkey foreign key(brand_id) references policy_governance_resources(id) on delete restrict;
+alter table products add constraint products_ip_license_policy_resource_fkey foreign key(ip_license_id) references policy_governance_resources(id) on delete restrict;
+create index products_brand_policy_binding_idx on products(brand_id,store_id) where brand_id is not null;
+create index products_ip_license_policy_binding_idx on products(ip_license_id,store_id) where ip_license_id is not null;
+create or replace function validate_product_policy_binding() returns trigger language plpgsql as $$
+declare brand_payload jsonb;license_payload jsonb;
+begin
+ if tg_op='UPDATE'
+  and new.store_id is not distinct from old.store_id
+  and new.category_id is not distinct from old.category_id
+  and new.brand_id is not distinct from old.brand_id
+  and new.ip_license_id is not distinct from old.ip_license_id
+  and not(new.status in('pending_review','active') and new.status is distinct from old.status)
+ then return new;end if;
+ if new.ip_license_id is not null then
+  select payload into license_payload from policy_governance_resources
+   where id=new.ip_license_id and resource_type='ip_license' and status='active' for share;
+  if not found then raise exception 'PRODUCT_IP_LICENSE_NOT_ACTIVE';end if;
+  if license_payload->>'licensee_store_id'<>new.store_id::text then raise exception 'PRODUCT_IP_LICENSE_STORE_MISMATCH';end if;
+  if (license_payload->>'starts_at')::timestamptz>statement_timestamp() or (license_payload->>'expires_at')::timestamptz<=statement_timestamp() then raise exception 'PRODUCT_IP_LICENSE_TIME_INVALID';end if;
+  if nullif(license_payload->>'brand_id','')::uuid is distinct from new.brand_id then raise exception 'PRODUCT_IP_LICENSE_BRAND_MISMATCH';end if;
+  if jsonb_array_length(coalesce(license_payload->'channels','[]'::jsonb))>0 and not(coalesce(license_payload->'channels','[]'::jsonb)?'marketplace') then raise exception 'PRODUCT_IP_LICENSE_CHANNEL_FORBIDDEN';end if;
+  if jsonb_array_length(coalesce(license_payload->'category_ids','[]'::jsonb))>0 and (new.category_id is null or not(coalesce(license_payload->'category_ids','[]'::jsonb)?new.category_id::text)) then raise exception 'PRODUCT_IP_LICENSE_CATEGORY_FORBIDDEN';end if;
+ end if;
+ if new.brand_id is not null then
+  select payload into brand_payload from policy_governance_resources
+   where id=new.brand_id and resource_type='brand' and status='active' for share;
+  if not found then raise exception 'PRODUCT_BRAND_NOT_ACTIVE';end if;
+  if new.ip_license_id is null and brand_payload->>'owner_store_id'<>new.store_id::text then raise exception 'PRODUCT_BRAND_NOT_OWNED';end if;
+ end if;
+ return new;
+end $$;
+create trigger products_policy_binding_authority before insert or update of store_id,category_id,brand_id,ip_license_id,status on products for each row execute function validate_product_policy_binding();
+do $$
+declare invalid_product uuid;
+begin
+ select id into invalid_product from products product where (product.brand_id is not null or product.ip_license_id is not null) and not(
+  (product.brand_id is null or exists(select 1 from policy_governance_resources brand where brand.id=product.brand_id and brand.resource_type='brand' and brand.status='active' and (product.ip_license_id is not null or brand.payload->>'owner_store_id'=product.store_id::text)))
+  and (product.ip_license_id is null or exists(select 1 from policy_governance_resources license where license.id=product.ip_license_id and license.resource_type='ip_license' and license.status='active' and license.payload->>'licensee_store_id'=product.store_id::text and (license.payload->>'starts_at')::timestamptz<=statement_timestamp() and (license.payload->>'expires_at')::timestamptz>statement_timestamp() and nullif(license.payload->>'brand_id','')::uuid is not distinct from product.brand_id and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace') and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)))
+ ) limit 1;
+ if invalid_product is not null then raise exception 'PRODUCT_POLICY_BINDING_BACKFILL_INVALID:%',invalid_product;end if;
+end $$;
+`;
+const productPolicyBindingAuthorityMigration:PostgresMigration={id:"0043_product_policy_binding_authority",checksum:createHash("sha256").update(productPolicyBindingAuthoritySql).digest("hex"),async up(transaction){await transaction.query(productPolicyBindingAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1702,4 +1748,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   experienceMetricMinuteRollupsMigration,
   conversionFunnelDailyRollupsMigration,
   merchantPolicyOptionPaginationMigration,
+  productPolicyBindingAuthorityMigration,
 ];

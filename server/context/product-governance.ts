@@ -5,6 +5,7 @@ import type { IdentityPrincipal } from "./account.ts";
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
 export interface MerchantProduct {
   readonly id: string;readonly store_id: string;readonly sku: string|null;readonly name: string;readonly category: string;readonly category_id: string|null;
+  readonly brand_id: string|null;readonly ip_license_id: string|null;
   readonly catalog_attributes: Readonly<Record<string,string|number|boolean>>;readonly resource_type: "product"|"template"|"element";
   readonly description: string|null;readonly cover_url: string|null;readonly gallery: readonly string[];readonly base_price: number;readonly currency: string;
   readonly delivery_min_days: number;readonly delivery_max_days: number;readonly after_sales_summary: string;readonly shipping_method: string;readonly shipping_fee: number;
@@ -77,6 +78,7 @@ function nonnegativeInteger(value: unknown,label: string,max=1_000_000): number 
 function object(value: unknown): Record<string,unknown> { return value && typeof value==="object" && !Array.isArray(value) ? value as Record<string,unknown> : {}; }
 function stringObject(value: unknown): Record<string,string> { return Object.fromEntries(Object.entries(object(value)).map(([key,item])=>[key,String(item)])); }
 function status(value: unknown): ProductStatus { const result=String(value || "draft") as ProductStatus;if (!["draft","pending_review","active","rejected","archived","suspended"].includes(result)) throw productGovernanceError("商品状态无效");return result; }
+function optionalUuid(value:unknown,current:string|null|undefined,label:string):string|null { if(value===undefined)return current??null;if(value===null||String(value).trim()==="")return null;return requireProductUuid(value,label); }
 
 export function normalizeProductMutation(body: Record<string,unknown>,current?: MerchantProduct): ProductMutationInput {
   const idempotency_key=requireProductUuid(body.idempotency_key,"幂等键");const payload={ ...body };delete payload.idempotency_key;delete payload.expected_updated_at;
@@ -84,6 +86,7 @@ export function normalizeProductMutation(body: Record<string,unknown>,current?: 
   const normalized={
     sku:bounded(payload.sku ?? current?.sku,"SKU",0,80,false),name:bounded(payload.name ?? current?.name,"商品名称",2,120),
     category:bounded(payload.category ?? current?.category,"商品分类",1,80),category_id:payload.category_id ? requireProductUuid(payload.category_id,"商品分类") : current?.category_id || null,
+    brand_id:optionalUuid(payload.brand_id,current?.brand_id,"商品品牌"),ip_license_id:optionalUuid(payload.ip_license_id,current?.ip_license_id,"IP 授权"),
     catalog_attributes:object(payload.catalog_attributes ?? current?.catalog_attributes),resource_type:["product","template","element"].includes(String(payload.resource_type ?? current?.resource_type)) ? String(payload.resource_type ?? current?.resource_type) : "product",
     description:bounded(payload.description ?? current?.description,"商品描述",0,2000,false),cover_url:bounded(payload.cover_url ?? current?.cover_url,"商品主图",0,2048,false),
     gallery:Array.isArray(payload.gallery) ? payload.gallery.map(String).slice(0,12) : current?.gallery || [],base_price:money(payload.base_price ?? current?.base_price,"商品价格"),
@@ -96,7 +99,7 @@ export function normalizeProductMutation(body: Record<string,unknown>,current?: 
   if (normalized.delivery_max_days<normalized.delivery_min_days) throw productGovernanceError("最长交付天数不能小于最短交付天数");
   if (normalized.cover_url && !HTTPS_PATTERN.test(normalized.cover_url)) throw productGovernanceError("商品主图必须使用 HTTPS 地址",400,"PRODUCT_URL_INVALID");
   if (nextStatus==="pending_review" && (!normalized.cover_url || normalized.base_price<=0 || !normalized.description)) throw productGovernanceError("提交审核前须填写主图、有效价格和商品描述",400,"PRODUCT_PUBLISH_INCOMPLETE");
-  const reviewedInputKeys=new Set(["sku","name","category","category_id","catalog_attributes","resource_type","description","cover_url","gallery","base_price","currency","customizable","customization_schema","metadata"]);
+  const reviewedInputKeys=new Set(["sku","name","category","category_id","brand_id","ip_license_id","catalog_attributes","resource_type","description","cover_url","gallery","base_price","currency","customizable","customization_schema","metadata"]);
   if (current?.status==="pending_review" && nextStatus==="pending_review" && Object.keys(payload).some(key=>reviewedInputKeys.has(key))) throw productGovernanceError("待审核商品不能直接修改，请先撤回为草稿",409,"PRODUCT_REVIEW_LOCKED");
   return { idempotency_key,expected_updated_at:body.expected_updated_at ? String(body.expected_updated_at) : undefined,payload:normalized };
 }

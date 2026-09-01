@@ -15,6 +15,15 @@ describe("product governance service",()=>{
     await expect(service.updateProduct(merchant,created.id,{name:"审核中修改",status:"pending_review",expected_updated_at:created.updated_at,idempotency_key:"f4000000-0000-4000-8000-000000000004"})).rejects.toMatchObject({statusCode:409,code:"PRODUCT_REVIEW_LOCKED"});
   });
 
+  it("normalizes brand and license identifiers into the immutable mutation fingerprint",async()=>{
+    const service=createProductGovernanceService(createMemoryProductGovernanceRepository({stores:[store]}));
+    const body={name:"授权商品",category:"配饰",base_price:99,description:"用于验证授权绑定",status:"draft",brand_id:"F7000000-0000-4000-8000-000000000007",ip_license_id:"F8000000-0000-4000-8000-000000000008",idempotency_key:"f9000000-0000-4000-8000-000000000009"};
+    const created=await service.createProduct(merchant,body);
+    expect(created).toMatchObject({brand_id:body.brand_id.toLowerCase(),ip_license_id:body.ip_license_id.toLowerCase()});
+    await expect(service.createProduct(merchant,{...body,ip_license_id:null})).rejects.toMatchObject({code:"PRODUCT_MUTATION_IDEMPOTENCY_CONFLICT"});
+    await expect(service.createProduct(merchant,{...body,idempotency_key:"fd000000-0000-4000-8000-00000000000d",brand_id:"not-a-uuid"})).rejects.toMatchObject({code:"PRODUCT_ID_INVALID"});
+  });
+
   it("records low-stock movements in the memory contract",async()=>{
     const repository=createMemoryProductGovernanceRepository({stores:[store]});const service=createProductGovernanceService(repository);
     const product=await service.createProduct(merchant,{name:"库存商品",category:"配饰",base_price:88,description:"库存流水测试商品",status:"draft",idempotency_key:"f5000000-0000-4000-8000-000000000005"});

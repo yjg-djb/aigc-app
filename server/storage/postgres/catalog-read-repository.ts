@@ -180,6 +180,24 @@ function mapProduct(row: ProductRow, variants: readonly PublicProductVariant[]):
   };
 }
 
+const productPolicyAuthorityPredicate = `
+    and (product.brand_id is null or exists(
+      select 1 from policy_governance_resources brand
+      where brand.id=product.brand_id and brand.resource_type='brand' and brand.status='active'
+        and (product.ip_license_id is not null or brand.payload->>'owner_store_id'=product.store_id::text)
+    ))
+    and (product.ip_license_id is null or exists(
+      select 1 from policy_governance_resources license
+      where license.id=product.ip_license_id and license.resource_type='ip_license' and license.status='active'
+        and license.payload->>'licensee_store_id'=product.store_id::text
+        and (license.payload->>'starts_at')::timestamptz<=statement_timestamp()
+        and (license.payload->>'expires_at')::timestamptz>statement_timestamp()
+        and nullif(license.payload->>'brand_id','')::uuid is not distinct from product.brand_id
+        and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
+        and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
+    ))
+`;
+
 const productSelect = `
   select product.id,product.store_id,product.sku,product.name,product.category,product.category_id,
     product.brand_id,product.ip_license_id,product.catalog_attributes,product.resource_type,
@@ -196,6 +214,7 @@ const productSelect = `
     and product.ip_rights_current=true
     and store.status='active'
     and store.qualification_expires_at > now()
+    ${productPolicyAuthorityPredicate}
 `;
 
 async function loadVariants(database: Database, productIds: readonly string[]): Promise<Map<string, readonly PublicProductVariant[]>> {
@@ -305,6 +324,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           from products product join stores store on store.id=product.store_id
           where $2 in ('all','product') and product.status='active' and product.brand_rights_current and product.ip_rights_current
             and store.status='active' and store.qualification_expires_at > now()
+            ${productPolicyAuthorityPredicate}
             and lower(concat_ws(' ',product.name,product.description,product.category,store.name)) like '%'||lower($1)||'%'
           union all
           select 'store',store.id::text,store.name,coalesce(store.description,'已认证 IDO 店铺'),store.logo_url,

@@ -21,6 +21,9 @@ const ids = {
   marketVersion:"70000000-0000-4000-8000-000000000001",
   marketItem:"80000000-0000-4000-8000-000000000001",
   creation:"90000000-0000-4000-8000-000000000001",
+  policyBrand:"a0000000-0000-4000-8000-000000000001",
+  policyLicense:"a0000000-0000-4000-8000-000000000002",
+  licensedProduct:"a0000000-0000-4000-8000-000000000003",
 };
 
 postgresSuite.sequential("public catalog PostgreSQL contract", () => {
@@ -96,6 +99,21 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     await expect(service.listProducts(null,"20")).resolves.toMatchObject({ items:[
       { id:ids.product,name:"星环戒指",base_price:199,stores:{ id:ids.store },product_variants:[{ id:ids.variant,price:219,stock:8 }] },
     ] });
+  });
+
+  it("hides a bound product immediately when its authoritative license is revoked or expires",async()=>{
+    await database.query("insert into policy_governance_resources(id,resource_type,status,payload,created_by) values($1::uuid,'brand','active',$2::jsonb,$3::uuid),($4::uuid,'ip_license','active',$5::jsonb,$3::uuid)",[
+      ids.policyBrand,JSON.stringify({name:"授权品牌",owner_entity_name:"外部品牌方",owner_store_id:"a0000000-0000-4000-8000-000000000099"}),ids.profile,ids.policyLicense,
+      JSON.stringify({brand_id:ids.policyBrand,ip_name:"授权品牌 IP",licensee_store_id:ids.store,channels:["marketplace"],category_ids:[ids.category],starts_at:"2026-01-01T00:00:00.000Z",expires_at:"2099-01-01T00:00:00.000Z",evidence_object_path:"private/licenses/catalog.pdf"}),
+    ]);
+    await database.query("insert into products(id,store_id,category_id,brand_id,ip_license_id,name,category,description,base_price,status) values($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,'授权可见商品','戒指','权威授权公开读取测试',299,'active')",[ids.licensedProduct,ids.store,ids.category,ids.policyBrand,ids.policyLicense]);
+    expect((await service.listProducts(null,"50")).items.some(item=>item.id===ids.licensedProduct)).toBe(true);
+    expect((await service.search({query:"授权可见",type:"product",cursor:null,limit:"20",authenticated:false})).items.map(item=>item.id)).toContain(ids.licensedProduct);
+    await database.query("update policy_governance_resources set status='revoked',updated_at=now() where id=$1::uuid",[ids.policyLicense]);
+    expect((await service.listProducts(null,"50")).items.some(item=>item.id===ids.licensedProduct)).toBe(false);
+    expect((await service.search({query:"授权可见",type:"product",cursor:null,limit:"20",authenticated:false})).items).toHaveLength(0);
+    await database.query("update policy_governance_resources set status='active',payload=jsonb_set(payload,'{expires_at}',to_jsonb('2026-02-01T00:00:00.000Z'::text)),updated_at=now() where id=$1::uuid",[ids.policyLicense]);
+    expect((await service.listProducts(null,"50")).items.some(item=>item.id===ids.licensedProduct)).toBe(false);
   });
 
   it("paginates same-millisecond products without duplicates or precision loss", async () => {

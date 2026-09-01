@@ -43,6 +43,8 @@ export type MarketApiProduct = {
   name: string;
   category: string;
   category_id?: string | null;
+  brand_id?: string | null;
+  ip_license_id?: string | null;
   catalog_attributes?: Record<string, string | number | boolean>;
   resource_type: "product" | "template" | "element";
   description?: string | null;
