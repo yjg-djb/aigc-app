@@ -1551,6 +1551,38 @@ create trigger observability_ingest_receipts_immutable before update on observab
 `;
 const observabilityIngestReceiptsMigration:PostgresMigration={id:"0039_observability_ingest_receipts",checksum:createHash("sha256").update(observabilityIngestReceiptsSql).digest("hex"),async up(transaction){await transaction.query(observabilityIngestReceiptsSql);}};
 
+const experienceMetricMinuteRollupsSql=`
+create or replace function experience_metric_value_bucket(metric_name text,metric_value numeric) returns smallint language sql immutable strict parallel safe as $$
+ select case when metric_value<=0 then 0 else least(255,greatest(1,ceil(ln(1+metric_value)/ln(1+case when metric_name='cls' then 5 else 120000 end)*255)::integer)) end::smallint
+$$;
+create or replace function experience_metric_bucket_upper_bound(metric_name text,bucket smallint) returns numeric language sql immutable strict parallel safe as $$
+ select case when bucket<=0 then 0 else round((exp(ln(1+case when metric_name='cls' then 5 else 120000 end)*bucket::numeric/255)-1)::numeric,3) end
+$$;
+create table experience_metric_minute_rollups(
+ deployment_scope text not null check(length(btrim(deployment_scope)) between 1 and 200),
+ bucket_started_at timestamptz not null check(bucket_started_at=date_trunc('minute',bucket_started_at)),
+ name text not null check(name in('api_latency','cls','fcp','frontend_error','interaction_latency','lcp','resource_error','ttfb','unhandled_rejection')),
+ value_bucket smallint not null check(value_bucket between 0 and 255),rating text not null check(rating in('good','needs_improvement','poor')),
+ outcome text not null default '',sample_count bigint not null check(sample_count>0),
+ primary key(deployment_scope,bucket_started_at,name,value_bucket,rating,outcome),
+ constraint experience_metric_minute_rollup_outcome_shape check((name='api_latency' and outcome in('client_error','network_error','server_error','success')) or(name<>'api_latency' and outcome=''))
+);
+create index experience_metric_minute_rollups_window_idx on experience_metric_minute_rollups(deployment_scope,bucket_started_at,name,value_bucket);
+create index experience_metric_minute_rollups_retention_idx on experience_metric_minute_rollups(bucket_started_at,deployment_scope,name,value_bucket);
+create or replace function validate_experience_metric_rollup_increment() returns trigger language plpgsql as $$
+begin
+ if new.deployment_scope<>old.deployment_scope or new.bucket_started_at<>old.bucket_started_at or new.name<>old.name or new.value_bucket<>old.value_bucket or new.rating<>old.rating or new.outcome<>old.outcome or new.sample_count<=old.sample_count then raise exception 'EXPERIENCE_METRIC_ROLLUP_INVALID_UPDATE';end if;
+ return new;
+end $$;
+create trigger experience_metric_minute_rollups_increment_only before update on experience_metric_minute_rollups for each row execute function validate_experience_metric_rollup_increment();
+insert into experience_metric_minute_rollups(deployment_scope,bucket_started_at,name,value_bucket,rating,outcome,sample_count)
+select deployment_scope,date_trunc('minute',created_at),name,experience_metric_value_bucket(name,value),rating,coalesce(outcome,''),count(*)::bigint
+from experience_metrics where created_at>=date_trunc('minute',statement_timestamp())-interval '14 minutes'
+group by deployment_scope,date_trunc('minute',created_at),name,experience_metric_value_bucket(name,value),rating,coalesce(outcome,'')
+on conflict(deployment_scope,bucket_started_at,name,value_bucket,rating,outcome) do update set sample_count=experience_metric_minute_rollups.sample_count+excluded.sample_count;
+`;
+const experienceMetricMinuteRollupsMigration:PostgresMigration={id:"0040_experience_metric_minute_rollups",checksum:createHash("sha256").update(experienceMetricMinuteRollupsSql).digest("hex"),async up(transaction){await transaction.query(experienceMetricMinuteRollupsSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1591,4 +1623,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   alertDeliveryLeaseFencingMigration,
   alertRequeueReceiptsMigration,
   observabilityIngestReceiptsMigration,
+  experienceMetricMinuteRollupsMigration,
 ];
