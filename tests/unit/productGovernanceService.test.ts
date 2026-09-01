@@ -7,6 +7,7 @@ import { createMemoryProductGovernanceRepository } from "../../server/storage/me
 const merchant:IdentityPrincipal={accountId:"f1000000-0000-4000-8000-000000000001",subject:"f1",issuer:"https://identity.test",email:null,displayName:"商家",avatarUrl:null,role:"merchant",assuranceLevel:"aal1",authenticationMethods:[]};
 const admin:IdentityPrincipal={...merchant,accountId:"f9000000-0000-4000-8000-000000000009",subject:"f9",displayName:"管理员",role:"admin",assuranceLevel:"aal2"};
 const store={id:"f2000000-0000-4000-8000-000000000002",owner_id:merchant.accountId,name:"测试店",status:"active" as const};
+function platform(){return{ensurePrincipal:vi.fn(),access:vi.fn(async(userId:string)=>({userId,roles:["catalog_reviewer"],permissions:["platform.catalog.read","platform.catalog.review"],source:"postgres" as const}))};}
 
 describe("product governance service",()=>{
   it("keeps product create idempotent and locks a pending review snapshot",async()=>{
@@ -57,7 +58,7 @@ describe("product governance service",()=>{
   });
 
   it("strictly pages the admin review queue and binds its cursor to actor and status",async()=>{
-    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository);
+    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository,platform() as never);
     for(const index of [1,2,3])await service.createProduct(merchant,{name:`待审核商品 ${index}`,category:"配饰",base_price:100+index,description:"管理员审核队列分页合同",cover_url:"https://example.test/review-page.webp",status:"pending_review",idempotency_key:`fa000000-0000-4000-8000-${String(index).padStart(12,"0")}`});
     const first=await service.listReviewQueue(admin,"pending_review",null,"1");expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(first.items[0]).toEqual(expect.objectContaining({store_name:"测试店",status:"pending_review"}));expect(first.items[0]).not.toHaveProperty("metadata");
     const second=await service.listReviewQueue(admin,"pending_review",first.next_cursor,"1");expect(second.items[0]?.id).not.toBe(first.items[0]?.id);

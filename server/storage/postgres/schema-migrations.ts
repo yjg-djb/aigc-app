@@ -1820,6 +1820,142 @@ create constraint trigger content_publication_platform_audit_required after inse
 `;
 const contentSafetyAuthorizationAuditMigration:PostgresMigration={id:"0047_content_safety_authorization_audit",checksum:createHash("sha256").update(contentSafetyAuthorizationAuditSql).digest("hex"),async up(transaction){await transaction.query(contentSafetyAuthorizationAuditSql);}};
 
+const productReviewAuthorizationAuditSql=`
+insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+select r.actor_id,'platform.catalog.review','product_review.'||case when r.response_payload->>'status'='active' then 'approve' else 'reject' end,
+       'catalog_product',coalesce(r.product_id::text,r.response_payload->>'id'),'product-review-audit:'||r.actor_id::text||':'||r.idempotency_key::text,
+       coalesce(r.response_payload->>'review_reason',''),jsonb_build_object('product_status','pending_review','review_version_status','pending'),
+       jsonb_build_object('product_status',r.response_payload->>'status','review_version_status',case when r.response_payload->>'status'='active' then 'approved' else 'rejected' end),
+       jsonb_build_object('request_fingerprint',r.request_fingerprint,'review_version_id',coalesce(r.response_payload#>>'{review_version,id}',r.response_payload->>'current_review_version_id'),'product_review_receipt_key',r.idempotency_key::text),r.created_at
+from product_mutation_idempotency r
+where r.action='review' and r.response_payload->>'status' in('active','rejected')
+on conflict(source_event_key) do nothing;
+
+insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+select b.actor_id,'platform.catalog.review','product_review.'||b.decision,'catalog_product',i.product_id::text,
+       'product-review-batch-item-audit:'||b.id::text||':'||i.id::text,b.reason,
+       jsonb_build_object('product_status','pending_review','review_version_status','pending'),
+       jsonb_build_object('product_status',case when b.decision='approve' then 'active' else 'rejected' end,'review_version_status',case when b.decision='approve' then 'approved' else 'rejected' end),
+       jsonb_build_object('request_fingerprint',b.request_fingerprint,'review_version_id',i.review_version_id::text,'product_review_batch_id',b.id::text,'product_review_batch_item_id',i.id::text),i.created_at
+from platform_product_review_batches b join platform_product_review_batch_items i on i.batch_id=b.id
+where i.status='succeeded'
+on conflict(source_event_key) do nothing;
+
+insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+select b.actor_id,'platform.catalog.review','product_review.batch.'||b.decision,'product_review_batch',b.id::text,
+       'product-review-batch-audit:'||b.actor_id::text||':'||b.idempotency_key::text,b.reason,
+       jsonb_build_object('status','running','total_count',b.total_count),
+       jsonb_build_object('status',b.status,'total_count',b.total_count,'succeeded_count',b.succeeded_count,'failed_count',b.failed_count),
+       jsonb_build_object('request_fingerprint',b.request_fingerprint,'product_review_batch_summary_id',b.id::text,'idempotency_key',b.idempotency_key::text),coalesce(b.completed_at,b.created_at)
+from platform_product_review_batches b where b.status<>'running'
+on conflict(source_event_key) do nothing;
+
+do $$ begin
+ if exists(select 1 from platform_product_review_batches where status='running') then raise exception 'PRODUCT_REVIEW_BATCH_RUNNING_BACKFILL_BLOCKED';end if;
+ if exists(
+   select 1 from product_mutation_idempotency r left join platform_admin_audit_events a on a.source_event_key='product-review-audit:'||r.actor_id::text||':'||r.idempotency_key::text
+   where r.action='review' and r.response_payload->>'status' in('active','rejected') and not(
+     a.id is not null and a.actor_id=r.actor_id and a.permission='platform.catalog.review'
+     and a.action='product_review.'||case when r.response_payload->>'status'='active' then 'approve' else 'reject' end
+     and a.resource_type='catalog_product' and a.resource_id=coalesce(r.product_id::text,r.response_payload->>'id')
+     and a.before_state->>'product_status'='pending_review' and a.after_state->>'product_status'=r.response_payload->>'status'
+     and a.metadata->>'request_fingerprint'=r.request_fingerprint
+     and a.metadata->>'review_version_id'=coalesce(r.response_payload#>>'{review_version,id}',r.response_payload->>'current_review_version_id')
+     and a.metadata->>'product_review_receipt_key'=r.idempotency_key::text
+   )
+ ) then raise exception 'PRODUCT_REVIEW_AUDIT_BACKFILL_INCOMPLETE';end if;
+ if exists(
+   select 1 from platform_product_review_batches b join platform_product_review_batch_items i on i.batch_id=b.id
+   left join platform_admin_audit_events a on a.source_event_key='product-review-batch-item-audit:'||b.id::text||':'||i.id::text
+   where i.status='succeeded' and not(
+     a.id is not null and a.actor_id=b.actor_id and a.permission='platform.catalog.review' and a.action='product_review.'||b.decision
+     and a.resource_type='catalog_product' and a.resource_id=i.product_id::text and a.before_state->>'product_status'='pending_review'
+     and a.after_state->>'product_status'=case when b.decision='approve' then 'active' else 'rejected' end
+     and a.metadata->>'request_fingerprint'=b.request_fingerprint and a.metadata->>'review_version_id'=i.review_version_id::text
+     and a.metadata->>'product_review_batch_item_id'=i.id::text
+   )
+ ) then raise exception 'PRODUCT_REVIEW_BATCH_ITEM_AUDIT_BACKFILL_INCOMPLETE';end if;
+ if exists(
+   select 1 from platform_product_review_batches b left join platform_admin_audit_events a on a.source_event_key='product-review-batch-audit:'||b.actor_id::text||':'||b.idempotency_key::text
+   where b.status<>'running' and not(
+     a.id is not null and a.actor_id=b.actor_id and a.permission='platform.catalog.review' and a.action='product_review.batch.'||b.decision
+     and a.resource_type='product_review_batch' and a.resource_id=b.id::text and a.before_state->>'status'='running' and a.after_state->>'status'=b.status
+     and (a.after_state->>'total_count')::integer=b.total_count and (a.after_state->>'succeeded_count')::integer=b.succeeded_count
+     and (a.after_state->>'failed_count')::integer=b.failed_count and a.metadata->>'request_fingerprint'=b.request_fingerprint
+     and a.metadata->>'product_review_batch_summary_id'=b.id::text and a.metadata->>'idempotency_key'=b.idempotency_key::text
+   )
+ ) then raise exception 'PRODUCT_REVIEW_BATCH_AUDIT_BACKFILL_INCOMPLETE';end if;
+end $$;
+
+create unique index platform_catalog_review_receipt_audit_idx on platform_admin_audit_events(actor_id,(metadata->>'product_review_receipt_key')) where permission='platform.catalog.review' and metadata?'product_review_receipt_key';
+create unique index platform_catalog_review_batch_item_audit_idx on platform_admin_audit_events((metadata->>'product_review_batch_item_id')) where permission='platform.catalog.review' and metadata?'product_review_batch_item_id';
+create unique index platform_catalog_review_batch_summary_audit_idx on platform_admin_audit_events((metadata->>'product_review_batch_summary_id')) where permission='platform.catalog.review' and metadata?'product_review_batch_summary_id';
+
+create or replace function prevent_product_review_batch_item_mutation() returns trigger language plpgsql as $$ begin raise exception 'PRODUCT_REVIEW_BATCH_ITEM_IMMUTABLE';end $$;
+drop trigger if exists product_review_batch_items_immutable on platform_product_review_batch_items;
+create trigger product_review_batch_items_immutable before update or delete on platform_product_review_batch_items for each row execute function prevent_product_review_batch_item_mutation();
+
+create or replace function prevent_completed_product_review_batch_mutation() returns trigger language plpgsql as $$
+begin if tg_op='DELETE' or old.status<>'running' then raise exception 'PRODUCT_REVIEW_BATCH_IMMUTABLE';end if;return new;end $$;
+drop trigger if exists product_review_batches_immutable on platform_product_review_batches;
+create trigger product_review_batches_immutable before update or delete on platform_product_review_batches for each row execute function prevent_completed_product_review_batch_mutation();
+
+create or replace function require_product_review_transition_audit() returns trigger language plpgsql as $$
+declare decision text;
+begin
+ if old.status='pending_review' and new.status in('active','rejected') then
+   decision:=case when new.status='active' then 'approve' else 'reject' end;
+   if not exists(
+     select 1 from platform_admin_audit_events a where a.actor_id=new.reviewed_by and a.permission='platform.catalog.review'
+       and a.action='product_review.'||decision and a.resource_type='catalog_product' and a.resource_id=new.id::text
+       and a.before_state->>'product_status'='pending_review' and a.before_state->>'review_version_status'='pending'
+       and a.after_state->>'product_status'=new.status and a.after_state->>'review_version_status'=case when decision='approve' then 'approved' else 'rejected' end
+       and a.metadata->>'review_version_id'=old.current_review_version_id::text and coalesce(a.metadata->>'request_fingerprint','')~'^[0-9a-f]{64}$'
+   ) then raise exception 'PRODUCT_REVIEW_PLATFORM_AUDIT_REQUIRED';end if;
+ end if;
+ return new;
+end $$;
+drop trigger if exists product_review_transition_audit_required on products;
+create constraint trigger product_review_transition_audit_required after update of status on products deferrable initially deferred for each row execute function require_product_review_transition_audit();
+
+create or replace function require_product_review_batch_item_audit() returns trigger language plpgsql as $$
+declare batch platform_product_review_batches%rowtype;
+begin
+ if new.status='succeeded' then
+   select * into batch from platform_product_review_batches where id=new.batch_id;
+   if not exists(
+     select 1 from platform_admin_audit_events a where a.source_event_key='product-review-batch-item-audit:'||new.batch_id::text||':'||new.id::text
+       and a.actor_id=batch.actor_id and a.permission='platform.catalog.review' and a.action='product_review.'||batch.decision
+       and a.resource_type='catalog_product' and a.resource_id=new.product_id::text and a.before_state->>'product_status'='pending_review'
+       and a.after_state->>'product_status'=case when batch.decision='approve' then 'active' else 'rejected' end
+       and a.metadata->>'review_version_id'=new.review_version_id::text and a.metadata->>'product_review_batch_item_id'=new.id::text
+       and a.metadata->>'request_fingerprint'=batch.request_fingerprint
+   ) then raise exception 'PRODUCT_REVIEW_BATCH_ITEM_AUDIT_REQUIRED';end if;
+ end if;
+ return new;
+end $$;
+drop trigger if exists product_review_batch_item_audit_required on platform_product_review_batch_items;
+create constraint trigger product_review_batch_item_audit_required after insert on platform_product_review_batch_items deferrable initially deferred for each row execute function require_product_review_batch_item_audit();
+
+create or replace function require_product_review_batch_summary_audit() returns trigger language plpgsql as $$
+declare batch platform_product_review_batches%rowtype;
+begin
+ select * into batch from platform_product_review_batches where id=new.id;
+ if batch.status<>'running' and not exists(
+   select 1 from platform_admin_audit_events a where a.source_event_key='product-review-batch-audit:'||batch.actor_id::text||':'||batch.idempotency_key::text
+     and a.actor_id=batch.actor_id and a.permission='platform.catalog.review' and a.action='product_review.batch.'||batch.decision
+     and a.resource_type='product_review_batch' and a.resource_id=batch.id::text and a.before_state->>'status'='running' and a.after_state->>'status'=batch.status
+     and (a.after_state->>'total_count')::integer=batch.total_count and (a.after_state->>'succeeded_count')::integer=batch.succeeded_count
+     and (a.after_state->>'failed_count')::integer=batch.failed_count and a.metadata->>'request_fingerprint'=batch.request_fingerprint
+     and a.metadata->>'product_review_batch_summary_id'=batch.id::text and a.metadata->>'idempotency_key'=batch.idempotency_key::text
+ ) then raise exception 'PRODUCT_REVIEW_BATCH_AUDIT_REQUIRED';end if;
+ return new;
+end $$;
+drop trigger if exists product_review_batch_audit_required on platform_product_review_batches;
+create constraint trigger product_review_batch_audit_required after insert or update on platform_product_review_batches deferrable initially deferred for each row execute function require_product_review_batch_summary_audit();
+`;
+const productReviewAuthorizationAuditMigration:PostgresMigration={id:"0048_product_review_authorization_audit",checksum:createHash("sha256").update(productReviewAuthorizationAuditSql).digest("hex"),async up(transaction){await transaction.query(productReviewAuthorizationAuditSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1868,4 +2004,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   productReviewQueuePaginationMigration,
   contentSafetyReadPaginationMigration,
   contentSafetyAuthorizationAuditMigration,
+  productReviewAuthorizationAuditMigration,
 ];

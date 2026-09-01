@@ -1,7 +1,7 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
-const { apiRequest } = vi.hoisted(() => ({ apiRequest:vi.fn() }));
-vi.mock("../../src/app/services/httpClient",() => ({ apiRequest }));
+const { apiRequest,apiRequestWithMetadata } = vi.hoisted(() => ({ apiRequest:vi.fn(),apiRequestWithMetadata:vi.fn() }));
+vi.mock("../../src/app/services/httpClient",() => ({ apiRequest,apiRequestWithMetadata }));
 
 import {
   getProductCommerceDetail,
@@ -18,6 +18,7 @@ describe("public catalog feature APIs", () => {
   beforeEach(() => {
     apiRequest.mockReset();
     apiRequest.mockResolvedValue({ items:[] });
+    apiRequestWithMetadata.mockReset();
   });
 
   it("keeps category and product detail contracts in their feature", async () => {
@@ -51,12 +52,18 @@ describe("public catalog feature APIs", () => {
   });
 
   it("encodes review continuation and preserves caller-owned write keys",async()=>{
-    apiRequest.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false}).mockResolvedValueOnce({id:"product-1"}).mockResolvedValueOnce({batch:{}});
+    apiRequest.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false});apiRequestWithMetadata.mockResolvedValueOnce({data:{id:"product-1"},idempotencyKey:"single-key",idempotencyReplayed:false}).mockResolvedValueOnce({data:{batch:{}},idempotencyKey:"batch-key",idempotencyReplayed:true});
     await listProductReviews({status:"suspended",cursor:"review+/cursor=",limit:19});
     await reviewProduct("product/id","approve","checked","version-1","single-key");
     await reviewProductsBatch([{product_id:"product-1",review_version_id:"version-1"}],"reject","needs work","batch-key");
     expect(apiRequest).toHaveBeenNthCalledWith(1,"/api/admin/product-reviews?status=suspended&limit=19&cursor=review%2B%2Fcursor%3D");
-    expect(apiRequest).toHaveBeenNthCalledWith(2,"/api/admin/product-reviews/product%2Fid",{method:"PATCH",body:JSON.stringify({decision:"approve",reason:"checked",review_version_id:"version-1",idempotency_key:"single-key"})});
-    expect(apiRequest).toHaveBeenNthCalledWith(3,"/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items:[{product_id:"product-1",review_version_id:"version-1"}],decision:"reject",reason:"needs work",idempotency_key:"batch-key"})});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,"/api/admin/product-reviews/product%2Fid",{method:"PATCH",headers:{"Idempotency-Key":"single-key"},body:JSON.stringify({decision:"approve",reason:"checked",review_version_id:"version-1",idempotency_key:"single-key"})});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,"/api/admin/product-reviews/batch",{method:"POST",headers:{"Idempotency-Key":"batch-key"},body:JSON.stringify({items:[{product_id:"product-1",review_version_id:"version-1"}],decision:"reject",reason:"needs work",idempotency_key:"batch-key"})});
+  });
+
+  it("fails explicitly when a review response omits or changes its receipt",async()=>{
+    apiRequestWithMetadata.mockResolvedValueOnce({data:{id:"product-1"},idempotencyKey:"different-key",idempotencyReplayed:false}).mockResolvedValueOnce({data:{batch:{}},idempotencyKey:"batch-key",idempotencyReplayed:null});
+    await expect(reviewProduct("product-1","approve","checked","version-1","single-key")).rejects.toThrow("商品审核幂等回执无效");
+    await expect(reviewProductsBatch([{product_id:"product-1",review_version_id:"version-1"}],"approve","checked","batch-key")).rejects.toThrow("批量商品审核幂等回执无效");
   });
 });

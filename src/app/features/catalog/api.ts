@@ -1,4 +1,4 @@
-import { apiRequest } from "../../services/httpClient";
+import { apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
 import type {
   MarketApiProduct,
   MerchantProductPatch,
@@ -43,14 +43,16 @@ export async function listProductReviews(options:{status?:ProductReviewStatus;cu
 }
 
 export async function reviewProduct(productId:string,decision:"approve"|"reject",reason:string,reviewVersionId:string,idempotencyKey:string):Promise<MarketApiProduct>{
-  return apiRequest<MarketApiProduct>(`/api/admin/product-reviews/${encodeURIComponent(productId)}`, {
+  const result=await apiRequestWithMetadata<MarketApiProduct>(`/api/admin/product-reviews/${encodeURIComponent(productId)}`, {
     method: "PATCH",
+    headers:{"Idempotency-Key":idempotencyKey},
     body: JSON.stringify({decision,reason,review_version_id:reviewVersionId,idempotency_key:idempotencyKey}),
   });
+  if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("商品审核幂等回执无效，请使用同一意图重试");return result.data;
 }
 
 export async function reviewProductsBatch(items:Array<{product_id:string;review_version_id:string}>,decision:"approve"|"reject",reason:string,idempotencyKey:string):Promise<ProductReviewBatchResult>{
-  return apiRequest<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items,decision,reason,idempotency_key:idempotencyKey})});
+  const result=await apiRequestWithMetadata<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({items,decision,reason,idempotency_key:idempotencyKey})});if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("批量商品审核幂等回执无效，请使用同一意图重试");return result.data;
 }
 
 export async function listMerchantProducts(options:{status?:MerchantProductListStatus;cursor?:string;limit?:number}={}): Promise<MerchantProductPage> {

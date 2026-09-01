@@ -16,6 +16,8 @@ export interface ProductReviewQueueItem {
   readonly submitted_at:string|null;readonly reviewed_at:string|null;readonly review_reason:string|null;readonly current_review_version_id:string|null;readonly updated_at:string;
 }
 export interface ProductReviewQueuePage { readonly items:readonly ProductReviewQueueItem[];readonly nextCursor:string|null }
+export interface ProductReviewMutationResult { readonly product:MerchantProduct;readonly replayed:boolean }
+export interface ProductReviewBatchMutationResult { readonly batch:Readonly<Record<string,unknown>>;readonly items:readonly Readonly<Record<string,unknown>>[];readonly replayed:boolean }
 export interface MerchantProduct {
   readonly id: string;readonly store_id: string;readonly sku: string|null;readonly name: string;readonly category: string;readonly category_id: string|null;
   readonly brand_id: string|null;readonly ip_license_id: string|null;
@@ -78,8 +80,8 @@ export interface ProductGovernanceRepository {
   listInventoryAlerts(storeId: string): Promise<InventoryAlertResult>;
   listInventoryMovements(storeId: string,limit: number): Promise<readonly (InventoryMovement & { readonly product_name:string;readonly variant_name:string;readonly variant_sku:string|null })[]>;
   listReviewQueue(actorId:string,query:ProductReviewQueueQuery):Promise<ProductReviewQueuePage>;
-  reviewProduct(actorId: string,productId: string,reviewVersionId: string,decision: "approve"|"reject",reason: string,idempotencyKey: string): Promise<MerchantProduct>;
-  reviewProductsBatch(actorId: string,input: { readonly decision:"approve"|"reject";readonly reason:string;readonly idempotencyKey:string;readonly items:readonly { readonly product_id:string;readonly review_version_id:string }[] }): Promise<unknown>;
+  reviewProduct(actorId: string,productId: string,reviewVersionId: string,decision: "approve"|"reject",reason: string,idempotencyKey: string): Promise<ProductReviewMutationResult>;
+  reviewProductsBatch(actorId: string,input: { readonly decision:"approve"|"reject";readonly reason:string;readonly idempotencyKey:string;readonly items:readonly { readonly product_id:string;readonly review_version_id:string }[] }): Promise<ProductReviewBatchMutationResult>;
 }
 
 const UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;

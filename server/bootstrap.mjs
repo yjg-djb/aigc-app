@@ -417,11 +417,14 @@ const accountService = postgresRuntime
 const merchantCatalogService = postgresRuntime
   ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database))
   : null;
+const platformGovernanceRepository = postgresRuntime
+  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
+  : null;
 const productGovernanceRepository = postgresRuntime
   ? createPostgresProductGovernanceRepository(postgresRuntime.database)
   : null;
-const productGovernanceService = productGovernanceRepository
-  ? createProductGovernanceService(productGovernanceRepository)
+const productGovernanceService = productGovernanceRepository && platformGovernanceRepository
+  ? createProductGovernanceService(productGovernanceRepository,platformGovernanceRepository)
   : null;
 const productAssetService = productGovernanceRepository
   ? createProductAssetService(productGovernanceRepository,productAssetStorage)
@@ -444,9 +447,6 @@ const paymentService = paymentRepository
   : null;
 const paymentQueryScheduler = paymentRepository
   ? createPaymentQueryScheduler(paymentRepository,paymentGateway)
-  : null;
-const platformGovernanceRepository = postgresRuntime
-  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
   : null;
 const contentCommunityService = postgresRuntime && platformGovernanceRepository
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database),platformGovernanceRepository)
