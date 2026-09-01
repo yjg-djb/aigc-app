@@ -1629,6 +1629,36 @@ create trigger conversion_funnel_events_daily_rollup after insert on conversion_
 `;
 const conversionFunnelDailyRollupsMigration:PostgresMigration={id:"0041_conversion_funnel_daily_rollups",checksum:createHash("sha256").update(conversionFunnelDailyRollupsSql).digest("hex"),async up(transaction){await transaction.query(conversionFunnelDailyRollupsSql);}};
 
+const merchantPolicyOptionPaginationSql=`
+alter table policy_governance_resources add constraint merchant_policy_active_brand_option_shape check(
+ resource_type<>'brand' or status<>'active' or (
+  lower(coalesce(payload->>'owner_store_id',''))~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+  and length(btrim(coalesce(payload->>'name',''))) between 1 and 120
+  and length(btrim(coalesce(payload->>'owner_entity_name',''))) between 1 and 200
+  and (payload->>'logo_url' is null or length(payload->>'logo_url') between 1 and 2048)
+ )
+);
+alter table policy_governance_resources add constraint merchant_policy_active_license_option_shape check(
+ resource_type<>'ip_license' or status<>'active' or (
+  lower(coalesce(payload->>'licensee_store_id',''))~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+  and (payload->>'brand_id' is null or lower(payload->>'brand_id')~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+  and (payload->>'brand_id' is not null or length(btrim(coalesce(payload->>'ip_name',''))) between 1 and 160)
+  and length(coalesce(payload->>'ip_name',''))<=160
+  and length(coalesce(payload->>'license_reference',''))<=120
+  and jsonb_typeof(coalesce(payload->'territories','[]'::jsonb))='array' and jsonb_array_length(coalesce(payload->'territories','[]'::jsonb))<=30
+  and jsonb_typeof(coalesce(payload->'channels','[]'::jsonb))='array' and jsonb_array_length(coalesce(payload->'channels','[]'::jsonb))<=20
+  and jsonb_typeof(coalesce(payload->'category_ids','[]'::jsonb))='array' and jsonb_array_length(coalesce(payload->'category_ids','[]'::jsonb))<=100
+  and coalesce(payload->>'starts_at','')~'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
+  and coalesce(payload->>'expires_at','')~'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
+  and (payload->>'starts_at')<(payload->>'expires_at')
+  and length(btrim(coalesce(payload->>'evidence_object_path',''))) between 1 and 500
+ )
+);
+create index merchant_policy_owned_brands_page_idx on policy_governance_resources((payload->>'owner_store_id'),updated_at desc,id desc) where resource_type='brand' and status='active';
+create index merchant_policy_active_licenses_page_idx on policy_governance_resources((payload->>'licensee_store_id'),(payload->>'expires_at'),id) where resource_type='ip_license' and status='active';
+`;
+const merchantPolicyOptionPaginationMigration:PostgresMigration={id:"0042_merchant_policy_option_pagination",checksum:createHash("sha256").update(merchantPolicyOptionPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantPolicyOptionPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1671,4 +1701,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   observabilityIngestReceiptsMigration,
   experienceMetricMinuteRollupsMigration,
   conversionFunnelDailyRollupsMigration,
+  merchantPolicyOptionPaginationMigration,
 ];

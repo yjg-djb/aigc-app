@@ -15,6 +15,8 @@ const backup:IdentityPrincipal={...base,accountId:"a0000000-0000-4000-8000-00000
 const merchant:IdentityPrincipal={...base,accountId:"a0000000-0000-4000-8000-000000000004",subject:"platform-merchant",email:"merchant@platform.test",displayName:"Merchant",role:"merchant",assuranceLevel:"aal1"};
 const storeId="a1000000-0000-4000-8000-000000000001",brandId="a2000000-0000-4000-8000-000000000001",licenseId="a3000000-0000-4000-8000-000000000001";
 let database:Database,repository:ReturnType<typeof createPostgresPlatformGovernanceRepository>;
+type QueryEvidence={readonly statement:string;readonly parameters:readonly unknown[];readonly rowCount:number};
+function observeDatabase(source:Database,evidence:QueryEvidence[]):Database{return{query:source.query.bind(source),health:source.health.bind(source),close:source.close.bind(source),run<Result>(operation:(transaction:import("../../server/core/database.ts").QueryExecutor)=>Promise<Result>){return source.run(transaction=>operation({async query<Row extends object>(statement:string,parameters:readonly unknown[]=[]){const result=await transaction.query<Row>(statement,parameters);evidence.push({statement,parameters:[...parameters],rowCount:result.rowCount});return result;}}));}};}
 
 suite.sequential("platform governance PostgreSQL contract",()=>{
   beforeAll(async()=>{
@@ -26,6 +28,14 @@ suite.sequential("platform governance PostgreSQL contract",()=>{
     await database.query(`insert into stores(id,owner_id,name,slug,store_type,status) values($1::uuid,$2::uuid,'Policy Store',$3,'merchant','active') on conflict(id) do update set owner_id=excluded.owner_id,status='active'`,[storeId,merchant.accountId,`policy-store-${Date.now()}`]);
   });
   afterAll(async()=>database?.close());
+
+  it("migrates the merchant option shape constraints and bounded page indexes",async()=>{
+    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];
+    const schema=(await database.query<{name:string}>(`select conname name from pg_constraint where conname in('merchant_policy_active_brand_option_shape','merchant_policy_active_license_option_shape') union all select indexname name from pg_indexes where schemaname=current_schema() and indexname in('merchant_policy_owned_brands_page_idx','merchant_policy_active_licenses_page_idx') order by name`)).rows.map(row=>row.name);
+    expect(head?.id).toBe("0042_merchant_policy_option_pagination");
+    expect(schema).toEqual(["merchant_policy_active_brand_option_shape","merchant_policy_active_license_option_shape","merchant_policy_active_licenses_page_idx","merchant_policy_owned_brands_page_idx"]);
+    await expect(database.query(`insert into policy_governance_resources(id,resource_type,status,payload,created_by) values(gen_random_uuid(),'ip_license','active',$1::jsonb,$2::uuid)`,[JSON.stringify({licensee_store_id:storeId,ip_name:"Invalid active license",starts_at:"2026-01-01T00:00:00.000Z",expires_at:"2027-01-01T00:00:00.000Z"}),base.accountId])).rejects.toThrow(/merchant_policy_active_license_option_shape/u);
+  });
 
   it("persists least-privilege role assignments with stable, conflict-safe idempotency",async()=>{
     const input={action:"assign" as const,role:"auditor" as const,userId:reviewer.accountId,reason:"Grant read-only audit access",expiresAt:null,idempotencyKey:"a4000000-0000-4000-8000-000000000001"},fingerprint=governanceFingerprint(input);
@@ -61,9 +71,53 @@ suite.sequential("platform governance PostgreSQL contract",()=>{
     await repository.createPolicy(base.accountId,"licenses",license,governanceFingerprint(license));
     const transition={status:"active",reason:"License evidence approved",idempotencyKey:"policy-license-active"};
     await repository.transitionPolicy(base.accountId,"licenses",licenseId,transition,governanceFingerprint({id:licenseId,...transition}));
-    const options=await repository.merchantPolicyOptions(merchant.accountId,new Date().toISOString());
+    const evidence:QueryEvidence[]=[],observed=createPostgresPlatformGovernanceRepository(observeDatabase(database,evidence));
+    const options=await observed.merchantPolicyOptions(merchant.accountId,{collection:"all",storeId,brandCursor:null,licenseCursor:null,checkedAt:null,limit:40});
+    expect(evidence).toHaveLength(3);
     expect(options.brands).toHaveLength(1);
-    expect(options.licenses).toHaveLength(1);
+    expect(options.licenses,JSON.stringify({options,evidence})).toHaveLength(1);
+    expect(options).toMatchObject({store_id:storeId,collection:"all",brand_has_more:false,license_has_more:false});
+    expect(options.brands[0]).not.toHaveProperty("evidence_object_path");
+    expect(options.licenses[0]).not.toHaveProperty("evidence_object_path");
+  });
+
+  it("paginates large merchant option sets without duplicates, N+1 reads, or cross-snapshot cursors",async()=>{
+    await database.query(`insert into policy_governance_resources(id,resource_type,status,payload,created_by,created_at,updated_at) select gen_random_uuid(),'brand','active',jsonb_build_object('name','Owned Brand '||n,'normalized_name','owned brand '||n,'owner_entity_name','Policy Store Ltd','owner_store_id',$1::uuid::text),$2::uuid,statement_timestamp()-n*interval '1 microsecond',statement_timestamp()-n*interval '1 microsecond' from generate_series(1,55) n`,[storeId,base.accountId]);
+    await database.query(`insert into policy_governance_resources(id,resource_type,status,payload,created_by,created_at,updated_at) select gen_random_uuid(),'ip_license','active',jsonb_build_object('brand_id',$1::uuid::text,'ip_name','Licensed IP '||n,'license_reference','BULK-'||n,'licensee_store_id',$2::uuid::text,'territories',jsonb_build_array('CN'),'channels',jsonb_build_array('marketplace'),'category_ids','[]'::jsonb,'starts_at',to_char((statement_timestamp()-interval '1 day') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'expires_at',to_char((statement_timestamp()+n*interval '1 day') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'evidence_object_path','private/licenses/'||n||'.pdf'),$3::uuid,statement_timestamp()-n*interval '1 microsecond',statement_timestamp()-n*interval '1 microsecond' from generate_series(1,55) n`,[brandId,storeId,base.accountId]);
+    const first=await repository.merchantPolicyOptions(merchant.accountId,{collection:"all",storeId,brandCursor:null,licenseCursor:null,checkedAt:null,limit:20});
+    expect(first).toMatchObject({store_id:storeId,collection:"all",brand_has_more:true,license_has_more:true});
+    expect(first.brands).toHaveLength(20);
+    expect(first.licenses).toHaveLength(20);
+    expect(first.brand_next_cursor).toEqual(expect.any(String));
+    expect(first.license_next_cursor).toEqual(expect.any(String));
+    for(const item of [...first.brands,...first.licenses]){
+      expect(item).not.toHaveProperty("evidence_object_path");
+      expect(item).not.toHaveProperty("created_by");
+      expect(item).not.toHaveProperty("payload");
+    }
+    const checkedAt=String(first.checked_at);
+    const second=await repository.merchantPolicyOptions(merchant.accountId,{collection:"all",storeId,brandCursor:String(first.brand_next_cursor),licenseCursor:String(first.license_next_cursor),checkedAt,limit:20});
+    const third=await repository.merchantPolicyOptions(merchant.accountId,{collection:"all",storeId,brandCursor:String(second.brand_next_cursor),licenseCursor:String(second.license_next_cursor),checkedAt,limit:20});
+    expect(second.brands).toHaveLength(20);
+    expect(second.licenses).toHaveLength(20);
+    expect(third.brands).toHaveLength(16);
+    expect(third.licenses).toHaveLength(16);
+    expect(third).toMatchObject({brand_has_more:false,brand_next_cursor:null,license_has_more:false,license_next_cursor:null});
+    for(const key of ["brands","licenses"] as const){
+      const ids=[...first[key],...second[key],...third[key]].map(item=>String(item.id));
+      expect(ids).toHaveLength(56);
+      expect(new Set(ids).size).toBe(56);
+    }
+    const earlierSnapshot=new Date(new Date(checkedAt).getTime()-1).toISOString();
+    await expect(repository.merchantPolicyOptions(merchant.accountId,{collection:"brands",storeId,brandCursor:String(first.brand_next_cursor),licenseCursor:null,checkedAt:earlierSnapshot,limit:20})).rejects.toMatchObject({statusCode:400,code:"MERCHANT_POLICY_OPTION_CURSOR_INVALID"});
+    await expect(repository.merchantPolicyOptions(merchant.accountId,{collection:"licenses",storeId,brandCursor:null,licenseCursor:"not-a-cursor",checkedAt,limit:20})).rejects.toMatchObject({statusCode:400,code:"MERCHANT_POLICY_OPTION_CURSOR_INVALID"});
+    await expect(repository.merchantPolicyOptions(merchant.accountId,{collection:"brands",storeId,brandCursor:null,licenseCursor:null,checkedAt:new Date(Date.now()+60_000).toISOString(),limit:20})).rejects.toMatchObject({statusCode:400,code:"MERCHANT_POLICY_OPTION_CHECKED_AT_INVALID"});
+    const inferred=await repository.merchantPolicyOptions(merchant.accountId,{collection:"brands",storeId:null,brandCursor:null,licenseCursor:null,checkedAt:null,limit:20});
+    expect(inferred).toMatchObject({store_id:storeId,collection:"brands",brand_has_more:true,licenses:[],license_has_more:false});
+    const foreignStore="a1000000-0000-4000-8000-000000000002";
+    await database.query(`insert into stores(id,owner_id,name,slug,store_type,status) values($1::uuid,$2::uuid,'Foreign Policy Store',$3,'merchant','active')`,[foreignStore,reviewer.accountId,`foreign-policy-store-${Date.now()}`]);
+    await expect(repository.merchantPolicyOptions(merchant.accountId,{collection:"brands",storeId:foreignStore,brandCursor:null,licenseCursor:null,checkedAt:null,limit:20})).rejects.toMatchObject({statusCode:404,code:"MERCHANT_POLICY_OPTION_STORE_NOT_FOUND"});
+    await expect(repository.merchantPolicyOptions(reviewer.accountId,{collection:"brands",storeId:foreignStore,brandCursor:String(first.brand_next_cursor),licenseCursor:null,checkedAt,limit:20})).rejects.toMatchObject({statusCode:400,code:"MERCHANT_POLICY_OPTION_CURSOR_INVALID"});
   });
 
   it("returns sanitized, immutable audit evidence",async()=>{

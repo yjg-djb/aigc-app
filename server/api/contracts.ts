@@ -199,7 +199,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/policy-governance/:collection",access:"admin",successStatus:200,successShape:"PolicyResourcePage" },
   { method:"POST",path:"/api/admin/policy-governance/:collection",access:"admin",successStatus:201,successShape:"PolicyResource" },
   { method:"PATCH",path:"/api/admin/policy-governance/:collection/:resourceId/status",access:"admin",successStatus:200,successShape:"PolicyResource" },
-  { method:"GET",path:"/api/merchant/policy-options",access:"merchant",successStatus:200,successShape:"MerchantPolicyOptions" },
+  { method:"GET",path:"/api/merchant/policy-options",access:"merchant",successStatus:200,successShape:"MerchantPolicyOptionPages" },
   { method:"POST",path:"/api/telemetry/client",access:"public",successStatus:202,successShape:"{ accepted: number }" },
   { method:"POST",path:"/api/telemetry/funnel",access:"user",successStatus:202,successShape:"{ accepted: number }" },
   { method:"GET",path:"/api/admin/operations/experience",access:"admin",successStatus:200,successShape:"ExperienceSnapshot" },
