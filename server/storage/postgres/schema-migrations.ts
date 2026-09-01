@@ -1724,6 +1724,102 @@ create index content_reports_resource_status_created_page_idx on content_reports
 `;
 const contentSafetyReadPaginationMigration:PostgresMigration={id:"0046_content_safety_read_pagination",checksum:createHash("sha256").update(contentSafetyReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(contentSafetyReadPaginationSql);}};
 
+const contentSafetyAuthorizationAuditSql=`
+insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+select e.actor_id,'platform.content.moderate','content_moderation.'||e.action,'content_'||e.resource_type,e.resource_id::text,
+       regexp_replace(e.source_event_key,'^content-moderation:','content-moderation-audit:'),coalesce(nullif(e.reason,''),'Historical content moderation'),
+       jsonb_build_object('moderation_status',e.from_status,'report_id',e.report_id,'appeal_id',e.appeal_id),
+       jsonb_build_object('moderation_status',e.to_status),
+       jsonb_strip_nulls(jsonb_build_object('request_fingerprint',e.metadata->>'request_fingerprint','content_event_id',e.id,'backfilled',true)),e.created_at
+from content_moderation_events e
+where e.actor_role='platform' and e.source_event_key like 'content-moderation:%'
+on conflict(source_event_key) do nothing;
+
+insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata,created_at)
+select e.actor_id,'platform.content.moderate','content_publication.'||e.action,'content_creation',e.creation_id::text,
+       case when e.source_event_key like 'content-publication-appeal-review:%'
+         then regexp_replace(e.source_event_key,'^content-publication-appeal-review:','content-publication-appeal-review-audit:')
+         else regexp_replace(e.source_event_key,'^content-publication-review:','content-publication-review-audit:') end,
+       coalesce(nullif(e.reason,''),'Historical content publication moderation'),
+       jsonb_build_object('publication_status',e.from_status,'publication_version',e.from_version),
+       jsonb_build_object('publication_status',e.to_status,'publication_version',e.to_version),
+       jsonb_build_object('request_fingerprint',e.request_fingerprint,'content_event_id',e.id,'backfilled',true),e.created_at
+from content_publication_events e
+where e.actor_role='platform' and (e.source_event_key like 'content-publication-review:%' or e.source_event_key like 'content-publication-appeal-review:%')
+on conflict(source_event_key) do nothing;
+
+do $$ begin
+ if exists(
+   select 1 from content_moderation_events e
+   left join platform_admin_audit_events a on a.source_event_key=regexp_replace(e.source_event_key,'^content-moderation:','content-moderation-audit:')
+   where e.actor_role='platform' and e.source_event_key like 'content-moderation:%'
+     and not(
+       a.id is not null and a.actor_id is not distinct from e.actor_id and a.permission='platform.content.moderate'
+       and a.action='content_moderation.'||e.action and a.resource_type='content_'||e.resource_type and a.resource_id=e.resource_id::text
+       and coalesce(a.before_state->>'moderation_status','')=coalesce(e.from_status,'')
+       and coalesce(a.after_state->>'moderation_status','')=coalesce(e.to_status,'')
+       and a.metadata->>'content_event_id'=e.id::text
+       and coalesce(a.metadata->>'request_fingerprint','')=coalesce(e.metadata->>'request_fingerprint','')
+     )
+ ) then raise exception 'CONTENT_MODERATION_AUDIT_BACKFILL_INCOMPLETE';end if;
+ if exists(
+   select 1 from content_publication_events e
+   left join platform_admin_audit_events a on a.source_event_key=case when e.source_event_key like 'content-publication-appeal-review:%'
+     then regexp_replace(e.source_event_key,'^content-publication-appeal-review:','content-publication-appeal-review-audit:')
+     else regexp_replace(e.source_event_key,'^content-publication-review:','content-publication-review-audit:') end
+   where e.actor_role='platform' and (e.source_event_key like 'content-publication-review:%' or e.source_event_key like 'content-publication-appeal-review:%')
+     and not(
+       a.id is not null and a.actor_id is not distinct from e.actor_id and a.permission='platform.content.moderate'
+       and a.action='content_publication.'||e.action and a.resource_type='content_creation' and a.resource_id=e.creation_id::text
+       and coalesce(a.before_state->>'publication_status','')=coalesce(e.from_status,'')
+       and coalesce(a.after_state->>'publication_status','')=coalesce(e.to_status,'')
+       and a.metadata->>'content_event_id'=e.id::text and a.metadata->>'request_fingerprint'=e.request_fingerprint
+     )
+ ) then raise exception 'CONTENT_PUBLICATION_AUDIT_BACKFILL_INCOMPLETE';end if;
+end $$;
+
+create unique index platform_content_audit_event_idx on platform_admin_audit_events((metadata->>'content_event_id')) where permission='platform.content.moderate';
+
+create or replace function require_content_moderation_platform_audit() returns trigger language plpgsql as $$
+begin
+ if new.actor_role='platform' and new.source_event_key like 'content-moderation:%' and not exists(
+   select 1 from platform_admin_audit_events a
+   where a.source_event_key=regexp_replace(new.source_event_key,'^content-moderation:','content-moderation-audit:')
+     and a.actor_id is not distinct from new.actor_id and a.permission='platform.content.moderate'
+     and a.action='content_moderation.'||new.action and a.resource_type='content_'||new.resource_type and a.resource_id=new.resource_id::text
+     and coalesce(a.before_state->>'moderation_status','')=coalesce(new.from_status,'')
+     and coalesce(a.after_state->>'moderation_status','')=coalesce(new.to_status,'')
+     and a.metadata->>'content_event_id'=new.id::text
+     and coalesce(a.metadata->>'request_fingerprint','')=coalesce(new.metadata->>'request_fingerprint','')
+ ) then raise exception 'CONTENT_MODERATION_PLATFORM_AUDIT_REQUIRED';end if;
+ return new;
+end $$;
+drop trigger if exists content_moderation_platform_audit_required on content_moderation_events;
+create constraint trigger content_moderation_platform_audit_required after insert on content_moderation_events deferrable initially deferred for each row execute function require_content_moderation_platform_audit();
+
+create or replace function require_content_publication_platform_audit() returns trigger language plpgsql as $$
+declare expected_key text;
+begin
+ if new.actor_role='platform' and (new.source_event_key like 'content-publication-review:%' or new.source_event_key like 'content-publication-appeal-review:%') then
+   expected_key:=case when new.source_event_key like 'content-publication-appeal-review:%'
+     then regexp_replace(new.source_event_key,'^content-publication-appeal-review:','content-publication-appeal-review-audit:')
+     else regexp_replace(new.source_event_key,'^content-publication-review:','content-publication-review-audit:') end;
+   if not exists(
+     select 1 from platform_admin_audit_events a where a.source_event_key=expected_key
+       and a.actor_id is not distinct from new.actor_id and a.permission='platform.content.moderate'
+       and a.action='content_publication.'||new.action and a.resource_type='content_creation' and a.resource_id=new.creation_id::text
+       and coalesce(a.before_state->>'publication_status','')=coalesce(new.from_status,'')
+       and coalesce(a.after_state->>'publication_status','')=coalesce(new.to_status,'')
+       and a.metadata->>'content_event_id'=new.id::text and a.metadata->>'request_fingerprint'=new.request_fingerprint
+   ) then raise exception 'CONTENT_PUBLICATION_PLATFORM_AUDIT_REQUIRED';end if;
+ end if;
+ return new;
+end $$;
+drop trigger if exists content_publication_platform_audit_required on content_publication_events;
+create constraint trigger content_publication_platform_audit_required after insert on content_publication_events deferrable initially deferred for each row execute function require_content_publication_platform_audit();
+`;
+const contentSafetyAuthorizationAuditMigration:PostgresMigration={id:"0047_content_safety_authorization_audit",checksum:createHash("sha256").update(contentSafetyAuthorizationAuditSql).digest("hex"),async up(transaction){await transaction.query(contentSafetyAuthorizationAuditSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1771,4 +1867,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantProductReadPaginationMigration,
   productReviewQueuePaginationMigration,
   contentSafetyReadPaginationMigration,
+  contentSafetyAuthorizationAuditMigration,
 ];

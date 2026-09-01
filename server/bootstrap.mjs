@@ -445,8 +445,11 @@ const paymentService = paymentRepository
 const paymentQueryScheduler = paymentRepository
   ? createPaymentQueryScheduler(paymentRepository,paymentGateway)
   : null;
-const contentCommunityService = postgresRuntime
-  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database))
+const platformGovernanceRepository = postgresRuntime
+  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
+  : null;
+const contentCommunityService = postgresRuntime && platformGovernanceRepository
+  ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database),platformGovernanceRepository)
   : null;
 const afterSalesRepository = postgresRuntime
   ? createPostgresAfterSalesRepository(postgresRuntime.database)
@@ -459,9 +462,6 @@ const refundCommandScheduler = afterSalesRepository
   : null;
 const settlementService = postgresRuntime
   ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database))
-  : null;
-const platformGovernanceRepository = postgresRuntime
-  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
   : null;
 const platformGovernanceService = platformGovernanceRepository
   ? createPlatformGovernanceService(platformGovernanceRepository)

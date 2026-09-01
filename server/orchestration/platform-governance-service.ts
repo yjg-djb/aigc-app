@@ -1,11 +1,11 @@
 import type { IdentityPrincipal } from "../context/account.ts";
-import { assertPermission,assertPolicyIdempotencyKey,governanceError,governanceFingerprint,normalizeAudit,normalizeMerchantPolicyOptionQuery,normalizePolicyCreate,normalizePolicyTransition,normalizeRoleChange,normalizeTakeover,normalizeTakeoverActivation,requireGovernanceUuid,type PlatformGovernanceRepository,type PolicyCollection } from "../context/platform-governance.ts";
+import { assertPolicyIdempotencyKey,governanceError,governanceFingerprint,normalizeAudit,normalizeMerchantPolicyOptionQuery,normalizePolicyCreate,normalizePolicyTransition,normalizeRoleChange,normalizeTakeover,normalizeTakeoverActivation,requireGovernanceUuid,type PlatformGovernanceRepository,type PolicyCollection } from "../context/platform-governance.ts";
+import { createPlatformAuthorizer } from "./platform-authorizer.ts";
 function checked(value:unknown):string{if(!value)return new Date().toISOString();const date=new Date(String(value));if(!Number.isFinite(date.getTime()))throw governanceError("检查时间无效");return date.toISOString();}
 function limit(value:unknown):number{return Math.min(100,Math.max(1,Math.trunc(Number(value)||40)));}
 function scope(value:unknown,allowed:readonly string[]):string{const normalized=String(value||"all");if(!allowed.includes(normalized))throw governanceError("查询范围无效");return normalized;}
 export function createPlatformGovernanceService(repository:PlatformGovernanceRepository){
- async function prepare(principal:IdentityPrincipal):Promise<void>{await repository.ensurePrincipal(principal);if(principal.assuranceLevel!=="aal2")throw governanceError("平台管理操作需要双重验证",403,"AAL2_REQUIRED");}
- async function authorize(principal:IdentityPrincipal,permission:string):Promise<void>{await prepare(principal);assertPermission(await repository.access(principal.accountId),permission);}
+ const authorizer=createPlatformAuthorizer(repository),prepare=authorizer.prepare,authorize=authorizer.authorize;
  return{
   async access(principal:IdentityPrincipal){await authorize(principal,"platform.dashboard.read");return{...await repository.access(principal.accountId),aal:"aal2",authenticatedAt:principal.authenticationMethods.at(-1)?.timestamp??null};},
   async overview(principal:IdentityPrincipal){await authorize(principal,"platform.dashboard.read");return repository.overview();},
