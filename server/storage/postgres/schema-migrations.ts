@@ -1711,6 +1711,11 @@ create index merchant_products_status_updated_page_idx on products(store_id,stat
 `;
 const merchantProductReadPaginationMigration:PostgresMigration={id:"0044_merchant_product_read_pagination",checksum:createHash("sha256").update(merchantProductReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantProductReadPaginationSql);}};
 
+const productReviewQueuePaginationSql=`
+create index admin_product_reviews_status_updated_page_idx on products(status,updated_at desc,id desc);
+`;
+const productReviewQueuePaginationMigration:PostgresMigration={id:"0045_product_review_queue_pagination",checksum:createHash("sha256").update(productReviewQueuePaginationSql).digest("hex"),async up(transaction){await transaction.query(productReviewQueuePaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1756,4 +1761,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantPolicyOptionPaginationMigration,
   productPolicyBindingAuthorityMigration,
   merchantProductReadPaginationMigration,
+  productReviewQueuePaginationMigration,
 ];

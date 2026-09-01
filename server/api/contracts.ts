@@ -50,7 +50,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"DELETE",path:"/api/merchant/products/:productId/variants/:variantId",access:"merchant",successStatus:200,successShape:"MutationResult" },
   { method:"GET",path:"/api/merchant/products/:productId/template",access:"merchant",successStatus:200,successShape:"ProductTemplateContext" },
   { method:"PUT",path:"/api/merchant/products/:productId/template",access:"merchant",successStatus:200,successShape:"ProductTemplateContext" },
-  { method:"GET",path:"/api/admin/product-reviews",access:"admin",successStatus:200,successShape:"{ items: Product[] }" },
+  { method:"GET",path:"/api/admin/product-reviews",access:"admin",successStatus:200,successShape:"ProductReviewQueuePage" },
   { method:"POST",path:"/api/admin/product-reviews/batch",access:"admin",successStatus:200,successShape:"ProductReviewBatch" },
   { method:"PATCH",path:"/api/admin/product-reviews/:productId",access:"admin",successStatus:200,successShape:"Product" },
   { method:"GET",path:"/api/creations",access:"user",successStatus:200,successShape:"{ items: Creation[] }" },

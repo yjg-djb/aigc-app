@@ -2,12 +2,12 @@ import { requirePlatformAdmin,type IdentityPrincipal } from "../context/account.
 import {
   normalizeProductMutation,
   normalizeMerchantProductListQuery,
+  normalizeProductReviewQueueQuery,
   normalizeVariant,
   normalizeVariantGeneration,
   productGovernanceError,
   requireProductUuid,
   type ProductGovernanceRepository,
-  type ProductStatus,
 } from "../context/product-governance.ts";
 
 function record(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))throw productGovernanceError("请求内容格式无效");return value as Record<string,unknown>;}
@@ -28,7 +28,7 @@ export function createProductGovernanceService(repository:ProductGovernanceRepos
     async deleteVariant(principal:IdentityPrincipal,productId:string,variantId:string,body:unknown){const store=await merchantStore(principal);const input=record(body);return repository.deleteVariant(store.id,principal.accountId,requireProductUuid(productId,"商品"),requireProductUuid(variantId,"规格"),requireProductUuid(input.idempotency_key,"幂等键"));},
     async listInventoryAlerts(principal:IdentityPrincipal){const store=await merchantStore(principal);return repository.listInventoryAlerts(store.id);},
     async listInventoryMovements(principal:IdentityPrincipal,rawLimit:unknown){const store=await merchantStore(principal);return{items:await repository.listInventoryMovements(store.id,limit(rawLimit,100))};},
-    async listReviewQueue(principal:IdentityPrincipal,statusValue:unknown,rawLimit:unknown){await admin(principal);const status=String(statusValue||"pending_review") as ProductStatus;if(!["pending_review","active","rejected","suspended"].includes(status))throw productGovernanceError("商品审核状态不正确");return{items:await repository.listReviewQueue(status,limit(rawLimit)),has_more:false,next_cursor:null};},
+    async listReviewQueue(principal:IdentityPrincipal,statusValue:unknown,cursorValue:unknown,limitValue:unknown){await admin(principal);const page=await repository.listReviewQueue(principal.accountId,normalizeProductReviewQueueQuery({status:statusValue,cursor:cursorValue,limit:limitValue},principal.accountId));return{items:page.items,next_cursor:page.nextCursor,has_more:page.nextCursor!==null};},
     async reviewProduct(principal:IdentityPrincipal,productId:string,body:unknown){await admin(principal);const input=record(body);const decision=String(input.decision);if(decision!=="approve"&&decision!=="reject")throw productGovernanceError("审核决定不正确");const reason=String(input.reason||"").trim();if(decision==="reject"&&reason.length<4)throw productGovernanceError("驳回时请填写明确原因");return repository.reviewProduct(principal.accountId,requireProductUuid(productId,"商品"),requireProductUuid(input.review_version_id,"审核版本"),decision,reason,requireProductUuid(input.idempotency_key,"幂等键"));},
     async reviewProductsBatch(principal:IdentityPrincipal,body:unknown){await admin(principal);const input=record(body);const decision=String(input.decision);if(decision!=="approve"&&decision!=="reject")throw productGovernanceError("审核决定不正确");const reason=String(input.reason||"").trim();if(decision==="reject"&&reason.length<4)throw productGovernanceError("批量驳回时请填写明确原因");const items=Array.isArray(input.items)?input.items.slice(0,51).map(item=>{const row=record(item);return{product_id:requireProductUuid(row.product_id,"商品"),review_version_id:requireProductUuid(row.review_version_id,"审核版本")};}):[];if(!items.length||items.length>50)throw productGovernanceError("批量审核每次须包含 1-50 件商品");return repository.reviewProductsBatch(principal.accountId,{decision,reason,idempotencyKey:requireProductUuid(input.idempotency_key,"幂等键"),items});},
   };

@@ -1,7 +1,12 @@
 export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" | "archived" | "suspended";
-export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected">;
+export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected" | "suspended">;
 export type MerchantProductListStatus = ProductStatus | "all";
 export type MerchantProductPage = { items:MarketApiProduct[];next_cursor:string|null;has_more:boolean };
+export type ProductReviewQueueItem = {
+  id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;base_price:number;
+  customizable:boolean;status:ProductReviewStatus;submitted_at:string|null;reviewed_at:string|null;review_reason:string|null;current_review_version_id:string|null;updated_at:string;
+};
+export type ProductReviewQueuePage = {items:ProductReviewQueueItem[];next_cursor:string|null;has_more:boolean};
 
 export type ProductVariant = {
   id: string;

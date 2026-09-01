@@ -7,6 +7,9 @@ import {
   getProductCommerceDetail,
   listProductCategorySchemas,
   listMerchantProducts,
+  listProductReviews,
+  reviewProduct,
+  reviewProductsBatch,
 } from "../../src/app/features/catalog/api";
 import { searchDiscovery } from "../../src/app/features/discover/api";
 import { getPublicMarketExperience } from "../../src/app/features/marketplace/api";
@@ -45,5 +48,15 @@ describe("public catalog feature APIs", () => {
     apiRequest.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false});
     await listMerchantProducts({status:"pending_review",cursor:"opaque+/cursor=",limit:17});
     expect(apiRequest).toHaveBeenCalledWith("/api/merchant/products?status=pending_review&limit=17&cursor=opaque%2B%2Fcursor%3D");
+  });
+
+  it("encodes review continuation and preserves caller-owned write keys",async()=>{
+    apiRequest.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false}).mockResolvedValueOnce({id:"product-1"}).mockResolvedValueOnce({batch:{}});
+    await listProductReviews({status:"suspended",cursor:"review+/cursor=",limit:19});
+    await reviewProduct("product/id","approve","checked","version-1","single-key");
+    await reviewProductsBatch([{product_id:"product-1",review_version_id:"version-1"}],"reject","needs work","batch-key");
+    expect(apiRequest).toHaveBeenNthCalledWith(1,"/api/admin/product-reviews?status=suspended&limit=19&cursor=review%2B%2Fcursor%3D");
+    expect(apiRequest).toHaveBeenNthCalledWith(2,"/api/admin/product-reviews/product%2Fid",{method:"PATCH",body:JSON.stringify({decision:"approve",reason:"checked",review_version_id:"version-1",idempotency_key:"single-key"})});
+    expect(apiRequest).toHaveBeenNthCalledWith(3,"/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items:[{product_id:"product-1",review_version_id:"version-1"}],decision:"reject",reason:"needs work",idempotency_key:"batch-key"})});
   });
 });

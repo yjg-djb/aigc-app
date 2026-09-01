@@ -5,6 +5,7 @@ import { createProductGovernanceService } from "../../server/orchestration/produ
 import { createMemoryProductGovernanceRepository } from "../../server/storage/memory/product-governance-repository.ts";
 
 const merchant:IdentityPrincipal={accountId:"f1000000-0000-4000-8000-000000000001",subject:"f1",issuer:"https://identity.test",email:null,displayName:"商家",avatarUrl:null,role:"merchant",assuranceLevel:"aal1",authenticationMethods:[]};
+const admin:IdentityPrincipal={...merchant,accountId:"f9000000-0000-4000-8000-000000000009",subject:"f9",displayName:"管理员",role:"admin",assuranceLevel:"aal2"};
 const store={id:"f2000000-0000-4000-8000-000000000002",owner_id:merchant.accountId,name:"测试店",status:"active" as const};
 
 describe("product governance service",()=>{
@@ -53,5 +54,16 @@ describe("product governance service",()=>{
     const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository),created=await service.createProduct(merchant,{name:"直接读取商品",category:"配饰",base_price:99,description:"按 ID 读取更新合同",status:"draft",idempotency_key:"fe000000-0000-4000-8000-000000000001"}),find=vi.spyOn(repository,"findMerchantProduct"),list=vi.spyOn(repository,"listMerchantProducts");
     await service.updateProduct(merchant,created.id,{status:"archived",expected_updated_at:created.updated_at,idempotency_key:"fe000000-0000-4000-8000-000000000002"});
     expect(find).toHaveBeenCalledWith(store.id,created.id);expect(list).not.toHaveBeenCalled();
+  });
+
+  it("strictly pages the admin review queue and binds its cursor to actor and status",async()=>{
+    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository);
+    for(const index of [1,2,3])await service.createProduct(merchant,{name:`待审核商品 ${index}`,category:"配饰",base_price:100+index,description:"管理员审核队列分页合同",cover_url:"https://example.test/review-page.webp",status:"pending_review",idempotency_key:`fa000000-0000-4000-8000-${String(index).padStart(12,"0")}`});
+    const first=await service.listReviewQueue(admin,"pending_review",null,"1");expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(first.items[0]).toEqual(expect.objectContaining({store_name:"测试店",status:"pending_review"}));expect(first.items[0]).not.toHaveProperty("metadata");
+    const second=await service.listReviewQueue(admin,"pending_review",first.next_cursor,"1");expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
+    await expect(service.listReviewQueue(admin,"active",first.next_cursor,"1")).rejects.toMatchObject({code:"PRODUCT_REVIEW_QUEUE_CURSOR_INVALID"});
+    await expect(service.listReviewQueue({...admin,accountId:"fb000000-0000-4000-8000-00000000000b"},"pending_review",first.next_cursor,"1")).rejects.toMatchObject({code:"PRODUCT_REVIEW_QUEUE_CURSOR_INVALID"});
+    await expect(service.listReviewQueue(admin,"pending_review",null,"51")).rejects.toMatchObject({code:"PRODUCT_REVIEW_QUEUE_PAGE_LIMIT_INVALID"});
+    await expect(service.listReviewQueue(admin,"draft",null,"20")).rejects.toMatchObject({code:"PRODUCT_REVIEW_QUEUE_STATUS_INVALID"});
   });
 });

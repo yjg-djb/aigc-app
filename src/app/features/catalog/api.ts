@@ -8,6 +8,7 @@ import type {
   InventoryAlertResult,
   InventoryMovement,
   ProductReviewStatus,
+  ProductReviewQueuePage,
   ProductVariant,
   ProductVariantInput,
   ProductVariantGenerationInput,
@@ -36,19 +37,20 @@ export async function getProductCommerceDetail(
   return apiRequest<ProductCommerceDetail>(`/api/products/${encodeURIComponent(productId)}/detail${query}`);
 }
 
-export async function listProductReviews(status: ProductReviewStatus = "pending_review"): Promise<MarketApiProduct[]> {
-  return (await apiRequest<{ items: MarketApiProduct[] }>(`/api/admin/product-reviews?status=${encodeURIComponent(status)}`)).items;
+export async function listProductReviews(options:{status?:ProductReviewStatus;cursor?:string;limit?:number}={}):Promise<ProductReviewQueuePage>{
+  const parameters=new URLSearchParams();parameters.set("status",options.status||"pending_review");parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);
+  return apiRequest<ProductReviewQueuePage>(`/api/admin/product-reviews?${parameters.toString()}`);
 }
 
-export async function reviewProduct(productId: string, decision: "approve" | "reject", reason?: string,reviewVersionId?: string | null): Promise<MarketApiProduct> {
+export async function reviewProduct(productId:string,decision:"approve"|"reject",reason:string,reviewVersionId:string,idempotencyKey:string):Promise<MarketApiProduct>{
   return apiRequest<MarketApiProduct>(`/api/admin/product-reviews/${encodeURIComponent(productId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ decision, reason,review_version_id:reviewVersionId,idempotency_key:crypto.randomUUID() }),
+    body: JSON.stringify({decision,reason,review_version_id:reviewVersionId,idempotency_key:idempotencyKey}),
   });
 }
 
-export async function reviewProductsBatch(items:Array<{ product_id:string;review_version_id:string }>,decision:"approve"|"reject",reason=""):Promise<ProductReviewBatchResult>{
-  return apiRequest<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items,decision,reason,idempotency_key:crypto.randomUUID()})});
+export async function reviewProductsBatch(items:Array<{product_id:string;review_version_id:string}>,decision:"approve"|"reject",reason:string,idempotencyKey:string):Promise<ProductReviewBatchResult>{
+  return apiRequest<ProductReviewBatchResult>("/api/admin/product-reviews/batch",{method:"POST",body:JSON.stringify({items,decision,reason,idempotency_key:idempotencyKey})});
 }
 
 export async function listMerchantProducts(options:{status?:MerchantProductListStatus;cursor?:string;limit?:number}={}): Promise<MerchantProductPage> {
