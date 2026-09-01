@@ -1583,6 +1583,52 @@ on conflict(deployment_scope,bucket_started_at,name,value_bucket,rating,outcome)
 `;
 const experienceMetricMinuteRollupsMigration:PostgresMigration={id:"0040_experience_metric_minute_rollups",checksum:createHash("sha256").update(experienceMetricMinuteRollupsSql).digest("hex"),async up(transaction){await transaction.query(experienceMetricMinuteRollupsSql);}};
 
+const conversionFunnelDailyRollupsSql=`
+create table conversion_funnel_rollup_state(
+ singleton boolean primary key default true,coverage_started_on date not null,created_at timestamptz not null default now(),constraint conversion_funnel_rollup_state_singleton check(singleton)
+);
+create or replace function prevent_conversion_funnel_rollup_state_mutation() returns trigger language plpgsql as $$
+begin raise exception 'CONVERSION_FUNNEL_ROLLUP_STATE_IMMUTABLE';end $$;
+create trigger conversion_funnel_rollup_state_immutable before update or delete on conversion_funnel_rollup_state for each row execute function prevent_conversion_funnel_rollup_state_mutation();
+create table conversion_funnel_daily_rollups(
+ deployment_scope text not null,bucket_started_on date not null,event_name text not null,trusted boolean not null,quantity bigint not null,
+ primary key(deployment_scope,bucket_started_on,event_name,trusted),constraint conversion_funnel_daily_rollup_scope check(length(btrim(deployment_scope)) between 1 and 200),
+ constraint conversion_funnel_daily_rollup_event_name check(event_name in('cart_item_added','checkout_started','creation_started','generation_succeeded','order_created','payment_confirmed','repeat_purchase_confirmed','template_impression')),
+ constraint conversion_funnel_daily_rollup_quantity check(quantity>0)
+);
+create index conversion_funnel_daily_rollups_retention_idx on conversion_funnel_daily_rollups(bucket_started_on,deployment_scope,event_name,trusted);
+create or replace function validate_conversion_funnel_rollup_increment() returns trigger language plpgsql as $$
+begin
+ if new.deployment_scope<>old.deployment_scope or new.bucket_started_on<>old.bucket_started_on or new.event_name<>old.event_name or new.trusted<>old.trusted or new.quantity<=old.quantity then raise exception 'CONVERSION_FUNNEL_ROLLUP_INVALID_UPDATE';end if;
+ return new;
+end $$;
+create trigger conversion_funnel_daily_rollups_increment_only before update on conversion_funnel_daily_rollups for each row execute function validate_conversion_funnel_rollup_increment();
+create or replace function materialize_conversion_funnel_daily_rollups() returns trigger language plpgsql as $$
+begin
+ insert into conversion_funnel_daily_rollups(deployment_scope,bucket_started_on,event_name,trusted,quantity)
+ select deployment_scope,(created_at at time zone 'UTC')::date,event_name,trusted,sum(quantity)::bigint from inserted_conversion_events
+ group by deployment_scope,(created_at at time zone 'UTC')::date,event_name,trusted
+ on conflict(deployment_scope,bucket_started_on,event_name,trusted) do update set quantity=conversion_funnel_daily_rollups.quantity+excluded.quantity;
+ return null;
+end $$;
+lock table conversion_funnel_events in share row exclusive mode;
+insert into conversion_funnel_rollup_state(singleton,coverage_started_on) values(true,(now() at time zone 'UTC')::date-29);
+do $$
+declare backfill_rows integer;
+begin
+ if exists(select 1 from conversion_funnel_events event cross join conversion_funnel_rollup_state state where event.created_at>=(state.coverage_started_on::timestamp at time zone 'UTC') and event.created_at<=now() and (length(btrim(event.deployment_scope)) not between 1 and 200 or event.event_name not in('cart_item_added','checkout_started','creation_started','generation_succeeded','order_created','payment_confirmed','repeat_purchase_confirmed','template_impression'))) then raise exception 'CONVERSION_FUNNEL_ROLLUP_BACKFILL_INVALID';end if;
+ select count(*)::integer into backfill_rows from(select 1 from conversion_funnel_events event cross join conversion_funnel_rollup_state state where event.created_at>=(state.coverage_started_on::timestamp at time zone 'UTC') and event.created_at<=now() limit 500001) bounded;
+ if backfill_rows>500000 then raise exception 'CONVERSION_FUNNEL_ROLLUP_BACKFILL_TOO_LARGE';end if;
+end $$;
+insert into conversion_funnel_daily_rollups(deployment_scope,bucket_started_on,event_name,trusted,quantity)
+select event.deployment_scope,(event.created_at at time zone 'UTC')::date,event.event_name,event.trusted,sum(event.quantity)::bigint
+from conversion_funnel_events event cross join conversion_funnel_rollup_state state
+where event.created_at>=(state.coverage_started_on::timestamp at time zone 'UTC') and event.created_at<=now()
+group by event.deployment_scope,(event.created_at at time zone 'UTC')::date,event.event_name,event.trusted;
+create trigger conversion_funnel_events_daily_rollup after insert on conversion_funnel_events referencing new table as inserted_conversion_events for each statement execute function materialize_conversion_funnel_daily_rollups();
+`;
+const conversionFunnelDailyRollupsMigration:PostgresMigration={id:"0041_conversion_funnel_daily_rollups",checksum:createHash("sha256").update(conversionFunnelDailyRollupsSql).digest("hex"),async up(transaction){await transaction.query(conversionFunnelDailyRollupsSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -1624,4 +1670,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   alertRequeueReceiptsMigration,
   observabilityIngestReceiptsMigration,
   experienceMetricMinuteRollupsMigration,
+  conversionFunnelDailyRollupsMigration,
 ];
