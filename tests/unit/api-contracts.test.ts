@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b16");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b17");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -34,6 +34,10 @@ describe("API contract registry", () => {
     });
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/catalog-tasks?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskSummary[]; next_cursor: string|null; has_more: boolean }"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/catalog-tasks/:taskId/items?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskItemSummary[]; next_cursor: string|null; has_more: boolean }"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/orders?status&cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: MerchantFulfillmentQueueItem[]; next_cursor: string|null; has_more: boolean }"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/orders?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AdminOrderQueueItem[]; next_cursor: string|null; has_more: boolean }"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order"});
     expect(apiContracts).toContainEqual({
       method: "GET",
       path: "/api/account",

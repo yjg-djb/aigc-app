@@ -2137,6 +2137,16 @@ create index merchant_inventory_alert_page_idx on product_variants(id) include(p
 `;
 const merchantInventoryReadPaginationMigration:PostgresMigration={id:"0054_merchant_inventory_read_pagination",checksum:createHash("sha256").update(merchantInventoryReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantInventoryReadPaginationSql);}};
 
+const orderOperationsReadPaginationSql=`
+create index orders_admin_created_page_idx on orders(created_at desc,id desc);
+create index orders_admin_status_created_page_idx on orders(status,created_at desc,id desc);
+create index order_fulfillments_order_page_idx on order_fulfillments(order_id,created_at,id);
+create index order_fulfillments_store_updated_page_idx on order_fulfillments(store_id,updated_at desc,id desc) where status<>'pending_payment';
+create index order_fulfillments_store_status_updated_page_idx on order_fulfillments(store_id,status,updated_at desc,id desc);
+create index order_items_fulfillment_page_idx on order_items(fulfillment_id,created_at,id) where fulfillment_id is not null;
+`;
+const orderOperationsReadPaginationMigration:PostgresMigration={id:"0055_order_operations_read_pagination",checksum:createHash("sha256").update(orderOperationsReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(orderOperationsReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2192,4 +2202,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   productCategoryAuthorityMigration,
   merchantCatalogTaskReadAuthorityMigration,
   merchantInventoryReadPaginationMigration,
+  orderOperationsReadPaginationMigration,
 ];

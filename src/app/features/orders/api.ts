@@ -2,12 +2,15 @@ import { apiRequest } from "../../services/httpClient";
 import type {
   AdminOrderAction,
   AdminOrderStatus,
+  AdminOrderQueueItem,
   ApiOrder,
   ApiOrderFulfillment,
   CreateOrderCommand,
   CheckoutPreflight,
   MerchantOrderAction,
   MerchantOrderStatus,
+  MerchantFulfillmentQueueItem,
+  OrderQueuePage,
 } from "./types";
 
 export async function listOrders(): Promise<ApiOrder[]> {
@@ -30,8 +33,14 @@ export async function getOrder(orderId: string): Promise<ApiOrder> {
   return apiRequest<ApiOrder>(`/api/orders/${encodeURIComponent(orderId)}`);
 }
 
-export async function listAdminOrders(status: AdminOrderStatus = "all"): Promise<ApiOrder[]> {
-  return (await apiRequest<{ items: ApiOrder[] }>(`/api/admin/orders?status=${encodeURIComponent(status)}`)).items;
+export async function listAdminOrders(status: AdminOrderStatus = "all", options: { cursor?: string | null; limit?: number } = {}): Promise<OrderQueuePage<AdminOrderQueueItem>> {
+  const query = new URLSearchParams({ status, limit:String(options.limit ?? 20) });
+  if (options.cursor) query.set("cursor", options.cursor);
+  return apiRequest<OrderQueuePage<AdminOrderQueueItem>>(`/api/admin/orders?${query.toString()}`);
+}
+
+export async function getAdminOrder(orderId: string): Promise<ApiOrder> {
+  return apiRequest<ApiOrder>(`/api/admin/orders/${encodeURIComponent(orderId)}`);
 }
 
 export async function updateAdminOrder(orderId: string, input: {
@@ -48,8 +57,14 @@ export async function updateAdminOrder(orderId: string, input: {
   });
 }
 
-export async function listMerchantOrders(status: MerchantOrderStatus = "all"): Promise<ApiOrderFulfillment[]> {
-  return (await apiRequest<{ items: ApiOrderFulfillment[] }>(`/api/merchant/orders?status=${encodeURIComponent(status)}`)).items;
+export async function listMerchantOrders(status: MerchantOrderStatus = "all", options: { cursor?: string | null; limit?: number } = {}): Promise<OrderQueuePage<MerchantFulfillmentQueueItem>> {
+  const query = new URLSearchParams({ status, limit:String(options.limit ?? 20) });
+  if (options.cursor) query.set("cursor", options.cursor);
+  return apiRequest<OrderQueuePage<MerchantFulfillmentQueueItem>>(`/api/merchant/orders?${query.toString()}`);
+}
+
+export async function getMerchantOrder(fulfillmentId: string): Promise<ApiOrderFulfillment> {
+  return apiRequest<ApiOrderFulfillment>(`/api/merchant/orders/${encodeURIComponent(fulfillmentId)}`);
 }
 
 export async function updateMerchantOrder(fulfillmentId: string, input: {

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Ban, CheckCircle2, ChevronLeft, CircleDollarSign, Clock3, Loader2, PackageCheck, RefreshCw, Search, ShieldCheck, Truck } from "lucide-react";
 import {
+  getAdminOrder,
   listAdminOrders,
   updateAdminOrder,
 } from "../features/orders/api";
@@ -10,6 +11,7 @@ import type {
   ApiOrder,
 } from "../features/orders/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
+import { useOrderQueue } from "../features/orders/useOrderQueue";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",
@@ -44,49 +46,29 @@ function primaryAction(status: ApiOrder["status"]): { action: AdminOrderAction; 
 
 export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) {
   const [status, setStatus] = useState<AdminOrderStatus>("all");
-  const [orders, setOrders] = useState<ApiOrder[]>([]);
-  const [selected, setSelected] = useState<ApiOrder | null>(null);
+  const queue = useOrderQueue(status, listAdminOrders, getAdminOrder);
+  const selected = queue.selected;
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
   const [carrier, setCarrier] = useState("");
   const [trackingNo, setTrackingNo] = useState("");
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [afterSalesOpen,setAfterSalesOpen]=useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const rows = await listAdminOrders(status);
-      setOrders(rows);
-      setSelected(current => current ? rows.find(order => order.id === current.id) || null : null);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "无法读取平台订单");
-    } finally {
-      setLoading(false);
-    }
-  }, [status]);
-
-  useEffect(() => { void load(); }, [load]);
-
   const shownOrders = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) return orders;
-    return orders.filter(order => [
-      order.order_no,
-      order.addresses?.recipient,
-      order.addresses?.phone,
-      ...order.order_items.map(item => item.product_name),
-    ].some(value => String(value || "").toLowerCase().includes(normalized)));
-  }, [orders, query]);
+    if (!normalized) return queue.items;
+    return queue.items.filter(order => order.order_no.toLowerCase().includes(normalized));
+  }, [queue.items, query]);
 
-  const openOrder = (order: ApiOrder) => {
-    setSelected(order);
+  const openOrder = async (id: string) => {
+    setNotice("");
+    const order = await queue.open(id);
+    if (!order) return;
     setNote(order.admin_note || "");
     setCarrier(order.tracking_carrier || "");
     setTrackingNo(order.tracking_no || "");
-    setNotice("");
   };
 
   const runAction = async (action: AdminOrderAction) => {
@@ -96,15 +78,21 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
     setBusy(true);
     setNotice("");
     try {
-      const updated = await updateAdminOrder(selected.id, {
+      await updateAdminOrder(selected.id, {
         action,
         note: note.trim(),
         tracking_carrier: carrier.trim(),
         tracking_no: trackingNo.trim(),
       });
-      setSelected({ ...selected, ...updated });
-      setNotice(action === "ship" ? "订单已发货并通知用户" : action === "refund" ? "退款结果已记录并通知用户" : "订单状态已更新");
-      await load();
+      const authoritative = await queue.refreshAfterWrite(selected.id);
+      if (!authoritative) {
+        setNotice("操作已提交，但权威状态重读失败；请重试读取详情后再判断结果");
+        return;
+      }
+      setNote(authoritative.admin_note || "");
+      setCarrier(authoritative.tracking_carrier || "");
+      setTrackingNo(authoritative.tracking_no || "");
+      setNotice(action === "ship" ? "权威状态确认：订单已发货" : action === "refund" ? "权威状态确认：退款结果已记录" : "权威状态确认：订单已更新");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "订单处理失败");
     } finally {
@@ -120,32 +108,36 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
       <header className="flex flex-shrink-0 items-center justify-between px-5 pb-3 pt-11">
-        <button onClick={selected ? () => setSelected(null) : onBack} className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
+        <button onClick={selected ? queue.close : onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label={selected ? "返回订单列表" : "返回市场"}><ChevronLeft size={18} /></button>
         <div className="text-center"><h1 className="text-[18px] font-extrabold text-slate-950">平台订单管理</h1><p className="text-[10px] text-slate-400">收款确认 · 生产 · 发货 · 售后</p></div>
-        <button onClick={()=>setAfterSalesOpen(true)} aria-label="平台售后" className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-50 text-cyan-700"><ShieldCheck size={17} /></button>
+        <button onClick={()=>setAfterSalesOpen(true)} aria-label="平台售后" className="flex h-11 w-11 items-center justify-center rounded-full bg-cyan-50 text-cyan-700"><ShieldCheck size={17} /></button>
       </header>
 
       <main className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-8 scrollbar-hide">
         {!selected && (
           <>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {([['all','全部'],['pending_payment','待付款'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} onClick={() => setStatus(value)} className={`h-8 flex-shrink-0 rounded-full px-3 text-[10px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
+              {([['all','全部'],['pending_payment','待付款'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const).map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
             </div>
-            <div className="flex h-10 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索订单号、收货人或商品" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
+            <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索平台订单号" value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
 
-            {loading ? <div className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : shownOrders.length === 0 ? (
+            {queue.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-20 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取订单</div> : queue.error ? (
+              <div role="alert" className="rounded-[22px] bg-white p-5 text-center ring-1 ring-rose-100"><p className="text-[12px] font-bold text-rose-700">{queue.error}</p><button onClick={()=>void queue.retry()} className="mt-3 h-11 rounded-[13px] bg-slate-950 px-5 text-[11px] font-extrabold text-white">重试</button></div>
+            ) : shownOrders.length === 0 ? (
               <div className="rounded-[22px] bg-white py-16 text-center ring-1 ring-slate-100"><PackageCheck size={28} className="mx-auto mb-3 text-slate-300" /><p className="text-[13px] font-extrabold text-slate-700">当前没有匹配订单</p></div>
             ) : (
               <div className="space-y-3">
                 {shownOrders.map(order => (
-                  <button key={order.id} onClick={() => openOrder(order)} className="w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
-                    <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.created_at)} · {order.order_items.length} 个商品</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
-                    <p className="mt-3 truncate text-[11px] font-bold text-slate-600">{order.order_items.map(item => item.product_name).join("、") || "暂无商品明细"}</p>
-                    <div className="mt-3 flex items-center justify-between"><span className="text-[10px] text-slate-400">{order.addresses?.recipient || "未填写收货人"}</span><strong className="text-[15px] text-slate-950">¥{Number(order.total).toLocaleString("zh-CN")}</strong></div>
+                  <button key={order.id} onClick={() => void openOrder(order.id)} className="min-h-11 w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
+                    <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.created_at)} · {order.item_count} 个商品 · {order.fulfillment_count} 个履约单</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
+                    <div className="mt-3 flex items-center justify-end"><strong className="text-[15px] text-slate-950">¥{Number(order.total).toLocaleString("zh-CN")}</strong></div>
                   </button>
                 ))}
+                {queue.continuationError && <div role="alert" className="rounded-[14px] bg-rose-50 p-3 text-center text-[11px] font-bold text-rose-700">{queue.continuationError}<button onClick={()=>void queue.retryMore()} className="ml-2 underline">重试续页</button></div>}
+                {queue.hasMore && <button disabled={queue.loadingMore} onClick={()=>void queue.loadMore()} className="flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-50">{queue.loadingMore && <Loader2 size={15} className="animate-spin" />}{queue.loadingMore ? "正在加载" : "加载更多"}</button>}
               </div>
             )}
+            {(queue.detailLoading || queue.detailError) && <p role={queue.detailError ? "alert" : "status"} aria-live="polite" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{queue.detailError || "正在读取完整订单详情"}</p>}
           </>
         )}
 
@@ -193,7 +185,7 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
           </>
         )}
 
-        {notice && <p className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
+        {notice && <p role="status" aria-live="polite" className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
       </main>
     </div>
   );

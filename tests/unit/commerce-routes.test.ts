@@ -15,6 +15,30 @@ const principal = {
 };
 
 describe("commerce route authority receipts", () => {
+  it("passes bounded operations queue queries and routes exact detail reads", async () => {
+    const listMerchantOrders = vi.fn().mockResolvedValue({ items:[], next_cursor:null, has_more:false });
+    const getMerchantOrder = vi.fn().mockResolvedValue({ id:"fulfillment-1" });
+    const listAdminOrders = vi.fn().mockResolvedValue({ items:[], next_cursor:null, has_more:false });
+    const getAdminOrder = vi.fn().mockResolvedValue({ id:"order-1" });
+    const send = vi.fn();
+    const route = createCommerceRoutes({
+      service:{ listMerchantOrders, getMerchantOrder, listAdminOrders, getAdminOrder } as never,
+      authenticate:vi.fn().mockResolvedValue(principal),
+      readJsonBody:vi.fn(),
+      send,
+    });
+
+    await route({ req:{ method:"GET", headers:{} } as never, res:{ setHeader:vi.fn() } as never, url:new URL("https://api.example.test/api/merchant/orders?status=paid&cursor=merchant-cursor&limit=17") });
+    await route({ req:{ method:"GET", headers:{} } as never, res:{ setHeader:vi.fn() } as never, url:new URL("https://api.example.test/api/merchant/orders/91000000-0000-4000-8000-000000000001") });
+    await route({ req:{ method:"GET", headers:{} } as never, res:{ setHeader:vi.fn() } as never, url:new URL("https://api.example.test/api/admin/orders?status=processing&cursor=admin-cursor&limit=19") });
+    await route({ req:{ method:"GET", headers:{} } as never, res:{ setHeader:vi.fn() } as never, url:new URL("https://api.example.test/api/admin/orders/91000000-0000-4000-8000-000000000002") });
+
+    expect(listMerchantOrders).toHaveBeenCalledWith(principal, "paid", "merchant-cursor", "17");
+    expect(getMerchantOrder).toHaveBeenCalledWith(principal, "91000000-0000-4000-8000-000000000001");
+    expect(listAdminOrders).toHaveBeenCalledWith(principal, "processing", "admin-cursor", "19");
+    expect(getAdminOrder).toHaveBeenCalledWith(principal, "91000000-0000-4000-8000-000000000002");
+  });
+
   it("passes opaque order cursors and bounded page sizes to the service", async () => {
     const listOrders = vi.fn().mockResolvedValue({ items: [], next_cursor: null });
     const send = vi.fn();
