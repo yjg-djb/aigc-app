@@ -5,9 +5,12 @@ import type { NotificationOutboxDispatcher } from "./notification-outbox.ts";
 
 export type OrderStatus="pending_payment"|"paid"|"processing"|"shipped"|"completed"|"cancelled"|"refunded";
 export type PaymentStatus="unpaid"|"paid"|"refunding"|"refunded"|"failed";
+export const COMMERCE_ADDRESS_LIMIT=20;
+export const COMMERCE_CART_ITEM_LIMIT=50;
 
 export interface AddressRecord { readonly id:string;readonly user_id:string;readonly recipient:string;readonly phone:string;readonly province:string;readonly city:string;readonly district:string;readonly detail:string;readonly is_default:boolean;readonly created_at:string;readonly updated_at:string; }
-export interface CartRecord { readonly id:string;readonly user_id:string;readonly product_id:string;readonly variant_id:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>;readonly products?:Readonly<Record<string,unknown>>;readonly created_at:string;readonly updated_at:string; }
+export interface CartProductProjection { readonly id:string;readonly name:string;readonly cover_url:string|null;readonly base_price:number;readonly currency:string;readonly price_version:string; }
+export interface CartRecord { readonly id:string;readonly user_id:string;readonly product_id:string;readonly variant_id:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>;readonly products?:CartProductProjection;readonly created_at:string;readonly updated_at:string; }
 export interface CartSnapshot { readonly items:readonly CartRecord[];readonly version:string; }
 export interface OrderRecord extends Readonly<Record<string,unknown>> { readonly id:string;readonly order_no:string;readonly status:OrderStatus;readonly payment_status:PaymentStatus;readonly order_items:readonly Readonly<Record<string,unknown>>[];readonly order_fulfillments:readonly Readonly<Record<string,unknown>>[]; }
 export interface OrderCursor { readonly at:string;readonly id:string;readonly userId:string; }
@@ -44,10 +47,12 @@ export interface CommerceMutationResult { readonly ok:true; }
 export interface CommerceRepository extends NotificationOutboxDispatcher {
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   listAddresses(userId:string):Promise<readonly AddressRecord[]>;
+  getAddress(userId:string,addressId:string):Promise<AddressRecord|null>;
   createAddress(userId:string,input:AddressInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<AddressRecord>>;
   updateAddress(userId:string,addressId:string,input:AddressInput,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<AddressRecord>>;
   deleteAddress(userId:string,addressId:string,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CommerceMutationResult>>;
   listCart(userId:string):Promise<CartSnapshot>;
+  getCartItem(userId:string,itemId:string):Promise<CartRecord|null>;
   addCart(userId:string,input:CartInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CartRecord>>;
   updateCart(userId:string,itemId:string,input:Pick<CartInput,"quantity"|"customization">,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CartRecord>>;
   removeCart(userId:string,itemId:string,expectedUpdatedAt:string,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<CommerceMutationResult>>;
@@ -83,8 +88,9 @@ function object(value:unknown):Readonly<Record<string,unknown>> { return value&&
 export function commerceError(message:string,statusCode=400,code="COMMERCE_INPUT_INVALID"):Error { return Object.assign(new Error(message),{statusCode,code,expose:true}); }
 export function requireCommerceUuid(value:unknown,label="资源"):string { const id=String(value||"").trim().toLowerCase();if(!UUID.test(id))throw commerceError(`${label}标识无效`,400,"INVALID_RESOURCE_ID");return id; }
 export function normalizeQuantity(value:unknown):number { const quantity=Number(value??1);if(!Number.isInteger(quantity)||quantity<1||quantity>99)throw commerceError("商品数量必须在 1 到 99 之间",400,"CHECKOUT_QUANTITY_INVALID");return quantity; }
-export function normalizeCartInput(value:unknown):CartInput { const body=object(value);return{productId:requireCommerceUuid(body.productId,"商品"),variantId:body.variantId?requireCommerceUuid(body.variantId,"规格"):null,quantity:normalizeQuantity(body.quantity),customization:object(body.customization),expectedUpdatedAt:normalizeExpectedUpdatedAt(body)}; }
-export function normalizeCartUpdate(value:unknown):Pick<CartInput,"quantity"|"customization"> { const body=object(value);return{quantity:normalizeQuantity(body.quantity),customization:object(body.customization)}; }
+function normalizeCartCustomization(value:unknown):Readonly<Record<string,unknown>> { const customization=object(value);if(JSON.stringify(customization).length>12000)throw commerceError("单件商品的定制信息过长",400,"CHECKOUT_CUSTOMIZATION_TOO_LARGE");return customization; }
+export function normalizeCartInput(value:unknown):CartInput { const body=object(value);return{productId:requireCommerceUuid(body.productId,"商品"),variantId:body.variantId?requireCommerceUuid(body.variantId,"规格"):null,quantity:normalizeQuantity(body.quantity),customization:normalizeCartCustomization(body.customization),expectedUpdatedAt:normalizeExpectedUpdatedAt(body)}; }
+export function normalizeCartUpdate(value:unknown):Pick<CartInput,"quantity"|"customization"> { const body=object(value);return{quantity:normalizeQuantity(body.quantity),customization:normalizeCartCustomization(body.customization)}; }
 export function normalizeAddressInput(value:unknown):AddressInput { const body=object(value),recipient=text(body.recipient,80),phone=text(body.phone,40),detail=text(body.detail,300);if(!recipient||!phone||!detail)throw commerceError("请完整填写收货人、手机号和详细地址",400,"ADDRESS_INPUT_INVALID");return{recipient,phone,province:text(body.province,80),city:text(body.city,80),district:text(body.district,80),detail,isDefault:Boolean(body.isDefault??body.is_default)}; }
 export function normalizeExpectedUpdatedAt(value:unknown,required:true):string;
 export function normalizeExpectedUpdatedAt(value:unknown,required?:false):string|null;

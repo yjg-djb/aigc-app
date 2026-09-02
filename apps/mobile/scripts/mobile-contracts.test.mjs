@@ -2361,6 +2361,7 @@ test("reads protected cart and orders through one client and normalizes trusted 
       if (path === "/api/cart") {
         return {
           cart_version: checkoutFixture.expectedCartVersion,
+          item_limit: 50,
           items: [{
             id: "70000000-0000-4000-8000-000000000001",
             product_id: checkoutFixture.items[0].productId,

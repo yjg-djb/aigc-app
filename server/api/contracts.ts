@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b20";
+export const API_CONTRACT_VERSION = "2026-09-02-b21";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -81,12 +81,14 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/content-cases?queue&type&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: ContentCaseItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/admin/content-cases/:type/:resourceId/events?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: ContentModerationEventItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"PATCH",path:"/api/admin/content-cases/:type/:resourceId",access:"admin",successStatus:200,successShape:"ContentModerationEvent" },
-  { method:"GET",path:"/api/cart",access:"user",successStatus:200,successShape:"{ items: CartItem[], cart_version: UUID }" },
+  { method:"GET",path:"/api/cart",access:"user",successStatus:200,successShape:"{ items: CartItem[0..50] (minimal checkout product projection), cart_version: UUID, item_limit: 50 }" },
+  { method:"GET",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem (owned exact minimal checkout projection)" },
   { method:"POST",path:"/api/cart",access:"user",successStatus:201,successShape:"CartItem + IdempotencyReceiptHeaders" },
   { method:"PATCH",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
   { method:"DELETE",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
   { method:"DELETE",path:"/api/cart/product/:productId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders" },
-  { method:"GET",path:"/api/addresses",access:"user",successStatus:200,successShape:"{ items: Address[] }" },
+  { method:"GET",path:"/api/addresses",access:"user",successStatus:200,successShape:"{ items: Address[0..20], item_limit: 20 }" },
+  { method:"GET",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address (owned exact projection)" },
   { method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address + IdempotencyReceiptHeaders" },
   { method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
   { method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },

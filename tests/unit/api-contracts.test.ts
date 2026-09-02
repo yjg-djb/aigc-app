@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b20");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b21");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -37,6 +37,8 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/creations?cursor&limit",access:"user",successStatus:200,successShape:"{ items: OwnedCreationSummary[]; next_cursor: string|null; has_more: boolean }"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/favorites?cursor&limit",access:"user",successStatus:200,successShape:"{ items: FavoriteState[]; next_cursor: string|null; has_more: boolean }"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"FavoriteState"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address (owned exact projection)"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem (owned exact minimal checkout projection)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/orders?status&cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: MerchantFulfillmentQueueItem[]; next_cursor: string|null; has_more: boolean }"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment"});
     expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment + IdempotencyReceiptHeaders"});

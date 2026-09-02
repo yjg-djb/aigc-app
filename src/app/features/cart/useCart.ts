@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
 import { useAccountState } from "../shared/useAccountState";
@@ -58,6 +58,15 @@ export function useCart({
     () => presentationDemo ? initialCartLines() : EMPTY_CART_LINES,
     EMPTY_CART_LINES,
   );
+  const sessionRevision = useRef(0);
+  const pendingIntents = useRef(new Map<string,string>());
+  const busyLines = useRef(new Set<string>());
+
+  useEffect(() => {
+    sessionRevision.current += 1;
+    pendingIntents.current.clear();
+    busyLines.current.clear();
+  }, [accountKey, cloudModeEnabled, hasCloudIdentity]);
 
   useEffect(() => {
     if (!presentationDemo) return;
@@ -125,18 +134,27 @@ export function useCart({
       onNotice("已加入购物车（仅保存在本机）");
       return;
     }
+    if(busyLines.current.has(key)){onNotice("购物车状态正在确认，请稍候");return;}
+    const intent=`add:${item.remoteId}:${variant?.id??"base"}:${JSON.stringify(variant?.attributes??{})}`,idempotencyKey=pendingIntents.current.get(intent)??crypto.randomUUID(),revision=sessionRevision.current;
+    pendingIntents.current.set(intent,idempotencyKey);
+    busyLines.current.add(key);
     try {
       const created = await addCartItem({
         productId: item.remoteId,
         variantId: variant?.id,
         quantity: 1,
         customization: variant?.attributes,
-      });
+      },idempotencyKey);
+      if(sessionRevision.current!==revision)return;
+      pendingIntents.current.delete(intent);
       setLines(current => current.map(candidate => candidate.key === key ? { ...candidate, remoteCartId:created.id, remoteUpdatedAt:created.updated_at } : candidate));
       onNotice("已加入购物车并同步");
-    } catch {
+    } catch(caught) {
+      if(sessionRevision.current!==revision)return;
       setLines(current => current.filter(candidate => candidate.key !== key));
-      onNotice("购物车同步失败，操作已撤销，请稍后重试");
+      onNotice(caught instanceof Error?`${caught.message}，操作已撤销，可稍后重试`:"购物车同步失败，操作已撤销，请稍后重试");
+    } finally {
+      busyLines.current.delete(key);
     }
   };
 
@@ -144,18 +162,27 @@ export function useCart({
     const key = item.cartLineId ?? cartLineKey(item.id, item.selectedVariant?.id);
     const previous = lines.find(line => line.key === key);
     if (!previous) return;
+    if(previous.remoteCartId&&cloudModeEnabled&&hasCloudIdentity&&busyLines.current.has(key)){onNotice("购物车状态正在确认，请稍候");return;}
     setLines(current => current.filter(line => line.key !== key));
     if (!previous.remoteCartId || !cloudModeEnabled || !hasCloudIdentity) {
       onNotice("已移出购物车（仅保存在本机）");
       return;
     }
+    const intent=`remove:${previous.remoteCartId}:${previous.remoteUpdatedAt??"missing"}`,idempotencyKey=pendingIntents.current.get(intent)??crypto.randomUUID(),revision=sessionRevision.current;
+    pendingIntents.current.set(intent,idempotencyKey);
+    busyLines.current.add(key);
     try {
       if (!previous.remoteUpdatedAt) throw new Error("购物车条目缺少服务端版本，请重新读取后再删除");
-      await removeCartItem(previous.remoteCartId, previous.remoteUpdatedAt);
+      await removeCartItem(previous.remoteCartId,previous.remoteUpdatedAt,idempotencyKey);
+      if(sessionRevision.current!==revision)return;
+      pendingIntents.current.delete(intent);
       onNotice("已移出购物车并同步");
-    } catch {
+    } catch(caught) {
+      if(sessionRevision.current!==revision)return;
       setLines(current => current.some(line => line.key === key) ? current : [previous, ...current]);
-      onNotice("购物车同步失败，操作已撤销，请稍后重试");
+      onNotice(caught instanceof Error?`${caught.message}，操作已撤销，可稍后重试`:"购物车同步失败，操作已撤销，请稍后重试");
+    } finally {
+      busyLines.current.delete(key);
     }
   };
 
@@ -166,25 +193,34 @@ export function useCart({
     const maxQuantity = Math.min(item.selectedVariant?.stock ?? 99, 99);
     const quantity = Math.max(1, Math.min(requestedQuantity, maxQuantity));
     if (quantity === previous.quantity) return;
+    if(item.remoteId&&cloudModeEnabled&&hasCloudIdentity&&busyLines.current.has(key)){onNotice("购物车状态正在确认，请稍候");return;}
     setLines(current => current.map(line => line.key === key ? { ...line, quantity } : line));
     if (!item.remoteId || !cloudModeEnabled || !hasCloudIdentity) return;
+    const intent=`quantity:${previous.remoteCartId??item.remoteId}:${previous.remoteUpdatedAt??"new"}:${quantity}:${JSON.stringify(item.selectedVariant?.attributes??{})}`,idempotencyKey=pendingIntents.current.get(intent)??crypto.randomUUID(),revision=sessionRevision.current;
+    pendingIntents.current.set(intent,idempotencyKey);
+    busyLines.current.add(key);
     try {
       let updated;
       if (previous.remoteCartId) {
         if (!previous.remoteUpdatedAt) throw new Error("购物车条目缺少服务端版本，请重新读取后再修改");
-        updated = await updateCartItem(previous.remoteCartId, { quantity, customization:item.selectedVariant?.attributes }, previous.remoteUpdatedAt);
+        updated = await updateCartItem(previous.remoteCartId,{quantity,customization:item.selectedVariant?.attributes},previous.remoteUpdatedAt,idempotencyKey);
       } else {
         updated = await addCartItem({
             productId:item.remoteId,
             variantId:item.selectedVariant?.id,
             quantity,
             customization:item.selectedVariant?.attributes,
-          });
+          },idempotencyKey);
       }
+      if(sessionRevision.current!==revision)return;
+      pendingIntents.current.delete(intent);
       setLines(current => current.map(line => line.key === key ? { ...line, remoteCartId:updated.id, remoteUpdatedAt:updated.updated_at } : line));
     } catch (caught) {
+      if(sessionRevision.current!==revision)return;
       setLines(current => current.map(line => line.key === key ? previous : line));
       onNotice(caught instanceof Error ? caught.message : "数量更新失败，已恢复原数量");
+    } finally {
+      busyLines.current.delete(key);
     }
   };
 

@@ -15,6 +15,18 @@ const principal = {
 };
 
 describe("commerce route authority receipts", () => {
+  it("routes exact owned address and cart authority reads without treating product paths as cart items",async()=>{
+    const getAddress=vi.fn().mockResolvedValue({id:"address-1"}),getCartItem=vi.fn().mockResolvedValue({id:"cart-1"}),send=vi.fn();
+    const route=createCommerceRoutes({service:{getAddress,getCartItem} as never,authenticate:vi.fn().mockResolvedValue(principal),readJsonBody:vi.fn(),send});
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{setHeader:vi.fn()} as never,url:new URL("https://api.example.test/api/addresses/91000000-0000-4000-8000-000000000001")})).toBe(true);
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{setHeader:vi.fn()} as never,url:new URL("https://api.example.test/api/cart/92000000-0000-4000-8000-000000000001")})).toBe(true);
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{setHeader:vi.fn()} as never,url:new URL("https://api.example.test/api/cart/product/93000000-0000-4000-8000-000000000001")})).toBe(false);
+    expect(getAddress).toHaveBeenCalledWith(principal,"91000000-0000-4000-8000-000000000001");
+    expect(getCartItem).toHaveBeenCalledWith(principal,"92000000-0000-4000-8000-000000000001");
+    expect(getCartItem).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
   it("passes bounded operations queue queries and routes exact detail reads", async () => {
     const listMerchantOrders = vi.fn().mockResolvedValue({ items:[], next_cursor:null, has_more:false });
     const getMerchantOrder = vi.fn().mockResolvedValue({ id:"fulfillment-1" });

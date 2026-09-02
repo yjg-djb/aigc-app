@@ -15,6 +15,8 @@ import type {
 } from "./commerceTypes.ts";
 
 type UnknownRecord = Record<string, unknown>;
+const ADDRESS_COLLECTION_LIMIT=20;
+const CART_COLLECTION_LIMIT=50;
 
 function invalid(path: string): never {
   throw new MobileApiError({
@@ -100,7 +102,9 @@ export function decodeCommerceAddress(value: unknown, path = "address"): Commerc
 
 export function decodeCommerceAddressList(value: unknown): readonly CommerceAddress[] {
   const source = record(value, "addresses");
-  return array(source.items, "addresses.items").map((item, index) => decodeCommerceAddress(item, `addresses.items[${index}]`));
+  const items=array(source.items, "addresses.items");
+  if(integer(source.item_limit,"addresses.item_limit",1)!==ADDRESS_COLLECTION_LIMIT||items.length>ADDRESS_COLLECTION_LIMIT)return invalid("addresses.item_limit");
+  return items.map((item, index) => decodeCommerceAddress(item, `addresses.items[${index}]`));
 }
 
 function decodeCartProduct(value: unknown, path: string): CommerceCartItem["product"] {
@@ -136,8 +140,10 @@ export function decodeCommerceCart(value: unknown): readonly CommerceCartItem[] 
 
 export function decodeCommerceCartSnapshot(value: unknown): CommerceCartSnapshot {
   const source = record(value, "cart");
+  const items=array(source.items, "cart.items");
+  if(integer(source.item_limit,"cart.item_limit",1)!==CART_COLLECTION_LIMIT||items.length>CART_COLLECTION_LIMIT)return invalid("cart.item_limit");
   return {
-    items: array(source.items, "cart.items").map((item, index) => decodeCommerceCartItem(item, `cart.items[${index}]`)),
+    items: items.map((item, index) => decodeCommerceCartItem(item, `cart.items[${index}]`)),
     version: nonEmptyText(source.cart_version, "cart.cart_version"),
   };
 }

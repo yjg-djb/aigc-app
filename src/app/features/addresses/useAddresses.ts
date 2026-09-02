@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAccountState } from "../shared/useAccountState";
 import { createAddress, listAddresses } from "./api";
 import type { ApiAddress } from "./types";
@@ -24,6 +24,13 @@ export function useAddresses({
 }: AddressesOptions) {
   const accountKey = presentationDemo ? "demo" : accountId ?? "anonymous";
   const [items, setItems] = useAccountState(accountKey, () => EMPTY_ADDRESSES, EMPTY_ADDRESSES);
+  const sessionRevision = useRef(0);
+  const pendingCreate = useRef<{ readonly fingerprint:string; readonly key:string } | null>(null);
+
+  useEffect(() => {
+    sessionRevision.current += 1;
+    pendingCreate.current = null;
+  }, [accountKey, cloudModeEnabled, hasCloudIdentity]);
 
   useEffect(() => {
     if (!cloudModeEnabled || !hasCloudIdentity || catalogLoading) return;
@@ -39,7 +46,11 @@ export function useAddresses({
   }, [accountId, catalogLoading, cloudModeEnabled, hasCloudIdentity, onNotice, setItems]);
 
   const create = async (input: Omit<ApiAddress, "id">) => {
-    const created = await createAddress(input);
+    const fingerprint=JSON.stringify(input),previous=pendingCreate.current,key=previous?.fingerprint===fingerprint?previous.key:crypto.randomUUID(),revision=sessionRevision.current;
+    pendingCreate.current={fingerprint,key};
+    const created = await createAddress(input,key);
+    if(sessionRevision.current!==revision)throw new Error("账号会话已经变化，旧地址写入结果已丢弃");
+    pendingCreate.current=null;
     setItems(current => [
       created,
       ...current

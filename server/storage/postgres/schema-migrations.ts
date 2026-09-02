@@ -2226,6 +2226,32 @@ create trigger content_favorite_mutation_receipts_immutable before update or del
 `;
 const ownedCollectionsAuthorityMigration:PostgresMigration={id:"0059_owned_collections_authority",checksum:createHash("sha256").update(ownedCollectionsAuthoritySql).digest("hex"),async up(transaction){await transaction.query(ownedCollectionsAuthoritySql);}};
 
+const checkoutCollectionsAuthoritySql=`
+do $$begin
+ if exists(select 1 from addresses group by user_id having count(*)>20) then raise exception 'ADDRESS_COLLECTION_LIMIT_BACKFILL_EXCEEDED' using errcode='23514';end if;
+ if exists(select 1 from cart_items group by user_id having count(*)>50) then raise exception 'CART_COLLECTION_LIMIT_BACKFILL_EXCEEDED' using errcode='23514';end if;
+ if exists(select 1 from addresses where length(btrim(recipient)) not between 1 and 80 or length(btrim(phone)) not between 1 and 40 or length(province)>80 or length(city)>80 or length(district)>80 or length(btrim(detail)) not between 1 and 300) then raise exception 'ADDRESS_FIELD_BOUNDS_BACKFILL_INVALID' using errcode='23514';end if;
+ if exists(select 1 from cart_items where jsonb_typeof(customization)<>'object' or pg_column_size(customization)>16384) then raise exception 'CART_CUSTOMIZATION_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+alter table addresses add constraint addresses_checkout_field_bounds check(length(btrim(recipient)) between 1 and 80 and length(btrim(phone)) between 1 and 40 and length(province)<=80 and length(city)<=80 and length(district)<=80 and length(btrim(detail)) between 1 and 300);
+alter table cart_items add constraint cart_items_checkout_customization_bounds check(jsonb_typeof(customization)='object' and pg_column_size(customization)<=16384);
+create index addresses_owner_checkout_idx on addresses(user_id,is_default desc,updated_at desc,id desc);
+create index cart_items_owner_checkout_idx on cart_items(user_id,updated_at desc,id desc);
+create or replace function enforce_address_collection_limit() returns trigger language plpgsql as $$begin
+ perform pg_advisory_xact_lock(hashtextextended('address:'||new.user_id::text,0));
+ if (select count(*) from addresses where user_id=new.user_id)>=20 then raise exception 'ADDRESS_COLLECTION_LIMIT_EXCEEDED' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger addresses_collection_limit before insert on addresses for each row execute function enforce_address_collection_limit();
+create or replace function enforce_cart_collection_limit() returns trigger language plpgsql as $$begin
+ perform pg_advisory_xact_lock(hashtextextended('cart-limit:'||new.user_id::text,0));
+ if (select count(*) from cart_items where user_id=new.user_id)>=50 then raise exception 'CART_COLLECTION_LIMIT_EXCEEDED' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger cart_items_collection_limit before insert on cart_items for each row execute function enforce_cart_collection_limit();
+`;
+const checkoutCollectionsAuthorityMigration:PostgresMigration={id:"0060_checkout_collections_authority",checksum:createHash("sha256").update(checkoutCollectionsAuthoritySql).digest("hex"),async up(transaction){await transaction.query(checkoutCollectionsAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2286,4 +2312,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   notificationAuthorityMigration,
   notificationOutboxDeliveryMigration,
   ownedCollectionsAuthorityMigration,
+  checkoutCollectionsAuthorityMigration,
 ];
