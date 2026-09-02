@@ -1,16 +1,38 @@
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
-import { apiRequest } from "../../services/httpClient";
+import { apiRequest, apiRequestWithMetadata } from "../../services/httpClient";
 import type { AiDesignConcept, AiGenerationBudget, AiGuideResponse, DesignSessionDetail, DisplayGenerationSession, GenerateProductInput, GeneratedAsset, GenerationJobStatus, GenerateSceneInput, GuideProductInput, RecentCreativeTemplate } from "./types";
 
-export function getGenerationStatus(generationId:string):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/generations/${encodeURIComponent(generationId)}`);}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const GENERATION_STATUSES=new Set(["queued","processing","completed","failed","cancel_requested","cancelled"]);
+function generationProtocolError(message:string,requestId:string|null):Error{return new Error(requestId?`${message}（Trace ID：${requestId}）`:message);}
+function generationKey(value:string):string{const normalized=value.trim().toLowerCase();if(!UUID.test(normalized))throw new Error("AI 生成幂等键无效");return normalized;}
+function decodeGenerationJob(value:unknown,requestId:string|null):GenerationJobStatus{
+  if(!value||typeof value!=="object"||Array.isArray(value))throw generationProtocolError("AI 生成权威响应格式无效",requestId);
+  const source=value as Record<string,unknown>,generationId=String(source.generationId||"").trim().toLowerCase(),status=String(source.status||""),mode=String(source.mode||""),model=String(source.model||""),billing=source.billing;
+  if(!UUID.test(generationId)||!GENERATION_STATUSES.has(status)||!(["live","demo"] as string[]).includes(mode)||!model||typeof source.retryable!=="boolean"||typeof source.createdAt!=="string"||!Number.isFinite(Date.parse(source.createdAt))||source.imageUrl!=null&&typeof source.imageUrl!=="string"||!billing||typeof billing!=="object"||Array.isArray(billing))throw generationProtocolError("AI 生成权威响应字段无效",requestId);
+  const price=billing as Record<string,unknown>,estimatedCredits=Number(price.estimatedCredits),priceVersion=String(price.priceVersion||"");
+  if(!Number.isFinite(estimatedCredits)||estimatedCredits<0||!priceVersion||price.failurePolicy!=="provider_invoked")throw generationProtocolError("AI 生成计费权威字段无效",requestId);
+  return{...source,generationId,status:status as GenerationJobStatus["status"],mode:mode as GenerationJobStatus["mode"],model,retryable:source.retryable,createdAt:source.createdAt,billing:{estimatedCredits,priceVersion,failurePolicy:"provider_invoked"}} as GenerationJobStatus;
+}
+export async function getGenerationStatus(generationId:string):Promise<GenerationJobStatus>{const key=generationKey(generationId),response=await apiRequestWithMetadata<unknown>(`/api/ai/generations/${encodeURIComponent(key)}`);return decodeGenerationJob(response.data,response.requestId);}
 async function waitForGeneration(initial:GenerationJobStatus):Promise<GeneratedAsset>{let job=initial;const deadline=Date.now()+180_000;while(["queued","processing","cancel_requested"].includes(job.status)){if(Date.now()>=deadline)throw new Error("AI 生成仍在处理中，请稍后在作品中查看");await new Promise(resolve=>window.setTimeout(resolve,700));job=await getGenerationStatus(job.generationId);}if(job.status!=="completed"||!job.imageUrl)throw new Error(job.errorMessage|| (job.status==="cancelled"?"AI 生成已取消":"AI 生成失败，请稍后重试"));return{generationId:job.generationId,imageUrl:job.imageUrl,mode:job.mode,status:"completed"};}
 
-export async function generateProductDesign(input: GenerateProductInput): Promise<GeneratedAsset> {
+function sameBilling(left:GenerationJobStatus["billing"],right:GenerationJobStatus["billing"]):boolean{return left===null&&right===null||Boolean(left&&right&&left.estimatedCredits===right.estimatedCredits&&left.priceVersion===right.priceVersion&&left.failurePolicy===right.failurePolicy);}
+async function admitGeneration(task:"product-generation"|"display-generation",input:GenerateProductInput|GenerateSceneInput,idempotencyKey:string):Promise<GenerationJobStatus>{
+  const key=generationKey(idempotencyKey),response=await apiRequestWithMetadata<unknown>("/api/ai/orchestrate",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({task,input:{...input,idempotency_key:key}})});
+  if(response.idempotencyKey!==key||response.idempotencyReplayed===null)throw generationProtocolError("AI 生成写入缺少可验证的幂等回执，当前结果尚未确认",response.requestId);
+  const receipt=decodeGenerationJob(response.data,response.requestId);
+  if(receipt.generationId!==key)throw generationProtocolError("AI 生成回执未绑定当前生成意图",response.requestId);
+  const authority=await getGenerationStatus(key);
+  if(authority.generationId!==receipt.generationId||authority.mode!==receipt.mode||authority.model!==receipt.model||!sameBilling(authority.billing,receipt.billing))throw generationProtocolError("AI 生成权威状态与写入回执不一致，请保留当前意图并重试读取",response.requestId);
+  const expectedPriceVersion="billingPriceVersion" in input?input.billingPriceVersion:undefined;
+  if(expectedPriceVersion&&authority.billing?.priceVersion!==expectedPriceVersion)throw generationProtocolError("AI 生成价格版本与当前预算不一致，请刷新预算后重试",response.requestId);
+  return authority;
+}
+
+export async function generateProductDesign(input: GenerateProductInput, idempotencyKey: string): Promise<GeneratedAsset> {
   try {
-    const queued=await apiRequest<GenerationJobStatus>("/api/ai/orchestrate", {
-      method: "POST",
-      body: JSON.stringify({ task: "product-generation", input:{...input,idempotency_key:crypto.randomUUID()} }),
-    });
+    const queued=await admitGeneration("product-generation",input,idempotencyKey);
     return waitForGeneration(queued);
   } catch (error) {
     if (presentationDemoEnabled && input.sourceImageUrl) {
@@ -121,11 +143,8 @@ export async function guideProductDesign(input: GuideProductInput): Promise<AiGu
   }
 }
 
-export async function generateDisplayScene(input: GenerateSceneInput): Promise<GeneratedAsset> {
-  const queued=await apiRequest<GenerationJobStatus>("/api/ai/orchestrate", {
-    method: "POST",
-    body: JSON.stringify({ task: "display-generation", input:{...input,idempotency_key:crypto.randomUUID()} }),
-  });
+export async function generateDisplayScene(input: GenerateSceneInput, idempotencyKey: string): Promise<GeneratedAsset> {
+  const queued=await admitGeneration("display-generation",input,idempotencyKey);
   return waitForGeneration(queued);
 }
 

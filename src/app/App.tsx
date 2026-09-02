@@ -508,6 +508,7 @@ export default function App() {
               )}
               {tab === "studio"  && (
                 <DisplayPage
+                  key={`display:${routeScope}`}
                   createdProducts={createdProducts}
                   cartItems={cartItems}
                   cartIds={cartIds}

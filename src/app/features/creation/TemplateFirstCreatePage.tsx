@@ -1,4 +1,4 @@
-import { useCallback,useEffect, useState } from "react";
+import { useCallback,useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronRight,
@@ -22,6 +22,7 @@ import {
   getGenerationBudget,
   guideProductDesign,
 } from "../ai/api";
+import { createAiGenerationIntentRegistry, fingerprintAiGeneration } from "../ai/generationIntent";
 import type { AiDesignConcept, AiGenerationBudget, AiGuideMessage, AiGuideResponse } from "../ai/types";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
@@ -184,6 +185,7 @@ type CreateDesignVersion = CreateDesignResult & {
 };
 
 export function TemplateFirstCreatePage({ onComplete, template, products, fallbackProduct, draftStorageKey }: TemplateFirstCreatePageProps) {
+  const generationIntents = useRef(createAiGenerationIntentRegistry()).current;
   const incomingVariantAttributes = template?.selectedVariant?.attributes ?? {};
   const incomingAttributeValue = (pattern: RegExp) => Object.entries(incomingVariantAttributes)
     .find(([key]) => pattern.test(key))?.[1];
@@ -826,7 +828,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
       }
 
       setAiStage("generating");
-      const result = await generateProductDesign({
+      const generationInput = {
         templateId: selectedTemplate!.id,
         title: selectedTemplate!.title,
         productType: selectedTemplate!.productType,
@@ -836,7 +838,10 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
         prompt: guide.generationPrompt || requestPrompt,
         attributes,
         billingPriceVersion:budget.priceVersion,
-      });
+      };
+      const fingerprint=fingerprintAiGeneration("creation:conversation",generationInput),key=generationIntents.keyFor(fingerprint);
+      const result = await generateProductDesign(generationInput,key);
+      generationIntents.confirm(fingerprint,key);
       setAiConversation(previous => [
         ...previous,
         {
@@ -879,7 +884,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
       {role:"user", content:`选择设计方向：${concept.title}。${concept.summary}`},
     ].slice(-10) as AiGuideMessage[]);
     try {
-      const result = await generateProductDesign({
+      const generationInput = {
         templateId:selectedTemplate.id,
         title:selectedTemplate.title,
         productType:selectedTemplate.productType,
@@ -889,7 +894,10 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
         prompt:concept.generationPrompt,
         attributes:buildDesignAttributes(),
         billingPriceVersion:budget.priceVersion,
-      });
+      };
+      const fingerprint=fingerprintAiGeneration(`creation:concept:${concept.id}`,generationInput),key=generationIntents.keyFor(fingerprint);
+      const result = await generateProductDesign(generationInput,key);
+      generationIntents.confirm(fingerprint,key);
       const candidateBrief = aiGuide ? {...aiGuide.brief, designElements:concept.designMoves} : undefined;
       setAiConversation(previous => [
         ...previous,

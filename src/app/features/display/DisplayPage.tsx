@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, ShoppingCart, User, ChevronRight, RotateCw, Share2, X, Upload, RefreshCw, Plus, Check, Images } from "lucide-react";
 import { generateDisplayScene } from "../ai/api";
+import { createAiGenerationIntentRegistry, fingerprintAiGeneration } from "../ai/generationIntent";
 import { PRODUCT_ASSETS } from "../../data/productAssets";
 import { TRY_ON_MODEL_OPTIONS, TRY_ON_STANDARD_WORK_IDS, TRY_ON_STANDARD_WORKS } from "../../data/tryOnAssets";
 import { areDisplayProductsCompatible, buildDisplayGenerationPrompt, getDisplayModeLabel, getDisplayScenes, getDisplaySlot, getDisplaySubjectKind, getDisplaySubjectLabel, type DisplaySubjectKind } from "../../utils/displayCompatibility";
@@ -59,6 +60,7 @@ export function DisplayPage({
   const modelUploadRef = useRef<HTMLInputElement>(null);
   const sceneUploadRef = useRef<HTMLInputElement>(null);
   const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const generationIntents = useRef(createAiGenerationIntentRegistry()).current;
 
   const systemModels = [
     ...TRY_ON_MODEL_OPTIONS,
@@ -448,6 +450,13 @@ export function DisplayPage({
     }
   };
 
+  const requestSceneGeneration = async (scope:string,input:Parameters<typeof generateDisplayScene>[0]) => {
+    const fingerprint=fingerprintAiGeneration(scope,input),key=generationIntents.keyFor(fingerprint);
+    const result=await generateDisplayScene(input,key);
+    generationIntents.confirm(fingerprint,key);
+    return result;
+  };
+
   const requestDisplayAngleScene = async (angle: DisplayViewAngle, referenceImage: string) => {
     if (!primaryWork) throw new Error("当前没有可生成的作品");
     const titles = previewWorks.map(work => work.title).join("、");
@@ -458,7 +467,7 @@ export function DisplayPage({
       subjectName:previewContextLabel,
       scene:effectiveScenePreset,
     });
-    const result = await generateDisplayScene({
+    const result = await requestSceneGeneration(`work:${primaryWork.id}:angle:${angle}`,{
       title:`${titles} · ${getDisplayAngleLabel(angle)}视图`,
       productType:types,
       sourceImageUrl:primaryWork.img,
@@ -480,7 +489,7 @@ export function DisplayPage({
     try {
       const titles = previewWorks.map(work => work.title).join("、");
       const types = previewWorks.map(work => work.type).join("、");
-      const result = await generateDisplayScene({
+      const result = await requestSceneGeneration(`work:${primaryWork.id}:angle:front`,{
         title: titles,
         productType: types,
         sourceImageUrl: primaryWork.img,

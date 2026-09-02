@@ -23,7 +23,7 @@ describe("AI fallback policy outside presentation demo", () => {
       { status: 503, headers: { "Content-Type": "application/json" } },
     )));
 
-    await expect(generateProductDesign(input)).rejects.toThrow("真实生成服务不可用");
+    await expect(generateProductDesign(input, "a1000000-0000-4000-8000-000000000001")).rejects.toThrow("真实生成服务不可用");
   });
 
   it("surfaces guide failures instead of returning a demo conversation", async () => {

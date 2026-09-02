@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
+  apiRequest: vi.fn(),
+  apiRequestWithMetadata: vi.fn(),
+}));
+
+vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
+
+import { generateDisplayScene, generateProductDesign } from "../../src/app/features/ai/api";
+
+const key = "a1000000-0000-4000-8000-000000000001";
+const job = {
+  generationId:key,
+  status:"completed" as const,
+  mode:"live" as const,
+  model:"image-v1",
+  imageUrl:"https://assets.example.test/result.webp",
+  retryable:false,
+  createdAt:"2026-09-03T00:00:00.000Z",
+  billing:{estimatedCredits:4,priceVersion:"2026-09-product-v1",failurePolicy:"provider_invoked" as const},
+};
+const productInput = {
+  templateId:"template-1",title:"测试商品",productType:"戒指",source:"测试店铺",
+  sourceImageUrl:"https://assets.example.test/source.webp",prompt:"做一个有纪念意义的设计",
+  attributes:{material:"silver"},billingPriceVersion:"2026-09-product-v1",
+};
+
+describe("Web AI generation authority", () => {
+  beforeEach(() => { apiRequest.mockReset();apiRequestWithMetadata.mockReset(); });
+
+  it("sends one caller-owned key in both bindings and completes only after the exact authoritative read", async () => {
+    apiRequestWithMetadata.mockResolvedValue({data:job,requestId:"trace-ai-1",idempotencyKey:key,idempotencyReplayed:false});
+    await expect(generateProductDesign(productInput,key)).resolves.toEqual({generationId:key,imageUrl:job.imageUrl,mode:"live",status:"completed"});
+    expect(apiRequestWithMetadata).toHaveBeenCalledWith("/api/ai/orchestrate",{
+      method:"POST",headers:{"Idempotency-Key":key},
+      body:JSON.stringify({task:"product-generation",input:{...productInput,idempotency_key:key}}),
+    });
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/generations/${key}`);
+  });
+
+  it("fails closed before an authority read when the mutation receipt is absent", async () => {
+    apiRequestWithMetadata.mockResolvedValue({data:job,requestId:"trace-ai-missing",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(generateProductDesign(productInput,key)).rejects.toThrow("缺少可验证的幂等回执");
+    expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a receipt target or immutable authority mismatch", async () => {
+    apiRequestWithMetadata.mockResolvedValueOnce({data:{...job,generationId:"a1000000-0000-4000-8000-000000000002"},requestId:"trace-ai-target",idempotencyKey:key,idempotencyReplayed:true});
+    await expect(generateProductDesign(productInput,key)).rejects.toThrow("回执未绑定当前生成意图");
+    expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
+
+    apiRequestWithMetadata.mockResolvedValueOnce({data:job,requestId:"trace-ai-authority",idempotencyKey:key,idempotencyReplayed:true});
+    apiRequestWithMetadata.mockResolvedValueOnce({data:{...job,model:"other-model"},requestId:"trace-ai-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(generateProductDesign(productInput,key)).rejects.toThrow("权威状态与写入回执不一致");
+  });
+
+  it("applies the same receipt and exact-read boundary to display generation", async () => {
+    const sceneJob={...job,billing:{...job.billing,priceVersion:"2026-09-scene-v1"}};
+    const input={title:"试穿",productType:"外套",sourceImageUrl:"https://assets.example.test/jacket.webp",prompt:"正面视图"};
+    apiRequestWithMetadata.mockResolvedValueOnce({data:sceneJob,requestId:"trace-ai-scene",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:sceneJob,requestId:"trace-ai-scene-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(generateDisplayScene(input,key)).resolves.toMatchObject({generationId:key,mode:"live"});
+    expect(apiRequestWithMetadata).toHaveBeenCalledWith("/api/ai/orchestrate",expect.objectContaining({
+      headers:{"Idempotency-Key":key},body:JSON.stringify({task:"display-generation",input:{...input,idempotency_key:key}}),
+    }));
+  });
+
+  it("rejects malformed generation fields without treating typed transport data as authority", async () => {
+    apiRequestWithMetadata.mockResolvedValue({data:{...job,billing:null},requestId:"trace-ai-malformed",idempotencyKey:key,idempotencyReplayed:false});
+    await expect(generateProductDesign(productInput,key)).rejects.toThrow("权威响应字段无效");
+    expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
+  });
+});
