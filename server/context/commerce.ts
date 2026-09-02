@@ -13,8 +13,9 @@ export interface CartProductProjection { readonly id:string;readonly name:string
 export interface CartRecord { readonly id:string;readonly user_id:string;readonly product_id:string;readonly variant_id:string|null;readonly quantity:number;readonly customization:Readonly<Record<string,unknown>>;readonly products?:CartProductProjection;readonly created_at:string;readonly updated_at:string; }
 export interface CartSnapshot { readonly items:readonly CartRecord[];readonly version:string; }
 export interface OrderRecord extends Readonly<Record<string,unknown>> { readonly id:string;readonly order_no:string;readonly status:OrderStatus;readonly payment_status:PaymentStatus;readonly order_items:readonly Readonly<Record<string,unknown>>[];readonly order_fulfillments:readonly Readonly<Record<string,unknown>>[]; }
+export interface OrderSummaryRecord { readonly id:string;readonly order_no:string;readonly status:OrderStatus;readonly payment_status:PaymentStatus;readonly total:number;readonly currency:string;readonly item_count:number;readonly first_item:{readonly product_name:string;readonly product_image:string|null}|null;readonly created_at:string;readonly updated_at:string; }
 export interface OrderCursor { readonly at:string;readonly id:string;readonly userId:string; }
-export interface OrderPage { readonly items:readonly OrderRecord[];readonly nextCursor:string|null; }
+export interface OrderPage { readonly items:readonly OrderSummaryRecord[];readonly nextCursor:string|null; }
 export interface FulfillmentRecord extends Readonly<Record<string,unknown>> { readonly id:string;readonly order_id:string;readonly store_id:string;readonly status:OrderStatus; }
 export interface AdminOrderQueueCursor { readonly at:string;readonly id:string }
 export interface AdminOrderQueueQuery { readonly status:OrderStatus|"all";readonly cursor:AdminOrderQueueCursor|null;readonly limit:number }

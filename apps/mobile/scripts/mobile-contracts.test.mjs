@@ -47,7 +47,7 @@ import {
 } from "../src/shared/api/runtimeReadinessRepository.ts";
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
-import { decodeCommerceAddress, decodeCommerceCartItem, decodeCommerceOrder, decodeCommercePreflight } from "../src/shared/commerce/commerceDecoder.ts";
+import { decodeCommerceAddress, decodeCommerceCartItem, decodeCommerceOrder, decodeCommerceOrderPage, decodeCommercePreflight } from "../src/shared/commerce/commerceDecoder.ts";
 import { classifyCommerceMutationFailure } from "../src/shared/commerce/commerceMutationState.ts";
 import { classifyCommerceReadFailure } from "../src/shared/commerce/commerceReadState.ts";
 import {
@@ -210,6 +210,22 @@ const orderApiFixture = {
   completed_at: null,
   cancelled_at: null,
   refunded_at: null,
+};
+
+const orderSummaryApiFixture = {
+  id: orderApiFixture.id,
+  order_no: orderApiFixture.order_no,
+  status: orderApiFixture.status,
+  payment_status: orderApiFixture.payment_status,
+  total: orderApiFixture.total,
+  currency: orderApiFixture.currency,
+  item_count: 1,
+  first_item: {
+    product_name: orderApiFixture.order_items[0].product_name,
+    product_image: "/assets/order-cover.png",
+  },
+  created_at: orderApiFixture.created_at,
+  updated_at: orderApiFixture.updated_at,
 };
 
 const aiJobApiFixture = {
@@ -1927,6 +1943,22 @@ test("locks authoritative cart and price versions before accepting a pending unp
     () => assertAuthoritativeOrder(snapshot, preflight, order, { ...order, paymentStatus: "paid" }),
     (error) => isMobileApiError(error) && error.code === "CHECKOUT_ORDER_AUTHORITY_MISMATCH",
   );
+  assert.deepEqual(decodeCommerceOrderPage({ items: [orderSummaryApiFixture], next_cursor: null, has_more: false }).items[0], {
+    id: orderApiFixture.id,
+    number: orderApiFixture.order_no,
+    status: "pending_payment",
+    paymentStatus: "unpaid",
+    total: 1280,
+    currency: "CNY",
+    itemCount: 1,
+    firstItem: { productName: "熔岩雪脊滑雪服", productImage: "/assets/order-cover.png" },
+    createdAt: orderApiFixture.created_at,
+    updatedAt: orderApiFixture.updated_at,
+  });
+  assert.throws(
+    () => decodeCommerceOrderPage({ items: [orderApiFixture], next_cursor: null, has_more: false }),
+    (error) => isMobileApiError(error) && error.code === "INVALID_COMMERCE_API_RESPONSE",
+  );
 });
 
 test("requires verified idempotency receipts for address and cart mutations", async () => {
@@ -2381,19 +2413,13 @@ test("reads protected cart and orders through one client and normalizes trusted 
           }],
         };
       }
-      return {
-        items: [{
-          ...orderApiFixture,
-          order_items: [{ ...orderApiFixture.order_items[0], product_image: "/assets/order-cover.png" }],
-        }],
-        next_cursor: "opaque+/next=",
-      };
+      return { items: [orderSummaryApiFixture], next_cursor: "opaque+/next=", has_more: true };
     },
   }, { publicAssetOrigin: "https://api.example.com" });
 
   const [cart, page] = await Promise.all([repository.listCart(), repository.listOrderPage({ cursor: "opaque+/cursor=", limit: 5 })]);
   assert.equal(cart[0].product.coverUrl, "https://api.example.com/assets/cart-cover.png");
-  assert.equal(page.items[0].items[0].productImage, "https://api.example.com/assets/order-cover.png");
+  assert.equal(page.items[0].firstItem.productImage, "https://api.example.com/assets/order-cover.png");
   assert.equal(page.nextCursor, "opaque+/next=");
   assert.deepEqual(requests.map(({ path, options }) => [path, options.auth]), [
     ["/api/cart", "required"],
@@ -2475,6 +2501,9 @@ test("connects cart and orders to authoritative reads without local transaction 
 
   assert.match(routes, /\| "order-center"/);
   assert.match(orderCenter, /useCommerceOrders\(\)/);
+  assert.match(orderCenter, /CommerceOrderSummary/);
+  assert.match(orderCenter, /order\.firstItem/);
+  assert.doesNotMatch(orderCenter, /order\.items/);
   assert.match(orderCenter, /pending_payment/);
   assert.match(orderCenter, /pending_shipment/);
   assert.match(orderCenter, /pending_receipt/);

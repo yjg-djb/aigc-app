@@ -24,9 +24,9 @@ function WorkStatusBadge({ status }: { status: WorkStatus }) {
   return <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${cfg[status]}`}>{status}</span>;
 }
 
-type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;creationHasMore:boolean;creationPageBusy:boolean;creationPageError:string|null;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
+type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;orderHasMore:boolean;orderPageBusy:boolean;orderPageError:string|null;onLoadMoreOrders:()=>void;creationHasMore:boolean;creationPageBusy:boolean;creationPageError:string|null;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
 
-export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, creationHasMore, creationPageBusy, creationPageError, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
+export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, orderHasMore, orderPageBusy, orderPageError, onLoadMoreOrders, creationHasMore, creationPageBusy, creationPageError, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
   const [section, setSection] = useState(initialSection);
   const [msgCat, setMsgCat]   = useState("全部");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -200,6 +200,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
                 </div>
               </button>
             ))}
+            {(orderHasMore||orderPageError)&&<div className="pt-1 text-center" aria-live="polite">{orderPageError&&<p role="alert" className="mb-2 text-[11px] text-red-600">{orderPageError}</p>}<button type="button" disabled={orderPageBusy} onClick={onLoadMoreOrders} className="min-h-11 rounded-full border border-slate-200 bg-white px-5 text-[12px] font-bold text-slate-700 disabled:opacity-50" aria-label={orderPageError?"重试加载更多订单":"加载更多订单"}>{orderPageBusy?"正在加载…":orderPageError?"重试加载":"加载更多订单"}</button></div>}
           </div>
         )}
 

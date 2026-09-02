@@ -23,6 +23,7 @@ import type {
   CommerceOrder,
   CommerceOrderSubmissionIntent,
   CommerceOrderPage,
+  CommerceOrderSummary,
 } from "./commerceTypes.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 
@@ -46,7 +47,7 @@ export interface CommerceRepository {
   consumeOrderSubmissionIntent(idempotencyKey: string, sessionBindingId: string): Promise<void>;
   createOrder(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrder>;
   createOrderWithReceipt(input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt>;
-  listOrders(): Promise<readonly CommerceOrder[]>;
+  listOrders(): Promise<readonly CommerceOrderSummary[]>;
   listOrderPage(input?: CommerceOrderPageInput): Promise<CommerceOrderPage>;
   getOrder(orderId: string): Promise<CommerceOrder>;
   getOrderByIdempotencyKey(idempotencyKey: string): Promise<CommerceOrder>;
@@ -239,6 +240,13 @@ export function createCommerceRepository(
       productImage: normalizePublicAssetUrl(item.productImage, publicAssetOrigin),
     })),
   });
+  const normalizeOrderSummary = (order: CommerceOrderSummary): CommerceOrderSummary => ({
+    ...order,
+    firstItem: order.firstItem ? {
+      ...order.firstItem,
+      productImage: normalizePublicAssetUrl(order.firstItem.productImage, publicAssetOrigin),
+    } : null,
+  });
   const listCartSnapshot = async (): Promise<CommerceCartSnapshot> => {
     const snapshot = decodeCommerceCartSnapshot(await client.request<unknown>("/api/cart", { auth: "required" }));
     return { ...snapshot, items: snapshot.items.map(normalizeCartItem) };
@@ -255,7 +263,7 @@ export function createCommerceRepository(
     const parameters = new URLSearchParams({ limit: String(limit) });
     if (cursor) parameters.set("cursor", cursor);
     const page = decodeCommerceOrderPage(await client.request<unknown>(`/api/orders?${parameters.toString()}`, { auth: "required" }));
-    return { ...page, items: page.items.map(normalizeOrder) };
+    return { ...page, items: page.items.map(normalizeOrderSummary) };
   };
   const createOrderWithReceipt = async (input: CommerceCheckoutInput, idempotencyKey: string): Promise<CommerceOrderReceipt> => {
     const response = await verifiedMutation(client, "/api/orders", {

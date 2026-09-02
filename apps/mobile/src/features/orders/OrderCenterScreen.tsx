@@ -9,7 +9,7 @@ import {
   matchesCommerceOrderFilter,
   type CommerceOrderFilter,
 } from "../../shared/commerce/commercePresentation.ts";
-import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
 import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -90,7 +90,7 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
 }
 
 function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onAfterSales, onBack, onLoadMore, onOpenOrder, onRefresh }: {
-  readonly orders: readonly CommerceOrder[];
+  readonly orders: readonly CommerceOrderSummary[];
   readonly hasMore: boolean;
   readonly loadingMore: boolean;
   readonly loadMoreFailure: CommerceReadFailure | null;
@@ -106,7 +106,7 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
   const horizontalPadding = width >= 430 ? spacing.lg : spacing.md;
   const normalizedQuery = query.normalize("NFKC").trim().toLocaleLowerCase("zh-CN");
   const visibleOrders = useMemo(() => orders.filter((order) => {
-    const haystack = `${order.number} ${order.items.map((item) => item.productName).join(" ")}`.toLocaleLowerCase("zh-CN");
+    const haystack = `${order.number} ${order.firstItem?.productName ?? ""}`.toLocaleLowerCase("zh-CN");
     return matchesCommerceOrderFilter(order.status, filter) && (!normalizedQuery || haystack.includes(normalizedQuery));
   }), [filter, normalizedQuery, orders]);
 
@@ -198,14 +198,13 @@ function SearchHeader({ canReset, query, readOnly = false, onBack, onQueryChange
   );
 }
 
-function OrderCard({ order, onOpen }: { readonly order: CommerceOrder; readonly onOpen: () => void }) {
-  const firstItem = order.items[0];
-  const itemTitle = firstItem?.productName ?? "订单商品信息待恢复";
+function OrderCard({ order, onOpen }: { readonly order: CommerceOrderSummary; readonly onOpen: () => void }) {
+  const itemTitle = order.firstItem?.productName ?? "订单商品信息待恢复";
   return (
     <Pressable accessibilityHint="打开并重新读取订单详情" accessibilityLabel={`${commerceOrderStatusLabel[order.status]}，${itemTitle}，${formatCommerceMoney(order.total, order.currency)}，${copy.orderDate}${formatCommerceDate(order.createdAt)}`} accessibilityRole="button" onPress={onOpen} style={({ pressed }) => [styles.orderCard, pressed && styles.pressed]}>
       <View style={styles.orderMain}>
-        {firstItem?.productImage ? <Image accessible={false} source={{ uri: firstItem.productImage }} style={styles.orderImage} /> : <View style={styles.orderImagePlaceholder}><Text style={styles.orderImagePlaceholderText}>IDO</Text></View>}
-        <View style={styles.orderCopy}><Text style={styles.orderState}>{commerceOrderStatusLabel[order.status]}</Text><Text numberOfLines={2} style={styles.orderTitle}>{itemTitle}{order.items.length > 1 ? ` 等 ${order.items.length} 件` : ""}</Text><Text style={styles.orderPrice}>{formatCommerceMoney(order.total, order.currency)}</Text></View>
+        {order.firstItem?.productImage ? <Image accessible={false} source={{ uri: order.firstItem.productImage }} style={styles.orderImage} /> : <View style={styles.orderImagePlaceholder}><Text style={styles.orderImagePlaceholderText}>IDO</Text></View>}
+        <View style={styles.orderCopy}><Text style={styles.orderState}>{commerceOrderStatusLabel[order.status]}</Text><Text numberOfLines={2} style={styles.orderTitle}>{itemTitle}{order.itemCount > 1 ? ` 等 ${order.itemCount} 件` : ""}</Text><Text style={styles.orderPrice}>{formatCommerceMoney(order.total, order.currency)}</Text></View>
       </View>
       <View style={styles.orderFooter}><Text style={styles.orderDate}>{copy.orderDate} {formatCommerceDate(order.createdAt)}</Text><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.orderAction}><Text style={styles.orderActionText}>{copy.viewDetails}</Text></View></View>
     </Pressable>

@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b21";
+export const API_CONTRACT_VERSION = "2026-09-02-b22";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -92,7 +92,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address + IdempotencyReceiptHeaders" },
   { method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
   { method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
-  { method:"GET",path:"/api/orders?cursor&limit",access:"user",successStatus:200,successShape:"{ items: Order[], next_cursor: string|null }" },
+  { method:"GET",path:"/api/orders?cursor&limit",access:"user",successStatus:200,successShape:"{ items: OwnedOrderSummary[], next_cursor: string|null, has_more: boolean }" },
   { method:"POST",path:"/api/orders",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (requires expected_cart_version)" },
   { method:"POST",path:"/api/orders/preflight",access:"user",successStatus:200,successShape:"CheckoutPreflight (requires expected_cart_version)" },
   { method:"POST",path:"/api/orders/submission-intents",access:"user",successStatus:201,successShape:"OrderSubmissionIntent + IdempotencyReceiptHeaders" },
@@ -100,7 +100,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/commit",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders" },
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/orders/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"Order" },
-  { method:"GET",path:"/api/orders/:orderId",access:"user",successStatus:200,successShape:"Order" },
+  { method:"GET",path:"/api/orders/:orderId",access:"user",successStatus:200,successShape:"OwnedOrderDetail (exact public projection)" },
   { method:"GET",path:"/api/orders/:orderId/payment",access:"user",successStatus:200,successShape:"PaymentAuthority (bounded attempts, gateway state)" },
   { method:"POST",path:"/api/orders/:orderId/payment-intents",access:"user",successStatus:201,successShape:"PaymentAuthority + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/orders/:orderId/payment-intents/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"PaymentAttempt" },

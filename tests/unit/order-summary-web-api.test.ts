@@ -1,0 +1,48 @@
+import { readFile } from "node:fs/promises";
+
+import { beforeEach,describe,expect,it,vi } from "vitest";
+
+const {request}=vi.hoisted(()=>({request:vi.fn()}));
+vi.mock("../../src/app/services/httpClient",()=>({apiRequest:request,apiRequestWithMetadata:vi.fn()}));
+
+import { getOrder,listOrders } from "../../src/app/features/orders/api";
+
+const orderId="91000000-0000-4000-8000-000000000001",itemId="92000000-0000-4000-8000-000000000001",fulfillmentId="93000000-0000-4000-8000-000000000001",storeId="94000000-0000-4000-8000-000000000001",timestamp="2026-09-02T09:00:00.123456Z";
+const summary={id:orderId,order_no:"OD-OWNED-1",status:"completed",payment_status:"paid",total:120,currency:"CNY",item_count:2,first_item:{product_name:"权威商品",product_image:null},created_at:timestamp,updated_at:timestamp};
+const detail={id:orderId,order_no:"OD-OWNED-1",status:"completed",payment_status:"paid",subtotal:120,shipping_fee:0,discount:0,total:120,currency:"CNY",note:"用户备注",addresses:null,tracking_carrier:null,tracking_no:null,created_at:timestamp,updated_at:timestamp,paid_at:timestamp,processing_at:timestamp,shipped_at:timestamp,completed_at:timestamp,cancelled_at:null,refunded_at:null,order_items:[{id:itemId,product_id:null,variant_id:null,store_id:storeId,fulfillment_id:fulfillmentId,product_name:"权威商品",product_image:null,sku:null,unit_price:60,quantity:2,customization:{},line_total:120}],order_fulfillments:[{id:fulfillmentId,order_id:orderId,store_id:storeId,store_name:"权威店铺",status:"completed",subtotal:120,tracking_carrier:null,tracking_no:null,processing_at:timestamp,shipped_at:timestamp,completed_at:timestamp,cancelled_at:null,refunded_at:null,created_at:timestamp,updated_at:timestamp}]};
+
+describe("Web owned order summary/detail authority",()=>{
+  beforeEach(()=>request.mockReset());
+
+  it("accepts only a bounded summary page with coherent continuation metadata",async()=>{
+    request.mockResolvedValueOnce({items:[summary],next_cursor:"owned-order-cursor",has_more:true});
+    await expect(listOrders()).resolves.toEqual({items:[summary],next_cursor:"owned-order-cursor",has_more:true});
+    expect(request).toHaveBeenCalledWith("/api/orders?limit=20");
+    request.mockResolvedValueOnce({items:[detail],next_cursor:null,has_more:false});
+    await expect(listOrders()).rejects.toThrow(/订单(摘要|首项)/u);
+    request.mockResolvedValueOnce({items:[summary],next_cursor:null,has_more:true});
+    await expect(listOrders()).rejects.toThrow("订单列表回执无效");
+  });
+
+  it("reads exact detail and drops internal fields from the accepted projection",async()=>{
+    request.mockResolvedValueOnce({...detail,user_id:"forbidden",metadata:{secret:true},idempotency_key:"forbidden"});
+    const result=await getOrder(orderId);
+    expect(request).toHaveBeenCalledWith(`/api/orders/${orderId}`);
+    expect(result.order_items).toHaveLength(1);
+    expect(result.order_fulfillments).toHaveLength(1);
+    expect(result).not.toHaveProperty("user_id");
+    expect(result).not.toHaveProperty("metadata");
+    expect(result).not.toHaveProperty("idempotency_key");
+  });
+
+  it("fences Web route detail results to the account that started the exact read",async()=>{
+    const controller=await readFile("src/app/features/orders/useOrders.ts","utf8");
+    const app=await readFile("src/app/App.tsx","utf8");
+    expect(controller).toMatch(/activeAccountKey\.current !== expectedAccountKey/);
+    expect(controller).toMatch(/await getOrder\(summary\.remoteId\)/);
+    expect(controller).toMatch(/listOrders\(\{cursor,limit:20\}\)/);
+    expect(controller).toMatch(/additions\.filter\(item=>!known\.has/);
+    expect(app).toMatch(/orderController\.openOrder\(order\)/);
+    expect(app).toMatch(/cachedSubEntry\?\.view === "orderDetail"[\s\S]*\? cachedSubEntry\.data[\s\S]*orders\.find/);
+  });
+});

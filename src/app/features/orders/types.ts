@@ -87,6 +87,22 @@ export type ApiOrder = {
   order_fulfillments?: ApiOrderFulfillment[];
 };
 
+export type ApiOrderSummary = {
+  id: string;
+  order_no: string;
+  status: OrderFulfillmentStatus;
+  payment_status: ApiOrder["payment_status"];
+  total: number;
+  currency: string;
+  item_count: number;
+  first_item: {
+    product_name: string;
+    product_image: string | null;
+  } | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type AdminOrderQueueItem = Pick<ApiOrder, "id" | "order_no" | "status" | "payment_status" | "total" | "currency" | "created_at" | "updated_at"> & {
   item_count: number;
   fulfillment_count: number;

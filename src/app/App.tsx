@@ -268,7 +268,7 @@ export default function App() {
     : null;
   const aiResultsPayload = cachedSubEntry?.view === "aiResults" ? cachedSubEntry.data : null;
   const orderDetail = appRoute.kind === "sub" && appRoute.view === "orderDetail"
-    ? orders.find(order => order.id === appRoute.id) ?? (cachedSubEntry?.view === "orderDetail" ? cachedSubEntry.data : null)
+    ? (cachedSubEntry?.view === "orderDetail" ? cachedSubEntry.data : null) ?? orders.find(order => order.id === appRoute.id) ?? null
     : null;
   const contentDetail = cachedSubEntry?.view === "contentDetail" ? cachedSubEntry.data : null;
   const creatorDetail = cachedSubEntry?.view === "creatorDetail" ? cachedSubEntry.data : null;
@@ -538,11 +538,15 @@ export default function App() {
                   createdProducts={createdProducts}
                   products={catalogProducts}
                   initialSection={profileInitialSection}
-                  onOrder={order => push("orderDetail", order)}
+                  onOrder={order => { void orderController.openOrder(order).then(detail => { if (detail) push("orderDetail", detail); }); }}
                   onCustomize={goCustomize}
                   onNavigate={goTab}
                   savedIds={savedIds}
                   onToggleSave={toggleSave}
+                  orderHasMore={orderController.orderHasMore}
+                  orderPageBusy={orderController.orderPageBusy}
+                  orderPageError={orderController.orderPageError}
+                  onLoadMoreOrders={() => void orderController.loadMoreOrders()}
                   creationHasMore={creationHasMore}
                   creationPageBusy={creationPageBusy}
                   creationPageError={creationPageError}

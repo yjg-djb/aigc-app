@@ -170,7 +170,23 @@ export type CommerceOrder = {
   readonly expiredAt: string | null;
 };
 
+export type CommerceOrderSummary = {
+  readonly id: string;
+  readonly number: string;
+  readonly status: CommerceOrderStatus;
+  readonly paymentStatus: CommercePaymentStatus;
+  readonly total: number;
+  readonly currency: string;
+  readonly itemCount: number;
+  readonly firstItem: {
+    readonly productName: string;
+    readonly productImage: string | null;
+  } | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
 export type CommerceOrderPage = {
-  readonly items: readonly CommerceOrder[];
+  readonly items: readonly CommerceOrderSummary[];
   readonly nextCursor: string | null;
 };

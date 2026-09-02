@@ -1,4 +1,4 @@
-import type { ApiOrder } from "../features/orders/types";
+import type { ApiOrder, ApiOrderSummary } from "../features/orders/types";
 
 export type CommerceCatalogItem = {
   id: number;
@@ -134,5 +134,26 @@ export function apiOrderToDisplayOrder(
     img: firstItem?.product_image || firstCatalogItem?.img || "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
     lines,
     fulfillments,
+  };
+}
+
+export function apiOrderSummaryToDisplayOrder(order: ApiOrderSummary): DisplayOrder {
+  const status = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending_payment;
+  const createdAt = new Date(order.created_at);
+  const itemTitle = order.first_item?.product_name ?? "定制商品";
+  return {
+    id: `#${order.order_no}`,
+    remoteId: order.id,
+    title: order.item_count > 1 ? `${itemTitle} 等 ${order.item_count} 件` : itemTitle,
+    status: status.label,
+    step: status.step,
+    date: Number.isNaN(createdAt.getTime()) ? order.created_at : createdAt.toLocaleDateString("zh-CN"),
+    delivery: status.delivery,
+    price: `¥${Number(order.total).toLocaleString("zh-CN")}`,
+    material: "订单摘要",
+    size: `${Math.max(order.item_count, 0)} 件`,
+    tracking: "打开后读取服务端详情",
+    itemIds: [],
+    img: order.first_item?.product_image || "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
   };
 }

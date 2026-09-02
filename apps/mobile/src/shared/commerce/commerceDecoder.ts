@@ -10,6 +10,7 @@ import type {
   CommerceOrderFulfillment,
   CommerceOrderItem,
   CommerceOrderPage,
+  CommerceOrderSummary,
   CommerceOrderStatus,
   CommercePaymentStatus,
 } from "./commerceTypes.ts";
@@ -17,6 +18,7 @@ import type {
 type UnknownRecord = Record<string, unknown>;
 const ADDRESS_COLLECTION_LIMIT=20;
 const CART_COLLECTION_LIMIT=50;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function invalid(path: string): never {
   throw new MobileApiError({
@@ -283,15 +285,42 @@ export function decodeCommerceOrder(value: unknown, path = "order"): CommerceOrd
   };
 }
 
-export function decodeCommerceOrders(value: unknown): readonly CommerceOrder[] {
-  return decodeCommerceOrderPage(value).items;
+export function decodeCommerceOrderSummary(value: unknown, path = "orderSummary"): CommerceOrderSummary {
+  const source = record(value, path);
+  const id = nonEmptyText(source.id, `${path}.id`).toLowerCase();
+  if (!UUID.test(id)) invalid(`${path}.id`);
+  const firstItem = source.first_item === null
+    ? null
+    : (() => {
+        const item = record(source.first_item, `${path}.first_item`);
+        return {
+          productName: nonEmptyText(item.product_name, `${path}.first_item.product_name`),
+          productImage: nullableText(item.product_image, `${path}.first_item.product_image`),
+        };
+      })();
+  return {
+    id,
+    number: nonEmptyText(source.order_no, `${path}.order_no`),
+    status: enumValue(source.status, ORDER_STATUSES, `${path}.status`),
+    paymentStatus: enumValue(source.payment_status, PAYMENT_STATUSES, `${path}.payment_status`),
+    total: numberValue(source.total, `${path}.total`),
+    currency: nonEmptyText(source.currency, `${path}.currency`),
+    itemCount: integer(source.item_count, `${path}.item_count`),
+    firstItem,
+    createdAt: dateText(source.created_at, `${path}.created_at`),
+    updatedAt: dateText(source.updated_at, `${path}.updated_at`),
+  };
 }
 
 export function decodeCommerceOrderPage(value: unknown): CommerceOrderPage {
   const source = record(value, "orders");
+  const items = array(source.items, "orders.items");
+  if (items.length > 50) invalid("orders.items");
+  const nextCursor = source.next_cursor === undefined ? null : nullableText(source.next_cursor, "orders.next_cursor");
+  if (booleanValue(source.has_more, "orders.has_more") !== Boolean(nextCursor)) invalid("orders.has_more");
   return {
-    items: array(source.items, "orders.items").map((item, index) => decodeCommerceOrder(item, `orders.items[${index}]`)),
-    nextCursor: source.next_cursor === undefined ? null : nullableText(source.next_cursor, "orders.next_cursor"),
+    items: items.map((item, index) => decodeCommerceOrderSummary(item, `orders.items[${index}]`)),
+    nextCursor,
   };
 }
 
