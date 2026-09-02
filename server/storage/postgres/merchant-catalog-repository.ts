@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 
 import {
   catalogTaskFingerprint,
+  encodeStoreGovernanceHistoryCursor,
+  encodeStoreGovernanceQueueCursor,
   evaluateManufacturingBinding,
   merchantCatalogError,
   qualificationState,
@@ -14,6 +16,8 @@ import {
   type ProductTemplate,
   type ProductTemplateContext,
   type StoreGovernanceEvent,
+  type StoreGovernanceHistoryItem,
+  type StoreGovernanceQueueItem,
 } from "../../context/merchant-catalog.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
 import type { Database,QueryExecutor } from "../../core/database.ts";
@@ -79,12 +83,16 @@ function task(row: JsonObject): CatalogTask {
   };
 }
 
-function governanceEvent(row: JsonObject): StoreGovernanceEvent {
+function governanceHistoryItem(row: JsonObject): StoreGovernanceHistoryItem {
   return {
-    id:String(row.id),store_id:String(row.store_id),actor_id:String(row.actor_id),action:row.action as StoreGovernanceEvent["action"],
+    id:String(row.id),store_id:String(row.store_id),action:row.action as StoreGovernanceEvent["action"],
     from_status:row.from_status as StoreGovernanceEvent["from_status"],to_status:row.to_status as StoreGovernanceEvent["to_status"],
-    reason:String(row.reason ?? ""),source_event_key:String(row.source_event_key),metadata:object(row.metadata),created_at:timestamp(row.created_at),
+    reason:String(row.reason ?? ""),created_at:timestamp(row.created_at),
   };
+}
+
+function governanceQueueItem(row:JsonObject):StoreGovernanceQueueItem {
+  return{id:String(row.id),name:String(row.name),store_type:row.store_type as StoreGovernanceQueueItem["store_type"],logo_url:row.logo_url?String(row.logo_url):null,description:row.description?String(row.description):null,status:row.status as StoreGovernanceQueueItem["status"],application_entity_name:row.application_entity_name?String(row.application_entity_name):null,submitted_at:optionalTimestamp(row.submitted_at),qualification_type:row.qualification_type?String(row.qualification_type):null,qualification_expires_at:optionalTimestamp(row.qualification_expires_at),qualification_state:row.qualification_state as StoreGovernanceQueueItem["qualification_state"],updated_at:timestamp(row.updated_at)};
 }
 
 async function managedProduct(executor: QueryExecutor,storeId: string,productId: string): Promise<ManagedProduct | null> {
@@ -249,19 +257,20 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
         return store(row);
       });
     },
-    async listStoreApplications({ status,qualification,limit }) {
-      const result=await database.query<JsonObject>(`
-        select * from stores where status=$1
-          and ($2::text is null or ($2='missing' and qualification_expires_at is null)
-            or ($2='expired' and qualification_expires_at<=now())
-            or ($2='expiring' and qualification_expires_at>now() and qualification_expires_at<=now()+interval '30 days')
-            or ($2='current' and qualification_expires_at>now()+interval '30 days'))
-        order by updated_at desc,id desc limit $3
-      `,[status,qualification,limit]);
-      return rows(result).map(store);
+    async listStoreApplications(actorId,query) {
+      const sortColumn=query.qualification&&query.qualification!=="missing"?"s.qualification_expires_at":"s.updated_at",params:unknown[]=[query.status,query.qualification,query.cursor?.asOf??null],where=["s.status=$1",`($2::text is null or ($2='missing' and s.qualification_expires_at is null) or ($2='expired' and s.qualification_expires_at<=clock.as_of) or ($2='expiring' and s.qualification_expires_at>clock.as_of and s.qualification_expires_at<=clock.as_of+interval '30 days') or ($2='current' and s.qualification_expires_at>clock.as_of+interval '30 days'))`];
+      if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(${sortColumn},s.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);
+      const result=await database.query<JsonObject>(`with clock as(select coalesce($3::timestamptz,statement_timestamp()) as as_of)
+        select s.id,s.name,s.store_type,s.logo_url,s.description,s.status,s.application->>'entity_name' application_entity_name,s.submitted_at,
+          s.qualification_type,s.qualification_expires_at,s.updated_at,
+          case when s.qualification_expires_at is null then 'missing' when s.qualification_expires_at<=clock.as_of then 'expired' when s.qualification_expires_at<=clock.as_of+interval '30 days' then 'expiring' else 'current' end qualification_state,
+          to_char(${sortColumn} at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,
+          to_char(clock.as_of at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_as_of
+        from stores s cross join clock where ${where.join(" and ")} order by ${sortColumn} desc,s.id desc limit $${params.length}`,params);
+      const page=rows(result).slice(0,query.limit),last=page.at(-1);return{items:page.map(governanceQueueItem),nextCursor:result.rows.length>query.limit&&last?encodeStoreGovernanceQueueCursor(last.cursor_at,last.id,last.cursor_as_of,actorId,query.status,query.qualification):null};
     },
     async findStore(storeId) { const row=first(await database.query<JsonObject>("select * from stores where id=$1::uuid",[storeId]));return row ? store(row) : null; },
-    async listStoreHistory(storeId,limit) { return rows(await database.query<JsonObject>("select * from store_governance_events where store_id=$1::uuid order by created_at desc,id desc limit $2",[storeId,limit])).map(governanceEvent); },
+    async listStoreHistory(actorId,storeId,query) { const params:unknown[]=[storeId],where=["store_id=$1::uuid"];if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(created_at,id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);const result=await database.query<JsonObject>(`select id,store_id,action,from_status,to_status,reason,created_at,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from store_governance_events where ${where.join(" and ")} order by created_at desc,id desc limit $${params.length}`,params),page=rows(result).slice(0,query.limit),last=page.at(-1);return{items:page.map(governanceHistoryItem),nextCursor:result.rows.length>query.limit&&last?encodeStoreGovernanceHistoryCursor(last.cursor_at,last.id,actorId,storeId):null}; },
     updateStoreQualification(input) {
       return database.run(async tx=>{
         const fingerprint=sourceFingerprint(input);

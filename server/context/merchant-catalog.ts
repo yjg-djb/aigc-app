@@ -5,6 +5,11 @@ import type { IdentityPrincipal } from "./account.ts";
 export type StoreStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
 export type StoreDecision = "approve" | "reject" | "disable" | "restore";
 export type QualificationState = "current" | "expiring" | "expired" | "missing";
+export type StoreGovernanceQueueStatus = Exclude<StoreStatus,"draft">;
+export interface StoreGovernanceQueueCursor { readonly at:string;readonly id:string;readonly asOf:string }
+export interface StoreGovernanceQueueQuery { readonly status:StoreGovernanceQueueStatus;readonly qualification:QualificationState|null;readonly cursor:StoreGovernanceQueueCursor|null;readonly limit:number }
+export interface StoreGovernanceHistoryCursor { readonly at:string;readonly id:string }
+export interface StoreGovernanceHistoryQuery { readonly cursor:StoreGovernanceHistoryCursor|null;readonly limit:number }
 export type ManufacturingProfileStatus = "draft" | "active";
 export type ProductTemplateStatus = "draft" | "active" | "archived";
 export type CatalogTaskType = "price_adjust" | "stock_adjust" | "status_change" | "product_import";
@@ -48,6 +53,23 @@ export interface MerchantStore {
   readonly updated_at: string;
 }
 
+export interface StoreGovernanceQueueItem {
+  readonly id:string;
+  readonly name:string;
+  readonly store_type:MerchantStore["store_type"];
+  readonly logo_url:string|null;
+  readonly description:string|null;
+  readonly status:StoreGovernanceQueueStatus;
+  readonly application_entity_name:string|null;
+  readonly submitted_at:string|null;
+  readonly qualification_type:string|null;
+  readonly qualification_expires_at:string|null;
+  readonly qualification_state:QualificationState;
+  readonly updated_at:string;
+}
+
+export interface StoreGovernanceQueuePage { readonly items:readonly StoreGovernanceQueueItem[];readonly nextCursor:string|null }
+
 export interface StoreGovernanceEvent {
   readonly id: string;
   readonly store_id: string;
@@ -60,6 +82,18 @@ export interface StoreGovernanceEvent {
   readonly metadata: Readonly<Record<string,unknown>>;
   readonly created_at: string;
 }
+
+export interface StoreGovernanceHistoryItem {
+  readonly id:string;
+  readonly store_id:string;
+  readonly action:StoreGovernanceEvent["action"];
+  readonly from_status:StoreStatus;
+  readonly to_status:StoreStatus;
+  readonly reason:string;
+  readonly created_at:string;
+}
+
+export interface StoreGovernanceHistoryPage { readonly items:readonly StoreGovernanceHistoryItem[];readonly nextCursor:string|null }
 
 export interface StoreGovernanceMutation {
   readonly item: MerchantStore;
@@ -170,9 +204,9 @@ export interface MerchantCatalogRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
   findOwnedStore(accountId: string): Promise<MerchantStore | null>;
   submitStoreApplication(accountId: string,input: StoreApplicationInput): Promise<MerchantStore>;
-  listStoreApplications(input: { readonly status: StoreStatus; readonly qualification: QualificationState | null; readonly limit: number }): Promise<readonly MerchantStore[]>;
+  listStoreApplications(actorId:string,query:StoreGovernanceQueueQuery):Promise<StoreGovernanceQueuePage>;
   findStore(storeId: string): Promise<MerchantStore | null>;
-  listStoreHistory(storeId: string,limit: number): Promise<readonly StoreGovernanceEvent[]>;
+  listStoreHistory(actorId:string,storeId:string,query:StoreGovernanceHistoryQuery):Promise<StoreGovernanceHistoryPage>;
   updateStoreQualification(input: { readonly storeId: string; readonly actorId: string; readonly qualificationType: string; readonly qualificationNumber: string; readonly expiresAt: string; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string }): Promise<StoreGovernanceMutation>;
   transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string }): Promise<StoreGovernanceMutation>;
   updateStoreProfile(storeId: string,ownerId: string,patch: { readonly name: string; readonly description: string | null; readonly logo_url: string | null }): Promise<MerchantStore>;
@@ -222,6 +256,49 @@ export function requireMerchantUuid(value: unknown,label = "标识"): string {
   if (!UUID_PATTERN.test(normalized)) throw merchantCatalogError(`${label}无效`,400,"MERCHANT_ID_INVALID");
   return normalized;
 }
+
+function governanceCursorTimestamp(value:unknown):string {
+  const result=String(value??"").trim();
+  if(result.length>80||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?Z$/u.test(result)||!Number.isFinite(new Date(result).getTime()))throw new Error("invalid store governance cursor timestamp");
+  return result;
+}
+
+function governancePageLimit(value:unknown,label:string,code:string):number {
+  const raw=value==null||value===""?"20":String(value).trim();
+  if(!/^[0-9]+$/u.test(raw))throw merchantCatalogError(`${label}分页大小必须是 1–50 的整数`,400,code);
+  const result=Number(raw);if(!Number.isInteger(result)||result<1||result>50)throw merchantCatalogError(`${label}分页大小必须是 1–50 的整数`,400,code);return result;
+}
+
+function storeQueueScope(actorId:string,status:StoreGovernanceQueueStatus,qualification:QualificationState|null):string {
+  return createHash("sha256").update(`store-governance-queue:${requireMerchantUuid(actorId,"管理员账号")}:${status}:${qualification??"all"}`).digest("hex");
+}
+
+export function encodeStoreGovernanceQueueCursor(at:unknown,id:unknown,asOf:unknown,actorId:string,status:StoreGovernanceQueueStatus,qualification:QualificationState|null):string {
+  return Buffer.from(JSON.stringify({v:1,at:governanceCursorTimestamp(at),id:requireMerchantUuid(id,"店铺"),as_of:governanceCursorTimestamp(asOf),scope:storeQueueScope(actorId,status,qualification)}),"utf8").toString("base64url");
+}
+
+export function decodeStoreGovernanceQueueCursor(value:unknown,actorId:string,status:StoreGovernanceQueueStatus,qualification:QualificationState|null):StoreGovernanceQueueCursor|null {
+  if(value==null||value==="")return null;
+  try{const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;if(parsed.v!==1||parsed.scope!==storeQueueScope(actorId,status,qualification))throw new Error("invalid");return{at:governanceCursorTimestamp(parsed.at),id:requireMerchantUuid(parsed.id,"店铺"),asOf:governanceCursorTimestamp(parsed.as_of)};}catch{throw merchantCatalogError("店铺治理队列分页游标无效或与当前管理员、状态或资质筛选不匹配",400,"STORE_GOVERNANCE_QUEUE_CURSOR_INVALID");}
+}
+
+export function normalizeStoreGovernanceQueueQuery(input:{readonly status?:unknown;readonly qualification?:unknown;readonly cursor?:unknown;readonly limit?:unknown},actorId:string):StoreGovernanceQueueQuery {
+  const status=String(input.status||"pending") as StoreGovernanceQueueStatus,qualification=input.qualification==null||input.qualification===""?null:String(input.qualification) as QualificationState;
+  if(!["pending","active","rejected","disabled"].includes(status))throw merchantCatalogError("商家治理队列状态不正确",400,"STORE_GOVERNANCE_STATUS_INVALID");
+  if(qualification&&(!["current","expiring","expired","missing"].includes(qualification)||status!=="active"))throw merchantCatalogError("资质队列类型不正确",400,"STORE_GOVERNANCE_QUALIFICATION_INVALID");
+  return{status,qualification,cursor:decodeStoreGovernanceQueueCursor(input.cursor,actorId,status,qualification),limit:governancePageLimit(input.limit,"店铺治理队列","STORE_GOVERNANCE_QUEUE_PAGE_LIMIT_INVALID")};
+}
+
+function storeHistoryScope(actorId:string,storeId:string):string { return createHash("sha256").update(`store-governance-history:${requireMerchantUuid(actorId,"管理员账号")}:${requireMerchantUuid(storeId,"店铺")}`).digest("hex"); }
+
+export function encodeStoreGovernanceHistoryCursor(at:unknown,id:unknown,actorId:string,storeId:string):string { return Buffer.from(JSON.stringify({v:1,at:governanceCursorTimestamp(at),id:requireMerchantUuid(id,"治理事件"),scope:storeHistoryScope(actorId,storeId)}),"utf8").toString("base64url"); }
+
+export function decodeStoreGovernanceHistoryCursor(value:unknown,actorId:string,storeId:string):StoreGovernanceHistoryCursor|null {
+  if(value==null||value==="")return null;
+  try{const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;if(parsed.v!==1||parsed.scope!==storeHistoryScope(actorId,storeId))throw new Error("invalid");return{at:governanceCursorTimestamp(parsed.at),id:requireMerchantUuid(parsed.id,"治理事件")};}catch{throw merchantCatalogError("店铺治理历史分页游标无效或与当前管理员、店铺不匹配",400,"STORE_GOVERNANCE_HISTORY_CURSOR_INVALID");}
+}
+
+export function normalizeStoreGovernanceHistoryQuery(input:{readonly cursor?:unknown;readonly limit?:unknown},actorId:string,storeId:string):StoreGovernanceHistoryQuery { return{cursor:decodeStoreGovernanceHistoryCursor(input.cursor,actorId,storeId),limit:governancePageLimit(input.limit,"店铺治理历史","STORE_GOVERNANCE_HISTORY_PAGE_LIMIT_INVALID")}; }
 
 export function normalizeStoreApplication(body: Record<string,unknown>): StoreApplicationInput {
   if (body.accept_agreement !== true) throw merchantCatalogError("必须同意商家服务协议",400,"STORE_AGREEMENT_REQUIRED");

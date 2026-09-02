@@ -9,6 +9,8 @@ export type MerchantStore = {
 };
 
 export type StoreApplicationStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
+export type StoreGovernanceQueueStatus = Exclude<StoreApplicationStatus,"draft">;
+export type StoreQualificationState = "current" | "expiring" | "expired" | "missing";
 
 export type StoreApplication = Omit<MerchantStore, "status"> & {
   owner_id?: string | null;
@@ -36,6 +38,23 @@ export type StoreApplication = Omit<MerchantStore, "status"> & {
   created_at?: string;
   updated_at?: string;
 };
+
+export type StoreGovernanceQueueItem = {
+  id:string;
+  name:string;
+  store_type:"brand" | "creator" | "merchant";
+  logo_url:string|null;
+  description:string|null;
+  status:StoreGovernanceQueueStatus;
+  application_entity_name:string|null;
+  submitted_at:string|null;
+  qualification_type:string|null;
+  qualification_expires_at:string|null;
+  qualification_state:StoreQualificationState;
+  updated_at:string;
+};
+
+export type StoreGovernancePage<T>={items:T[];has_more:boolean;next_cursor:string|null};
 
 export type StoreGovernanceEvent = {
   id: string;

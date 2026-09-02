@@ -5,13 +5,14 @@ import {
   normalizeCatalogTask,
   normalizeManufacturingProfile,
   normalizeProductTemplate,
+  normalizeStoreGovernanceHistoryQuery,
+  normalizeStoreGovernanceQueueQuery,
   normalizeStoreApplication,
   normalizeStoreProfile,
   requireMerchantUuid,
   type CatalogTaskInput,
   type MerchantCatalogRepository,
   type StoreDecision,
-  type StoreStatus,
 } from "../context/merchant-catalog.ts";
 import { createPlatformAuthorizer } from "./platform-authorizer.ts";
 
@@ -56,21 +57,17 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       await prepare(principal);
       return repository.submitStoreApplication(principal.accountId,normalizeStoreApplication(record(body)));
     },
-    async listStoreApplications(principal: IdentityPrincipal,query: { readonly status?: string | null;readonly qualification?: string | null;readonly limit?: string | null }) {
+    async listStoreApplications(principal: IdentityPrincipal,query: { readonly status?: unknown;readonly qualification?: unknown;readonly cursor?: unknown;readonly limit?: unknown }) {
       await admin(principal,"platform.merchant.read");
-      const status=String(query.status || "pending") as StoreStatus;
-      const qualification=query.qualification ? String(query.qualification) : null;
-      if (!["pending","active","rejected","disabled"].includes(status)) throw merchantCatalogError("商家治理队列状态不正确",400,"STORE_GOVERNANCE_STATUS_INVALID");
-      if (qualification && (!["current","expiring","expired","missing"].includes(qualification) || status!=="active")) throw merchantCatalogError("资质队列类型不正确",400,"STORE_GOVERNANCE_QUALIFICATION_INVALID");
-      const items=await repository.listStoreApplications({ status,qualification:qualification as "current" | "expiring" | "expired" | "missing" | null,limit:boundedLimit(query.limit) });
-      return { items,has_more:false,next_cursor:null };
+      const page=await repository.listStoreApplications(principal.accountId,normalizeStoreGovernanceQueueQuery(query,principal.accountId));
+      return { items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor };
     },
     async getStoreApplicationDetail(principal: IdentityPrincipal,storeId: string) {
       await admin(principal,"platform.merchant.read");const item=await repository.findStore(requireMerchantUuid(storeId,"店铺"));
       if (!item) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");return item;
     },
-    async getStoreApplicationHistory(principal: IdentityPrincipal,storeId: string,limit: unknown) {
-      await admin(principal,"platform.merchant.read");return { items:await repository.listStoreHistory(requireMerchantUuid(storeId,"店铺"),boundedLimit(limit)),has_more:false,next_cursor:null };
+    async getStoreApplicationHistory(principal: IdentityPrincipal,storeId: string,query: {readonly cursor?:unknown;readonly limit?:unknown}) {
+      await admin(principal,"platform.merchant.read");const id=requireMerchantUuid(storeId,"店铺"),page=await repository.listStoreHistory(principal.accountId,id,normalizeStoreGovernanceHistoryQuery(query,principal.accountId,id));return { items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor };
     },
     async updateStoreQualification(principal: IdentityPrincipal,storeId: string,body: unknown,headerKey: unknown) {
       await admin(principal,"platform.merchant.govern");const input=record(body);

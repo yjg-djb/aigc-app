@@ -1,0 +1,36 @@
+import { render,screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach,describe,expect,it,vi } from "vitest";
+
+const merchant=vi.hoisted(()=>({
+  getStoreGovernanceDetail:vi.fn(),listStoreApplications:vi.fn(),listStoreGovernanceHistory:vi.fn(),reviewStoreApplication:vi.fn(),updateStoreQualification:vi.fn(),
+}));
+vi.mock("../../src/app/features/merchant/api",()=>merchant);
+
+import { PlatformStoreReviewPage } from "../../src/app/components/PlatformStoreReviewPage";
+import type { StoreApplication,StoreGovernanceEvent,StoreGovernanceQueueItem } from "../../src/app/features/merchant/types";
+
+function queueItem(id:string,name:string):StoreGovernanceQueueItem{return{id,name,store_type:"merchant",logo_url:null,description:"治理队列测试店铺",status:"pending",application_entity_name:`${name}主体`,submitted_at:"2026-09-02T00:00:00.000001Z",qualification_type:"营业执照",qualification_expires_at:"2027-09-02T00:00:00.000000Z",qualification_state:"current",updated_at:"2026-09-02T00:00:00.000001Z"};}
+function detail(item:StoreGovernanceQueueItem):StoreApplication{return{...item,slug:`store-${item.id.slice(0,4)}`,application:{entity_type:"company",entity_name:item.application_entity_name||undefined,contact_name:"治理联系人",contact_phone:"13800000000",product_categories:["配饰"]},qualification_number:"LICENSE-001"};}
+function historyItem(id:string,storeId:string,action:StoreGovernanceEvent["action"]="qualification_update"):StoreGovernanceEvent{return{id,store_id:storeId,action,from_status:"pending",to_status:"pending",reason:"治理记录测试",created_at:"2026-09-02T00:00:00.000001Z"};}
+
+describe("PlatformStoreReviewPage",()=>{
+  beforeEach(()=>{for(const mock of Object.values(merchant))mock.mockReset();});
+
+  it("recovers both continuations, keeps private detail out of the queue, and reuses an ambiguous write intent",async()=>{
+    const first=queueItem("d1000000-0000-4000-8000-000000000001","第一页店铺"),second=queueItem("d2000000-0000-4000-8000-000000000002","第二页店铺"),firstEvent=historyItem("d3000000-0000-4000-8000-000000000003",first.id),secondEvent=historyItem("d4000000-0000-4000-8000-000000000004",first.id,"reject");
+    merchant.listStoreApplications.mockResolvedValueOnce({items:[first],next_cursor:"queue-cursor",has_more:true}).mockRejectedValueOnce(new Error("队列续页失败，Trace ID: queue-page")).mockResolvedValueOnce({items:[first,second],next_cursor:null,has_more:false}).mockResolvedValueOnce({items:[],next_cursor:null,has_more:false});
+    merchant.getStoreGovernanceDetail.mockResolvedValue(detail(first));
+    merchant.listStoreGovernanceHistory.mockResolvedValueOnce({items:[firstEvent],next_cursor:"history-cursor",has_more:true}).mockRejectedValueOnce(new Error("历史续页失败，Trace ID: history-page")).mockResolvedValueOnce({items:[firstEvent,secondEvent],next_cursor:null,has_more:false});
+    merchant.reviewStoreApplication.mockRejectedValueOnce(new Error("提交结果未知，Trace ID: review-write")).mockResolvedValueOnce({});
+    const user=userEvent.setup();render(<PlatformStoreReviewPage onBack={vi.fn()}/>);
+    expect(await screen.findByText("第一页店铺")).toBeInTheDocument();expect(screen.queryByText("13800000000")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"加载更多店铺"}));expect(await screen.findByText(/queue-page/u)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"重试加载下一页"}));expect(await screen.findByText("第二页店铺")).toBeInTheDocument();expect(screen.getAllByText("第一页店铺")).toHaveLength(1);
+    await user.click(screen.getByRole("button",{name:/第一页店铺/u}));expect(await screen.findByText(/13800000000/u)).toBeInTheDocument();expect(await screen.findByText(/治理记录测试/u)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"加载更多治理记录"}));expect(await screen.findByText(/history-page/u)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"重试加载后续记录"}));expect(screen.getAllByText(/治理记录测试/u)).toHaveLength(2);
+    await user.type(screen.getByRole("textbox",{name:"治理说明"}),"资料不符合平台要求");await user.click(screen.getByRole("button",{name:"退回修改"}));expect(await screen.findByText(/review-write/u)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"退回修改"}));expect(await screen.findByText("店铺驳回回执已确认，权威队列已重读")).toBeInTheDocument();expect(merchant.reviewStoreApplication).toHaveBeenCalledTimes(2);expect(merchant.reviewStoreApplication.mock.calls[0]?.[3]).toBe(merchant.reviewStoreApplication.mock.calls[1]?.[3]);
+  });
+});

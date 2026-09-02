@@ -5,9 +5,9 @@ interface StoreGovernanceMutation { readonly item: unknown;readonly key: string;
 interface MerchantCatalogRouteService<Principal> {
   getStoreApplication(principal: Principal): Promise<unknown>;
   submitStoreApplication(principal: Principal,body: unknown): Promise<unknown>;
-  listStoreApplications(principal: Principal,query: { status:string|null;qualification:string|null;limit:string|null }): Promise<unknown>;
+  listStoreApplications(principal: Principal,query: { status:string|null;qualification:string|null;cursor:string|null;limit:string|null }): Promise<unknown>;
   getStoreApplicationDetail(principal: Principal,storeId: string): Promise<unknown>;
-  getStoreApplicationHistory(principal: Principal,storeId: string,limit: string|null): Promise<unknown>;
+  getStoreApplicationHistory(principal: Principal,storeId: string,query:{cursor:string|null;limit:string|null}): Promise<unknown>;
   updateStoreQualification(principal: Principal,storeId: string,body: unknown,key: unknown): Promise<StoreGovernanceMutation>;
   transitionStore(principal: Principal,storeId: string,body: unknown,key: unknown): Promise<StoreGovernanceMutation>;
   getMerchantStore(principal: Principal): Promise<unknown>;
@@ -53,10 +53,10 @@ export function createMerchantCatalogRoutes<Principal>({ service,authenticate,re
     if (url.pathname==="/api/store-application" && req.method==="GET") { send(res,200,await service.getStoreApplication(await authenticate(req)));return true; }
     if (url.pathname==="/api/store-application" && req.method==="POST") { send(res,201,await service.submitStoreApplication(await authenticate(req),await readJsonBody(req)));return true; }
     if (url.pathname==="/api/admin/store-applications" && req.method==="GET") {
-      send(res,200,await service.listStoreApplications(await authenticate(req),{ status:url.searchParams.get("status"),qualification:url.searchParams.get("qualification"),limit:url.searchParams.get("limit") }));return true;
+      send(res,200,await service.listStoreApplications(await authenticate(req),{ status:url.searchParams.get("status"),qualification:url.searchParams.get("qualification"),cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit") }));return true;
     }
     const historyId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)\/history$/u);
-    if (historyId && req.method==="GET") { send(res,200,await service.getStoreApplicationHistory(await authenticate(req),historyId,url.searchParams.get("limit")));return true; }
+    if (historyId && req.method==="GET") { send(res,200,await service.getStoreApplicationHistory(await authenticate(req),historyId,{cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")}));return true; }
     const qualificationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)\/qualification$/u);
     if (qualificationId && req.method==="PATCH") { const result=await service.updateStoreQualification(await authenticate(req),qualificationId,await readJsonBody(req),req.headers["idempotency-key"]);sendGovernance(res,send,result);return true; }
     const applicationId=routeId(url.pathname,/^\/api\/admin\/store-applications\/([^/]+)$/u);

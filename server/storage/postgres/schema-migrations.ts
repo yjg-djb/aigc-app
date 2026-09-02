@@ -2043,6 +2043,12 @@ create constraint trigger store_qualification_governance_event_required after up
 `;
 const merchantStoreAuthorizationAuditMigration:PostgresMigration={id:"0049_merchant_store_authorization_audit",checksum:createHash("sha256").update(merchantStoreAuthorizationAuditSql).digest("hex"),async up(transaction){await transaction.query(merchantStoreAuthorizationAuditSql);}};
 
+const merchantStoreGovernancePaginationSql=`
+create index stores_governance_qualification_page_idx on stores(status,qualification_expires_at desc,id desc) where qualification_expires_at is not null;
+create index stores_governance_missing_qualification_page_idx on stores(updated_at desc,id desc) where status='active' and qualification_expires_at is null;
+`;
+const merchantStoreGovernancePaginationMigration:PostgresMigration={id:"0050_merchant_store_governance_pagination",checksum:createHash("sha256").update(merchantStoreGovernancePaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantStoreGovernancePaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2093,4 +2099,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   contentSafetyAuthorizationAuditMigration,
   productReviewAuthorizationAuditMigration,
   merchantStoreAuthorizationAuditMigration,
+  merchantStoreGovernancePaginationMigration,
 ];

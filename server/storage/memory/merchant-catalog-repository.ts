@@ -1,5 +1,7 @@
 import {
   catalogTaskFingerprint,
+  encodeStoreGovernanceHistoryCursor,
+  encodeStoreGovernanceQueueCursor,
   evaluateManufacturingBinding,
   merchantCatalogError,
   qualificationState,
@@ -10,6 +12,7 @@ import {
   type MerchantStore,
   type ProductTemplate,
   type StoreGovernanceEvent,
+  type StoreGovernanceQueueItem,
 } from "../../context/merchant-catalog.ts";
 
 function clone<T>(value: T): T { return structuredClone(value); }
@@ -38,9 +41,11 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
         qualification_updated_by:existing?.qualification_updated_by || null,created_at:existing?.created_at || timestamp,updated_at:timestamp,
       };stores.set(item.id,item);ownerStores.set(accountId,item.id);return clone(item);
     },
-    async listStoreApplications({ status,qualification,limit }) { return clone([...stores.values()].filter(item=>item.status===status && (!qualification || qualificationState(item)===qualification)).sort((a,b)=>b.updated_at.localeCompare(a.updated_at)).slice(0,limit)); },
+    async listStoreApplications(actorId,query) {
+      const asOf=query.cursor?.asOf??now(),sortAt=(item:MerchantStore)=>query.qualification&&query.qualification!=="missing"?String(item.qualification_expires_at):item.updated_at,eligible=[...stores.values()].filter(item=>item.status===query.status&&(!query.qualification||qualificationState(item,Date.parse(asOf))===query.qualification)).filter(item=>!query.cursor||sortAt(item)<query.cursor.at||(sortAt(item)===query.cursor.at&&item.id<query.cursor.id)).sort((left,right)=>sortAt(right).localeCompare(sortAt(left))||right.id.localeCompare(left.id)),page=eligible.slice(0,query.limit),items=page.map((item):StoreGovernanceQueueItem=>({id:item.id,name:item.name,store_type:item.store_type,logo_url:item.logo_url,description:item.description,status:item.status as StoreGovernanceQueueItem["status"],application_entity_name:typeof item.application.entity_name==="string"?item.application.entity_name:null,submitted_at:item.submitted_at,qualification_type:item.qualification_type,qualification_expires_at:item.qualification_expires_at,qualification_state:qualificationState(item,Date.parse(asOf)),updated_at:item.updated_at})),last=page.at(-1);return clone({items,nextCursor:eligible.length>query.limit&&last?encodeStoreGovernanceQueueCursor(sortAt(last),last.id,asOf,actorId,query.status,query.qualification):null});
+    },
     async findStore(storeId) { return clone(stores.get(storeId) || null); },
-    async listStoreHistory(storeId,limit) { return clone(events.filter(item=>item.store_id===storeId).slice(0,limit)); },
+    async listStoreHistory(actorId,storeId,query) { const eligible=events.filter(item=>item.store_id===storeId&&(!query.cursor||item.created_at<query.cursor.at||(item.created_at===query.cursor.at&&item.id<query.cursor.id))).sort((left,right)=>right.created_at.localeCompare(left.created_at)||right.id.localeCompare(left.id)),page=eligible.slice(0,query.limit),items=page.map(({id,store_id,action,from_status,to_status,reason,created_at})=>({id,store_id,action,from_status,to_status,reason,created_at})),last=page.at(-1);return clone({items,nextCursor:eligible.length>query.limit&&last?encodeStoreGovernanceHistoryCursor(last.created_at,last.id,actorId,storeId):null}); },
     async updateStoreQualification(input) {
       const replay=events.find(item=>item.source_event_key===input.sourceEventKey);
       if (replay) return { item:clone(storeById(replay.store_id)),idempotencyKey:input.idempotencyKey,replayed:true };

@@ -6,9 +6,12 @@ import type {
   ProductTemplateContext,
   StoreApplication,
   StoreApplicationInput,
-  StoreApplicationStatus,
+  StoreGovernancePage,
+  StoreGovernanceQueueItem,
+  StoreGovernanceQueueStatus,
   StoreGovernanceEvent,
   StoreQualificationInput,
+  StoreQualificationState,
 } from "./types";
 
 export async function getMerchantStore(): Promise<MerchantStore | null> {
@@ -23,9 +26,9 @@ export async function submitStoreApplication(input: StoreApplicationInput): Prom
   return apiRequest<StoreApplication>("/api/store-application", { method: "POST", body: JSON.stringify(input) });
 }
 
-export async function listStoreApplications(status?: StoreApplicationStatus): Promise<StoreApplication[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  return (await apiRequest<{ items: StoreApplication[] }>(`/api/admin/store-applications${query}`)).items;
+export async function listStoreApplications(input:{status:StoreGovernanceQueueStatus;qualification?:StoreQualificationState;cursor?:string;limit?:number}):Promise<StoreGovernancePage<StoreGovernanceQueueItem>> {
+  const query=new URLSearchParams({status:input.status,limit:String(input.limit??20)});if(input.qualification)query.set("qualification",input.qualification);if(input.cursor)query.set("cursor",input.cursor);
+  return apiRequest(`/api/admin/store-applications?${query.toString()}`);
 }
 
 export async function reviewStoreApplication(storeId: string, decision: "approve" | "reject" | "disable" | "restore", reason: string|undefined,idempotencyKey: string): Promise<StoreApplication> {
@@ -40,8 +43,9 @@ export async function getStoreGovernanceDetail(storeId: string): Promise<StoreAp
   return apiRequest<StoreApplication>(`/api/admin/store-applications/${encodeURIComponent(storeId)}`);
 }
 
-export async function listStoreGovernanceHistory(storeId: string): Promise<StoreGovernanceEvent[]> {
-  return (await apiRequest<{ items:StoreGovernanceEvent[] }>(`/api/admin/store-applications/${encodeURIComponent(storeId)}/history`)).items;
+export async function listStoreGovernanceHistory(storeId:string,input:{cursor?:string;limit?:number}={}):Promise<StoreGovernancePage<StoreGovernanceEvent>> {
+  const query=new URLSearchParams({limit:String(input.limit??20)});if(input.cursor)query.set("cursor",input.cursor);
+  return apiRequest(`/api/admin/store-applications/${encodeURIComponent(storeId)}/history?${query.toString()}`);
 }
 
 export async function updateStoreQualification(storeId: string,input: StoreQualificationInput,idempotencyKey: string): Promise<StoreApplication> {

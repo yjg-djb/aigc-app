@@ -39,7 +39,8 @@ export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit
   recordApiMetric(path,performance.now()-started,response.status);
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload?.message || "服务暂时不可用，请稍后重试");
+    const traceId=response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),message=payload?.message||"服务暂时不可用，请稍后重试";
+    throw new Error(traceId?`${message}（Trace ID：${traceId}）`:message);
   }
   const replayed=response.headers.get("X-Idempotency-Replayed");
   return{data:payload as T,requestId:response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),idempotencyKey:response.headers.get("X-Idempotency-Key"),idempotencyReplayed:replayed==="true"?true:replayed==="false"?false:null};
