@@ -64,6 +64,13 @@ describe("AI generation routes",()=>{
     expect(cancelDesign).toHaveBeenCalledWith(principal,sessionId,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(send).toHaveBeenCalledWith(res,200,{sessionId,version:5,finalDesign:{status:"cancelled"}});
   });
 
+  it("publishes a verified receipt for an atomic design reset",async()=>{
+    const key="d9000000-0000-4000-8000-000000000009",generationId="d5000000-0000-4000-8000-000000000005",sessionId="d1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),resetDesign=vi.fn(async()=>({item:{sessionId,version:6,status:"active",finalDesign:{}},replayed:true})),res=response(),body={generationId,expected_version:5,idempotency_key:key};
+    const route=createAiGenerationRoutes({service:{resetDesign} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});
+    await expect(route({req:request("POST",key),res,url:new URL(`http://test/api/ai/design/sessions/${sessionId}/reset`)})).resolves.toBe(true);
+    expect(resetDesign).toHaveBeenCalledWith(principal,sessionId,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","true");expect(send).toHaveBeenCalledWith(res,200,{sessionId,version:6,status:"active",finalDesign:{}});
+  });
+
   it("rejects missing or mismatched generation and display idempotency evidence before service work",async()=>{
     const queueDisplayAngle=vi.fn(),send=vi.fn(),key="d3000000-0000-4000-8000-000000000003",route=createAiGenerationRoutes({service:{queueDisplayAngle} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});
     await expect(route({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/display/sessions/d1000000-0000-4000-8000-000000000001/angles/front")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});

@@ -2490,6 +2490,16 @@ test("cancels a mobile design only through a verified receipt and exact session 
   assert.equal(authorityReads, 0);
 });
 
+test("resets a mobile design only through a terminal-target receipt and exact session authority", async () => {
+  const requests=[],resetKey="86000000-0000-4000-8000-000000000006",generationId=aiDesignApiFixture.generationJob.generationId,resetSession={...aiDesignApiFixture,version:6,status:"active",currentStage:"strategy_generation",finalDesign:{},generationJob:null},receipt={...resetSession,resetFromGenerationId:generationId,resetFromGenerationStatus:"cancelled"};
+  const repository=createAiRepository({
+    async request(path,options){requests.push({path,options});return resetSession;},
+    async requestWithMetadata(path,options){requests.push({path,options});return{data:receipt,status:200,clientRequestId:"client-ai-design-reset",requestId:"server-ai-design-reset",traceId:"trace-ai-design-reset",idempotencyKey:resetKey,idempotencyReplayed:false};},
+  });
+  const authority=await repository.resetDesignCandidate(aiDesignApiFixture.sessionId,{generationId,expectedVersion:5},resetKey);assert.equal(authority.stage,"strategy_generation");assert.equal(authority.generationJob,null);assert.equal(requests[0].path,`/api/ai/design/sessions/${aiDesignApiFixture.sessionId}/reset`);assert.equal(requests[0].options.idempotencyKey,resetKey);assert.equal(requests[0].options.body.generationId,generationId);assert.deepEqual(requests[1],{path:`/api/ai/design/sessions/${aiDesignApiFixture.sessionId}`,options:{auth:"required"}});
+  let authorityReads=0;const missingReceiptRepository=createAiRepository({async request(){authorityReads+=1;return resetSession;},async requestWithMetadata(){return{data:receipt,status:200,clientRequestId:"client-ai-design-reset",requestId:"server-ai-design-reset",traceId:"trace-ai-design-reset",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceiptRepository.resetDesignCandidate(aiDesignApiFixture.sessionId,{generationId,expectedVersion:5},resetKey),(error)=>isMobileApiError(error)&&error.code==="AI_DESIGN_RESET_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
+});
+
 test("applies the live-provider requirement to jobs nested in display sessions", async () => {
   const repository = createAiRepository({
     async request() {

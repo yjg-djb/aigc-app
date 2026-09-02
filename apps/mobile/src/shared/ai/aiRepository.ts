@@ -2,6 +2,7 @@ import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { mutateDesignApply } from "./aiDesignApplyMutation.ts";
 import { mutateDesignCancel } from "./aiDesignCancelMutation.ts";
+import { mutateDesignReset } from "./aiDesignResetMutation.ts";
 import {
   decodeAiDesignSession,
   decodeAiDisplaySession,
@@ -15,6 +16,7 @@ import type {
   AiDesignCancelInput,
   AiDesignGenerationInput,
   AiDesignRetryInput,
+  AiDesignResetInput,
   AiDisplayAngle,
   AiDisplaySession,
   AiDisplaySessionInput,
@@ -39,6 +41,7 @@ export interface AiRepository {
   retryDesignCandidate(sessionId: string, input: AiDesignRetryInput, idempotencyKey: string): Promise<AiDesignSession>;
   applyDesignCandidate(sessionId: string, input: AiDesignApplyInput, idempotencyKey: string): Promise<AiDesignSession>;
   cancelDesignCandidate(sessionId: string, input: AiDesignCancelInput, idempotencyKey: string): Promise<AiDesignSession>;
+  resetDesignCandidate(sessionId: string, input: AiDesignResetInput, idempotencyKey: string): Promise<AiDesignSession>;
   createDisplaySession(input: AiDisplaySessionInput, idempotencyKey: string): Promise<AiDisplaySession>;
   getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
   getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
@@ -46,17 +49,14 @@ export interface AiRepository {
   cancelDisplaySession(sessionId: string): Promise<AiDisplaySession>;
 }
 export type CreateAiRepositoryOptions = { readonly allowDemoMode?: boolean };
-
 function configurationError(code: string, message: string): MobileApiError {
   return new MobileApiError({ kind: "configuration", code, message });
 }
-
 function uuid(value: string, label: string): string {
   const normalized = value.trim().toLowerCase();
   if (!UUID.test(normalized)) throw configurationError("AI_ID_INVALID", `${label}无效。`);
   return normalized;
 }
-
 function limitedText(value: string, label: string, maximum: number): string {
   const normalized = value.trim();
   if (!normalized || normalized.length > maximum) {
@@ -64,7 +64,6 @@ function limitedText(value: string, label: string, maximum: number): string {
   }
   return normalized;
 }
-
 function safeHttpsUrl(value: string | undefined, label: string): string | undefined {
   if (value === undefined) return undefined;
   try {
@@ -452,6 +451,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
     },
     async applyDesignCandidate(sessionId, input, idempotencyKey) { return mutateDesignApply(client, sessionId, input, idempotencyKey, allowDemoMode); },
     async cancelDesignCandidate(sessionId, input, idempotencyKey) { return mutateDesignCancel(client, sessionId, input, idempotencyKey, allowDemoMode); },
+    async resetDesignCandidate(sessionId, input, idempotencyKey) { return mutateDesignReset(client, sessionId, input, idempotencyKey); },
     async createDisplaySession(input, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "展示会话幂等键");
       const body = {

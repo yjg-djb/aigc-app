@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { applyDesignCandidate, cancelDesignCandidate, generateDesignCandidate, generateDisplayScene, generateProductDesign, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { applyDesignCandidate, cancelDesignCandidate, generateDesignCandidate, generateDisplayScene, generateProductDesign, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -100,5 +100,11 @@ describe("Web AI generation authority", () => {
     apiRequestWithMetadata.mockResolvedValueOnce({data:session,requestId:"trace-design-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false}).mockResolvedValueOnce({data:session,requestId:"trace-design-cancel-read",idempotencyKey:null,idempotencyReplayed:null});
     await expect(cancelDesignCandidate(sessionId,key,expectedVersion,cancelKey)).resolves.toMatchObject({sessionId,version:5});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/cancel`,{method:"POST",headers:{"Idempotency-Key":cancelKey},body:JSON.stringify({generationId:key,expected_version:4,idempotency_key:cancelKey})});expect(apiRequestWithMetadata).toHaveBeenCalledTimes(2);
+  });
+
+  it("verifies an atomic design reset against its terminal target and exact authority read",async()=>{
+    const sessionId="a2000000-0000-4000-8000-000000000002",resetKey="a6000000-0000-4000-8000-000000000006",expectedVersion=5,receipt={sessionId,version:6,status:"active",currentStage:"strategy_generation",finalDesign:{},generationJob:null,resetFromGenerationId:key,resetFromGenerationStatus:"cancelled"},authority={sessionId,version:6,status:"active",currentStage:"strategy_generation",finalDesign:{},generationJob:null};
+    apiRequestWithMetadata.mockResolvedValueOnce({data:receipt,requestId:"trace-design-reset",idempotencyKey:resetKey,idempotencyReplayed:false}).mockResolvedValueOnce({data:authority,requestId:"trace-design-reset-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(resetDesignCandidate(sessionId,key,expectedVersion,resetKey)).resolves.toMatchObject({sessionId,version:6,status:"active",finalDesign:{},generationJob:null});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/reset`,{method:"POST",headers:{"Idempotency-Key":resetKey},body:JSON.stringify({generationId:key,expected_version:5,idempotency_key:resetKey})});expect(apiRequestWithMetadata).toHaveBeenCalledTimes(2);
   });
 });
