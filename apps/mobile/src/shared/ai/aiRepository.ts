@@ -9,6 +9,7 @@ import {
 } from "./aiDecoder.ts";
 import type {
   AiDesignSession,
+  AiDesignGenerationInput,
   AiDisplayAngle,
   AiDisplaySession,
   AiDisplaySessionInput,
@@ -27,6 +28,11 @@ export interface AiRepository {
   requestGenerationCancellation(generationId: string): Promise<AiGenerationJob>;
   createDesignSession(input: Readonly<Record<string, unknown>>): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
+  generateDesignCandidate(
+    sessionId: string,
+    input: AiDesignGenerationInput,
+    idempotencyKey: string,
+  ): Promise<AiDesignSession>;
   createDisplaySession(input: AiDisplaySessionInput, idempotencyKey: string): Promise<AiDisplaySession>;
   getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
   getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
@@ -134,6 +140,104 @@ function liveNullableDisplaySession(
   allowDemoMode: boolean,
 ): AiDisplaySession | null {
   return session ? liveDisplaySession(session, allowDemoMode) : null;
+}
+
+function designProtocolError(
+  code: string,
+  message: string,
+  traceId: string | null,
+  details?: unknown,
+): MobileApiError {
+  return new MobileApiError({ kind: "protocol", code, message, traceId, details });
+}
+
+async function mutateDesignGeneration(
+  client: MobileApiClient,
+  sessionIdInput: string,
+  input: AiDesignGenerationInput,
+  idempotencyKeyInput: string,
+  allowDemoMode: boolean,
+): Promise<AiDesignSession> {
+  const sessionId = uuid(sessionIdInput, "设计会话");
+  const idempotencyKey = uuid(idempotencyKeyInput, "设计生成幂等键");
+  const strategyId = limitedText(input.strategyId, "设计方向", 200);
+  if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1) {
+    throw configurationError("AI_DESIGN_SESSION_VERSION_INVALID", "设计会话版本无效，请重新读取后再生成。");
+  }
+  const expectedVersion = input.expectedVersion;
+  const response = await client.requestWithMetadata<unknown>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/generate`,
+    {
+      method: "POST",
+      auth: "required",
+      idempotencyKey,
+      body: {
+        ...serializableRecord(input.extra ?? {}, "设计生成输入"),
+        strategyId,
+        expected_version: expectedVersion,
+        idempotency_key: idempotencyKey,
+      },
+    },
+  );
+  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+    throw designProtocolError(
+      "AI_DESIGN_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
+      "设计生成写入缺少可验证的幂等回执，当前结果尚未确认。",
+      response.traceId,
+      { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
+    );
+  }
+  if (response.data === null || typeof response.data !== "object" || Array.isArray(response.data)) {
+    throw designProtocolError("AI_DESIGN_GENERATION_RECEIPT_INVALID", "设计生成回执格式无效。", response.traceId);
+  }
+  const rawReceipt = response.data as Readonly<Record<string, unknown>>;
+  const receiptStrategy = rawReceipt.strategy;
+  if (
+    rawReceipt.sessionId !== sessionId
+    || rawReceipt.sessionVersion !== expectedVersion + 1
+    || receiptStrategy === null
+    || typeof receiptStrategy !== "object"
+    || Array.isArray(receiptStrategy)
+    || (receiptStrategy as Readonly<Record<string, unknown>>).id !== strategyId
+  ) {
+    throw designProtocolError(
+      "AI_DESIGN_GENERATION_RECEIPT_VERSION_MISMATCH",
+      "设计生成回执未绑定当前会话版本。",
+      response.traceId,
+    );
+  }
+  const receipt = liveJob(decodeAiGenerationJob(rawReceipt), allowDemoMode);
+  if (receipt.id !== idempotencyKey) {
+    throw designProtocolError(
+      "AI_DESIGN_GENERATION_RECEIPT_TARGET_MISMATCH",
+      "设计生成回执未绑定当前生成意图。",
+      response.traceId,
+    );
+  }
+  const authority = liveDesignSession(decodeAiDesignSession(await client.request<unknown>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}`,
+    { auth: "required" },
+  )), allowDemoMode);
+  const authorityJob = authority.generationJob;
+  if (
+    authority.id !== sessionId
+    || authority.version !== expectedVersion + 1
+    || authority.finalDesign.activeGenerationId !== idempotencyKey
+    || authority.finalDesign.pendingStrategyId !== strategyId
+    || authorityJob === null
+    || authorityJob.id !== receipt.id
+    || authorityJob.mode !== receipt.mode
+    || authorityJob.model !== receipt.model
+    || authorityJob.billing.estimatedCredits !== receipt.billing.estimatedCredits
+    || authorityJob.billing.priceVersion !== receipt.billing.priceVersion
+  ) {
+    throw designProtocolError(
+      "AI_DESIGN_GENERATION_AUTHORITY_MISMATCH",
+      "设计生成权威状态与写入回执不一致，请保留当前意图并重试读取。",
+      response.traceId,
+    );
+  }
+  return authority;
 }
 
 async function mutateGeneration(
@@ -256,6 +360,9 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         `/api/ai/design/sessions/${encodeURIComponent(uuid(sessionId, "设计会话"))}`,
         { auth: "required" },
       )), allowDemoMode);
+    },
+    async generateDesignCandidate(sessionId, input, idempotencyKey) {
+      return mutateDesignGeneration(client, sessionId, input, idempotencyKey, allowDemoMode);
     },
     async createDisplaySession(input, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "展示会话幂等键");

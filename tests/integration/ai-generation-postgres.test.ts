@@ -77,4 +77,24 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
     await expect(service.budget(buyerA,"scene")).resolves.toMatchObject({availableCredits:94,reservedCredits:6,activeCount:2});
     await expect(database.query("update ai_display_sessions set generation_ids=generation_ids||jsonb_build_object('back',generation_ids->>'front') where id=$1::uuid",[created.sessionId])).rejects.toThrow(/AI_DISPLAY_BINDING_DUPLICATE/u);
   });
+
+  it("admits one design job and session version atomically with immutable replay evidence",async()=>{
+    const design=await service.createDesignSession(buyerB,{template:{title:"并发设计吊坠",productType:"首饰",prompt:"银色结构"}}) as Record<string,unknown>;
+    await service.analyzeIntent(buyerB,String(design.sessionId),{prompt:"纪念一次远行"});
+    const strategies=await service.createStrategies(buyerB,String(design.sessionId)) as Record<string,unknown>,expectedVersion=Number(strategies.version),keys=["bb000000-0000-4000-8000-000000000011","bc000000-0000-4000-8000-000000000012"],body=(key:string)=>({strategyId:"direction-1",expected_version:expectedVersion,idempotency_key:key});
+    const competing=await Promise.allSettled(keys.map(key=>service.generateDesign(buyerB,String(design.sessionId),body(key))));
+    const fulfilled=competing.filter((result):result is PromiseFulfilledResult<unknown>=>result.status==="fulfilled"),rejected=competing.filter(result=>result.status==="rejected");
+    expect(fulfilled).toHaveLength(1);expect(rejected).toHaveLength(1);
+    const winner=String(((fulfilled[0]!.value as {item:Record<string,unknown>}).item).generationId),loser=keys.find(key=>key!==winner)!;
+    expect(keys).toContain(winner);
+    await expect(service.generateDesign(buyerB,String(design.sessionId),body(winner))).resolves.toMatchObject({replayed:true,item:{generationId:winner,sessionId:design.sessionId,sessionVersion:expectedVersion+1}});
+    await expect(service.generateDesign(buyerB,String(design.sessionId),{...body(winner),strategyId:"direction-2"})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_GENERATION_IDEMPOTENCY_CONFLICT"});
+    await expect(service.generateDesign(buyerA,String(design.sessionId),body(winner))).rejects.toMatchObject({statusCode:404,code:"AI_DESIGN_SESSION_NOT_FOUND"});
+    const counts=await database.query<{jobs:number;reservations:number;safety:number;receipts:number}>("select (select count(*)::int from ai_generation_jobs where id=any($1::uuid[])) jobs,(select count(*)::int from ai_credit_reservations where generation_id=any($1::uuid[])) reservations,(select count(*)::int from ai_generation_safety_events where generation_id=any($1::uuid[])) safety,(select count(*)::int from ai_design_generation_receipts where idempotency_key=any($1::uuid[])) receipts",[keys]);
+    expect(counts.rows[0]).toEqual({jobs:1,reservations:1,safety:1,receipts:1});
+    await expect(service.designSession(buyerB,String(design.sessionId))).resolves.toMatchObject({version:expectedVersion+1,currentStage:"visual_generation",finalDesign:{status:"generating",activeGenerationId:winner,pendingStrategyId:"direction-1"},generationJob:{generationId:winner}});
+    await expect(service.generation(buyerB,loser)).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
+    await expect(database.query("update ai_design_sessions set final_design=jsonb_set(final_design,'{activeGenerationId}',to_jsonb($2::text)) where id=$1::uuid",[design.sessionId,loser])).rejects.toThrow(/AI_DESIGN_GENERATION_BINDING_TARGET_INVALID/u);
+    await expect(database.query("delete from ai_design_generation_receipts where idempotency_key=$1::uuid",[winner])).rejects.toThrow(/AI_EVIDENCE_IMMUTABLE/u);
+  });
 });

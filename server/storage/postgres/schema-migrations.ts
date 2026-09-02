@@ -2306,6 +2306,46 @@ create trigger ai_display_generation_bindings_exact before insert or update of u
 `;
 const aiDisplayAdmissionAuthorityMigration:PostgresMigration={id:"0063_ai_display_admission_authority",checksum:createHash("sha256").update(aiDisplayAdmissionAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDisplayAdmissionAuthoritySql);}};
 
+const aiDesignGenerationAuthoritySql=`
+do $$begin
+ if exists(select 1 from ai_design_sessions s where nullif(s.final_design->>'activeGenerationId','') is not null and case when s.final_design->>'activeGenerationId'~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then not exists(select 1 from ai_generation_jobs j where j.id=(s.final_design->>'activeGenerationId')::uuid and j.user_id=s.user_id and j.kind='product') else true end) then raise exception 'AI_DESIGN_GENERATION_EXISTING_BINDING_INVALID' using errcode='23514';end if;
+end$$;
+create or replace function validate_ai_design_generation_binding() returns trigger language plpgsql as $$declare active_id text;begin
+ active_id=nullif(new.final_design->>'activeGenerationId','');
+ if active_id is not null then
+  if active_id!~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then raise exception 'AI_DESIGN_GENERATION_BINDING_INVALID' using errcode='23514';end if;
+  if not exists(select 1 from ai_generation_jobs j where j.id=active_id::uuid and j.user_id=new.user_id and j.kind='product') then raise exception 'AI_DESIGN_GENERATION_BINDING_TARGET_INVALID' using errcode='23514';end if;
+ end if;
+ if new.final_design->>'status'='generating' and active_id is null then raise exception 'AI_DESIGN_GENERATION_BINDING_REQUIRED' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_design_generation_binding_exact before insert or update of user_id,final_design on ai_design_sessions for each row execute function validate_ai_design_generation_binding();
+create table ai_design_generation_receipts(
+ idempotency_key uuid primary key,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_design_sessions(id) on delete restrict,
+ expected_session_version integer not null check(expected_session_version>=1),
+ result_session_version integer not null check(result_session_version=expected_session_version+1),
+ strategy_id text not null,
+ strategy jsonb not null check(jsonb_typeof(strategy)='object' and strategy->>'id'=strategy_id),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ generation_input_fingerprint text not null check(generation_input_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),
+ unique(session_id,expected_session_version)
+);
+create index ai_design_generation_receipt_user_idx on ai_design_generation_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_design_generation_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_design_sessions s where s.id=new.session_id and s.user_id=new.user_id and s.version=new.result_session_version and s.final_design->>'activeGenerationId'=new.idempotency_key::text and s.final_design->>'pendingStrategyId'=new.strategy_id) then raise exception 'AI_DESIGN_GENERATION_RECEIPT_SESSION_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_generation_jobs j where j.id=new.idempotency_key and j.user_id=new.user_id and j.kind='product' and j.input_fingerprint=new.generation_input_fingerprint) then raise exception 'AI_DESIGN_GENERATION_RECEIPT_JOB_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_design_generation_receipt_exact before insert on ai_design_generation_receipts for each row execute function validate_ai_design_generation_receipt();
+create trigger ai_design_generation_receipt_immutable before update or delete on ai_design_generation_receipts for each row execute function prevent_ai_evidence_delete();
+alter table ai_design_generation_receipts enable row level security;
+create policy ai_design_generation_receipts_owner on ai_design_generation_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDesignGenerationAuthorityMigration:PostgresMigration={id:"0064_ai_design_generation_authority",checksum:createHash("sha256").update(aiDesignGenerationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignGenerationAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2370,4 +2410,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   afterSalesIdempotencyAuthorityMigration,
   afterSaleMessageReadAuthorityMigration,
   aiDisplayAdmissionAuthorityMigration,
+  aiDesignGenerationAuthorityMigration,
 ];

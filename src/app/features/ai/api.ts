@@ -5,7 +5,8 @@ import type { AiDesignConcept, AiGenerationBudget, AiGuideResponse, DesignSessio
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const GENERATION_STATUSES=new Set(["queued","processing","completed","failed","cancel_requested","cancelled"]);
 function generationProtocolError(message:string,requestId:string|null):Error{return new Error(requestId?`${message}（Trace ID：${requestId}）`:message);}
-function generationKey(value:string):string{const normalized=value.trim().toLowerCase();if(!UUID.test(normalized))throw new Error("AI 生成幂等键无效");return normalized;}
+function aiIdentifier(value:string,label:string):string{const normalized=value.trim().toLowerCase();if(!UUID.test(normalized))throw new Error(`${label}无效`);return normalized;}
+function generationKey(value:string):string{return aiIdentifier(value,"AI 生成幂等键");}
 function decodeGenerationJob(value:unknown,requestId:string|null):GenerationJobStatus{
   if(!value||typeof value!=="object"||Array.isArray(value))throw generationProtocolError("AI 生成权威响应格式无效",requestId);
   const source=value as Record<string,unknown>,generationId=String(source.generationId||"").trim().toLowerCase(),status=String(source.status||""),mode=String(source.mode||""),model=String(source.model||""),billing=source.billing;
@@ -156,7 +157,18 @@ export function createDesignSession(input:Record<string,unknown>):Promise<Design
 export function getDesignSession(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}`);}
 export function analyzeDesignIntent(sessionId:string,input:Record<string,unknown>):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/intent`,{method:"POST",body:JSON.stringify(input)});}
 export function generateDesignStrategies(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/strategies`,{method:"POST",body:"{}"});}
-export function generateDesignCandidate(sessionId:string,input:Record<string,unknown>):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/generate`,{method:"POST",body:JSON.stringify({...input,idempotency_key:crypto.randomUUID()})});}
+export async function generateDesignCandidate(sessionId:string,input:Record<string,unknown>,expectedVersion:number,idempotencyKey:string):Promise<GenerationJobStatus>{
+  const id=aiIdentifier(sessionId,"设计会话标识"),key=generationKey(idempotencyKey),strategyId=String(input.strategyId||input.strategy_id||"").trim();if(!strategyId)throw new Error("设计方向无效，请重新选择后再生成");if(!Number.isSafeInteger(expectedVersion)||expectedVersion<1)throw new Error("设计会话版本无效，请重新读取后再生成");
+  const response=await apiRequestWithMetadata<unknown>(`/api/ai/design/sessions/${encodeURIComponent(id)}/generate`,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({...input,expected_version:expectedVersion,idempotency_key:key})});
+  if(response.idempotencyKey!==key||response.idempotencyReplayed===null)throw generationProtocolError("设计生成写入缺少可验证的幂等回执，当前结果尚未确认",response.requestId);
+  const raw=response.data;if(!raw||typeof raw!=="object"||Array.isArray(raw))throw generationProtocolError("设计生成回执格式无效",response.requestId);const receiptSource=raw as Record<string,unknown>,receiptStrategy=receiptSource.strategy&&typeof receiptSource.strategy==="object"&&!Array.isArray(receiptSource.strategy)?receiptSource.strategy as Record<string,unknown>:{};if(String(receiptSource.sessionId)!==id||Number(receiptSource.sessionVersion)!==expectedVersion+1||String(receiptStrategy.id)!==strategyId)throw generationProtocolError("设计生成回执与预期会话版本或方向不一致",response.requestId);
+  const receipt=decodeGenerationJob(raw,response.requestId);if(receipt.generationId!==key)throw generationProtocolError("设计生成回执未绑定当前意图",response.requestId);
+  const authorityResponse=await apiRequestWithMetadata<unknown>(`/api/ai/design/sessions/${encodeURIComponent(id)}`),authority=authorityResponse.data;
+  if(!authority||typeof authority!=="object"||Array.isArray(authority))throw generationProtocolError("设计会话权威响应格式无效",authorityResponse.requestId);
+  const session=authority as Record<string,unknown>,finalDesign=session.finalDesign&&typeof session.finalDesign==="object"&&!Array.isArray(session.finalDesign)?session.finalDesign as Record<string,unknown>:{},authorityJob=decodeGenerationJob(session.generationJob,authorityResponse.requestId);
+  if(String(session.sessionId)!==id||Number(session.version)!==expectedVersion+1||String(finalDesign.activeGenerationId)!==key||String(finalDesign.pendingStrategyId)!==strategyId||authorityJob.generationId!==receipt.generationId||authorityJob.mode!==receipt.mode||authorityJob.model!==receipt.model||!sameBilling(authorityJob.billing,receipt.billing))throw generationProtocolError("设计生成权威状态与写入回执不一致，请保留当前意图并重试读取",authorityResponse.requestId);
+  return authorityJob;
+}
 export function retryDesignCandidate(sessionId:string,generationId:string,billingPriceVersion:string):Promise<GenerationJobStatus>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/retry`,{method:"POST",body:JSON.stringify({generationId,billingPriceVersion})});}
 export function cancelDesignCandidate(sessionId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/cancel`,{method:"POST",body:"{}"});}
 export function applyDesignCandidate(sessionId:string,generationId:string):Promise<DesignSessionDetail>{return apiRequest(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}/apply`,{method:"POST",body:JSON.stringify({generationId})});}

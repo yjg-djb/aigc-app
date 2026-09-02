@@ -77,6 +77,12 @@ export type AiDesignSession = {
   readonly updatedAt: string;
 };
 
+export type AiDesignGenerationInput = {
+  readonly strategyId: string;
+  readonly expectedVersion: number;
+  readonly extra?: Readonly<Record<string, unknown>>;
+};
+
 export type AiDisplaySession = {
   readonly id: string;
   readonly workKey: string;

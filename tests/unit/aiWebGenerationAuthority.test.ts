@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { generateDisplayScene, generateProductDesign } from "../../src/app/features/ai/api";
+import { generateDesignCandidate, generateDisplayScene, generateProductDesign } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -69,5 +69,13 @@ describe("Web AI generation authority", () => {
     apiRequestWithMetadata.mockResolvedValue({data:{...job,billing:null},requestId:"trace-ai-malformed",idempotencyKey:key,idempotencyReplayed:false});
     await expect(generateProductDesign(productInput,key)).rejects.toThrow("权威响应字段无效");
     expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it("verifies an atomic design-generation receipt against the exact session version and active job",async()=>{
+    const sessionId="a2000000-0000-4000-8000-000000000002",expectedVersion=3,mutation={...job,sessionId,sessionVersion:4,strategy:{id:"direction-1"}},authority={sessionId,version:4,finalDesign:{status:"generating",activeGenerationId:key,pendingStrategyId:"direction-1"},generationJob:job};
+    apiRequestWithMetadata.mockResolvedValueOnce({data:mutation,requestId:"trace-design-write",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:authority,requestId:"trace-design-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(generateDesignCandidate(sessionId,{strategyId:"direction-1"},expectedVersion,key)).resolves.toMatchObject({generationId:key,status:"completed"});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/generate`,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({strategyId:"direction-1",expected_version:3,idempotency_key:key})});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
   });
 });

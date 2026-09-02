@@ -274,6 +274,28 @@ const aiDisplayApiFixture = {
   expiresAt: "2026-08-24T02:00:00.000Z",
 };
 
+const aiDesignApiFixture = {
+  sessionId: "82000000-0000-4000-8000-000000000001",
+  currentStage: "visual_generation",
+  status: "active",
+  template: { title: "熔岩雪脊滑雪服", productType: "滑雪服" },
+  manufacturingProfile: {},
+  intent: { audience: "滑雪爱好者" },
+  strategies: [{ id: "direction-1", title: "熔岩雪脊" }],
+  finalDesign: {
+    status: "generating",
+    activeGenerationId: "82000000-0000-4000-8000-000000000002",
+    pendingStrategyId: "direction-1",
+  },
+  version: 4,
+  generationJob: {
+    ...aiJobApiFixture,
+    generationId: "82000000-0000-4000-8000-000000000002",
+  },
+  createdAt: "2026-08-23T02:00:00.000Z",
+  updatedAt: "2026-08-23T02:01:00.000Z",
+};
+
 const runtimeHealthFixture = {
   ok: true,
   runtimeMode: "staging",
@@ -2161,6 +2183,124 @@ test("rejects AI generation success without a verifiable receipt or exact author
   await assert.rejects(
     driftedAuthorityRepository.createGeneration("product", aiGenerationInput, key),
     (error) => isMobileApiError(error) && error.code === "AI_GENERATION_AUTHORITY_MISMATCH",
+  );
+});
+
+test("binds mobile design generation to the caller intent and exact session authority", async () => {
+  const requests = [];
+  const idempotencyKey = aiDesignApiFixture.generationJob.generationId;
+  const repository = createAiRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return aiDesignApiFixture;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
+      return {
+        data: {
+          ...aiDesignApiFixture.generationJob,
+          sessionId: aiDesignApiFixture.sessionId,
+          sessionVersion: aiDesignApiFixture.version,
+          strategy: aiDesignApiFixture.strategies[0],
+        },
+        status: 202,
+        clientRequestId: "client-ai-design",
+        requestId: "server-ai-design",
+        traceId: "trace-ai-design",
+        idempotencyKey,
+        idempotencyReplayed: false,
+      };
+    },
+  });
+
+  const authority = await repository.generateDesignCandidate(aiDesignApiFixture.sessionId, {
+    strategyId: "direction-1",
+    expectedVersion: 3,
+    extra: { productType: "滑雪服" },
+  }, idempotencyKey);
+
+  assert.equal(authority.id, aiDesignApiFixture.sessionId);
+  assert.equal(authority.version, 4);
+  assert.equal(authority.generationJob?.id, idempotencyKey);
+  assert.equal(requests[0].path, `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}/generate`);
+  assert.equal(requests[0].options.auth, "required");
+  assert.equal(requests[0].options.idempotencyKey, idempotencyKey);
+  assert.equal(requests[0].options.body.idempotency_key, idempotencyKey);
+  assert.equal(requests[0].options.body.expected_version, 3);
+  assert.equal(requests[0].options.body.strategyId, "direction-1");
+  assert.notEqual(requests[0].options.replayPolicy, "never");
+  assert.deepEqual(requests[1], {
+    path: `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}`,
+    options: { auth: "required" },
+  });
+});
+
+test("rejects unverified mobile design generation success before accepting authority", async () => {
+  const idempotencyKey = aiDesignApiFixture.generationJob.generationId;
+  let authorityReads = 0;
+  const missingReceiptRepository = createAiRepository({
+    async request() {
+      authorityReads += 1;
+      return aiDesignApiFixture;
+    },
+    async requestWithMetadata() {
+      return {
+        data: {
+          ...aiDesignApiFixture.generationJob,
+          sessionId: aiDesignApiFixture.sessionId,
+          sessionVersion: 4,
+          strategy: aiDesignApiFixture.strategies[0],
+        },
+        status: 202,
+        clientRequestId: "client-ai-design",
+        requestId: "server-ai-design",
+        traceId: "trace-ai-design",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  });
+  await assert.rejects(
+    missingReceiptRepository.generateDesignCandidate(
+      aiDesignApiFixture.sessionId,
+      { strategyId: "direction-1", expectedVersion: 3 },
+      idempotencyKey,
+    ),
+    (error) => isMobileApiError(error) && error.code === "AI_DESIGN_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
+  );
+  assert.equal(authorityReads, 0);
+
+  const driftedAuthorityRepository = createAiRepository({
+    async request() {
+      return {
+        ...aiDesignApiFixture,
+        finalDesign: { ...aiDesignApiFixture.finalDesign, pendingStrategyId: "direction-2" },
+      };
+    },
+    async requestWithMetadata() {
+      return {
+        data: {
+          ...aiDesignApiFixture.generationJob,
+          sessionId: aiDesignApiFixture.sessionId,
+          sessionVersion: 4,
+          strategy: aiDesignApiFixture.strategies[0],
+        },
+        status: 200,
+        clientRequestId: "client-ai-design",
+        requestId: "server-ai-design",
+        traceId: "trace-ai-design",
+        idempotencyKey,
+        idempotencyReplayed: true,
+      };
+    },
+  });
+  await assert.rejects(
+    driftedAuthorityRepository.generateDesignCandidate(
+      aiDesignApiFixture.sessionId,
+      { strategyId: "direction-1", expectedVersion: 3 },
+      idempotencyKey,
+    ),
+    (error) => isMobileApiError(error) && error.code === "AI_DESIGN_GENERATION_AUTHORITY_MISMATCH",
   );
 });
 

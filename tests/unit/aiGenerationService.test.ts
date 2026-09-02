@@ -48,7 +48,10 @@ describe("AI generation service",()=>{
     const design=await service.createDesignSession(buyerA,{template:{title:"纪念吊坠",productType:"首饰",prompt:"银蓝材质"}}) as Record<string,unknown>;
     await service.analyzeIntent(buyerA,String(design.sessionId),{prompt:"纪念一次旅行"});
     const strategies=await service.createStrategies(buyerA,String(design.sessionId)) as Record<string,unknown>;expect(strategies.strategies).toHaveLength(3);
-    const generated=await service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",idempotency_key:"a7000000-0000-4000-8000-000000000007"}) as Record<string,unknown>;
+    const designKey="a7000000-0000-4000-8000-000000000007",expectedVersion=Number(strategies.version),generatedMutation=await service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",expected_version:expectedVersion,idempotency_key:designKey}) as {item:Record<string,unknown>;replayed:boolean},generated=generatedMutation.item;
+    expect(generatedMutation.replayed).toBe(false);
+    await expect(service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",expected_version:expectedVersion,idempotency_key:designKey})).resolves.toMatchObject({replayed:true,item:{generationId:designKey,sessionVersion:expectedVersion+1}});
+    await expect(service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-2",expected_version:expectedVersion,idempotency_key:designKey})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_GENERATION_IDEMPOTENCY_CONFLICT"});
     await service.processNext("worker-design",90);
     await expect(service.applyDesign(buyerA,String(design.sessionId),{generationId:generated.generationId})).resolves.toMatchObject({status:"completed"});
 
