@@ -114,8 +114,7 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
     async listCatalogTaskItems(principal:IdentityPrincipal,taskId:string,cursor:unknown,limit:unknown){const store=await activeStore(principal),id=requireMerchantUuid(taskId,"目录任务"),page=await repository.listCatalogTaskItems(principal.accountId,store.id,id,normalizeCatalogTaskItemListQuery({cursor,limit},principal.accountId,store.id,id));return{items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor};},
     async preflightCatalogTask(principal: IdentityPrincipal,body: unknown,headerKey:unknown) {
       const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),input=normalizeCatalogTask({...value,idempotency_key:key});
-      if(input.task_type==="product_import")return repository.preflightProductImport(store.id,input);
-      return { valid:true,checked_at:new Date().toISOString(),task_type:input.task_type,deployment_scope:input.deployment_scope,item_count:input.items.length,fingerprint:null,items:input.items,errors:[] };
+      return repository.preflightProductImport(store.id,input);
     },
     async executeCatalogTask(principal: IdentityPrincipal,body: unknown,headerKey:unknown) {
       const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),result=await repository.executeCatalogTask(store.id,principal.accountId,normalizeCatalogTask({...value,idempotency_key:key}));return{item:result.task,key:result.idempotencyKey,replayed:result.replayed};

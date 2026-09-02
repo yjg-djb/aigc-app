@@ -45,5 +45,9 @@ describe("merchant catalog service",()=>{
     const created=await service.executeProductImport(base,{items:preflight.items,idempotency_key:key},key);expect(created).toMatchObject({item:{task:{status:"completed",success_count:1},count:1},key,replayed:false});const replay=await service.executeProductImport(base,{items:preflight.items,idempotency_key:key},key);expect(replay).toMatchObject({item:{task:{id:created.item.task.id}},key,replayed:true});
     await expect(service.preflightProductImport(base,body,"df000000-0000-4000-8000-000000000015")).rejects.toMatchObject({code:"CATALOG_TASK_IDEMPOTENCY_KEY_MISMATCH"});
     await expect(service.preflightProductImport(base,{items:[{name:"停用分类商品",category:"未知分类",base_price:1}],idempotency_key:key},key)).resolves.toMatchObject({valid:false,errors:[{code:"PRODUCT_IMPORT_CATEGORY_NOT_ACTIVE"}]});
+    const unsafeKey="df000000-0000-4000-8000-000000000016";
+    await expect(service.preflightCatalogTask(base,{task_type:"stock_adjust",items:[{target_type:"variant",target_id:categoryId,payload:{stock:0}}],idempotency_key:unsafeKey},unsafeKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_WRITE_NOT_AVAILABLE"});
+    await expect(service.executeCatalogTask(base,{task_type:"status_change",items:[{target_id:categoryId,payload:{status:"active"}}],idempotency_key:unsafeKey},unsafeKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_WRITE_NOT_AVAILABLE"});
+    await expect(service.executeProductImport(base,{deployment_scope:"preview",items:preflight.items,idempotency_key:unsafeKey},unsafeKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_PREVIEW_EXECUTION_NOT_AVAILABLE"});
   });
 });

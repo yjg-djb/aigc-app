@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b15";
+export const API_CONTRACT_VERSION = "2026-09-02-b16";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -37,9 +37,9 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"PUT",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"ManufacturingProfileResult" },
   { method:"GET",path:"/api/merchant/catalog-tasks?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskSummary[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/merchant/catalog-tasks/:taskId/items?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskItemSummary[]; next_cursor: string|null; has_more: boolean }" },
-  { method:"POST",path:"/api/merchant/catalog-tasks/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
-  { method:"POST",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:202,successShape:"CatalogTask" },
-  { method:"POST",path:"/api/merchant/catalog-tasks/:taskId/rollback",access:"merchant",successStatus:200,successShape:"CatalogTaskSummary + idempotency receipt" },
+  { method:"POST",path:"/api/merchant/catalog-tasks/preflight",access:"merchant",successStatus:200,successShape:"ProductImportPreflight (other write types unavailable)" },
+  { method:"POST",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:202,successShape:"ProductImportTask (production only)" },
+  { method:"POST",path:"/api/merchant/catalog-tasks/:taskId/rollback",access:"merchant",successStatus:200,successShape:"ProductImportTaskSummary + idempotency receipt" },
   { method:"GET",path:"/api/merchant/inventory-alerts",access:"merchant",successStatus:200,successShape:"{ summary: InventoryAlertSummary, items: InventoryAlertItem[], next_cursor, has_more }" },
   { method:"GET",path:"/api/merchant/inventory-movements",access:"merchant",successStatus:200,successShape:"{ items: InventoryMovementItem[], next_cursor, has_more }" },
   { method:"GET",path:"/api/merchant/products",access:"merchant",successStatus:200,successShape:"{ items: Product[] }" },

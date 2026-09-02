@@ -106,6 +106,33 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
     expect(imported.rows[0]?.count).toBe("0");
   });
 
+  it("fails closed for unsafe catalog writes, preview execution and historical generic rollback",async()=>{
+    const unsafeKey="f1000000-0000-4000-8000-000000000001",taskId="f2000000-0000-4000-8000-000000000002";
+    for(const taskType of ["price_adjust","stock_adjust","status_change"]){
+      await expect(service.preflightCatalogTask(merchant,{task_type:taskType,idempotency_key:unsafeKey,items:[{target_type:"product",target_id:productId,payload:{status:"archived"}}]},unsafeKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_WRITE_NOT_AVAILABLE"});
+    }
+    await expect(repository.executeCatalogTask(storeId,merchant.accountId,{task_type:"status_change",deployment_scope:"production",idempotency_key:unsafeKey,items:[{source_row:1,target_type:"product",target_id:productId,payload:{status:"archived"}}]} as never)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_WRITE_NOT_AVAILABLE"});
+    await expect(repository.executeCatalogTask(storeId,merchant.accountId,{task_type:"product_import",deployment_scope:"preview",idempotency_key:unsafeKey,items:[]} as never)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_PREVIEW_EXECUTION_NOT_AVAILABLE"});
+    expect((await database.query<{status:string}>("select status from products where id=$1::uuid",[productId])).rows[0]?.status).toBe("active");
+    await database.query("insert into merchant_catalog_tasks(id,store_id,created_by,deployment_scope,task_type,status,idempotency_key,request_fingerprint,item_count,success_count,result) values($1::uuid,$2::uuid,$3::uuid,'production','stock_adjust','completed',$4::uuid,repeat('f',64),1,1,'{\"count\":1}'::jsonb)",[taskId,storeId,merchant.accountId,"f3000000-0000-4000-8000-000000000003"]);
+    const rollbackKey="f4000000-0000-4000-8000-000000000004";
+    await expect(service.rollbackCatalogTask(merchant,taskId,{idempotency_key:rollbackKey},rollbackKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_WRITE_NOT_AVAILABLE"});
+    expect((await database.query<{status:string}>("select status from merchant_catalog_tasks where id=$1::uuid",[taskId])).rows[0]?.status).toBe("completed");
+  });
+
+  it("refuses to report an import rollback after its authoritative product drifted",async()=>{
+    const categoryId=(await database.query<{id:string}>("select id::text from product_categories where name='平台配饰' and status='active' order by id limit 1")).rows[0]?.id;
+    expect(categoryId).toBeTruthy();
+    const key="f5000000-0000-4000-8000-000000000005",body={items:[{name:"回滚漂移商品",category_id:categoryId,category:"客户端旧名称",base_price:88,status:"draft"}],idempotency_key:key};
+    const created=await service.executeProductImport(merchant,body,key),target=(await database.query<{id:string}>("select id::text from products where store_id=$1::uuid and name='回滚漂移商品'",[storeId])).rows[0];
+    expect(target?.id).toBeTruthy();
+    await database.query("update products set name='回滚后已变更商品',updated_at=updated_at+interval '1 second' where id=$1::uuid",[target?.id]);
+    const rollbackKey="f6000000-0000-4000-8000-000000000006";
+    await expect(service.rollbackCatalogTask(merchant,created.item.task.id,{idempotency_key:rollbackKey},rollbackKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_ROLLBACK_TARGET_DRIFT"});
+    expect((await database.query<{status:string}>("select status from merchant_catalog_tasks where id=$1::uuid",[created.item.task.id])).rows[0]?.status).toBe("completed");
+    expect((await database.query<{count:string}>("select count(*)::text count from products where id=$1::uuid",[target?.id])).rows[0]?.count).toBe("1");
+  });
+
   it("paginates minimal task and item projections with account, store and task-bound cursors",async()=>{
     await database.query(`insert into merchant_catalog_tasks(id,store_id,created_by,deployment_scope,task_type,status,idempotency_key,request_fingerprint,item_count,success_count,result,created_at,updated_at) select ('ee000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,$2::uuid,'production','product_import','completed',('ef000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,repeat('e',64),1,1,jsonb_build_object('count',1,'secret','must-not-leave-task-summary'),'2026-09-02T03:00:00Z'::timestamptz+n*interval '1 microsecond','2026-09-02T03:00:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55) n`,[storeId,merchant.accountId]);
     const selectedTask="ee000000-0000-4000-8000-000000000055";await database.query(`insert into merchant_catalog_task_items(id,task_id,source_row,target_type,payload,before_state,after_state,status,created_at,updated_at) select ('ed000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,n,'product',jsonb_build_object('private','SECRET-'||n),jsonb_build_object('private','BEFORE-'||n),jsonb_build_object('private','AFTER-'||n),'succeeded','2026-09-02T03:30:00Z'::timestamptz+n*interval '1 microsecond','2026-09-02T03:30:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55) n`,[selectedTask]);

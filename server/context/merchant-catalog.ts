@@ -13,6 +13,7 @@ export interface StoreGovernanceHistoryQuery { readonly cursor:StoreGovernanceHi
 export type ManufacturingProfileStatus = "draft" | "active";
 export type ProductTemplateStatus = "draft" | "active" | "archived";
 export type CatalogTaskType = "price_adjust" | "stock_adjust" | "status_change" | "product_import";
+export type CatalogTaskWriteType = "product_import";
 
 export interface StoreApplicationInput {
   readonly name: string;
@@ -177,7 +178,7 @@ export interface CatalogTaskItemInput {
 }
 
 export interface CatalogTaskInput {
-  readonly task_type: CatalogTaskType;
+  readonly task_type: CatalogTaskWriteType;
   readonly deployment_scope: "preview" | "production";
   readonly idempotency_key: string;
   readonly items: readonly CatalogTaskItemInput[];
@@ -505,9 +506,10 @@ export function evaluateManufacturingBinding(product: ManagedProduct,profile: Ma
 }
 
 export function normalizeCatalogTask(body: Record<string,unknown>): CatalogTaskInput {
-  const taskType=String(body.task_type ?? body.taskType ?? "product_import") as CatalogTaskType;
+  const taskType=String(body.task_type ?? body.taskType ?? "product_import");
   const scope=String(body.deployment_scope ?? body.deploymentScope ?? "production");
   if (!["price_adjust","stock_adjust","status_change","product_import"].includes(taskType)) throw merchantCatalogError("目录任务类型无效",400,"CATALOG_TASK_TYPE_INVALID");
+  assertCatalogTaskWriteSupported(taskType);
   if (!["preview","production"].includes(scope)) throw merchantCatalogError("目录任务发布范围无效",400,"CATALOG_TASK_SCOPE_INVALID");
   const rawItems=Array.isArray(body.items) ? body.items : [];
   if (!rawItems.length || rawItems.length>500) throw merchantCatalogError("目录任务需包含 1-500 项",400,"CATALOG_TASK_ITEMS_INVALID");
@@ -528,8 +530,17 @@ export function normalizeCatalogTask(body: Record<string,unknown>): CatalogTaskI
   };
 }
 
+export function assertCatalogTaskWriteSupported(taskType:unknown): asserts taskType is CatalogTaskWriteType {
+  if(taskType!=="product_import")throw merchantCatalogError("该目录批处理写入尚未具备版本、领域权威与回执合同，当前不可执行",409,"CATALOG_TASK_WRITE_NOT_AVAILABLE");
+}
+
+export function assertCatalogTaskExecutionSupported(input:CatalogTaskInput):void {
+  assertCatalogTaskWriteSupported(input.task_type);
+  if(input.deployment_scope!=="production")throw merchantCatalogError("预览范围只允许预检，不能执行写入",409,"CATALOG_TASK_PREVIEW_EXECUTION_NOT_AVAILABLE");
+}
+
 export function catalogTaskFingerprint(input: CatalogTaskInput): string {
-  const normalized=input.task_type!=="product_import"?input:{...input,items:input.items.map(item=>{
+  const normalized={...input,items:input.items.map(item=>{
     if(!item.payload.category_id)return item;
     const {category:_authoritativeDisplayName,...payload}=item.payload;void _authoritativeDisplayName;return{...item,payload};
   })};

@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 
 import {
+  assertCatalogTaskExecutionSupported,
+  assertCatalogTaskWriteSupported,
   catalogTaskFingerprint,
   catalogTaskRollbackFingerprint,
   encodeCatalogTaskCursor,
@@ -222,54 +224,34 @@ async function productImportPreflight(executor:QueryExecutor,input:CatalogTaskIn
 }
 
 async function executeTaskItem(executor: QueryExecutor,storeId: string,taskId: string,input: CatalogTaskInput,index: number): Promise<JsonObject> {
+  assertCatalogTaskExecutionSupported(input);
   const item=input.items[index];
   if (!item) throw merchantCatalogError("目录任务项不存在");
   const payload=object(item.payload);
-  let targetId=item.target_id;
-  let beforeState: JsonObject | null=null;
-  let afterState: JsonObject;
-  if (input.task_type==="product_import") {
-    const name=String(payload.name ?? "").trim();
-    const category=String(payload.category ?? "").trim();
-    if (name.length<2 || name.length>120 || !category || !payload.category_id) throw merchantCatalogError(`第 ${index+1} 行商品名称或平台分类无效`,400,"PRODUCT_IMPORT_ROW_INVALID");
-    const basePrice=price(payload.base_price,`第 ${index+1} 行价格`);
-    const imported=first(await executor.query<JsonObject>(`
-      insert into products(id,store_id,sku,name,category,category_id,resource_type,description,cover_url,gallery,base_price,currency,
-        delivery_min_days,delivery_max_days,after_sales_summary,shipping_method,shipping_fee,customizable,customization_schema,status,metadata)
-      values(gen_random_uuid(),$1::uuid,$2,$3,$4,$5::uuid,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20::jsonb)
-      returning *
-    `,[storeId,payload.sku ?? null,name,category,payload.category_id ?? null,
-      ["product","template","element"].includes(String(payload.resource_type)) ? payload.resource_type : "product",
-      payload.description ?? null,payload.cover_url ?? null,JSON.stringify(Array.isArray(payload.gallery)?payload.gallery:[]),basePrice,
-      String(payload.currency ?? "CNY"),integer(payload.delivery_min_days ?? 7,"最短交付天数"),integer(payload.delivery_max_days ?? 14,"最长交付天数"),
-      String(payload.after_sales_summary ?? "质量问题可申请售后复核"),String(payload.shipping_method ?? "标准可追踪配送"),price(payload.shipping_fee ?? 0,"运费"),
-      payload.customizable!==false,JSON.stringify(object(payload.customization_schema)),payload.status==="pending_review" ? "pending_review" : "draft",JSON.stringify(object(payload.metadata))]));
-    if (!imported) throw merchantCatalogError("商品导入失败",500,"PRODUCT_IMPORT_FAILED");
-    targetId=String(imported.id);afterState=imported;
-  } else {
-    if (!targetId) throw merchantCatalogError(`第 ${index+1} 项缺少目标`,400,"CATALOG_TASK_TARGET_REQUIRED");
-    const table=item.target_type==="variant" ? "product_variants" : "products";
-    const ownership=item.target_type==="variant"
-      ? "exists(select 1 from products p where p.id=product_variants.product_id and p.store_id=$2::uuid)"
-      : "store_id=$2::uuid";
-    beforeState=first(await executor.query<JsonObject>(`select * from ${table} where id=$1::uuid and ${ownership} for update`,[targetId,storeId]));
-    if (!beforeState) throw merchantCatalogError(`第 ${index+1} 项目标不属于当前店铺`,404,"CATALOG_TASK_TARGET_NOT_FOUND");
-    if (input.deployment_scope==="preview") afterState={ ...beforeState,preview:true };
-    else if (input.task_type==="price_adjust") {
-      const column=item.target_type==="variant" ? "price" : "base_price";
-      afterState=first(await executor.query<JsonObject>(`update ${table} set ${column}=$3,price_version=gen_random_uuid(),price_updated_at=now(),updated_at=now() where id=$1::uuid and ${ownership} returning *`,[targetId,storeId,price(payload.price ?? payload.base_price,"价格")])) ?? {};
-    } else if (input.task_type==="stock_adjust") {
-      if (item.target_type!=="variant") throw merchantCatalogError("库存调整目标必须是商品规格",400,"CATALOG_TASK_TARGET_INVALID");
-      afterState=first(await executor.query<JsonObject>(`update product_variants set stock=$3,updated_at=now() where id=$1::uuid and ${ownership} returning *`,[targetId,storeId,integer(payload.stock,"库存")])) ?? {};
-    } else {
-      if (item.target_type!=="product" || !["draft","pending_review","active","archived"].includes(String(payload.status))) throw merchantCatalogError("商品状态调整参数无效",400,"CATALOG_TASK_STATUS_INVALID");
-      afterState=first(await executor.query<JsonObject>(`update products set status=$3,updated_at=now() where id=$1::uuid and ${ownership} returning *`,[targetId,storeId,payload.status])) ?? {};
-    }
-  }
+  const name=String(payload.name ?? "").trim();
+  const category=String(payload.category ?? "").trim();
+  if (name.length<2 || name.length>120 || !category || !payload.category_id) throw merchantCatalogError(`第 ${index+1} 行商品名称或平台分类无效`,400,"PRODUCT_IMPORT_ROW_INVALID");
+  const basePrice=price(payload.base_price,`第 ${index+1} 行价格`);
+  const imported=first(await executor.query<JsonObject>(`
+    insert into products(id,store_id,sku,name,category,category_id,resource_type,description,cover_url,gallery,base_price,currency,
+      delivery_min_days,delivery_max_days,after_sales_summary,shipping_method,shipping_fee,customizable,customization_schema,status,metadata)
+    values(gen_random_uuid(),$1::uuid,$2,$3,$4,$5::uuid,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20::jsonb)
+    returning *,to_char(updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') snapshot_updated_at
+  `,[storeId,payload.sku ?? null,name,category,payload.category_id ?? null,
+    ["product","template","element"].includes(String(payload.resource_type)) ? payload.resource_type : "product",
+    payload.description ?? null,payload.cover_url ?? null,JSON.stringify(Array.isArray(payload.gallery)?payload.gallery:[]),basePrice,
+    String(payload.currency ?? "CNY"),integer(payload.delivery_min_days ?? 7,"最短交付天数"),integer(payload.delivery_max_days ?? 14,"最长交付天数"),
+    String(payload.after_sales_summary ?? "质量问题可申请售后复核"),String(payload.shipping_method ?? "标准可追踪配送"),price(payload.shipping_fee ?? 0,"运费"),
+    payload.customizable!==false,JSON.stringify(object(payload.customization_schema)),payload.status==="pending_review" ? "pending_review" : "draft",JSON.stringify(object(payload.metadata))]));
+  if (!imported) throw merchantCatalogError("商品导入失败",500,"PRODUCT_IMPORT_FAILED");
+  const targetId=String(imported.id),snapshotUpdatedAt=String(imported.snapshot_updated_at??"");
+  if(!snapshotUpdatedAt)throw merchantCatalogError("商品导入权威时间戳缺失",500,"PRODUCT_IMPORT_EVIDENCE_INVALID");
+  const {snapshot_updated_at:_snapshotMarker,...importedState}=imported;void _snapshotMarker;
+  const afterState:JsonObject={...importedState,updated_at:snapshotUpdatedAt};
   await executor.query(`
     insert into merchant_catalog_task_items(task_id,source_row,target_type,target_id,payload,before_state,after_state,status,attempt_count)
     values($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7::jsonb,'succeeded',1)
-  `,[taskId,item.source_row,item.target_type,targetId,JSON.stringify(payload),beforeState ? JSON.stringify(beforeState) : null,JSON.stringify(afterState)]);
+  `,[taskId,item.source_row,"product",targetId,JSON.stringify(payload),null,JSON.stringify(afterState)]);
   return afterState;
 }
 
@@ -406,13 +388,14 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
       const page=result.slice(0,query.limit),last=page.at(-1);return{items:page.map(taskItemSummary),nextCursor:result.length>query.limit&&last&&last.source_row!=null?encodeCatalogTaskItemCursor(last.source_row,last.id,actorId,storeId,taskId):null};
     },
     preflightProductImport(_storeId,input){return database.run(tx=>productImportPreflight(tx,input));},
-    executeCatalogTask(storeId,actorId,input) {
+    async executeCatalogTask(storeId,actorId,input) {
+      assertCatalogTaskExecutionSupported(input);
       return database.run(async tx=>{
         const existing=first(await tx.query<JsonObject>("select * from merchant_catalog_tasks where store_id=$1::uuid and idempotency_key=$2::uuid for update",[storeId,input.idempotency_key]));
         const requestFingerprint=catalogTaskFingerprint(input);if(existing&&String(existing.request_fingerprint)===requestFingerprint)return{task:taskSummary(existing),idempotencyKey:input.idempotency_key,replayed:true};
-        const preflight=input.task_type==="product_import"?await productImportPreflight(tx,input):null;
-        if(preflight&&!preflight.valid)throw merchantCatalogError(preflight.errors[0]?.message||"商品导入预检失败",400,"PRODUCT_IMPORT_PREFLIGHT_FAILED");
-        const normalizedInput:CatalogTaskInput=preflight?{...input,items:preflight.items}:input,fingerprint=catalogTaskFingerprint(normalizedInput);
+        const preflight=await productImportPreflight(tx,input);
+        if(!preflight.valid)throw merchantCatalogError(preflight.errors[0]?.message||"商品导入预检失败",400,"PRODUCT_IMPORT_PREFLIGHT_FAILED");
+        const normalizedInput:CatalogTaskInput={...input,items:preflight.items},fingerprint=catalogTaskFingerprint(normalizedInput);
         if(existing){if(String(existing.request_fingerprint)!==fingerprint)throw merchantCatalogError("幂等键已用于其他目录任务",409,"CATALOG_TASK_IDEMPOTENCY_CONFLICT");return{task:taskSummary(existing),idempotencyKey:input.idempotency_key,replayed:true};}
         const created=first(await tx.query<JsonObject>(`
           insert into merchant_catalog_tasks(store_id,created_by,deployment_scope,task_type,status,idempotency_key,request_fingerprint,item_count,lease_owner,lease_expires_at,attempt_count)
@@ -431,6 +414,7 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
       return database.run(async tx=>{
         const taskRow=first(await tx.query<JsonObject>("select * from merchant_catalog_tasks where id=$1::uuid and store_id=$2::uuid for update",[taskId,storeId]));
         if (!taskRow) throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");
+        assertCatalogTaskWriteSupported(taskRow.task_type);
         const fingerprint=catalogTaskRollbackFingerprint(storeId,taskId);
         if(taskRow.status==="rolled_back"){if(String(taskRow.rollback_idempotency_key||"")!==idempotencyKey||String(taskRow.rollback_request_fingerprint||"")!==fingerprint)throw merchantCatalogError("目录任务已回滚，但当前请求没有匹配的可验证回执",409,"CATALOG_TASK_ROLLBACK_RECEIPT_CONFLICT");return{task:taskSummary(taskRow),idempotencyKey,replayed:true};}
         if (taskRow.status!=="completed") throw merchantCatalogError("只有已完成的目录任务可以回滚",409,"CATALOG_TASK_NOT_ROLLBACKABLE");
@@ -438,13 +422,10 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
         const items=rows(await tx.query<JsonObject>("select * from merchant_catalog_task_items where task_id=$1::uuid and status='succeeded' order by source_row desc,id desc for update",[taskId]));
         for (const item of items) {
           const before=object(item.before_state);const targetId=String(item.target_id);const targetType=String(item.target_type);
-          if (!Object.keys(before).length) {
-            await tx.query("delete from products where id=$1::uuid and store_id=$2::uuid and status in ('draft','pending_review','rejected')",[targetId,storeId]);
-          } else if (targetType==="variant") {
-            await tx.query("update product_variants set price=$3,stock=$4,updated_at=now() where id=$1::uuid and exists(select 1 from products p where p.id=product_variants.product_id and p.store_id=$2::uuid)",[targetId,storeId,before.price,before.stock]);
-          } else {
-            await tx.query("update products set base_price=$3,status=$4,updated_at=now() where id=$1::uuid and store_id=$2::uuid",[targetId,storeId,before.base_price,before.status]);
-          }
+          const after=object(item.after_state),expectedUpdatedAt=String(after.updated_at??"");
+          if (Object.keys(before).length || targetType!=="product" || !targetId || !expectedUpdatedAt) throw merchantCatalogError("商品导入回滚证据无效，已停止写入",409,"CATALOG_TASK_ROLLBACK_EVIDENCE_INVALID");
+          const removed=first(await tx.query<JsonObject>("delete from products where id=$1::uuid and store_id=$2::uuid and updated_at=$3::timestamptz and status in ('draft','pending_review','rejected') returning id",[targetId,storeId,expectedUpdatedAt]));
+          if(!removed)throw merchantCatalogError("导入商品已变更、上架或不存在，不能按旧任务删除",409,"CATALOG_TASK_ROLLBACK_TARGET_DRIFT");
           await tx.query("update merchant_catalog_task_items set status='rolled_back',updated_at=now() where id=$1::uuid",[item.id]);
         }
         const finished=first(await tx.query<JsonObject>("update merchant_catalog_tasks set status='rolled_back',rollback_idempotency_key=$2::uuid,rollback_request_fingerprint=$3,rolled_back_by=$4::uuid,rolled_back_at=now(),updated_at=now(),result=jsonb_build_object('count',success_count,'preview',deployment_scope='preview','rolled_back',true) where id=$1::uuid returning *",[taskId,idempotencyKey,fingerprint,actorId]));
