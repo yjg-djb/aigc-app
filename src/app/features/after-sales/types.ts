@@ -5,6 +5,7 @@ export interface AfterSaleRequest{readonly id:string;readonly request_no:string;
 export interface AfterSalePage{readonly items:readonly AfterSaleRequest[];readonly next_cursor:string|null;}
 export interface AfterSaleMessage{readonly id:string;readonly request_id:string;readonly sender_role:AfterSaleRole;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly body:string;readonly attachments:readonly never[];readonly created_at:string;}
 export interface AfterSaleMessagePage{readonly items:readonly AfterSaleMessage[];readonly next_cursor:string|null;}
+export interface AfterSaleMessageReadState{readonly request_id:string;readonly last_read_message_id:string|null;readonly last_read_message_created_at:string|null;}
 export type RefundInventoryOutcome="all"|"restored"|"no_action"|"reconciliation";
 export type RefundInventoryRemediationStatus="not_applicable"|"unrequested"|"pending"|"approved"|"retryable"|"blocked";
 export type RefundInventoryRemediationFilter="all"|Exclude<RefundInventoryRemediationStatus,"not_applicable">|"overdue_pending";

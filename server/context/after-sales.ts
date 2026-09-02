@@ -10,6 +10,8 @@ export interface AfterSaleCreateInput{readonly fulfillmentId:string;readonly req
 export interface AfterSaleActionInput{readonly action:string;readonly note:string;readonly evidence:Readonly<Record<string,unknown>>;readonly logistics:Readonly<Record<string,unknown>>;readonly approvedAmount:number|null;readonly idempotencyKey:string;}
 export interface AfterSaleMessageInput{readonly body:string;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly attachments:readonly Readonly<Record<string,unknown>>[];readonly idempotencyKey:string;}
 export interface AfterSaleMessage extends Readonly<Record<string,unknown>>{readonly id:string;readonly request_id:string;readonly sender_role:AfterSaleRole;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly body:string;readonly attachments:readonly never[];readonly created_at:string;}
+export interface AfterSaleMessageReadInput{readonly messageId:string;readonly idempotencyKey:string;}
+export interface AfterSaleMessageReadState{readonly request_id:string;readonly last_read_message_id:string|null;readonly last_read_message_created_at:string|null;}
 export interface AfterSaleListCursor{readonly at:string;readonly id:string;}
 export interface AfterSaleListQuery{readonly status:AfterSaleStatus|"all";readonly orderId:string|null;readonly cursor:AfterSaleListCursor|null;readonly limit:number;}
 export interface AfterSalePage{readonly items:readonly AfterSaleRequest[];readonly nextCursor:string|null;}
@@ -18,6 +20,7 @@ export interface AfterSaleMessageListQuery{readonly cursor:AfterSaleMessageListC
 export interface AfterSaleMessagePage{readonly items:readonly AfterSaleMessage[];readonly nextCursor:string|null;}
 export interface AfterSaleMutationResult{readonly item:AfterSaleRequest;readonly replayed:boolean;}
 export interface AfterSaleMessageMutationResult{readonly item:AfterSaleMessage;readonly replayed:boolean;}
+export interface AfterSaleMessageReadMutationResult{readonly item:AfterSaleMessageReadState;readonly replayed:boolean;}
 export type RefundCommandStatus="scheduled"|"leased"|"retry_wait"|"completed"|"dead_letter";
 export interface ProviderRefundResult{readonly provider:"stripe";readonly providerEventId:string;readonly providerRefundId:string;readonly localRefundId?:string;readonly status:"pending"|"succeeded"|"failed";readonly failureCode:string|null;readonly failureMessage:string|null;readonly amount:number|null;readonly currency:string|null;readonly occurredAt:string;readonly payloadHash:string;readonly verificationMethod:"provider_api"|"webhook_signature";readonly signatureVerified:boolean;}
 export interface RefundRequest{readonly localRefundId:string;readonly providerPaymentId:string;readonly amount:number;readonly currency:string;readonly idempotencyKey:string;}
@@ -57,7 +60,8 @@ export interface AfterSalesRepository{
   listMessages(actorId:string,role:AfterSaleRole,requestId:string,query:AfterSaleMessageListQuery):Promise<AfterSaleMessagePage>;
   getMessage(actorId:string,role:AfterSaleRole,requestId:string,messageId:string):Promise<AfterSaleMessage|null>;
   createMessage(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleMessageInput,fingerprint:string):Promise<AfterSaleMessageMutationResult>;
-  markRead(actorId:string,role:AfterSaleRole,requestId:string):Promise<Readonly<Record<string,unknown>>>;
+  getReadState(actorId:string,role:AfterSaleRole,requestId:string):Promise<AfterSaleMessageReadState|null>;
+  markRead(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleMessageReadInput,fingerprint:string):Promise<AfterSaleMessageReadMutationResult>;
   refundInventorySummary(windowDays:number,pendingSlaMinutes:number):Promise<RefundInventoryOperationsSummary>;
   listRefundInventoryEffects(query:RefundInventoryOperationsQuery):Promise<RefundInventoryOperationsPage>;
   refundInventoryEffectDetail(refundId:string):Promise<RefundInventoryEffectDetail|null>;
@@ -104,6 +108,7 @@ export function normalizeAfterSaleAction(value:unknown,headerValue:unknown):Afte
 export function normalizeRefundCommandWorkerId(value:unknown):string{const result=String(value??"").trim();if(!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/u.test(result))throw afterSaleError("退款命令 Worker 标识无效",500,"REFUND_COMMAND_WORKER_ID_INVALID");return result;}
 export function normalizeRefundCommandLeaseSeconds(value:unknown):number{const result=Number(value);if(!Number.isInteger(result)||result<5||result>300)throw afterSaleError("退款命令租约必须为 5 至 300 秒",500,"REFUND_COMMAND_LEASE_INVALID");return result;}
 export function normalizeAfterSaleMessage(value:unknown,role:AfterSaleRole,headerValue:unknown):AfterSaleMessageInput{const input=object(value),body=text(input.body,1000),audience=String(input.audience||"participants") as AfterSaleMessageInput["audience"],attachments=Array.isArray(input.attachments)?input.attachments.map(object):[];if(!body||!["participants","merchant_platform","platform_internal"].includes(audience))throw afterSaleError("售后消息内容不正确",400,"AFTER_SALE_MESSAGE_INVALID");if(attachments.length!==0)throw afterSaleError("售后消息附件尚未开放，请发送纯文本消息",409,"AFTER_SALE_MESSAGE_ATTACHMENTS_DISABLED");if(role==="consumer"&&audience!=="participants"||role==="merchant"&&audience==="platform_internal")throw afterSaleError("当前角色不能发送该可见范围的消息",403,"AFTER_SALE_MESSAGE_AUDIENCE_FORBIDDEN");return{body,audience,attachments:[],idempotencyKey:afterSaleMutationKey(input,headerValue)};}
+export function normalizeAfterSaleMessageRead(value:unknown,headerValue:unknown):AfterSaleMessageReadInput{const input=object(value);return{messageId:requireAfterSaleUuid(input.messageId??input.message_id,"已读目标消息"),idempotencyKey:afterSaleMutationKey(input,headerValue)};}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)]));}
 export function afterSaleFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
 export function assertAfterSaleAction(role:AfterSaleRole,status:AfterSaleStatus,type:AfterSaleType,action:string):AfterSaleStatus{

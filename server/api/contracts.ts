@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b25";
+export const API_CONTRACT_VERSION = "2026-09-03-b26";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -163,21 +163,24 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/after-sales/:requestId/messages?cursor&limit",access:"user",successStatus:200,successShape:"AfterSaleMessagePage" },
   { method:"GET",path:"/api/after-sales/:requestId/messages/:messageId",access:"user",successStatus:200,successShape:"AfterSaleMessage (owned exact projection)" },
   { method:"POST",path:"/api/after-sales/:requestId/messages",access:"user",successStatus:201,successShape:"AfterSaleMessage + IdempotencyReceiptHeaders" },
-  { method:"PATCH",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"AfterSaleMessageReadState (owned exact authority)" },
+  { method:"PATCH",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"AfterSaleMessageReadState + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/merchant/after-sales?status&orderId&cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: AfterSaleRequest[], next_cursor: string | null }" },
   { method:"GET",path:"/api/merchant/after-sales/:requestId",access:"merchant",successStatus:200,successShape:"AfterSaleRequest (scoped exact projection)" },
   { method:"POST",path:"/api/merchant/after-sales/:requestId/actions",access:"merchant",successStatus:200,successShape:"AfterSaleRequest" },
   { method:"GET",path:"/api/merchant/after-sales/:requestId/messages?cursor&limit",access:"merchant",successStatus:200,successShape:"AfterSaleMessagePage" },
   { method:"GET",path:"/api/merchant/after-sales/:requestId/messages/:messageId",access:"merchant",successStatus:200,successShape:"AfterSaleMessage (scoped exact projection)" },
   { method:"POST",path:"/api/merchant/after-sales/:requestId/messages",access:"merchant",successStatus:201,successShape:"AfterSaleMessage + IdempotencyReceiptHeaders" },
-  { method:"PATCH",path:"/api/merchant/after-sales/:requestId/messages/read",access:"merchant",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/merchant/after-sales/:requestId/messages/read",access:"merchant",successStatus:200,successShape:"AfterSaleMessageReadState (scoped exact authority)" },
+  { method:"PATCH",path:"/api/merchant/after-sales/:requestId/messages/read",access:"merchant",successStatus:200,successShape:"AfterSaleMessageReadState + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/admin/after-sales?status&orderId&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AfterSaleRequest[], next_cursor: string | null }" },
   { method:"GET",path:"/api/admin/after-sales/:requestId",access:"admin",successStatus:200,successShape:"AfterSaleRequest (scoped exact projection)" },
   { method:"POST",path:"/api/admin/after-sales/:requestId/actions",access:"admin",successStatus:200,successShape:"AfterSaleRequest" },
   { method:"GET",path:"/api/admin/after-sales/:requestId/messages?cursor&limit",access:"admin",successStatus:200,successShape:"AfterSaleMessagePage" },
   { method:"GET",path:"/api/admin/after-sales/:requestId/messages/:messageId",access:"admin",successStatus:200,successShape:"AfterSaleMessage (scoped exact projection)" },
   { method:"POST",path:"/api/admin/after-sales/:requestId/messages",access:"admin",successStatus:201,successShape:"AfterSaleMessage + IdempotencyReceiptHeaders" },
-  { method:"PATCH",path:"/api/admin/after-sales/:requestId/messages/read",access:"admin",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/admin/after-sales/:requestId/messages/read",access:"admin",successStatus:200,successShape:"AfterSaleMessageReadState (scoped exact authority)" },
+  { method:"PATCH",path:"/api/admin/after-sales/:requestId/messages/read",access:"admin",successStatus:200,successShape:"AfterSaleMessageReadState + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/admin/refund-inventory/summary?window_days&pending_sla_minutes",access:"admin",successStatus:200,successShape:"RefundInventoryOperationsSummary" },
   { method:"GET",path:"/api/admin/refund-inventory/effects?outcome&remediation&pending_sla_minutes&cursor&limit",access:"admin",successStatus:200,successShape:"{ as_of: string, items: RefundInventoryEffect[], next_cursor: string | null }" },
   { method:"GET",path:"/api/admin/refund-inventory/effects/:refundId",access:"admin",successStatus:200,successShape:"RefundInventoryEffectDetail" },

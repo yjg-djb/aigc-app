@@ -2260,6 +2260,32 @@ create unique index after_sale_idempotency_actor_key_idx on after_sale_idempoten
 `;
 const afterSalesIdempotencyAuthorityMigration:PostgresMigration={id:"0061_after_sales_idempotency_authority",checksum:createHash("sha256").update(afterSalesIdempotencyAuthoritySql).digest("hex"),async up(transaction){await transaction.query(afterSalesIdempotencyAuthoritySql);}};
 
+const afterSaleMessageReadAuthoritySql=`
+create table after_sale_message_read_authority(
+ request_id uuid not null references after_sale_requests(id) on delete cascade,
+ user_id uuid not null references profiles(id) on delete cascade,
+ reader_role text not null check(reader_role in('consumer','merchant','platform')),
+ last_read_message_id uuid not null,
+ last_read_message_created_at timestamptz not null,
+ updated_at timestamptz not null default now(),
+ primary key(request_id,user_id,reader_role)
+);
+create index after_sale_message_read_authority_user_idx on after_sale_message_read_authority(user_id,updated_at desc,request_id,reader_role);
+create or replace function validate_after_sale_message_read_target() returns trigger language plpgsql as $$declare authoritative_created_at timestamptz;begin
+ select m.created_at into authoritative_created_at
+ from after_sale_messages m join after_sale_requests r on r.id=m.request_id
+ where m.request_id=new.request_id and m.id=new.last_read_message_id
+   and ((new.reader_role='consumer' and r.user_id=new.user_id and m.audience='participants' and exists(select 1 from account_roles ar where ar.user_id=new.user_id and ar.role='consumer' and ar.active))
+     or (new.reader_role='merchant' and m.audience in('participants','merchant_platform') and exists(select 1 from account_roles ar where ar.user_id=new.user_id and ar.role in('merchant','admin') and ar.active) and exists(select 1 from stores s where s.id=r.store_id and s.owner_id=new.user_id and s.status='active'))
+     or (new.reader_role='platform' and exists(select 1 from account_roles ar where ar.user_id=new.user_id and ar.role='admin' and ar.active)));
+ if authoritative_created_at is null or authoritative_created_at<>new.last_read_message_created_at then raise exception 'AFTER_SALE_MESSAGE_READ_TARGET_INVALID' using errcode='23514';end if;
+ if tg_op='UPDATE' and old.last_read_message_id is not null and (new.last_read_message_created_at,new.last_read_message_id)<(old.last_read_message_created_at,old.last_read_message_id) then raise exception 'AFTER_SALE_MESSAGE_READ_REGRESSION' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger after_sale_message_read_authority_exact_target before insert or update of request_id,user_id,reader_role,last_read_message_id,last_read_message_created_at on after_sale_message_read_authority for each row execute function validate_after_sale_message_read_target();
+`;
+const afterSaleMessageReadAuthorityMigration:PostgresMigration={id:"0062_after_sale_message_read_authority",checksum:createHash("sha256").update(afterSaleMessageReadAuthoritySql).digest("hex"),async up(transaction){await transaction.query(afterSaleMessageReadAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2322,4 +2348,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   ownedCollectionsAuthorityMigration,
   checkoutCollectionsAuthorityMigration,
   afterSalesIdempotencyAuthorityMigration,
+  afterSaleMessageReadAuthorityMigration,
 ];

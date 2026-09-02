@@ -1,8 +1,8 @@
 import { act,renderHook,waitFor } from "@testing-library/react";
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
-const {createAfterSaleMessage,listAfterSaleMessagesPage}=vi.hoisted(()=>({createAfterSaleMessage:vi.fn(),listAfterSaleMessagesPage:vi.fn()}));
-vi.mock("../../src/app/features/after-sales/api",()=>({createAfterSaleMessage,listAfterSaleMessagesPage}));
+const {createAfterSaleMessage,listAfterSaleMessagesPage,markAfterSaleMessagesRead}=vi.hoisted(()=>({createAfterSaleMessage:vi.fn(),listAfterSaleMessagesPage:vi.fn(),markAfterSaleMessagesRead:vi.fn()}));
+vi.mock("../../src/app/features/after-sales/api",()=>({createAfterSaleMessage,listAfterSaleMessagesPage,markAfterSaleMessagesRead}));
 
 import { useConsumerAfterSaleMessages } from "../../src/app/features/after-sales/useConsumerAfterSaleMessages";
 import type { AfterSaleMessage } from "../../src/app/features/after-sales/types";
@@ -12,7 +12,7 @@ const item=(id:string,requestId=requestA,body="权威消息"):AfterSaleMessage=>
 function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(done=>{resolve=done;});return{promise,resolve};}
 
 describe("consumer after-sale message controller",()=>{
-  beforeEach(()=>{createAfterSaleMessage.mockReset();listAfterSaleMessagesPage.mockReset();});
+  beforeEach(()=>{createAfterSaleMessage.mockReset();listAfterSaleMessagesPage.mockReset();markAfterSaleMessagesRead.mockReset();});
 
   it("de-duplicates continuation pages and retries the exact cursor",async()=>{
     const first=item("a8300000-0000-4000-8000-000000000021"),second=item("a8300000-0000-4000-8000-000000000022");
@@ -36,6 +36,18 @@ describe("consumer after-sale message controller",()=>{
     await act(async()=>{expect(await result.current.send("同一纯文本消息")).toBe(true);});
     expect(createAfterSaleMessage.mock.calls[0]?.[2]).toBe(createAfterSaleMessage.mock.calls[1]?.[2]);
     expect(result.current.items[0]?.id).toBe(authority.id);
+  });
+
+  it("marks the latest visible message with one retained explicit intent",async()=>{
+    const latest=item("a8300000-0000-4000-8000-000000000026"),authority={request_id:requestA,last_read_message_id:latest.id,last_read_message_created_at:latest.created_at};
+    listAfterSaleMessagesPage.mockResolvedValue({items:[latest],next_cursor:null});
+    markAfterSaleMessagesRead.mockRejectedValueOnce(new Error("结果不确定")).mockResolvedValueOnce(authority);
+    const {result}=renderHook(()=>useConsumerAfterSaleMessages({accountId:accountA,requestId:requestA}));
+    await waitFor(()=>expect(result.current.items[0]?.id).toBe(latest.id));
+    await act(async()=>{expect(await result.current.markLatestRead()).toBe(false);});
+    await act(async()=>{expect(await result.current.markLatestRead()).toBe(true);});
+    expect(markAfterSaleMessagesRead.mock.calls[0]?.[2]).toBe(markAfterSaleMessagesRead.mock.calls[1]?.[2]);
+    expect(result.current.readState).toEqual(authority);
   });
 
   it("drops a late page after account and request scope change",async()=>{

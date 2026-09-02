@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b25");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b26");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -97,6 +97,8 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/after-sales",access:"user",successStatus:201,successShape:"AfterSaleRequest + IdempotencyReceiptHeaders"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/after-sales/:requestId/messages/:messageId",access:"user",successStatus:200,successShape:"AfterSaleMessage (owned exact projection)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/after-sales/:requestId/messages",access:"user",successStatus:201,successShape:"AfterSaleMessage + IdempotencyReceiptHeaders"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"AfterSaleMessageReadState (owned exact authority)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"AfterSaleMessageReadState + IdempotencyReceiptHeaders"});
     expect(apiContracts).toContainEqual({
       method: "GET",
       path: "/api/merchant/settlements?currency&entryLimit&batchLimit",
