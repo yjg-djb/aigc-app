@@ -2286,6 +2286,26 @@ create trigger after_sale_message_read_authority_exact_target before insert or u
 `;
 const afterSaleMessageReadAuthorityMigration:PostgresMigration={id:"0062_after_sale_message_read_authority",checksum:createHash("sha256").update(afterSaleMessageReadAuthoritySql).digest("hex"),async up(transaction){await transaction.query(afterSaleMessageReadAuthoritySql);}};
 
+const aiDisplayAdmissionAuthoritySql=`
+alter table ai_display_sessions add column idempotency_key uuid;
+alter table ai_display_sessions add column request_fingerprint text;
+update ai_display_sessions set idempotency_key=id,request_fingerprint=repeat('0',64) where idempotency_key is null or request_fingerprint is null;
+alter table ai_display_sessions alter column idempotency_key set not null;
+alter table ai_display_sessions alter column request_fingerprint set not null;
+alter table ai_display_sessions add constraint ai_display_request_fingerprint_shape check(request_fingerprint~'^[0-9a-f]{64}$');
+create unique index ai_display_session_idempotency_idx on ai_display_sessions(user_id,idempotency_key);
+create or replace function validate_ai_display_generation_bindings() returns trigger language plpgsql as $$declare binding record;begin
+ if jsonb_typeof(new.generation_ids)<>'object' or exists(select 1 from jsonb_object_keys(new.generation_ids) key where key not in('front','side','back')) then raise exception 'AI_DISPLAY_BINDING_SHAPE_INVALID' using errcode='23514';end if;
+ if (select count(*) from jsonb_each_text(new.generation_ids))<>(select count(distinct value) from jsonb_each_text(new.generation_ids)) then raise exception 'AI_DISPLAY_BINDING_DUPLICATE' using errcode='23514';end if;
+ for binding in select key,value from jsonb_each_text(new.generation_ids) loop
+  if binding.value!~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' or not exists(select 1 from ai_generation_jobs j where j.id=binding.value::uuid and j.user_id=new.user_id and j.kind='scene') then raise exception 'AI_DISPLAY_BINDING_TARGET_INVALID' using errcode='23514';end if;
+ end loop;
+ return new;
+end$$;
+create trigger ai_display_generation_bindings_exact before insert or update of user_id,generation_ids on ai_display_sessions for each row execute function validate_ai_display_generation_bindings();
+`;
+const aiDisplayAdmissionAuthorityMigration:PostgresMigration={id:"0063_ai_display_admission_authority",checksum:createHash("sha256").update(aiDisplayAdmissionAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDisplayAdmissionAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2349,4 +2369,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   checkoutCollectionsAuthorityMigration,
   afterSalesIdempotencyAuthorityMigration,
   afterSaleMessageReadAuthorityMigration,
+  aiDisplayAdmissionAuthorityMigration,
 ];

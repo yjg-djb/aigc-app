@@ -56,4 +56,25 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
     const replay=await service.operateManualTask(admin,String(task?.id),{action:"claim",reason:"安排安全专员复核",idempotency_key:key});
     expect(replay).toEqual(first);expect(first).toMatchObject({status:"in_progress",events:[{reason:"安排安全专员复核"}]});
   });
+
+  it("atomically binds display jobs, credits and caller-owned replay keys",async()=>{
+    const createKey="b8000000-0000-4000-8000-000000000008",inputBody={workKey:"display-work",title:"旅行纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input,idempotency_key:createKey};
+    const mutation=await service.createDisplaySession(buyerA,inputBody) as {item:Record<string,unknown>;replayed:boolean},created=mutation.item;
+    expect(mutation.replayed).toBe(false);
+    await expect(service.createDisplaySession(buyerA,inputBody)).resolves.toMatchObject({replayed:true,item:{sessionId:created.sessionId,generationIds:{front:createKey}}});
+    await expect(service.createDisplaySession(buyerA,{...inputBody,title:"冲突标题"})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
+    const afterCreate=await service.budget(buyerA,"scene");
+    expect(afterCreate).toMatchObject({availableCredits:97,reservedCredits:3,activeCount:1});
+    const keys=["b9000000-0000-4000-8000-000000000009","ba000000-0000-4000-8000-000000000010"];
+    const competing=await Promise.allSettled(keys.map(key=>service.queueDisplayAngle(buyerA,String(created.sessionId),"side",{idempotency_key:key})));
+    expect(competing.filter(result=>result.status==="fulfilled")).toHaveLength(1);
+    expect(competing.filter(result=>result.status==="rejected")).toHaveLength(1);
+    const authority=await service.displaySession(buyerA,String(created.sessionId)) as Record<string,unknown>,boundSide=String((authority.generationIds as Record<string,unknown>).side),loser=keys.find(key=>key!==boundSide);
+    expect(keys).toContain(boundSide);
+    const counts=await database.query<{jobs:number;reservations:number}>("select (select count(*)::int from ai_generation_jobs where id=any($1::uuid[])) jobs,(select count(*)::int from ai_credit_reservations where generation_id=any($1::uuid[])) reservations",[keys]);
+    expect(counts.rows[0]).toEqual({jobs:1,reservations:1});
+    if(loser)await expect(service.generation(buyerA,loser)).rejects.toMatchObject({statusCode:404});
+    await expect(service.budget(buyerA,"scene")).resolves.toMatchObject({availableCredits:94,reservedCredits:6,activeCount:2});
+    await expect(database.query("update ai_display_sessions set generation_ids=generation_ids||jsonb_build_object('back',generation_ids->>'front') where id=$1::uuid",[created.sessionId])).rejects.toThrow(/AI_DISPLAY_BINDING_DUPLICATE/u);
+  });
 });

@@ -27,10 +27,10 @@ export interface AiRepository {
   requestGenerationCancellation(generationId: string): Promise<AiGenerationJob>;
   createDesignSession(input: Readonly<Record<string, unknown>>): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
-  createDisplaySession(input: AiDisplaySessionInput): Promise<AiDisplaySession>;
+  createDisplaySession(input: AiDisplaySessionInput, idempotencyKey: string): Promise<AiDisplaySession>;
   getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
   getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
-  queueDisplayAngle(sessionId: string, angle: AiDisplayAngle): Promise<AiDisplaySession>;
+  queueDisplayAngle(sessionId: string, angle: AiDisplayAngle, idempotencyKey: string): Promise<AiDisplaySession>;
   cancelDisplaySession(sessionId: string): Promise<AiDisplaySession>;
 }
 
@@ -136,6 +136,44 @@ function liveNullableDisplaySession(
   return session ? liveDisplaySession(session, allowDemoMode) : null;
 }
 
+async function mutateDisplaySession(
+  client: MobileApiClient,
+  path: string,
+  body: Readonly<Record<string, unknown>>,
+  idempotencyKey: string,
+  angle: AiDisplayAngle,
+  allowDemoMode: boolean,
+): Promise<AiDisplaySession> {
+  const response = await client.requestWithMetadata<unknown>(path, {
+    method: "POST",
+    auth: "required",
+    idempotencyKey,
+    body,
+  });
+  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "AI_DISPLAY_IDEMPOTENCY_RECEIPT_INVALID",
+      message: "AI 展示写入缺少可验证的幂等回执，当前结果尚未确认。",
+      status: response.status,
+      traceId: response.traceId,
+      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
+    });
+  }
+  const receipt = liveDisplaySession(decodeAiDisplaySession(response.data), allowDemoMode);
+  if (receipt.generationIds[angle] !== idempotencyKey) {
+    throw new MobileApiError({ kind: "protocol", code: "AI_DISPLAY_RECEIPT_TARGET_MISMATCH", message: "AI 展示回执未绑定当前生成意图。", traceId: response.traceId });
+  }
+  const authority = liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
+    `/api/ai/display/sessions/${encodeURIComponent(receipt.id)}`,
+    { auth: "required" },
+  )), allowDemoMode);
+  if (authority.id !== receipt.id || authority.generationIds[angle] !== idempotencyKey) {
+    throw new MobileApiError({ kind: "protocol", code: "AI_DISPLAY_AUTHORITY_MISMATCH", message: "AI 展示权威状态与写入回执不一致，请保留当前意图并重试读取。", traceId: response.traceId });
+  }
+  return authority;
+}
+
 export function createAiRepository(client: MobileApiClient, options: CreateAiRepositoryOptions = {}): AiRepository {
   const allowDemoMode = options.allowDemoMode ?? false;
   return {
@@ -178,8 +216,10 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         { auth: "required" },
       )), allowDemoMode);
     },
-    async createDisplaySession(input) {
+    async createDisplaySession(input, idempotencyKeyInput) {
+      const idempotencyKey = uuid(idempotencyKeyInput, "展示会话幂等键");
       const body = {
+        idempotency_key: idempotencyKey,
         workKey: limitedText(input.workKey, "展示作品标识", 200),
         title: limitedText(input.title, "展示名称", 160),
         productType: limitedText(input.productType, "产品类型", 120),
@@ -187,9 +227,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         scenePreset: limitedText(input.scenePreset, "场景预设", 120),
         generationInput: generationBody(input.generationInput),
       };
-      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>("/api/ai/display/sessions", {
-        method: "POST", auth: "required", replayPolicy: "never", body,
-      })), allowDemoMode);
+      return mutateDisplaySession(client, "/api/ai/display/sessions", body, idempotencyKey, "front", allowDemoMode);
     },
     async getDisplaySession(sessionId) {
       return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
@@ -204,11 +242,16 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         { auth: "required" },
       )), allowDemoMode);
     },
-    async queueDisplayAngle(sessionId, angle) {
-      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
+    async queueDisplayAngle(sessionId, angle, idempotencyKeyInput) {
+      const idempotencyKey = uuid(idempotencyKeyInput, "展示角度幂等键");
+      return mutateDisplaySession(
+        client,
         `/api/ai/display/sessions/${encodeURIComponent(uuid(sessionId, "展示会话"))}/angles/${angle}`,
-        { method: "POST", auth: "required", replayPolicy: "never" },
-      )), allowDemoMode);
+        { idempotency_key: idempotencyKey },
+        idempotencyKey,
+        angle,
+        allowDemoMode,
+      );
     },
     async cancelDisplaySession(sessionId) {
       return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(

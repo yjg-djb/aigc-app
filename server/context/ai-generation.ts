@@ -20,6 +20,7 @@ export interface GenerationBudget{
 }
 export interface SafetyAssessment{readonly decision:"allow"|"review"|"block";readonly categories:readonly string[];readonly ruleIds:readonly string[];readonly policyVersion:string;readonly fingerprint:string;}
 export interface GenerationAdmission{readonly id:string;readonly kind:GenerationKind;readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;readonly fingerprint:string;readonly priceVersion:string;readonly estimatedCredits:number;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly safety:SafetyAssessment;}
+export interface DisplayAngleAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -30,6 +31,7 @@ export interface AiGenerationRepository{
   recordSafety(userId:string,generationId:string|null,requestType:string,stage:string,assessment:SafetyAssessment):Promise<void>;
   admit(userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>;
   findJob(userId:string,generationId:string):Promise<GenerationJob|null>;
+  findJobs(userId:string,generationIds:readonly string[]):Promise<readonly GenerationJob[]>;
   requestCancellation(userId:string,generationId:string):Promise<GenerationJob>;
   retry(userId:string,generationId:string,expectedPriceVersion:string,safety:SafetyAssessment):Promise<GenerationJob>;
   claimNext(workerId:string,leaseSeconds:number):Promise<GenerationJob|null>;
@@ -42,9 +44,11 @@ export interface AiGenerationRepository{
   getDesignSession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
   updateDesignSession(userId:string,sessionId:string,patch:Readonly<Record<string,unknown>>,expectedVersion:number):Promise<Record<string,unknown>>;
   createDisplaySession(userId:string,input:Readonly<Record<string,unknown>>):Promise<Record<string,unknown>>;
+  createDisplaySessionWithFront(userId:string,input:Readonly<Record<string,unknown>>,idempotencyKey:string,admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   getDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
   getLatestDisplaySession(userId:string,workKey:string):Promise<Record<string,unknown>|null>;
   reserveDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",generationId:string):Promise<Record<string,unknown>>;
+  admitDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   cancelDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>>;
   getManualTask(taskId:string):Promise<Record<string,unknown>|null>;
   operateManualTask(actorId:string,taskId:string,action:string,reason:string,idempotencyKey:string):Promise<Record<string,unknown>>;

@@ -52,10 +52,18 @@ describe("AI generation service",()=>{
     await service.processNext("worker-design",90);
     await expect(service.applyDesign(buyerA,String(design.sessionId),{generationId:generated.generationId})).resolves.toMatchObject({status:"completed"});
 
-    const display=await service.createDisplaySession(buyerA,{workKey:"work-a",title:"纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input}) as Record<string,unknown>;
+    const displayKey="aa000000-0000-4000-8000-000000000010",sideKey="aa000000-0000-4000-8000-000000000011",backKey="aa000000-0000-4000-8000-000000000012";
+    const displayInput={workKey:"work-a",title:"纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input,idempotency_key:displayKey};
+    const displayMutation=await service.createDisplaySession(buyerA,displayInput) as {item:Record<string,unknown>;replayed:boolean},display=displayMutation.item;
+    expect(displayMutation.replayed).toBe(false);
+    await expect(service.createDisplaySession(buyerA,displayInput)).resolves.toMatchObject({replayed:true,item:{sessionId:display.sessionId,generationIds:{front:displayKey}}});
+    await expect(service.createDisplaySession(buyerA,{...displayInput,title:"冲突展示"})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
     await service.processNext("worker-front",90);
-    await service.queueDisplayAngle(buyerA,String(display.sessionId),"side");await service.processNext("worker-side",90);
-    await service.queueDisplayAngle(buyerA,String(display.sessionId),"back");await service.processNext("worker-back",90);
+    await service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey});
+    await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey})).resolves.toMatchObject({replayed:true,item:{generationIds:{side:sideKey}}});
+    await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"back",{idempotency_key:sideKey})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
+    await service.processNext("worker-side",90);
+    await service.queueDisplayAngle(buyerA,String(display.sessionId),"back",{idempotency_key:backKey});await service.processNext("worker-back",90);
     const current=await service.displaySession(buyerA,String(display.sessionId)) as Record<string,unknown>;
     expect(current).toMatchObject({status:"completed",generationIds:{front:expect.any(String),side:expect.any(String),back:expect.any(String)}});
   });

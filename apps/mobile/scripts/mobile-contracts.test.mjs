@@ -2147,6 +2147,77 @@ test("applies the live-provider requirement to jobs nested in display sessions",
   );
 });
 
+test("binds AI display admission intents in both header and body for safe replay", async () => {
+  const requests = [];
+  let authority = aiDisplayApiFixture;
+  const repository = createAiRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return authority;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
+      const angle = path.includes("/angles/side") ? "side" : "front";
+      authority = { ...authority,generationIds:{ ...authority.generationIds,[angle]:options.idempotencyKey } };
+      return { data:authority,status:202,clientRequestId:"client-ai-display",requestId:"server-ai-display",traceId:"trace-ai-display",idempotencyKey:options.idempotencyKey,idempotencyReplayed:false };
+    },
+  });
+  const createKey = "81000000-0000-4000-8000-000000000001";
+  const angleKey = "81000000-0000-4000-8000-000000000002";
+  await repository.createDisplaySession({
+    workKey: aiDisplayApiFixture.workKey,
+    title: aiDisplayApiFixture.title,
+    productType: aiDisplayApiFixture.productType,
+    subjectKind: aiDisplayApiFixture.subjectKind,
+    scenePreset: aiDisplayApiFixture.scenePreset,
+    generationInput: aiGenerationInput,
+  }, createKey);
+  await repository.queueDisplayAngle(aiDisplayApiFixture.sessionId, "side", angleKey);
+  assert.equal(requests[0].options.idempotencyKey, createKey);
+  assert.equal(requests[0].options.body.idempotency_key, createKey);
+  assert.notEqual(requests[0].options.replayPolicy, "never");
+  assert.deepEqual(requests[1], { path:`/api/ai/display/sessions/${aiDisplayApiFixture.sessionId}`,options:{ auth:"required" } });
+  assert.equal(requests[2].options.idempotencyKey, angleKey);
+  assert.equal(requests[2].options.body.idempotency_key, angleKey);
+  assert.notEqual(requests[2].options.replayPolicy, "never");
+  assert.deepEqual(requests[3], { path:`/api/ai/display/sessions/${aiDisplayApiFixture.sessionId}`,options:{ auth:"required" } });
+});
+
+test("rejects AI display success without a verifiable idempotency receipt", async () => {
+  let authorityReads = 0;
+  const repository = createAiRepository({
+    async request() {
+      authorityReads += 1;
+      return aiDisplayApiFixture;
+    },
+    async requestWithMetadata() {
+      return {
+        data: aiDisplayApiFixture,
+        status: 202,
+        clientRequestId: "client-ai-display",
+        requestId: "server-ai-display",
+        traceId: "trace-ai-display",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  });
+
+  await assert.rejects(repository.createDisplaySession({
+    workKey: aiDisplayApiFixture.workKey,
+    title: aiDisplayApiFixture.title,
+    productType: aiDisplayApiFixture.productType,
+    subjectKind: aiDisplayApiFixture.subjectKind,
+    scenePreset: aiDisplayApiFixture.scenePreset,
+    generationInput: aiGenerationInput,
+  }, "81000000-0000-4000-8000-000000000003"), (error) => {
+    assert.equal(isMobileApiError(error), true);
+    assert.equal(error.code, "AI_DISPLAY_IDEMPOTENCY_RECEIPT_INVALID");
+    return true;
+  });
+  assert.equal(authorityReads, 0);
+});
+
 test("keeps AI cancellation non-replayable and re-reads authoritative terminal state", async () => {
   const requests = [];
   const repository = createAiRepository({
