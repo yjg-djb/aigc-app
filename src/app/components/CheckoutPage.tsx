@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, ChevronLeft, CircleCheckBig, ShieldCheck, Truck } from "lucide-react";
 import type { ProductVariant } from "../features/catalog/types";
 import type { ApiAddress } from "../features/addresses/types";
@@ -30,34 +30,30 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   fallbackItem: CheckoutProductItem;
   addresses: ApiAddress[];
   onBack: () => void;
-  onDone: (order: DisplayOrder, addressId: string, paymentMethod: "wechat" | "alipay", idempotencyKey: string) => Promise<boolean>;
+  onDone: (order: DisplayOrder, addressId: string, idempotencyKey: string) => Promise<boolean>;
   onCustomize: (item: CheckoutProductItem) => void;
   onCreateAddress: (input: Omit<ApiAddress, "id">) => Promise<ApiAddress>;
 }) {
   const items = payload.items.length ? payload.items : [fallbackItem];
   const primary = items[0];
-  const [addressId, setAddressId] = useState<string | null>(() => addresses.find(address => address.is_default)?.id ?? addresses[0]?.id ?? null);
-  const [paymentMethod, setPaymentMethod] = useState<"wechat" | "alipay">("wechat");
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
-
-  useEffect(() => {
-    if (!addressId || !addresses.some(address => address.id === addressId)) {
-      setAddressId(addresses.find(address => address.is_default)?.id ?? addresses[0]?.id ?? null);
-    }
-  }, [addressId, addresses]);
+  const [localOrderId] = useState(() => `#${crypto.randomUUID()}`);
+  const [localOrderDate] = useState(() => new Date().toLocaleDateString("zh-CN"));
+  const addressId=selectedAddressId&&addresses.some(address=>address.id===selectedAddressId)?selectedAddressId:addresses.find(address=>address.is_default)?.id??addresses[0]?.id??null;
 
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity ?? 1), 0);
   const productTotal = items.reduce((sum, item) => sum + (Number(item.price.replace(/[^\d.]/g, "")) || 0) * (item.quantity ?? 1), 0);
   const displayProductTotal = `¥${productTotal.toLocaleString("zh-CN")}`;
   const orderTitle = items.length > 1 ? `${primary.title} 等 ${totalQuantity} 件` : totalQuantity > 1 ? `${primary.title} · ${totalQuantity} 件` : primary.title;
   const order: DisplayOrder = {
-    id: `#${Date.now().toString().slice(-10)}`,
+    id: localOrderId,
     title: orderTitle,
     status: "待支付",
     step: 0,
-    date: new Date().toLocaleDateString("zh-CN"),
+    date: localOrderDate,
     delivery: "支付后预计 7-14 个工作日内发货",
     price: displayProductTotal,
     material: items.length > 1 ? "多件商品" : primary.material,
@@ -86,14 +82,14 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   const submitOrder = async () => {
     if (!acceptedTerms || submitting || !addressId) return;
     setSubmitting(true);
-    const completed = await onDone(order, addressId, paymentMethod, idempotencyKey);
+    const completed = await onDone(order, addressId, idempotencyKey);
     if (!completed) setSubmitting(false);
   };
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
       <div className="flex-shrink-0 border-b border-slate-200/70 bg-[#F7F8FB]/96 px-5 pb-3 pt-11 backdrop-blur-2xl">
-        <button onClick={onBack} className="mb-2 flex items-center gap-1 text-[13px] font-bold text-slate-500">
+        <button onClick={onBack} className="mb-2 flex min-h-11 items-center gap-1 text-[13px] font-bold text-slate-500">
           <ChevronLeft size={16} /> 返回
         </button>
         <div className="flex items-end justify-between gap-3">
@@ -122,7 +118,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
                   </p>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className="text-[14px] font-extrabold text-slate-900">{item.price} <span className="text-[10px] text-slate-400">× {item.quantity ?? 1}</span></span>
-                    <button onClick={() => onCustomize(item)} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#0891B2] ring-1 ring-cyan-100">定制同款</button>
+                    <button onClick={() => onCustomize(item)} className="min-h-11 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold text-[#0891B2] ring-1 ring-cyan-100">定制同款</button>
                   </div>
                 </div>
               </div>
@@ -130,7 +126,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
           </div>
         </section>
 
-        <CheckoutAddressPicker addresses={addresses} selectedId={addressId} onSelect={setAddressId} onCreate={onCreateAddress} />
+        <CheckoutAddressPicker addresses={addresses} selectedId={addressId} onSelect={setSelectedAddressId} onCreate={onCreateAddress} />
 
         <section className="mb-3 rounded-[24px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
           <div className="mb-3 flex items-center gap-2">
@@ -153,13 +149,9 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
             ))}
           </div>
           <div className="mt-4 border-t border-slate-100 pt-3">
-            <p className="mb-2 text-[12px] font-extrabold text-slate-700">支付方式（订单提交后使用）</p>
-            <div className="grid grid-cols-2 gap-2">
-              {([["wechat", "微信支付"], ["alipay", "支付宝"]] as const).map(([id, label]) => (
-                <button key={id} onClick={() => setPaymentMethod(id)} aria-pressed={paymentMethod === id} className={`flex h-10 items-center justify-center gap-1.5 rounded-[14px] text-[12px] font-extrabold ring-1 ${paymentMethod === id ? "bg-teal-50 text-teal-700 ring-teal-100" : "bg-slate-50 text-slate-500 ring-slate-100"}`}>
-                  {paymentMethod === id && <CircleCheckBig size={14} />}{label}
-                </button>
-              ))}
+            <p className="mb-2 text-[12px] font-extrabold text-slate-700">支付状态</p>
+            <div role="status" aria-live="polite" className="min-h-11 rounded-[14px] bg-amber-50 px-3 py-2 text-[12px] font-bold leading-5 text-amber-800 ring-1 ring-amber-100">
+              支付功能暂未开放。本步骤只创建待支付、未支付订单，不会唤起微信或支付宝。
             </div>
           </div>
         </section>
@@ -170,13 +162,13 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
           <span className="text-[12px] font-bold text-slate-500">合计</span>
           <span className="text-[22px] font-extrabold text-slate-950">{displayProductTotal}</span>
         </div>
-        <button onClick={() => setAcceptedTerms(value => !value)} className="mb-3 flex w-full items-center gap-2 text-left text-[11px] font-bold text-slate-500" aria-pressed={acceptedTerms}>
+        <button onClick={() => setAcceptedTerms(value => !value)} className="mb-3 flex min-h-11 w-full items-center gap-2 text-left text-[11px] font-bold text-slate-500" aria-pressed={acceptedTerms}>
           <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[7px] ring-1 ${acceptedTerms ? "bg-teal-500 text-white ring-teal-500" : "bg-white text-transparent ring-slate-300"}`}><Check size={12} strokeWidth={3} /></span>
-          <span>我已确认定制规格、制作周期与售后说明</span>
+          <span>我已确认规格、制作周期，并理解当前只创建待支付订单</span>
         </button>
-        <button onClick={submitOrder} disabled={!acceptedTerms || submitting || !addressId} className="flex h-12 w-full items-center justify-center gap-2 rounded-[18px] text-[14px] font-extrabold text-white shadow-[0_14px_28px_rgba(14,165,233,0.22)] transition-opacity disabled:cursor-not-allowed disabled:opacity-45" style={{background:ACTION_GRADIENT}}>
+        <button onClick={submitOrder} aria-busy={submitting} disabled={!acceptedTerms || submitting || !addressId} className="flex h-12 w-full items-center justify-center gap-2 rounded-[18px] text-[14px] font-extrabold text-white shadow-[0_14px_28px_rgba(14,165,233,0.22)] transition-opacity disabled:cursor-not-allowed disabled:opacity-45" style={{background:ACTION_GRADIENT}}>
           <CircleCheckBig size={16} />
-          {submitting ? "正在创建订单..." : !addressId ? "请先添加收货地址" : "提交订单"}
+          {submitting ? "正在确认权威订单..." : !addressId ? "请先添加收货地址" : "创建待支付订单"}
         </button>
       </div>
     </div>

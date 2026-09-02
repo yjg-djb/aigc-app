@@ -372,7 +372,7 @@ export function createCommerceRepository(
       const response = await verifiedMutation(client, "/api/orders/submission-intents", {
         method: "POST",
         auth: "required",
-        body: { session_binding_id: uuid(sessionBindingIdInput, "结算恢复会话"), checkout: checkoutBody(input) },
+        body: { idempotency_key: idempotencyKey, session_binding_id: uuid(sessionBindingIdInput, "结算恢复会话"), checkout: checkoutBody(input) },
       }, idempotencyKey, decodeCommerceOrderSubmissionIntent);
       return {
         intent: response.data,

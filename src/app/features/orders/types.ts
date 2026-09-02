@@ -11,6 +11,7 @@ export type ApiOrderItem = {
   quantity: number;
   customization?: Record<string, unknown>;
   line_total: number;
+  price_version?: string | null;
   inventory_restored_at?: string | null;
 };
 
@@ -124,18 +125,20 @@ export type OrderQueuePage<T> = {
 export type CreateOrderCommand = {
   items: Array<{
     product_id: string;
-    variant_id?: string;
+    variant_id?: string | null;
     quantity: number;
-    expected_price_version?: string;
+    expected_price_version: string;
     customization?: Record<string, unknown>;
   }>;
   addressId?: string;
+  expected_cart_version: string;
   note?: string;
 };
 
 export type CheckoutPreflight = {
   ready: boolean;
   checked_at: string;
+  cart_version: string;
   currency: string;
   subtotal: number;
   shipping_fee: number;
@@ -152,6 +155,17 @@ export type CheckoutPreflight = {
     line_total?: number | null;
     price_version?: string | null;
   }>;
+};
+
+export type OrderSubmissionIntent = {
+  idempotency_key: string;
+  session_binding_id: string;
+  status: "prepared" | "submitted" | "resolved" | "consumed" | "expired" | "failed";
+  order_id: string | null;
+  failure_code: string | null;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
 };
 
 export type AdminOrderStatus = ApiOrder["status"] | "all";

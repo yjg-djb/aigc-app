@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b22";
+export const API_CONTRACT_VERSION = "2026-09-02-b23";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -81,7 +81,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/content-cases?queue&type&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: ContentCaseItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/admin/content-cases/:type/:resourceId/events?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: ContentModerationEventItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"PATCH",path:"/api/admin/content-cases/:type/:resourceId",access:"admin",successStatus:200,successShape:"ContentModerationEvent" },
-  { method:"GET",path:"/api/cart",access:"user",successStatus:200,successShape:"{ items: CartItem[0..50] (minimal checkout product projection), cart_version: UUID, item_limit: 50 }" },
+  { method:"GET",path:"/api/cart",access:"user",successStatus:200,successShape:"{ items: CartItem[0..50] (minimal selected-price checkout projection), cart_version: UUID, item_limit: 50 }" },
   { method:"GET",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem (owned exact minimal checkout projection)" },
   { method:"POST",path:"/api/cart",access:"user",successStatus:201,successShape:"CartItem + IdempotencyReceiptHeaders" },
   { method:"PATCH",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem + IdempotencyReceiptHeaders (requires expectedUpdatedAt)" },
@@ -95,7 +95,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/orders?cursor&limit",access:"user",successStatus:200,successShape:"{ items: OwnedOrderSummary[], next_cursor: string|null, has_more: boolean }" },
   { method:"POST",path:"/api/orders",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (requires expected_cart_version)" },
   { method:"POST",path:"/api/orders/preflight",access:"user",successStatus:200,successShape:"CheckoutPreflight (requires expected_cart_version)" },
-  { method:"POST",path:"/api/orders/submission-intents",access:"user",successStatus:201,successShape:"OrderSubmissionIntent + IdempotencyReceiptHeaders" },
+  { method:"POST",path:"/api/orders/submission-intents",access:"user",successStatus:201,successShape:"OrderSubmissionIntent + IdempotencyReceiptHeaders (header/body key match)" },
   { method:"GET",path:"/api/orders/submission-intents/current?session_binding_id",access:"user",successStatus:200,successShape:"{ intent: OrderSubmissionIntent|null }" },
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/commit",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders" },
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders" },

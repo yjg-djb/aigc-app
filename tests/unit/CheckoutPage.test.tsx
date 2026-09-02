@@ -32,15 +32,17 @@ describe("CheckoutPage", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name:/我已确认定制规格/ }));
-    await user.click(screen.getByRole("button", { name:"提交订单" }));
+    await user.click(screen.getByRole("button", { name:/我已确认规格/ }));
+    expect(screen.queryByRole("button", { name:"微信支付" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("支付功能暂未开放");
+    await user.click(screen.getByRole("button", { name:"创建待支付订单" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole("button", { name:"提交订单" })).toBeEnabled());
-    await user.click(screen.getByRole("button", { name:"提交订单" }));
+    await waitFor(() => expect(screen.getByRole("button", { name:"创建待支付订单" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name:"创建待支付订单" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(2));
 
-    const firstKey = onDone.mock.calls[0][3];
-    const secondKey = onDone.mock.calls[1][3];
+    const firstKey = onDone.mock.calls[0][2];
+    const secondKey = onDone.mock.calls[1][2];
     expect(firstKey).toMatch(/^[0-9a-f-]{36}$/i);
     expect(secondKey).toBe(firstKey);
   });

@@ -1797,6 +1797,7 @@ test("recovers checkout submission from an account-session server journal", asyn
   assert.equal(prepared.intent.status, "prepared");
   assert.equal(prepared.idempotencyKey, idempotencyKey);
   assert.equal(requests[0].path, "/api/orders/submission-intents");
+  assert.equal(requests[0].options.body.idempotency_key, idempotencyKey);
   assert.equal(requests[0].options.body.session_binding_id, sessionBindingId);
   assert.equal(requests[0].options.body.checkout.expected_cart_version, checkoutFixture.expectedCartVersion);
   assert.equal((await repository.getCurrentOrderSubmissionIntent(sessionBindingId)).idempotencyKey, idempotencyKey);

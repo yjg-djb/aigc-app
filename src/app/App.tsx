@@ -177,6 +177,7 @@ export default function App() {
     catalogLoading,
     cloudModeEnabled,
     hasCloudIdentity,
+    onCheckoutCommitted:cart.refresh,
     onNotice: showNotice,
     presentationDemo,
     products: catalogProducts,
@@ -241,7 +242,6 @@ export default function App() {
     order: DisplayOrder,
     items: ProductItem[],
     addressId: string,
-    paymentMethod: "wechat" | "alipay",
     idempotencyKey: string,
   ) => {
     const createdOrder = await orderController.submitCheckout({
@@ -249,7 +249,6 @@ export default function App() {
       fallbackOrder: order,
       idempotencyKey,
       items,
-      paymentMethod,
     });
     if (!createdOrder) return false;
     cart.removePurchased(items);
@@ -463,7 +462,7 @@ export default function App() {
               fallbackItem={PRODUCTS[0]}
               addresses={addresses}
               onBack={pop}
-              onDone={(order, addressId, paymentMethod, idempotencyKey) => completeCheckout(order, checkoutPayload.items, addressId, paymentMethod, idempotencyKey)}
+              onDone={(order, addressId, idempotencyKey) => completeCheckout(order, checkoutPayload.items, addressId, idempotencyKey)}
               onCustomize={item => goCustomize(item as ProductItem)}
               onCreateAddress={createCheckoutAddress}
             />

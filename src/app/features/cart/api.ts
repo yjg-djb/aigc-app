@@ -3,7 +3,7 @@ import type { AddCartItemCommand, ApiCartItem, UpdateCartItemCommand } from "./t
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const CART_LIMIT=50;
-type CartSnapshot={readonly items:readonly ApiCartItem[];readonly version:string};
+export type CartSnapshot={readonly items:readonly ApiCartItem[];readonly version:string};
 
 function record(value:unknown,label="购物车"):Readonly<Record<string,unknown>>{if(!value||typeof value!=="object"||Array.isArray(value))throw new Error(`${label}服务返回了无效数据`);return value as Readonly<Record<string,unknown>>;}
 function date(value:unknown,label:string):string{const result=String(value??"");if(!Number.isFinite(new Date(result).getTime()))throw new Error(`${label}回执无效`);return result;}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
 import { useAccountState } from "../shared/useAccountState";
@@ -74,22 +74,18 @@ export function useCart({
     window.localStorage.setItem("atelier.demo.cart", JSON.stringify([...new Set(lines.map(line => line.productId))]));
   }, [lines, presentationDemo]);
 
-  useEffect(() => {
-    if (!cloudModeEnabled || !hasCloudIdentity || catalogLoading) return;
-    let active = true;
-    listCart()
-      .then(cart => {
-        if (!active) return;
-        const cloudLines = apiCartItemsToCartLines(cart, products);
-        setLines(current => presentationDemo
-          ? [...cloudLines, ...current.filter(line => !cloudLines.some(cloudLine => cloudLine.key === line.key))]
-          : cloudLines);
-      })
-      .catch(() => {
-        if (active) onNotice("账号购物车加载失败，请稍后重试");
-      });
-    return () => { active = false; };
-  }, [accountId, catalogLoading, cloudModeEnabled, hasCloudIdentity, onNotice, presentationDemo, products, setLines]);
+  const refresh=useCallback(async()=>{
+    if(!cloudModeEnabled||!hasCloudIdentity||catalogLoading)return;
+    const revision=sessionRevision.current;
+    try{
+      const cart=await listCart();
+      if(sessionRevision.current!==revision)return;
+      const cloudLines=apiCartItemsToCartLines(cart,products);
+      setLines(current=>presentationDemo?[...cloudLines,...current.filter(line=>!cloudLines.some(cloudLine=>cloudLine.key===line.key))]:cloudLines);
+    }catch(caught){if(sessionRevision.current===revision){onNotice(caught instanceof Error?caught.message:"账号购物车加载失败，请稍后重试");throw caught;}}
+  },[catalogLoading,cloudModeEnabled,hasCloudIdentity,onNotice,presentationDemo,products,setLines]);
+
+  useEffect(()=>{void refresh().catch(()=>undefined);},[accountId,refresh]);
 
   const items = useMemo(() => lines
     .map<ProductItem | undefined>(line => {
@@ -229,5 +225,5 @@ export function useCart({
     setLines(current => current.filter(line => !purchasedKeys.has(line.key)));
   };
 
-  return { lines, items, productIds, add, remove, updateQuantity, removePurchased };
+  return { lines, items, productIds, add, remove, updateQuantity, removePurchased, refresh };
 }
