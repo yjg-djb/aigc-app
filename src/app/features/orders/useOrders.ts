@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEMO_ORDERS, readDemoOrders } from "../../demo/fixtures/orders";
-import { apiOrderSummaryToDisplayOrder, apiOrderToDisplayOrder, type DisplayOrder } from "../../utils/commerce";
+import { apiOrderSummaryToDisplayOrder,type DisplayOrder } from "../../utils/commerce";
 import type { ProductItem } from "../catalog/viewModel";
 import { useAccountState } from "../shared/useAccountState";
-import { getOrder, listOrders } from "./api";
+import { listOrders } from "./api";
 import { useCheckoutSubmission } from "./useCheckoutSubmission";
 
 const EMPTY_ORDERS: DisplayOrder[] = [];
@@ -86,22 +86,5 @@ export function useOrders({
     }
   },[accountKey,cloudModeEnabled,currentPage,hasCloudIdentity,setItems]);
 
-  const openOrder = async (summary: DisplayOrder): Promise<DisplayOrder | null> => {
-    if (!cloudModeEnabled) return presentationDemo ? summary : null;
-    if (!hasCloudIdentity || !summary.remoteId) {
-      onNotice("订单详情需要有效账号会话，请重新登录后读取");
-      return null;
-    }
-    const expectedAccountKey = accountKey;
-    try {
-      const detail = apiOrderToDisplayOrder(await getOrder(summary.remoteId), products);
-      if (activeAccountKey.current !== expectedAccountKey) return null;
-      return detail;
-    } catch (caught) {
-      if (activeAccountKey.current === expectedAccountKey) onNotice(caught instanceof Error ? caught.message : "订单详情读取失败，请稍后重试");
-      return null;
-    }
-  };
-
-  return { items, loadMoreOrders, openOrder, orderHasMore:Boolean(currentPage.nextCursor), orderPageBusy:currentPage.busy, orderPageError:currentPage.error, submitCheckout };
+  return { items, loadMoreOrders, orderHasMore:Boolean(currentPage.nextCursor), orderPageBusy:currentPage.busy, orderPageError:currentPage.error, submitCheckout };
 }

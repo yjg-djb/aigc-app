@@ -1,31 +1,33 @@
-import { Check, ChevronLeft, MessageSquare, Package, RefreshCw, Share2, Sparkles, Truck } from "lucide-react";
+import { useEffect,useRef } from "react";
+import { Check, ChevronLeft, MessageSquare, Package, RefreshCw, Sparkles, Truck } from "lucide-react";
 import { ORDER_STEPS } from "../order";
 import type { DisplayOrder } from "../utils/commerce";
 import { ConsumerAfterSalesPanel } from "../features/after-sales/ConsumerAfterSalesPanel";
 
 const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
-export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain }: {
+export function OrderDetailPage({ order, onBack, onSupport, onBuyAgain }: {
   order: DisplayOrder;
   onBack: () => void;
   onSupport: () => void;
-  onShare: () => void;
   onBuyAgain: () => void;
 }) {
+  const headingRef=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{headingRef.current?.focus();},[order.remoteId,order.id]);
   return (
     <div className="flex h-full flex-col overflow-hidden bg-background">
       <div className="flex-shrink-0 border-b border-border bg-[#F6F7FB]/92 px-5 pb-3 pt-12 backdrop-blur-2xl">
-        <button onClick={onBack} className="mb-2 flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
-          <ChevronLeft size={15} /> 我的订单
+        <button onClick={onBack} className="mb-1 flex min-h-11 items-center gap-1 rounded-lg pr-3 text-[13px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <ChevronLeft size={15} aria-hidden="true" /> 我的订单
         </button>
-        <h1 className="text-[20px] font-extrabold" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>订单详情</h1>
-        <p className="text-[12px] text-muted-foreground">{order.id}</p>
+        <h1 ref={headingRef} tabIndex={-1} className="text-[20px] font-extrabold outline-none" style={{fontFamily:"'Plus Jakarta Sans',sans-serif"}}>订单详情</h1>
+        <p className="break-words text-[12px] text-muted-foreground">{order.id}</p>
       </div>
 
       <div className="flex-1 overflow-y-auto px-5 pb-24 pt-4 scrollbar-hide">
         <div className="mb-4 flex items-center gap-3 rounded-2xl p-4 text-white" style={{background:ACTION_GRADIENT}}>
           <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
-            {order.step <= 2 ? <Package size={18} className="text-white" /> : order.step <= 4 ? <Sparkles size={18} className="text-white" /> : <Truck size={18} className="text-white" />}
+            {order.step <= 2 ? <Package size={18} className="text-white" aria-hidden="true" /> : order.step <= 4 ? <Sparkles size={18} className="text-white" aria-hidden="true" /> : <Truck size={18} className="text-white" aria-hidden="true" />}
           </div>
           <div>
             <p className="text-[16px] font-bold">{order.status}</p>
@@ -43,7 +45,7 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
                 <div key={step} className="flex gap-3">
                   <div className="flex flex-col items-center">
                     <div className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full ${done || current ? "" : "bg-muted"}`} style={done ? {background:ACTION_GRADIENT} : current ? {background:ACTION_GRADIENT,boxShadow:"0 0 0 4px rgba(0,0,0,0.1)"} : {background:"#EAECF4"}}>
-                      {done ? <Check size={11} className="text-white" /> : <span className="text-[10px] font-bold" style={{color:current ? "#fff" : "#9CA3AF"}}>{index + 1}</span>}
+                      {done ? <Check aria-hidden="true" size={11} className="text-white" /> : <span className="text-[10px] font-bold" style={{color:current ? "#fff" : "#9CA3AF"}}>{index + 1}</span>}
                     </div>
                     {index < ORDER_STEPS.length - 1 && <div className={`my-0.5 min-h-[20px] w-0.5 flex-1 rounded-full ${done ? "" : "bg-muted"}`} style={done ? {background:ACTION_GRADIENT} : {}} />}
                   </div>
@@ -120,14 +122,13 @@ export function OrderDetailPage({ order, onBack, onSupport, onShare, onBuyAgain 
 
         <ConsumerAfterSalesPanel order={order} />
 
-        <div className="mb-4 grid grid-cols-3 gap-2">
+        <div className="mb-4 grid grid-cols-2 gap-2">
           {[
             {icon:MessageSquare,label:"联系客服",action:onSupport},
-            {icon:Share2,label:"分享订单",action:onShare},
             {icon:RefreshCw,label:"再次购买",action:onBuyAgain},
           ].map(({icon:Icon,label,action}) => (
-            <button key={label} onClick={action} className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card py-3.5 transition-colors active:bg-slate-50">
-              <Icon size={16} className="text-blue-500" />
+            <button key={label} onClick={action} className="flex min-h-11 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card py-3.5 transition-colors active:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Icon size={16} className="text-blue-500" aria-hidden="true" />
               <span className="text-[11px] font-semibold">{label}</span>
             </button>
           ))}

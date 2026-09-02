@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ProductItem } from "../../src/app/features/catalog/viewModel";
+import type { DisplayOrder } from "../../src/app/utils/commerce";
 import {
   cacheSubEntry,
   parseAppRoute,
@@ -55,6 +56,13 @@ describe("URL-backed application routes", () => {
     expect(route.kind).toBe("sub");
     if (route.kind !== "sub") throw new Error("expected sub route");
     expect(readSubEntry("demo:user", route, null)).toEqual(entry);
+  });
+
+  it("uses the server-owned order UUID instead of the display number in cloud-capable URLs",()=>{
+    const order:DisplayOrder={id:"#OD-ROUTE-1",remoteId:"10000000-0000-4000-8000-000000000099",title:"订单商品",status:"待支付",step:0,date:"2026/9/2",delivery:"待支付",price:"¥99",material:"订单摘要",size:"1 件",tracking:"打开后读取服务端详情",itemIds:[],img:"/product.png"};
+    const target=cacheSubEntry("cloud:account",{view:"orderDetail",data:order,originTab:"profile"});
+    expect(target.path).toBe(`/orders/${order.remoteId}`);
+    expect(parseAppRoute(target.path)).toEqual({kind:"sub",view:"orderDetail",id:order.remoteId});
   });
 
   it("rejects malformed cached payloads", () => {

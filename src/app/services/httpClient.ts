@@ -27,6 +27,20 @@ async function recoverSession(): Promise<string | null> {
 
 export interface ApiResponseMetadata<T>{readonly data:T;readonly requestId:string|null;readonly idempotencyKey:string|null;readonly idempotencyReplayed:boolean|null;}
 
+export class ApiRequestError extends Error {
+  readonly status:number;
+  readonly code:string|null;
+  readonly traceId:string|null;
+
+  constructor(message:string,status:number,code:string|null,traceId:string|null){
+    super(message);
+    this.name="ApiRequestError";
+    this.status=status;
+    this.code=code;
+    this.traceId=traceId;
+  }
+}
+
 export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit): Promise<ApiResponseMetadata<T>> {
   const started=performance.now();
   let response:Response;
@@ -37,10 +51,11 @@ export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit
     if (recoveredToken) response = await sendApiRequest(path,init,recoveredToken);
   }
   recordApiMetric(path,performance.now()-started,response.status);
-  const payload = await response.json().catch(() => ({}));
+  const payload:unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const traceId=response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),message=payload?.message||"服务暂时不可用，请稍后重试";
-    throw new Error(traceId?`${message}（Trace ID：${traceId}）`:message);
+    const body=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload as Record<string,unknown>:{};
+    const traceId=response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),message=String(body.message||"服务暂时不可用，请稍后重试"),code=typeof body.code==="string"?body.code:null;
+    throw new ApiRequestError(traceId?`${message}（Trace ID：${traceId}）`:message,response.status,code,traceId);
   }
   const replayed=response.headers.get("X-Idempotency-Replayed");
   return{data:payload as T,requestId:response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),idempotencyKey:response.headers.get("X-Idempotency-Key"),idempotencyReplayed:replayed==="true"?true:replayed==="false"?false:null};

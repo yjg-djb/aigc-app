@@ -12,7 +12,6 @@ import { useFavorites } from "./features/favorites/useFavorites";
 import { useMerchantStore } from "./features/merchant/useMerchantStore";
 import { useOrders } from "./features/orders/useOrders";
 import { DiscoverPage } from "./features/discover/DiscoverPage";
-import { ContentDetailView, CreatorDetailView } from "./features/discover/DetailViews";
 import { CREATOR_IMGS } from "./features/discover/creatorFixtures";
 import { TemplateFirstCreatePage } from "./features/creation/TemplateFirstCreatePage";
 import { AIResultsView, CreatedProductView } from "./features/creation/CreationResultViews";
@@ -52,8 +51,10 @@ import { CheckCircle2, AlertTriangle, Package, RefreshCw } from "lucide-react";
 import { recordConversionEvent } from "./services/conversionFunnel";
 import { clientRouteGroup } from "./services/telemetry";
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
-const OrderDetailPage = lazy(() => import("./components/OrderDetailPage").then(module => ({ default:module.OrderDetailPage })));
+const OwnedOrderDetailRoute = lazy(() => import("./features/orders/OwnedOrderDetailRoute").then(module => ({ default:module.OwnedOrderDetailRoute })));
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
+const ContentDetailView = lazy(() => import("./features/discover/DetailViews").then(module => ({ default:module.ContentDetailView })));
+const CreatorDetailView = lazy(() => import("./features/discover/DetailViews").then(module => ({ default:module.CreatorDetailView })));
 
 // ── App root ──────────────────────────────────────────────────────────────────
 export default function App() {
@@ -195,6 +196,8 @@ export default function App() {
     updateQuantity: updateCartQuantity,
   } = cart;
   const orders = orderController.items;
+  const ownedOrderDetailRouteActive=appRoute.kind==="sub"&&appRoute.view==="orderDetail";
+  const cachedOrderDetail=cachedSubEntry?.view==="orderDetail"?cachedSubEntry.data:null;
   const creationTemplate = useCreationTemplate(catalogProducts);
   useEffect(()=>{if(catalogProducts.length)recordConversionEvent({name:"template_impression",route_group:clientRouteGroup(),source_group:"discovery",quantity:Math.min(50,catalogProducts.length)});},[catalogProducts.length]);
 
@@ -266,9 +269,6 @@ export default function App() {
     ? createdProducts.find(payload => String(payload.item.remoteId ?? payload.item.id) === appRoute.id) ?? cachedCreation
     : null;
   const aiResultsPayload = cachedSubEntry?.view === "aiResults" ? cachedSubEntry.data : null;
-  const orderDetail = appRoute.kind === "sub" && appRoute.view === "orderDetail"
-    ? (cachedSubEntry?.view === "orderDetail" ? cachedSubEntry.data : null) ?? orders.find(order => order.id === appRoute.id) ?? null
-    : null;
   const contentDetail = cachedSubEntry?.view === "contentDetail" ? cachedSubEntry.data : null;
   const creatorDetail = cachedSubEntry?.view === "creatorDetail" ? cachedSubEntry.data : null;
   const checkoutPayload = cachedSubEntry?.view === "checkout" ? cachedSubEntry.data : null;
@@ -326,7 +326,7 @@ export default function App() {
     );
   }
 
-  if (!presentationDemo && catalogProducts.length === 0) {
+  if (!presentationDemo && catalogProducts.length === 0 && !ownedOrderDetailRouteActive) {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start">
         <div className="app-soft-ui-shell flex h-screen w-full max-w-[414px] items-center justify-center overflow-hidden bg-background px-8 shadow-2xl">
@@ -412,32 +412,42 @@ export default function App() {
           />
         )}
         {activeRouteView === "contentDetail" && contentDetail && (
-          <ContentDetailView
-            item={contentDetail}
-            onBack={pop}
-            onProduct={item => push("productDetail", item)}
-            onCustomize={goCustomize}
-            onBuy={item => goCheckout([item], "content")}
-          />
+          <Suspense fallback={<AsyncPageFallback label="正在载入内容详情" />}>
+            <ContentDetailView
+              item={contentDetail}
+              onBack={pop}
+              onProduct={item => push("productDetail", item)}
+              onCustomize={goCustomize}
+              onBuy={item => goCheckout([item], "content")}
+            />
+          </Suspense>
         )}
         {activeRouteView === "creatorDetail" && creatorDetail && (
-          <CreatorDetailView
-            item={creatorDetail}
-            onBack={pop}
-            onProduct={item => push("productDetail", item)}
-            onContent={item => push("contentDetail", item)}
-            onCustomize={goCustomize}
-          />
+          <Suspense fallback={<AsyncPageFallback label="正在载入创作者详情" />}>
+            <CreatorDetailView
+              item={creatorDetail}
+              onBack={pop}
+              onProduct={item => push("productDetail", item)}
+              onContent={item => push("contentDetail", item)}
+              onCustomize={goCustomize}
+            />
+          </Suspense>
         )}
-        {activeRouteView === "orderDetail" && orderDetail && (
+        {activeRouteView === "orderDetail" && (
           <Suspense fallback={<AsyncPageFallback label="正在载入订单详情" />}>
-            <OrderDetailPage
-              order={orderDetail}
+            <OwnedOrderDetailRoute
+              accountId={accountId}
+              active={ownedOrderDetailRouteActive}
+              cachedOrder={cachedOrderDetail}
+              cloudModeEnabled={cloudModeEnabled}
+              hasCloudIdentity={hasCloudIdentity}
               onBack={goProfileOrders}
-              onSupport={() => showNotice("在线客服已接入，请描述你的问题")}
-              onShare={() => showNotice("订单分享链接已准备")}
-              onBuyAgain={() => {
-                const currentOrder = orderDetail;
+              onSupport={() => showNotice("在线客服通道暂未开放，请稍后再试")}
+              orders={orders}
+              presentationDemo={presentationDemo}
+              products={catalogProducts}
+              routeId={appRoute.kind==="sub"&&appRoute.view==="orderDetail"?appRoute.id:null}
+              onBuyAgain={currentOrder => {
                 const lineItems = (currentOrder.lines ?? []).flatMap(line => {
                   const product = line.productId ? catalogProducts.find(item => item.id === line.productId) : undefined;
                   if (!product) return [];
@@ -537,7 +547,7 @@ export default function App() {
                   createdProducts={createdProducts}
                   products={catalogProducts}
                   initialSection={profileInitialSection}
-                  onOrder={order => { void orderController.openOrder(order).then(detail => { if (detail) push("orderDetail", detail); }); }}
+                  onOrder={order => push("orderDetail",order)}
                   onCustomize={goCustomize}
                   onNavigate={goTab}
                   savedIds={savedIds}

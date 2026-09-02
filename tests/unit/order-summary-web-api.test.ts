@@ -35,14 +35,21 @@ describe("Web owned order summary/detail authority",()=>{
     expect(result).not.toHaveProperty("idempotency_key");
   });
 
-  it("fences Web route detail results to the account that started the exact read",async()=>{
+  it("routes stable UUIDs through an account-fenced exact detail owner",async()=>{
     const controller=await readFile("src/app/features/orders/useOrders.ts","utf8");
+    const detailController=await readFile("src/app/features/orders/useOwnedOrderDetail.ts","utf8");
+    const detailRoute=await readFile("src/app/features/orders/OwnedOrderDetailRoute.tsx","utf8");
     const app=await readFile("src/app/App.tsx","utf8");
-    expect(controller).toMatch(/activeAccountKey\.current !== expectedAccountKey/);
-    expect(controller).toMatch(/await getOrder\(summary\.remoteId\)/);
+    expect(controller).toMatch(/activeAccountKey\.current!==expectedAccountKey/);
     expect(controller).toMatch(/listOrders\(\{cursor,limit:20\}\)/);
     expect(controller).toMatch(/additions\.filter\(item=>!known\.has/);
-    expect(app).toMatch(/orderController\.openOrder\(order\)/);
-    expect(app).toMatch(/cachedSubEntry\?\.view === "orderDetail"[\s\S]*\? cachedSubEntry\.data[\s\S]*orders\.find/);
+    expect(detailController).toMatch(/getOrder\(routeId\)/);
+    expect(detailController).toMatch(/return\(\)=>\{current=false;\}/);
+    expect(detailController).toMatch(/presentationDemo[\s\S]*cachedOrder[\s\S]*if\(!cloudModeEnabled\)/);
+    expect(detailRoute).toMatch(/useOwnedOrderDetail\(/);
+    expect(app).toMatch(/lazy\(\(\) => import\("\.\/features\/orders\/OwnedOrderDetailRoute"\)/);
+    expect(app).toMatch(/catalogProducts\.length === 0 && !ownedOrderDetailRouteActive/);
+    expect(app).toMatch(/onOrder=\{order => push\("orderDetail",order\)\}/);
+    expect(app).not.toMatch(/orders\.find\(order => order\.id === appRoute\.id\)/);
   });
 });

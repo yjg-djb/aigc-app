@@ -68,7 +68,7 @@ function stableIdForEntry(entry: SubEntry): string {
     case "productDetail":
       return String(entry.data.remoteId ?? entry.data.id);
     case "orderDetail":
-      return entry.data.id;
+      return entry.data.remoteId ?? entry.data.id;
     case "contentDetail":
       return entry.data.id;
     case "creatorDetail":
