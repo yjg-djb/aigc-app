@@ -172,4 +172,14 @@ describe("commerce route authority receipts", () => {
       url: new URL("https://api.example.test/api/orders/submission-intents/90000000-0000-4000-8000-000000000007/commit"),
     })).rejects.toMatchObject({ statusCode: 400, code: "CHECKOUT_SUBMISSION_INTENT_KEY_MISMATCH" });
   });
+
+  it("passes notification cursors and returns exact mutation receipts",async()=>{
+    const key="90000000-0000-4000-8000-000000000010",listNotifications=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false,unread_count:0}),markNotificationsRead=vi.fn().mockResolvedValue({status:200,item:{ok:true,updated_count:1,notification_ids:["notice-1"]},replayed:false}),setNotificationPreferences=vi.fn().mockResolvedValue({status:200,item:{version:2},replayed:true}),send=vi.fn(),setHeader=vi.fn(),readJsonBody=vi.fn().mockResolvedValue({idempotency_key:key});
+    const route=createCommerceRoutes({service:{listNotifications,markNotificationsRead,setNotificationPreferences} as never,authenticate:vi.fn().mockResolvedValue(principal),readJsonBody,send});
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{setHeader} as never,url:new URL("https://api.example.test/api/notifications?cursor=opaque%2Bcursor&limit=17")})).toBe(true);
+    expect(listNotifications).toHaveBeenCalledWith(principal,"opaque+cursor","17");
+    expect(await route({req:{method:"PATCH",headers:{"idempotency-key":key}} as never,res:{setHeader} as never,url:new URL("https://api.example.test/api/notifications/read")})).toBe(true);
+    expect(await route({req:{method:"PATCH",headers:{"idempotency-key":key}} as never,res:{setHeader} as never,url:new URL("https://api.example.test/api/notifications/preferences")})).toBe(true);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","true");
+  });
 });

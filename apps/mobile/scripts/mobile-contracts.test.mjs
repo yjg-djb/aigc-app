@@ -60,6 +60,7 @@ import { createAccountSessionRepository } from "../src/shared/account/accountSes
 import { resolveMobileApiConfiguration } from "../src/shared/config/mobileRuntime.ts";
 import { createPublicContentRepository } from "../src/shared/content/publicContentRepository.ts";
 import { createOwnedContentRepository } from "../src/shared/content/ownedContentRepository.ts";
+import { createMobileNotificationRepository } from "../src/shared/notifications/notificationRepository.ts";
 
 const publicProductFixture = {
   id: "10000000-0000-4000-8000-000000000001",
@@ -2314,6 +2315,7 @@ test("keeps the approved Figma typography and shared touch-target contracts", as
 test("keeps auxiliary copy readable and structural icons platform-neutral", async () => {
   const tokens = await readFile(new URL("../src/shared/theme/tokens.ts", import.meta.url), "utf8");
   const profile = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
+  const notifications = await readFile(new URL("../src/features/profile/ProfileNotifications.tsx", import.meta.url), "utf8");
   const entries = await readdir(new URL("../src/", import.meta.url), { recursive: true });
   const sourceFiles = entries.filter((entry) => entry.endsWith(".ts") || entry.endsWith(".tsx"));
   const source = (await Promise.all(sourceFiles.map((entry) => readFile(new URL(`../src/${entry.replaceAll("\\", "/")}`, import.meta.url), "utf8")))).join("\n");
@@ -2323,7 +2325,7 @@ test("keeps auxiliary copy readable and structural icons platform-neutral", asyn
   assert.doesNotMatch(source, /\.\.\.typography\.utility, color: colors\.quiet/);
   assert.doesNotMatch(profile, /[\u{1F300}-\u{1FAFF}]/u);
   assert.match(profile, /function SettingsGlyph\(\)/);
-  assert.match(profile, /accessible=\{false\} style=\{\[styles\.noticeIcon/);
+  assert.match(notifications, /accessible=\{false\} style=\{\[styles\.icon/);
 });
 
 test("classifies protected commerce reads without cached or demo fallback", () => {
@@ -2677,7 +2679,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(provider, /检测到其他设备的更新，已重读服务端/);
   assert.match(provider, /currentSummary\.sessionBinding !== expectedSessionBinding/);
   assert.match(provider, /code: "ACCOUNT_SESSION_CHANGED"/);
-  assert.match(profile, /演示设置只保存在当前设备/);
+  assert.match(profile, /通知偏好由服务端保存；创作预览仅在本机/);
+  assert.match(profile, /<LocalPreviewNotice/);
   assert.doesNotMatch(copy, /登录成功|授权成功|绑定成功|注销成功|退出成功/);
   assert.doesNotMatch(copy, /\bfetch\s*\(/);
   assert.match(apiClient, /code: "AUTHENTICATION_UNAVAILABLE"/);
@@ -3139,4 +3142,30 @@ test("locks the mobile TypeScript 6 toolchain without hiding deprecated compiler
   assert.match(mobileLock, /typescript:\r?\n\s+specifier: 6\.0\.3\r?\n\s+version: 6\.0\.3/u);
   assert.match(mobileLock, /typescript@6\.0\.3:/u);
   assert.doesNotMatch(mobileLock, /typescript@5\.9\.3/u);
+});
+
+test("keeps notifications bounded, account-protected, and receipt verified",async()=>{
+  const notificationId="97000000-0000-4000-8000-000000000001",key="97000000-0000-4000-8000-000000000002",calls=[];
+  const repository=createMobileNotificationRepository({
+    async request(path,options){calls.push({path,options});return{items:[{id:notificationId,type:"order",title:"订单更新",body:"服务端权威通知",is_read:false,created_at:"2026-09-02T08:00:00.123456Z"}],next_cursor:null,has_more:false,unread_count:1};},
+    async requestWithMetadata(path,options){calls.push({path,options});return{data:{ok:true,updated_count:1,notification_ids:[notificationId]},status:200,clientRequestId:"client",requestId:"request",traceId:"trace",idempotencyKey:key,idempotencyReplayed:false};},
+  });
+  assert.deepEqual(await repository.listPage({limit:20}),{items:[{id:notificationId,type:"order",title:"订单更新",body:"服务端权威通知",isRead:false,createdAt:"2026-09-02T08:00:00.123Z"}],nextCursor:null,hasMore:false,unreadCount:1});
+  assert.deepEqual((await repository.markRead([notificationId],key)).value,{ok:true,updatedCount:1,notificationIds:[notificationId]});
+  assert.equal(calls[0].options.auth,"required");assert.equal(calls[1].options.idempotencyKey,key);assert.deepEqual(calls[1].options.body,{ids:[notificationId],idempotency_key:key});
+  await assert.rejects(()=>repository.listPage({limit:51}),error=>error.code==="INVALID_NOTIFICATION_PAGE_LIMIT");
+});
+
+test("renders real notification pagination, session fencing, authority rereads, and accessible failures",async()=>{
+  const [profile,controller,view,preferences,repository]=await Promise.all([
+    readFile(new URL("../src/features/profile/ProfileScreen.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/useNotificationCenter.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/ProfileNotifications.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/NotificationPreferencesSwitches.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/notifications/notificationRepository.ts",import.meta.url),"utf8"),
+  ]);
+  assert.match(profile,/<ProfileNotifications controller=\{notificationCenter\}/);assert.match(profile,/<NotificationPreferencesSwitches controller=\{notificationCenter\}/);assert.doesNotMatch(profile,/猫爪银戒已进入制作阶段|SF1234567890/);
+  assert.match(controller,/session\.sessionBinding/);assert.match(controller,/scopeRef\.current/);assert.match(controller,/MAX_LOADED=100/);assert.match(controller,/notifications\.listPage/);assert.match(controller,/notifications\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
+  assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
+  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/重试同一写入意图/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试同一偏好意图/);
 });

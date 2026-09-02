@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b18");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b19");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -41,6 +41,9 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/orders?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AdminOrderQueueItem[]; next_cursor: string|null; has_more: boolean }"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order"});
     expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order + IdempotencyReceiptHeaders"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/notifications?cursor&limit",access:"user",successStatus:200,successShape:"{ items: NotificationQueueItem[]; next_cursor: string|null; has_more: boolean; unread_count: number }"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"NotificationReadResult + IdempotencyReceiptHeaders"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences + IdempotencyReceiptHeaders"});
     expect(apiContracts).toContainEqual({
       method: "GET",
       path: "/api/account",

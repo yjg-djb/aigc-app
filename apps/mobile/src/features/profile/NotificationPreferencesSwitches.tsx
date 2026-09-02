@@ -1,0 +1,26 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
+import type { MobileNotificationPreferences } from "../../shared/notifications/notificationTypes.ts";
+import type { useNotificationCenter } from "./useNotificationCenter.ts";
+
+type Controller=ReturnType<typeof useNotificationCenter>;
+
+export function NotificationPreferencesSwitches({controller}:{readonly controller:Controller}){
+  const preferences=controller.preferences,busy=controller.preferenceMutation.status==="submitting";
+  if(!preferences)return <View accessibilityLiveRegion="polite" style={styles.loading}><ActivityIndicator accessibilityLabel="正在读取通知偏好" color={colors.info}/><Text style={styles.body}>登录后从服务端读取通知偏好。</Text></View>;
+  const rows:[string,string,keyof Pick<MobileNotificationPreferences,"followEnabled"|"interactionEnabled"|"includeMessagePreview">][]=[
+    ["关注提醒","关注关系变化与新作品提醒","followEnabled"],
+    ["互动提醒","收藏、点赞和评论提醒","interactionEnabled"],
+    ["显示消息预览","允许通知正文显示详细摘要","includeMessagePreview"],
+  ];
+  return <View style={styles.root}>
+    <Text style={styles.authority}>真实服务端偏好 · 版本 {preferences.version}</Text>
+    {rows.map(([label,description,key])=><Pressable key={key} accessibilityHint={busy?"正在保存上一项偏好":"保存后将校验幂等回执并重读服务端状态"} accessibilityRole="switch" accessibilityState={{checked:preferences[key],busy,disabled:busy}} disabled={busy} onPress={()=>controller.updatePreferences({followEnabled:preferences.followEnabled,interactionEnabled:preferences.interactionEnabled,includeMessagePreview:preferences.includeMessagePreview,[key]:!preferences[key]})} style={({pressed})=>[styles.row,busy&&styles.disabled,pressed&&!busy&&styles.pressed]}><View style={styles.copy}><Text style={styles.label}>{label}</Text><Text style={styles.body}>{description}</Text></View><View style={[styles.track,preferences[key]&&styles.trackActive]}><View style={[styles.thumb,preferences[key]&&styles.thumbActive]}/></View></Pressable>)}
+    {controller.preferenceMutation.status==="submitting"?<View accessibilityLiveRegion="polite" style={styles.feedback}><ActivityIndicator accessibilityLabel="正在保存通知偏好" color={colors.info}/><Text style={styles.body}>{controller.preferenceMutation.message}</Text></View>:null}
+    {controller.preferenceMutation.status==="success"?<Text accessibilityLiveRegion="polite" style={styles.success}>{controller.preferenceMutation.message}</Text>:null}
+    {controller.preferenceMutation.status==="error"?<View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.errorBox}><Text style={styles.error}>{controller.preferenceMutation.failure.message}</Text><Text selectable style={styles.meta}>错误代码：{controller.preferenceMutation.failure.code}{controller.preferenceMutation.failure.traceId?` · Trace ID：${controller.preferenceMutation.failure.traceId}`:""}</Text>{controller.preferenceMutation.failure.retryable?<Pressable accessibilityRole="button" onPress={controller.retryPreferences} style={({pressed})=>[styles.retry,pressed&&styles.pressed]}><Text style={styles.retryText}>重试同一偏好意图</Text></Pressable>:null}</View>:null}
+  </View>;
+}
+
+const styles=StyleSheet.create({root:{gap:1,marginTop:spacing.sm},authority:{...typography.utility,color:colors.success,paddingVertical:spacing.xs},loading:{minHeight:64,flexDirection:"row",alignItems:"center",gap:spacing.sm},row:{minHeight:62,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.md},copy:{flex:1,minWidth:0},label:{...typography.body,color:colors.ink,fontWeight:"700"},body:{...typography.small,color:colors.muted},track:{width:46,height:26,borderRadius:13,backgroundColor:colors.subduedFill,padding:3},trackActive:{backgroundColor:colors.ink},thumb:{width:20,height:20,borderRadius:10,backgroundColor:colors.surface},thumbActive:{transform:[{translateX:20}]},feedback:{minHeight:44,flexDirection:"row",alignItems:"center",gap:spacing.sm},success:{...typography.small,color:colors.success,paddingVertical:spacing.xs},errorBox:{backgroundColor:colors.roseSoft,borderRadius:radii.md,padding:spacing.sm,gap:spacing.xs},error:{...typography.small,color:colors.rose},meta:{...typography.utility,color:colors.muted},retry:{minHeight:44,borderRadius:radii.md,borderWidth:1,borderColor:colors.strongLine,paddingHorizontal:spacing.md,alignItems:"center",justifyContent:"center"},retryText:{...typography.label,color:colors.ink},disabled:{opacity:.45},pressed:{opacity:.68}});

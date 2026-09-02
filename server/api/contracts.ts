@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b18";
+export const API_CONTRACT_VERSION = "2026-09-02-b19";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -117,10 +117,10 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/orders?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AdminOrderQueueItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order" },
   { method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order + IdempotencyReceiptHeaders" },
-  { method:"GET",path:"/api/notifications",access:"user",successStatus:200,successShape:"{ items: Notification[] }" },
-  { method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"MutationResult" },
-  { method:"GET",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"NotificationPreferences" },
-  { method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"NotificationPreferences" },
+  { method:"GET",path:"/api/notifications?cursor&limit",access:"user",successStatus:200,successShape:"{ items: NotificationQueueItem[]; next_cursor: string|null; has_more: boolean; unread_count: number }" },
+  { method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"NotificationReadResult + IdempotencyReceiptHeaders" },
+  { method:"GET",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences" },
+  { method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/store-application",access:"user",successStatus:200,successShape:"StoreApplication" },
   { method:"POST",path:"/api/store-application",access:"user",successStatus:201,successShape:"StoreApplication" },
   { method:"GET",path:"/api/admin/store-applications?status&qualification&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: StoreGovernanceQueueItem[], has_more, next_cursor }" },

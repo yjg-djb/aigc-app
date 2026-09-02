@@ -19,7 +19,9 @@ export type MobileMutationOperation =
   | "content-comment-delete"
   | "content-draft-create"
   | "content-publication-publish"
-  | "content-publication-withdraw";
+  | "content-publication-withdraw"
+  | "notification-read"
+  | "notification-preferences";
 
 function hash32(value: string, seed: number): number {
   let hash = seed >>> 0;

@@ -11,7 +11,10 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { useOwnedContentPublications } from "../publication/useOwnedContentPublications.ts";
+import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitches.tsx";
+import { ProfileNotifications } from "./ProfileNotifications.tsx";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
+import { useNotificationCenter } from "./useNotificationCenter.ts";
 
 const copy = zhCN.entries.profile;
 const avatar = require("../../../assets/ido-auth-original.png");
@@ -24,19 +27,6 @@ const profileWorks = [
   { id: "lava", title: "熔岩雪脊滑雪服", meta: "服装 · 雪山系列", status: "已发布", image: require("../../../assets/ski-lava-ridge.webp") },
   { id: "bag", title: "烟雾新月手袋", meta: "配饰 · 柔雾皮革", status: "已收藏", image: require("../../../assets/crescent-bag-smoke.webp") },
 ] as const;
-
-const notifications = [
-  { cat: "订单", icon: "订", title: "猫爪银戒已进入制作阶段", body: "制作方已确认，预计 7 个工作日完成", time: "刚刚", unread: true },
-  { cat: "订单", icon: "订", title: "星月项链已发货", body: "顺丰快递 SF1234567890，预计明天到达", time: "1小时前", unread: true },
-  { cat: "创作建议", icon: "创", title: "作品可以继续优化", body: "你的草稿「星月吊坠」有一条新的视觉建议", time: "昨天", unread: true },
-  { cat: "作品", icon: "作", title: "作品已发布", body: "「猫爪银戒 · 极简版」已出现在你的展示空间", time: "昨天", unread: false },
-  { cat: "互动", icon: "互", title: "有人定制了你的作品", body: "Li Ming 基于「猫爪银戒」定制了新版本", time: "昨天", unread: false },
-  { cat: "互动", icon: "互", title: "有人购买了你的作品", body: "Chen Xiao 购买了「极简耳饰套装」¥560", time: "2天前", unread: false },
-  { cat: "互动", icon: "互", title: "Zhang Wei 收藏了你的作品", body: "猫爪银戒 · 极简版 被收藏了", time: "2天前", unread: false },
-  { cat: "通知", icon: "通", title: "平台公告", body: "新增树脂材质支持，快去试试吧！", time: "3天前", unread: false },
-  { cat: "客服", icon: "客", title: "客服回复", body: "关于您咨询的戒指尺寸问题已有答复", time: "3天前", unread: false },
-] as const;
-const messageCategories = ["全部", "订单", "创作建议", "作品", "互动", "通知", "客服"] as const;
 
 type ProfileScreenProps = {
   initialTab: number;
@@ -53,15 +43,13 @@ type ProfileScreenProps = {
 export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
   const ownedWorks = useOwnedContentPublications();
+  const notificationCenter = useNotificationCenter();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [activeTab, setActiveTab] = useState(initialTab);
   const [settingsVisible, setSettingsVisible] = useState(false);
-  const [messageCategory, setMessageCategory] = useState<(typeof messageCategories)[number]>("全部");
-  const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
   const [publicByDefault, setPublicByDefault] = useState(false);
-  const unreadCount = notifications.filter((item) => item.unread).length;
-  const visibleNotifications = messageCategory === "全部" ? notifications : notifications.filter((item) => item.cat === messageCategory);
+  const unreadCount = notificationCenter.state.status === "content" || notificationCenter.state.status === "empty" ? notificationCenter.state.unreadCount : 0;
   const savedWorks = profileWorks.filter((work) => savedIds.includes(work.id));
   const ownedWorkCount = ownedWorks.state.status === "content" || ownedWorks.state.status === "empty" ? ownedWorks.state.items.length : null;
   const selectSection = (index: number) => {
@@ -86,7 +74,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
           </View>
           <View style={styles.headerActions}>
             <Pressable accessibilityRole="button" accessibilityLabel={`消息，${unreadCount} 条未读`} onPress={() => setActiveTab(3)} style={styles.headerButton}>
-              <Text style={styles.headerButtonText}>▱</Text><View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View>
+              <Text style={styles.headerButtonText}>▱</Text>{unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={styles.headerButton}><SettingsGlyph /></Pressable>
           </View>
@@ -113,7 +101,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
               style={[styles.tab, activeTab === index && styles.tabActive]}
             >
               <Text style={[styles.tabText, activeTab === index && styles.tabTextActive]}>{tab}</Text>
-              {index === 3 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
+              {index === 3 && unreadCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
           ))}
         </View>
@@ -140,20 +128,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
 
         {activeTab === 3 ? (
           <View style={styles.notificationsSection}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.messageFilters}>
-              {messageCategories.map((category) => <Pressable key={category} accessibilityRole="button" accessibilityState={{ selected: category === messageCategory }} onPress={() => setMessageCategory(category)} style={[styles.messageFilter, category === messageCategory && styles.messageFilterActive]}><Text style={[styles.messageFilterText, category === messageCategory && styles.messageFilterTextActive]}>{category}{category === "全部" ? ` (${unreadCount})` : ""}</Text></Pressable>)}
-            </ScrollView>
-            <View style={styles.notificationList}>
-            {visibleNotifications.map((notice) => (
-              <View key={notice.title} style={[styles.notificationCard, notice.unread && styles.notificationCardUnread]}>
-                <View accessible={false} style={[styles.noticeIcon, notice.unread && styles.noticeIconUnread]}><Text style={[styles.noticeIconText, notice.unread && styles.noticeIconTextUnread]}>{notice.icon}</Text></View>
-                <View style={styles.noticeCopy}>
-                  <View style={styles.noticeTitleRow}><Text style={styles.noticeTitle}>{notice.title}</Text><View style={styles.noticeTimeRow}>{notice.unread ? <View style={styles.noticeUnreadDot} /> : null}<Text style={styles.noticeTime}>{notice.time}</Text></View></View>
-                  <Text style={styles.noticeBody}>{notice.body}</Text>
-                </View>
-              </View>
-            ))}
-            </View>
+            <ProfileNotifications controller={notificationCenter} />
           </View>
         ) : null}
       </ScrollView>
@@ -165,15 +140,15 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <View style={styles.sheetHandle} />
             <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
               <View style={styles.settingsHeader}>
-                <View><Text style={styles.settingsTitle}>偏好设置</Text><Text style={styles.settingsSubtitle}>演示设置只保存在当前设备</Text></View>
+                <View><Text style={styles.settingsTitle}>偏好设置</Text><Text style={styles.settingsSubtitle}>通知偏好由服务端保存；创作预览仅在本机</Text></View>
                 <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setSettingsVisible(false)} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={16} /></Pressable>
               </View>
               <View style={styles.accountCard}><Image source={avatar} style={styles.accountAvatar} /><View style={styles.accountCopy}><Text style={styles.accountName}>{copy.name}</Text><Text style={styles.accountMeta}>{copy.account}</Text></View></View>
               <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               <Pressable accessibilityHint="打开真实收货地址管理" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>收货地址</Text><Text style={styles.accountCenterBody}>真实服务端地址、幂等写入与版本冲突保护</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <NotificationPreferencesSwitches controller={notificationCenter} />
               {[
-                { label: "消息提醒", description: "订单、互动和创作进度", value: notificationEnabled, toggle: () => setNotificationEnabled((value) => !value) },
                 { label: "自动保存创作", description: "编辑时持续保存草稿", value: autoSaveEnabled, toggle: () => setAutoSaveEnabled((value) => !value) },
                 { label: "作品默认公开", description: "发布时允许社区浏览", value: publicByDefault, toggle: () => setPublicByDefault((value) => !value) },
               ].map((item) => (

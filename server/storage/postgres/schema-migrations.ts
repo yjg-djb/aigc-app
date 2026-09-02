@@ -2158,6 +2158,20 @@ create trigger commerce_action_idempotency_immutable before update or delete on 
 `;
 const orderOperationsMutationReceiptMigration:PostgresMigration={id:"0056_order_operations_mutation_receipts",checksum:createHash("sha256").update(orderOperationsMutationReceiptSql).digest("hex"),async up(transaction){await transaction.query(orderOperationsMutationReceiptSql);}};
 
+const notificationAuthoritySql=`
+do $$begin
+ if exists(select 1 from notifications where length(type) not between 1 and 80 or length(title) not between 1 and 160 or length(body)>1000 or jsonb_typeof(data)<>'object' or pg_column_size(data)>16384) then raise exception 'NOTIFICATION_PAYLOAD_INVALID' using errcode='23514';end if;
+end$$;
+update notifications set read_at=created_at where is_read and read_at is null;
+update notifications set read_at=null where not is_read and read_at is not null;
+alter table notifications add constraint notifications_display_shape check(length(type) between 1 and 80 and length(title) between 1 and 160 and length(body)<=1000 and jsonb_typeof(data)='object' and pg_column_size(data)<=16384);
+alter table notifications add constraint notifications_read_state check((is_read and read_at is not null) or (not is_read and read_at is null));
+create index notifications_user_unread_idx on notifications(user_id,created_at desc,id desc) where not is_read;
+alter table notification_preferences add column version bigint not null default 1;
+alter table notification_preferences add constraint notification_preferences_version_positive check(version>=1);
+`;
+const notificationAuthorityMigration:PostgresMigration={id:"0057_notification_read_write_authority",checksum:createHash("sha256").update(notificationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(notificationAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2215,4 +2229,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantInventoryReadPaginationMigration,
   orderOperationsReadPaginationMigration,
   orderOperationsMutationReceiptMigration,
+  notificationAuthorityMigration,
 ];
