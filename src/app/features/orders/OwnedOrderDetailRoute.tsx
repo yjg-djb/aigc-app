@@ -22,7 +22,7 @@ type Props={
 export function OwnedOrderDetailRoute({accountId,active,cachedOrder,cloudModeEnabled,hasCloudIdentity,onBack,onBuyAgain,onSupport,orders,presentationDemo,products,routeId}:Props){
   const controller=useOwnedOrderDetail({accountId,active,cachedOrder,cloudModeEnabled,hasCloudIdentity,orders,presentationDemo,products,routeId});
   if(!active)return null;
-  if(controller.status==="ready"&&controller.order)return <OrderDetailPage order={controller.order} onBack={onBack} onBuyAgain={()=>onBuyAgain(controller.order!)} onSupport={onSupport}/>;
+  if(controller.status==="ready"&&controller.order)return <OrderDetailPage accountId={accountId} order={controller.order} onBack={onBack} onBuyAgain={()=>onBuyAgain(controller.order!)} onSupport={onSupport}/>;
   if(controller.status==="idle"||controller.status==="ready")return null;
   return <OrderDetailRouteState status={controller.status} error={controller.error} onRetry={controller.retry} onBack={onBack}/>;
 }

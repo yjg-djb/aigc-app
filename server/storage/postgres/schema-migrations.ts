@@ -2252,6 +2252,14 @@ create trigger cart_items_collection_limit before insert on cart_items for each 
 `;
 const checkoutCollectionsAuthorityMigration:PostgresMigration={id:"0060_checkout_collections_authority",checksum:createHash("sha256").update(checkoutCollectionsAuthoritySql).digest("hex"),async up(transaction){await transaction.query(checkoutCollectionsAuthoritySql);}};
 
+const afterSalesIdempotencyAuthoritySql=`
+do $$begin
+ if exists(select 1 from after_sale_idempotency group by actor_id,idempotency_key having count(*)>1) then raise exception 'AFTER_SALE_IDEMPOTENCY_ACCOUNT_KEY_DUPLICATE' using errcode='23514';end if;
+end$$;
+create unique index after_sale_idempotency_actor_key_idx on after_sale_idempotency(actor_id,idempotency_key);
+`;
+const afterSalesIdempotencyAuthorityMigration:PostgresMigration={id:"0061_after_sales_idempotency_authority",checksum:createHash("sha256").update(afterSalesIdempotencyAuthoritySql).digest("hex"),async up(transaction){await transaction.query(afterSalesIdempotencyAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2313,4 +2321,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   notificationOutboxDeliveryMigration,
   ownedCollectionsAuthorityMigration,
   checkoutCollectionsAuthorityMigration,
+  afterSalesIdempotencyAuthorityMigration,
 ];

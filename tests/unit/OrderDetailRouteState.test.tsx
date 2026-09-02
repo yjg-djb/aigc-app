@@ -19,7 +19,7 @@ describe("order detail route states",()=>{
   });
 
   it("focuses the exact detail heading and does not expose disabled sharing as success",async()=>{
-    render(<OrderDetailPage order={order} onBack={vi.fn()} onSupport={vi.fn()} onBuyAgain={vi.fn()}/>);
+    render(<OrderDetailPage accountId={null} order={order} onBack={vi.fn()} onSupport={vi.fn()} onBuyAgain={vi.fn()}/>);
     const heading=screen.getByRole("heading",{name:"订单详情"});
     await waitFor(()=>expect(heading).toHaveFocus());
     expect(screen.queryByRole("button",{name:"分享订单"})).not.toBeInTheDocument();

@@ -6,7 +6,8 @@ import { ConsumerAfterSalesPanel } from "../features/after-sales/ConsumerAfterSa
 
 const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
-export function OrderDetailPage({ order, onBack, onSupport, onBuyAgain }: {
+export function OrderDetailPage({ accountId,order, onBack, onSupport, onBuyAgain }: {
+  accountId:string|null;
   order: DisplayOrder;
   onBack: () => void;
   onSupport: () => void;
@@ -120,7 +121,7 @@ export function OrderDetailPage({ order, onBack, onSupport, onBuyAgain }: {
           </div>
         )}
 
-        <ConsumerAfterSalesPanel order={order} />
+        <ConsumerAfterSalesPanel key={`${accountId??"anonymous"}:${order.remoteId??order.id}`} accountId={accountId} order={order} />
 
         <div className="mb-4 grid grid-cols-2 gap-2">
           {[

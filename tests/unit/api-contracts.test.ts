@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b23");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b24");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -93,6 +93,8 @@ describe("API contract registry", () => {
       successStatus: 200,
       successShape: "AfterSaleMessagePage",
     });
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/after-sales/:requestId",access:"user",successStatus:200,successShape:"AfterSaleRequest (owned exact projection)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/after-sales",access:"user",successStatus:201,successShape:"AfterSaleRequest + IdempotencyReceiptHeaders"});
     expect(apiContracts).toContainEqual({
       method: "GET",
       path: "/api/merchant/settlements?currency&entryLimit&batchLimit",
