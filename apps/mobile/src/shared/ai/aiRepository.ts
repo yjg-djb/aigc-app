@@ -136,6 +136,52 @@ function liveNullableDisplaySession(
   return session ? liveDisplaySession(session, allowDemoMode) : null;
 }
 
+async function mutateGeneration(
+  client: MobileApiClient,
+  path: string,
+  input: AiGenerationInput,
+  idempotencyKey: string,
+  allowDemoMode: boolean,
+): Promise<AiGenerationJob> {
+  const response = await client.requestWithMetadata<unknown>(path, {
+    method: "POST",
+    auth: "required",
+    idempotencyKey,
+    body: { ...generationBody(input), idempotency_key: idempotencyKey },
+  });
+  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "AI_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
+      message: "AI 生成写入缺少可验证的幂等回执，当前结果尚未确认。",
+      status: response.status,
+      traceId: response.traceId,
+      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
+    });
+  }
+  const receipt = liveJob(decodeAiGenerationJob(response.data), allowDemoMode);
+  if (receipt.id !== idempotencyKey) {
+    throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_RECEIPT_TARGET_MISMATCH", message: "AI 生成回执未绑定当前生成意图。", traceId: response.traceId });
+  }
+  const authority = liveJob(decodeAiGenerationJob(await client.request<unknown>(
+    `/api/ai/generations/${encodeURIComponent(idempotencyKey)}`,
+    { auth: "required" },
+  )), allowDemoMode);
+  if (
+    authority.id !== receipt.id
+    || authority.billing.estimatedCredits !== receipt.billing.estimatedCredits
+    || authority.billing.priceVersion !== receipt.billing.priceVersion
+    || authority.mode !== receipt.mode
+    || authority.model !== receipt.model
+  ) {
+    throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_AUTHORITY_MISMATCH", message: "AI 生成权威状态与写入回执不一致，请保留当前意图并重试读取。", traceId: response.traceId });
+  }
+  if (authority.billing.priceVersion !== input.billingPriceVersion) {
+    throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_PRICE_AUTHORITY_MISMATCH", message: "AI 生成价格版本与当前预算不一致，请刷新预算后重试。", traceId: response.traceId });
+  }
+  return authority;
+}
+
 async function mutateDisplaySession(
   client: MobileApiClient,
   path: string,
@@ -183,12 +229,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
     async createGeneration(kind, input, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "生成幂等键");
       const endpoint = kind === "product" ? "/api/ai/generations" : "/api/ai/scenes";
-      return liveJob(decodeAiGenerationJob(await client.request<unknown>(endpoint, {
-        method: "POST",
-        auth: "required",
-        idempotencyKey,
-        body: generationBody(input),
-      })), allowDemoMode);
+      return mutateGeneration(client, endpoint, input, idempotencyKey, allowDemoMode);
     },
     async getGeneration(generationId) {
       return liveJob(decodeAiGenerationJob(await client.request<unknown>(

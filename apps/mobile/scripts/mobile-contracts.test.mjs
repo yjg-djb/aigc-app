@@ -2067,13 +2067,18 @@ test("rejects missing commerce receipts and classifies safe retry boundaries", a
 
 test("creates protected AI generations with explicit billing and idempotency contracts", async () => {
   const requests = [];
+  const idempotencyKey = "80000000-0000-4000-8000-000000000003";
+  const authority = { ...aiJobApiFixture, generationId: idempotencyKey };
   const repository = createAiRepository({
     async request(path, options) {
       requests.push({ path, options });
-      return aiJobApiFixture;
+      return authority;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
+      return { data: authority, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey, idempotencyReplayed: false };
     },
   });
-  const idempotencyKey = "80000000-0000-4000-8000-000000000003";
 
   const job = await repository.createGeneration("product", aiGenerationInput, idempotencyKey);
   assert.equal(job.status, "queued");
@@ -2081,16 +2086,18 @@ test("creates protected AI generations with explicit billing and idempotency con
   assert.equal(requests[0].path, "/api/ai/generations");
   assert.equal(requests[0].options.auth, "required");
   assert.equal(requests[0].options.idempotencyKey, idempotencyKey);
+  assert.equal(requests[0].options.body.idempotency_key, idempotencyKey);
   assert.equal(requests[0].options.body.billingPriceVersion, aiGenerationInput.billingPriceVersion);
   assert.equal(requests[0].options.body.sourceImageUrl, "https://assets.example.com/source.png");
+  assert.deepEqual(requests[1], { path: `/api/ai/generations/${idempotencyKey}`, options: { auth: "required" } });
 });
 
 test("rejects embedded media before transport and rejects demo jobs in production", async () => {
   let transportCalls = 0;
   const productionRepository = createAiRepository({
-    async request() {
+    async requestWithMetadata(_path, options) {
       transportCalls += 1;
-      return { ...aiJobApiFixture, mode: "demo" };
+      return { data: { ...aiJobApiFixture, generationId: options.idempotencyKey, mode: "demo" }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: options.idempotencyKey, idempotencyReplayed: false };
     },
   });
 
@@ -2117,7 +2124,10 @@ test("rejects embedded media before transport and rejects demo jobs in productio
 
   const controlledDemoRepository = createAiRepository({
     async request() {
-      return { ...aiJobApiFixture, mode: "demo" };
+      return { ...aiJobApiFixture, generationId: "80000000-0000-4000-8000-000000000006", mode: "demo" };
+    },
+    async requestWithMetadata(_path, options) {
+      return { data: { ...aiJobApiFixture, generationId: options.idempotencyKey, mode: "demo" }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: options.idempotencyKey, idempotencyReplayed: false };
     },
   }, { allowDemoMode: true });
   assert.equal((await controlledDemoRepository.createGeneration(
@@ -2125,6 +2135,33 @@ test("rejects embedded media before transport and rejects demo jobs in productio
     aiGenerationInput,
     "80000000-0000-4000-8000-000000000006",
   )).mode, "demo");
+});
+
+test("rejects AI generation success without a verifiable receipt or exact authority", async () => {
+  const key = "80000000-0000-4000-8000-000000000007";
+  let authorityReads = 0;
+  const missingReceiptRepository = createAiRepository({
+    async request() { authorityReads += 1; return { ...aiJobApiFixture, generationId: key }; },
+    async requestWithMetadata() {
+      return { data: { ...aiJobApiFixture, generationId: key }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: null, idempotencyReplayed: null };
+    },
+  });
+  await assert.rejects(
+    missingReceiptRepository.createGeneration("product", aiGenerationInput, key),
+    (error) => isMobileApiError(error) && error.code === "AI_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
+  );
+  assert.equal(authorityReads, 0);
+
+  const driftedAuthorityRepository = createAiRepository({
+    async request() { return { ...aiJobApiFixture, generationId: key, model: "different-model" }; },
+    async requestWithMetadata() {
+      return { data: { ...aiJobApiFixture, generationId: key }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: key, idempotencyReplayed: false };
+    },
+  });
+  await assert.rejects(
+    driftedAuthorityRepository.createGeneration("product", aiGenerationInput, key),
+    (error) => isMobileApiError(error) && error.code === "AI_GENERATION_AUTHORITY_MISMATCH",
+  );
 });
 
 test("applies the live-provider requirement to jobs nested in display sessions", async () => {

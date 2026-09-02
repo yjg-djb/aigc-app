@@ -22,15 +22,15 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
   afterAll(async()=>database.close());
 
   it("enforces idempotency, ownership and transactional credit reservation",async()=>{
-    const key="b4000000-0000-4000-8000-000000000004",created=await service.generate(buyerA,"product",{...input,idempotency_key:key});
-    await expect(service.generate(buyerA,"product",{...input,idempotency_key:key})).resolves.toMatchObject({generationId:created.generationId});
+    const key="b4000000-0000-4000-8000-000000000004",created=(await service.generate(buyerA,"product",{...input,idempotency_key:key})).item;
+    await expect(service.generate(buyerA,"product",{...input,idempotency_key:key})).resolves.toMatchObject({replayed:true,item:{generationId:created.generationId}});
     await expect(service.generate(buyerA,"product",{...input,prompt:"冲突载荷",idempotency_key:key})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_IDEMPOTENCY_CONFLICT"});
     await expect(service.generation(buyerB,String(created.generationId))).rejects.toMatchObject({statusCode:404});
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:4});
   });
 
   it("uses skip-locked leases and charges one completed attempt once",async()=>{
-    const key="b5000000-0000-4000-8000-000000000005",created=await service.generate(buyerB,"product",{...input,idempotency_key:key});
+    const key="b5000000-0000-4000-8000-000000000005",created=(await service.generate(buyerB,"product",{...input,idempotency_key:key})).item;
     const claimed=await Promise.all([repository.claimNext("worker-one",90),repository.claimNext("worker-two",90)]),jobs=claimed.filter(Boolean);
     expect(jobs).toHaveLength(2);
     const owned=jobs.find(job=>job?.id===created.generationId);expect(owned).toBeTruthy();

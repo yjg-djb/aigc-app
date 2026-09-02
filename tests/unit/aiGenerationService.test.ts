@@ -16,9 +16,9 @@ const successEngine=engine(async(_input,_kind,_userId,generationId)=>({imageUrl:
 describe("AI generation service",()=>{
   it("reserves credits idempotently and isolates jobs by account",async()=>{
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine),key="a4000000-0000-4000-8000-000000000004";
-    const created=await service.generate(buyerA,"product",{...input,idempotency_key:key});
+    const createdMutation=await service.generate(buyerA,"product",{...input,idempotency_key:key}),created=createdMutation.item;
     const replay=await service.generate(buyerA,"product",{...input,idempotency_key:key});
-    expect(replay.generationId).toBe(created.generationId);
+    expect(createdMutation.replayed).toBe(false);expect(replay).toMatchObject({replayed:true,item:{generationId:created.generationId}});
     await expect(service.generate(buyerA,"product",{...input,prompt:"不同请求",idempotency_key:key})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_IDEMPOTENCY_CONFLICT"});
     await expect(service.generation(buyerB,String(created.generationId))).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:4,activeCount:1});
@@ -26,7 +26,7 @@ describe("AI generation service",()=>{
 
   it("claims one queued job and settles the reservation exactly once",async()=>{
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
-    const created=await service.generate(buyerA,"product",{...input,idempotency_key:"a5000000-0000-4000-8000-000000000005"});
+    const created=(await service.generate(buyerA,"product",{...input,idempotency_key:"a5000000-0000-4000-8000-000000000005"})).item;
     await expect(service.processNext("worker-a",90)).resolves.toMatchObject({id:created.generationId,status:"completed",provider_invoked:true});
     await expect(service.processNext("worker-b",90)).resolves.toBeNull();
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:0,lifetimeChargedCredits:4,activeCount:0});
@@ -35,7 +35,7 @@ describe("AI generation service",()=>{
   it("records provider failures, permits bounded retry and keeps operator evidence",async()=>{
     const failing=engine(async()=>{throw Object.assign(new Error("provider unavailable"),{statusCode:503,code:"UPSTREAM_UNAVAILABLE"});});
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),failing);
-    const created=await service.generate(buyerA,"scene",{...input,idempotency_key:"a6000000-0000-4000-8000-000000000006"});
+    const created=(await service.generate(buyerA,"scene",{...input,idempotency_key:"a6000000-0000-4000-8000-000000000006"})).item;
     await expect(service.processNext("worker-fail",90)).rejects.toThrow("provider unavailable");
     await expect(service.generation(buyerA,String(created.generationId))).resolves.toMatchObject({status:"failed",retryable:true,attemptCount:1});
     const operations=await service.operations(admin);expect(operations).toMatchObject({manual:{open:1},reliability:{failed24h:1}});

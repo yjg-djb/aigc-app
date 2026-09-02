@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b27");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b28");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -23,7 +23,7 @@ describe("API contract registry", () => {
       path: "/api/ai/generations",
       access: "user",
       successStatus: 202,
-      successShape: "GenerationJob",
+      successShape: "GenerationJob + IdempotencyReceiptHeaders",
     });
     expect(apiContracts).toContainEqual({
       method: "GET",

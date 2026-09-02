@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b27";
+export const API_CONTRACT_VERSION = "2026-09-03-b28";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -151,9 +151,9 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/display/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
   { method:"GET",path:"/api/ai/generations/:generationId",access:"user",successStatus:200,successShape:"GenerationJob" },
   { method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob" },
-  { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide | GenerationJob" },
-  { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob" },
-  { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide | GenerationJob (generation tasks require matching header/body idempotency key and receipt headers)" },
+  { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
+  { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard" },
   { method:"PATCH",path:"/api/admin/operations/ai/tasks/:taskId",access:"admin",successStatus:200,successShape:"AiManualTask" },
   { method:"GET",path:"/api/after-sales?status&orderId&cursor&limit",access:"user",successStatus:200,successShape:"{ items: AfterSaleRequest[], next_cursor: string | null }" },

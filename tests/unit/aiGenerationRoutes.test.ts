@@ -8,10 +8,11 @@ function response():ServerResponse{return{setHeader:vi.fn()} as unknown as Serve
 
 describe("AI generation routes",()=>{
   it("keeps generation endpoints asynchronous and forwards idempotency headers",async()=>{
-    const principal={accountId:"buyer"},send=vi.fn(),generate=vi.fn(async()=>({generationId:"job"}));
-    const route=createAiGenerationRoutes({service:{generate} as never,authenticate:async()=>principal as never,readJsonBody:async()=>({title:"吊坠"}),send});
-    const handled=await route({req:request("POST","a1000000-0000-4000-8000-000000000001"),res:{} as ServerResponse,url:new URL("http://test/api/ai/generations")});
-    expect(handled).toBe(true);expect(generate).toHaveBeenCalledWith(principal,"product",{title:"吊坠",idempotency_key:"a1000000-0000-4000-8000-000000000001"});expect(send).toHaveBeenCalledWith(expect.anything(),202,{generationId:"job"});
+    const key="a1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),generate=vi.fn(async()=>({item:{generationId:key},replayed:false})),res=response();
+    const route=createAiGenerationRoutes({service:{generate} as never,authenticate:async()=>principal as never,readJsonBody:async()=>({title:"吊坠",idempotency_key:key}),send});
+    const handled=await route({req:request("POST",key),res,url:new URL("http://test/api/ai/generations")});
+    expect(handled).toBe(true);expect(generate).toHaveBeenCalledWith(principal,"product",{title:"吊坠",idempotency_key:key});expect(send).toHaveBeenCalledWith(res,202,{generationId:key});
+    expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
   });
 
   it("routes the design and display session lifecycle without exposing worker APIs",async()=>{
@@ -26,10 +27,13 @@ describe("AI generation routes",()=>{
     await expect(route({req:request("POST"),res:{} as ServerResponse,url:new URL("http://test/api/ai/worker/claim")})).resolves.toBe(false);
   });
 
-  it("rejects missing or mismatched display idempotency evidence before service work",async()=>{
+  it("rejects missing or mismatched generation and display idempotency evidence before service work",async()=>{
     const queueDisplayAngle=vi.fn(),send=vi.fn(),key="d3000000-0000-4000-8000-000000000003",route=createAiGenerationRoutes({service:{queueDisplayAngle} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});
     await expect(route({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/display/sessions/d1000000-0000-4000-8000-000000000001/angles/front")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});
     expect(queueDisplayAngle).not.toHaveBeenCalled();
+    const generate=vi.fn(),generationRoute=createAiGenerationRoutes({service:{generate} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({title:"吊坠",idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});
+    await expect(generationRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/generations")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});
+    expect(generate).not.toHaveBeenCalled();
   });
 
   it("fails closed before authentication or provider work when real-user traffic is disabled",async()=>{
