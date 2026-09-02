@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b30");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b31");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -38,6 +38,13 @@ describe("API contract registry", () => {
       access: "user",
       successStatus: 202,
       successShape: "GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, receipt headers)",
+    });
+    expect(apiContracts).toContainEqual({
+      method: "POST",
+      path: "/api/ai/design/sessions/:sessionId/apply",
+      access: "user",
+      successStatus: 200,
+      successShape: "DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, receipt headers)",
     });
     expect(apiContracts).toContainEqual({
       method: "GET",

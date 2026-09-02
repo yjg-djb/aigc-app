@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b30";
+export const API_CONTRACT_VERSION = "2026-09-03-b31";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -142,7 +142,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/generate",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, expected session version, atomic job/session admission, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession" },
-  { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession" },
   { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (header/body idempotency key, atomic front admission)" },
   { method:"GET",path:"/api/ai/display/sessions/latest",access:"user",successStatus:200,successShape:"DisplayGenerationSession | null" },

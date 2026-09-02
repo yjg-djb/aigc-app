@@ -1,5 +1,6 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
+import { mutateDesignApply } from "./aiDesignApplyMutation.ts";
 import {
   decodeAiDesignSession,
   decodeAiDisplaySession,
@@ -9,6 +10,7 @@ import {
 } from "./aiDecoder.ts";
 import type {
   AiDesignSession,
+  AiDesignApplyInput,
   AiDesignGenerationInput,
   AiDesignRetryInput,
   AiDisplayAngle,
@@ -21,7 +23,6 @@ import type {
 } from "./aiTypes.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-
 export interface AiRepository {
   getBudget(kind: AiGenerationKind): Promise<AiGenerationBudget>;
   createGeneration(kind: AiGenerationKind, input: AiGenerationInput, idempotencyKey: string): Promise<AiGenerationJob>;
@@ -35,6 +36,7 @@ export interface AiRepository {
     idempotencyKey: string,
   ): Promise<AiDesignSession>;
   retryDesignCandidate(sessionId: string, input: AiDesignRetryInput, idempotencyKey: string): Promise<AiDesignSession>;
+  applyDesignCandidate(sessionId: string, input: AiDesignApplyInput, idempotencyKey: string): Promise<AiDesignSession>;
   createDisplaySession(input: AiDisplaySessionInput, idempotencyKey: string): Promise<AiDisplaySession>;
   getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
   getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
@@ -449,6 +451,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
     async retryDesignCandidate(sessionId, input, idempotencyKey) {
       return mutateDesignRetry(client, sessionId, input, idempotencyKey, allowDemoMode);
     },
+    async applyDesignCandidate(sessionId, input, idempotencyKey) { return mutateDesignApply(client, sessionId, input, idempotencyKey, allowDemoMode); },
     async createDisplaySession(input, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "展示会话幂等键");
       const body = {

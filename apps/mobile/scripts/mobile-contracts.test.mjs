@@ -2382,6 +2382,83 @@ test("retries a mobile design only through a verified receipt and exact session 
   assert.equal(authorityReads, 0);
 });
 
+test("applies a mobile design only through a verified receipt and exact completed-session authority", async () => {
+  const requests = [];
+  const applyKey = "84000000-0000-4000-8000-000000000004";
+  const generationId = aiDesignApiFixture.generationJob.generationId;
+  const appliedJob = {
+    ...aiDesignApiFixture.generationJob,
+    status: "completed",
+    imageUrl: "https://assets.example.com/applied-design.webp",
+    retryable: false,
+    completedAt: "2026-08-23T02:03:00.000Z",
+  };
+  const appliedSession = {
+    ...aiDesignApiFixture,
+    currentStage: "completed",
+    status: "completed",
+    version: 5,
+    generationJob: appliedJob,
+    finalDesign: {
+      ...aiDesignApiFixture.finalDesign,
+      status: "completed",
+      generationId,
+      appliedGenerationId: generationId,
+      activeGenerationId: null,
+      imageUrl: appliedJob.imageUrl,
+    },
+  };
+  const repository = createAiRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return appliedSession;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
+      return {
+        data: appliedSession,
+        status: 200,
+        clientRequestId: "client-ai-design-apply",
+        requestId: "server-ai-design-apply",
+        traceId: "trace-ai-design-apply",
+        idempotencyKey: applyKey,
+        idempotencyReplayed: false,
+      };
+    },
+  });
+
+  const authority = await repository.applyDesignCandidate(aiDesignApiFixture.sessionId, {
+    generationId,
+    expectedVersion: 4,
+  }, applyKey);
+  assert.equal(authority.status, "completed");
+  assert.equal(authority.generationJob?.status, "succeeded");
+  assert.equal(requests[0].path, `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}/apply`);
+  assert.equal(requests[0].options.idempotencyKey, applyKey);
+  assert.equal(requests[0].options.body.idempotency_key, applyKey);
+  assert.equal(requests[0].options.body.expected_version, 4);
+  assert.deepEqual(requests[1], {
+    path: `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}`,
+    options: { auth: "required" },
+  });
+
+  let authorityReads = 0;
+  const missingReceiptRepository = createAiRepository({
+    async request() {
+      authorityReads += 1;
+      return appliedSession;
+    },
+    async requestWithMetadata() {
+      return { data: appliedSession, status: 200, clientRequestId: "client-ai-design-apply", requestId: "server-ai-design-apply", traceId: "trace-ai-design-apply", idempotencyKey: null, idempotencyReplayed: null };
+    },
+  });
+  await assert.rejects(
+    missingReceiptRepository.applyDesignCandidate(aiDesignApiFixture.sessionId, { generationId, expectedVersion: 4 }, applyKey),
+    (error) => isMobileApiError(error) && error.code === "AI_DESIGN_APPLY_IDEMPOTENCY_RECEIPT_INVALID",
+  );
+  assert.equal(authorityReads, 0);
+});
+
 test("applies the live-provider requirement to jobs nested in display sessions", async () => {
   const repository = createAiRepository({
     async request() {

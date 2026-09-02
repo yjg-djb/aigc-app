@@ -53,7 +53,12 @@ describe("AI generation service",()=>{
     await expect(service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",expected_version:expectedVersion,idempotency_key:designKey})).resolves.toMatchObject({replayed:true,item:{generationId:designKey,sessionVersion:expectedVersion+1}});
     await expect(service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-2",expected_version:expectedVersion,idempotency_key:designKey})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_GENERATION_IDEMPOTENCY_CONFLICT"});
     await service.processNext("worker-design",90);
-    await expect(service.applyDesign(buyerA,String(design.sessionId),{generationId:generated.generationId})).resolves.toMatchObject({status:"completed"});
+    const unrelatedKey="a8000000-0000-4000-8000-000000000008";await service.generate(buyerA,"product",{...input,idempotency_key:unrelatedKey});await service.processNext("worker-unrelated",90);
+    const ready=await service.designSession(buyerA,String(design.sessionId)) as Record<string,unknown>,applyVersion=Number(ready.version),applyKey="a9000000-0000-4000-8000-000000000009",applyBody={generationId:generated.generationId,expected_version:applyVersion,idempotency_key:applyKey};
+    await expect(service.applyDesign(buyerA,String(design.sessionId),{...applyBody,generationId:unrelatedKey,idempotency_key:"a9000000-0000-4000-8000-000000000019"})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_APPLY_TARGET_CONFLICT"});
+    await expect(service.applyDesign(buyerA,String(design.sessionId),applyBody)).resolves.toMatchObject({replayed:false,item:{status:"completed",version:applyVersion+1,finalDesign:{appliedGenerationId:designKey}}});
+    await expect(service.applyDesign(buyerA,String(design.sessionId),applyBody)).resolves.toMatchObject({replayed:true,item:{status:"completed",version:applyVersion+1}});
+    await expect(service.applyDesign(buyerA,String(design.sessionId),{...applyBody,generationId:unrelatedKey})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_APPLY_IDEMPOTENCY_CONFLICT"});
 
     const displayKey="aa000000-0000-4000-8000-000000000010",sideKey="aa000000-0000-4000-8000-000000000011",backKey="aa000000-0000-4000-8000-000000000012";
     const displayInput={workKey:"work-a",title:"纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input,idempotency_key:displayKey};

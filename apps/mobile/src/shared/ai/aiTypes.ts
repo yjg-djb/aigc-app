@@ -89,6 +89,11 @@ export type AiDesignRetryInput = {
   readonly billingPriceVersion: string;
 };
 
+export type AiDesignApplyInput = {
+  readonly generationId: string;
+  readonly expectedVersion: number;
+};
+
 export type AiDisplaySession = {
   readonly id: string;
   readonly workKey: string;

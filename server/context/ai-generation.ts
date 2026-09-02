@@ -23,6 +23,7 @@ export interface GenerationAdmission{readonly id:string;readonly kind:Generation
 export interface DisplayAngleAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
 export interface DesignGenerationAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly strategy:Record<string,unknown>;readonly replayed:boolean;}
 export interface DesignGenerationRetryResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
+export interface DesignGenerationApplyResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -47,6 +48,7 @@ export interface AiGenerationRepository{
   updateDesignSession(userId:string,sessionId:string,patch:Readonly<Record<string,unknown>>,expectedVersion:number):Promise<Record<string,unknown>>;
   admitDesignGeneration(userId:string,sessionId:string,expectedVersion:number,strategy:Readonly<Record<string,unknown>>,requestFingerprint:string,admission:GenerationAdmission):Promise<DesignGenerationAdmissionResult>;
   retryDesignGeneration(userId:string,sessionId:string,generationId:string,expectedSessionVersion:number,expectedPriceVersion:string,idempotencyKey:string,requestFingerprint:string,safety:SafetyAssessment):Promise<DesignGenerationRetryResult>;
+  applyDesignGeneration(userId:string,sessionId:string,generationId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignGenerationApplyResult>;
   createDisplaySession(userId:string,input:Readonly<Record<string,unknown>>):Promise<Record<string,unknown>>;
   createDisplaySessionWithFront(userId:string,input:Readonly<Record<string,unknown>>,idempotencyKey:string,admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   getDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
