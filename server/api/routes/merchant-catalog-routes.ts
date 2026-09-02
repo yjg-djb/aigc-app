@@ -16,12 +16,13 @@ interface MerchantCatalogRouteService<Principal> {
   saveManufacturingProfile(principal: Principal,body: unknown): Promise<unknown>;
   getProductTemplate(principal: Principal,productId: string): Promise<unknown>;
   saveProductTemplate(principal: Principal,productId: string,body: unknown): Promise<unknown>;
-  listCatalogTasks(principal: Principal,limit: string|null): Promise<unknown>;
-  preflightCatalogTask(principal: Principal,body: unknown): Promise<unknown>;
-  executeCatalogTask(principal: Principal,body: unknown): Promise<unknown>;
-  rollbackCatalogTask(principal: Principal,taskId: string): Promise<unknown>;
-  preflightProductImport(principal: Principal,body: unknown): Promise<unknown>;
-  executeProductImport(principal: Principal,body: unknown): Promise<unknown>;
+  listCatalogTasks(principal: Principal,cursor:string|null,limit: string|null): Promise<unknown>;
+  listCatalogTaskItems(principal:Principal,taskId:string,cursor:string|null,limit:string|null):Promise<unknown>;
+  preflightCatalogTask(principal: Principal,body: unknown,key:unknown): Promise<unknown>;
+  executeCatalogTask(principal: Principal,body: unknown,key:unknown): Promise<StoreGovernanceMutation>;
+  rollbackCatalogTask(principal: Principal,taskId: string,body:unknown,key:unknown): Promise<StoreGovernanceMutation>;
+  preflightProductImport(principal: Principal,body: unknown,key:unknown): Promise<unknown>;
+  executeProductImport(principal: Principal,body: unknown,key:unknown): Promise<StoreGovernanceMutation>;
 }
 interface Dependencies<Principal> {
   readonly service: MerchantCatalogRouteService<Principal>;
@@ -34,18 +35,10 @@ function routeId(pathname: string,pattern: RegExp): string | null {
   const match=pathname.match(pattern);return match?.[1] ? decodeURIComponent(match[1]) : null;
 }
 
-function idempotentBody(request: IncomingMessage,body: unknown): unknown {
-  if (!body || typeof body!=="object" || Array.isArray(body)) return body;
-  const value=body as Record<string,unknown>;
-  if (value.idempotency_key) return value;
-  const header=request.headers["idempotency-key"];
-  return { ...value,idempotency_key:Array.isArray(header) ? header[0] : header };
-}
-
-function sendGovernance(response: ServerResponse,send: Dependencies<unknown>["send"],result: StoreGovernanceMutation): void {
+function sendGovernance(response: ServerResponse,send: Dependencies<unknown>["send"],result: StoreGovernanceMutation,status=200): void {
   response.setHeader("X-Idempotency-Key",result.key);
   response.setHeader("X-Idempotency-Replayed",result.replayed ? "true" : "false");
-  send(response,200,result.item);
+  send(response,status,result.item);
 }
 
 export function createMerchantCatalogRoutes<Principal>({ service,authenticate,readJsonBody,send }: Dependencies<Principal>) {
@@ -69,13 +62,15 @@ export function createMerchantCatalogRoutes<Principal>({ service,authenticate,re
     const templateId=routeId(url.pathname,/^\/api\/merchant\/products\/([^/]+)\/template$/u);
     if (templateId && req.method==="GET") { send(res,200,await service.getProductTemplate(await authenticate(req),templateId));return true; }
     if (templateId && req.method==="PUT") { send(res,200,await service.saveProductTemplate(await authenticate(req),templateId,await readJsonBody(req)));return true; }
-    if (url.pathname==="/api/merchant/catalog-tasks" && req.method==="GET") { send(res,200,await service.listCatalogTasks(await authenticate(req),url.searchParams.get("limit")));return true; }
-    if (url.pathname==="/api/merchant/catalog-tasks/preflight" && req.method==="POST") { send(res,200,await service.preflightCatalogTask(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
-    if (url.pathname==="/api/merchant/catalog-tasks" && req.method==="POST") { send(res,202,await service.executeCatalogTask(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
+    if (url.pathname==="/api/merchant/catalog-tasks" && req.method==="GET") { send(res,200,await service.listCatalogTasks(await authenticate(req),url.searchParams.get("cursor"),url.searchParams.get("limit")));return true; }
+    if (url.pathname==="/api/merchant/catalog-tasks/preflight" && req.method==="POST") { send(res,200,await service.preflightCatalogTask(await authenticate(req),await readJsonBody(req),req.headers["idempotency-key"]));return true; }
+    if (url.pathname==="/api/merchant/catalog-tasks" && req.method==="POST") { sendGovernance(res,send as never,await service.executeCatalogTask(await authenticate(req),await readJsonBody(req),req.headers["idempotency-key"]),202);return true; }
+    const taskItemsId=routeId(url.pathname,/^\/api\/merchant\/catalog-tasks\/([^/]+)\/items$/u);
+    if(taskItemsId&&req.method==="GET"){send(res,200,await service.listCatalogTaskItems(await authenticate(req),taskItemsId,url.searchParams.get("cursor"),url.searchParams.get("limit")));return true;}
     const rollbackId=routeId(url.pathname,/^\/api\/merchant\/catalog-tasks\/([^/]+)\/rollback$/u);
-    if (rollbackId && req.method==="POST") { send(res,200,await service.rollbackCatalogTask(await authenticate(req),rollbackId));return true; }
-    if (url.pathname==="/api/products/import/preflight" && req.method==="POST") { send(res,200,await service.preflightProductImport(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
-    if (url.pathname==="/api/products/import" && req.method==="POST") { send(res,202,await service.executeProductImport(await authenticate(req),idempotentBody(req,await readJsonBody(req))));return true; }
+    if (rollbackId && req.method==="POST") { sendGovernance(res,send as never,await service.rollbackCatalogTask(await authenticate(req),rollbackId,await readJsonBody(req),req.headers["idempotency-key"]));return true; }
+    if (url.pathname==="/api/products/import/preflight" && req.method==="POST") { send(res,200,await service.preflightProductImport(await authenticate(req),await readJsonBody(req),req.headers["idempotency-key"]));return true; }
+    if (url.pathname==="/api/products/import" && req.method==="POST") { sendGovernance(res,send as never,await service.executeProductImport(await authenticate(req),await readJsonBody(req),req.headers["idempotency-key"]),202);return true; }
     return false;
   };
 }

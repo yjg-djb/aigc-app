@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-08-13-b13";
+export const API_CONTRACT_VERSION = "2026-09-02-b14";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -35,10 +35,11 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"PATCH",path:"/api/merchant/store",access:"merchant",successStatus:200,successShape:"{ store: Store }" },
   { method:"GET",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"{ profile: ManufacturingProfile | null }" },
   { method:"PUT",path:"/api/merchant/manufacturing-profile",access:"merchant",successStatus:200,successShape:"ManufacturingProfileResult" },
-  { method:"GET",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:200,successShape:"{ items: CatalogTask[] }" },
+  { method:"GET",path:"/api/merchant/catalog-tasks?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskSummary[]; next_cursor: string|null; has_more: boolean }" },
+  { method:"GET",path:"/api/merchant/catalog-tasks/:taskId/items?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskItemSummary[]; next_cursor: string|null; has_more: boolean }" },
   { method:"POST",path:"/api/merchant/catalog-tasks/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
   { method:"POST",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:202,successShape:"CatalogTask" },
-  { method:"POST",path:"/api/merchant/catalog-tasks/:taskId/rollback",access:"merchant",successStatus:200,successShape:"CatalogTask" },
+  { method:"POST",path:"/api/merchant/catalog-tasks/:taskId/rollback",access:"merchant",successStatus:200,successShape:"CatalogTaskSummary + idempotency receipt" },
   { method:"GET",path:"/api/merchant/inventory-alerts",access:"merchant",successStatus:200,successShape:"InventoryAlertResult" },
   { method:"GET",path:"/api/merchant/inventory-movements",access:"merchant",successStatus:200,successShape:"{ items: InventoryMovement[] }" },
   { method:"GET",path:"/api/merchant/products",access:"merchant",successStatus:200,successShape:"{ items: Product[] }" },

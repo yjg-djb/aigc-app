@@ -2,6 +2,8 @@ import type { IdentityPrincipal } from "../context/account.ts";
 import { assertPermission,type PlatformGovernanceRepository } from "../context/platform-governance.ts";
 import {
   merchantCatalogError,
+  normalizeCatalogTaskItemListQuery,
+  normalizeCatalogTaskListQuery,
   normalizeCatalogTask,
   normalizeManufacturingProfile,
   normalizeProductTemplate,
@@ -21,17 +23,17 @@ function record(value: unknown): Record<string,unknown> {
   return value as Record<string,unknown>;
 }
 
-function boundedLimit(value: unknown,fallback = 30): number {
-  const parsed=Math.trunc(Number(value || fallback));
-  return Number.isFinite(parsed) ? Math.min(100,Math.max(1,parsed)) : fallback;
-}
-
 function governanceKey(body: Record<string,unknown>,headerValue: unknown): string {
   const bodyKey=requireMerchantUuid(body.idempotency_key,"幂等键");
   const rawHeader=Array.isArray(headerValue) ? headerValue[0] : headerValue;
   const headerKey=requireMerchantUuid(rawHeader,"幂等键");
   if (bodyKey!==headerKey) throw merchantCatalogError("请求头与请求体的幂等键不一致",400,"STORE_GOVERNANCE_IDEMPOTENCY_KEY_MISMATCH");
   return bodyKey;
+}
+
+function catalogTaskKey(body:Record<string,unknown>,headerValue:unknown):string {
+  const bodyKey=requireMerchantUuid(body.idempotency_key??body.idempotencyKey,"幂等键"),rawHeader=Array.isArray(headerValue)?headerValue[0]:headerValue,headerKey=requireMerchantUuid(rawHeader,"幂等键");
+  if(bodyKey!==headerKey)throw merchantCatalogError("请求头与请求体的目录任务幂等键不一致",400,"CATALOG_TASK_IDEMPOTENCY_KEY_MISMATCH");return bodyKey;
 }
 
 export function createMerchantCatalogService(repository: MerchantCatalogRepository,platform?: PlatformGovernanceRepository) {
@@ -108,21 +110,23 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       if (["pending_review","suspended"].includes(current.product.status)) throw merchantCatalogError("审核或治理中的商品不能修改模板",409,"PRODUCT_TEMPLATE_LOCKED");
       return repository.saveProductTemplate(store.id,id,normalizeProductTemplate(record(body),current.product,current.manufacturingProfile));
     },
-    async listCatalogTasks(principal: IdentityPrincipal,limit: unknown) { const store=await activeStore(principal);return { items:await repository.listCatalogTasks(store.id,boundedLimit(limit)) }; },
-    async preflightCatalogTask(principal: IdentityPrincipal,body: unknown) {
-      await activeStore(principal);const input=normalizeCatalogTask(record(body));return { valid:true,task_type:input.task_type,deployment_scope:input.deployment_scope,item_count:input.items.length,errors:[] };
+    async listCatalogTasks(principal: IdentityPrincipal,cursor:unknown,limit: unknown) { const store=await activeStore(principal),page=await repository.listCatalogTasks(principal.accountId,store.id,normalizeCatalogTaskListQuery({cursor,limit},principal.accountId,store.id));return {items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor}; },
+    async listCatalogTaskItems(principal:IdentityPrincipal,taskId:string,cursor:unknown,limit:unknown){const store=await activeStore(principal),id=requireMerchantUuid(taskId,"目录任务"),page=await repository.listCatalogTaskItems(principal.accountId,store.id,id,normalizeCatalogTaskItemListQuery({cursor,limit},principal.accountId,store.id,id));return{items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor};},
+    async preflightCatalogTask(principal: IdentityPrincipal,body: unknown,headerKey:unknown) {
+      const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),input=normalizeCatalogTask({...value,idempotency_key:key});
+      if(input.task_type==="product_import")return repository.preflightProductImport(store.id,input);
+      return { valid:true,checked_at:new Date().toISOString(),task_type:input.task_type,deployment_scope:input.deployment_scope,item_count:input.items.length,fingerprint:null,items:input.items,errors:[] };
     },
-    async executeCatalogTask(principal: IdentityPrincipal,body: unknown) {
-      const store=await activeStore(principal);return repository.executeCatalogTask(store.id,principal.accountId,normalizeCatalogTask(record(body)));
+    async executeCatalogTask(principal: IdentityPrincipal,body: unknown,headerKey:unknown) {
+      const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),result=await repository.executeCatalogTask(store.id,principal.accountId,normalizeCatalogTask({...value,idempotency_key:key}));return{item:result.task,key:result.idempotencyKey,replayed:result.replayed};
     },
-    async rollbackCatalogTask(principal: IdentityPrincipal,taskId: string) { const store=await activeStore(principal);return repository.rollbackCatalogTask(store.id,requireMerchantUuid(taskId,"目录任务")); },
-    async preflightProductImport(principal: IdentityPrincipal,body: unknown) {
-      await activeStore(principal);const input=normalizeCatalogTask(productImportTask(record(body)));
-      return { valid:true,task_type:input.task_type,deployment_scope:input.deployment_scope,item_count:input.items.length,errors:[] };
+    async rollbackCatalogTask(principal: IdentityPrincipal,taskId: string,body:unknown,headerKey:unknown) { const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),result=await repository.rollbackCatalogTask(store.id,principal.accountId,requireMerchantUuid(taskId,"目录任务"),key);return{item:result.task,key:result.idempotencyKey,replayed:result.replayed}; },
+    async preflightProductImport(principal: IdentityPrincipal,body: unknown,headerKey:unknown) {
+      const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),input=normalizeCatalogTask(productImportTask({...value,idempotency_key:key})),result=await repository.preflightProductImport(store.id,input);return{...result,items:result.items.map(item=>item.payload)};
     },
-    async executeProductImport(principal: IdentityPrincipal,body: unknown) {
-      const store=await activeStore(principal);const task=await repository.executeCatalogTask(store.id,principal.accountId,normalizeCatalogTask(productImportTask(record(body))));
-      return { task,items:Array.isArray(task.result.items) ? task.result.items : [],count:task.success_count };
+    async executeProductImport(principal: IdentityPrincipal,body: unknown,headerKey:unknown) {
+      const store=await activeStore(principal),value=record(body),key=catalogTaskKey(value,headerKey),result=await repository.executeCatalogTask(store.id,principal.accountId,normalizeCatalogTask(productImportTask({...value,idempotency_key:key})));
+      return{item:{task:result.task,count:result.task.success_count},key:result.idempotencyKey,replayed:result.replayed};
     },
   };
 }

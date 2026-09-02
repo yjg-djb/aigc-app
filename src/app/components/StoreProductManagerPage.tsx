@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   createProduct,
-  importProducts,
   listMerchantProducts,
   updateMerchantProduct,
   uploadProductImage,
@@ -30,6 +29,7 @@ const MerchantProductCategoryField=lazy(()=>import("../features/catalog/Merchant
 const MerchantManufacturingPanel=lazy(()=>import("../features/merchant/MerchantManufacturingPanel").then(module=>({default:module.MerchantManufacturingPanel})));
 const MerchantInventoryCenter=lazy(()=>import("../features/merchant/MerchantInventoryCenter").then(module=>({default:module.MerchantInventoryCenter})));
 const MerchantProductVariantManager=lazy(()=>import("../features/catalog/MerchantProductVariantManager").then(module=>({default:module.MerchantProductVariantManager})));
+const MerchantProductImportPanel=lazy(()=>import("../features/catalog/MerchantProductImportPanel").then(module=>({default:module.MerchantProductImportPanel})));
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -65,43 +65,6 @@ const EMPTY_FORM: ProductForm = {
   brandId:null,
   licenseId:null,
 };
-
-function parseCatalogImport(text: string): ProductDraft[] {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
-    const parsed = JSON.parse(trimmed);
-    const rows = Array.isArray(parsed) ? parsed : parsed.items;
-    if (!Array.isArray(rows)) throw new Error("JSON 需要是商品数组，或包含 items 数组");
-    return rows;
-  }
-  const lines = trimmed.split(/\r?\n/).filter(Boolean);
-  if (lines.length < 2) throw new Error("CSV 至少需要表头和一行商品");
-  const headers = lines[0].split(",").map(item => item.trim());
-  return lines.slice(1).map(line => {
-    const values = line.split(",").map(item => item.trim());
-    const row = Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""]));
-    return {
-      sku: row.sku || undefined,
-      name: row.name,
-      category: row.category,
-      resource_type: "product",
-      description: row.description || "",
-      cover_url: row.cover_url || "",
-      gallery: [],
-      base_price: Number(row.base_price || 0),
-      currency: "CNY",
-      customizable: row.customizable !== "false",
-      customization_schema: {},
-      status: row.status === "pending_review" ? "pending_review" : "draft",
-      metadata: {
-        material: row.material || "可选材质",
-        size: row.size || "多规格",
-        label: row.label || (row.status === "pending_review" ? "待审核" : "草稿"),
-      },
-    };
-  });
-}
 
 function productToForm(product: MarketApiProduct): ProductForm {
   return {
@@ -156,7 +119,6 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [filter, setFilter] = useState<MerchantProductListStatus>("all");
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
-  const [bulkText, setBulkText] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingMore,setLoadingMore]=useState(false);
   const [nextCursor,setNextCursor]=useState<string|null>(null);
@@ -316,20 +278,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     }
   };
 
-  const doImport = async () => {
-    let rows: ProductDraft[];
-    try {
-      rows = parseCatalogImport(bulkText);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "导入文件格式不正确");
-      return;
-    }
-    const imported = await run(() => importProducts(rows), `已导入 ${rows.length} 个商品到 ${store.name}`, true);
-    if (imported) {
-      setBulkText("");
-      setMode("list");
-    }
-  };
+  const refreshAfterImport=useCallback(async()=>{if(!await loadOwnProducts({status:filter}))return false;try{await onChanged();return true;}catch{return false;}},[filter,loadOwnProducts,onChanged]);
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
@@ -471,17 +420,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
           </Suspense>
         )}
 
-        {mode === "import" && (
-          <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2"><Upload size={17} /><h2 className="text-[15px] font-extrabold">批量导入到本店</h2></div>
-              <label className="cursor-pointer text-[11px] font-bold text-slate-500"><input type="file" accept=".json,.csv" className="hidden" onChange={event => { const file = event.target.files?.[0]; if (file) void file.text().then(setBulkText); }} />选择文件</label>
-            </div>
-            <p className="mb-3 rounded-[13px] bg-slate-50 px-3 py-2 text-[10px] font-bold leading-4 text-slate-500">导入商品会绑定到 {store.name}。状态仅支持 draft 或 pending_review；待审核商品仍需平台审核通过后上架。</p>
-            <textarea value={bulkText} onChange={event => setBulkText(event.target.value)} placeholder={'粘贴 JSON 数组，或 CSV：\nsku,name,category,base_price,cover_url,material,customizable,status'} className="h-44 w-full resize-none rounded-[16px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
-            <button disabled={busy || !bulkText.trim()} onClick={() => void doImport()} className="mt-3 h-11 w-full rounded-[15px] bg-slate-950 text-[13px] font-extrabold text-white disabled:opacity-40">{busy ? "正在导入..." : "导入本店商品"}</button>
-          </section>
-        )}
+        {mode === "import" && <Suspense fallback={<p role="status" aria-live="polite" className="py-12 text-center text-[11px] font-bold text-slate-500">正在准备批量导入与任务记录</p>}><MerchantProductImportPanel storeName={store.name} onImported={refreshAfterImport}/></Suspense>}
 
         {mode === "manufacturing" && <Suspense fallback={<p role="status" className="py-12 text-center text-[11px] font-bold text-slate-500">正在准备制造配置</p>}><MerchantManufacturingPanel products={products} hasMoreProducts={hasMore} productsBusy={loading||loadingMore} productsError={listError||continuationError} onLoadMoreProducts={loadMoreProducts} onRetryProducts={()=>void loadOwnProducts({status:"all",cursor:nextCursor,append:Boolean(nextCursor)})} /></Suspense>}
 

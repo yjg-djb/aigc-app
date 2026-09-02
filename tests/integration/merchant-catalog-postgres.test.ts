@@ -1,7 +1,7 @@
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 
 import type { IdentityPrincipal } from "../../server/context/account.ts";
-import { decodeStoreGovernanceHistoryCursor,decodeStoreGovernanceQueueCursor,normalizeStoreGovernanceHistoryQuery,normalizeStoreGovernanceQueueQuery } from "../../server/context/merchant-catalog.ts";
+import { decodeCatalogTaskCursor,decodeCatalogTaskItemCursor,decodeStoreGovernanceHistoryCursor,decodeStoreGovernanceQueueCursor,normalizeCatalogTaskItemListQuery,normalizeCatalogTaskListQuery,normalizeStoreGovernanceHistoryQuery,normalizeStoreGovernanceQueueQuery } from "../../server/context/merchant-catalog.ts";
 import type { Database,DatabaseQueryResult,QueryExecutor } from "../../server/core/database.ts";
 import { createMerchantCatalogService } from "../../server/orchestration/merchant-catalog-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -29,7 +29,7 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
   let storeId="";
   beforeAll(async()=>{
     database=createPostgresDatabase({ connectionString:databaseUrl || "",applicationName:"merchant-catalog-contract",maxConnections:4 });
-    await applyPostgresMigrations(database,postgresSchemaMigrations.filter(item=>!["0049_merchant_store_authorization_audit","0050_merchant_store_governance_pagination","0051_merchant_product_variant_hardening","0052_product_category_authority"].includes(item.id)));
+    await applyPostgresMigrations(database,postgresSchemaMigrations.filter(item=>!["0049_merchant_store_authorization_audit","0050_merchant_store_governance_pagination","0051_merchant_product_variant_hardening","0052_product_category_authority","0053_merchant_catalog_task_read_authority"].includes(item.id)));
     repository=createPostgresMerchantCatalogRepository(database);const platform=createPostgresPlatformGovernanceRepository(database);
     for (const principal of [merchant,otherMerchant,admin,auditReader,unassignedAdmin]) await repository.ensurePrincipal(principal);
     await database.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1::uuid,'merchant_reviewer','active',$1::uuid,'Merchant governance contract'),($2::uuid,'auditor','active',$1::uuid,'Merchant read-only contract') on conflict(user_id,role) do update set status='active',expires_at=null,revoked_at=null",[admin.accountId,auditReader.accountId]);
@@ -69,7 +69,7 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
     await database.query("insert into stores(id,name,slug,store_type,status) values($1::uuid,'旁路测试店','store-bypass-contract','merchant','pending')",[directStore]);
     await expect(database.query("update stores set status='rejected',reviewed_by=$2::uuid where id=$1::uuid",[directStore,admin.accountId])).rejects.toThrow(/STORE_STATUS_GOVERNANCE_EVENT_REQUIRED/u);
     await expect(database.query("update stores set qualification_type='营业执照',qualification_number='DIRECT-BYPASS',qualification_expires_at=now()+interval '30 days',qualification_updated_by=$2::uuid where id=$1::uuid",[directStore,admin.accountId])).rejects.toThrow(/STORE_QUALIFICATION_GOVERNANCE_EVENT_REQUIRED/u);
-    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];expect(head?.id).toBe("0052_product_category_authority");
+    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];expect(head?.id).toBe("0053_merchant_catalog_task_read_authority");
   });
 
   it("paginates minimal queue and history projections with bound microsecond cursors",async()=>{
@@ -91,15 +91,27 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
   });
 
   it("executes, replays and rolls back an import task transactionally",async()=>{
-    const body={ items:[{ name:"批量商品 A",category:"配饰",base_price:129,cover_url:"https://example.test/a.webp",status:"draft" }],idempotency_key:"c7000000-0000-4000-8000-000000000007" };
-    const created=await service.executeProductImport(merchant,body);
-    expect(created.task).toMatchObject({ status:"completed",success_count:1 });
-    const replay=await service.executeProductImport(merchant,body);
-    expect(replay.task.id).toBe(created.task.id);
-    await expect(service.executeProductImport(merchant,{ ...body,items:[{ name:"不同载荷",category:"配饰",base_price:130 }] })).rejects.toMatchObject({ statusCode:409,code:"CATALOG_TASK_IDEMPOTENCY_CONFLICT" });
-    const rolledBack=await service.rollbackCatalogTask(merchant,created.task.id);
-    expect(rolledBack.status).toBe("rolled_back");
+    const categoryId="c8000000-0000-4000-8000-000000000008",key="c7000000-0000-4000-8000-000000000007";await database.query("insert into product_categories(id,name,slug,status,allows_products) values($1::uuid,'平台配饰','merchant-import-accessories','active',true)",[categoryId]);
+    const body={ items:[{ name:"批量商品 A",category:"平台配饰",base_price:129,cover_url:"https://example.test/a.webp",status:"draft" }],idempotency_key:key },preflight=await service.preflightProductImport(merchant,body,key);expect(preflight).toMatchObject({valid:true,items:[{category:"平台配饰",category_id:categoryId}]});
+    const created=await service.executeProductImport(merchant,{items:preflight.items,idempotency_key:key},key);
+    expect(created).toMatchObject({item:{task:{ status:"completed",success_count:1 },count:1},key,replayed:false});
+    const replay=await service.executeProductImport(merchant,{items:preflight.items,idempotency_key:key},key);
+    expect(replay).toMatchObject({item:{task:{id:created.item.task.id}},key,replayed:true});
+    await expect(service.executeProductImport(merchant,{ items:[{ name:"不同载荷",category_id:categoryId,category:"任意客户端文字",base_price:130 }],idempotency_key:key },key)).rejects.toMatchObject({ statusCode:409,code:"CATALOG_TASK_IDEMPOTENCY_CONFLICT" });
+    await expect(service.executeProductImport(merchant,{items:preflight.items,idempotency_key:key},"c7000000-0000-4000-8000-000000000017")).rejects.toMatchObject({code:"CATALOG_TASK_IDEMPOTENCY_KEY_MISMATCH"});
+    const stored=(await database.query<{category:string;category_id:string}>("select category,category_id::text from products where store_id=$1::uuid and name='批量商品 A'",[storeId])).rows[0];expect(stored).toEqual({category:"平台配饰",category_id:categoryId});
+    const rollbackKey="c9000000-0000-4000-8000-000000000009",rolledBack=await service.rollbackCatalogTask(merchant,created.item.task.id,{idempotency_key:rollbackKey},rollbackKey);
+    expect(rolledBack).toMatchObject({item:{status:"rolled_back"},key:rollbackKey,replayed:false});await expect(service.rollbackCatalogTask(merchant,created.item.task.id,{idempotency_key:rollbackKey},rollbackKey)).resolves.toMatchObject({item:{status:"rolled_back"},replayed:true});await expect(service.rollbackCatalogTask(merchant,created.item.task.id,{idempotency_key:"c9000000-0000-4000-8000-000000000019"},"c9000000-0000-4000-8000-000000000019")).rejects.toMatchObject({code:"CATALOG_TASK_ROLLBACK_RECEIPT_CONFLICT"});
     const imported=await database.query<{ count:string }>("select count(*)::text count from products where store_id=$1::uuid and name='批量商品 A'",[storeId]);
     expect(imported.rows[0]?.count).toBe("0");
+  });
+
+  it("paginates minimal task and item projections with account, store and task-bound cursors",async()=>{
+    await database.query(`insert into merchant_catalog_tasks(id,store_id,created_by,deployment_scope,task_type,status,idempotency_key,request_fingerprint,item_count,success_count,result,created_at,updated_at) select ('ee000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,$2::uuid,'production','product_import','completed',('ef000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,repeat('e',64),1,1,jsonb_build_object('count',1,'secret','must-not-leave-task-summary'),'2026-09-02T03:00:00Z'::timestamptz+n*interval '1 microsecond','2026-09-02T03:00:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55) n`,[storeId,merchant.accountId]);
+    const selectedTask="ee000000-0000-4000-8000-000000000055";await database.query(`insert into merchant_catalog_task_items(id,task_id,source_row,target_type,payload,before_state,after_state,status,created_at,updated_at) select ('ed000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,n,'product',jsonb_build_object('private','SECRET-'||n),jsonb_build_object('private','BEFORE-'||n),jsonb_build_object('private','AFTER-'||n),'succeeded','2026-09-02T03:30:00Z'::timestamptz+n*interval '1 microsecond','2026-09-02T03:30:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55) n`,[selectedTask]);
+    const taskStatements:string[]=[],measured=createPostgresMerchantCatalogRepository(measuredDatabase(database,taskStatements)),firstQuery=normalizeCatalogTaskListQuery({limit:13},merchant.accountId,storeId),first=await measured.listCatalogTasks(merchant.accountId,storeId,firstQuery);expect(taskStatements).toHaveLength(1);expect(first.items).toHaveLength(13);expect(first.nextCursor).toBeTruthy();expect(decodeCatalogTaskCursor(first.nextCursor,merchant.accountId,storeId)?.at).toMatch(/[.]\d{6}Z$/u);expect(first.items[0]).not.toHaveProperty("created_by");expect(first.items[0]).not.toHaveProperty("idempotency_key");expect(first.items[0]).not.toHaveProperty("request_fingerprint");expect(first.items[0]).not.toHaveProperty("result");expect(JSON.stringify(first.items)).not.toContain("must-not-leave-task-summary");
+    const ids=first.items.map(item=>item.id);let cursor=first.nextCursor;while(cursor){const page=await repository.listCatalogTasks(merchant.accountId,storeId,normalizeCatalogTaskListQuery({cursor,limit:13},merchant.accountId,storeId));ids.push(...page.items.map(item=>item.id));cursor=page.nextCursor;}const fixtureIds=ids.filter(id=>id.startsWith("ee000000-"));expect(fixtureIds).toHaveLength(55);expect(new Set(fixtureIds).size).toBe(55);expect(()=>normalizeCatalogTaskListQuery({cursor:first.nextCursor,limit:13},otherMerchant.accountId,storeId)).toThrow(expect.objectContaining({code:"CATALOG_TASK_CURSOR_INVALID"}));
+    const itemStatements:string[]=[],measuredItems=createPostgresMerchantCatalogRepository(measuredDatabase(database,itemStatements)),itemQuery=normalizeCatalogTaskItemListQuery({limit:17},merchant.accountId,storeId,selectedTask),firstItems=await measuredItems.listCatalogTaskItems(merchant.accountId,storeId,selectedTask,itemQuery);expect(itemStatements).toHaveLength(1);expect(firstItems.items).toHaveLength(17);expect(firstItems.nextCursor).toBeTruthy();expect(firstItems.items[0]).not.toHaveProperty("payload");expect(firstItems.items[0]).not.toHaveProperty("before_state");expect(firstItems.items[0]).not.toHaveProperty("after_state");expect(JSON.stringify(firstItems.items)).not.toContain("SECRET");const itemIds=firstItems.items.map(item=>item.id);let itemCursor=firstItems.nextCursor;while(itemCursor){const page=await repository.listCatalogTaskItems(merchant.accountId,storeId,selectedTask,normalizeCatalogTaskItemListQuery({cursor:itemCursor,limit:17},merchant.accountId,storeId,selectedTask));itemIds.push(...page.items.map(item=>item.id));itemCursor=page.nextCursor;}expect(itemIds).toHaveLength(55);expect(new Set(itemIds).size).toBe(55);expect(decodeCatalogTaskItemCursor(firstItems.nextCursor,merchant.accountId,storeId,selectedTask)?.sourceRow).toBe(17);expect(()=>normalizeCatalogTaskItemListQuery({cursor:firstItems.nextCursor,limit:17},merchant.accountId,storeId,"ee000000-0000-4000-8000-000000000054")).toThrow(expect.objectContaining({code:"CATALOG_TASK_ITEM_CURSOR_INVALID"}));
+    const indexes=(await database.query<{indexname:string}>("select indexname from pg_indexes where schemaname=current_schema() and indexname=any($1::text[]) order by indexname",[["merchant_catalog_task_items_page_idx","merchant_catalog_tasks_store_created_idx","product_categories_active_name_idx"]])).rows.map(row=>row.indexname);expect(indexes).toEqual(["merchant_catalog_task_items_page_idx","merchant_catalog_tasks_store_created_idx","product_categories_active_name_idx"]);
   });
 });

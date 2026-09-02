@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-08-13-b13");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-02-b14");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -32,6 +32,8 @@ describe("API contract registry", () => {
       successStatus: 200,
       successShape: "DiscoverySearchPage",
     });
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/catalog-tasks?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskSummary[]; next_cursor: string|null; has_more: boolean }"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/merchant/catalog-tasks/:taskId/items?cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: CatalogTaskItemSummary[]; next_cursor: string|null; has_more: boolean }"});
     expect(apiContracts).toContainEqual({
       method: "GET",
       path: "/api/account",

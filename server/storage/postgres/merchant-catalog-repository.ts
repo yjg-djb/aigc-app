@@ -2,13 +2,18 @@ import { createHash } from "node:crypto";
 
 import {
   catalogTaskFingerprint,
+  catalogTaskRollbackFingerprint,
+  encodeCatalogTaskCursor,
+  encodeCatalogTaskItemCursor,
   encodeStoreGovernanceHistoryCursor,
   encodeStoreGovernanceQueueCursor,
   evaluateManufacturingBinding,
   merchantCatalogError,
   qualificationState,
-  type CatalogTask,
+  requireMerchantUuid,
   type CatalogTaskInput,
+  type CatalogTaskItemSummary,
+  type CatalogTaskSummary,
   type ManagedProduct,
   type ManufacturingProfile,
   type MerchantCatalogRepository,
@@ -73,22 +78,20 @@ function template(row: JsonObject): ProductTemplate {
   };
 }
 
-function task(row: JsonObject): CatalogTask {
-  return {
-    id:String(row.id),store_id:String(row.store_id),created_by:String(row.created_by),
-    deployment_scope:row.deployment_scope as CatalogTask["deployment_scope"],task_type:row.task_type as CatalogTask["task_type"],
-    status:row.status as CatalogTask["status"],idempotency_key:String(row.idempotency_key),request_fingerprint:String(row.request_fingerprint),
-    item_count:number(row.item_count),success_count:number(row.success_count),failure_count:number(row.failure_count),
-    result:object(row.result),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
-  };
-}
-
 function governanceHistoryItem(row: JsonObject): StoreGovernanceHistoryItem {
   return {
     id:String(row.id),store_id:String(row.store_id),action:row.action as StoreGovernanceEvent["action"],
     from_status:row.from_status as StoreGovernanceEvent["from_status"],to_status:row.to_status as StoreGovernanceEvent["to_status"],
     reason:String(row.reason ?? ""),created_at:timestamp(row.created_at),
   };
+}
+
+function taskSummary(row:JsonObject):CatalogTaskSummary {
+  return{id:String(row.id),deployment_scope:row.deployment_scope as CatalogTaskSummary["deployment_scope"],task_type:row.task_type as CatalogTaskSummary["task_type"],status:row.status as CatalogTaskSummary["status"],item_count:number(row.item_count),success_count:number(row.success_count),failure_count:number(row.failure_count),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at)};
+}
+
+function taskItemSummary(row:JsonObject):CatalogTaskItemSummary {
+  return{id:String(row.id),source_row:row.source_row==null?null:number(row.source_row),target_type:row.target_type as CatalogTaskItemSummary["target_type"],target_id:row.target_id?String(row.target_id):null,status:row.status as CatalogTaskItemSummary["status"],error_code:row.error_code?String(row.error_code):null,error_message:row.error_message?String(row.error_message):null,created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at)};
 }
 
 function governanceQueueItem(row:JsonObject):StoreGovernanceQueueItem {
@@ -184,6 +187,40 @@ function integer(value: unknown,label: string): number {
   return parsed;
 }
 
+function importText(value:unknown,label:string,min:number,max:number):string {
+  const normalized=String(value??"").trim();if(normalized.length<min||normalized.length>max)throw merchantCatalogError(`${label}长度必须为 ${min}-${max} 个字符`,400,"PRODUCT_IMPORT_ROW_INVALID");return normalized;
+}
+
+async function productImportPreflight(executor:QueryExecutor,input:CatalogTaskInput) {
+  if(input.task_type!=="product_import")throw merchantCatalogError("商品导入任务类型无效",400,"PRODUCT_IMPORT_TASK_INVALID");
+  const ids:string[]=[],names:string[]=[];
+  for(const item of input.items){const payload=object(item.payload);if(payload.category_id){try{ids.push(requireMerchantUuid(payload.category_id,"平台分类"));}catch{/* row error is collected below */}}else{const name=String(payload.category??"").trim();if(name)names.push(name);}}
+  const categoryRows=rows(await executor.query<JsonObject>(`select id,name from product_categories where status='active' and allows_products=true and (id=any($1::uuid[]) or name=any($2::text[])) order by name,id`,[[...new Set(ids)],[...new Set(names)]]));
+  const byId=new Map(categoryRows.map(row=>[String(row.id),row]));const byName=new Map<string,JsonObject[]>();
+  for(const row of categoryRows){const name=String(row.name),current=byName.get(name)||[];current.push(row);byName.set(name,current);}
+  const items:CatalogTaskInput["items"][number][]=[],errors:Array<{source_row:number;code:string;message:string}>=[];
+  input.items.forEach((item,index)=>{
+    const sourceRow=item.source_row??index+1;
+    try{
+      const payload=object(item.payload),name=importText(payload.name,`第 ${sourceRow} 行商品名称`,2,120),rawStatus=String(payload.status??"draft"),status=rawStatus==="pending_review"?"pending_review":rawStatus==="draft"?"draft":null;
+      if(!status)throw merchantCatalogError(`第 ${sourceRow} 行商品状态仅支持 draft 或 pending_review`,400,"PRODUCT_IMPORT_ROW_INVALID");
+      let category:JsonObject|undefined;
+      if(payload.category_id){const id=requireMerchantUuid(payload.category_id,"平台分类");category=byId.get(id);if(!category)throw merchantCatalogError(`第 ${sourceRow} 行平台分类已停用或不允许商品`,409,"PRODUCT_IMPORT_CATEGORY_NOT_ACTIVE");}
+      else{const categoryName=importText(payload.category,`第 ${sourceRow} 行商品分类`,1,120),matches=byName.get(categoryName)||[];if(matches.length>1)throw merchantCatalogError(`第 ${sourceRow} 行分类名称不唯一，请提供 category_id`,409,"PRODUCT_IMPORT_CATEGORY_AMBIGUOUS");category=matches[0];if(!category)throw merchantCatalogError(`第 ${sourceRow} 行平台分类不存在、已停用或不允许商品`,409,"PRODUCT_IMPORT_CATEGORY_NOT_ACTIVE");}
+      const basePrice=price(payload.base_price,`第 ${sourceRow} 行价格`),description=String(payload.description??"").trim(),coverUrl=String(payload.cover_url??"").trim(),sku=String(payload.sku??"").trim(),resourceType=String(payload.resource_type??"product"),gallery=Array.isArray(payload.gallery)?payload.gallery.map(String):[];
+      if(description.length>5000||coverUrl.length>2048||sku.length>80||!["product","template","element"].includes(resourceType)||gallery.length>12||gallery.some(url=>url.length>2048||!/^https:\/\//u.test(url))||coverUrl&&!/^https:\/\//u.test(coverUrl))throw merchantCatalogError(`第 ${sourceRow} 行商品文本、资源类型或图片地址无效`,400,"PRODUCT_IMPORT_ROW_INVALID");
+      if(status==="pending_review"&&(basePrice<=0||!description||!coverUrl))throw merchantCatalogError(`第 ${sourceRow} 行待审核商品必须填写有效价格、描述和 HTTPS 主图`,400,"PRODUCT_IMPORT_PUBLISH_INCOMPLETE");
+      const metadata=object(payload.metadata),customizationSchema=object(payload.customization_schema);if(JSON.stringify(metadata).length>32768||JSON.stringify(customizationSchema).length>32768)throw merchantCatalogError(`第 ${sourceRow} 行商品扩展数据过大`,400,"PRODUCT_IMPORT_ROW_INVALID");
+      const deliveryMin=integer(payload.delivery_min_days??7,`第 ${sourceRow} 行最短交付天数`),deliveryMax=integer(payload.delivery_max_days??14,`第 ${sourceRow} 行最长交付天数`);
+      if(deliveryMax<deliveryMin)throw merchantCatalogError(`第 ${sourceRow} 行最长交付天数不能小于最短交付天数`,400,"PRODUCT_IMPORT_ROW_INVALID");
+      const normalizedPayload={...payload,sku:sku||null,name,category:String(category.name),category_id:String(category.id),resource_type:resourceType,description:description||null,cover_url:coverUrl||null,gallery,base_price:basePrice,currency:"CNY",customization_schema:customizationSchema,metadata,delivery_min_days:deliveryMin,delivery_max_days:deliveryMax,status};
+      items.push({...item,source_row:sourceRow,target_type:"product",target_id:null,payload:normalizedPayload});
+    }catch(caught){const error=caught as {code?:unknown;message?:unknown};errors.push({source_row:sourceRow,code:String(error.code||"PRODUCT_IMPORT_ROW_INVALID"),message:String(error.message||`第 ${sourceRow} 行商品无效`)});}
+  });
+  const normalizedInput:CatalogTaskInput={...input,items};
+  return{valid:errors.length===0,checked_at:new Date().toISOString(),task_type:"product_import" as const,deployment_scope:input.deployment_scope,item_count:input.items.length,fingerprint:errors.length?null:catalogTaskFingerprint(normalizedInput),items,errors};
+}
+
 async function executeTaskItem(executor: QueryExecutor,storeId: string,taskId: string,input: CatalogTaskInput,index: number): Promise<JsonObject> {
   const item=input.items[index];
   if (!item) throw merchantCatalogError("目录任务项不存在");
@@ -194,7 +231,7 @@ async function executeTaskItem(executor: QueryExecutor,storeId: string,taskId: s
   if (input.task_type==="product_import") {
     const name=String(payload.name ?? "").trim();
     const category=String(payload.category ?? "").trim();
-    if (name.length<2 || name.length>120 || !category) throw merchantCatalogError(`第 ${index+1} 行商品名称或分类无效`,400,"PRODUCT_IMPORT_ROW_INVALID");
+    if (name.length<2 || name.length>120 || !category || !payload.category_id) throw merchantCatalogError(`第 ${index+1} 行商品名称或平台分类无效`,400,"PRODUCT_IMPORT_ROW_INVALID");
     const basePrice=price(payload.base_price,`第 ${index+1} 行价格`);
     const imported=first(await executor.query<JsonObject>(`
       insert into products(id,store_id,sku,name,category,category_id,resource_type,description,cover_url,gallery,base_price,currency,
@@ -355,35 +392,49 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
         return (await templateContext(tx,storeId,productId)) as ProductTemplateContext;
       });
     },
-    async listCatalogTasks(storeId,limit) { return rows(await database.query<JsonObject>("select * from merchant_catalog_tasks where store_id=$1::uuid order by created_at desc,id desc limit $2",[storeId,limit])).map(task); },
+    async listCatalogTasks(actorId,storeId,query) {
+      const params:unknown[]=[storeId];let cursor="";
+      if(query.cursor){params.push(query.cursor.at,query.cursor.id);cursor=`and (created_at,id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`;}params.push(query.limit+1);
+      const result=rows(await database.query<JsonObject>(`select id,deployment_scope,task_type,status,item_count,success_count,failure_count,created_at,updated_at,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_created_at from merchant_catalog_tasks where store_id=$1::uuid ${cursor} order by created_at desc,id desc limit $${params.length}`,params)),page=result.slice(0,query.limit),last=page.at(-1);
+      return{items:page.map(taskSummary),nextCursor:result.length>query.limit&&last?encodeCatalogTaskCursor(last.cursor_created_at,last.id,actorId,storeId):null};
+    },
+    async listCatalogTaskItems(actorId,storeId,taskId,query) {
+      const params:unknown[]=[storeId,taskId];let cursor="";
+      if(query.cursor){params.push(query.cursor.sourceRow,query.cursor.id);cursor=`and (item.source_row,item.id)>($${params.length-1}::integer,$${params.length}::uuid)`;}params.push(query.limit+1);
+      const result=rows(await database.query<JsonObject>(`select item.id,item.source_row,item.target_type,item.target_id,item.status,item.error_code,item.error_message,item.created_at,item.updated_at from merchant_catalog_task_items item join merchant_catalog_tasks task on task.id=item.task_id where task.store_id=$1::uuid and task.id=$2::uuid ${cursor} order by item.source_row,item.id limit $${params.length}`,params));
+      if(!result.length){const exists=first(await database.query<JsonObject>("select id from merchant_catalog_tasks where id=$1::uuid and store_id=$2::uuid",[taskId,storeId]));if(!exists)throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");}
+      const page=result.slice(0,query.limit),last=page.at(-1);return{items:page.map(taskItemSummary),nextCursor:result.length>query.limit&&last&&last.source_row!=null?encodeCatalogTaskItemCursor(last.source_row,last.id,actorId,storeId,taskId):null};
+    },
+    preflightProductImport(_storeId,input){return database.run(tx=>productImportPreflight(tx,input));},
     executeCatalogTask(storeId,actorId,input) {
       return database.run(async tx=>{
-        const fingerprint=catalogTaskFingerprint(input);
         const existing=first(await tx.query<JsonObject>("select * from merchant_catalog_tasks where store_id=$1::uuid and idempotency_key=$2::uuid for update",[storeId,input.idempotency_key]));
-        if (existing) {
-          if (String(existing.request_fingerprint)!==fingerprint) throw merchantCatalogError("幂等键已用于其他目录任务",409,"CATALOG_TASK_IDEMPOTENCY_CONFLICT");
-          return task(existing);
-        }
+        const requestFingerprint=catalogTaskFingerprint(input);if(existing&&String(existing.request_fingerprint)===requestFingerprint)return{task:taskSummary(existing),idempotencyKey:input.idempotency_key,replayed:true};
+        const preflight=input.task_type==="product_import"?await productImportPreflight(tx,input):null;
+        if(preflight&&!preflight.valid)throw merchantCatalogError(preflight.errors[0]?.message||"商品导入预检失败",400,"PRODUCT_IMPORT_PREFLIGHT_FAILED");
+        const normalizedInput:CatalogTaskInput=preflight?{...input,items:preflight.items}:input,fingerprint=catalogTaskFingerprint(normalizedInput);
+        if(existing){if(String(existing.request_fingerprint)!==fingerprint)throw merchantCatalogError("幂等键已用于其他目录任务",409,"CATALOG_TASK_IDEMPOTENCY_CONFLICT");return{task:taskSummary(existing),idempotencyKey:input.idempotency_key,replayed:true};}
         const created=first(await tx.query<JsonObject>(`
           insert into merchant_catalog_tasks(store_id,created_by,deployment_scope,task_type,status,idempotency_key,request_fingerprint,item_count,lease_owner,lease_expires_at,attempt_count)
           values($1::uuid,$2::uuid,$3,$4,'running',$5::uuid,$6,$7,$8,now()+interval '2 minutes',1) returning *
         `,[storeId,actorId,input.deployment_scope,input.task_type,input.idempotency_key,fingerprint,input.items.length,`inline:${actorId}`]));
         if (!created) throw merchantCatalogError("目录任务创建失败",500,"CATALOG_TASK_FAILED");
-        const results: JsonObject[]=[];
-        for (let index=0;index<input.items.length;index+=1) results.push(await executeTaskItem(tx,storeId,String(created.id),input,index));
+        for (let index=0;index<normalizedInput.items.length;index+=1) await executeTaskItem(tx,storeId,String(created.id),normalizedInput,index);
         const finished=first(await tx.query<JsonObject>(`
           update merchant_catalog_tasks set status='completed',success_count=item_count,failure_count=0,
             result=$2::jsonb,lease_owner=null,lease_expires_at=null,updated_at=now() where id=$1::uuid returning *
-        `,[created.id,JSON.stringify({ items:results,count:results.length,preview:input.deployment_scope==="preview" })]));
-        return task(finished ?? created);
+        `,[created.id,JSON.stringify({count:normalizedInput.items.length,preview:normalizedInput.deployment_scope==="preview"})]));
+        return{task:taskSummary(finished??created),idempotencyKey:input.idempotency_key,replayed:false};
       });
     },
-    rollbackCatalogTask(storeId,taskId) {
+    rollbackCatalogTask(storeId,actorId,taskId,idempotencyKey) {
       return database.run(async tx=>{
         const taskRow=first(await tx.query<JsonObject>("select * from merchant_catalog_tasks where id=$1::uuid and store_id=$2::uuid for update",[taskId,storeId]));
         if (!taskRow) throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");
-        if (taskRow.status==="rolled_back") return task(taskRow);
+        const fingerprint=catalogTaskRollbackFingerprint(storeId,taskId);
+        if(taskRow.status==="rolled_back"){if(String(taskRow.rollback_idempotency_key||"")!==idempotencyKey||String(taskRow.rollback_request_fingerprint||"")!==fingerprint)throw merchantCatalogError("目录任务已回滚，但当前请求没有匹配的可验证回执",409,"CATALOG_TASK_ROLLBACK_RECEIPT_CONFLICT");return{task:taskSummary(taskRow),idempotencyKey,replayed:true};}
         if (taskRow.status!=="completed") throw merchantCatalogError("只有已完成的目录任务可以回滚",409,"CATALOG_TASK_NOT_ROLLBACKABLE");
+        const conflicting=first(await tx.query<JsonObject>("select id from merchant_catalog_tasks where store_id=$1::uuid and rollback_idempotency_key=$2::uuid and id<>$3::uuid",[storeId,idempotencyKey,taskId]));if(conflicting)throw merchantCatalogError("回滚幂等键已用于其他目录任务",409,"CATALOG_TASK_ROLLBACK_IDEMPOTENCY_CONFLICT");
         const items=rows(await tx.query<JsonObject>("select * from merchant_catalog_task_items where task_id=$1::uuid and status='succeeded' order by source_row desc,id desc for update",[taskId]));
         for (const item of items) {
           const before=object(item.before_state);const targetId=String(item.target_id);const targetType=String(item.target_type);
@@ -396,8 +447,8 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
           }
           await tx.query("update merchant_catalog_task_items set status='rolled_back',updated_at=now() where id=$1::uuid",[item.id]);
         }
-        const finished=first(await tx.query<JsonObject>("update merchant_catalog_tasks set status='rolled_back',updated_at=now(),result=result||'{\"rolled_back\":true}'::jsonb where id=$1::uuid returning *",[taskId]));
-        return task(finished ?? taskRow);
+        const finished=first(await tx.query<JsonObject>("update merchant_catalog_tasks set status='rolled_back',rollback_idempotency_key=$2::uuid,rollback_request_fingerprint=$3,rolled_back_by=$4::uuid,rolled_back_at=now(),updated_at=now(),result=jsonb_build_object('count',success_count,'preview',deployment_scope='preview','rolled_back',true) where id=$1::uuid returning *",[taskId,idempotencyKey,fingerprint,actorId]));
+        return{task:taskSummary(finished??taskRow),idempotencyKey,replayed:false};
       });
     },
   };

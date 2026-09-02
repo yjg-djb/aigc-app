@@ -122,6 +122,14 @@ export type MerchantCatalogTask = {
   updated_at: string;
 };
 
+export type MerchantCatalogTaskPage = {items:MerchantCatalogTask[];next_cursor:string|null;has_more:boolean};
+export type MerchantCatalogTaskItem = {
+  id:string;source_row:number|null;target_type:"product"|"variant";target_id:string|null;
+  status:"pending"|"processing"|"succeeded"|"failed"|"rolled_back"|"rollback_failed";
+  error_code:string|null;error_message:string|null;created_at:string;updated_at:string;
+};
+export type MerchantCatalogTaskItemPage = {items:MerchantCatalogTaskItem[];next_cursor:string|null;has_more:boolean};
+
 export type StoreApplicationInput = {
   name: string;
   store_type: "brand" | "creator" | "merchant";

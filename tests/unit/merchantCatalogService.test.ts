@@ -36,4 +36,14 @@ describe("merchant catalog service",()=>{
     await expect(createMerchantCatalogService(repository,platform([])).listStoreApplications(admin,{status:"pending"})).rejects.toMatchObject({statusCode:403,code:"PLATFORM_PERMISSION_DENIED"});
     await expect(createMerchantCatalogService(repository).listStoreApplications(admin,{status:"pending"})).rejects.toMatchObject({statusCode:503,code:"MERCHANT_PLATFORM_AUTHORIZER_UNAVAILABLE"});
   });
+
+  it("preflights authoritative import categories and binds the exact caller key",async()=>{
+    const categoryId="db000000-0000-4000-8000-000000000011",repository=createMemoryMerchantCatalogRepository([],[{id:categoryId,name:"平台配饰"}]),service=createMerchantCatalogService(repository,platform());
+    const application=await service.submitStoreApplication(base,{name:"导入测试店",store_type:"merchant",description:"验证批量导入分类与幂等权威",entity_type:"company",entity_name:"导入测试有限公司",contact_name:"导入员",contact_phone:"13800000002",product_categories:["平台配饰"],accept_agreement:true});
+    await service.updateStoreQualification(admin,application.id,{qualification_type:"营业执照",qualification_number:"IMPORT-2026-001",qualification_expires_at:new Date(Date.now()+90*86_400_000).toISOString(),reason:"导入测试资质完整",idempotency_key:"dc000000-0000-4000-8000-000000000012"},"dc000000-0000-4000-8000-000000000012");await service.transitionStore(admin,application.id,{decision:"approve",idempotency_key:"dd000000-0000-4000-8000-000000000013"},"dd000000-0000-4000-8000-000000000013");
+    const key="de000000-0000-4000-8000-000000000014",body={items:[{name:"权威导入商品",category:"平台配饰",base_price:99,status:"draft"}],idempotency_key:key},preflight=await service.preflightProductImport(base,body,key);expect(preflight).toMatchObject({valid:true,item_count:1,items:[{category:"平台配饰",category_id:categoryId}]});
+    const created=await service.executeProductImport(base,{items:preflight.items,idempotency_key:key},key);expect(created).toMatchObject({item:{task:{status:"completed",success_count:1},count:1},key,replayed:false});const replay=await service.executeProductImport(base,{items:preflight.items,idempotency_key:key},key);expect(replay).toMatchObject({item:{task:{id:created.item.task.id}},key,replayed:true});
+    await expect(service.preflightProductImport(base,body,"df000000-0000-4000-8000-000000000015")).rejects.toMatchObject({code:"CATALOG_TASK_IDEMPOTENCY_KEY_MISMATCH"});
+    await expect(service.preflightProductImport(base,{items:[{name:"停用分类商品",category:"未知分类",base_price:1}],idempotency_key:key},key)).resolves.toMatchObject({valid:false,errors:[{code:"PRODUCT_IMPORT_CATEGORY_NOT_ACTIVE"}]});
+  });
 });

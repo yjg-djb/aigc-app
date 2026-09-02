@@ -2,6 +2,8 @@ import { apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
 import type {
   ManufacturingProfile,
   MerchantCatalogTask,
+  MerchantCatalogTaskItemPage,
+  MerchantCatalogTaskPage,
   MerchantStore,
   ProductTemplateContext,
   StoreApplication,
@@ -76,10 +78,14 @@ export async function saveProductTemplate(productId: string,input: Record<string
   return apiRequest(`/api/merchant/products/${encodeURIComponent(productId)}/template`,{ method:"PUT",body:JSON.stringify(input) });
 }
 
-export async function listMerchantCatalogTasks(): Promise<MerchantCatalogTask[]> {
-  return (await apiRequest<{ items:MerchantCatalogTask[] }>("/api/merchant/catalog-tasks")).items;
+export async function listMerchantCatalogTasks(options:{cursor?:string;limit?:number}={}): Promise<MerchantCatalogTaskPage> {
+  const query=new URLSearchParams({limit:String(options.limit??20)});if(options.cursor)query.set("cursor",options.cursor);return apiRequest(`/api/merchant/catalog-tasks?${query.toString()}`);
 }
 
-export async function rollbackMerchantCatalogTask(taskId: string): Promise<MerchantCatalogTask> {
-  return apiRequest(`/api/merchant/catalog-tasks/${encodeURIComponent(taskId)}/rollback`,{ method:"POST" });
+export async function listMerchantCatalogTaskItems(taskId:string,options:{cursor?:string;limit?:number}={}):Promise<MerchantCatalogTaskItemPage>{
+  const query=new URLSearchParams({limit:String(options.limit??20)});if(options.cursor)query.set("cursor",options.cursor);return apiRequest(`/api/merchant/catalog-tasks/${encodeURIComponent(taskId)}/items?${query.toString()}`);
+}
+
+export async function rollbackMerchantCatalogTask(taskId:string,idempotencyKey:string):Promise<MerchantCatalogTask>{
+  const response=await apiRequestWithMetadata<MerchantCatalogTask>(`/api/merchant/catalog-tasks/${encodeURIComponent(taskId)}/rollback`,{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({idempotency_key:idempotencyKey})});if(response.idempotencyKey!==idempotencyKey||response.idempotencyReplayed===null)throw new Error("目录任务回滚幂等回执无效，请使用同一意图重试");return response.data;
 }

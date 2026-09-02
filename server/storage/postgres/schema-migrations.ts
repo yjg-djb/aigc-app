@@ -2112,6 +2112,26 @@ create trigger products_category_authority before insert or update of category_i
 `;
 const productCategoryAuthorityMigration:PostgresMigration={id:"0052_product_category_authority",checksum:createHash("sha256").update(productCategoryAuthoritySql).digest("hex"),async up(transaction){await transaction.query(productCategoryAuthoritySql);}};
 
+const merchantCatalogTaskReadAuthoritySql=`
+do $$ begin
+ if exists(select 1 from merchant_catalog_tasks where jsonb_typeof(result)<>'object' or octet_length(result::text)>65536) then raise exception 'CATALOG_TASK_RESULT_PAYLOAD_TOO_LARGE';end if;
+end $$;
+alter table merchant_catalog_tasks add constraint merchant_catalog_tasks_result_bounds check(jsonb_typeof(result)='object' and octet_length(result::text)<=65536);
+alter table merchant_catalog_tasks
+ add column rollback_idempotency_key uuid,
+ add column rollback_request_fingerprint text,
+ add column rolled_back_by uuid references profiles(id) on delete restrict,
+ add column rolled_back_at timestamptz,
+ add constraint merchant_catalog_tasks_rollback_receipt_shape check(
+   (rollback_idempotency_key is null and rollback_request_fingerprint is null and rolled_back_by is null and rolled_back_at is null)
+   or (rollback_idempotency_key is not null and rollback_request_fingerprint ~ '^[0-9a-f]{64}$' and rolled_back_by is not null and rolled_back_at is not null and status='rolled_back')
+ );
+create unique index merchant_catalog_tasks_rollback_idempotency_idx on merchant_catalog_tasks(store_id,rollback_idempotency_key) where rollback_idempotency_key is not null;
+create index merchant_catalog_task_items_page_idx on merchant_catalog_task_items(task_id,source_row,id);
+create index product_categories_active_name_idx on product_categories(name,id) where status='active' and allows_products=true;
+`;
+const merchantCatalogTaskReadAuthorityMigration:PostgresMigration={id:"0053_merchant_catalog_task_read_authority",checksum:createHash("sha256").update(merchantCatalogTaskReadAuthoritySql).digest("hex"),async up(transaction){await transaction.query(merchantCatalogTaskReadAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2165,4 +2185,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantStoreGovernancePaginationMigration,
   merchantProductVariantHardeningMigration,
   productCategoryAuthorityMigration,
+  merchantCatalogTaskReadAuthorityMigration,
 ];

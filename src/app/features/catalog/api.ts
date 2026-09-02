@@ -3,6 +3,8 @@ import type {
   MarketApiProduct,
   MerchantProductPatch,
   ProductCreateInput,
+  ProductImportPreflight,
+  ProductImportTaskResult,
   ProductCategoryPage,
   ProductCommerceDetail,
   InventoryAlertResult,
@@ -123,12 +125,18 @@ export async function createProduct(product: ProductCreateInput,idempotencyKey:s
   if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("商品创建幂等回执无效，请使用同一意图重试");return result.data;
 }
 
-export async function importProducts(products: ProductCreateInput[]): Promise<MarketApiProduct[]> {
-  const response = await apiRequest<{ items: MarketApiProduct[]; count: number }>("/api/products/import", {
+export async function preflightProductImport(products:ProductCreateInput[],idempotencyKey:string):Promise<ProductImportPreflight>{
+  return apiRequest<ProductImportPreflight>("/api/products/import/preflight",{
     method: "POST",
-    body: JSON.stringify({ items: products, idempotency_key:crypto.randomUUID() }),
+    headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({items:products,idempotency_key:idempotencyKey}),
   });
-  return response.items;
+}
+
+export async function importProducts(products: ProductCreateInput[],idempotencyKey:string): Promise<ProductImportTaskResult> {
+  const response=await apiRequestWithMetadata<ProductImportTaskResult>("/api/products/import", {
+    method: "POST",headers:{"Idempotency-Key":idempotencyKey},body: JSON.stringify({ items: products,idempotency_key:idempotencyKey }),
+  });
+  if(response.idempotencyKey!==idempotencyKey||response.idempotencyReplayed===null)throw new Error("商品导入幂等回执无效，请使用同一导入意图重试");return response.data;
 }
 
 export async function getMerchantInventoryAlerts(): Promise<InventoryAlertResult> {

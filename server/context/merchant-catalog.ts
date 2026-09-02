@@ -200,6 +200,47 @@ export interface CatalogTask {
   readonly updated_at: string;
 }
 
+export interface CatalogTaskCursor { readonly at:string;readonly id:string }
+export interface CatalogTaskListQuery { readonly cursor:CatalogTaskCursor|null;readonly limit:number }
+export interface CatalogTaskSummary {
+  readonly id:string;
+  readonly deployment_scope:CatalogTask["deployment_scope"];
+  readonly task_type:CatalogTaskType;
+  readonly status:CatalogTask["status"];
+  readonly item_count:number;
+  readonly success_count:number;
+  readonly failure_count:number;
+  readonly created_at:string;
+  readonly updated_at:string;
+}
+export interface CatalogTaskPage { readonly items:readonly CatalogTaskSummary[];readonly nextCursor:string|null }
+export interface CatalogTaskItemCursor { readonly sourceRow:number;readonly id:string }
+export interface CatalogTaskItemListQuery { readonly cursor:CatalogTaskItemCursor|null;readonly limit:number }
+export interface CatalogTaskItemSummary {
+  readonly id:string;
+  readonly source_row:number|null;
+  readonly target_type:CatalogTaskItemInput["target_type"];
+  readonly target_id:string|null;
+  readonly status:"pending"|"processing"|"succeeded"|"failed"|"rolled_back"|"rollback_failed";
+  readonly error_code:string|null;
+  readonly error_message:string|null;
+  readonly created_at:string;
+  readonly updated_at:string;
+}
+export interface CatalogTaskItemPage { readonly items:readonly CatalogTaskItemSummary[];readonly nextCursor:string|null }
+export interface CatalogTaskMutation { readonly task:CatalogTaskSummary;readonly idempotencyKey:string;readonly replayed:boolean }
+export interface ProductImportPreflightError { readonly source_row:number;readonly code:string;readonly message:string }
+export interface ProductImportPreflight {
+  readonly valid:boolean;
+  readonly checked_at:string;
+  readonly task_type:"product_import";
+  readonly deployment_scope:CatalogTaskInput["deployment_scope"];
+  readonly item_count:number;
+  readonly fingerprint:string|null;
+  readonly items:readonly CatalogTaskItemInput[];
+  readonly errors:readonly ProductImportPreflightError[];
+}
+
 export interface MerchantCatalogRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
   findOwnedStore(accountId: string): Promise<MerchantStore | null>;
@@ -214,9 +255,11 @@ export interface MerchantCatalogRepository {
   saveManufacturingProfile(storeId: string,input: ManufacturingProfileInput): Promise<{ readonly profile: ManufacturingProfile; readonly templatesDeactivated: number }>;
   getProductTemplateContext(storeId: string,productId: string): Promise<ProductTemplateContext | null>;
   saveProductTemplate(storeId: string,productId: string,input: Omit<ProductTemplate,"id" | "store_id" | "product_id" | "template_key" | "category" | "version" | "created_at" | "updated_at">): Promise<ProductTemplateContext>;
-  listCatalogTasks(storeId: string,limit: number): Promise<readonly CatalogTask[]>;
-  executeCatalogTask(storeId: string,actorId: string,input: CatalogTaskInput): Promise<CatalogTask>;
-  rollbackCatalogTask(storeId: string,taskId: string): Promise<CatalogTask>;
+  listCatalogTasks(actorId:string,storeId:string,query:CatalogTaskListQuery): Promise<CatalogTaskPage>;
+  listCatalogTaskItems(actorId:string,storeId:string,taskId:string,query:CatalogTaskItemListQuery):Promise<CatalogTaskItemPage>;
+  preflightProductImport(storeId:string,input:CatalogTaskInput):Promise<ProductImportPreflight>;
+  executeCatalogTask(storeId: string,actorId: string,input: CatalogTaskInput): Promise<CatalogTaskMutation>;
+  rollbackCatalogTask(storeId:string,actorId:string,taskId:string,idempotencyKey:string):Promise<CatalogTaskMutation>;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -255,6 +298,53 @@ export function requireMerchantUuid(value: unknown,label = "标识"): string {
   const normalized = String(value ?? "").trim().toLowerCase();
   if (!UUID_PATTERN.test(normalized)) throw merchantCatalogError(`${label}无效`,400,"MERCHANT_ID_INVALID");
   return normalized;
+}
+
+function catalogTaskCursorTimestamp(value:unknown):string {
+  const result=String(value??"").trim();
+  if(result.length>80||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?Z$/u.test(result)||!Number.isFinite(new Date(result).getTime()))throw new Error("invalid catalog task cursor timestamp");
+  return result;
+}
+
+function catalogTaskPageLimit(value:unknown,label:string,code:string):number {
+  const raw=value==null||value===""?"20":String(value).trim();
+  if(!/^[0-9]+$/u.test(raw))throw merchantCatalogError(`${label}分页大小必须是 1–50 的整数`,400,code);
+  const result=Number(raw);if(!Number.isInteger(result)||result<1||result>50)throw merchantCatalogError(`${label}分页大小必须是 1–50 的整数`,400,code);return result;
+}
+
+function catalogTaskScope(actorId:string,storeId:string):string {
+  return createHash("sha256").update(`merchant-catalog-tasks:${requireMerchantUuid(actorId,"账号")}:${requireMerchantUuid(storeId,"店铺")}`).digest("hex");
+}
+
+export function encodeCatalogTaskCursor(at:unknown,id:unknown,actorId:string,storeId:string):string {
+  return Buffer.from(JSON.stringify({v:1,at:catalogTaskCursorTimestamp(at),id:requireMerchantUuid(id,"目录任务"),scope:catalogTaskScope(actorId,storeId)}),"utf8").toString("base64url");
+}
+
+export function decodeCatalogTaskCursor(value:unknown,actorId:string,storeId:string):CatalogTaskCursor|null {
+  if(value==null||value==="")return null;
+  try{const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;if(parsed.v!==1||parsed.scope!==catalogTaskScope(actorId,storeId))throw new Error("invalid");return{at:catalogTaskCursorTimestamp(parsed.at),id:requireMerchantUuid(parsed.id,"目录任务")};}catch{throw merchantCatalogError("目录任务分页游标无效或与当前账号、店铺不匹配",400,"CATALOG_TASK_CURSOR_INVALID");}
+}
+
+export function normalizeCatalogTaskListQuery(input:{readonly cursor?:unknown;readonly limit?:unknown},actorId:string,storeId:string):CatalogTaskListQuery {
+  return{cursor:decodeCatalogTaskCursor(input.cursor,actorId,storeId),limit:catalogTaskPageLimit(input.limit,"目录任务","CATALOG_TASK_PAGE_LIMIT_INVALID")};
+}
+
+function catalogTaskItemScope(actorId:string,storeId:string,taskId:string):string {
+  return createHash("sha256").update(`merchant-catalog-task-items:${requireMerchantUuid(actorId,"账号")}:${requireMerchantUuid(storeId,"店铺")}:${requireMerchantUuid(taskId,"目录任务")}`).digest("hex");
+}
+
+export function encodeCatalogTaskItemCursor(sourceRow:unknown,id:unknown,actorId:string,storeId:string,taskId:string):string {
+  const row=Number(sourceRow);if(!Number.isInteger(row)||row<1||row>500)throw new Error("invalid catalog task item cursor source row");
+  return Buffer.from(JSON.stringify({v:1,source_row:row,id:requireMerchantUuid(id,"目录任务项"),scope:catalogTaskItemScope(actorId,storeId,taskId)}),"utf8").toString("base64url");
+}
+
+export function decodeCatalogTaskItemCursor(value:unknown,actorId:string,storeId:string,taskId:string):CatalogTaskItemCursor|null {
+  if(value==null||value==="")return null;
+  try{const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>,sourceRow=Number(parsed.source_row);if(parsed.v!==1||parsed.scope!==catalogTaskItemScope(actorId,storeId,taskId)||!Number.isInteger(sourceRow)||sourceRow<1||sourceRow>500)throw new Error("invalid");return{sourceRow,id:requireMerchantUuid(parsed.id,"目录任务项")};}catch{throw merchantCatalogError("目录任务结果分页游标无效或与当前账号、店铺、任务不匹配",400,"CATALOG_TASK_ITEM_CURSOR_INVALID");}
+}
+
+export function normalizeCatalogTaskItemListQuery(input:{readonly cursor?:unknown;readonly limit?:unknown},actorId:string,storeId:string,taskId:string):CatalogTaskItemListQuery {
+  return{cursor:decodeCatalogTaskItemCursor(input.cursor,actorId,storeId,taskId),limit:catalogTaskPageLimit(input.limit,"目录任务结果","CATALOG_TASK_ITEM_PAGE_LIMIT_INVALID")};
 }
 
 function governanceCursorTimestamp(value:unknown):string {
@@ -439,5 +529,13 @@ export function normalizeCatalogTask(body: Record<string,unknown>): CatalogTaskI
 }
 
 export function catalogTaskFingerprint(input: CatalogTaskInput): string {
-  return createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  const normalized=input.task_type!=="product_import"?input:{...input,items:input.items.map(item=>{
+    if(!item.payload.category_id)return item;
+    const {category:_authoritativeDisplayName,...payload}=item.payload;void _authoritativeDisplayName;return{...item,payload};
+  })};
+  return createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+}
+
+export function catalogTaskRollbackFingerprint(storeId:string,taskId:string):string {
+  return createHash("sha256").update(JSON.stringify({action:"rollback",store_id:requireMerchantUuid(storeId,"店铺"),task_id:requireMerchantUuid(taskId,"目录任务")})).digest("hex");
 }

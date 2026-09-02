@@ -182,6 +182,21 @@ export type ProductCommerceDetail = {
 export type ProductCreateInput = Omit<MarketApiProduct, "id" | "created_at">;
 export type MerchantProductPatch = Partial<Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">>;
 
+export type ProductImportPreflight = {
+  valid:boolean;
+  checked_at:string;
+  task_type:"product_import";
+  deployment_scope:"preview"|"production";
+  item_count:number;
+  fingerprint:string|null;
+  items:ProductCreateInput[];
+  errors:Array<{source_row:number;code:string;message:string}>;
+};
+export type ProductImportTaskResult = {
+  task:{id:string;deployment_scope:"preview"|"production";task_type:"product_import";status:"queued"|"running"|"retry_wait"|"completed"|"partial"|"failed"|"rolled_back";item_count:number;success_count:number;failure_count:number;created_at:string;updated_at:string};
+  count:number;
+};
+
 export type InventoryAlertResult = {
   summary: { total:number;out_of_stock:number;critical:number;low:number };
   items: Array<{ product_id:string;product_name:string;product_sku:string|null;variant_id:string;variant_name:string;variant_sku:string|null;stock:number;low_stock_threshold:number;severity:"out_of_stock"|"critical"|"low" }>;

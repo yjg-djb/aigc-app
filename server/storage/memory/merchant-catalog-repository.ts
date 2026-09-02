@@ -1,11 +1,16 @@
 import {
   catalogTaskFingerprint,
+  catalogTaskRollbackFingerprint,
+  encodeCatalogTaskCursor,
+  encodeCatalogTaskItemCursor,
   encodeStoreGovernanceHistoryCursor,
   encodeStoreGovernanceQueueCursor,
   evaluateManufacturingBinding,
   merchantCatalogError,
   qualificationState,
   type CatalogTask,
+  type CatalogTaskInput,
+  type CatalogTaskItemSummary,
   type ManagedProduct,
   type ManufacturingProfile,
   type MerchantCatalogRepository,
@@ -18,9 +23,9 @@ import {
 function clone<T>(value: T): T { return structuredClone(value); }
 function now(): string { return new Date().toISOString(); }
 
-export function createMemoryMerchantCatalogRepository(seedProducts: readonly ManagedProduct[]=[]): MerchantCatalogRepository {
+export function createMemoryMerchantCatalogRepository(seedProducts: readonly ManagedProduct[]=[],seedCategories:readonly {readonly id:string;readonly name:string;readonly status?:"active"|"disabled";readonly allows_products?:boolean}[]=[]): MerchantCatalogRepository {
   const stores=new Map<string,MerchantStore>();const ownerStores=new Map<string,string>();const profiles=new Map<string,ManufacturingProfile>();
-  const templates=new Map<string,ProductTemplate>();const events: StoreGovernanceEvent[]=[];const tasks=new Map<string,CatalogTask>();
+  const templates=new Map<string,ProductTemplate>();const events: StoreGovernanceEvent[]=[];const tasks=new Map<string,CatalogTask>();const taskItems=new Map<string,CatalogTaskItemSummary[]>(),rollbackReceipts=new Map<string,{taskId:string;fingerprint:string}>();
   const products=new Map(seedProducts.map(item=>[item.id,clone(item)]));
   const principals=new Set<string>();
   function storeById(id: string): MerchantStore { const item=stores.get(id);if (!item) throw merchantCatalogError("店铺不存在",404,"STORE_NOT_FOUND");return item; }
@@ -72,13 +77,19 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
     async saveProductTemplate(storeId,productId,input) {
       const product=products.get(productId);if (!product || product.store_id!==storeId) throw merchantCatalogError("商品不存在",404,"MERCHANT_PRODUCT_NOT_FOUND");const key=`${storeId}:${productId}`;const current=templates.get(key);const timestamp=now();const saved: ProductTemplate={ id:current?.id || crypto.randomUUID(),store_id:storeId,product_id:productId,template_key:`merchant-product:${productId}`,category:product.category,...clone(input),version:(current?.version || 0)+1,created_at:current?.created_at || timestamp,updated_at:timestamp };templates.set(key,saved);const manufacturingProfile=profiles.get(storeId) || null;return clone({ product,template:saved,manufacturingProfile,manufacturingBinding:evaluateManufacturingBinding(product,manufacturingProfile,saved) });
     },
-    async listCatalogTasks(storeId,limit) { return clone([...tasks.values()].filter(item=>item.store_id===storeId).slice(0,limit)); },
+    async listCatalogTasks(actorId,storeId,query) { const eligible=[...new Map([...tasks.values()].map(item=>[item.id,item])).values()].filter(item=>item.store_id===storeId&&(!query.cursor||item.created_at<query.cursor.at||(item.created_at===query.cursor.at&&item.id<query.cursor.id))).sort((left,right)=>right.created_at.localeCompare(left.created_at)||right.id.localeCompare(left.id)),page=eligible.slice(0,query.limit),items=page.map(({id,deployment_scope,task_type,status,item_count,success_count,failure_count,created_at,updated_at})=>({id,deployment_scope,task_type,status,item_count,success_count,failure_count,created_at,updated_at})),last=page.at(-1);return clone({items,nextCursor:eligible.length>query.limit&&last?encodeCatalogTaskCursor(last.created_at,last.id,actorId,storeId):null}); },
+    async listCatalogTaskItems(actorId,storeId,taskId,query) { const current=tasks.get(taskId);if(!current||current.store_id!==storeId)throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");const eligible=(taskItems.get(taskId)||[]).filter(item=>!query.cursor||(item.source_row??0)>query.cursor.sourceRow||((item.source_row??0)===query.cursor.sourceRow&&item.id>query.cursor.id)).sort((left,right)=>(left.source_row??0)-(right.source_row??0)||left.id.localeCompare(right.id)),page=eligible.slice(0,query.limit),last=page.at(-1);return clone({items:page,nextCursor:eligible.length>query.limit&&last?.source_row?encodeCatalogTaskItemCursor(last.source_row,last.id,actorId,storeId,taskId):null}); },
+    async preflightProductImport(_storeId,input) {
+      const active=seedCategories.filter(item=>item.status!=="disabled"&&item.allows_products!==false),items:CatalogTaskInput["items"][number][]=[],errors:Array<{source_row:number;code:string;message:string}>=[];
+      input.items.forEach((item,index)=>{const row=item.source_row??index+1,payload=item.payload,category=payload.category_id?active.find(candidate=>candidate.id===String(payload.category_id)):active.filter(candidate=>candidate.name===String(payload.category??"").trim()).length===1?active.find(candidate=>candidate.name===String(payload.category??"").trim()):undefined,name=String(payload.name??"").trim();if(!category||name.length<2){errors.push({source_row:row,code:!category?"PRODUCT_IMPORT_CATEGORY_NOT_ACTIVE":"PRODUCT_IMPORT_ROW_INVALID",message:!category?`第 ${row} 行平台分类不存在、已停用或不唯一`:`第 ${row} 行商品名称无效`});return;}items.push({...item,source_row:row,target_type:"product",target_id:null,payload:{...payload,name,category:category.name,category_id:category.id,status:payload.status==="pending_review"?"pending_review":"draft"}});});
+      const normalized:{task_type:"product_import";deployment_scope:CatalogTaskInput["deployment_scope"];idempotency_key:string;items:CatalogTaskInput["items"]}={...input,task_type:"product_import",items};return{valid:errors.length===0,checked_at:now(),task_type:"product_import",deployment_scope:input.deployment_scope,item_count:input.items.length,fingerprint:errors.length?null:catalogTaskFingerprint(normalized),items,errors};
+    },
     async executeCatalogTask(storeId,actorId,input) {
       const receiptKey=`${storeId}:${input.idempotency_key}`;const fingerprint=catalogTaskFingerprint(input);const existing=tasks.get(receiptKey);
-      if (existing) { if (existing.request_fingerprint!==fingerprint) throw merchantCatalogError("幂等键冲突",409,"CATALOG_TASK_IDEMPOTENCY_CONFLICT");return clone(existing); }
+      if (existing) { if (existing.request_fingerprint!==fingerprint) throw merchantCatalogError("幂等键冲突",409,"CATALOG_TASK_IDEMPOTENCY_CONFLICT");return {task:clone({id:existing.id,deployment_scope:existing.deployment_scope,task_type:existing.task_type,status:existing.status,item_count:existing.item_count,success_count:existing.success_count,failure_count:existing.failure_count,created_at:existing.created_at,updated_at:existing.updated_at}),idempotencyKey:input.idempotency_key,replayed:true}; }
       const timestamp=now();const item: CatalogTask={ id:crypto.randomUUID(),store_id:storeId,created_by:actorId,deployment_scope:input.deployment_scope,task_type:input.task_type,status:"completed",idempotency_key:input.idempotency_key,request_fingerprint:fingerprint,item_count:input.items.length,success_count:input.items.length,failure_count:0,result:{ count:input.items.length,preview:input.deployment_scope==="preview" },created_at:timestamp,updated_at:timestamp };
-      tasks.set(receiptKey,item);tasks.set(item.id,item);return clone(item);
+      const summaries=input.items.map((candidate,index):CatalogTaskItemSummary=>({id:crypto.randomUUID(),source_row:candidate.source_row??index+1,target_type:candidate.target_type,target_id:candidate.target_id,status:"succeeded",error_code:null,error_message:null,created_at:timestamp,updated_at:timestamp}));taskItems.set(item.id,summaries);tasks.set(receiptKey,item);tasks.set(item.id,item);return {task:clone({id:item.id,deployment_scope:item.deployment_scope,task_type:item.task_type,status:item.status,item_count:item.item_count,success_count:item.success_count,failure_count:item.failure_count,created_at:item.created_at,updated_at:item.updated_at}),idempotencyKey:input.idempotency_key,replayed:false};
     },
-    async rollbackCatalogTask(storeId,taskId) { const current=tasks.get(taskId);if (!current || current.store_id!==storeId) throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");const updated={ ...current,status:"rolled_back" as const,updated_at:now() };tasks.set(taskId,updated);tasks.set(`${storeId}:${current.idempotency_key}`,updated);return clone(updated); },
+    async rollbackCatalogTask(storeId,_actorId,taskId,idempotencyKey) { const current=tasks.get(taskId);if (!current || current.store_id!==storeId) throw merchantCatalogError("目录任务不存在",404,"CATALOG_TASK_NOT_FOUND");const receiptKey=`${storeId}:${idempotencyKey}`,receipt=rollbackReceipts.get(receiptKey),fingerprint=catalogTaskRollbackFingerprint(storeId,taskId);if(receipt&&(receipt.taskId!==taskId||receipt.fingerprint!==fingerprint))throw merchantCatalogError("回滚幂等键已用于其他目录任务",409,"CATALOG_TASK_ROLLBACK_IDEMPOTENCY_CONFLICT");if(current.status==="rolled_back"){if(!receipt)throw merchantCatalogError("目录任务回滚回执不匹配",409,"CATALOG_TASK_ROLLBACK_RECEIPT_CONFLICT");return{task:clone({id:current.id,deployment_scope:current.deployment_scope,task_type:current.task_type,status:current.status,item_count:current.item_count,success_count:current.success_count,failure_count:current.failure_count,created_at:current.created_at,updated_at:current.updated_at}),idempotencyKey,replayed:true};}const updated={ ...current,status:"rolled_back" as const,updated_at:now() };rollbackReceipts.set(receiptKey,{taskId,fingerprint});tasks.set(taskId,updated);tasks.set(`${storeId}:${current.idempotency_key}`,updated);return{task:clone({id:updated.id,deployment_scope:updated.deployment_scope,task_type:updated.task_type,status:updated.status,item_count:updated.item_count,success_count:updated.success_count,failure_count:updated.failure_count,created_at:updated.created_at,updated_at:updated.updated_at}),idempotencyKey,replayed:false}; },
   };
 }
