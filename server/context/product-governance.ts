@@ -36,6 +36,10 @@ export interface ProductVariant {
   readonly stock: number;readonly low_stock_threshold: number;readonly weight_grams: number|null;readonly manufacturing_spec: Readonly<Record<string,unknown>>;
   readonly created_at: string;readonly updated_at: string;
 }
+export interface ProductVariantListCursor { readonly at:string;readonly id:string }
+export interface ProductVariantListQuery { readonly cursor:ProductVariantListCursor|null;readonly limit:number }
+export interface ProductVariantPage { readonly items:readonly ProductVariant[];readonly nextCursor:string|null }
+export interface ProductVariantMutationResult<T> { readonly item:T;readonly replayed:boolean }
 export interface ProductReviewVersion {
   readonly id: string;readonly product_id: string;readonly store_id: string;readonly version: number;readonly base_version_id: string|null;
   readonly status: "pending"|"approved"|"rejected"|"withdrawn";readonly snapshot: Readonly<Record<string,unknown>>;readonly submitted_by: string|null;
@@ -72,11 +76,11 @@ export interface ProductGovernanceRepository {
   listMerchantProducts(actorId: string,storeId: string,query: MerchantProductListQuery): Promise<MerchantProductPage>;
   createProduct(storeId: string,actorId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;
   updateProduct(storeId: string,actorId: string,productId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;
-  listVariants(storeId: string,productId: string): Promise<readonly ProductVariant[]>;
-  createVariant(storeId: string,actorId: string,productId: string,input: ProductVariantInput,idempotencyKey: string): Promise<ProductVariant>;
-  generateVariants(storeId: string,actorId: string,productId: string,input: ProductVariantGenerationInput): Promise<ProductVariantGenerationResult>;
-  updateVariant(storeId: string,actorId: string,productId: string,variantId: string,input: ProductVariantInput,idempotencyKey: string): Promise<ProductVariant>;
-  deleteVariant(storeId: string,actorId: string,productId: string,variantId: string,idempotencyKey: string): Promise<{ readonly id:string }>;
+  listVariants(actorId:string,storeId:string,productId:string,query:ProductVariantListQuery):Promise<ProductVariantPage>;
+  createVariant(storeId: string,actorId: string,productId: string,input: ProductVariantInput,idempotencyKey: string): Promise<ProductVariantMutationResult<ProductVariant>>;
+  generateVariants(storeId: string,actorId: string,productId: string,input: ProductVariantGenerationInput): Promise<ProductVariantMutationResult<ProductVariantGenerationResult>>;
+  updateVariant(storeId: string,actorId: string,productId: string,variantId: string,input: ProductVariantInput,expectedUpdatedAt:string,idempotencyKey: string): Promise<ProductVariantMutationResult<ProductVariant>>;
+  deleteVariant(storeId: string,actorId: string,productId: string,variantId: string,expectedUpdatedAt:string,idempotencyKey: string): Promise<ProductVariantMutationResult<{ readonly id:string }>>;
   listInventoryAlerts(storeId: string): Promise<InventoryAlertResult>;
   listInventoryMovements(storeId: string,limit: number): Promise<readonly (InventoryMovement & { readonly product_name:string;readonly variant_name:string;readonly variant_sku:string|null })[]>;
   listReviewQueue(actorId:string,query:ProductReviewQueueQuery):Promise<ProductReviewQueuePage>;
@@ -123,6 +127,34 @@ export function normalizeMerchantProductListQuery(input:{readonly status:unknown
   if(!/^[0-9]+$/u.test(rawLimit)){throw productGovernanceError("商家商品分页大小必须是 1–50 的整数",400,"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID");}
   const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("商家商品分页大小必须是 1–50 的整数",400,"MERCHANT_PRODUCT_PAGE_LIMIT_INVALID");
   return{status:statusValue,cursor:decodeMerchantProductCursor(input.cursor,actorId,storeId,statusValue),limit};
+}
+
+function productVariantCursorScope(actorId:string,storeId:string,productId:string):string{
+  return createHash("sha256").update(`merchant-product-variants:${requireProductUuid(actorId,"账号")}:${requireProductUuid(storeId,"店铺")}:${requireProductUuid(productId,"商品")}`).digest("hex");
+}
+export function encodeProductVariantCursor(at:unknown,id:unknown,actorId:string,storeId:string,productId:string):string{
+  return Buffer.from(JSON.stringify({v:1,at:productCursorTimestamp(at,"product variant"),id:requireProductUuid(id,"规格"),scope:productVariantCursorScope(actorId,storeId,productId)}),"utf8").toString("base64url");
+}
+export function decodeProductVariantCursor(value:unknown,actorId:string,storeId:string,productId:string):ProductVariantListCursor|null{
+  if(value==null||value==="")return null;
+  try{
+    const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");
+    const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;
+    if(parsed.v!==1||parsed.scope!==productVariantCursorScope(actorId,storeId,productId))throw new Error("invalid");
+    return{at:productCursorTimestamp(parsed.at,"product variant"),id:requireProductUuid(parsed.id,"规格")};
+  }catch{throw productGovernanceError("商品规格分页游标无效或与当前账号、店铺、商品不匹配",400,"PRODUCT_VARIANT_CURSOR_INVALID");}
+}
+export function normalizeProductVariantListQuery(input:{readonly cursor:unknown;readonly limit:unknown},actorId:string,storeId:string,productId:string):ProductVariantListQuery{
+  const rawLimit=input.limit==null||input.limit===""?"20":String(input.limit).trim();
+  if(!/^[0-9]+$/u.test(rawLimit))throw productGovernanceError("商品规格分页大小必须是 1–50 的整数",400,"PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
+  const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("商品规格分页大小必须是 1–50 的整数",400,"PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
+  return{cursor:decodeProductVariantCursor(input.cursor,actorId,storeId,productId),limit};
+}
+
+export function requireProductVariantExpectedUpdatedAt(value:unknown):string{
+  const timestamp=String(value??"").trim();
+  if(timestamp.length>80||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?Z$/u.test(timestamp)||!Number.isFinite(new Date(timestamp).getTime()))throw productGovernanceError("规格版本无效，请刷新后重试",400,"PRODUCT_VARIANT_VERSION_INVALID");
+  return timestamp;
 }
 
 function productReviewQueueCursorScope(actorId:string,statusValue:ProductReviewQueueStatus):string{

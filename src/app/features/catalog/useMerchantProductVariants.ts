@@ -1,0 +1,83 @@
+import { useCallback,useEffect,useRef,useState } from "react";
+
+import {
+  createMerchantProductVariant,
+  deleteMerchantProductVariant,
+  generateMerchantProductVariants,
+  listMerchantProductVariants,
+  updateMerchantProductVariant,
+} from "./api";
+import type { ProductVariant,ProductVariantGenerationInput,ProductVariantGenerationResult,ProductVariantInput } from "./types";
+import { useMutationIntent } from "./useMutationIntent";
+
+function message(error:unknown,fallback:string):string{return error instanceof Error?error.message:fallback;}
+
+export function useMerchantProductVariants(productId:string,onChanged:()=>Promise<void>){
+  const [items,setItems]=useState<ProductVariant[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const [error,setError]=useState("");
+  const [continuationError,setContinuationError]=useState("");
+  const [nextCursor,setNextCursor]=useState<string|null>(null);
+  const [hasMore,setHasMore]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState<{kind:"status"|"alert";text:string}|null>(null);
+  const requestRevision=useRef(0),actionRevision=useRef(0),readFailure=useRef(""),busyRef=useRef(false);
+  const {keyFor,clear}=useMutationIntent();
+
+  const load=useCallback(async({cursor=null,append=false}:{cursor?:string|null;append?:boolean}={})=>{
+    const revision=++requestRevision.current;readFailure.current="";
+    if(append)setLoadingMore(true);else setLoading(true);
+    if(append)setContinuationError("");else{setError("");setContinuationError("");}
+    try{
+      const page=await listMerchantProductVariants(productId,{cursor:cursor||undefined,limit:20});
+      if(revision!==requestRevision.current)return false;
+      setItems(current=>append?[...new Map([...current,...page.items].map(item=>[item.id,item])).values()]:page.items);
+      setNextCursor(page.next_cursor);setHasMore(page.has_more);return true;
+    }catch(caught){
+      if(revision!==requestRevision.current)return false;const text=message(caught,"无法读取商品规格");readFailure.current=text;
+      if(append)setContinuationError(text);else{setItems([]);setNextCursor(null);setHasMore(false);setError(text);}return false;
+    }finally{if(revision===requestRevision.current){if(append)setLoadingMore(false);else setLoading(false);}}
+  },[productId]);
+
+  useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load();});return()=>{active=false;requestRevision.current+=1;actionRevision.current+=1;};},[load]);
+
+  const execute=useCallback(async<T,>(signature:string,write:(key:string)=>Promise<T>,success:(result:T)=>string):Promise<boolean>=>{
+    if(busyRef.current)return false;busyRef.current=true;const revision=actionRevision.current,key=keyFor(signature);setBusy(true);setNotice(null);
+    try{
+      const result=await write(key);
+      if(revision!==actionRevision.current)return false;
+      if(!await load())throw new Error(`规格写入回执已确认，但权威规格列表重读失败；请保持同一操作重试${readFailure.current?`：${readFailure.current}`:""}`);
+      await onChanged();if(revision!==actionRevision.current)return false;
+      clear(signature);setNotice({kind:"status",text:success(result)});return true;
+    }catch(caught){
+      if(revision!==actionRevision.current)return false;const text=message(caught,"规格操作失败，请稍后重试");
+      await load();if(revision===actionRevision.current)setNotice({kind:"alert",text});return false;
+    }finally{busyRef.current=false;if(revision===actionRevision.current)setBusy(false);}
+  },[clear,keyFor,load,onChanged]);
+
+  const create=useCallback((input:ProductVariantInput)=>{
+    const signature=JSON.stringify({operation:"create",productId,input});
+    return execute(signature,key=>createMerchantProductVariant(productId,input,key),()=>"新规格已添加，权威列表已更新");
+  },[execute,productId]);
+  const update=useCallback((variant:ProductVariant,input:ProductVariantInput)=>{
+    if(!variant.updated_at){setNotice({kind:"alert",text:"规格版本缺失，请刷新列表后重试"});return Promise.resolve(false);}
+    const signature=JSON.stringify({operation:"update",productId,variantId:variant.id,expectedUpdatedAt:variant.updated_at,input});
+    return execute(signature,key=>updateMerchantProductVariant(productId,variant.id,input,variant.updated_at!,key),()=>"规格与库存已更新，权威列表已确认");
+  },[execute,productId]);
+  const remove=useCallback((variant:ProductVariant)=>{
+    if(!variant.updated_at){setNotice({kind:"alert",text:"规格版本缺失，请刷新列表后重试"});return Promise.resolve(false);}
+    const signature=JSON.stringify({operation:"delete",productId,variantId:variant.id,expectedUpdatedAt:variant.updated_at});
+    return execute(signature,key=>deleteMerchantProductVariant(productId,variant.id,variant.updated_at!,key),()=>"规格已删除，权威列表已确认");
+  },[execute,productId]);
+  const generate=useCallback((input:ProductVariantGenerationInput)=>{
+    const signature=JSON.stringify({operation:"generate",productId,input});
+    return execute<ProductVariantGenerationResult>(signature,key=>generateMerchantProductVariants(productId,input,key),result=>`已生成 ${result.items.length} 个规格组合${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}；权威列表已更新`);
+  },[execute,productId]);
+
+  return{
+    items,loading,loadingMore,error,continuationError,nextCursor,hasMore,busy,notice,
+    reload:()=>load(),loadMore:()=>nextCursor&&!loadingMore?load({cursor:nextCursor,append:true}):Promise.resolve(false),
+    create,update,remove,generate,clearNotice:()=>setNotice(null),reportError:(text:string)=>setNotice({kind:"alert",text}),
+  };
+}

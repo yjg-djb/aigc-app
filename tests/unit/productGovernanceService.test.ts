@@ -48,6 +48,18 @@ describe("product governance service",()=>{
     const second=await service.generateVariants(merchant,product.id,{...body,idempotency_key:"fc000000-0000-4000-8000-00000000000c"});expect(second).toMatchObject({items:[],skipped:2});
   });
 
+  it("binds variant pages and mutation receipts to the account, product, version, and caller intent",async()=>{
+    const otherMerchant:IdentityPrincipal={...merchant,accountId:"f1100000-0000-4000-8000-000000000011",subject:"f11"},otherStore={id:"f2100000-0000-4000-8000-000000000012",owner_id:otherMerchant.accountId,name:"另一测试店",status:"active" as const};
+    const repository=createMemoryProductGovernanceRepository({stores:[store,otherStore]}),service=createProductGovernanceService(repository),product=await service.createProduct(merchant,{name:"分页规格商品",category:"配饰",base_price:88,status:"draft",idempotency_key:"f3300000-0000-4000-8000-000000000003"});
+    const variantBody={name:"规格 1",price:88,stock:2,low_stock_threshold:5,idempotency_key:"f3400000-0000-4000-8000-000000000004"};
+    const created=await service.createVariantMutation(merchant,product.id,variantBody,variantBody.idempotency_key),replay=await service.createVariantMutation(merchant,product.id,variantBody,variantBody.idempotency_key);expect(created).toMatchObject({key:variantBody.idempotency_key,replayed:false,item:{name:"规格 1"}});expect(replay).toMatchObject({key:variantBody.idempotency_key,replayed:true,item:{id:created.item.id}});
+    await expect(service.createVariantMutation(merchant,product.id,variantBody,"f3500000-0000-4000-8000-000000000005")).rejects.toMatchObject({code:"PRODUCT_VARIANT_IDEMPOTENCY_KEY_MISMATCH"});
+    for(const index of [2,3]){const key=`f3600000-0000-4000-8000-${String(index).padStart(12,"0")}`;await service.createVariantMutation(merchant,product.id,{...variantBody,name:`规格 ${index}`,idempotency_key:key},key);}
+    const first=await service.listVariants(merchant,product.id,null,"1"),second=await service.listVariants(merchant,product.id,first.next_cursor,"1");expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(second.items).toHaveLength(1);expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
+    await expect(service.listVariants(otherMerchant,product.id,first.next_cursor,"1")).rejects.toMatchObject({code:"PRODUCT_VARIANT_CURSOR_INVALID"});await expect(service.listVariants(merchant,product.id,null,"51")).rejects.toMatchObject({code:"PRODUCT_VARIANT_PAGE_LIMIT_INVALID"});
+    const updateKey="f3700000-0000-4000-8000-000000000007",updated=await service.updateVariantMutation(merchant,product.id,created.item.id,{...variantBody,name:"规格 1 更新",stock:1,expected_updated_at:created.item.updated_at,idempotency_key:updateKey},updateKey);expect(updated).toMatchObject({key:updateKey,replayed:false,item:{name:"规格 1 更新",stock:1}});await expect(service.updateVariantMutation(merchant,product.id,created.item.id,{...variantBody,expected_updated_at:"2020-01-01T00:00:00.000000Z",idempotency_key:"f3800000-0000-4000-8000-000000000008"},"f3800000-0000-4000-8000-000000000008")).rejects.toMatchObject({code:"PRODUCT_VARIANT_STATE_CONFLICT"});
+  });
+
   it("strictly pages merchant products and binds continuation to the status filter",async()=>{
     const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository);
     for(const [index,status] of ["draft","draft","pending_review"].entries())await service.createProduct(merchant,{name:`分页商品 ${index}`,category:"配饰",base_price:80+index,description:"商家商品分页合同",cover_url:"https://example.test/page.webp",status,idempotency_key:`fd000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`});

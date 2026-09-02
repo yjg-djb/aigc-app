@@ -12,7 +12,11 @@ import {
   reviewProduct,
   reviewProductsBatch,
   createProduct,
+  createMerchantProductVariant,
+  deleteMerchantProductVariant,
+  listMerchantProductVariants,
   updateMerchantProduct,
+  updateMerchantProductVariant,
 } from "../../src/app/features/catalog/api";
 import { searchDiscovery } from "../../src/app/features/discover/api";
 import { getPublicMarketExperience } from "../../src/app/features/marketplace/api";
@@ -72,6 +76,18 @@ describe("public catalog feature APIs", () => {
     const key="c1000000-0000-4000-8000-000000000001",product={name:"商品",category:"配饰",resource_type:"product" as const,base_price:99};
     apiRequestWithMetadata.mockResolvedValueOnce({data:{id:"product-1"},idempotencyKey:"different",idempotencyReplayed:false}).mockResolvedValueOnce({data:{id:"product-1"},idempotencyKey:key,idempotencyReplayed:null});
     await expect(createProduct(product,key)).rejects.toThrow("商品创建幂等回执无效");await expect(updateMerchantProduct("product-1",{status:"draft"},undefined,key)).rejects.toThrow("商品更新幂等回执无效");
+  });
+
+  it("encodes bounded variant pages and binds variant writes to one caller-owned key and version",async()=>{
+    const key="c3000000-0000-4000-8000-000000000003",deleteKey="c4000000-0000-4000-8000-000000000004",input={name:"黑色",sku:null,barcode:null,image_url:null,attributes:{颜色:"黑色"},price:99,stock:3,low_stock_threshold:5,weight_grams:null,manufacturing_spec:{}},version="2026-09-02T00:00:00.123456Z";
+    apiRequest.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false});apiRequestWithMetadata.mockResolvedValueOnce({data:{id:"variant-1"},idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:{id:"variant-1"},idempotencyKey:key,idempotencyReplayed:true}).mockResolvedValueOnce({data:{id:"variant-1"},idempotencyKey:deleteKey,idempotencyReplayed:false});
+    await listMerchantProductVariants("product/id",{cursor:"opaque+/cursor=",limit:17});await createMerchantProductVariant("product/id",input,key);await updateMerchantProductVariant("product/id","variant/id",input,version,key);await deleteMerchantProductVariant("product/id","variant/id",version,deleteKey);
+    expect(apiRequest).toHaveBeenCalledWith("/api/merchant/products/product%2Fid/variants?limit=17&cursor=opaque%2B%2Fcursor%3D");expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,"/api/merchant/products/product%2Fid/variants",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({...input,idempotency_key:key})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,"/api/merchant/products/product%2Fid/variants/variant%2Fid",{method:"PATCH",headers:{"Idempotency-Key":key},body:JSON.stringify({...input,expected_updated_at:version,idempotency_key:key})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(3,"/api/merchant/products/product%2Fid/variants/variant%2Fid",{method:"DELETE",headers:{"Idempotency-Key":deleteKey},body:JSON.stringify({expected_updated_at:version,idempotency_key:deleteKey})});
+  });
+
+  it("fails explicitly when a variant receipt is missing or belongs to another intent",async()=>{
+    const key="c3000000-0000-4000-8000-000000000003",input={name:"黑色",sku:null,barcode:null,image_url:null,attributes:{},price:99,stock:3,low_stock_threshold:5,weight_grams:null,manufacturing_spec:{}};apiRequestWithMetadata.mockResolvedValueOnce({data:{id:"variant-1"},idempotencyKey:"different",idempotencyReplayed:false}).mockResolvedValueOnce({data:{id:"variant-1"},idempotencyKey:key,idempotencyReplayed:null});
+    await expect(createMerchantProductVariant("product-1",input,key)).rejects.toThrow("商品规格幂等回执无效");await expect(deleteMerchantProductVariant("product-1","variant-1","2026-09-02T00:00:00.000000Z",key)).rejects.toThrow("商品规格幂等回执无效");
   });
 
   it("encodes review continuation and preserves caller-owned write keys",async()=>{

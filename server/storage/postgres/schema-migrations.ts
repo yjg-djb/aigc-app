@@ -2049,6 +2049,23 @@ create index stores_governance_missing_qualification_page_idx on stores(updated_
 `;
 const merchantStoreGovernancePaginationMigration:PostgresMigration={id:"0050_merchant_store_governance_pagination",checksum:createHash("sha256").update(merchantStoreGovernancePaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantStoreGovernancePaginationSql);}};
 
+const merchantProductVariantHardeningSql=`
+do $$ begin
+ if exists(select 1 from product_variants group by product_id having count(*)>500) then raise exception 'PRODUCT_VARIANT_LIMIT_EXCEEDED';end if;
+end $$;
+create index product_variants_product_updated_page_idx on product_variants(product_id,updated_at desc,id desc);
+create or replace function enforce_product_variant_limit() returns trigger language plpgsql as $$
+begin
+ if tg_op='UPDATE' and old.product_id=new.product_id then return new;end if;
+ perform pg_advisory_xact_lock(hashtextextended('product-variant-limit:'||new.product_id::text,0));
+ if (select count(*) from product_variants where product_id=new.product_id)>=500 then raise exception 'PRODUCT_VARIANT_LIMIT_EXCEEDED';end if;
+ return new;
+end $$;
+drop trigger if exists product_variants_limit_guard on product_variants;
+create trigger product_variants_limit_guard before insert or update of product_id on product_variants for each row execute function enforce_product_variant_limit();
+`;
+const merchantProductVariantHardeningMigration:PostgresMigration={id:"0051_merchant_product_variant_hardening",checksum:createHash("sha256").update(merchantProductVariantHardeningSql).digest("hex"),async up(transaction){await transaction.query(merchantProductVariantHardeningSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2100,4 +2117,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   productReviewAuthorizationAuditMigration,
   merchantStoreAuthorizationAuditMigration,
   merchantStoreGovernancePaginationMigration,
+  merchantProductVariantHardeningMigration,
 ];

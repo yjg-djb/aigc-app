@@ -1,4 +1,4 @@
-import { render,screen,waitFor } from "@testing-library/react";
+import { configure,render,screen,waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
@@ -12,10 +12,13 @@ vi.mock("../../src/app/features/merchant/MerchantInventoryCenter",()=>({Merchant
 
 import { StoreProductManagerPage } from "../../src/app/components/StoreProductManagerPage";
 
+configure({asyncUtilTimeout:5000});
+
 function product(id:string,name:string){return{id,store_id:"c1000000-0000-4000-8000-000000000001",name,category:"配饰",resource_type:"product" as const,base_price:99,status:"draft" as const,updated_at:"2026-09-01T00:00:00.000Z"};}
+function variant(id:string,name:string){return{id,product_id:"c2000000-0000-4000-8000-000000000002",name,sku:null,barcode:null,image_url:null,attributes:{},price:99,price_version:"c5000000-0000-4000-8000-000000000005",price_updated_at:"2026-09-02T00:00:00.123456Z",stock:2,low_stock_threshold:5,weight_grams:null,manufacturing_spec:{},created_at:"2026-09-02T00:00:00.123456Z",updated_at:"2026-09-02T00:00:00.123456Z"};}
 
 describe("StoreProductManagerPage merchant product pagination",()=>{
-  beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();catalog.listMerchantProductVariants.mockResolvedValue([]);catalog.listMerchantProducts.mockResolvedValue({items:[],next_cursor:null,has_more:false});});
+  beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();catalog.listMerchantProductVariants.mockResolvedValue({items:[],next_cursor:null,has_more:false});catalog.listMerchantProducts.mockResolvedValue({items:[],next_cursor:null,has_more:false});});
 
   it("keeps continuation failures visible and retries with cross-page deduplication",async()=>{
     const first=product("c2000000-0000-4000-8000-000000000002","第一页商品"),second=product("c3000000-0000-4000-8000-000000000003","第二页商品");
@@ -50,5 +53,17 @@ describe("StoreProductManagerPage merchant product pagination",()=>{
     const storeId="c1000000-0000-4000-8000-000000000001";catalog.listMerchantProducts.mockResolvedValueOnce({items:[],next_cursor:null,has_more:false}).mockRejectedValueOnce(new Error("权威重读失败，Trace ID：read-1")).mockResolvedValueOnce({items:[product("c9000000-0000-4000-8000-000000000009","无品牌商品")],next_cursor:null,has_more:false});catalog.listMerchantPolicyOptions.mockResolvedValue({checked_at:"2026-09-02T01:02:03.123456Z",store_id:storeId,collection:"all",brands:[],brand_has_more:false,brand_next_cursor:null,licenses:[],license_has_more:false,license_next_cursor:null});catalog.createProduct.mockResolvedValue({id:"c9000000-0000-4000-8000-000000000009"});
     const user=userEvent.setup(),onChanged=vi.fn(async()=>undefined);render(<StoreProductManagerPage store={{id:storeId,name:"测试店",slug:"test-store",store_type:"merchant",status:"active"}} onBack={vi.fn()} onChanged={onChanged} />);await user.click(await screen.findByRole("button",{name:"新增商品"}));await user.type(screen.getByPlaceholderText("商品名称 *"),"无品牌商品");await user.type(screen.getByPlaceholderText("价格 *"),"88");await user.type(screen.getByPlaceholderText("也可以粘贴已有图片 URL"),"https://example.test/no-brand.webp");
     const submit=screen.getByRole("button",{name:"提交平台审核"});await user.click(submit);expect(await screen.findByText(/权威商品列表重读失败/)).toHaveTextContent("Trace ID：read-1");await user.click(submit);await waitFor(()=>expect(catalog.createProduct).toHaveBeenCalledTimes(2));expect(catalog.createProduct.mock.calls[1][1]).toBe(catalog.createProduct.mock.calls[0][1]);expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps variant continuation failures visible and deduplicates the retried page",async()=>{
+    const first=variant("c6000000-0000-4000-8000-000000000006","黑色"),second=variant("c7000000-0000-4000-8000-000000000007","白色");catalog.listMerchantProducts.mockResolvedValue({items:[product("c2000000-0000-4000-8000-000000000002","分页规格商品")],next_cursor:null,has_more:false});catalog.listMerchantProductVariants.mockResolvedValueOnce({items:[first],next_cursor:"variant-cursor",has_more:true}).mockRejectedValueOnce(new Error("规格续页失败，Trace ID：variant-page")).mockResolvedValueOnce({items:[first,second],next_cursor:null,has_more:false});
+    const user=userEvent.setup();render(<StoreProductManagerPage store={{id:"c1000000-0000-4000-8000-000000000001",name:"测试店",slug:"test-store",store_type:"merchant",status:"active"}} onBack={vi.fn()} onChanged={vi.fn(async()=>undefined)} />);await user.click(await screen.findByRole("button",{name:"规格"}));expect(await screen.findByText("黑色",{},{timeout:5000})).toBeInTheDocument();expect(screen.getByText("已加载 1 个规格，可继续加载")).toHaveAttribute("aria-live","polite");
+    await user.click(screen.getByRole("button",{name:"加载更多规格"}));expect(await screen.findByRole("alert")).toHaveTextContent("variant-page");await user.click(screen.getByRole("button",{name:"重试加载下一页规格"}));expect(await screen.findByText("白色")).toBeInTheDocument();expect(screen.getAllByText("黑色")).toHaveLength(1);expect(screen.getByText("已加载全部 2 个规格")).toBeInTheDocument();expect(catalog.listMerchantProductVariants).toHaveBeenNthCalledWith(3,"c2000000-0000-4000-8000-000000000002",{cursor:"variant-cursor",limit:20});
+  });
+
+  it("reuses the exact variant create intent after failure and confirms an authoritative reread",async()=>{
+    catalog.listMerchantProducts.mockResolvedValue({items:[product("c2000000-0000-4000-8000-000000000002","幂等规格商品")],next_cursor:null,has_more:false});catalog.createMerchantProductVariant.mockRejectedValueOnce(new Error("规格写入结果未知，Trace ID：variant-write")).mockResolvedValueOnce(variant("c8000000-0000-4000-8000-000000000008","银色"));
+    const user=userEvent.setup(),onChanged=vi.fn(async()=>undefined);render(<StoreProductManagerPage store={{id:"c1000000-0000-4000-8000-000000000001",name:"测试店",slug:"test-store",store_type:"merchant",status:"active"}} onBack={vi.fn()} onChanged={onChanged} />);await user.click(await screen.findByRole("button",{name:"规格"}));await user.click(await screen.findByRole("button",{name:"新增单个规格"}));await user.type(screen.getByLabelText("规格名称（必填）"),"银色");await user.clear(screen.getByLabelText("库存数量"));await user.type(screen.getByLabelText("库存数量"),"3");
+    const submit=screen.getByRole("button",{name:"添加规格"});await user.click(submit);expect(await screen.findByRole("alert")).toHaveTextContent("variant-write");await user.click(submit);await waitFor(()=>expect(catalog.createMerchantProductVariant).toHaveBeenCalledTimes(2));const firstKey=catalog.createMerchantProductVariant.mock.calls[0][2],retryKey=catalog.createMerchantProductVariant.mock.calls[1][2];expect(firstKey).toMatch(/^[0-9a-f-]{36}$/u);expect(retryKey).toBe(firstKey);expect(onChanged).toHaveBeenCalledTimes(1);expect(await screen.findByRole("status")).toHaveTextContent("权威列表已更新");
   });
 });

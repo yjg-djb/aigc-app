@@ -9,10 +9,16 @@ describe("product governance routes",()=>{
     expect(createProductMutation).toHaveBeenCalledWith({id:"merchant"},body,key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","true");expect(sent).toEqual([{status:201,payload:{id:"product"}}]);
   });
   it("routes variant combination generation before a variant id mutation",async()=>{
-    const generateVariants=vi.fn(async(_principal:unknown,_id:string,body:unknown)=>body);const service=new Proxy({generateVariants} as Record<string,unknown>,{get(target,key){return target[key as string]||vi.fn();}}) as never;const sent:unknown[]=[];
-    const route=createProductGovernanceRoutes({service,authenticate:async()=>({id:"merchant"}),readJsonBody:async()=>({axes:[]}),send:(_res,status,payload)=>sent.push({status,payload})});
-    const productId="f8000000-0000-4000-8000-000000000008";await route({req:{method:"POST",headers:{"idempotency-key":"f9000000-0000-4000-8000-000000000009"}} as never,res:{} as never,url:new URL(`http://test/api/merchant/products/${productId}/variants/generate`)});
-    expect(generateVariants).toHaveBeenCalledWith({id:"merchant"},productId,{axes:[],idempotency_key:"f9000000-0000-4000-8000-000000000009"});expect(sent[0]).toMatchObject({status:201});
+    const key="f9000000-0000-4000-8000-000000000009",body={axes:[],idempotency_key:key},generateVariantsMutation=vi.fn(async()=>({item:{items:[],skipped:0},key,replayed:false}));const service=new Proxy({generateVariantsMutation} as Record<string,unknown>,{get(target,name){return target[name as string]||vi.fn();}}) as never,sent:unknown[]=[],setHeader=vi.fn();
+    const route=createProductGovernanceRoutes({service,authenticate:async()=>({id:"merchant"}),readJsonBody:async()=>body,send:(_res,status,payload)=>sent.push({status,payload})});
+    const productId="f8000000-0000-4000-8000-000000000008";await route({req:{method:"POST",headers:{"idempotency-key":key}} as never,res:{setHeader} as never,url:new URL(`http://test/api/merchant/products/${productId}/variants/generate`)});
+    expect(generateVariantsMutation).toHaveBeenCalledWith({id:"merchant"},productId,body,key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(sent).toEqual([{status:201,payload:{items:[],skipped:0}}]);
+  });
+  it("forwards strict product variant pagination scope",async()=>{
+    const listVariants=vi.fn(async()=>({items:[],next_cursor:null,has_more:false}));const service=new Proxy({listVariants} as Record<string,unknown>,{get(target,name){return target[name as string]||vi.fn();}}) as never,sent:unknown[]=[];
+    const route=createProductGovernanceRoutes({service,authenticate:async()=>({id:"merchant"}),readJsonBody:async()=>({}),send:(_res,status,payload)=>sent.push({status,payload})});
+    const productId="f8100000-0000-4000-8000-000000000008";await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL(`http://test/api/merchant/products/${productId}/variants?cursor=variant_cursor&limit=17`)});
+    expect(listVariants).toHaveBeenCalledWith({id:"merchant"},productId,"variant_cursor","17");expect(sent).toEqual([{status:200,payload:{items:[],next_cursor:null,has_more:false}}]);
   });
   it("forwards strict merchant product page scope to the service",async()=>{
     const listMerchantProducts=vi.fn(async()=>({items:[],next_cursor:null,has_more:false}));const service=new Proxy({listMerchantProducts} as Record<string,unknown>,{get(target,key){return target[key as string]||vi.fn();}}) as never;const sent:unknown[]=[];

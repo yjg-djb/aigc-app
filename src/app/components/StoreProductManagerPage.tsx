@@ -9,25 +9,17 @@ import {
   Package,
   Pencil,
   Plus,
-  Sparkles,
   Store,
-  Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import {
-  createMerchantProductVariant,
   createProduct,
-  deleteMerchantProductVariant,
-  generateMerchantProductVariants,
   importProducts,
-  listMerchantProductVariants,
   listMerchantProducts,
-  updateMerchantProductVariant,
   updateMerchantProduct,
   uploadProductImage,
 } from "../features/catalog/api";
-import type { MarketApiProduct, MerchantProductListStatus, ProductVariant, ProductVariantInput } from "../features/catalog/types";
+import type { MarketApiProduct, MerchantProductListStatus } from "../features/catalog/types";
 import { merchantPolicySelectionIssue,type MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
 import { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
 import { useMutationIntent } from "../features/catalog/useMutationIntent";
@@ -36,6 +28,7 @@ import type { MerchantStore } from "../features/merchant/types";
 const MerchantProductPolicySection=lazy(()=>import("../features/catalog/MerchantProductPolicySection").then(module=>({default:module.MerchantProductPolicySection})));
 const MerchantManufacturingPanel=lazy(()=>import("../features/merchant/MerchantManufacturingPanel").then(module=>({default:module.MerchantManufacturingPanel})));
 const MerchantInventoryCenter=lazy(()=>import("../features/merchant/MerchantInventoryCenter").then(module=>({default:module.MerchantInventoryCenter})));
+const MerchantProductVariantManager=lazy(()=>import("../features/catalog/MerchantProductVariantManager").then(module=>({default:module.MerchantProductVariantManager})));
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -54,20 +47,6 @@ type ProductForm = {
   brandId: string|null;
   licenseId: string|null;
 };
-type VariantForm = {
-  name: string;
-  sku: string;
-  barcode: string;
-  imageUrl: string;
-  price: string;
-  stock: string;
-  lowStockThreshold: string;
-  weightGrams: string;
-  color: string;
-  size: string;
-  material: string;
-  process: string;
-};
 
 const PRODUCT_CATEGORIES = ["戒指", "项链", "手链", "耳饰", "服装", "滑雪装备", "服装配饰", "汽车配饰", "电子饰品", "箱包", "礼物推荐"];
 const EMPTY_FORM: ProductForm = {
@@ -85,20 +64,6 @@ const EMPTY_FORM: ProductForm = {
   policyMode:"none",
   brandId:null,
   licenseId:null,
-};
-const EMPTY_VARIANT_FORM: VariantForm = {
-  name: "",
-  sku: "",
-  barcode: "",
-  imageUrl: "",
-  price: "",
-  stock: "0",
-  lowStockThreshold: "5",
-  weightGrams: "",
-  color: "",
-  size: "",
-  material: "",
-  process: "",
 };
 
 function parseCatalogImport(text: string): ProductDraft[] {
@@ -157,40 +122,6 @@ function productToForm(product: MarketApiProduct): ProductForm {
   };
 }
 
-function variantToForm(variant: ProductVariant): VariantForm {
-  return {
-    name: variant.name,
-    sku: variant.sku || "",
-    barcode:variant.barcode || "",
-    imageUrl:variant.image_url || "",
-    price: String(variant.price),
-    stock: String(variant.stock),
-    lowStockThreshold:String(variant.low_stock_threshold ?? 5),
-    weightGrams:variant.weight_grams == null ? "" : String(variant.weight_grams),
-    color: variant.attributes?.颜色 || "",
-    size: variant.attributes?.尺寸 || "",
-    material:String(variant.manufacturing_spec?.material || ""),
-    process:String(variant.manufacturing_spec?.process || ""),
-  };
-}
-
-function variantDraft(form: VariantForm): ProductVariantInput {
-  return {
-    name: form.name.trim(),
-    sku: form.sku.trim() || null,
-    barcode:form.barcode.trim() || null,
-    image_url:form.imageUrl.trim() || null,
-    price: Number(form.price || 0),
-    stock: Number(form.stock || 0),
-    low_stock_threshold:Number(form.lowStockThreshold || 0),
-    weight_grams:form.weightGrams ? Number(form.weightGrams) : null,
-    manufacturing_spec:{ material:form.material.trim(),process:form.process.trim() },
-    attributes: Object.fromEntries([
-      ["颜色", form.color.trim()],
-      ["尺寸", form.size.trim()],
-    ].filter(([, value]) => Boolean(value))),
-  };
-}
 
 function statusMeta(status?: MarketApiProduct["status"]) {
   if (status === "active") return { label: "已上架", className: "bg-emerald-50 text-emerald-700" };
@@ -236,14 +167,6 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
   const [variantProduct, setVariantProduct] = useState<MarketApiProduct | null>(null);
-  const [variants, setVariants] = useState<ProductVariant[]>([]);
-  const [variantLoading, setVariantLoading] = useState(false);
-  const [variantBusy, setVariantBusy] = useState(false);
-  const [variantFormOpen, setVariantFormOpen] = useState(false);
-  const [variantGenerationOpen,setVariantGenerationOpen]=useState(false);
-  const [variantGeneration,setVariantGeneration]=useState({axes:"color|颜色|\nsize|尺寸|",skuPrefix:"",price:"",stock:"0",lowStockThreshold:"5"});
-  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
-  const [variantForm, setVariantForm] = useState<VariantForm>(EMPTY_VARIANT_FORM);
   const productRequestRevision=useRef(0);
   const productReadFailure=useRef("");
   const policyOptions=useMerchantPolicyOptions(store.id,mode==="form");
@@ -269,7 +192,6 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
 
   useEffect(() => { let active=true;queueMicrotask(()=>{if(active)void loadOwnProducts({status:filter});});return()=>{active=false;productRequestRevision.current+=1;}; }, [filter,loadOwnProducts]);
   const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,cursor:nextCursor,append:true});},[filter,loadOwnProducts,loadingMore,nextCursor]);
-  const totalVariantStock = useMemo(() => variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0), [variants]);
   const policySelection=useMemo<MerchantProductPolicySelection>(()=>({mode:form.policyMode,brandId:form.brandId,licenseId:form.licenseId,categoryId:form.categoryId}),[form.brandId,form.categoryId,form.licenseId,form.policyMode]);
   const policyIssue=useMemo(()=>merchantPolicySelectionIssue(policySelection,policyOptions),[policyOptions,policySelection]);
   const publishIssues = useMemo(() => [...productFormPublishIssues(form),...(policyIssue?[`授权：${policyIssue}`]:[])], [form,policyIssue]);
@@ -277,21 +199,6 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const updateForm = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => {
     setForm(current => ({ ...current, [key]: value }));
   };
-
-  const updateVariantForm = <K extends keyof VariantForm>(key: K, value: VariantForm[K]) => {
-    setVariantForm(current => ({ ...current, [key]: value }));
-  };
-
-  const loadVariants = useCallback(async (productId: string) => {
-    setVariantLoading(true);
-    try {
-      setVariants(await listMerchantProductVariants(productId));
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "无法读取商品规格");
-    } finally {
-      setVariantLoading(false);
-    }
-  }, []);
 
   const draft = (status: ProductForm["status"]): ProductDraft => ({
     sku: form.sku.trim() || undefined,
@@ -349,85 +256,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
 
   const startVariants = (product: MarketApiProduct) => {
     setVariantProduct(product);
-    setVariants([]);
-    setEditingVariant(null);
-    setVariantForm(EMPTY_VARIANT_FORM);
-    setVariantFormOpen(false);
-    setVariantGenerationOpen(false);
     setNotice("");
     setMode("variants");
-    void loadVariants(product.id);
-  };
-
-  const startNewVariant = () => {
-    setEditingVariant(null);
-    setVariantForm({ ...EMPTY_VARIANT_FORM, price: variantProduct ? String(variantProduct.base_price) : "" });
-    setVariantFormOpen(true);
-    setVariantGenerationOpen(false);
-    setNotice("");
-  };
-
-  const startEditVariant = (variant: ProductVariant) => {
-    setEditingVariant(variant);
-    setVariantForm(variantToForm(variant));
-    setVariantFormOpen(true);
-    setVariantGenerationOpen(false);
-    setNotice("");
-  };
-
-  const saveVariant = async () => {
-    if (!variantProduct || variantBusy) return;
-    setVariantBusy(true);
-    setNotice("");
-    try {
-      const input = variantDraft(variantForm);
-      if (editingVariant) await updateMerchantProductVariant(variantProduct.id, editingVariant.id, input);
-      else await createMerchantProductVariant(variantProduct.id, input);
-      await loadVariants(variantProduct.id);
-      await onChanged();
-      setEditingVariant(null);
-      setVariantForm(EMPTY_VARIANT_FORM);
-      setVariantFormOpen(false);
-      setNotice(editingVariant ? "规格与库存已更新" : "新规格已添加");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "规格保存失败");
-    } finally {
-      setVariantBusy(false);
-    }
-  };
-
-  const removeVariant = async (variant: ProductVariant) => {
-    if (!variantProduct || variantBusy || !window.confirm(`确认删除规格“${variant.name}”吗？`)) return;
-    setVariantBusy(true);
-    setNotice("");
-    try {
-      await deleteMerchantProductVariant(variantProduct.id, variant.id);
-      await loadVariants(variantProduct.id);
-      await onChanged();
-      if (editingVariant?.id === variant.id) {
-        setEditingVariant(null);
-        setVariantFormOpen(false);
-      }
-      setNotice("规格已删除");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "规格删除失败");
-    } finally {
-      setVariantBusy(false);
-    }
-  };
-
-  const openVariantGeneration=()=>{
-    if(!variantProduct)return;
-    setVariantFormOpen(false);setVariantGenerationOpen(true);setNotice("");
-    setVariantGeneration({axes:"color|颜色|\nsize|尺寸|",skuPrefix:variantProduct.sku||`SKU-${variantProduct.id.slice(0,8)}`,price:String(variantProduct.base_price),stock:"0",lowStockThreshold:"5"});
-  };
-
-  const generateVariants=async()=>{
-    if(!variantProduct||variantBusy)return;
-    const axes=variantGeneration.axes.split(/\r?\n/u).map(line=>{const [key,label,rawValues=""]=line.split("|");return{key:(key||"").trim(),label:(label||"").trim(),values:[...new Set(rawValues.split(/[,，]/u).map(value=>value.trim()).filter(Boolean))]};}).filter(axis=>axis.key&&axis.label&&axis.values.length);
-    if(!axes.length){setNotice("请至少填写一行“key|显示名|选项1,选项2”");return;}
-    setVariantBusy(true);setNotice("");
-    try{const result=await generateMerchantProductVariants(variantProduct.id,{axes,sku_prefix:variantGeneration.skuPrefix.trim(),price:Number(variantGeneration.price),stock:Number(variantGeneration.stock),low_stock_threshold:Number(variantGeneration.lowStockThreshold)});await loadVariants(variantProduct.id);await onChanged();setVariantGenerationOpen(false);setNotice(`已生成 ${result.items.length} 个规格组合${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}`);}catch(error){setNotice(error instanceof Error?error.message:"规格组合生成失败");}finally{setVariantBusy(false);}
   };
 
   const saveProduct = async (status: ProductForm["status"]) => {
@@ -632,115 +462,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
         )}
 
         {mode === "variants" && variantProduct && (
-          <>
-            <section className="rounded-[22px] bg-slate-950 p-4 text-white shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-white/55">当前商品</p>
-                  <h2 className="mt-1 truncate text-[15px] font-extrabold">{variantProduct.name}</h2>
-                  <p className="mt-1 text-[10px] text-white/60">基础售价 ¥{Number(variantProduct.base_price).toLocaleString("zh-CN")}</p>
-                </div>
-                <div className="flex flex-shrink-0 gap-2 text-center">
-                  <div className="rounded-[14px] bg-white/10 px-3 py-2">
-                    <p className="text-[15px] font-extrabold">{variants.length}</p>
-                    <p className="text-[9px] text-white/55">规格</p>
-                  </div>
-                  <div className="rounded-[14px] bg-white/10 px-3 py-2">
-                    <p className="text-[15px] font-extrabold">{totalVariantStock}</p>
-                    <p className="text-[9px] text-white/55">总库存</p>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button disabled={variantProduct.status === "pending_review"||variantProduct.status==="suspended"} onClick={openVariantGeneration} className="flex h-10 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles size={14} />批量生成组合</button>
-                <button disabled={variantProduct.status === "pending_review"||variantProduct.status==="suspended"} onClick={startNewVariant} className="flex h-10 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus size={14} />新增单个规格</button>
-              </div>
-            </section>
-
-            {variantGenerationOpen && (
-              <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-cyan-100">
-                <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Sparkles size={17} className="text-cyan-600" /><h2 className="text-[15px] font-extrabold">批量生成规格组合</h2></div><button onClick={()=>setVariantGenerationOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="关闭规格组合生成器"><X size={15}/></button></div>
-                <p className="mb-2 text-[10px] leading-5 text-slate-500">每行格式：属性 key | 显示名 | 选项1,选项2；支持 1–3 行，单次最多 100 个组合。</p>
-                <textarea value={variantGeneration.axes} onChange={event=>setVariantGeneration(current=>({...current,axes:event.target.value}))} className="h-24 w-full resize-none rounded-[14px] bg-slate-50 p-3 font-mono text-[11px] leading-5 outline-none ring-1 ring-slate-200" placeholder={'color|颜色|黑色,白色\nsize|尺寸|S,M,L'} />
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <input value={variantGeneration.skuPrefix} onChange={event=>setVariantGeneration(current=>({...current,skuPrefix:event.target.value}))} placeholder="SKU 前缀" className="col-span-2 h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantGeneration.price} onChange={event=>setVariantGeneration(current=>({...current,price:event.target.value}))} inputMode="decimal" placeholder="统一售价" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantGeneration.stock} onChange={event=>setVariantGeneration(current=>({...current,stock:event.target.value}))} inputMode="numeric" placeholder="初始库存" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantGeneration.lowStockThreshold} onChange={event=>setVariantGeneration(current=>({...current,lowStockThreshold:event.target.value}))} inputMode="numeric" placeholder="低库存阈值" className="col-span-2 h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
-                </div>
-                <button disabled={variantBusy} onClick={()=>void generateVariants()} className="mt-3 h-11 w-full rounded-[14px] bg-cyan-600 text-[12px] font-extrabold text-white disabled:opacity-40">{variantBusy?"正在生成...":"生成全部规格组合"}</button>
-              </section>
-            )}
-
-            {variantFormOpen && (
-              <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2"><Boxes size={17} /><h2 className="text-[15px] font-extrabold">{editingVariant ? "编辑规格" : "新增规格"}</h2></div>
-                  <button onClick={() => setVariantFormOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="关闭规格表单"><X size={15} /></button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input value={variantForm.name} onChange={event => updateVariantForm("name", event.target.value)} placeholder="规格名称 *（如 黑色 / M）" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.sku} onChange={event => updateVariantForm("sku", event.target.value)} placeholder="规格 SKU（可选）" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.barcode} onChange={event => updateVariantForm("barcode", event.target.value)} placeholder="条码（可选）" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.imageUrl} onChange={event => updateVariantForm("imageUrl", event.target.value)} placeholder="规格图片 HTTPS URL" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.color} onChange={event => updateVariantForm("color", event.target.value)} placeholder="颜色" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.size} onChange={event => updateVariantForm("size", event.target.value)} placeholder="尺寸" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.price} onChange={event => updateVariantForm("price", event.target.value)} inputMode="decimal" placeholder="销售价格 *" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.stock} onChange={event => updateVariantForm("stock", event.target.value)} inputMode="numeric" placeholder="库存数量 *" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.lowStockThreshold} onChange={event => updateVariantForm("lowStockThreshold", event.target.value)} inputMode="numeric" placeholder="低库存阈值" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.weightGrams} onChange={event => updateVariantForm("weightGrams", event.target.value)} inputMode="numeric" placeholder="重量（克）" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.material} onChange={event => updateVariantForm("material", event.target.value)} placeholder="制造材料" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                  <input value={variantForm.process} onChange={event => updateVariantForm("process", event.target.value)} placeholder="制造工艺" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[12px] outline-none ring-1 ring-slate-200" />
-                </div>
-                <p className="mt-2 text-[10px] leading-4 text-slate-400">库存必须是非负整数；库存为 0 时，前台应显示缺货并禁止购买该规格。</p>
-                <button
-                  disabled={variantBusy || !variantForm.name.trim() || !(Number(variantForm.price) >= 0) || !Number.isInteger(Number(variantForm.stock)) || Number(variantForm.stock) < 0}
-                  onClick={() => void saveVariant()}
-                  className="mt-3 h-11 w-full rounded-[15px] bg-slate-950 text-[13px] font-extrabold text-white disabled:opacity-40"
-                >
-                  {variantBusy ? "正在保存..." : editingVariant ? "保存规格与库存" : "添加规格"}
-                </button>
-              </section>
-            )}
-
-            {variantLoading ? (
-              <div className="flex items-center justify-center gap-2 py-12 text-[12px] font-bold text-slate-400"><Loader2 size={17} className="animate-spin" />正在读取规格库存</div>
-            ) : variants.length === 0 ? (
-              <section className="rounded-[22px] bg-white py-12 text-center ring-1 ring-slate-100">
-                <Boxes size={27} className="mx-auto mb-3 text-slate-300" />
-                <p className="text-[13px] font-extrabold text-slate-700">还没有商品规格</p>
-                <p className="mt-1 text-[11px] text-slate-400">可先添加颜色、尺寸、价格和库存</p>
-              </section>
-            ) : (
-              <div className="space-y-3">
-                {variants.map(variant => {
-                  const attributeText = Object.entries(variant.attributes || {}).map(([key, value]) => `${key}：${value}`).join(" · ");
-                  return (
-                    <article key={variant.id} className="rounded-[20px] bg-white p-3.5 shadow-sm ring-1 ring-slate-100">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="truncate text-[13px] font-extrabold text-slate-900">{variant.name}</h3>
-                            <span className={`flex-shrink-0 rounded-full px-2 py-1 text-[9px] font-extrabold ${variant.stock > 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>{variant.stock > 0 ? "有货" : "缺货"}</span>
-                          </div>
-                          <p className="mt-1 truncate text-[10px] text-slate-400">{variant.sku || "未设置 SKU"}</p>
-                          {attributeText && <p className="mt-1 text-[10px] text-slate-500">{attributeText}</p>}
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[14px] font-extrabold text-slate-950">¥{Number(variant.price).toLocaleString("zh-CN")}</p>
-                          <p className="mt-1 text-[10px] font-bold text-slate-500">库存 {variant.stock}</p>
-                        </div>
-                      </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <button onClick={() => startEditVariant(variant)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100"><Pencil size={12} />编辑规格</button>
-                        <button disabled={variantBusy} onClick={() => void removeVariant(variant)} className="flex h-9 items-center justify-center gap-1 rounded-[12px] bg-rose-50 text-[10px] font-extrabold text-rose-600 disabled:opacity-40"><Trash2 size={12} />删除</button>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </>
+          <Suspense fallback={<p role="status" aria-live="polite" className="py-12 text-center text-[11px] font-bold text-slate-500">正在准备规格与库存</p>}>
+            <MerchantProductVariantManager product={variantProduct} onChanged={onChanged}/>
+          </Suspense>
         )}
 
         {mode === "import" && (

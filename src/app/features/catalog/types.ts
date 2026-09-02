@@ -38,9 +38,11 @@ export type ProductVariant = {
   weight_grams?: number | null;
   manufacturing_spec?: Record<string, unknown>;
   created_at?: string;
+  updated_at?: string;
 };
 
-export type ProductVariantInput = Omit<ProductVariant, "id" | "product_id" | "created_at">;
+export type ProductVariantInput = Omit<ProductVariant, "id" | "product_id" | "created_at" | "updated_at" | "price_version" | "price_updated_at">;
+export type ProductVariantPage = { items:ProductVariant[];next_cursor:string|null;has_more:boolean };
 export type ProductVariantGenerationInput = {
   axes:Array<{ key:string;label:string;values:string[] }>;
   sku_prefix?:string;

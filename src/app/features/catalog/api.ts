@@ -10,6 +10,7 @@ import type {
   ProductReviewStatus,
   ProductReviewQueuePage,
   ProductVariant,
+  ProductVariantPage,
   ProductVariantInput,
   ProductVariantGenerationInput,
   ProductVariantGenerationResult,
@@ -79,30 +80,37 @@ export async function updateMerchantProduct(productId: string, patch: MerchantPr
   if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("商品更新幂等回执无效，请使用同一意图重试");return result.data;
 }
 
-export async function listMerchantProductVariants(productId: string): Promise<ProductVariant[]> {
-  return (await apiRequest<{ items: ProductVariant[] }>(`/api/merchant/products/${encodeURIComponent(productId)}/variants`)).items;
+export async function listMerchantProductVariants(productId:string,options:{cursor?:string;limit?:number}={}):Promise<ProductVariantPage>{
+  const parameters=new URLSearchParams();parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);
+  return apiRequest<ProductVariantPage>(`/api/merchant/products/${encodeURIComponent(productId)}/variants?${parameters.toString()}`);
 }
 
-export async function createMerchantProductVariant(productId: string, input: ProductVariantInput): Promise<ProductVariant> {
-  return apiRequest<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants`, {
+function verifiedVariantMutation<T>(result:{readonly data:T;readonly idempotencyKey:string|null;readonly idempotencyReplayed:boolean|null},idempotencyKey:string):T{
+  if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("商品规格幂等回执无效，请使用同一意图重试");return result.data;
+}
+
+export async function createMerchantProductVariant(productId:string,input:ProductVariantInput,idempotencyKey:string):Promise<ProductVariant>{
+  const result=await apiRequestWithMetadata<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants`, {
     method: "POST",
-    body: JSON.stringify({ ...input,idempotency_key:crypto.randomUUID() }),
+    headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({...input,idempotency_key:idempotencyKey}),
   });
+  return verifiedVariantMutation(result,idempotencyKey);
 }
 
-export async function generateMerchantProductVariants(productId:string,input:ProductVariantGenerationInput):Promise<ProductVariantGenerationResult>{
-  return apiRequest<ProductVariantGenerationResult>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/generate`,{method:"POST",body:JSON.stringify({...input,idempotency_key:crypto.randomUUID()})});
+export async function generateMerchantProductVariants(productId:string,input:ProductVariantGenerationInput,idempotencyKey:string):Promise<ProductVariantGenerationResult>{
+  const result=await apiRequestWithMetadata<ProductVariantGenerationResult>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/generate`,{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({...input,idempotency_key:idempotencyKey})});return verifiedVariantMutation(result,idempotencyKey);
 }
 
-export async function updateMerchantProductVariant(productId: string, variantId: string, input: ProductVariantInput): Promise<ProductVariant> {
-  return apiRequest<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, {
+export async function updateMerchantProductVariant(productId:string,variantId:string,input:ProductVariantInput,expectedUpdatedAt:string,idempotencyKey:string):Promise<ProductVariant>{
+  const result=await apiRequestWithMetadata<ProductVariant>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ ...input,idempotency_key:crypto.randomUUID() }),
+    headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({...input,expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey}),
   });
+  return verifiedVariantMutation(result,idempotencyKey);
 }
 
-export async function deleteMerchantProductVariant(productId: string, variantId: string): Promise<void> {
-  await apiRequest(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, { method: "DELETE",body:JSON.stringify({ idempotency_key:crypto.randomUUID() }) });
+export async function deleteMerchantProductVariant(productId:string,variantId:string,expectedUpdatedAt:string,idempotencyKey:string):Promise<{id:string}>{
+  const result=await apiRequestWithMetadata<{id:string}>(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`,{method:"DELETE",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify({expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey})});return verifiedVariantMutation(result,idempotencyKey);
 }
 
 export async function createProduct(product: ProductCreateInput,idempotencyKey:string): Promise<MarketApiProduct> {
