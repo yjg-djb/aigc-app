@@ -2,11 +2,11 @@ import { describe,expect,it,vi } from "vitest";
 import { createProductGovernanceRoutes } from "../../server/api/routes/product-governance-routes.ts";
 
 describe("product governance routes",()=>{
-  it("injects an Idempotency-Key into product writes",async()=>{
-    const createProduct=vi.fn(async(_principal:unknown,body:unknown)=>body);const service=new Proxy({createProduct} as Record<string,unknown>,{get(target,key){return target[key as string]||vi.fn();}}) as never;const sent:unknown[]=[];
-    const route=createProductGovernanceRoutes({service,authenticate:async()=>({id:"merchant"}),readJsonBody:async()=>({name:"P"}),send:(_res,status,payload)=>sent.push({status,payload})});
-    await route({req:{method:"POST",headers:{"idempotency-key":"f7000000-0000-4000-8000-000000000007"}} as never,res:{} as never,url:new URL("http://test/api/products")});
-    expect(sent).toEqual([{status:201,payload:{name:"P",idempotency_key:"f7000000-0000-4000-8000-000000000007"}}]);
+  it("forwards exact product mutation keys and emits a verifiable receipt",async()=>{
+    const key="f7000000-0000-4000-8000-000000000007",body={name:"P",idempotency_key:key},createProductMutation=vi.fn(async()=>({item:{id:"product"},key,replayed:true}));const service=new Proxy({createProductMutation} as Record<string,unknown>,{get(target,name){return target[name as string]||vi.fn();}}) as never,sent:unknown[]=[],setHeader=vi.fn();
+    const route=createProductGovernanceRoutes({service,authenticate:async()=>({id:"merchant"}),readJsonBody:async()=>body,send:(_res,status,payload)=>sent.push({status,payload})});
+    await route({req:{method:"POST",headers:{"idempotency-key":key}} as never,res:{setHeader} as never,url:new URL("http://test/api/products")});
+    expect(createProductMutation).toHaveBeenCalledWith({id:"merchant"},body,key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","true");expect(sent).toEqual([{status:201,payload:{id:"product"}}]);
   });
   it("routes variant combination generation before a variant id mutation",async()=>{
     const generateVariants=vi.fn(async(_principal:unknown,_id:string,body:unknown)=>body);const service=new Proxy({generateVariants} as Record<string,unknown>,{get(target,key){return target[key as string]||vi.fn();}}) as never;const sent:unknown[]=[];

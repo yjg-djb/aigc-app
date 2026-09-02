@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy,Suspense,useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Boxes,
@@ -28,9 +28,14 @@ import {
   uploadProductImage,
 } from "../features/catalog/api";
 import type { MarketApiProduct, MerchantProductListStatus, ProductVariant, ProductVariantInput } from "../features/catalog/types";
+import { merchantPolicySelectionIssue,type MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
+import { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
+import { useMutationIntent } from "../features/catalog/useMutationIntent";
 import type { MerchantStore } from "../features/merchant/types";
-import { MerchantManufacturingPanel } from "../features/merchant/MerchantManufacturingPanel";
-import { MerchantInventoryCenter } from "../features/merchant/MerchantInventoryCenter";
+
+const MerchantProductPolicySection=lazy(()=>import("../features/catalog/MerchantProductPolicySection").then(module=>({default:module.MerchantProductPolicySection})));
+const MerchantManufacturingPanel=lazy(()=>import("../features/merchant/MerchantManufacturingPanel").then(module=>({default:module.MerchantManufacturingPanel})));
+const MerchantInventoryCenter=lazy(()=>import("../features/merchant/MerchantInventoryCenter").then(module=>({default:module.MerchantInventoryCenter})));
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 type ProductForm = {
@@ -44,6 +49,10 @@ type ProductForm = {
   material: string;
   size: string;
   description: string;
+  categoryId: string|null;
+  policyMode: MerchantProductPolicySelection["mode"];
+  brandId: string|null;
+  licenseId: string|null;
 };
 type VariantForm = {
   name: string;
@@ -72,6 +81,10 @@ const EMPTY_FORM: ProductForm = {
   material: "",
   size: "",
   description: "",
+  categoryId:null,
+  policyMode:"none",
+  brandId:null,
+  licenseId:null,
 };
 const EMPTY_VARIANT_FORM: VariantForm = {
   name: "",
@@ -137,6 +150,10 @@ function productToForm(product: MarketApiProduct): ProductForm {
     material: String(product.metadata?.material || ""),
     size: String(product.metadata?.size || ""),
     description: product.description || "",
+    categoryId:product.category_id||null,
+    policyMode:product.ip_license_id?"licensed":product.brand_id?"owned":"none",
+    brandId:product.brand_id||null,
+    licenseId:product.ip_license_id||null,
   };
 }
 
@@ -228,9 +245,13 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
   const [variantForm, setVariantForm] = useState<VariantForm>(EMPTY_VARIANT_FORM);
   const productRequestRevision=useRef(0);
+  const productReadFailure=useRef("");
+  const policyOptions=useMerchantPolicyOptions(store.id,mode==="form");
+  const productIntent=useMutationIntent();
 
   const loadOwnProducts = useCallback(async ({status,cursor=null,append=false}:{status:MerchantProductListStatus;cursor?:string|null;append?:boolean}) => {
     const revision=++productRequestRevision.current;
+    productReadFailure.current="";
     if(append)setLoadingMore(true);else setLoading(true);
     if(append)setContinuationError("");else{setListError("");setContinuationError("");}
     try {
@@ -239,6 +260,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
       setNextCursor(page.next_cursor);setHasMore(page.has_more);return true;
     } catch (error) {
       if(revision!==productRequestRevision.current)return false;const message=error instanceof Error ? error.message : "无法读取店铺商品";
+      productReadFailure.current=message;
       if(append)setContinuationError(message);else{setProducts([]);setNextCursor(null);setHasMore(false);setListError(message);}return false;
     } finally {
       if(revision===productRequestRevision.current){if(append)setLoadingMore(false);else setLoading(false);}
@@ -248,7 +270,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   useEffect(() => { let active=true;queueMicrotask(()=>{if(active)void loadOwnProducts({status:filter});});return()=>{active=false;productRequestRevision.current+=1;}; }, [filter,loadOwnProducts]);
   const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,cursor:nextCursor,append:true});},[filter,loadOwnProducts,loadingMore,nextCursor]);
   const totalVariantStock = useMemo(() => variants.reduce((sum, variant) => sum + Number(variant.stock || 0), 0), [variants]);
-  const publishIssues = useMemo(() => productFormPublishIssues(form), [form]);
+  const policySelection=useMemo<MerchantProductPolicySelection>(()=>({mode:form.policyMode,brandId:form.brandId,licenseId:form.licenseId,categoryId:form.categoryId}),[form.brandId,form.categoryId,form.licenseId,form.policyMode]);
+  const policyIssue=useMemo(()=>merchantPolicySelectionIssue(policySelection,policyOptions),[policyOptions,policySelection]);
+  const publishIssues = useMemo(() => [...productFormPublishIssues(form),...(policyIssue?[`授权：${policyIssue}`]:[])], [form,policyIssue]);
 
   const updateForm = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => {
     setForm(current => ({ ...current, [key]: value }));
@@ -273,6 +297,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     sku: form.sku.trim() || undefined,
     name: form.name.trim(),
     category: form.category,
+    category_id:form.categoryId,
+    brand_id:form.policyMode==="none"?null:form.brandId,
+    ip_license_id:form.policyMode==="licensed"?form.licenseId:null,
     resource_type: "product",
     description: form.description.trim() || `${form.name.trim()}，支持继续完善个性化定制。`,
     cover_url: form.coverUrl.trim(),
@@ -294,7 +321,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
     setNotice("");
     try {
       await action();
-      await loadOwnProducts({status:filter});
+      if(!await loadOwnProducts({status:filter}))throw new Error(`操作回执已收到，但权威商品列表重读失败；请保持当前内容并重试${productReadFailure.current?`：${productReadFailure.current}`:""}`);
       if (refreshMarket) await onChanged();
       setNotice(success);
       return true;
@@ -409,15 +436,18 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
       return;
     }
     const data = draft(status);
+    const signature=JSON.stringify({operation:editing?"update":"create",productId:editing?.id||null,expectedUpdatedAt:editing?.updated_at||null,data});
+    const key=productIntent.keyFor(signature);
     const success = status === "pending_review"
       ? editing?.status === "active" ? "商品修改已提交复审，审核期间暂不展示" : "商品已提交平台审核"
       : editing?.status === "active" ? "商品已下架并保存为草稿" : editing?.status === "pending_review" ? "商品已撤回并保存为草稿" : "商品草稿已保存";
     const saved = await run(
-      () => editing ? updateMerchantProduct(editing.id, data,editing.updated_at) : createProduct(data),
+      () => editing ? updateMerchantProduct(editing.id, data,editing.updated_at,key) : createProduct(data,key),
       success,
       true,
     );
     if (saved) {
+      productIntent.clear(signature);
       setEditing(null);
       setForm(EMPTY_FORM);
       setMode("list");
@@ -433,7 +463,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
       }
     }
     const label = status === "pending_review" ? "商品已提交平台审核" : status === "archived" ? "商品已归档" : product.status === "pending_review" ? "商品已撤回为草稿" : "商品已下架并转为草稿";
-    await run(() => updateMerchantProduct(product.id, { status },product.updated_at), label, true);
+    const signature=JSON.stringify({operation:"status",productId:product.id,expectedUpdatedAt:product.updated_at,status}),key=productIntent.keyFor(signature);
+    if(await run(() => updateMerchantProduct(product.id, { status },product.updated_at,key), label, true))productIntent.clear(signature);
   };
 
   const uploadCover = async (file?: File) => {
@@ -573,12 +604,14 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
               <input value={form.coverUrl} onChange={event => updateForm("coverUrl", event.target.value)} placeholder="也可以粘贴已有图片 URL" className="mt-2 h-10 w-full rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
             </section>
 
+            <Suspense fallback={<section role="status" aria-live="polite" className="rounded-[22px] bg-white p-4 text-[11px] font-bold text-slate-500 ring-1 ring-slate-100">正在准备品牌与授权表单</section>}><MerchantProductPolicySection selection={policySelection} options={policyOptions} onChange={selection=>setForm(current=>({...current,policyMode:selection.mode,brandId:selection.brandId,licenseId:selection.licenseId}))}/></Suspense>
+
             <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <div className="mb-3 flex items-center gap-2"><Package size={17} /><h2 className="text-[15px] font-extrabold">{editing ? "编辑商品" : "新增商品"}</h2></div>
               <div className="grid grid-cols-2 gap-2">
                 <input value={form.name} onChange={event => updateForm("name", event.target.value)} placeholder="商品名称 *" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <input value={form.sku} onChange={event => updateForm("sku", event.target.value)} placeholder="SKU（可自动生成）" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
-                <select value={form.category} onChange={event => updateForm("category", event.target.value)} className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200">{PRODUCT_CATEGORIES.map(item => <option key={item}>{item}</option>)}</select>
+                <select value={form.category} aria-label="商品分类" onChange={event => setForm(current=>({...current,category:event.target.value,categoryId:null}))} className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200">{PRODUCT_CATEGORIES.map(item => <option key={item}>{item}</option>)}</select>
                 <input value={form.price} onChange={event => updateForm("price", event.target.value)} inputMode="decimal" placeholder="价格 *" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <select value={form.customizable ? "custom" : "direct"} onChange={event => updateForm("customizable", event.target.value === "custom")} className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200"><option value="custom">支持定制</option><option value="direct">仅直接购买</option></select>
                 <input value={form.material} onChange={event => updateForm("material", event.target.value)} placeholder="材质" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
@@ -722,9 +755,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
           </section>
         )}
 
-        {mode === "manufacturing" && <MerchantManufacturingPanel products={products} hasMoreProducts={hasMore} productsBusy={loading||loadingMore} productsError={listError||continuationError} onLoadMoreProducts={loadMoreProducts} onRetryProducts={()=>void loadOwnProducts({status:"all",cursor:nextCursor,append:Boolean(nextCursor)})} />}
+        {mode === "manufacturing" && <Suspense fallback={<p role="status" className="py-12 text-center text-[11px] font-bold text-slate-500">正在准备制造配置</p>}><MerchantManufacturingPanel products={products} hasMoreProducts={hasMore} productsBusy={loading||loadingMore} productsError={listError||continuationError} onLoadMoreProducts={loadMoreProducts} onRetryProducts={()=>void loadOwnProducts({status:"all",cursor:nextCursor,append:Boolean(nextCursor)})} /></Suspense>}
 
-        {mode === "inventory" && <MerchantInventoryCenter />}
+        {mode === "inventory" && <Suspense fallback={<p role="status" className="py-12 text-center text-[11px] font-bold text-slate-500">正在准备库存中心</p>}><MerchantInventoryCenter /></Suspense>}
 
         {notice && <p className="rounded-[14px] bg-slate-900 px-3 py-2.5 text-center text-[11px] font-bold text-white">{notice}</p>}
       </main>

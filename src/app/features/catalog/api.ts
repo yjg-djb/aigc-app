@@ -16,6 +16,8 @@ import type {
   ProductReviewBatchResult,
   MerchantProductListStatus,
   MerchantProductPage,
+  MerchantPolicyOptionCollection,
+  MerchantPolicyOptionPage,
 } from "./types";
 
 export async function listProducts(): Promise<MarketApiProduct[]> {
@@ -60,11 +62,21 @@ export async function listMerchantProducts(options:{status?:MerchantProductListS
   return apiRequest<MerchantProductPage>(`/api/merchant/products?${parameters.toString()}`);
 }
 
-export async function updateMerchantProduct(productId: string, patch: MerchantProductPatch,expectedUpdatedAt?: string): Promise<MarketApiProduct> {
-  return apiRequest<MarketApiProduct>(`/api/merchant/products/${encodeURIComponent(productId)}`, {
+export async function listMerchantPolicyOptions(options:{
+  storeId:string;collection?:MerchantPolicyOptionCollection;brandCursor?:string;licenseCursor?:string;checkedAt?:string;limit?:number;
+}):Promise<MerchantPolicyOptionPage>{
+  const parameters=new URLSearchParams();parameters.set("store_id",options.storeId);parameters.set("collection",options.collection||"all");parameters.set("limit",String(options.limit??20));
+  if(options.brandCursor)parameters.set("brand_cursor",options.brandCursor);if(options.licenseCursor)parameters.set("license_cursor",options.licenseCursor);if(options.checkedAt)parameters.set("checked_at",options.checkedAt);
+  return apiRequest<MerchantPolicyOptionPage>(`/api/merchant/policy-options?${parameters.toString()}`);
+}
+
+export async function updateMerchantProduct(productId: string, patch: MerchantProductPatch,expectedUpdatedAt: string|undefined,idempotencyKey:string): Promise<MarketApiProduct> {
+  const result=await apiRequestWithMetadata<MarketApiProduct>(`/api/merchant/products/${encodeURIComponent(productId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ ...patch,expected_updated_at:expectedUpdatedAt,idempotency_key:crypto.randomUUID() }),
+    headers:{"Idempotency-Key":idempotencyKey},
+    body: JSON.stringify({ ...patch,expected_updated_at:expectedUpdatedAt,idempotency_key:idempotencyKey }),
   });
+  if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("商品更新幂等回执无效，请使用同一意图重试");return result.data;
 }
 
 export async function listMerchantProductVariants(productId: string): Promise<ProductVariant[]> {
@@ -93,11 +105,13 @@ export async function deleteMerchantProductVariant(productId: string, variantId:
   await apiRequest(`/api/merchant/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}`, { method: "DELETE",body:JSON.stringify({ idempotency_key:crypto.randomUUID() }) });
 }
 
-export async function createProduct(product: ProductCreateInput): Promise<MarketApiProduct> {
-  return apiRequest<MarketApiProduct>("/api/products", {
+export async function createProduct(product: ProductCreateInput,idempotencyKey:string): Promise<MarketApiProduct> {
+  const result=await apiRequestWithMetadata<MarketApiProduct>("/api/products", {
     method: "POST",
-    body: JSON.stringify({ ...product,idempotency_key:crypto.randomUUID() }),
+    headers:{"Idempotency-Key":idempotencyKey},
+    body: JSON.stringify({ ...product,idempotency_key:idempotencyKey }),
   });
+  if(result.idempotencyKey!==idempotencyKey||result.idempotencyReplayed===null)throw new Error("商品创建幂等回执无效，请使用同一意图重试");return result.data;
 }
 
 export async function importProducts(products: ProductCreateInput[]): Promise<MarketApiProduct[]> {

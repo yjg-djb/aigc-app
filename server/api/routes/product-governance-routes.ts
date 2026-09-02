@@ -2,7 +2,7 @@ import type { IncomingMessage,ServerResponse } from "node:http";
 interface Context{readonly req:IncomingMessage;readonly res:ServerResponse;readonly url:URL}
 interface ReviewMutation{readonly item:unknown;readonly key:string;readonly replayed:boolean}
 interface Service<P>{
-  listMerchantProducts(principal:P,status:string|null,cursor:string|null,limit:string|null):Promise<unknown>;createProduct(principal:P,body:unknown):Promise<unknown>;updateProduct(principal:P,id:string,body:unknown):Promise<unknown>;
+  listMerchantProducts(principal:P,status:string|null,cursor:string|null,limit:string|null):Promise<unknown>;createProductMutation(principal:P,body:unknown,key:unknown):Promise<ReviewMutation>;updateProductMutation(principal:P,id:string,body:unknown,key:unknown):Promise<ReviewMutation>;
   listVariants(principal:P,id:string):Promise<unknown>;createVariant(principal:P,id:string,body:unknown):Promise<unknown>;generateVariants(principal:P,id:string,body:unknown):Promise<unknown>;updateVariant(principal:P,id:string,variantId:string,body:unknown):Promise<unknown>;deleteVariant(principal:P,id:string,variantId:string,body:unknown):Promise<unknown>;
   listInventoryAlerts(principal:P):Promise<unknown>;listInventoryMovements(principal:P,limit:string|null):Promise<unknown>;
   listReviewQueue(principal:P,status:string|null,cursor:string|null,limit:string|null):Promise<unknown>;reviewProduct(principal:P,id:string,body:unknown,key:unknown):Promise<ReviewMutation>;reviewProductsBatch(principal:P,body:unknown,key:unknown):Promise<ReviewMutation>;
@@ -11,16 +11,16 @@ interface AssetService<P>{storeProductAsset(principal:P,body:unknown):Promise<un
 interface Dependencies<P>{readonly service:Service<P>;readonly assetService?:AssetService<P>;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage,maxBytes?:number):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
 function bodyWithKey(req:IncomingMessage,body:unknown):unknown{if(!body||typeof body!=="object"||Array.isArray(body))return body;const value=body as Record<string,unknown>;if(value.idempotency_key)return value;const header=req.headers["idempotency-key"];return{...value,idempotency_key:Array.isArray(header)?header[0]:header};}
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
-function sendReview(res:ServerResponse,send:Dependencies<unknown>["send"],result:ReviewMutation):void{res.setHeader("X-Idempotency-Key",result.key);res.setHeader("X-Idempotency-Replayed",result.replayed?"true":"false");send(res,200,result.item);}
+function sendMutation(res:ServerResponse,send:Dependencies<unknown>["send"],status:number,result:ReviewMutation):void{res.setHeader("X-Idempotency-Key",result.key);res.setHeader("X-Idempotency-Replayed",result.replayed?"true":"false");send(res,status,result.item);}
 export function createProductGovernanceRoutes<P>({service,assetService,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
   if(url.pathname==="/api/products/assets"&&req.method==="POST"){if(!assetService)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED"});send(res,201,await assetService.storeProductAsset(await authenticate(req),await readJsonBody(req,9*1024*1024)));return true;}
   if(url.pathname==="/api/merchant/inventory-alerts"&&req.method==="GET"){send(res,200,await service.listInventoryAlerts(await authenticate(req)));return true;}
   if(url.pathname==="/api/merchant/inventory-movements"&&req.method==="GET"){send(res,200,await service.listInventoryMovements(await authenticate(req),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/merchant/products"&&req.method==="GET"){send(res,200,await service.listMerchantProducts(await authenticate(req),url.searchParams.get("status"),url.searchParams.get("cursor"),url.searchParams.get("limit")));return true;}
-  if(url.pathname==="/api/products"&&req.method==="POST"){send(res,201,await service.createProduct(await authenticate(req),bodyWithKey(req,await readJsonBody(req))));return true;}
+  if(url.pathname==="/api/products"&&req.method==="POST"){const key=req.headers["idempotency-key"],result=await service.createProductMutation(await authenticate(req),await readJsonBody(req),key);sendMutation(res,send as never,201,result);return true;}
   if(url.pathname==="/api/admin/product-reviews"&&req.method==="GET"){send(res,200,await service.listReviewQueue(await authenticate(req),url.searchParams.get("status"),url.searchParams.get("cursor"),url.searchParams.get("limit")));return true;}
-  if(url.pathname==="/api/admin/product-reviews/batch"&&req.method==="POST"){const key=req.headers["idempotency-key"],result=await service.reviewProductsBatch(await authenticate(req),await readJsonBody(req),key);sendReview(res,send as never,result);return true;}
-  const review=url.pathname.match(/^\/api\/admin\/product-reviews\/([^/]+)$/u);if(review&&req.method==="PATCH"){const key=req.headers["idempotency-key"],result=await service.reviewProduct(await authenticate(req),decode(review[1]),await readJsonBody(req),key);sendReview(res,send as never,result);return true;}
+  if(url.pathname==="/api/admin/product-reviews/batch"&&req.method==="POST"){const key=req.headers["idempotency-key"],result=await service.reviewProductsBatch(await authenticate(req),await readJsonBody(req),key);sendMutation(res,send as never,200,result);return true;}
+  const review=url.pathname.match(/^\/api\/admin\/product-reviews\/([^/]+)$/u);if(review&&req.method==="PATCH"){const key=req.headers["idempotency-key"],result=await service.reviewProduct(await authenticate(req),decode(review[1]),await readJsonBody(req),key);sendMutation(res,send as never,200,result);return true;}
   const variants=url.pathname.match(/^\/api\/merchant\/products\/([^/]+)\/variants(?:\/([^/]+))?$/u);if(variants){const productId=decode(variants[1]),variantId=variants[2]?decode(variants[2]):null;
     if(req.method==="GET"&&!variantId){send(res,200,await service.listVariants(await authenticate(req),productId));return true;}
     if(req.method==="POST"&&variantId==="generate"){send(res,201,await service.generateVariants(await authenticate(req),productId,bodyWithKey(req,await readJsonBody(req))));return true;}
@@ -28,6 +28,6 @@ export function createProductGovernanceRoutes<P>({service,assetService,authentic
     if(req.method==="PATCH"&&variantId){send(res,200,await service.updateVariant(await authenticate(req),productId,variantId,bodyWithKey(req,await readJsonBody(req))));return true;}
     if(req.method==="DELETE"&&variantId){send(res,200,await service.deleteVariant(await authenticate(req),productId,variantId,bodyWithKey(req,await readJsonBody(req))));return true;}
   }
-  const product=url.pathname.match(/^\/api\/merchant\/products\/([^/]+)$/u);if(product&&req.method==="PATCH"){send(res,200,await service.updateProduct(await authenticate(req),decode(product[1]),bodyWithKey(req,await readJsonBody(req))));return true;}
+  const product=url.pathname.match(/^\/api\/merchant\/products\/([^/]+)$/u);if(product&&req.method==="PATCH"){const key=req.headers["idempotency-key"],result=await service.updateProductMutation(await authenticate(req),decode(product[1]),await readJsonBody(req),key);sendMutation(res,send as never,200,result);return true;}
   return false;
 };}

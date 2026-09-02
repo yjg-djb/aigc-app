@@ -2,6 +2,20 @@ export type ProductStatus = "draft" | "pending_review" | "active" | "rejected" |
 export type ProductReviewStatus = Extract<ProductStatus, "pending_review" | "active" | "rejected" | "suspended">;
 export type MerchantProductListStatus = ProductStatus | "all";
 export type MerchantProductPage = { items:MarketApiProduct[];next_cursor:string|null;has_more:boolean };
+export type MerchantPolicyOptionCollection = "all" | "brands" | "licenses";
+export type MerchantBrandOption = {
+  id:string;resource_type:"brand";version:number;name:string;logo_url:string|null;owner_entity_name:string;relationship:"owned";
+};
+export type MerchantIpLicenseOption = {
+  id:string;resource_type:"ip_license";version:number;brand_id:string|null;ip_name:string;license_reference:string;
+  territories:string[];channels:string[];category_ids:string[];starts_at:string;expires_at:string;
+  linked_brand:{ id:string;version:number;name:string;logo_url:string|null }|null;
+};
+export type MerchantPolicyOptionPage = {
+  checked_at:string;store_id:string;collection:MerchantPolicyOptionCollection;
+  brands:MerchantBrandOption[];brand_has_more:boolean;brand_next_cursor:string|null;
+  licenses:MerchantIpLicenseOption[];license_has_more:boolean;license_next_cursor:string|null;
+};
 export type ProductReviewQueueItem = {
   id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;base_price:number;
   customizable:boolean;status:ProductReviewStatus;submitted_at:string|null;reviewed_at:string|null;review_reason:string|null;current_review_version_id:string|null;updated_at:string;
