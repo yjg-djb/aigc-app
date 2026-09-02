@@ -10,6 +10,7 @@ import {
 import type {
   AiDesignSession,
   AiDesignGenerationInput,
+  AiDesignRetryInput,
   AiDisplayAngle,
   AiDisplaySession,
   AiDisplaySessionInput,
@@ -33,6 +34,7 @@ export interface AiRepository {
     input: AiDesignGenerationInput,
     idempotencyKey: string,
   ): Promise<AiDesignSession>;
+  retryDesignCandidate(sessionId: string, input: AiDesignRetryInput, idempotencyKey: string): Promise<AiDesignSession>;
   createDisplaySession(input: AiDisplaySessionInput, idempotencyKey: string): Promise<AiDisplaySession>;
   getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
   getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
@@ -240,6 +242,86 @@ async function mutateDesignGeneration(
   return authority;
 }
 
+async function mutateDesignRetry(
+  client: MobileApiClient,
+  sessionIdInput: string,
+  input: AiDesignRetryInput,
+  idempotencyKeyInput: string,
+  allowDemoMode: boolean,
+): Promise<AiDesignSession> {
+  const sessionId = uuid(sessionIdInput, "设计会话");
+  const generationId = uuid(input.generationId, "设计生成任务");
+  const idempotencyKey = uuid(idempotencyKeyInput, "设计重试幂等键");
+  const priceVersion = limitedText(input.billingPriceVersion, "AI 价格版本", 160);
+  if (!Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 1) {
+    throw configurationError("AI_DESIGN_SESSION_VERSION_INVALID", "设计会话版本无效，请重新读取后再重试。");
+  }
+  const expectedVersion = input.expectedVersion;
+  const response = await client.requestWithMetadata<unknown>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/retry`,
+    {
+      method: "POST",
+      auth: "required",
+      idempotencyKey,
+      body: {
+        generationId,
+        billingPriceVersion: priceVersion,
+        expected_version: expectedVersion,
+        idempotency_key: idempotencyKey,
+      },
+    },
+  );
+  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+    throw designProtocolError(
+      "AI_DESIGN_RETRY_IDEMPOTENCY_RECEIPT_INVALID",
+      "设计重试缺少可验证的幂等回执，当前结果尚未确认。",
+      response.traceId,
+    );
+  }
+  if (response.data === null || typeof response.data !== "object" || Array.isArray(response.data)) {
+    throw designProtocolError("AI_DESIGN_RETRY_RECEIPT_INVALID", "设计重试回执格式无效。", response.traceId);
+  }
+  const rawReceipt = response.data as Readonly<Record<string, unknown>>;
+  if (rawReceipt.sessionId !== sessionId || rawReceipt.sessionVersion !== expectedVersion + 1) {
+    throw designProtocolError(
+      "AI_DESIGN_RETRY_RECEIPT_VERSION_MISMATCH",
+      "设计重试回执未绑定当前会话版本。",
+      response.traceId,
+    );
+  }
+  const receipt = liveJob(decodeAiGenerationJob(rawReceipt), allowDemoMode);
+  if (receipt.id !== generationId || receipt.billing.priceVersion !== priceVersion) {
+    throw designProtocolError(
+      "AI_DESIGN_RETRY_RECEIPT_TARGET_MISMATCH",
+      "设计重试回执未绑定当前任务或价格版本。",
+      response.traceId,
+    );
+  }
+  const authority = liveDesignSession(decodeAiDesignSession(await client.request<unknown>(
+    `/api/ai/design/sessions/${encodeURIComponent(sessionId)}`,
+    { auth: "required" },
+  )), allowDemoMode);
+  const authorityJob = authority.generationJob;
+  if (
+    authority.id !== sessionId
+    || authority.version !== expectedVersion + 1
+    || authority.finalDesign.activeGenerationId !== generationId
+    || authorityJob === null
+    || authorityJob.id !== receipt.id
+    || authorityJob.mode !== receipt.mode
+    || authorityJob.model !== receipt.model
+    || authorityJob.billing.estimatedCredits !== receipt.billing.estimatedCredits
+    || authorityJob.billing.priceVersion !== receipt.billing.priceVersion
+  ) {
+    throw designProtocolError(
+      "AI_DESIGN_RETRY_AUTHORITY_MISMATCH",
+      "设计重试权威状态与写入回执不一致，请保留当前意图并重试读取。",
+      response.traceId,
+    );
+  }
+  return authority;
+}
+
 async function mutateGeneration(
   client: MobileApiClient,
   path: string,
@@ -363,6 +445,9 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
     },
     async generateDesignCandidate(sessionId, input, idempotencyKey) {
       return mutateDesignGeneration(client, sessionId, input, idempotencyKey, allowDemoMode);
+    },
+    async retryDesignCandidate(sessionId, input, idempotencyKey) {
+      return mutateDesignRetry(client, sessionId, input, idempotencyKey, allowDemoMode);
     },
     async createDisplaySession(input, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "展示会话幂等键");

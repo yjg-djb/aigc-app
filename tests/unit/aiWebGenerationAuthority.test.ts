@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { generateDesignCandidate, generateDisplayScene, generateProductDesign } from "../../src/app/features/ai/api";
+import { generateDesignCandidate, generateDisplayScene, generateProductDesign, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -76,6 +76,14 @@ describe("Web AI generation authority", () => {
     apiRequestWithMetadata.mockResolvedValueOnce({data:mutation,requestId:"trace-design-write",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:authority,requestId:"trace-design-read",idempotencyKey:null,idempotencyReplayed:null});
     await expect(generateDesignCandidate(sessionId,{strategyId:"direction-1"},expectedVersion,key)).resolves.toMatchObject({generationId:key,status:"completed"});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/generate`,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({strategyId:"direction-1",expected_version:3,idempotency_key:key})});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
+  });
+
+  it("verifies an atomic design retry against the exact session and bound job",async()=>{
+    const sessionId="a2000000-0000-4000-8000-000000000002",retryKey="a3000000-0000-4000-8000-000000000003",expectedVersion=4,retryJob={...job,status:"queued" as const,imageUrl:null},mutation={...retryJob,sessionId,sessionVersion:5},authority={sessionId,version:5,finalDesign:{status:"generating",activeGenerationId:key},generationJob:retryJob};
+    apiRequestWithMetadata.mockResolvedValueOnce({data:mutation,requestId:"trace-design-retry",idempotencyKey:retryKey,idempotencyReplayed:false}).mockResolvedValueOnce({data:authority,requestId:"trace-design-retry-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(retryDesignCandidate(sessionId,key,job.billing.priceVersion,expectedVersion,retryKey)).resolves.toMatchObject({generationId:key,status:"queued"});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/retry`,{method:"POST",headers:{"Idempotency-Key":retryKey},body:JSON.stringify({generationId:key,billingPriceVersion:job.billing.priceVersion,expected_version:4,idempotency_key:retryKey})});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
   });
 });

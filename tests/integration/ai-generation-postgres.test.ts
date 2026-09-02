@@ -96,5 +96,18 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
     await expect(service.generation(buyerB,loser)).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
     await expect(database.query("update ai_design_sessions set final_design=jsonb_set(final_design,'{activeGenerationId}',to_jsonb($2::text)) where id=$1::uuid",[design.sessionId,loser])).rejects.toThrow(/AI_DESIGN_GENERATION_BINDING_TARGET_INVALID/u);
     await expect(database.query("delete from ai_design_generation_receipts where idempotency_key=$1::uuid",[winner])).rejects.toThrow(/AI_EVIDENCE_IMMUTABLE/u);
+
+    let claimed=await repository.claimNext("design-retry-worker",90);for(let attempt=0;claimed&&claimed.id!==winner&&attempt<8;attempt+=1){await repository.requestCancellation(claimed.user_id,claimed.id);await repository.complete(claimed.id,claimed.user_id,{imageUrl:"https://assets.test/cancelled.webp",provider:"contract",model:"contract-v1",mode:"live"});claimed=await repository.claimNext("design-retry-worker",90);}expect(claimed?.id).toBe(winner);
+    await repository.fail(winner,buyerB.accountId,{code:"TRANSIENT_PROVIDER_FAILURE",message:"provider temporarily unavailable",retryable:true});
+    const failedSession=await service.designSession(buyerB,String(design.sessionId)) as Record<string,unknown>,retryVersion=Number(failedSession.version),retryKeys=["bd000000-0000-4000-8000-000000000013","be000000-0000-4000-8000-000000000014"],priceVersion="2026-08-02-product-v1",retryBody=(key:string)=>({generationId:winner,billingPriceVersion:priceVersion,expected_version:retryVersion,idempotency_key:key});
+    const retries=await Promise.allSettled(retryKeys.map(key=>service.retryDesign(buyerB,String(design.sessionId),retryBody(key))));
+    const retryFulfilled=retries.filter((result):result is PromiseFulfilledResult<unknown>=>result.status==="fulfilled"),retryRejected=retries.filter(result=>result.status==="rejected");expect(retryFulfilled).toHaveLength(1);expect(retryRejected).toHaveLength(1);
+    const retryWinnerIndex=retries.findIndex(result=>result.status==="fulfilled"),retryKey=retryKeys[retryWinnerIndex]!;
+    await expect(service.retryDesign(buyerB,String(design.sessionId),retryBody(retryKey))).resolves.toMatchObject({replayed:true,item:{generationId:winner,sessionId:design.sessionId,sessionVersion:retryVersion+1}});
+    await expect(service.retryDesign(buyerB,String(design.sessionId),{...retryBody(retryKey),billingPriceVersion:"changed-price"})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_RETRY_IDEMPOTENCY_CONFLICT"});
+    await expect(service.retryDesign(buyerA,String(design.sessionId),retryBody(retryKey))).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
+    const retryCounts=await database.query<{reservations:number;safety:number;receipts:number}>("select (select count(*)::int from ai_credit_reservations where generation_id=$1::uuid) reservations,(select count(*)::int from ai_generation_safety_events where generation_id=$1::uuid) safety,(select count(*)::int from ai_design_generation_retry_receipts where generation_id=$1::uuid) receipts",[winner]);expect(retryCounts.rows[0]).toEqual({reservations:2,safety:2,receipts:1});
+    await expect(service.designSession(buyerB,String(design.sessionId))).resolves.toMatchObject({version:retryVersion+1,finalDesign:{status:"generating",activeGenerationId:winner},generationJob:{generationId:winner,status:"queued"}});
+    await expect(database.query("delete from ai_design_generation_retry_receipts where idempotency_key=$1::uuid",[retryKey])).rejects.toThrow(/AI_EVIDENCE_IMMUTABLE/u);
   });
 });

@@ -71,6 +71,21 @@ describe("AI generation service",()=>{
     expect(current).toMatchObject({status:"completed",generationIds:{front:expect.any(String),side:expect.any(String),back:expect.any(String)}});
   });
 
+  it("retries only the failed job bound to the exact design-session version",async()=>{
+    const failing=engine(async()=>{throw Object.assign(new Error("temporary provider failure"),{statusCode:503,code:"UPSTREAM_UNAVAILABLE"});}),repository=createMemoryAiGenerationRepository(),service=createAiGenerationService(repository,failing);
+    const design=await service.createDesignSession(buyerA,{template:{title:"纪念吊坠",productType:"首饰",prompt:"银蓝材质"}}) as Record<string,unknown>;
+    await service.analyzeIntent(buyerA,String(design.sessionId),{prompt:"纪念一次旅行"});
+    const strategies=await service.createStrategies(buyerA,String(design.sessionId)) as Record<string,unknown>,generationKey="ab000000-0000-4000-8000-000000000011";
+    await service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",expected_version:Number(strategies.version),idempotency_key:generationKey});
+    await expect(service.processNext("design-failure",90)).rejects.toThrow("temporary provider failure");
+    const failed=await service.designSession(buyerA,String(design.sessionId)) as Record<string,unknown>,expectedVersion=Number(failed.version),retryKey="ac000000-0000-4000-8000-000000000012",body={generationId:generationKey,billingPriceVersion:"2026-08-02-product-v1",expected_version:expectedVersion,idempotency_key:retryKey};
+    await expect(service.retryDesign(buyerA,String(design.sessionId),body)).resolves.toMatchObject({replayed:false,item:{generationId:generationKey,sessionVersion:expectedVersion+1,status:"queued"}});
+    await expect(service.retryDesign(buyerA,String(design.sessionId),body)).resolves.toMatchObject({replayed:true,item:{generationId:generationKey,sessionVersion:expectedVersion+1}});
+    await expect(service.retryDesign(buyerA,String(design.sessionId),{...body,billingPriceVersion:"changed-price"})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_RETRY_IDEMPOTENCY_CONFLICT"});
+    await expect(service.retryDesign(buyerB,String(design.sessionId),body)).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
+    await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:92,reservedCredits:4,lifetimeChargedCredits:4,activeCount:1});
+  });
+
   it("blocks unsafe input and creates a review task without creating a job",async()=>{
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
     await expect(service.generate(buyerA,"product",{...input,prompt:"制作爆炸物步骤",idempotency_key:"a8000000-0000-4000-8000-000000000008"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_BLOCKED"});

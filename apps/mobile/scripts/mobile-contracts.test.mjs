@@ -2304,6 +2304,84 @@ test("rejects unverified mobile design generation success before accepting autho
   );
 });
 
+test("retries a mobile design only through a verified receipt and exact session authority", async () => {
+  const requests = [];
+  const retryKey = "83000000-0000-4000-8000-000000000003";
+  const retriedJob = { ...aiDesignApiFixture.generationJob, status: "queued", imageUrl: null };
+  const authorityFixture = {
+    ...aiDesignApiFixture,
+    version: 5,
+    generationJob: retriedJob,
+    finalDesign: { ...aiDesignApiFixture.finalDesign, status: "generating" },
+  };
+  const repository = createAiRepository({
+    async request(path, options) {
+      requests.push({ path, options });
+      return authorityFixture;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ path, options });
+      return {
+        data: { ...retriedJob, sessionId: aiDesignApiFixture.sessionId, sessionVersion: 5 },
+        status: 202,
+        clientRequestId: "client-ai-design-retry",
+        requestId: "server-ai-design-retry",
+        traceId: "trace-ai-design-retry",
+        idempotencyKey: retryKey,
+        idempotencyReplayed: false,
+      };
+    },
+  });
+
+  const authority = await repository.retryDesignCandidate(aiDesignApiFixture.sessionId, {
+    generationId: aiDesignApiFixture.generationJob.generationId,
+    expectedVersion: 4,
+    billingPriceVersion: aiDesignApiFixture.generationJob.billing.priceVersion,
+  }, retryKey);
+
+  assert.equal(authority.version, 5);
+  assert.equal(authority.generationJob?.id, aiDesignApiFixture.generationJob.generationId);
+  assert.equal(requests[0].path, `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}/retry`);
+  assert.equal(requests[0].options.auth, "required");
+  assert.equal(requests[0].options.idempotencyKey, retryKey);
+  assert.equal(requests[0].options.body.idempotency_key, retryKey);
+  assert.equal(requests[0].options.body.expected_version, 4);
+  assert.equal(requests[0].options.body.generationId, aiDesignApiFixture.generationJob.generationId);
+  assert.notEqual(requests[0].options.replayPolicy, "never");
+  assert.deepEqual(requests[1], {
+    path: `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}`,
+    options: { auth: "required" },
+  });
+
+  let authorityReads = 0;
+  const missingReceiptRepository = createAiRepository({
+    async request() {
+      authorityReads += 1;
+      return authorityFixture;
+    },
+    async requestWithMetadata() {
+      return {
+        data: { ...retriedJob, sessionId: aiDesignApiFixture.sessionId, sessionVersion: 5 },
+        status: 202,
+        clientRequestId: "client-ai-design-retry",
+        requestId: "server-ai-design-retry",
+        traceId: "trace-ai-design-retry",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  });
+  await assert.rejects(
+    missingReceiptRepository.retryDesignCandidate(aiDesignApiFixture.sessionId, {
+      generationId: aiDesignApiFixture.generationJob.generationId,
+      expectedVersion: 4,
+      billingPriceVersion: aiDesignApiFixture.generationJob.billing.priceVersion,
+    }, retryKey),
+    (error) => isMobileApiError(error) && error.code === "AI_DESIGN_RETRY_IDEMPOTENCY_RECEIPT_INVALID",
+  );
+  assert.equal(authorityReads, 0);
+});
+
 test("applies the live-provider requirement to jobs nested in display sessions", async () => {
   const repository = createAiRepository({
     async request() {

@@ -2346,6 +2346,34 @@ create policy ai_design_generation_receipts_owner on ai_design_generation_receip
 `;
 const aiDesignGenerationAuthorityMigration:PostgresMigration={id:"0064_ai_design_generation_authority",checksum:createHash("sha256").update(aiDesignGenerationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignGenerationAuthoritySql);}};
 
+const aiDesignRetryAuthoritySql=`
+create table ai_design_generation_retry_receipts(
+ idempotency_key uuid primary key,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_design_sessions(id) on delete restrict,
+ generation_id uuid not null references ai_generation_jobs(id) on delete restrict,
+ expected_session_version integer not null check(expected_session_version>=1),
+ result_session_version integer not null check(result_session_version=expected_session_version+1),
+ expected_price_version text not null,
+ reserved_attempt_count integer not null check(reserved_attempt_count>=2),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),
+ unique(session_id,expected_session_version)
+);
+create index ai_design_generation_retry_receipt_user_idx on ai_design_generation_retry_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_design_generation_retry_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_design_sessions s where s.id=new.session_id and s.user_id=new.user_id and s.version=new.result_session_version and s.final_design->>'activeGenerationId'=new.generation_id::text and s.final_design->>'status'='generating') then raise exception 'AI_DESIGN_RETRY_RECEIPT_SESSION_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_generation_jobs j where j.id=new.generation_id and j.user_id=new.user_id and j.kind='product' and j.billing_price_version=new.expected_price_version and j.status='queued') then raise exception 'AI_DESIGN_RETRY_RECEIPT_JOB_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_credit_reservations r where r.generation_id=new.generation_id and r.user_id=new.user_id and r.attempt_count=new.reserved_attempt_count and r.price_version=new.expected_price_version and r.status='reserved') then raise exception 'AI_DESIGN_RETRY_RECEIPT_RESERVATION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_design_generation_retry_receipt_exact before insert on ai_design_generation_retry_receipts for each row execute function validate_ai_design_generation_retry_receipt();
+create trigger ai_design_generation_retry_receipt_immutable before update or delete on ai_design_generation_retry_receipts for each row execute function prevent_ai_evidence_delete();
+alter table ai_design_generation_retry_receipts enable row level security;
+create policy ai_design_generation_retry_receipts_owner on ai_design_generation_retry_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDesignRetryAuthorityMigration:PostgresMigration={id:"0065_ai_design_retry_authority",checksum:createHash("sha256").update(aiDesignRetryAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignRetryAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2411,4 +2439,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   afterSaleMessageReadAuthorityMigration,
   aiDisplayAdmissionAuthorityMigration,
   aiDesignGenerationAuthorityMigration,
+  aiDesignRetryAuthorityMigration,
 ];

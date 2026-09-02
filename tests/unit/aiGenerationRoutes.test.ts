@@ -37,6 +37,16 @@ describe("AI generation routes",()=>{
     expect(send).toHaveBeenCalledWith(res,200,{generationId:key,sessionId,sessionVersion:4});
   });
 
+  it("publishes a verified receipt for an atomic design retry",async()=>{
+    const key="d6000000-0000-4000-8000-000000000006",generationId="d5000000-0000-4000-8000-000000000005",sessionId="d1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),retryDesign=vi.fn(async()=>({item:{generationId,sessionId,sessionVersion:5},replayed:false})),res=response(),body={generationId,billingPriceVersion:"2026-08-02-product-v1",expected_version:4,idempotency_key:key};
+    const route=createAiGenerationRoutes({service:{retryDesign} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});
+    await expect(route({req:request("POST",key),res,url:new URL(`http://test/api/ai/design/sessions/${sessionId}/retry`)})).resolves.toBe(true);
+    expect(retryDesign).toHaveBeenCalledWith(principal,sessionId,body);
+    expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);
+    expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
+    expect(send).toHaveBeenCalledWith(res,202,{generationId,sessionId,sessionVersion:5});
+  });
+
   it("rejects missing or mismatched generation and display idempotency evidence before service work",async()=>{
     const queueDisplayAngle=vi.fn(),send=vi.fn(),key="d3000000-0000-4000-8000-000000000003",route=createAiGenerationRoutes({service:{queueDisplayAngle} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});
     await expect(route({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/display/sessions/d1000000-0000-4000-8000-000000000001/angles/front")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});

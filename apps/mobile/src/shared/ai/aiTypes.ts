@@ -83,6 +83,12 @@ export type AiDesignGenerationInput = {
   readonly extra?: Readonly<Record<string, unknown>>;
 };
 
+export type AiDesignRetryInput = {
+  readonly generationId: string;
+  readonly expectedVersion: number;
+  readonly billingPriceVersion: string;
+};
+
 export type AiDisplaySession = {
   readonly id: string;
   readonly workKey: string;
