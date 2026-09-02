@@ -24,7 +24,9 @@ function WorkStatusBadge({ status }: { status: WorkStatus }) {
   return <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${cfg[status]}`}>{status}</span>;
 }
 
-export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, identity, includeDemoAssets, onSignOut }: { orders: DisplayOrder[]; createdProducts: CreatedProductPayload[]; products: ProductItem[]; initialSection: number; onOrder: (order: DisplayOrder) => void; onCustomize: (item: ProductItem) => void; onNavigate: (tab: MainTab) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; identity: ProfileIdentity; includeDemoAssets: boolean; onSignOut: () => void }) {
+type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;creationHasMore:boolean;creationPageBusy:boolean;creationPageError:string|null;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
+
+export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, creationHasMore, creationPageBusy, creationPageError, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
   const [section, setSection] = useState(initialSection);
   const [msgCat, setMsgCat]   = useState("全部");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -156,6 +158,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
                 </div>
               ))}
             </div>
+            {(creationHasMore||creationPageError)&&<div className="mt-4 text-center" aria-live="polite">{creationPageError&&<p role="alert" className="mb-2 text-[11px] text-red-600">{creationPageError}</p>}<button type="button" disabled={creationPageBusy} onClick={onLoadMoreCreations} className="min-h-11 rounded-full border border-slate-200 bg-white px-5 text-[12px] font-bold text-slate-700 disabled:opacity-50" aria-label={creationPageError?"重试加载更多作品":"加载更多作品"}>{creationPageBusy?"正在加载…":creationPageError?"重试加载":"加载更多"}</button></div>}
           </div>
         )}
 
@@ -241,6 +244,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
             </div>
           );
         })()}
+        {section===2&&(favoriteHasMore||favoritePageError)&&<div className="mt-4 text-center" aria-live="polite">{favoritePageError&&<p role="alert" className="mb-2 text-[11px] text-red-600">{favoritePageError}</p>}<button type="button" disabled={favoritePageBusy} onClick={onLoadMoreFavorites} className="min-h-11 rounded-full border border-slate-200 bg-white px-5 text-[12px] font-bold text-slate-700 disabled:opacity-50" aria-label={favoritePageError?"重试加载更多收藏":"加载更多收藏"}>{favoritePageBusy?"正在加载…":favoritePageError?"重试加载":"加载更多"}</button></div>}
 
         {/* ── 消息 Tab ── */}
         {section === 3 && (

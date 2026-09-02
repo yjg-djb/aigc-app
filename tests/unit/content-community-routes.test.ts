@@ -1,7 +1,7 @@
 import { describe,expect,it,vi } from "vitest";
 
 import { createContentCommunityRoutes } from "../../server/api/routes/content-community-routes.ts";
-import { encodeCursor,encodeOwnedPublicationCursor,parseCursor,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
+import { decodeOwnedCollectionCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,normalizeOwnedCollectionQuery,parseCursor,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 
 const principal={
@@ -17,6 +17,21 @@ describe("content community idempotency receipts",()=>{
     const owned=encodeOwnedPublicationCursor(at,id,principal.accountId);
     expect(parseOwnedPublicationCursor(owned,principal.accountId)).toEqual({at,id});
     expect(()=>parseOwnedPublicationCursor(owned,"90000000-0000-4000-8000-000000000099")).toThrowError(expect.objectContaining({code:"CONTENT_PUBLICATION_CURSOR_ACCOUNT_MISMATCH"}));
+    const privateCursor=encodeOwnedCollectionCursor("creation",at,id,principal.accountId);
+    expect(decodeOwnedCollectionCursor("creation",privateCursor,principal.accountId)).toEqual({at,id});
+    expect(()=>decodeOwnedCollectionCursor("creation",privateCursor,"90000000-0000-4000-8000-000000000099")).toThrowError(expect.objectContaining({code:"CONTENT_CREATION_CURSOR_INVALID"}));
+    expect(()=>decodeOwnedCollectionCursor("favorite",privateCursor,principal.accountId)).toThrowError(expect.objectContaining({code:"CONTENT_FAVORITE_CURSOR_INVALID"}));
+  });
+
+  it("forwards private collection pages and rejects loose page limits",async()=>{
+    const listCreations=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),listFavorites=vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:false}),send=vi.fn(),authenticate=vi.fn().mockResolvedValue(principal);
+    const route=createContentCommunityRoutes({service:{listCreations,listFavorites} as never,authenticate,optionalAuthenticate:vi.fn(),readJsonBody:vi.fn(),send});
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL("https://api.example.test/api/creations?cursor=draft-page&limit=11")})).toBe(true);
+    expect(listCreations).toHaveBeenCalledWith(principal,{cursor:"draft-page",limit:"11"});
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL("https://api.example.test/api/favorites?cursor=favorite-page&limit=13")})).toBe(true);
+    expect(listFavorites).toHaveBeenCalledWith(principal,{cursor:"favorite-page",limit:"13"});
+    expect(()=>normalizeOwnedCollectionQuery("creation",{cursor:null,limit:"0"},principal.accountId)).toThrow(expect.objectContaining({code:"CONTENT_CREATION_PAGE_LIMIT_INVALID"}));
+    expect(()=>normalizeOwnedCollectionQuery("favorite",{cursor:null,limit:"51"},principal.accountId)).toThrow(expect.objectContaining({code:"CONTENT_FAVORITE_PAGE_LIMIT_INVALID"}));
   });
 
   it("forwards owned-publication cursor pages and rejects invalid page sizes",async()=>{
@@ -69,6 +84,16 @@ describe("content community idempotency receipts",()=>{
     expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);
     expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
     expect(send).toHaveBeenCalledWith(expect.anything(),201,item);
+  });
+
+  it("returns idempotency receipts for favorite set-state and serves exact authority",async()=>{
+    const key="90000000-0000-4000-8000-000000000012",productId="90000000-0000-4000-8000-000000000013",item={product_id:productId,active:true,created_at:"2026-09-02T00:00:00.000Z"},addFavorite=vi.fn().mockResolvedValue({status:201,item,replayed:false}),getFavorite=vi.fn().mockResolvedValue(item),send=vi.fn(),setHeader=vi.fn(),body={product_id:productId,idempotency_key:key};
+    const route=createContentCommunityRoutes({service:{addFavorite,getFavorite} as never,authenticate:vi.fn().mockResolvedValue(principal),optionalAuthenticate:vi.fn(),readJsonBody:vi.fn().mockResolvedValue(body),send});
+    expect(await route({req:{method:"POST",headers:{"idempotency-key":key}} as never,res:{setHeader} as never,url:new URL("https://api.example.test/api/favorites")})).toBe(true);
+    expect(addFavorite).toHaveBeenCalledWith(principal,body,key);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);
+    expect(await route({req:{method:"GET",headers:{}} as never,res:{} as never,url:new URL(`https://api.example.test/api/favorites/${productId}`)})).toBe(true);
+    expect(getFavorite).toHaveBeenCalledWith(principal,productId);
   });
 
   it("fails before writing when the request header and body keys differ",async()=>{

@@ -2196,6 +2196,36 @@ create index commerce_outbox_expired_lease_idx on commerce_outbox(lease_until,id
 `;
 const notificationOutboxDeliveryMigration:PostgresMigration={id:"0058_notification_outbox_delivery_authority",checksum:createHash("sha256").update(notificationOutboxDeliverySql).digest("hex"),async up(transaction){await transaction.query(notificationOutboxDeliverySql);}};
 
+const ownedCollectionsAuthoritySql=`
+do $$begin
+ if exists(select 1 from creation_projects where jsonb_typeof(payload)<>'object' or pg_column_size(payload)>65536 or length(coalesce(title,''))>120) then raise exception 'CONTENT_CREATION_PAYLOAD_INVALID' using errcode='23514';end if;
+end$$;
+alter table creation_projects add constraint creation_projects_private_payload_bounds check(jsonb_typeof(payload)='object' and pg_column_size(payload)<=65536 and length(coalesce(title,''))<=120);
+create index product_favorites_owner_created_page_idx on product_favorites(user_id,created_at desc,product_id desc);
+create table content_favorite_mutation_receipts(
+ user_id uuid not null references profiles(id) on delete restrict,
+ idempotency_key uuid not null,
+ product_id uuid not null,
+ active boolean not null,
+ request_fingerprint text not null,
+ response_payload jsonb not null,
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ constraint content_favorite_receipt_shape check(
+   request_fingerprint ~ '^[0-9a-f]{64}$' and jsonb_typeof(response_payload)='object' and pg_column_size(response_payload)<=2048
+   and response_payload->>'product_id'=product_id::text
+   and (response_payload->>'active')::boolean=active
+   and ((active and response_payload->>'created_at' is not null) or (not active and response_payload->'created_at'='null'::jsonb))
+ )
+);
+create index content_favorite_receipts_product_idx on content_favorite_mutation_receipts(user_id,product_id,created_at desc,idempotency_key);
+alter table content_favorite_mutation_receipts enable row level security;
+create policy content_favorite_mutation_receipts_owner on content_favorite_mutation_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+create or replace function prevent_content_favorite_receipt_mutation() returns trigger language plpgsql as $$begin raise exception 'CONTENT_FAVORITE_RECEIPT_IMMUTABLE' using errcode='23514';end$$;
+create trigger content_favorite_mutation_receipts_immutable before update or delete on content_favorite_mutation_receipts for each row execute function prevent_content_favorite_receipt_mutation();
+`;
+const ownedCollectionsAuthorityMigration:PostgresMigration={id:"0059_owned_collections_authority",checksum:createHash("sha256").update(ownedCollectionsAuthoritySql).digest("hex"),async up(transaction){await transaction.query(ownedCollectionsAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2255,4 +2285,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   orderOperationsMutationReceiptMigration,
   notificationAuthorityMigration,
   notificationOutboxDeliveryMigration,
+  ownedCollectionsAuthorityMigration,
 ];

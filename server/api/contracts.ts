@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b19";
+export const API_CONTRACT_VERSION = "2026-09-02-b20";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -54,12 +54,13 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/product-reviews",access:"admin",successStatus:200,successShape:"ProductReviewQueuePage" },
   { method:"POST",path:"/api/admin/product-reviews/batch",access:"admin",successStatus:200,successShape:"ProductReviewBatch" },
   { method:"PATCH",path:"/api/admin/product-reviews/:productId",access:"admin",successStatus:200,successShape:"Product" },
-  { method:"GET",path:"/api/creations",access:"user",successStatus:200,successShape:"{ items: Creation[] }" },
+  { method:"GET",path:"/api/creations?cursor&limit",access:"user",successStatus:200,successShape:"{ items: OwnedCreationSummary[]; next_cursor: string|null; has_more: boolean }" },
   { method:"POST",path:"/api/creations",access:"user",successStatus:201,successShape:"Creation" },
   { method:"GET",path:"/api/creations/:creationId",access:"user",successStatus:200,successShape:"Creation" },
-  { method:"GET",path:"/api/favorites",access:"user",successStatus:200,successShape:"{ items: Favorite[] }" },
-  { method:"POST",path:"/api/favorites",access:"user",successStatus:201,successShape:"Favorite" },
-  { method:"DELETE",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"MutationResult" },
+  { method:"GET",path:"/api/favorites?cursor&limit",access:"user",successStatus:200,successShape:"{ items: FavoriteState[]; next_cursor: string|null; has_more: boolean }" },
+  { method:"GET",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"FavoriteState" },
+  { method:"POST",path:"/api/favorites",access:"user",successStatus:201,successShape:"FavoriteState + IdempotencyReceiptHeaders" },
+  { method:"DELETE",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"FavoriteState + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/content/feed",access:"public",successStatus:200,successShape:"ContentFeedPage" },
   { method:"GET",path:"/api/content/creations/:creationId",access:"public",successStatus:200,successShape:"PublicContent" },
   { method:"GET",path:"/api/content/publications/mine?cursor&limit",access:"user",successStatus:200,successShape:"{ items: PrivateContentPublication[], next_cursor: string|null }" },

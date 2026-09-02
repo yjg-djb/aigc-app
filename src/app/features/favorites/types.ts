@@ -1,1 +1,1 @@
-export type ApiFavorite = { product_id: string; created_at?: string };
+export type ApiFavorite = { readonly product_id: string; readonly active: boolean; readonly created_at: string | null };

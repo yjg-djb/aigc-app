@@ -137,7 +137,7 @@ export default function App() {
     onNotice: showNotice,
     presentationDemo,
   });
-  const { savedIds, toggle: toggleSave } = useFavorites({
+  const { savedIds, toggle: toggleSave, hasMore: favoriteHasMore, loadMore: loadMoreFavorites, pageBusy: favoritePageBusy, pageError: favoritePageError } = useFavorites({
     accountId,
     catalogLoading,
     cloudModeEnabled,
@@ -156,7 +156,7 @@ export default function App() {
     presentationDemo,
     products: catalogProducts,
   });
-  const { items: createdProducts, save: saveCreatedProduct } = useCreations({
+  const { items: createdProducts, save: saveCreatedProduct, hasMore: creationHasMore, loadMore: loadMoreCreations, pageBusy: creationPageBusy, pageError: creationPageError } = useCreations({
     accountId,
     cloudModeEnabled,
     enabled: dataEnabled,
@@ -543,6 +543,14 @@ export default function App() {
                   onNavigate={goTab}
                   savedIds={savedIds}
                   onToggleSave={toggleSave}
+                  creationHasMore={creationHasMore}
+                  creationPageBusy={creationPageBusy}
+                  creationPageError={creationPageError}
+                  onLoadMoreCreations={() => void loadMoreCreations()}
+                  favoriteHasMore={favoriteHasMore}
+                  favoritePageBusy={favoritePageBusy}
+                  favoritePageError={favoritePageError}
+                  onLoadMoreFavorites={() => void loadMoreFavorites()}
                   identity={profileIdentity}
                   includeDemoAssets={presentationDemo}
                   onSignOut={() => void handleSignOut()}
