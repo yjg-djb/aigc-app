@@ -3,6 +3,8 @@ export type AfterSaleStatus="pending_merchant"|"awaiting_consumer"|"merchant_rej
 export type AfterSaleType="cancel_refund"|"refund_only"|"return_refund"|"exchange"|"reship";
 export interface AfterSaleRequest{readonly id:string;readonly request_no:string;readonly order_id:string;readonly fulfillment_id:string;readonly request_type:AfterSaleType;readonly status:AfterSaleStatus;readonly reason:string;readonly requested_amount:number;readonly approved_amount:number|null;readonly version:number;readonly created_at:string;readonly updated_at:string;readonly response_due_at:string|null;readonly store_name:string|null;readonly fulfillment_status:string|null;}
 export interface AfterSalePage{readonly items:readonly AfterSaleRequest[];readonly next_cursor:string|null;}
+export interface AfterSaleMessage{readonly id:string;readonly request_id:string;readonly sender_role:AfterSaleRole;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly body:string;readonly attachments:readonly never[];readonly created_at:string;}
+export interface AfterSaleMessagePage{readonly items:readonly AfterSaleMessage[];readonly next_cursor:string|null;}
 export type RefundInventoryOutcome="all"|"restored"|"no_action"|"reconciliation";
 export type RefundInventoryRemediationStatus="not_applicable"|"unrequested"|"pending"|"approved"|"retryable"|"blocked";
 export type RefundInventoryRemediationFilter="all"|Exclude<RefundInventoryRemediationStatus,"not_applicable">|"overdue_pending";

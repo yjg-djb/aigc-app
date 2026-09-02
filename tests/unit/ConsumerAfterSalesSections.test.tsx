@@ -15,10 +15,12 @@ describe("consumer after-sales accessible sections",()=>{
   });
 
   it("exposes only actions permitted by the current consumer state",()=>{
-    const onAction=vi.fn();render(<ConsumerAfterSalesList items={[base,{...base,id:"a6300000-0000-4000-8000-000000000014",request_no:"AS-A14",status:"resolved"}]} loading={false} error="" onRetry={vi.fn()} mutationBusy="" onAction={onAction}/>);
+    const onAction=vi.fn(),onMessages=vi.fn();render(<ConsumerAfterSalesList items={[base,{...base,id:"a6300000-0000-4000-8000-000000000014",request_no:"AS-A14",status:"resolved"}]} loading={false} error="" onRetry={vi.fn()} mutationBusy="" onAction={onAction} onMessages={onMessages}/>);
     fireEvent.click(screen.getByRole("button",{name:"平台复核"}));
     fireEvent.click(screen.getByRole("button",{name:"撤回"}));
     expect(onAction.mock.calls.map(call=>call[1])).toEqual(["escalate","withdraw"]);
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole("button",{name:"沟通记录"})[0]!);
+    expect(onMessages).toHaveBeenCalledWith(base);
+    expect(screen.getAllByRole("button")).toHaveLength(4);
   });
 });
