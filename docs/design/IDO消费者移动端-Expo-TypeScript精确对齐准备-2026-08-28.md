@@ -82,3 +82,22 @@ Expo CLI 展示的是兼容范围（例如 `~57.0.17`）；仓库仍要求 `pack
 - 增加移动合同，固定 `typescript@6.0.3`、`pnpm@11.9.0`、独立 lockfile 和无弃用屏蔽边界。移动端与根仓库实际编译器均为 6.0.3；离线 `--frozen-lockfile` 复验通过。
 - 本次没有运行 Expo CLI，因为用户固定要求完整 Expo 候选不得早于北京时间 2026-09-03 04:03 重新核对。没有修改 Expo/RN/native-like 版本、Expo/native 配置或 SDK registry，没有运行 EAS，也没有部署 staging/production。
 - 本次 TypeScript 工具链变化不需要新二进制；它也不构成 Expo Doctor 21/21 或主 App 发布证据。完整 native-like 对齐仍按新的执行时 CLI 候选和 npm `publishedAt + 10080 分钟` 重新判断，候选漂移则顺延。
+
+## 7. 2026-09-03 04:03 执行时复核记录
+
+- 复核起始检查点：`0d15e92f4a01b5b7b5534cb13f39504132b3359f`。Codex 隔离 worktree 为 detached HEAD，固定分支引用仍为 `f2d139f9b1025b45a65155de16e1e4520dcefc0f`，执行前工作区干净。
+- 北京时间 `2026-09-03 04:03:07` 已超过原始门槛后，使用仓库现有 Expo CLI 执行只读 `expo install --check`。第一次调用因未注入 `MOBILE_ENV` 等 app config 必需环境而按设计失败，没有访问依赖写入路径；随后使用 `scripts/check-config.mjs` 固定的非秘密 development 标识重跑成功取得候选。全程未使用 `--fix`、未运行 EAS。
+- 执行时 CLI 候选已漂移为：`expo@57.0.19`、`expo-auth-session@57.0.11`、`expo-dev-client@57.0.18`、`expo-secure-store@57.0.3`、`react-native@0.86.3`。TypeScript 不再被报告，`expo-web-browser@57.0.2` 也没有被要求变化；这不是追 `latest`，只记录 CLI 给出的精确兼容集合。
+- npm 官方 registry 的精确时间与七天门槛如下：
+
+| 包 | 执行时精确候选 | `publishedAt` UTC | `publishedAt + 10080 分钟` 北京时间 |
+| --- | --- | --- | --- |
+| `expo` | `57.0.19` | `2026-09-01T08:19:14.000Z` | `2026-09-08 16:19:14.000 +08:00` |
+| `expo-auth-session` | `57.0.11` | `2026-09-01T08:17:34.000Z` | `2026-09-08 16:17:34.000 +08:00` |
+| `expo-dev-client` | `57.0.18` | `2026-09-01T10:08:27.000Z` | `2026-09-08 18:08:27.000 +08:00` |
+| `expo-secure-store` | `57.0.3` | `2026-09-01T08:21:09.000Z` | `2026-09-08 16:21:09.000 +08:00` |
+| `react-native` | `0.86.3` | `2026-08-24T08:16:06.000Z` | `2026-08-31 16:16:06.000 +08:00` |
+
+- 完整兼容组的新最晚满龄项是 `expo-dev-client@57.0.18`。为避开秒级时钟边界，下一次 CLI/registry 复核不得早于北京时间 **2026-09-08 18:09**；如果届时候选再次漂移，继续按新候选顺延。
+- `expo`、React Native、Auth Session、Dev Client 与 Secure Store 均是 native-like 变量；其中三个 Expo 模块的 registry `allowedSpec` 仍指向已验收旧二进制版本。当前复核只证明“需要重新评审”，不授权修改 package/lockfile、SDK registry 或 native 配置，也不构成 Expo Doctor 21/21、新二进制或真机通过证据。
+- 复核命令结束时 Git 工作区仍干净；本节随后只记录文档证据。package、独立 lockfile、app config、架构 policy 与 SDK registry 均无变化；没有运行 EAS，也没有部署 staging/production。普通业务开发可继续，且不会重置上述候选的包龄。
