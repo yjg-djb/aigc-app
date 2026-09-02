@@ -1,4 +1,4 @@
-import { apiRequest } from "../../services/httpClient";
+import { apiRequest, apiRequestWithMetadata } from "../../services/httpClient";
 import type {
   AdminOrderAction,
   AdminOrderStatus,
@@ -48,13 +48,14 @@ export async function updateAdminOrder(orderId: string, input: {
   note?: string;
   tracking_carrier?: string;
   tracking_no?: string;
-}): Promise<ApiOrder> {
-  const idempotencyKey = crypto.randomUUID();
-  return apiRequest<ApiOrder>(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+}, idempotencyKey: string): Promise<ApiOrder> {
+  const result = await apiRequestWithMetadata<ApiOrder>(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
     method: "PATCH",
     headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ ...input, idempotency_key: idempotencyKey }),
   });
+  if (result.idempotencyKey !== idempotencyKey || result.idempotencyReplayed === null) throw new Error("平台订单操作回执无效，请使用同一意图重试");
+  return result.data;
 }
 
 export async function listMerchantOrders(status: MerchantOrderStatus = "all", options: { cursor?: string | null; limit?: number } = {}): Promise<OrderQueuePage<MerchantFulfillmentQueueItem>> {
@@ -72,11 +73,12 @@ export async function updateMerchantOrder(fulfillmentId: string, input: {
   note?: string;
   tracking_carrier?: string;
   tracking_no?: string;
-}): Promise<ApiOrderFulfillment> {
-  const idempotencyKey = crypto.randomUUID();
-  return apiRequest<ApiOrderFulfillment>(`/api/merchant/orders/${encodeURIComponent(fulfillmentId)}`, {
+}, idempotencyKey: string): Promise<ApiOrderFulfillment> {
+  const result = await apiRequestWithMetadata<ApiOrderFulfillment>(`/api/merchant/orders/${encodeURIComponent(fulfillmentId)}`, {
     method: "PATCH",
     headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ ...input, idempotency_key: idempotencyKey }),
   });
+  if (result.idempotencyKey !== idempotencyKey || result.idempotencyReplayed === null) throw new Error("店铺履约操作回执无效，请使用同一意图重试");
+  return result.data;
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Ban, CheckCircle2, ChevronLeft, CircleDollarSign, Clock3, Loader2, PackageCheck, RefreshCw, Search, ShieldCheck, Truck } from "lucide-react";
+import { Ban, CheckCircle2, ChevronLeft, Clock3, Loader2, PackageCheck, Search, ShieldCheck, Truck } from "lucide-react";
 import {
   getAdminOrder,
   listAdminOrders,
@@ -12,6 +12,7 @@ import type {
 } from "../features/orders/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
+import { useOrderActionIntent } from "../features/orders/useOrderActionIntent";
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",
@@ -37,7 +38,7 @@ function statusClass(status: ApiOrder["status"]) {
 }
 
 function primaryAction(status: ApiOrder["status"]): { action: AdminOrderAction; label: string; icon: typeof CheckCircle2 } | null {
-  if (status === "pending_payment") return { action:"confirm_payment", label:"确认线下收款", icon:CircleDollarSign };
+  if (status === "pending_payment") return { action:"cancel", label:"关闭待付款订单", icon:Ban };
   if (status === "paid") return { action:"start_processing", label:"开始生产", icon:PackageCheck };
   if (status === "processing") return { action:"ship", label:"确认发货", icon:Truck };
   if (status === "shipped") return { action:"complete", label:"确认完成", icon:CheckCircle2 };
@@ -47,6 +48,7 @@ function primaryAction(status: ApiOrder["status"]): { action: AdminOrderAction; 
 export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) {
   const [status, setStatus] = useState<AdminOrderStatus>("all");
   const queue = useOrderQueue(status, listAdminOrders, getAdminOrder);
+  const actionIntent = useOrderActionIntent();
   const selected = queue.selected;
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
@@ -73,17 +75,17 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
 
   const runAction = async (action: AdminOrderAction) => {
     if (!selected || busy) return;
-    if (action === "confirm_payment" && !window.confirm("仅在线下款项已到账后确认。确定将订单标记为已付款吗？")) return;
-    if (action === "refund" && !window.confirm("此操作只记录退款结果，请先确认实际退款已经完成。确定继续吗？")) return;
     setBusy(true);
     setNotice("");
+    const command = {
+      action,
+      note: note.trim(),
+      tracking_carrier: carrier.trim(),
+      tracking_no: trackingNo.trim(),
+    };
+    const idempotencyKey = actionIntent.keyFor(JSON.stringify({ orderId:selected.id,...command }));
     try {
-      await updateAdminOrder(selected.id, {
-        action,
-        note: note.trim(),
-        tracking_carrier: carrier.trim(),
-        tracking_no: trackingNo.trim(),
-      });
+      await updateAdminOrder(selected.id, command, idempotencyKey);
       const authoritative = await queue.refreshAfterWrite(selected.id);
       if (!authoritative) {
         setNotice("操作已提交，但权威状态重读失败；请重试读取详情后再判断结果");
@@ -92,7 +94,8 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
       setNote(authoritative.admin_note || "");
       setCarrier(authoritative.tracking_carrier || "");
       setTrackingNo(authoritative.tracking_no || "");
-      setNotice(action === "ship" ? "权威状态确认：订单已发货" : action === "refund" ? "权威状态确认：退款结果已记录" : "权威状态确认：订单已更新");
+      actionIntent.confirm(idempotencyKey);
+      setNotice(action === "ship" ? "权威状态确认：订单已发货" : action === "cancel" ? "权威状态确认：待付款订单已关闭" : "权威状态确认：订单已更新");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "订单处理失败");
     } finally {
@@ -172,12 +175,8 @@ export function PlatformOrderManagementPage({ onBack }: { onBack: () => void }) 
               <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
                 <h3 className="mb-3 text-[14px] font-extrabold text-slate-900">处理订单</h3>
                 {selected.status === "processing" && <div className="mb-2 grid grid-cols-2 gap-2"><input value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="物流公司 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /><input value={trackingNo} onChange={event => setTrackingNo(event.target.value)} placeholder="运单号 *" className="h-10 rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" /></div>}
-                <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="处理备注；取消或退款时必须填写具体原因" className="h-20 w-full resize-none rounded-[14px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
-                <button disabled={busy || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))} onClick={() => void runAction(mainAction.action)} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[12px] font-extrabold text-white disabled:opacity-35"><MainActionIcon size={15} />{busy ? "正在处理..." : mainAction.label}</button>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {selected.status === "pending_payment" && <button disabled={busy || note.trim().length < 4} onClick={() => void runAction("cancel")} className="flex h-10 items-center justify-center gap-1.5 rounded-[13px] bg-slate-100 text-[11px] font-extrabold text-slate-600 disabled:opacity-35"><Ban size={14} />取消订单</button>}
-                  {["paid", "processing", "shipped", "completed"].includes(selected.status) && <button disabled={busy || note.trim().length < 4} onClick={() => void runAction("refund")} className="flex h-10 items-center justify-center gap-1.5 rounded-[13px] bg-rose-50 text-[11px] font-extrabold text-rose-700 disabled:opacity-35"><RefreshCw size={14} />记录退款</button>}
-                </div>
+                <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="处理备注；取消时必须填写具体原因" className="h-20 w-full resize-none rounded-[14px] bg-slate-50 p-3 text-[11px] leading-5 outline-none ring-1 ring-slate-200" />
+                <button disabled={busy || (mainAction.action === "cancel" && note.trim().length < 4) || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))} onClick={() => void runAction(mainAction.action)} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-[14px] bg-slate-950 text-[12px] font-extrabold text-white disabled:opacity-35"><MainActionIcon size={15} />{busy ? "正在处理..." : mainAction.label}</button>
               </section>
             )}
 

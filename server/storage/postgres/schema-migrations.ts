@@ -2147,6 +2147,17 @@ create index order_items_fulfillment_page_idx on order_items(fulfillment_id,crea
 `;
 const orderOperationsReadPaginationMigration:PostgresMigration={id:"0055_order_operations_read_pagination",checksum:createHash("sha256").update(orderOperationsReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(orderOperationsReadPaginationSql);}};
 
+const orderOperationsMutationReceiptSql=`
+do $$begin
+ if exists(select 1 from commerce_action_idempotency where jsonb_typeof(response_payload)<>'object') then raise exception 'COMMERCE_ACTION_RECEIPT_RESPONSE_INVALID' using errcode='23514';end if;
+end$$;
+alter table commerce_action_idempotency add constraint commerce_action_idempotency_response_object check(jsonb_typeof(response_payload)='object');
+create index commerce_action_idempotency_target_idx on commerce_action_idempotency(scope,target_id,created_at desc,idempotency_key);
+create or replace function prevent_commerce_action_receipt_mutation() returns trigger language plpgsql as $$begin raise exception 'COMMERCE_ACTION_RECEIPT_IMMUTABLE' using errcode='23514';end$$;
+create trigger commerce_action_idempotency_immutable before update or delete on commerce_action_idempotency for each row execute function prevent_commerce_action_receipt_mutation();
+`;
+const orderOperationsMutationReceiptMigration:PostgresMigration={id:"0056_order_operations_mutation_receipts",checksum:createHash("sha256").update(orderOperationsMutationReceiptSql).digest("hex"),async up(transaction){await transaction.query(orderOperationsMutationReceiptSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2203,4 +2214,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantCatalogTaskReadAuthorityMigration,
   merchantInventoryReadPaginationMigration,
   orderOperationsReadPaginationMigration,
+  orderOperationsMutationReceiptMigration,
 ];

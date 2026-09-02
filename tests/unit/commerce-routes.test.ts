@@ -108,6 +108,28 @@ describe("commerce route authority receipts", () => {
     expect(send).toHaveBeenCalledWith(expect.anything(), 200, { id: "order-1" });
   });
 
+  it("returns exact admin and merchant mutation receipts", async () => {
+    const key = "90000000-0000-4000-8000-000000000009";
+    const transitionAdmin = vi.fn().mockResolvedValue({ status:200, item:{ id:"order-1", status:"cancelled" }, replayed:false });
+    const transitionMerchant = vi.fn().mockResolvedValue({ status:200, item:{ id:"fulfillment-1", status:"processing" }, replayed:true });
+    const send = vi.fn();
+    const setHeader = vi.fn();
+    const route = createCommerceRoutes({
+      service:{ transitionAdmin,transitionMerchant } as never,
+      authenticate:vi.fn().mockResolvedValue(principal),
+      readJsonBody:vi.fn().mockResolvedValue({ action:"cancel", idempotency_key:key }),
+      send,
+    });
+
+    expect(await route({ req:{ method:"PATCH",headers:{ "idempotency-key":key } } as never,res:{ setHeader } as never,url:new URL("https://api.example.test/api/admin/orders/91000000-0000-4000-8000-000000000001") })).toBe(true);
+    expect(await route({ req:{ method:"PATCH",headers:{ "idempotency-key":key } } as never,res:{ setHeader } as never,url:new URL("https://api.example.test/api/merchant/orders/91000000-0000-4000-8000-000000000002") })).toBe(true);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
+    expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","true");
+    expect(send).toHaveBeenCalledWith(expect.anything(),200,{ id:"order-1",status:"cancelled" });
+    expect(send).toHaveBeenCalledWith(expect.anything(),200,{ id:"fulfillment-1",status:"processing" });
+  });
+
   it("routes the account-session checkout recovery lifecycle with verifiable receipts", async () => {
     const key = "90000000-0000-4000-8000-000000000005";
     const session = "90000000-0000-4000-8000-000000000006";

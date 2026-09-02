@@ -1,10 +1,8 @@
 const ADMIN_TRANSITIONS = {
-  confirm_payment: { from:["pending_payment"], status:"paid", paymentStatus:"paid" },
   start_processing: { from:["paid"], status:"processing", paymentStatus:"paid" },
   ship: { from:["processing"], status:"shipped", paymentStatus:"paid" },
   complete: { from:["shipped"], status:"completed", paymentStatus:"paid" },
   cancel: { from:["pending_payment"], status:"cancelled", paymentStatus:"unpaid" },
-  refund: { from:["paid", "processing", "shipped", "completed"], status:"refunded", paymentStatus:"refunded" },
 };
 
 const STORE_TRANSITIONS = {
@@ -30,10 +28,12 @@ function assertShipping(action, carrier, trackingNo) {
 
 export function planAdminOrderTransition(current, input, actorId, now) {
   const { action, note, carrier, trackingNo } = transitionInput(input);
+  if (action === "confirm_payment") throw Object.assign(new Error("支付渠道未启用，不能由运营端确认收款"), { statusCode:503,code:"PAYMENT_NOT_CONFIGURED" });
+  if (action === "refund") throw Object.assign(new Error("退款必须由售后与支付渠道权威流程完成"), { statusCode:503,code:"ORDER_REFUND_PROVIDER_REQUIRED" });
   const transition = Object.hasOwn(ADMIN_TRANSITIONS, action) ? ADMIN_TRANSITIONS[action] : null;
   if (!transition) throw Object.assign(new Error("订单处理动作不正确"), { statusCode:400 });
-  if (["cancel", "refund"].includes(action) && note.length < 4) {
-    throw Object.assign(new Error("取消或退款时请填写明确原因"), { statusCode:400 });
+  if (action === "cancel" && note.length < 4) {
+    throw Object.assign(new Error("取消订单时请填写明确原因"), { statusCode:400 });
   }
   assertShipping(action, carrier, trackingNo);
   if (!transition.from.includes(current.status)) {
@@ -49,12 +49,10 @@ export function planAdminOrderTransition(current, input, actorId, now) {
     admin_note: note || current.admin_note || "",
     updated_at: now,
   };
-  if (action === "confirm_payment") patch.paid_at = now;
   if (action === "start_processing") patch.processing_at = now;
   if (action === "ship") Object.assign(patch, { shipped_at:now, tracking_carrier:carrier, tracking_no:trackingNo });
   if (action === "complete") patch.completed_at = now;
   if (action === "cancel") patch.cancelled_at = now;
-  if (action === "refund") patch.refunded_at = now;
   return { action, carrier, note, patch, trackingNo, transition };
 }
 

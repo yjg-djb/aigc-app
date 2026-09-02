@@ -139,6 +139,6 @@ export type CheckoutPreflight = {
 };
 
 export type AdminOrderStatus = ApiOrder["status"] | "all";
-export type AdminOrderAction = "confirm_payment" | "start_processing" | "ship" | "complete" | "cancel" | "refund";
+export type AdminOrderAction = "start_processing" | "ship" | "complete" | "cancel";
 export type MerchantOrderStatus = Exclude<OrderFulfillmentStatus, "pending_payment"> | "all";
 export type MerchantOrderAction = "start_processing" | "ship" | "complete";

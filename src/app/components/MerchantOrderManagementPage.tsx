@@ -22,6 +22,7 @@ import type {
 import type { MerchantStore } from "../features/merchant/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
+import { useOrderActionIntent } from "../features/orders/useOrderActionIntent";
 
 const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
@@ -61,6 +62,7 @@ function primaryAction(status: OrderFulfillmentStatus): { action: MerchantOrderA
 export function MerchantOrderManagementPage({ store, onBack }: { store: MerchantStore; onBack: () => void }) {
   const [status, setStatus] = useState<MerchantOrderStatus>("all");
   const queue = useOrderQueue(status, listMerchantOrders, getMerchantOrder);
+  const actionIntent = useOrderActionIntent();
   const selected = queue.selected;
   const [query, setQuery] = useState("");
   const [note, setNote] = useState("");
@@ -90,13 +92,15 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
     if (action === "complete" && !window.confirm("确认该店铺履约单已经完成吗？")) return;
     setBusy(true);
     setNotice("");
+    const command = {
+      action,
+      note: note.trim(),
+      tracking_carrier: carrier.trim(),
+      tracking_no: trackingNo.trim(),
+    };
+    const idempotencyKey = actionIntent.keyFor(JSON.stringify({ fulfillmentId:selected.id,...command }));
     try {
-      await updateMerchantOrder(selected.id, {
-        action,
-        note: note.trim(),
-        tracking_carrier: carrier.trim(),
-        tracking_no: trackingNo.trim(),
-      });
+      await updateMerchantOrder(selected.id, command, idempotencyKey);
       const authoritative = await queue.refreshAfterWrite(selected.id);
       if (!authoritative) {
         setNotice("操作已提交，但权威状态重读失败；请重试读取详情后再判断结果");
@@ -105,6 +109,7 @@ export function MerchantOrderManagementPage({ store, onBack }: { store: Merchant
       setNote(authoritative.merchant_note || "");
       setCarrier(authoritative.tracking_carrier || "");
       setTrackingNo(authoritative.tracking_no || "");
+      actionIntent.confirm(idempotencyKey);
       setNotice(action === "ship" ? "权威状态确认：物流信息已提交" : "权威状态确认：店铺订单已更新");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "店铺订单处理失败");

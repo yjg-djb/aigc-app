@@ -34,7 +34,7 @@ export function createOrderService({ createId, notificationRepository, now, orde
         id: createId(),
         user_id: current.user_id,
         type: "order_status",
-        title: plan.action === "ship" ? "订单已发货" : plan.action === "refund" ? "订单已退款" : plan.action === "cancel" ? "订单已取消" : "订单状态已更新",
+        title: plan.action === "ship" ? "订单已发货" : plan.action === "cancel" ? "订单已取消" : "订单状态已更新",
         body: plan.action === "ship" ? `${plan.carrier} · ${plan.trackingNo}` : plan.note || `订单 ${current.order_no} 已更新为 ${plan.transition.status}`,
         data: { order_id:current.id, status:plan.transition.status },
         is_read: false,

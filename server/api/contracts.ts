@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b17";
+export const API_CONTRACT_VERSION = "2026-09-02-b18";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -113,11 +113,10 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/merchant/orders?status&cursor&limit",access:"merchant",successStatus:200,successShape:"{ items: MerchantFulfillmentQueueItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment" },
   { method:"POST",path:"/api/merchant/orders/batch/preflight",access:"merchant",successStatus:200,successShape:"MerchantFulfillmentBatchPreflight" },
-  { method:"POST",path:"/api/merchant/orders/batch",access:"merchant",successStatus:202,successShape:"MerchantFulfillmentTask" },
-  { method:"PATCH",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment" },
+  { method:"PATCH",path:"/api/merchant/orders/:fulfillmentId",access:"merchant",successStatus:200,successShape:"Fulfillment + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/admin/orders?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AdminOrderQueueItem[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order" },
-  { method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order" },
+  { method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/notifications",access:"user",successStatus:200,successShape:"{ items: Notification[] }" },
   { method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"MutationResult" },
   { method:"GET",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"NotificationPreferences" },

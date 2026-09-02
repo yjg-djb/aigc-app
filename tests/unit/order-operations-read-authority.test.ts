@@ -7,6 +7,7 @@ import {
   encodeMerchantFulfillmentQueueCursor,
   normalizeAdminOrderQueueQuery,
   normalizeMerchantFulfillmentQueueQuery,
+  normalizeOrderAction,
 } from "../../server/context/commerce.ts";
 import type { QueryExecutor } from "../../server/core/database.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
@@ -50,5 +51,26 @@ describe("order operations read authority", () => {
     expect(sql).toContain("order_fulfillments_store_updated_page_idx on order_fulfillments(store_id,updated_at desc,id desc)");
     expect(sql).toContain("order_fulfillments_store_status_updated_page_idx on order_fulfillments(store_id,status,updated_at desc,id desc)");
     expect(sql).toContain("order_items_fulfillment_page_idx on order_items(fulfillment_id,created_at,id)");
+  });
+
+  it("requires one exact caller-owned key and fails closed for payment and refund", () => {
+    const key = "91000000-0000-4000-8000-000000000006";
+    expect(normalizeOrderAction({ action:"cancel", note:"明确取消", idempotency_key:key }, key)).toMatchObject({ action:"cancel", idempotencyKey:key });
+    expect(() => normalizeOrderAction({ action:"cancel", note:"明确取消", idempotency_key:key }, otherActor)).toThrow(expect.objectContaining({ code:"ORDER_ACTION_IDEMPOTENCY_KEY_MISMATCH" }));
+    expect(() => normalizeOrderAction({ action:"confirm_payment", idempotency_key:key }, key)).toThrow(expect.objectContaining({ code:"PAYMENT_NOT_CONFIGURED", statusCode:503 }));
+    expect(() => normalizeOrderAction({ action:"refund", idempotency_key:key }, key)).toThrow(expect.objectContaining({ code:"ORDER_REFUND_PROVIDER_REQUIRED", statusCode:503 }));
+  });
+
+  it("makes mutation receipts object-shaped, target-indexed and immutable", async () => {
+    const migration = postgresSchemaMigrations.find(candidate => candidate.id === "0056_order_operations_mutation_receipts");
+    const statements: string[] = [];
+    const transaction: QueryExecutor = { query:vi.fn(async (statement: string) => { statements.push(statement);return { rows:[], rowCount:0 }; }) };
+    expect(migration).toBeTruthy();
+    await migration!.up(transaction);
+    const sql = statements.join("\n");
+    expect(sql).toContain("commerce_action_idempotency_response_object");
+    expect(sql).toContain("commerce_action_idempotency_target_idx");
+    expect(sql).toContain("commerce_action_idempotency_immutable");
+    expect(sql).toContain("COMMERCE_ACTION_RECEIPT_IMMUTABLE");
   });
 });
