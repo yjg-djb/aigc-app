@@ -2172,6 +2172,30 @@ alter table notification_preferences add constraint notification_preferences_ver
 `;
 const notificationAuthorityMigration:PostgresMigration={id:"0057_notification_read_write_authority",checksum:createHash("sha256").update(notificationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(notificationAuthoritySql);}};
 
+const notificationOutboxDeliverySql=`
+do $$begin
+ if exists(select 1 from commerce_outbox where length(event_key) not between 1 and 500 or length(event_type) not between 1 and 120 or length(aggregate_type) not between 1 and 80 or jsonb_typeof(payload)<>'object' or pg_column_size(payload)>32768 or attempt_count<0 or attempt_count>10 or length(coalesce(lease_owner,''))>120 or length(coalesce(last_error,''))>500) then raise exception 'NOTIFICATION_OUTBOX_LEGACY_SHAPE_INVALID' using errcode='23514';end if;
+end$$;
+alter table commerce_outbox add column delivery_outcome text,add column delivery_worker text,add column dead_at timestamptz;
+alter table commerce_outbox drop constraint commerce_outbox_status_check;
+alter table commerce_outbox add constraint commerce_outbox_status_check check(status in ('pending','processing','sent','failed','dead'));
+update commerce_outbox set status='failed',lease_owner=null,lease_until=null,last_error=coalesce(last_error,'NOTIFICATION_OUTBOX_LEGACY_PROCESSING_RECOVERED'),available_at=now() where status='processing';
+update commerce_outbox set delivery_outcome='delivered',delivery_worker='legacy' where status='sent';
+update commerce_outbox set status='dead',delivery_outcome='dead_letter',delivery_worker='migration',dead_at=now(),last_error=coalesce(last_error,'NOTIFICATION_OUTBOX_ATTEMPTS_EXHAUSTED') where status in ('pending','failed') and attempt_count>=10;
+alter table commerce_outbox add constraint commerce_outbox_payload_bounds check(length(event_key) between 1 and 500 and length(event_type) between 1 and 120 and length(aggregate_type) between 1 and 80 and jsonb_typeof(payload)='object' and pg_column_size(payload)<=32768 and attempt_count between 0 and 10 and length(coalesce(lease_owner,''))<=120 and length(coalesce(delivery_worker,''))<=120 and length(coalesce(last_error,''))<=500);
+alter table commerce_outbox add constraint commerce_outbox_delivery_outcome check(delivery_outcome is null or delivery_outcome in ('delivered','deduplicated','suppressed_preference','dead_letter'));
+alter table commerce_outbox add constraint commerce_outbox_delivery_state check(
+ (status='processing' and lease_owner is not null and lease_until is not null and delivery_worker is null and sent_at is null and dead_at is null and delivery_outcome is null)
+ or (status in ('pending','failed') and lease_owner is null and lease_until is null and delivery_worker is null and sent_at is null and dead_at is null and delivery_outcome is null)
+ or (status='sent' and lease_owner is null and lease_until is null and delivery_worker is not null and sent_at is not null and dead_at is null and delivery_outcome in ('delivered','deduplicated','suppressed_preference') and last_error is null)
+ or (status='dead' and lease_owner is null and lease_until is null and delivery_worker is not null and sent_at is null and dead_at is not null and delivery_outcome='dead_letter' and last_error is not null)
+);
+drop index commerce_outbox_pending_idx;
+create index commerce_outbox_dispatch_idx on commerce_outbox(event_type,available_at,created_at,id) where status in ('pending','failed');
+create index commerce_outbox_expired_lease_idx on commerce_outbox(lease_until,id) where status='processing';
+`;
+const notificationOutboxDeliveryMigration:PostgresMigration={id:"0058_notification_outbox_delivery_authority",checksum:createHash("sha256").update(notificationOutboxDeliverySql).digest("hex"),async up(transaction){await transaction.query(notificationOutboxDeliverySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2230,4 +2254,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   orderOperationsReadPaginationMigration,
   orderOperationsMutationReceiptMigration,
   notificationAuthorityMigration,
+  notificationOutboxDeliveryMigration,
 ];

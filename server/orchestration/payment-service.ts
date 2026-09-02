@@ -4,10 +4,10 @@ import {
   requirePaymentIdempotencyKey,requirePaymentUuid,type PaymentGateway,type PaymentMutationResult,type PaymentRepository,
 } from "../context/payment.ts";
 
-interface Maintenance { expirePendingOrders(limit:number,userId?:string):Promise<number>;dispatchOutbox(limit:number):Promise<number>; }
+interface Maintenance { expirePendingOrders(limit:number,userId?:string):Promise<number>; }
 
 export function createPaymentService(repository:PaymentRepository,gateway:PaymentGateway,maintenance?:Maintenance){
-  async function prepare(principal:IdentityPrincipal):Promise<void>{await repository.ensurePrincipal(principal);if(maintenance){const expired=await maintenance.expirePendingOrders(50,principal.accountId);if(expired>0)await maintenance.dispatchOutbox(20);}}
+  async function prepare(principal:IdentityPrincipal):Promise<void>{await repository.ensurePrincipal(principal);if(maintenance)await maintenance.expirePendingOrders(50,principal.accountId);}
   async function prepareAdmin(principal:IdentityPrincipal):Promise<void>{requirePlatformAdmin(principal);await repository.ensurePrincipal(principal);}
   function assertGateway(provider:string):void{if(!gateway.state.configured||!gateway.configured)throw paymentError("支付网关尚未配置，订单只能保持待支付状态",503,"PAYMENT_NOT_CONFIGURED");if(!gateway.supports(provider)||!gateway.state.providers.includes(provider))throw paymentError("所选支付渠道尚未开放",503,"PAYMENT_PROVIDER_NOT_AVAILABLE");}
   async function authority(principal:IdentityPrincipal,orderIdValue:unknown){const orderId=requirePaymentUuid(orderIdValue,"订单");await prepare(principal);const found=await repository.authority(principal.accountId,orderId);if(!found)throw paymentError("订单不存在",404,"ORDER_NOT_FOUND");return{...found,gateway:{configured:gateway.state.configured,providers:gateway.state.providers}};}

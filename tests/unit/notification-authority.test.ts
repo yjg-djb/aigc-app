@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe,expect,it,vi } from "vitest";
 
 import { decodeNotificationCursor,encodeNotificationCursor,normalizeNotificationPage,normalizeNotificationPreferences,normalizeNotificationRead } from "../../server/context/commerce.ts";
@@ -37,5 +39,13 @@ describe("notification read and write authority",()=>{
     const transaction:QueryExecutor={query:vi.fn(async(statement:string)=>{statements.push(statement);return{rows:[],rowCount:0};})};
     expect(migration).toBeTruthy();await migration!.up(transaction);const sql=statements.join("\n");
     expect(sql).toContain("notifications_display_shape");expect(sql).toContain("notifications_read_state");expect(sql).toContain("notifications_user_unread_idx");expect(sql).toContain("notification_preferences_version_positive");
+  });
+
+  it("adds leased delivery outcomes, dead letters and independent worker dispatch",async()=>{
+    const migration=postgresSchemaMigrations.find(candidate=>candidate.id==="0058_notification_outbox_delivery_authority"),statements:string[]=[];
+    const transaction:QueryExecutor={query:vi.fn(async(statement:string)=>{statements.push(statement);return{rows:[],rowCount:0};})};
+    expect(migration).toBeTruthy();await migration!.up(transaction);const sql=statements.join("\n"),worker=readFileSync("server/worker.ts","utf8");
+    expect(sql).toContain("commerce_outbox_delivery_state");expect(sql).toContain("commerce_outbox_expired_lease_idx");expect(sql).toContain("suppressed_preference");expect(sql).toContain("dead_letter");
+    expect(worker).toContain("createPostgresContentRepository");expect(worker).toContain("NOTIFICATION_OUTBOX_POLL_MS");expect(worker).toContain("notification_outbox_dispatch_failed");expect(worker).not.toContain("if(expired>0)await commerceRepository.dispatchOutbox");
   });
 });

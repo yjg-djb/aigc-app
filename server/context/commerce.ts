@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
+import type { NotificationOutboxDispatcher } from "./notification-outbox.ts";
 
 export type OrderStatus="pending_payment"|"paid"|"processing"|"shipped"|"completed"|"cancelled"|"refunded";
 export type PaymentStatus="unpaid"|"paid"|"refunding"|"refunded"|"failed";
@@ -40,7 +41,7 @@ export interface FulfillmentBatchInput { readonly action:"start_processing"|"shi
 export interface CommerceResult<T> { readonly status:200|201;readonly item:T;readonly replayed:boolean; }
 export interface CommerceMutationResult { readonly ok:true; }
 
-export interface CommerceRepository {
+export interface CommerceRepository extends NotificationOutboxDispatcher {
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   listAddresses(userId:string):Promise<readonly AddressRecord[]>;
   createAddress(userId:string,input:AddressInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<AddressRecord>>;
@@ -74,7 +75,6 @@ export interface CommerceRepository {
   markNotificationsRead(userId:string,input:NotificationReadInput,fingerprint:string):Promise<CommerceResult<NotificationReadResult>>;
   getNotificationPreferences(userId:string):Promise<NotificationPreferencesRecord>;
   setNotificationPreferences(userId:string,input:NotificationPreferencesInput,fingerprint:string):Promise<CommerceResult<NotificationPreferencesRecord>>;
-  dispatchOutbox(limit:number):Promise<number>;
 }
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;

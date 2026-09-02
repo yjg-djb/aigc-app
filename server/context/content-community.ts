@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
+import type { NotificationOutboxDispatcher } from "./notification-outbox.ts";
 
 export type ContentResourceType="creation"|"comment";
 export interface ContentMutationResult{readonly status:200|201;readonly item:Readonly<Record<string,unknown>>;readonly replayed:boolean;}
-export interface ContentRepository{
+export interface ContentRepository extends NotificationOutboxDispatcher{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   listCreations(userId:string):Promise<readonly Readonly<Record<string,unknown>>[]>;
   saveCreation(userId:string,input:Readonly<Record<string,unknown>>,key:string,fingerprint:string):Promise<ContentMutationResult>;
@@ -30,7 +31,6 @@ export interface ContentRepository{
   listContentCases(actorId:string,query:ContentCaseListQuery):Promise<ContentCasePage>;
   listModerationEvents(actorId:string,resourceType:ContentResourceType,resourceId:string,query:ContentEventListQuery):Promise<ContentModerationEventPage>;
   moderate(actorId:string,resourceType:ContentResourceType,resourceId:string,input:ModerationAction,key:string,fingerprint:string):Promise<ContentModerationEventItem>;
-  dispatchOutbox(limit:number):Promise<number>;
 }
 
 export interface PublicationInput{readonly expectedVersion:number;readonly contentKind:"product"|"scene"|"video";readonly title:string;readonly body:string;readonly coverAssetRef:string|null;readonly videoAssetRef:string|null;readonly relatedProductIds:readonly string[];}
