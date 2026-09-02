@@ -2459,6 +2459,37 @@ test("applies a mobile design only through a verified receipt and exact complete
   assert.equal(authorityReads, 0);
 });
 
+test("cancels a mobile design only through a verified receipt and exact session authority", async () => {
+  const requests = [];
+  const cancelKey = "85000000-0000-4000-8000-000000000005";
+  const generationId = aiDesignApiFixture.generationJob.generationId;
+  const cancelledSession = {
+    ...aiDesignApiFixture,
+    version: 5,
+    generationJob: { ...aiDesignApiFixture.generationJob, status: "cancelled", retryable: false, cancelRequestedAt: "2026-08-23T02:03:00.000Z", completedAt: "2026-08-23T02:03:00.000Z" },
+    finalDesign: { ...aiDesignApiFixture.finalDesign, status: "cancelled", cancelledGenerationId: generationId, activeGenerationId: null },
+  };
+  const repository = createAiRepository({
+    async request(path, options) { requests.push({ path, options });return cancelledSession; },
+    async requestWithMetadata(path, options) { requests.push({ path, options });return { data: cancelledSession, status: 200, clientRequestId: "client-ai-design-cancel", requestId: "server-ai-design-cancel", traceId: "trace-ai-design-cancel", idempotencyKey: cancelKey, idempotencyReplayed: false }; },
+  });
+  const authority = await repository.cancelDesignCandidate(aiDesignApiFixture.sessionId, { generationId, expectedVersion: 4 }, cancelKey);
+  assert.equal(authority.generationJob?.status, "cancelled");
+  assert.equal(requests[0].path, `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}/cancel`);
+  assert.equal(requests[0].options.idempotencyKey, cancelKey);
+  assert.equal(requests[0].options.body.idempotency_key, cancelKey);
+  assert.equal(requests[0].options.body.generationId, generationId);
+  assert.deepEqual(requests[1], { path: `/api/ai/design/sessions/${aiDesignApiFixture.sessionId}`, options: { auth: "required" } });
+
+  let authorityReads = 0;
+  const missingReceiptRepository = createAiRepository({
+    async request() { authorityReads += 1;return cancelledSession; },
+    async requestWithMetadata() { return { data: cancelledSession, status: 200, clientRequestId: "client-ai-design-cancel", requestId: "server-ai-design-cancel", traceId: "trace-ai-design-cancel", idempotencyKey: null, idempotencyReplayed: null }; },
+  });
+  await assert.rejects(missingReceiptRepository.cancelDesignCandidate(aiDesignApiFixture.sessionId, { generationId, expectedVersion: 4 }, cancelKey), (error) => isMobileApiError(error) && error.code === "AI_DESIGN_CANCEL_IDEMPOTENCY_RECEIPT_INVALID");
+  assert.equal(authorityReads, 0);
+});
+
 test("applies the live-provider requirement to jobs nested in display sessions", async () => {
   const repository = createAiRepository({
     async request() {

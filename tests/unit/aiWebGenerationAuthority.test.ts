@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { applyDesignCandidate, generateDesignCandidate, generateDisplayScene, generateProductDesign, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { applyDesignCandidate, cancelDesignCandidate, generateDesignCandidate, generateDisplayScene, generateProductDesign, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -93,5 +93,12 @@ describe("Web AI generation authority", () => {
     await expect(applyDesignCandidate(sessionId,key,expectedVersion,applyKey)).resolves.toMatchObject({sessionId,version:6,status:"completed"});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/apply`,{method:"POST",headers:{"Idempotency-Key":applyKey},body:JSON.stringify({generationId:key,expected_version:5,idempotency_key:applyKey})});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
+  });
+
+  it("verifies an atomic design cancellation against the exact session and job",async()=>{
+    const sessionId="a2000000-0000-4000-8000-000000000002",cancelKey="a5000000-0000-4000-8000-000000000005",expectedVersion=4,cancelledJob={...job,status:"cancelled" as const,imageUrl:null},session={sessionId,version:5,status:"active",currentStage:"visual_generation",finalDesign:{status:"cancelled",cancelledGenerationId:key,activeGenerationId:null},generationJob:cancelledJob};
+    apiRequestWithMetadata.mockResolvedValueOnce({data:session,requestId:"trace-design-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false}).mockResolvedValueOnce({data:session,requestId:"trace-design-cancel-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(cancelDesignCandidate(sessionId,key,expectedVersion,cancelKey)).resolves.toMatchObject({sessionId,version:5});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/cancel`,{method:"POST",headers:{"Idempotency-Key":cancelKey},body:JSON.stringify({generationId:key,expected_version:4,idempotency_key:cancelKey})});expect(apiRequestWithMetadata).toHaveBeenCalledTimes(2);
   });
 });

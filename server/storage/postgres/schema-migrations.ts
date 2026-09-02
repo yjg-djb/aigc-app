@@ -2416,6 +2416,46 @@ create policy ai_design_generation_apply_receipts_owner on ai_design_generation_
 `;
 const aiDesignApplyAuthorityMigration:PostgresMigration={id:"0066_ai_design_apply_authority",checksum:createHash("sha256").update(aiDesignApplyAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignApplyAuthoritySql);}};
 
+const aiDesignCancelAuthoritySql=`
+create or replace function validate_ai_design_cancel_binding() returns trigger language plpgsql as $$declare cancelled_id text;expected_job_status text;begin
+ if new.final_design->>'status' in ('cancelling','cancelled') then
+  cancelled_id=nullif(new.final_design->>'cancelledGenerationId','');expected_job_status=case when new.final_design->>'status'='cancelled' then 'cancelled' else 'cancel_requested' end;
+  if cancelled_id is null or cancelled_id!~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' or (new.final_design->>'status'='cancelled' and nullif(new.final_design->>'activeGenerationId','') is not null) or (new.final_design->>'status'='cancelling' and new.final_design->>'activeGenerationId' is distinct from cancelled_id) then raise exception 'AI_DESIGN_CANCEL_BINDING_INVALID' using errcode='23514';end if;
+  if not exists(select 1 from ai_generation_jobs j where j.id=cancelled_id::uuid and j.user_id=new.user_id and j.kind='product' and j.status=expected_job_status) then raise exception 'AI_DESIGN_CANCEL_BINDING_TARGET_INVALID' using errcode='23514';end if;
+  if not exists(select 1 from ai_design_generation_receipts r where r.user_id=new.user_id and r.session_id=new.id and r.idempotency_key=cancelled_id::uuid) then raise exception 'AI_DESIGN_CANCEL_BINDING_ORIGIN_INVALID' using errcode='23514';end if;
+ end if;
+ return new;
+end$$;
+create trigger ai_design_cancel_binding_exact before insert or update of user_id,final_design on ai_design_sessions for each row execute function validate_ai_design_cancel_binding();
+create table ai_design_generation_cancel_receipts(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_design_sessions(id) on delete restrict,
+ generation_id uuid not null references ai_generation_jobs(id) on delete restrict,
+ expected_session_version integer not null check(expected_session_version>=1),
+ result_session_version integer not null check(result_session_version=expected_session_version+1),
+ result_generation_status text not null check(result_generation_status in ('cancel_requested','cancelled')),
+ result_session_status text not null check(result_session_status in ('cancelling','cancelled')),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ unique(session_id,expected_session_version),
+ check((result_generation_status='cancelled')=(result_session_status='cancelled'))
+);
+create index ai_design_generation_cancel_receipt_user_idx on ai_design_generation_cancel_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_design_generation_cancel_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_design_sessions s where s.id=new.session_id and s.user_id=new.user_id and s.version=new.result_session_version and s.final_design->>'cancelledGenerationId'=new.generation_id::text and s.final_design->>'status'=new.result_session_status and case when new.result_session_status='cancelled' then nullif(s.final_design->>'activeGenerationId','') is null else s.final_design->>'activeGenerationId'=new.generation_id::text end) then raise exception 'AI_DESIGN_CANCEL_RECEIPT_SESSION_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_generation_jobs j where j.id=new.generation_id and j.user_id=new.user_id and j.kind='product' and j.status=new.result_generation_status) then raise exception 'AI_DESIGN_CANCEL_RECEIPT_JOB_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_design_generation_receipts r where r.user_id=new.user_id and r.session_id=new.session_id and r.idempotency_key=new.generation_id) then raise exception 'AI_DESIGN_CANCEL_RECEIPT_ORIGIN_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_design_generation_cancel_receipt_exact before insert on ai_design_generation_cancel_receipts for each row execute function validate_ai_design_generation_cancel_receipt();
+create trigger ai_design_generation_cancel_receipt_immutable before update or delete on ai_design_generation_cancel_receipts for each row execute function prevent_ai_evidence_delete();
+alter table ai_design_generation_cancel_receipts enable row level security;
+create policy ai_design_generation_cancel_receipts_owner on ai_design_generation_cancel_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDesignCancelAuthorityMigration:PostgresMigration={id:"0067_ai_design_cancel_authority",checksum:createHash("sha256").update(aiDesignCancelAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignCancelAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2483,4 +2523,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDesignGenerationAuthorityMigration,
   aiDesignRetryAuthorityMigration,
   aiDesignApplyAuthorityMigration,
+  aiDesignCancelAuthorityMigration,
 ];

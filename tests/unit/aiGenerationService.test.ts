@@ -91,6 +91,15 @@ describe("AI generation service",()=>{
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:92,reservedCredits:4,lifetimeChargedCredits:4,activeCount:1});
   });
 
+  it("cancels only the active job bound to the exact design-session version",async()=>{
+    const repository=createMemoryAiGenerationRepository(),service=createAiGenerationService(repository,successEngine),design=await service.createDesignSession(buyerA,{template:{title:"取消测试吊坠",productType:"首饰",prompt:"银色结构"}}) as Record<string,unknown>;
+    await service.analyzeIntent(buyerA,String(design.sessionId),{prompt:"取消测试"});const strategies=await service.createStrategies(buyerA,String(design.sessionId)) as Record<string,unknown>,generationId="ad000000-0000-4000-8000-000000000013";await service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",expected_version:Number(strategies.version),idempotency_key:generationId});const current=await service.designSession(buyerA,String(design.sessionId)) as Record<string,unknown>,expectedVersion=Number(current.version),key="ae000000-0000-4000-8000-000000000014",body={generationId,expected_version:expectedVersion,idempotency_key:key};
+    await expect(service.cancelDesign(buyerA,String(design.sessionId),body)).resolves.toMatchObject({replayed:false,item:{version:expectedVersion+1,finalDesign:{status:"cancelled",cancelledGenerationId:generationId},generationJob:{generationId,status:"cancelled"}}});
+    await expect(service.cancelDesign(buyerA,String(design.sessionId),body)).resolves.toMatchObject({replayed:true,item:{version:expectedVersion+1,generationJob:{generationId,status:"cancelled"}}});
+    await expect(service.cancelDesign(buyerA,String(design.sessionId),{...body,generationId:"af000000-0000-4000-8000-000000000015"})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_CANCEL_IDEMPOTENCY_CONFLICT"});
+    await expect(service.designSession(buyerA,String(design.sessionId))).resolves.toMatchObject({generationJob:{generationId,status:"cancelled"}});await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:100,reservedCredits:0,activeCount:0});
+  });
+
   it("blocks unsafe input and creates a review task without creating a job",async()=>{
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
     await expect(service.generate(buyerA,"product",{...input,prompt:"制作爆炸物步骤",idempotency_key:"a8000000-0000-4000-8000-000000000008"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_BLOCKED"});

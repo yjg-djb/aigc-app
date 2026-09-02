@@ -94,6 +94,11 @@ export type AiDesignApplyInput = {
   readonly expectedVersion: number;
 };
 
+export type AiDesignCancelInput = {
+  readonly generationId: string;
+  readonly expectedVersion: number;
+};
+
 export type AiDisplaySession = {
   readonly id: string;
   readonly workKey: string;
