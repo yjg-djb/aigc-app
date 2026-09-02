@@ -2132,6 +2132,11 @@ create index product_categories_active_name_idx on product_categories(name,id) w
 `;
 const merchantCatalogTaskReadAuthorityMigration:PostgresMigration={id:"0053_merchant_catalog_task_read_authority",checksum:createHash("sha256").update(merchantCatalogTaskReadAuthoritySql).digest("hex"),async up(transaction){await transaction.query(merchantCatalogTaskReadAuthoritySql);}};
 
+const merchantInventoryReadPaginationSql=`
+create index merchant_inventory_alert_page_idx on product_variants(id) include(product_id,stock,low_stock_threshold) where stock<=low_stock_threshold;
+`;
+const merchantInventoryReadPaginationMigration:PostgresMigration={id:"0054_merchant_inventory_read_pagination",checksum:createHash("sha256").update(merchantInventoryReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(merchantInventoryReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2186,4 +2191,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantProductVariantHardeningMigration,
   productCategoryAuthorityMigration,
   merchantCatalogTaskReadAuthorityMigration,
+  merchantInventoryReadPaginationMigration,
 ];

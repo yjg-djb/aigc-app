@@ -8,7 +8,7 @@ import type {
   ProductCategoryPage,
   ProductCommerceDetail,
   InventoryAlertResult,
-  InventoryMovement,
+  InventoryMovementPage,
   ProductReviewStatus,
   ProductReviewQueuePage,
   ProductVariant,
@@ -139,12 +139,14 @@ export async function importProducts(products: ProductCreateInput[],idempotencyK
   if(response.idempotencyKey!==idempotencyKey||response.idempotencyReplayed===null)throw new Error("商品导入幂等回执无效，请使用同一导入意图重试");return response.data;
 }
 
-export async function getMerchantInventoryAlerts(): Promise<InventoryAlertResult> {
-  return apiRequest("/api/merchant/inventory-alerts");
+export async function getMerchantInventoryAlerts(options:{cursor?:string;limit?:number}={}): Promise<InventoryAlertResult> {
+  const parameters=new URLSearchParams({limit:String(options.limit??20)});if(options.cursor)parameters.set("cursor",options.cursor);
+  return apiRequest(`/api/merchant/inventory-alerts?${parameters.toString()}`);
 }
 
-export async function listMerchantInventoryMovements(limit=100): Promise<InventoryMovement[]> {
-  return (await apiRequest<{ items:InventoryMovement[] }>(`/api/merchant/inventory-movements?limit=${limit}`)).items;
+export async function listMerchantInventoryMovements(options:{cursor?:string;limit?:number}={}): Promise<InventoryMovementPage> {
+  const parameters=new URLSearchParams({limit:String(options.limit??20)});if(options.cursor)parameters.set("cursor",options.cursor);
+  return apiRequest<InventoryMovementPage>(`/api/merchant/inventory-movements?${parameters.toString()}`);
 }
 
 export async function uploadProductImage(file: File): Promise<{ path: string; url: string }> {

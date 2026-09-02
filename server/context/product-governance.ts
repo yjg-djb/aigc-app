@@ -52,8 +52,20 @@ export interface InventoryMovement {
 }
 export interface InventoryAlertResult {
   readonly summary: { readonly total:number;readonly out_of_stock:number;readonly critical:number;readonly low:number };
-  readonly items: readonly { readonly product_id:string;readonly product_name:string;readonly product_sku:string|null;readonly product_status:string;readonly variant_id:string;readonly variant_name:string;readonly variant_sku:string|null;readonly stock:number;readonly low_stock_threshold:number;readonly severity:"out_of_stock"|"critical"|"low" }[];
+  readonly items: readonly InventoryAlertItem[];
 }
+export interface InventoryAlertItem { readonly product_id:string;readonly product_name:string;readonly product_sku:string|null;readonly variant_id:string;readonly variant_name:string;readonly variant_sku:string|null;readonly stock:number;readonly low_stock_threshold:number;readonly severity:"out_of_stock"|"critical"|"low" }
+export interface InventoryAlertCursor { readonly id:string }
+export interface InventoryAlertListQuery { readonly cursor:InventoryAlertCursor|null;readonly limit:number }
+export interface InventoryAlertPage extends InventoryAlertResult { readonly nextCursor:string|null }
+export interface InventoryMovementItem {
+  readonly id:string;readonly product_id:string;readonly variant_id:string|null;readonly event_type:"initial"|"increase"|"decrease"|"deleted";
+  readonly previous_stock:number|null;readonly new_stock:number|null;readonly delta:number;readonly source:string;readonly reason:string|null;
+  readonly product_name:string;readonly variant_name:string;readonly variant_sku:string|null;readonly created_at:string;
+}
+export interface InventoryMovementCursor { readonly at:string;readonly id:string }
+export interface InventoryMovementListQuery { readonly cursor:InventoryMovementCursor|null;readonly limit:number }
+export interface InventoryMovementPage { readonly items:readonly InventoryMovementItem[];readonly nextCursor:string|null }
 export interface ProductMutationInput {
   readonly idempotency_key: string;readonly expected_updated_at?: string;readonly payload: Readonly<Record<string,unknown>>;
 }
@@ -82,8 +94,8 @@ export interface ProductGovernanceRepository {
   generateVariants(storeId: string,actorId: string,productId: string,input: ProductVariantGenerationInput): Promise<ProductVariantMutationResult<ProductVariantGenerationResult>>;
   updateVariant(storeId: string,actorId: string,productId: string,variantId: string,input: ProductVariantInput,expectedUpdatedAt:string,idempotencyKey: string): Promise<ProductVariantMutationResult<ProductVariant>>;
   deleteVariant(storeId: string,actorId: string,productId: string,variantId: string,expectedUpdatedAt:string,idempotencyKey: string): Promise<ProductVariantMutationResult<{ readonly id:string }>>;
-  listInventoryAlerts(storeId: string): Promise<InventoryAlertResult>;
-  listInventoryMovements(storeId: string,limit: number): Promise<readonly (InventoryMovement & { readonly product_name:string;readonly variant_name:string;readonly variant_sku:string|null })[]>;
+  listInventoryAlerts(actorId:string,storeId:string,query:InventoryAlertListQuery):Promise<InventoryAlertPage>;
+  listInventoryMovements(actorId:string,storeId:string,query:InventoryMovementListQuery):Promise<InventoryMovementPage>;
   listReviewQueue(actorId:string,query:ProductReviewQueueQuery):Promise<ProductReviewQueuePage>;
   reviewProduct(actorId: string,productId: string,reviewVersionId: string,decision: "approve"|"reject",reason: string,idempotencyKey: string): Promise<ProductReviewMutationResult>;
   reviewProductsBatch(actorId: string,input: { readonly decision:"approve"|"reject";readonly reason:string;readonly idempotencyKey:string;readonly items:readonly { readonly product_id:string;readonly review_version_id:string }[] }): Promise<ProductReviewBatchMutationResult>;
@@ -150,6 +162,50 @@ export function normalizeProductVariantListQuery(input:{readonly cursor:unknown;
   if(!/^[0-9]+$/u.test(rawLimit))throw productGovernanceError("商品规格分页大小必须是 1–50 的整数",400,"PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
   const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("商品规格分页大小必须是 1–50 的整数",400,"PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
   return{cursor:decodeProductVariantCursor(input.cursor,actorId,storeId,productId),limit};
+}
+
+function inventoryAlertCursorScope(actorId:string,storeId:string):string{
+  return createHash("sha256").update(`merchant-inventory-alerts:${requireProductUuid(actorId,"账号")}:${requireProductUuid(storeId,"店铺")}`).digest("hex");
+}
+export function encodeInventoryAlertCursor(id:unknown,actorId:string,storeId:string):string{
+  return Buffer.from(JSON.stringify({v:1,id:requireProductUuid(id,"规格"),scope:inventoryAlertCursorScope(actorId,storeId)}),"utf8").toString("base64url");
+}
+export function decodeInventoryAlertCursor(value:unknown,actorId:string,storeId:string):InventoryAlertCursor|null{
+  if(value==null||value==="")return null;
+  try{
+    const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");
+    const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;
+    if(parsed.v!==1||parsed.scope!==inventoryAlertCursorScope(actorId,storeId))throw new Error("invalid");
+    return{id:requireProductUuid(parsed.id,"规格")};
+  }catch{throw productGovernanceError("库存预警分页游标无效或与当前账号、店铺不匹配",400,"INVENTORY_ALERT_CURSOR_INVALID");}
+}
+export function normalizeInventoryAlertListQuery(input:{readonly cursor:unknown;readonly limit:unknown},actorId:string,storeId:string):InventoryAlertListQuery{
+  const rawLimit=input.limit==null||input.limit===""?"20":String(input.limit).trim();
+  if(!/^[0-9]+$/u.test(rawLimit))throw productGovernanceError("库存预警分页大小必须是 1–50 的整数",400,"INVENTORY_ALERT_PAGE_LIMIT_INVALID");
+  const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("库存预警分页大小必须是 1–50 的整数",400,"INVENTORY_ALERT_PAGE_LIMIT_INVALID");
+  return{cursor:decodeInventoryAlertCursor(input.cursor,actorId,storeId),limit};
+}
+
+function inventoryMovementCursorScope(actorId:string,storeId:string):string{
+  return createHash("sha256").update(`merchant-inventory-movements:${requireProductUuid(actorId,"账号")}:${requireProductUuid(storeId,"店铺")}`).digest("hex");
+}
+export function encodeInventoryMovementCursor(at:unknown,id:unknown,actorId:string,storeId:string):string{
+  return Buffer.from(JSON.stringify({v:1,at:productCursorTimestamp(at,"inventory movement"),id:requireProductUuid(id,"库存流水"),scope:inventoryMovementCursorScope(actorId,storeId)}),"utf8").toString("base64url");
+}
+export function decodeInventoryMovementCursor(value:unknown,actorId:string,storeId:string):InventoryMovementCursor|null{
+  if(value==null||value==="")return null;
+  try{
+    const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");
+    const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;
+    if(parsed.v!==1||parsed.scope!==inventoryMovementCursorScope(actorId,storeId))throw new Error("invalid");
+    return{at:productCursorTimestamp(parsed.at,"inventory movement"),id:requireProductUuid(parsed.id,"库存流水")};
+  }catch{throw productGovernanceError("库存流水分页游标无效或与当前账号、店铺不匹配",400,"INVENTORY_MOVEMENT_CURSOR_INVALID");}
+}
+export function normalizeInventoryMovementListQuery(input:{readonly cursor:unknown;readonly limit:unknown},actorId:string,storeId:string):InventoryMovementListQuery{
+  const rawLimit=input.limit==null||input.limit===""?"20":String(input.limit).trim();
+  if(!/^[0-9]+$/u.test(rawLimit))throw productGovernanceError("库存流水分页大小必须是 1–50 的整数",400,"INVENTORY_MOVEMENT_PAGE_LIMIT_INVALID");
+  const limit=Number(rawLimit);if(!Number.isInteger(limit)||limit<1||limit>50)throw productGovernanceError("库存流水分页大小必须是 1–50 的整数",400,"INVENTORY_MOVEMENT_PAGE_LIMIT_INVALID");
+  return{cursor:decodeInventoryMovementCursor(input.cursor,actorId,storeId),limit};
 }
 
 export function requireProductVariantExpectedUpdatedAt(value:unknown):string{

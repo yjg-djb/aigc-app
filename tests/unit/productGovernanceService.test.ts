@@ -45,7 +45,8 @@ describe("product governance service",()=>{
     const repository=createMemoryProductGovernanceRepository({stores:[store]});const service=createProductGovernanceService(repository);
     const product=await service.createProduct(merchant,{name:"库存商品",category:"配饰",base_price:88,description:"库存流水测试商品",status:"draft",idempotency_key:"f5000000-0000-4000-8000-000000000005"});
     const variant=await service.createVariant(merchant,product.id,{name:"默认",price:88,stock:1,low_stock_threshold:5,idempotency_key:"f6000000-0000-4000-8000-000000000006"});
-    expect(variant.stock).toBe(1);expect((await service.listInventoryMovements(merchant,10)).items).toHaveLength(1);
+    await service.updateVariant(merchant,product.id,variant.id,{...variant,stock:2,expected_updated_at:variant.updated_at,idempotency_key:"f6100000-0000-4000-8000-000000000006"});const first=await service.listInventoryMovements(merchant,null,"1"),second=await service.listInventoryMovements(merchant,first.next_cursor,"1");
+    expect(variant.stock).toBe(1);expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(second.items).toHaveLength(1);expect(second.items[0]?.id).not.toBe(first.items[0]?.id);expect(first.items[0]).not.toHaveProperty("metadata");await expect(service.listInventoryMovements(merchant,null,"51")).rejects.toMatchObject({code:"INVENTORY_MOVEMENT_PAGE_LIMIT_INVALID"});
   });
 
   it("generates variant combinations idempotently and skips existing attributes",async()=>{

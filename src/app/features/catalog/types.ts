@@ -200,8 +200,10 @@ export type ProductImportTaskResult = {
 export type InventoryAlertResult = {
   summary: { total:number;out_of_stock:number;critical:number;low:number };
   items: Array<{ product_id:string;product_name:string;product_sku:string|null;variant_id:string;variant_name:string;variant_sku:string|null;stock:number;low_stock_threshold:number;severity:"out_of_stock"|"critical"|"low" }>;
+  next_cursor:string|null;has_more:boolean;
 };
 export type InventoryMovement = {
-  id:string;product_id:string;variant_id:string;event_type:"initial"|"increase"|"decrease"|"deleted";previous_stock:number|null;new_stock:number|null;delta:number;
+  id:string;product_id:string;variant_id:string|null;event_type:"initial"|"increase"|"decrease"|"deleted";previous_stock:number|null;new_stock:number|null;delta:number;
   source:string;reason:string|null;product_name:string;variant_name:string;variant_sku:string|null;created_at:string;
 };
+export type InventoryMovementPage = {items:InventoryMovement[];next_cursor:string|null;has_more:boolean};

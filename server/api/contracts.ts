@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-02-b14";
+export const API_CONTRACT_VERSION = "2026-09-02-b15";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -40,8 +40,8 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/merchant/catalog-tasks/preflight",access:"merchant",successStatus:200,successShape:"CatalogTaskPreflight" },
   { method:"POST",path:"/api/merchant/catalog-tasks",access:"merchant",successStatus:202,successShape:"CatalogTask" },
   { method:"POST",path:"/api/merchant/catalog-tasks/:taskId/rollback",access:"merchant",successStatus:200,successShape:"CatalogTaskSummary + idempotency receipt" },
-  { method:"GET",path:"/api/merchant/inventory-alerts",access:"merchant",successStatus:200,successShape:"InventoryAlertResult" },
-  { method:"GET",path:"/api/merchant/inventory-movements",access:"merchant",successStatus:200,successShape:"{ items: InventoryMovement[] }" },
+  { method:"GET",path:"/api/merchant/inventory-alerts",access:"merchant",successStatus:200,successShape:"{ summary: InventoryAlertSummary, items: InventoryAlertItem[], next_cursor, has_more }" },
+  { method:"GET",path:"/api/merchant/inventory-movements",access:"merchant",successStatus:200,successShape:"{ items: InventoryMovementItem[], next_cursor, has_more }" },
   { method:"GET",path:"/api/merchant/products",access:"merchant",successStatus:200,successShape:"{ items: Product[] }" },
   { method:"PATCH",path:"/api/merchant/products/:productId",access:"merchant",successStatus:200,successShape:"Product" },
   { method:"GET",path:"/api/merchant/products/:productId/variants",access:"merchant",successStatus:200,successShape:"{ items: Variant[] }" },

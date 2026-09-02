@@ -32,7 +32,7 @@ suite.sequential("platform governance PostgreSQL contract",()=>{
   it("migrates the merchant option shape constraints and bounded page indexes",async()=>{
     const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];
     const schema=(await database.query<{name:string}>(`select conname name from pg_constraint where conname in('merchant_policy_active_brand_option_shape','merchant_policy_active_license_option_shape') union all select indexname name from pg_indexes where schemaname=current_schema() and indexname in('merchant_policy_owned_brands_page_idx','merchant_policy_active_licenses_page_idx') order by name`)).rows.map(row=>row.name);
-    expect(head?.id).toBe("0053_merchant_catalog_task_read_authority");
+    expect(head?.id).toBe("0054_merchant_inventory_read_pagination");
     expect(schema).toEqual(["merchant_policy_active_brand_option_shape","merchant_policy_active_license_option_shape","merchant_policy_active_licenses_page_idx","merchant_policy_owned_brands_page_idx"]);
     await expect(database.query(`insert into policy_governance_resources(id,resource_type,status,payload,created_by) values(gen_random_uuid(),'ip_license','active',$1::jsonb,$2::uuid)`,[JSON.stringify({licensee_store_id:storeId,ip_name:"Invalid active license",starts_at:"2026-01-01T00:00:00.000Z",expires_at:"2027-01-01T00:00:00.000Z"}),base.accountId])).rejects.toThrow(/merchant_policy_active_license_option_shape/u);
   });
