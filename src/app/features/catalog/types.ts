@@ -153,6 +153,12 @@ export type ProductCategorySchema = {
   attributes: ProductCategoryAttribute[];
 };
 
+export type ProductCategoryPage = {
+  items: ProductCategorySchema[];
+  next_cursor: string | null;
+  has_more: boolean;
+};
+
 export type ProductCommerceDetail = {
   product: MarketApiProduct;
   commerce: {

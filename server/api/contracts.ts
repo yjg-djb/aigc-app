@@ -15,7 +15,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
   { method:"GET",path:"/api/health/ready",access:"public",successStatus:200,successShape:"ReadinessSnapshot" },
   { method:"GET",path:"/api/products",access:"public",successStatus:200,successShape:"{ items: Product[]; next_cursor: string | null }" },
-  { method:"GET",path:"/api/product-categories",access:"public",successStatus:200,successShape:"{ items: ProductCategorySchema[] }" },
+  { method:"GET",path:"/api/product-categories?cursor&limit",access:"public",successStatus:200,successShape:"{ items: ProductCategorySchema[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/products/:productId/detail",access:"public",successStatus:200,successShape:"ProductCommerceDetail" },
   { method:"GET",path:"/api/search",access:"public",successStatus:200,successShape:"DiscoverySearchPage" },
   { method:"GET",path:"/api/market/experience",access:"public",successStatus:200,successShape:"PublicMarketExperience" },

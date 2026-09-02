@@ -9,7 +9,7 @@ import type {
   SearchCursor,
   SearchResourceType,
 } from "../../context/public-catalog.ts";
-import { assertMarketCursorVersion,encodeProductCursor } from "../../context/public-catalog.ts";
+import { assertMarketCursorVersion,encodeProductCategoryCursor,encodeProductCursor } from "../../context/public-catalog.ts";
 
 export interface MemoryCatalogReadData {
   readonly categories?: readonly ProductCategorySchema[];
@@ -57,10 +57,13 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
   const reviews = [...(data.reviews || [])];
   const searchCandidates = [...(data.searchCandidates || [])];
   return {
-    async listCategories() {
-      return categories
+    async listCategories(cursor,limit) {
+      const rows=categories
         .filter(item => item.status === "active" && item.allows_products)
-        .sort((left,right) => left.sort_order-right.sort_order || left.name.localeCompare(right.name));
+        .sort((left,right) => left.sort_order-right.sort_order || left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
+        .filter(item=>!cursor||item.sort_order>cursor.sortOrder||(item.sort_order===cursor.sortOrder&&(item.name>cursor.name||(item.name===cursor.name&&item.id>cursor.id))));
+      const items=rows.slice(0,limit),last=items.at(-1);
+      return{items,nextCursor:rows.length>limit&&last?encodeProductCategoryCursor(last.sort_order,last.name,last.id):null};
     },
     async listProducts(cursor,limit) {
       const page = products

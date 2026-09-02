@@ -29,7 +29,7 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
   let storeId="";
   beforeAll(async()=>{
     database=createPostgresDatabase({ connectionString:databaseUrl || "",applicationName:"merchant-catalog-contract",maxConnections:4 });
-    await applyPostgresMigrations(database,postgresSchemaMigrations.filter(item=>!["0049_merchant_store_authorization_audit","0050_merchant_store_governance_pagination"].includes(item.id)));
+    await applyPostgresMigrations(database,postgresSchemaMigrations.filter(item=>!["0049_merchant_store_authorization_audit","0050_merchant_store_governance_pagination","0051_merchant_product_variant_hardening","0052_product_category_authority"].includes(item.id)));
     repository=createPostgresMerchantCatalogRepository(database);const platform=createPostgresPlatformGovernanceRepository(database);
     for (const principal of [merchant,otherMerchant,admin,auditReader,unassignedAdmin]) await repository.ensurePrincipal(principal);
     await database.query("insert into platform_admin_role_assignments(user_id,role,status,assigned_by,reason) values($1::uuid,'merchant_reviewer','active',$1::uuid,'Merchant governance contract'),($2::uuid,'auditor','active',$1::uuid,'Merchant read-only contract') on conflict(user_id,role) do update set status='active',expires_at=null,revoked_at=null",[admin.accountId,auditReader.accountId]);
@@ -69,7 +69,7 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
     await database.query("insert into stores(id,name,slug,store_type,status) values($1::uuid,'旁路测试店','store-bypass-contract','merchant','pending')",[directStore]);
     await expect(database.query("update stores set status='rejected',reviewed_by=$2::uuid where id=$1::uuid",[directStore,admin.accountId])).rejects.toThrow(/STORE_STATUS_GOVERNANCE_EVENT_REQUIRED/u);
     await expect(database.query("update stores set qualification_type='营业执照',qualification_number='DIRECT-BYPASS',qualification_expires_at=now()+interval '30 days',qualification_updated_by=$2::uuid where id=$1::uuid",[directStore,admin.accountId])).rejects.toThrow(/STORE_QUALIFICATION_GOVERNANCE_EVENT_REQUIRED/u);
-    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];expect(head?.id).toBe("0051_merchant_product_variant_hardening");
+    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];expect(head?.id).toBe("0052_product_category_authority");
   });
 
   it("paginates minimal queue and history projections with bound microsecond cursors",async()=>{

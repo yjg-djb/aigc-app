@@ -2,15 +2,18 @@ import { describe,expect,it,vi } from "vitest";
 
 import {
   decodeMarketCursor,
+  decodeProductCategoryCursor,
   decodeProductCursor,
   decodeReviewCursor,
   decodeSearchCursor,
   encodeMarketCursor,
+  encodeProductCategoryCursor,
   encodeProductCursor,
   encodeReviewCursor,
   encodeSearchCursor,
   normalizeSearchQuery,
   normalizeMarketLimit,
+  normalizeProductCategoryLimit,
   normalizeProductLimit,
 } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
@@ -27,6 +30,9 @@ const marketVersion = {
 };
 
 describe("public catalog context", () => {
+  it("strictly bounds and round-trips public category pages",()=>{
+    const cursor=encodeProductCategoryCursor(10,"戒指","30000000-0000-4000-8000-000000000001");expect(decodeProductCategoryCursor(cursor)).toEqual({sortOrder:10,name:"戒指",id:"30000000-0000-4000-8000-000000000001"});expect(normalizeProductCategoryLimit(null)).toBe(20);expect(()=>normalizeProductCategoryLimit("51")).toThrow(expect.objectContaining({code:"PRODUCT_CATEGORY_PAGE_LIMIT_INVALID"}));expect(()=>decodeProductCategoryCursor(`${cursor}broken`)).toThrow(expect.objectContaining({code:"PRODUCT_CATEGORY_CURSOR_INVALID"}));
+  });
   it("round-trips stable product, review, search, and market cursors", () => {
     const productTimestamp = "2026-08-01 00:00:00.000123+00";
     expect(decodeProductCursor(encodeProductCursor(productTimestamp,productId))).toEqual({

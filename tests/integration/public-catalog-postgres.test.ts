@@ -1,6 +1,7 @@
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
 
-import type { Database } from "../../server/core/database.ts";
+import type { Database,DatabaseQueryResult,QueryExecutor } from "../../server/core/database.ts";
+import { decodeProductCategoryCursor } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { createPostgresCatalogReadRepository } from "../../server/storage/postgres/catalog-read-repository.ts";
@@ -25,6 +26,7 @@ const ids = {
   policyLicense:"a0000000-0000-4000-8000-000000000002",
   licensedProduct:"a0000000-0000-4000-8000-000000000003",
 };
+function measuredDatabase(target:Database,statements:string[]):Database{return{query<Row extends object=Record<string,unknown>>(statement:string,parameters?:readonly unknown[]):Promise<DatabaseQueryResult<Row>>{statements.push(statement);return target.query<Row>(statement,parameters);},run<Result>(operation:(transaction:QueryExecutor)=>Promise<Result>):Promise<Result>{return target.run(operation);},health(){return target.health();},async close(){}};}
 
 postgresSuite.sequential("public catalog PostgreSQL contract", () => {
   let database: Database;
@@ -93,12 +95,22 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
   });
 
   it("loads active categories, products, stores, and variants", async () => {
-    await expect(service.listCategories()).resolves.toMatchObject([
+    await expect(service.listCategories(null,"20")).resolves.toMatchObject({items:[
       { id:ids.category,name:"戒指",attributes:[{ id:ids.attribute,key:"material" }] },
-    ]);
+    ],next_cursor:null,has_more:false});
     await expect(service.listProducts(null,"20")).resolves.toMatchObject({ items:[
       { id:ids.product,name:"星环戒指",base_price:199,stores:{ id:ids.store },product_variants:[{ id:ids.variant,price:219,stock:8 }] },
     ] });
+  });
+
+  it("pages category schemas with two fixed queries, stable cursors, and bounded attributes",async()=>{
+    await database.query(`insert into product_categories(id,name,slug,allows_products,status,sort_order) select ('b9000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'分页分类 '||lpad(n::text,2,'0'),'page-category-'||n,true,'active',100+n from generate_series(1,55) n on conflict(id) do update set status='active',allows_products=true`);
+    await database.query(`insert into category_attributes(id,category_id,key,label,layer,value_type,status,sort_order) select ('ba000000-0000-4000-8000-'||lpad((n*2+attribute_no)::text,12,'0'))::uuid,('b9000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'field_'||attribute_no,'字段 '||attribute_no,'display','text','active',attribute_no from generate_series(1,55) n cross join generate_series(0,1) attribute_no on conflict(id) do nothing`);
+    const statements:string[]=[],repository=createPostgresCatalogReadRepository(measuredDatabase(database,statements)),first=await repository.listCategories(null,13);expect(statements).toHaveLength(2);expect(first.items).toHaveLength(13);expect(first.nextCursor).toBeTruthy();expect(first.items.every(item=>item.attributes.length<=2)).toBe(true);
+    const collected=[...first.items.map(item=>item.id)];let cursor=first.nextCursor;while(cursor){const page=await repository.listCategories(decodeProductCategoryCursor(cursor),13);collected.push(...page.items.map(item=>item.id));cursor=page.nextCursor;}const fixtureIds=collected.filter(id=>id.startsWith("b9000000-"));expect(fixtureIds).toHaveLength(55);expect(new Set(fixtureIds).size).toBe(55);
+    await expect(service.listCategories(first.nextCursor,"51")).rejects.toMatchObject({code:"PRODUCT_CATEGORY_PAGE_LIMIT_INVALID"});await expect(service.listCategories(`${first.nextCursor}broken`,"20")).rejects.toMatchObject({code:"PRODUCT_CATEGORY_CURSOR_INVALID"});
+    const indexes=(await database.query<{indexname:string}>("select indexname from pg_indexes where schemaname=current_schema() and indexname='product_categories_active_product_page_idx'")).rows.map(row=>row.indexname);expect(indexes).toEqual(["product_categories_active_product_page_idx"]);
+    await database.query("insert into product_categories(id,name,slug,status) values('bb000000-0000-4000-8000-000000000001','属性上限分类','attribute-cap','active') on conflict(id) do nothing");await database.query(`insert into category_attributes(id,category_id,key,label,layer,value_type,status,sort_order) select ('bc000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'bb000000-0000-4000-8000-000000000001','cap_'||n,'上限字段 '||n,'display','text','active',n from generate_series(1,50) n on conflict(id) do nothing`);await expect(database.query("insert into category_attributes(id,category_id,key,label,layer,value_type,status) values('bc000000-0000-4000-8000-000000000051','bb000000-0000-4000-8000-000000000001','cap_51','超限字段','display','text','active')")).rejects.toThrow(/PRODUCT_CATEGORY_ATTRIBUTE_LIMIT_EXCEEDED/u);
   });
 
   it("hides a bound product immediately when its authoritative license is revoked or expires",async()=>{

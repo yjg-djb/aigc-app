@@ -4,10 +4,12 @@ import {
 } from "../../context/product-governance.ts";
 
 type Store={id:string;owner_id:string;name:string;status:"active"|"disabled"};
+type Category={id:string;name:string;status:"active"|"disabled";allows_products:boolean};
 type Receipt={fingerprint:string;response:unknown};
 function clone<T>(value:T):T{return structuredClone(value);}function now(){return new Date().toISOString();}
-export function createMemoryProductGovernanceRepository(seed:{stores?:readonly Store[];products?:readonly MerchantProduct[]}={}):ProductGovernanceRepository{
+export function createMemoryProductGovernanceRepository(seed:{stores?:readonly Store[];products?:readonly MerchantProduct[];categories?:readonly Category[]}={}):ProductGovernanceRepository{
   const stores=new Map((seed.stores||[]).map(item=>[item.id,clone(item)]));const products=new Map((seed.products||[]).map(item=>[item.id,clone(item)]));const variants=new Map<string,ProductVariant>();
+  const categories=new Map((seed.categories||[]).map(item=>[item.id,clone(item)]));
   const reviews=new Map<string,ProductReviewVersion>();const movements:InventoryMovement[]=[];const receipts=new Map<string,Receipt>();const principals=new Set<string>();
   function owned(storeId:string,productId:string){const item=products.get(productId);if(!item||item.store_id!==storeId)throw productGovernanceError("商品不存在",404,"MERCHANT_PRODUCT_NOT_FOUND");return item;}
   function replay<T>(key:string,fingerprint:string):T|null{const item=receipts.get(key);if(!item)return null;if(item.fingerprint!==fingerprint)throw productGovernanceError("幂等键冲突",409,"PRODUCT_MUTATION_IDEMPOTENCY_CONFLICT");return clone(item.response as T);}
@@ -20,6 +22,7 @@ export function createMemoryProductGovernanceRepository(seed:{stores?:readonly S
   return{
     async ensurePrincipal(principal){principals.add(principal.accountId);},
     async findActiveStore(accountId){const item=[...stores.values()].find(row=>row.owner_id===accountId&&row.status==="active");return item?clone({id:item.id,owner_id:item.owner_id,name:item.name}):null;},
+    async findActiveProductCategory(categoryId){const item=categories.get(categoryId);return item?.status==="active"&&item.allows_products?clone({id:item.id,name:item.name}):null;},
     async findMerchantProduct(storeId,productId){const item=products.get(productId);return item?.store_id===storeId?clone(item):null;},
     async listMerchantProducts(actorId,storeId,query){const rows=[...products.values()].filter(item=>item.store_id===storeId&&(query.status==="all"||item.status===query.status)).sort((left,right)=>right.updated_at.localeCompare(left.updated_at)||right.id.localeCompare(left.id)).filter(item=>!query.cursor||item.updated_at<query.cursor.at||(item.updated_at===query.cursor.at&&item.id<query.cursor.id)),page=rows.slice(0,query.limit),last=page.at(-1);return{items:clone(page),nextCursor:rows.length>query.limit&&last?encodeMerchantProductCursor(last.updated_at,last.id,actorId,storeId,query.status):null};},
     async createProduct(storeId,actorId,input){const fingerprint=productMutationFingerprint("create",storeId,null,input.payload),key=`${actorId}:create:${input.idempotency_key}`,existing=replay<MerchantProduct>(key,fingerprint);if(existing)return{product:existing,replayed:true};const item=makeProduct(storeId,input.payload);if(item.status==="pending_review"){const version=addReview(item,actorId,null);const updated={...item,current_review_version_id:version.id};products.set(item.id,updated);remember(key,fingerprint,updated);return{product:clone(updated),replayed:false};}products.set(item.id,item);remember(key,fingerprint,item);return{product:clone(item),replayed:false};},

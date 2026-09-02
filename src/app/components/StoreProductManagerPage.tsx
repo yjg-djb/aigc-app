@@ -26,6 +26,7 @@ import { useMutationIntent } from "../features/catalog/useMutationIntent";
 import type { MerchantStore } from "../features/merchant/types";
 
 const MerchantProductPolicySection=lazy(()=>import("../features/catalog/MerchantProductPolicySection").then(module=>({default:module.MerchantProductPolicySection})));
+const MerchantProductCategoryField=lazy(()=>import("../features/catalog/MerchantProductCategoryField").then(module=>({default:module.MerchantProductCategoryField})));
 const MerchantManufacturingPanel=lazy(()=>import("../features/merchant/MerchantManufacturingPanel").then(module=>({default:module.MerchantManufacturingPanel})));
 const MerchantInventoryCenter=lazy(()=>import("../features/merchant/MerchantInventoryCenter").then(module=>({default:module.MerchantInventoryCenter})));
 const MerchantProductVariantManager=lazy(()=>import("../features/catalog/MerchantProductVariantManager").then(module=>({default:module.MerchantProductVariantManager})));
@@ -48,11 +49,10 @@ type ProductForm = {
   licenseId: string|null;
 };
 
-const PRODUCT_CATEGORIES = ["戒指", "项链", "手链", "耳饰", "服装", "滑雪装备", "服装配饰", "汽车配饰", "电子饰品", "箱包", "礼物推荐"];
 const EMPTY_FORM: ProductForm = {
   sku: "",
   name: "",
-  category: "戒指",
+  category: "",
   customizable: true,
   status: "draft",
   price: "",
@@ -132,10 +132,10 @@ function statusMeta(status?: MarketApiProduct["status"]) {
   return { label: "草稿", className: "bg-amber-50 text-amber-700" };
 }
 
-function productFormPublishIssues(form: ProductForm) {
+function productFormPublishIssues(form: ProductForm,categoryAuthorityReady:boolean) {
   const issues: string[] = [];
   if (!form.name.trim()) issues.push("名称");
-  if (!form.category.trim()) issues.push("分类");
+  if (!form.categoryId||!categoryAuthorityReady) issues.push("有效平台分类");
   if (!(Number(form.price) > 0)) issues.push("价格");
   if (!form.coverUrl.trim()) issues.push("主图");
   return issues;
@@ -144,7 +144,7 @@ function productFormPublishIssues(form: ProductForm) {
 function productPublishIssues(product: MarketApiProduct) {
   const issues: string[] = [];
   if (!String(product.name || "").trim()) issues.push("名称");
-  if (!String(product.category || "").trim()) issues.push("分类");
+  if (!product.category_id) issues.push("有效平台分类");
   if (!(Number(product.base_price) > 0)) issues.push("价格");
   if (!String(product.cover_url || "").trim()) issues.push("主图");
   return issues;
@@ -166,6 +166,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [categoryAuthorityReady,setCategoryAuthorityReady]=useState(false);
   const [variantProduct, setVariantProduct] = useState<MarketApiProduct | null>(null);
   const productRequestRevision=useRef(0);
   const productReadFailure=useRef("");
@@ -194,7 +195,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,cursor:nextCursor,append:true});},[filter,loadOwnProducts,loadingMore,nextCursor]);
   const policySelection=useMemo<MerchantProductPolicySelection>(()=>({mode:form.policyMode,brandId:form.brandId,licenseId:form.licenseId,categoryId:form.categoryId}),[form.brandId,form.categoryId,form.licenseId,form.policyMode]);
   const policyIssue=useMemo(()=>merchantPolicySelectionIssue(policySelection,policyOptions),[policyOptions,policySelection]);
-  const publishIssues = useMemo(() => [...productFormPublishIssues(form),...(policyIssue?[`授权：${policyIssue}`]:[])], [form,policyIssue]);
+  const publishIssues = useMemo(() => [...productFormPublishIssues(form,categoryAuthorityReady),...(policyIssue?[`授权：${policyIssue}`]:[])], [categoryAuthorityReady,form,policyIssue]);
+  const handleCategoryAuthorityChange=useCallback((ready:boolean)=>setCategoryAuthorityReady(ready),[]);
 
   const updateForm = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => {
     setForm(current => ({ ...current, [key]: value }));
@@ -243,6 +245,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const startNew = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setCategoryAuthorityReady(false);
     setNotice("");
     setMode("form");
   };
@@ -250,6 +253,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
   const startEdit = (product: MarketApiProduct) => {
     setEditing(product);
     setForm(productToForm(product));
+    setCategoryAuthorityReady(false);
     setNotice("");
     setMode("form");
   };
@@ -434,15 +438,13 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
               <input value={form.coverUrl} onChange={event => updateForm("coverUrl", event.target.value)} placeholder="也可以粘贴已有图片 URL" className="mt-2 h-10 w-full rounded-[13px] bg-slate-50 px-3 text-[11px] outline-none ring-1 ring-slate-200" />
             </section>
 
-            <Suspense fallback={<section role="status" aria-live="polite" className="rounded-[22px] bg-white p-4 text-[11px] font-bold text-slate-500 ring-1 ring-slate-100">正在准备品牌与授权表单</section>}><MerchantProductPolicySection selection={policySelection} options={policyOptions} onChange={selection=>setForm(current=>({...current,policyMode:selection.mode,brandId:selection.brandId,licenseId:selection.licenseId}))}/></Suspense>
-
             <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <div className="mb-3 flex items-center gap-2"><Package size={17} /><h2 className="text-[15px] font-extrabold">{editing ? "编辑商品" : "新增商品"}</h2></div>
               <div className="grid grid-cols-2 gap-2">
                 <input value={form.name} onChange={event => updateForm("name", event.target.value)} placeholder="商品名称 *" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <input value={form.sku} onChange={event => updateForm("sku", event.target.value)} placeholder="SKU（可自动生成）" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
-                <select value={form.category} aria-label="商品分类" onChange={event => setForm(current=>({...current,category:event.target.value,categoryId:null}))} className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200">{PRODUCT_CATEGORIES.map(item => <option key={item}>{item}</option>)}</select>
-                <input value={form.price} onChange={event => updateForm("price", event.target.value)} inputMode="decimal" placeholder="价格 *" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
+                <Suspense fallback={<div role="status" aria-live="polite" className="col-span-2 flex min-h-11 items-center rounded-[14px] bg-slate-50 px-3 text-[11px] font-bold text-slate-500">正在准备平台商品分类</div>}><MerchantProductCategoryField categoryId={form.categoryId} categoryName={form.category} disabled={busy} onAuthorityChange={handleCategoryAuthorityChange} onChange={selection=>setForm(current=>({...current,category:selection.categoryName,categoryId:selection.categoryId}))}/></Suspense>
+                <input value={form.price} onChange={event => updateForm("price", event.target.value)} inputMode="decimal" placeholder="价格 *" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <select value={form.customizable ? "custom" : "direct"} onChange={event => updateForm("customizable", event.target.value === "custom")} className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200"><option value="custom">支持定制</option><option value="direct">仅直接购买</option></select>
                 <input value={form.material} onChange={event => updateForm("material", event.target.value)} placeholder="材质" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <input value={form.size} onChange={event => updateForm("size", event.target.value)} placeholder="尺寸 / 规格" className="h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
@@ -458,6 +460,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged }: { store: M
                 <button disabled={busy || uploading || publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void saveProduct("pending_review")} className="h-11 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-35">{busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
               </div>
             </section>
+
+            <Suspense fallback={<section role="status" aria-live="polite" className="rounded-[22px] bg-white p-4 text-[11px] font-bold text-slate-500 ring-1 ring-slate-100">正在准备品牌与授权表单</section>}><MerchantProductPolicySection selection={policySelection} options={policyOptions} onChange={selection=>setForm(current=>({...current,policyMode:selection.mode,brandId:selection.brandId,licenseId:selection.licenseId}))}/></Suspense>
           </>
         )}
 

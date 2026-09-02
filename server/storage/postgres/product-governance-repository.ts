@@ -81,6 +81,8 @@ function constraintError(error:unknown):never {
       PRODUCT_IP_LICENSE_BRAND_MISMATCH:{message:"商品品牌与所选 IP 授权不一致",code:"PRODUCT_IP_LICENSE_BRAND_MISMATCH"},
       PRODUCT_IP_LICENSE_CHANNEL_FORBIDDEN:{message:"所选 IP 授权不允许在当前销售渠道使用",code:"PRODUCT_IP_LICENSE_CHANNEL_FORBIDDEN"},
       PRODUCT_IP_LICENSE_CATEGORY_FORBIDDEN:{message:"所选 IP 授权不覆盖当前商品分类",code:"PRODUCT_IP_LICENSE_CATEGORY_FORBIDDEN"},
+      PRODUCT_CATEGORY_REQUIRED:{message:"提交审核前必须选择有效的平台商品分类",code:"PRODUCT_CATEGORY_REQUIRED"},
+      PRODUCT_CATEGORY_NOT_ACTIVE:{message:"所选平台商品分类已停用或不允许发布商品",code:"PRODUCT_CATEGORY_NOT_ACTIVE"},
     };
     const authority=Object.entries(authorityErrors).find(([marker])=>details.message?.includes(marker))?.[1];
     if(authority)throw productGovernanceError(authority.message,409,authority.code);
@@ -94,6 +96,7 @@ export function createPostgresProductGovernanceRepository(database:Database):Pro
   return {
     ensurePrincipal(principal){return database.run(tx=>ensureActor(tx,principal));},
     async findActiveStore(accountId){const row=first(await database.query<Row>("select id,owner_id,name from stores where owner_id=$1::uuid and status='active' limit 1",[accountId]));return row?{id:String(row.id),owner_id:String(row.owner_id),name:String(row.name)}:null;},
+    async findActiveProductCategory(categoryId){const row=first(await database.query<Row>("select id,name from product_categories where id=$1::uuid and status='active' and allows_products=true",[categoryId]));return row?{id:String(row.id),name:String(row.name)}:null;},
     async findMerchantProduct(storeId,productId){const row=first(await database.query<Row>("select * from products where id=$1::uuid and store_id=$2::uuid",[productId,storeId]));return row?product(row):null;},
     async listMerchantProducts(actorId,storeId,query){const params:unknown[]=[storeId],where=["p.store_id=$1::uuid"];if(query.status!=="all"){params.push(query.status);where.push(`p.status=$${params.length}`);}if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(p.updated_at,p.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);const rows=(await database.query<Row>(`select ${MERCHANT_PRODUCT_LIST_PROJECTION} from products p where ${where.join(" and ")} order by p.updated_at desc,p.id desc limit $${params.length}`,params)).rows,pageRows=rows.slice(0,query.limit),last=pageRows.at(-1);return{items:pageRows.map(product),nextCursor:rows.length>query.limit&&last?encodeMerchantProductCursor(last.cursor_updated_at,last.id,actorId,storeId,query.status):null};},
     createProduct(storeId,actorId,input){return database.run(async tx=>{

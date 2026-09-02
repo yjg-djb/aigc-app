@@ -3,7 +3,7 @@ import type {
   MarketApiProduct,
   MerchantProductPatch,
   ProductCreateInput,
-  ProductCategorySchema,
+  ProductCategoryPage,
   ProductCommerceDetail,
   InventoryAlertResult,
   InventoryMovement,
@@ -25,8 +25,9 @@ export async function listProducts(): Promise<MarketApiProduct[]> {
   return (await apiRequest<{ items: MarketApiProduct[] }>("/api/products")).items;
 }
 
-export async function listProductCategorySchemas(): Promise<ProductCategorySchema[]> {
-  return (await apiRequest<{ items:ProductCategorySchema[] }>("/api/product-categories")).items;
+export async function listProductCategorySchemas(options:{cursor?:string;limit?:number}={}): Promise<ProductCategoryPage> {
+  const parameters=new URLSearchParams();parameters.set("limit",String(options.limit??20));if(options.cursor)parameters.set("cursor",options.cursor);
+  return apiRequest<ProductCategoryPage>(`/api/product-categories?${parameters.toString()}`);
 }
 
 export async function getProductCommerceDetail(

@@ -7,14 +7,22 @@ import { createMemoryProductGovernanceRepository } from "../../server/storage/me
 const merchant:IdentityPrincipal={accountId:"f1000000-0000-4000-8000-000000000001",subject:"f1",issuer:"https://identity.test",email:null,displayName:"商家",avatarUrl:null,role:"merchant",assuranceLevel:"aal1",authenticationMethods:[]};
 const admin:IdentityPrincipal={...merchant,accountId:"f9000000-0000-4000-8000-000000000009",subject:"f9",displayName:"管理员",role:"admin",assuranceLevel:"aal2"};
 const store={id:"f2000000-0000-4000-8000-000000000002",owner_id:merchant.accountId,name:"测试店",status:"active" as const};
+const category={id:"f2500000-0000-4000-8000-000000000002",name:"平台配饰",status:"active" as const,allows_products:true};
 function platform(){return{ensurePrincipal:vi.fn(),access:vi.fn(async(userId:string)=>({userId,roles:["catalog_reviewer"],permissions:["platform.catalog.read","platform.catalog.review"],source:"postgres" as const}))};}
 
 describe("product governance service",()=>{
   it("keeps product create idempotent and locks a pending review snapshot",async()=>{
-    const service=createProductGovernanceService(createMemoryProductGovernanceRepository({stores:[store]}));
-    const body={name:"测试商品",category:"配饰",base_price:99,description:"用于测试的定制商品",cover_url:"https://example.test/p.webp",status:"pending_review",idempotency_key:"f3000000-0000-4000-8000-000000000003"};
+    const service=createProductGovernanceService(createMemoryProductGovernanceRepository({stores:[store],categories:[category]}));
+    const body={name:"测试商品",category:"客户端旧名称",category_id:category.id,base_price:99,description:"用于测试的定制商品",cover_url:"https://example.test/p.webp",status:"pending_review",idempotency_key:"f3000000-0000-4000-8000-000000000003"};
     const created=await service.createProduct(merchant,body);expect((await service.createProduct(merchant,body)).id).toBe(created.id);expect(created.current_review_version_id).toBeTruthy();
+    expect(created).toMatchObject({category:"平台配饰",category_id:category.id});
     await expect(service.updateProduct(merchant,created.id,{name:"审核中修改",status:"pending_review",expected_updated_at:created.updated_at,idempotency_key:"f4000000-0000-4000-8000-000000000004"})).rejects.toMatchObject({statusCode:409,code:"PRODUCT_REVIEW_LOCKED"});
+  });
+
+  it("fails category-bound review writes closed when the platform category is missing or disabled",async()=>{
+    const disabled={...category,status:"disabled" as const},service=createProductGovernanceService(createMemoryProductGovernanceRepository({stores:[store],categories:[disabled]}));
+    await expect(service.createProduct(merchant,{name:"缺少分类",category:"文字猜测",base_price:99,description:"分类失败关闭合同",cover_url:"https://example.test/category.webp",status:"pending_review",idempotency_key:"f2600000-0000-4000-8000-000000000002"})).rejects.toMatchObject({code:"PRODUCT_CATEGORY_REQUIRED"});
+    await expect(service.createProduct(merchant,{name:"停用分类",category:"客户端旧名称",category_id:category.id,base_price:99,description:"分类失败关闭合同",cover_url:"https://example.test/category.webp",status:"pending_review",idempotency_key:"f2700000-0000-4000-8000-000000000002"})).rejects.toMatchObject({code:"PRODUCT_CATEGORY_NOT_ACTIVE"});
   });
 
   it("normalizes brand and license identifiers into the immutable mutation fingerprint",async()=>{
@@ -61,8 +69,8 @@ describe("product governance service",()=>{
   });
 
   it("strictly pages merchant products and binds continuation to the status filter",async()=>{
-    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository);
-    for(const [index,status] of ["draft","draft","pending_review"].entries())await service.createProduct(merchant,{name:`分页商品 ${index}`,category:"配饰",base_price:80+index,description:"商家商品分页合同",cover_url:"https://example.test/page.webp",status,idempotency_key:`fd000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`});
+    const repository=createMemoryProductGovernanceRepository({stores:[store],categories:[category]}),service=createProductGovernanceService(repository);
+    for(const [index,status] of ["draft","draft","pending_review"].entries())await service.createProduct(merchant,{name:`分页商品 ${index}`,category:"配饰",category_id:category.id,base_price:80+index,description:"商家商品分页合同",cover_url:"https://example.test/page.webp",status,idempotency_key:`fd000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`});
     const first=await service.listMerchantProducts(merchant,"draft",null,"1");expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(first.items[0]).not.toHaveProperty("product_variants");
     const second=await service.listMerchantProducts(merchant,"draft",first.next_cursor,"1");expect(second.items).toHaveLength(1);expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
     await expect(service.listMerchantProducts(merchant,"pending_review",first.next_cursor,"1")).rejects.toMatchObject({statusCode:400,code:"MERCHANT_PRODUCT_CURSOR_INVALID"});
@@ -77,8 +85,8 @@ describe("product governance service",()=>{
   });
 
   it("strictly pages the admin review queue and binds its cursor to actor and status",async()=>{
-    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository,platform() as never);
-    for(const index of [1,2,3])await service.createProduct(merchant,{name:`待审核商品 ${index}`,category:"配饰",base_price:100+index,description:"管理员审核队列分页合同",cover_url:"https://example.test/review-page.webp",status:"pending_review",idempotency_key:`fa000000-0000-4000-8000-${String(index).padStart(12,"0")}`});
+    const repository=createMemoryProductGovernanceRepository({stores:[store],categories:[category]}),service=createProductGovernanceService(repository,platform() as never);
+    for(const index of [1,2,3])await service.createProduct(merchant,{name:`待审核商品 ${index}`,category:"配饰",category_id:category.id,base_price:100+index,description:"管理员审核队列分页合同",cover_url:"https://example.test/review-page.webp",status:"pending_review",idempotency_key:`fa000000-0000-4000-8000-${String(index).padStart(12,"0")}`});
     const first=await service.listReviewQueue(admin,"pending_review",null,"1");expect(first).toMatchObject({has_more:true});expect(first.items).toHaveLength(1);expect(first.items[0]).toEqual(expect.objectContaining({store_name:"测试店",status:"pending_review"}));expect(first.items[0]).not.toHaveProperty("metadata");
     const second=await service.listReviewQueue(admin,"pending_review",first.next_cursor,"1");expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
     await expect(service.listReviewQueue(admin,"active",first.next_cursor,"1")).rejects.toMatchObject({code:"PRODUCT_REVIEW_QUEUE_CURSOR_INVALID"});

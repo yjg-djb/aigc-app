@@ -72,6 +72,7 @@ export interface ProductVariantGenerationResult {
 export interface ProductGovernanceRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
   findActiveStore(accountId: string): Promise<{ readonly id:string;readonly owner_id:string;readonly name:string }|null>;
+  findActiveProductCategory(categoryId:string):Promise<{readonly id:string;readonly name:string}|null>;
   findMerchantProduct(storeId: string,productId: string): Promise<MerchantProduct|null>;
   listMerchantProducts(actorId: string,storeId: string,query: MerchantProductListQuery): Promise<MerchantProductPage>;
   createProduct(storeId: string,actorId: string,input: ProductMutationInput): Promise<{ readonly product:MerchantProduct;readonly replayed:boolean }>;

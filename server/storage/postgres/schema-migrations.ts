@@ -2066,6 +2066,52 @@ create trigger product_variants_limit_guard before insert or update of product_i
 `;
 const merchantProductVariantHardeningMigration:PostgresMigration={id:"0051_merchant_product_variant_hardening",checksum:createHash("sha256").update(merchantProductVariantHardeningSql).digest("hex"),async up(transaction){await transaction.query(merchantProductVariantHardeningSql);}};
 
+const productCategoryAuthoritySql=`
+alter table product_categories add constraint product_categories_public_payload_bounds check(
+ length(btrim(name)) between 1 and 120 and length(slug) between 1 and 120 and sort_order between -1000000 and 1000000
+ and jsonb_typeof(manufacturing_requirements)='object' and octet_length(manufacturing_requirements::text)<=16384
+ and jsonb_typeof(coalesce(manufacturing_requirements->'allowed_materials','[]'::jsonb))='array' and jsonb_array_length(coalesce(manufacturing_requirements->'allowed_materials','[]'::jsonb))<=50
+ and jsonb_typeof(coalesce(manufacturing_requirements->'allowed_processes','[]'::jsonb))='array' and jsonb_array_length(coalesce(manufacturing_requirements->'allowed_processes','[]'::jsonb))<=50
+ and jsonb_typeof(coalesce(manufacturing_requirements->'required_limitations','[]'::jsonb))='array' and jsonb_array_length(coalesce(manufacturing_requirements->'required_limitations','[]'::jsonb))<=50
+ and jsonb_typeof(coalesce(manufacturing_requirements->'required_quality_checks','[]'::jsonb))='array' and jsonb_array_length(coalesce(manufacturing_requirements->'required_quality_checks','[]'::jsonb))<=50
+);
+alter table category_attributes add constraint category_attributes_public_payload_bounds check(
+ length(btrim(key)) between 1 and 80 and length(btrim(label)) between 1 and 120 and length(coalesce(unit,''))<=40
+ and jsonb_typeof(options)='array' and jsonb_array_length(options)<=50 and octet_length(options::text)<=8192
+ and sort_order between -1000000 and 1000000
+);
+do $$ begin
+ if exists(select 1 from category_attributes group by category_id having count(*)>50) then raise exception 'PRODUCT_CATEGORY_ATTRIBUTE_LIMIT_EXCEEDED';end if;
+ if exists(select 1 from products product left join product_categories category on category.id=product.category_id and category.status='active' and category.allows_products=true where product.status='pending_review' and category.id is null) then raise exception 'PRODUCT_CATEGORY_AUTHORITY_BACKFILL_INVALID';end if;
+end $$;
+update products product set category=category.name from product_categories category where category.id=product.category_id and category.status='active' and category.allows_products=true and product.category is distinct from category.name;
+create index product_categories_active_product_page_idx on product_categories(sort_order,name,id) where status='active' and allows_products=true;
+create or replace function enforce_product_category_attribute_limit() returns trigger language plpgsql as $$
+begin
+ if tg_op='UPDATE' and old.category_id=new.category_id then return new;end if;
+ perform pg_advisory_xact_lock(hashtextextended('product-category-attribute-limit:'||new.category_id::text,0));
+ if (select count(*) from category_attributes where category_id=new.category_id)>=50 then raise exception 'PRODUCT_CATEGORY_ATTRIBUTE_LIMIT_EXCEEDED';end if;
+ return new;
+end $$;
+drop trigger if exists category_attributes_limit_guard on category_attributes;
+create trigger category_attributes_limit_guard before insert or update of category_id on category_attributes for each row execute function enforce_product_category_attribute_limit();
+create or replace function validate_product_category_authority() returns trigger language plpgsql as $$
+declare authoritative_name text;
+begin
+ if new.category_id is null then
+  if new.status='pending_review' or (tg_op='UPDATE' and new.status='active' and old.status is distinct from new.status) then raise exception 'PRODUCT_CATEGORY_REQUIRED';end if;
+  return new;
+ end if;
+ select name into authoritative_name from product_categories where id=new.category_id and status='active' and allows_products=true for key share;
+ if not found then raise exception 'PRODUCT_CATEGORY_NOT_ACTIVE';end if;
+ new.category=authoritative_name;
+ return new;
+end $$;
+drop trigger if exists products_category_authority on products;
+create trigger products_category_authority before insert or update of category_id,category,status on products for each row execute function validate_product_category_authority();
+`;
+const productCategoryAuthorityMigration:PostgresMigration={id:"0052_product_category_authority",checksum:createHash("sha256").update(productCategoryAuthoritySql).digest("hex"),async up(transaction){await transaction.query(productCategoryAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2118,4 +2164,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   merchantStoreAuthorizationAuditMigration,
   merchantStoreGovernancePaginationMigration,
   merchantProductVariantHardeningMigration,
+  productCategoryAuthorityMigration,
 ];

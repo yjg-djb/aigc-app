@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 interface PublicCatalogRoutesService {
-  listCategories(): Promise<unknown>;
+  listCategories(cursor: string | null,limit: string | null): Promise<unknown>;
   listProducts(cursor: string | null, limit: string | null): Promise<unknown>;
   productDetail(productId: string, reviewCursor: string | null, reviewLimit: string | null): Promise<unknown>;
   search(input: {
@@ -53,7 +53,7 @@ function sendMarketExperience(
 export function createPublicCatalogRoutes(service: PublicCatalogRoutesService, send: SendResponse) {
   return async function publicCatalogRoutes({ req,res,url }: RouteContext): Promise<boolean> {
     if (req.method === "GET" && url.pathname === "/api/product-categories") {
-      send(res,200,{ items:await service.listCategories() });
+      send(res,200,await service.listCategories(url.searchParams.get("cursor"),url.searchParams.get("limit")));
       return true;
     }
     if (req.method === "GET" && url.pathname === "/api/products") {

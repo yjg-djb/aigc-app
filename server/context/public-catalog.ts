@@ -34,6 +34,17 @@ export interface ProductCategorySchema {
   readonly attributes: readonly ProductCategoryAttribute[];
 }
 
+export interface ProductCategoryCursor {
+  readonly sortOrder: number;
+  readonly name: string;
+  readonly id: string;
+}
+
+export interface ProductCategoryPage {
+  readonly items: readonly ProductCategorySchema[];
+  readonly nextCursor: string | null;
+}
+
 export interface PublicStore {
   readonly id: string;
   readonly name: string;
@@ -175,7 +186,7 @@ export interface MarketCursor {
 }
 
 export interface CatalogReadRepository {
-  listCategories(): Promise<readonly ProductCategorySchema[]>;
+  listCategories(cursor: ProductCategoryCursor | null,limit: number): Promise<ProductCategoryPage>;
   listProducts(cursor: ProductCursor | null, limit: number): Promise<PublicProductPage>;
   findProduct(productId: string): Promise<PublicProduct | null>;
   listProductReviews(
@@ -195,6 +206,7 @@ export interface CatalogReadRepository {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const SEARCH_TYPES = new Set<SearchResourceType>(["all", "content", "product", "store", "creator"]);
+const PRODUCT_CATEGORY_CURSOR_SCOPE = createHash("sha256").update("public-product-categories:v1:active-product-leaves").digest("hex");
 
 export function publicCatalogError(message: string, statusCode: number, code: string): Error {
   return Object.assign(new Error(message), { statusCode,code,expose:true });
@@ -211,6 +223,29 @@ export function requirePublicProductId(value: string): string {
 export function normalizeReviewLimit(value: string | null): number {
   const parsed = Number(value || 6);
   return Number.isInteger(parsed) ? Math.min(20, Math.max(1, parsed)) : 6;
+}
+
+export function encodeProductCategoryCursor(sortOrder: unknown,name: unknown,id: unknown): string {
+  const order=Number(sortOrder),label=String(name ?? "");
+  if(!Number.isInteger(order)||order< -1_000_000||order>1_000_000||!label||label.length>120)throw publicCatalogError("商品分类分页游标内容无效",500,"PRODUCT_CATEGORY_CURSOR_ENCODING_INVALID");
+  return Buffer.from(JSON.stringify({v:1,sort_order:order,name:label,id:requirePublicProductId(String(id)),scope:PRODUCT_CATEGORY_CURSOR_SCOPE}),"utf8").toString("base64url");
+}
+
+export function decodeProductCategoryCursor(value: unknown): ProductCategoryCursor | null {
+  if(value==null||value==="")return null;
+  try{
+    const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");
+    const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>,sortOrder=Number(parsed.sort_order),name=String(parsed.name??"");
+    if(parsed.v!==1||parsed.scope!==PRODUCT_CATEGORY_CURSOR_SCOPE||!Number.isInteger(sortOrder)||sortOrder< -1_000_000||sortOrder>1_000_000||!name||name.length>120)throw new Error("invalid");
+    return{sortOrder,name,id:requirePublicProductId(String(parsed.id))};
+  }catch{throw publicCatalogError("商品分类分页游标无效或与当前分类范围不匹配",400,"PRODUCT_CATEGORY_CURSOR_INVALID");}
+}
+
+export function normalizeProductCategoryLimit(value: unknown): number {
+  const raw=value==null||value===""?"20":String(value).trim();
+  if(!/^[0-9]+$/u.test(raw))throw publicCatalogError("商品分类分页大小必须是 1–50 的整数",400,"PRODUCT_CATEGORY_PAGE_LIMIT_INVALID");
+  const limit=Number(raw);if(!Number.isInteger(limit)||limit<1||limit>50)throw publicCatalogError("商品分类分页大小必须是 1–50 的整数",400,"PRODUCT_CATEGORY_PAGE_LIMIT_INVALID");
+  return limit;
 }
 
 export function normalizeProductLimit(value: string | null): number {

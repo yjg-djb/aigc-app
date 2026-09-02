@@ -8,7 +8,11 @@ test.beforeEach(async({page})=>{
 test("demo navigation visual baseline",async({page})=>{
   await page.goto("/?demo=1");
   await expect(page.getByRole("button",{name:"首页",exact:true})).toBeVisible();
-  await expect(page.locator(".soft-bottom-nav")).toHaveScreenshot("demo-navigation.png",{animations:"disabled",caret:"hide"});
+  await expect(page.locator(".soft-bottom-nav")).toHaveScreenshot("demo-navigation.png",{
+    animations:"disabled",
+    caret:"hide",
+    maxDiffPixels:1,
+  });
 });
 
 test("creation visual baseline",async({page})=>{

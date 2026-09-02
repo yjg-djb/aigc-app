@@ -5,6 +5,7 @@ import type {
   MarketExperienceItem,
   MarketExperienceSnapshot,
   ProductCategoryAttribute,
+  ProductCategoryCursor,
   ProductCategorySchema,
   ProductCursor,
   PublicProduct,
@@ -12,7 +13,7 @@ import type {
   PublicProductVariant,
   SearchCandidate,
 } from "../../context/public-catalog.ts";
-import { assertMarketCursorVersion,encodeProductCursor } from "../../context/public-catalog.ts";
+import { assertMarketCursorVersion,encodeProductCategoryCursor,encodeProductCursor } from "../../context/public-catalog.ts";
 
 type JsonObject = Record<string, unknown>;
 
@@ -181,6 +182,10 @@ function mapProduct(row: ProductRow, variants: readonly PublicProductVariant[]):
 }
 
 const productPolicyAuthorityPredicate = `
+    and exists(
+      select 1 from product_categories category
+      where category.id=product.category_id and category.status='active' and category.allows_products=true and category.name=product.category
+    )
     and (product.brand_id is null or exists(
       select 1 from policy_governance_resources brand
       where brand.id=product.brand_id and brand.resource_type='brand' and brand.status='active'
@@ -235,19 +240,26 @@ async function loadVariants(database: Database, productIds: readonly string[]): 
 
 export function createPostgresCatalogReadRepository(database: Database): CatalogReadRepository {
   return {
-    async listCategories() {
-      const [categories,attributes] = await Promise.all([
-        database.query<CategoryRow>(`
-          select id,parent_id,name,slug,allows_products,status,sort_order,manufacturing_requirements
-          from product_categories where status='active' and allows_products=true order by sort_order,name,id
-        `),
-        database.query<AttributeRow>(`
-          select id,category_id,key,label,layer,value_type,required,unit,options,
-            applies_to_descendants,status,sort_order
-          from category_attributes where status='active' order by category_id,sort_order,label,id
-        `),
-      ]);
-      return categories.rows.map(category => ({
+    async listCategories(cursor:ProductCategoryCursor|null,limit:number) {
+      const parameters:unknown[]=[];
+      const cursorSql=cursor?"and (sort_order,name,id)>($1::integer,$2,$3::uuid)":"";
+      if(cursor)parameters.push(cursor.sortOrder,cursor.name,cursor.id);
+      parameters.push(limit+1);
+      const categories=await database.query<CategoryRow>(`
+        select id,parent_id,name,slug,allows_products,status,sort_order,manufacturing_requirements
+        from product_categories where status='active' and allows_products=true ${cursorSql}
+        order by sort_order,name,id limit $${parameters.length}
+      `,parameters);
+      const pageRows=categories.rows.slice(0,limit),categoryIds=pageRows.map(category=>category.id);
+      const attributes=categoryIds.length?await database.query<AttributeRow>(`
+        select id,category_id,key,label,layer,value_type,required,unit,options,
+          applies_to_descendants,status,sort_order
+        from category_attributes where category_id=any($1::uuid[]) and status='active'
+        order by category_id,sort_order,label,id
+      `,[categoryIds]):{rows:[] as AttributeRow[]};
+      const attributesByCategory=new Map<string,ProductCategoryAttribute[]>();
+      for(const attribute of attributes.rows){const items=attributesByCategory.get(attribute.category_id)||[];items.push({...attribute,options:stringArray(attribute.options)});attributesByCategory.set(attribute.category_id,items);}
+      const items=pageRows.map(category => ({
         ...category,
         manufacturing_requirements:{
           allowed_materials:stringArray(category.manufacturing_requirements.allowed_materials),
@@ -255,10 +267,10 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           required_limitations:stringArray(category.manufacturing_requirements.required_limitations),
           required_quality_checks:stringArray(category.manufacturing_requirements.required_quality_checks),
         },
-        attributes:attributes.rows
-          .filter(attribute => attribute.category_id === category.id)
-          .map(attribute => ({ ...attribute,options:stringArray(attribute.options) })),
+        attributes:attributesByCategory.get(category.id)||[],
       }));
+      const last=pageRows.at(-1);
+      return{items,nextCursor:categories.rows.length>limit&&last?encodeProductCategoryCursor(last.sort_order,last.name,last.id):null};
     },
 
     async listProducts(cursor: ProductCursor | null, limit: number) {

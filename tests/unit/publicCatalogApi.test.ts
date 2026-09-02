@@ -31,7 +31,7 @@ describe("public catalog feature APIs", () => {
   it("keeps category and product detail contracts in their feature", async () => {
     await listProductCategorySchemas();
     await getProductCommerceDetail("product/id",{ reviewCursor:"opaque+/cursor=",reviewLimit:6 });
-    expect(apiRequest).toHaveBeenNthCalledWith(1,"/api/product-categories");
+    expect(apiRequest).toHaveBeenNthCalledWith(1,"/api/product-categories?limit=20");
     expect(apiRequest).toHaveBeenNthCalledWith(
       2,
       "/api/products/product%2Fid/detail?reviewCursor=opaque%2B%2Fcursor%3D&reviewLimit=6",

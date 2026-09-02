@@ -10,12 +10,13 @@ const reviewer:IdentityPrincipal={...merchant,accountId:"fa300000-0000-4000-8000
 const unassignedAdmin:IdentityPrincipal={...merchant,accountId:"fa400000-0000-4000-8000-000000000004",subject:"unassigned",role:"admin",assuranceLevel:"aal2"};
 const key="fa500000-0000-4000-8000-000000000005";
 const store={id:"fa600000-0000-4000-8000-000000000006",owner_id:merchant.accountId,name:"Catalog store",status:"active" as const};
+const category={id:"fa650000-0000-4000-8000-000000000006",name:"Authority category",status:"active" as const,allows_products:true};
 
 function platform(){return{ensurePrincipal:vi.fn(),access:vi.fn(async(userId:string)=>({userId,roles:userId===reader.accountId?["auditor"]:userId===reviewer.accountId?["catalog_reviewer"]:[],permissions:userId===reader.accountId?["platform.catalog.read"]:userId===reviewer.accountId?["platform.catalog.read","platform.catalog.review"]:[],source:"postgres" as const}))};}
 
 describe("product governance platform authorization",()=>{
   it("uses exact database permissions, AAL2, and caller-owned review receipts",async()=>{
-    const repository=createMemoryProductGovernanceRepository({stores:[store]}),service=createProductGovernanceService(repository,platform() as never),created=await service.createProduct(merchant,{name:"Governed product",category:"Accessory",base_price:99,description:"Exact database review authority",cover_url:"https://example.test/governed-product.webp",status:"pending_review",idempotency_key:"fa700000-0000-4000-8000-000000000007"}),body={decision:"approve",reason:"Evidence verified",review_version_id:created.current_review_version_id,idempotency_key:key};
+    const repository=createMemoryProductGovernanceRepository({stores:[store],categories:[category]}),service=createProductGovernanceService(repository,platform() as never),created=await service.createProduct(merchant,{name:"Governed product",category:"Accessory",category_id:category.id,base_price:99,description:"Exact database review authority",cover_url:"https://example.test/governed-product.webp",status:"pending_review",idempotency_key:"fa700000-0000-4000-8000-000000000007"}),body={decision:"approve",reason:"Evidence verified",review_version_id:created.current_review_version_id,idempotency_key:key};
     await expect(service.listReviewQueue(reader,"pending_review",null,"20")).resolves.toMatchObject({items:expect.any(Array)});
     await expect(service.reviewProduct(reader,created.id,body,key)).rejects.toMatchObject({code:"PLATFORM_PERMISSION_DENIED",statusCode:403});
     await expect(service.listReviewQueue(unassignedAdmin,"pending_review",null,"20")).rejects.toMatchObject({code:"PLATFORM_PERMISSION_DENIED",statusCode:403});
