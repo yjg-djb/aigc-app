@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createPostgresRuntime,loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
-import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
+import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,aiGuideStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
@@ -69,7 +69,7 @@ for(const signal of ["SIGINT","SIGTERM"] as const)process.once(signal,()=>{stopp
 try {
   await runtime.initialize();
   do {
-    if(Date.now()-lastGenerationRecovery>=AI_GENERATION_RECOVERY_INTERVAL_MS){lastGenerationRecovery=Date.now();try{await service.recoverStale(aiGenerationStaleBefore());}catch(error){const message=error instanceof Error?error.message:"AI generation recovery failed";process.stderr.write(`${JSON.stringify({level:"error",event:"ai_generation_recovery_failed",workerId,message})}\n`);}}
+    if(Date.now()-lastGenerationRecovery>=AI_GENERATION_RECOVERY_INTERVAL_MS){lastGenerationRecovery=Date.now();try{await service.recoverStale(aiGenerationStaleBefore());}catch(error){const message=error instanceof Error?error.message:"AI generation recovery failed";process.stderr.write(`${JSON.stringify({level:"error",event:"ai_generation_recovery_failed",workerId,message})}\n`);}try{const guides=await service.recoverStaleGuides(aiGuideStaleBefore());if(guides.scanned>0)process.stdout.write(`${JSON.stringify({level:"warn",event:"ai_guide_recovery_completed",workerId,...guides})}\n`);}catch(error){const message=error instanceof Error?error.message:"AI guide recovery failed";process.stderr.write(`${JSON.stringify({level:"error",event:"ai_guide_recovery_failed",workerId,message})}\n`);}}
     if(Date.now()-lastHeartbeat>=15_000){await service.heartbeat(workerId);lastHeartbeat=Date.now();}
     if(Date.now()-lastCommerceMaintenance>=15_000){try{await commerceRepository.expirePendingOrders(100);}catch(error){const message=error instanceof Error?error.message:"Commerce maintenance failed";process.stderr.write(`${JSON.stringify({level:"error",event:"commerce_pending_order_expiry_failed",workerId,message})}\n`);}lastCommerceMaintenance=Date.now();}
     if(Date.now()-lastNotificationDispatch>=notificationPollMs){

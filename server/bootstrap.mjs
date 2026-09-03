@@ -84,7 +84,7 @@ import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
 import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
 import { createProductAssetStorage } from "./engines/product-asset-storage.ts";
 import { normalizeProductAsset } from "./context/product-assets.ts";
-import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
+import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,aiGuideStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { loadObservabilityWorkerConfiguration,loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
@@ -574,6 +574,8 @@ function startInlineAiWorker() {
         aiWorkerLastRecovery = Date.now();
         try { await aiGenerationService.recoverStale(aiGenerationStaleBefore()); }
         catch (error) { apiLogger.warn("ai_generation_recovery_failed", { workerId,error }); }
+        try { const guides=await aiGenerationService.recoverStaleGuides(aiGuideStaleBefore()); if(guides.scanned>0)apiLogger.warn("ai_guide_recovery_completed",{workerId,...guides}); }
+        catch (error) { apiLogger.warn("ai_guide_recovery_failed", { workerId,error }); }
       }
       await aiGenerationService.processNext(workerId, AI_GENERATION_LEASE_SECONDS);
     }

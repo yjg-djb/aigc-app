@@ -2860,6 +2860,35 @@ create policy ai_guide_commands_owner_policy on ai_guide_commands using(user_id=
 `;
 const aiGuideCommandAuthorityMigration:PostgresMigration={id:"0081_ai_guide_command_authority",checksum:createHash("sha256").update(aiGuideCommandAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGuideCommandAuthoritySql);}};
 
+const aiGuideOperationAuthoritySql=`
+do $$declare item record;begin
+ for item in select conname from pg_constraint where conrelid='ai_guide_commands'::regclass and contype='c' loop execute format('alter table ai_guide_commands drop constraint %I',item.conname);end loop;
+end$$;
+alter table ai_guide_commands
+ add constraint ai_guide_request_fingerprint_shape check(request_fingerprint~'^[0-9a-f]{64}$'),
+ add constraint ai_guide_status_shape check(status in('processing','completed','failed','outcome_unknown')),
+ add constraint ai_guide_provider_shape check(length(btrim(provider)) between 1 and 100),
+ add constraint ai_guide_model_shape check(length(btrim(model)) between 1 and 200),
+ add constraint ai_guide_time_shape check(updated_at>=created_at and (completed_at is null or completed_at>=created_at)),
+ add constraint ai_guide_terminal_shape check(
+  (status='processing' and result is null and failure_code is null and completed_at is null)
+  or (status='completed' and jsonb_typeof(result)='object' and octet_length(result::text)<=262144 and result->>'mode'=case when provider='demo' then 'demo' else 'live' end and (provider='demo' or provider_invoked) and failure_code is null and completed_at is not null)
+  or (status='failed' and result is null and failure_code~'^[A-Z0-9_]{1,100}$' and completed_at is not null)
+  or (status='outcome_unknown' and provider_invoked and result is null and failure_code='AI_GUIDE_OUTCOME_UNKNOWN' and completed_at is not null)
+ );
+create index ai_guide_commands_created_idx on ai_guide_commands(created_at desc,user_id desc,idempotency_key desc);
+create index ai_guide_commands_status_created_idx on ai_guide_commands(status,created_at desc,user_id desc,idempotency_key desc);
+create index ai_guide_commands_stale_processing_idx on ai_guide_commands(updated_at,user_id,idempotency_key) where status='processing';
+create or replace function guard_ai_guide_command() returns trigger language plpgsql as $$begin
+ if tg_op='DELETE' then raise exception 'AI_GUIDE_COMMAND_IMMUTABLE' using errcode='23514';end if;
+ if (new.idempotency_key,new.user_id,new.request_fingerprint,new.provider,new.model,new.created_at) is distinct from (old.idempotency_key,old.user_id,old.request_fingerprint,old.provider,old.model,old.created_at) or (old.provider_invoked and not new.provider_invoked) or new.updated_at<old.updated_at then raise exception 'AI_GUIDE_COMMAND_IDENTITY_INVALID' using errcode='23514';end if;
+ if old.status<>'processing' then raise exception 'AI_GUIDE_COMMAND_TERMINAL_IMMUTABLE' using errcode='23514';end if;
+ if new.status not in('processing','completed','failed','outcome_unknown') then raise exception 'AI_GUIDE_COMMAND_TRANSITION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+`;
+const aiGuideOperationAuthorityMigration:PostgresMigration={id:"0082_ai_guide_operation_authority",checksum:createHash("sha256").update(aiGuideOperationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGuideOperationAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2942,4 +2971,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGenerationEvidenceReadMigration,
   aiGenerationLeaseFencingMigration,
   aiGuideCommandAuthorityMigration,
+  aiGuideOperationAuthorityMigration,
 ];

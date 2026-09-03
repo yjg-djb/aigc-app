@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b47";
+export const API_CONTRACT_VERSION = "2026-09-04-b48";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -160,6 +160,8 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/operations/ai/generations?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationOperationsItem[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status-bound newest-first keyset cursor; content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/generations/:generationId",access:"admin",successStatus:200,successShape:"AiGenerationOperationsItem (exact current operational authority; admin AAL2; content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/generations/:generationId/evidence?kind&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationAttemptEvidence[]|AiGenerationSafetyEvidence[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/generation/kind-bound newest-first keyset; provider-request/content-redacted)" },
+  { method:"GET",path:"/api/admin/operations/ai/guides?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGuideOperationsItem[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status-bound newest-first keyset; prompt/result/response-id redacted)" },
+  { method:"GET",path:"/api/admin/operations/ai/guides/:userId/:idempotencyKey",access:"admin",successStatus:200,successShape:"AiGuideOperationsItem (exact operational authority; admin AAL2; prompt/result/response-id redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/workers?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiWorker[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor-bound worker-id keyset cursor)" },
   { method:"GET",path:"/api/admin/operations/ai/workers/:workerId",access:"admin",successStatus:200,successShape:"AiWorker (exact current authority; admin AAL2)" },
   { method:"GET",path:"/api/admin/operations/ai/tasks?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiManualTaskSummary[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/filter-bound keyset cursor)" },

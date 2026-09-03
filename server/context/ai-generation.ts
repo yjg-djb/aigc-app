@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
-import type { AiGuideCommand,AiGuideResult } from "./ai-guide.ts";
+import type { AiGuideCommand,AiGuideCommandStatus,AiGuideResult } from "./ai-guide.ts";
 
 export type GenerationKind="product"|"scene";
 export type AiImageProvider="doubao"|"openai";
@@ -60,6 +60,11 @@ export type AiGenerationEvidenceKind="attempt"|"safety";
 export interface AiGenerationEvidenceCursor{readonly at:string;readonly id:string;}
 export interface AiGenerationEvidenceListQuery{readonly actorId:string;readonly generationId:string;readonly kind:AiGenerationEvidenceKind;readonly cursor:AiGenerationEvidenceCursor|null;readonly limit:number;}
 export interface AiGenerationEvidencePage{readonly items:readonly Record<string,unknown>[];readonly nextCursor:string|null;}
+export type AiGuideOperationsStatus=AiGuideCommandStatus|"all";
+export interface AiGuideOperationsCursor{readonly at:string;readonly userId:string;readonly idempotencyKey:string;}
+export interface AiGuideOperationsListQuery{readonly actorId:string;readonly status:AiGuideOperationsStatus;readonly cursor:AiGuideOperationsCursor|null;readonly limit:number;}
+export interface AiGuideOperationsPage{readonly items:readonly Record<string,unknown>[];readonly nextCursor:string|null;}
+export interface AiGuideRecoverySummary{readonly expiredBefore:string;readonly scanned:number;readonly failedBeforeProvider:number;readonly outcomeUnknown:number;}
 export interface AiGenerationAttemptEvidenceRecord{readonly id:string;readonly generation_id:string;readonly attempt_count:number;readonly provider:string;readonly model:string;readonly status:"started"|"completed"|"failed"|"timeout"|"cancelled";readonly estimated_cost_micros:string;readonly provider_invoked:boolean;readonly error_code:string|null;readonly started_at:string;readonly finished_at:string|null;}
 export interface AiGenerationSafetyEvidenceRecord{readonly id:string;readonly generation_id:string|null;readonly request_type:string;readonly stage:string;readonly decision:"allow"|"review"|"block";readonly policy_version:string;readonly categories:readonly string[];readonly rule_ids:readonly string[];readonly input_fingerprint:string;readonly created_at:string;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
@@ -76,6 +81,9 @@ export interface AiGenerationRepository{
   completeGuide(userId:string,idempotencyKey:string,requestFingerprint:string,result:AiGuideResult):Promise<AiGuideCommand>;
   failGuide(userId:string,idempotencyKey:string,requestFingerprint:string,failureCode:string):Promise<AiGuideCommand>;
   getGuide(userId:string,idempotencyKey:string):Promise<AiGuideCommand|null>;
+  recoverStaleGuides(staleBefore:string,limit:number):Promise<AiGuideRecoverySummary>;
+  getAdminGuide(userId:string,idempotencyKey:string):Promise<Record<string,unknown>|null>;
+  listAdminGuides(query:AiGuideOperationsListQuery):Promise<AiGuideOperationsPage>;
   recordSafety(userId:string,generationId:string|null,requestType:string,stage:string,assessment:SafetyAssessment):Promise<void>;
   admit(userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>;
   findJob(userId:string,generationId:string):Promise<GenerationJob|null>;
@@ -123,12 +131,15 @@ export const AI_GENERATION_LEASE_SAFETY_MS=60_000;
 export const AI_GENERATION_DEFAULT_LEASE_SECONDS=Math.ceil((AI_IMAGE_TIMEOUT_DEFAULT_MS*2+AI_GENERATION_LEASE_SAFETY_MS)/1_000);
 export const AI_GENERATION_RECOVERY_GRACE_MS=30_000;
 export const AI_GENERATION_RECOVERY_INTERVAL_MS=15_000;
+export const AI_GUIDE_RECOVERY_GRACE_MS=5*60_000;
+export const AI_GUIDE_RECOVERY_LIMIT=100;
 export const AI_GENERATION_MAX_LEASE_SECONDS=900;
 export function requireAiImageProvider(value:unknown,fallback?:AiImageProvider):AiImageProvider{const source=value===undefined||value===null||value===""?fallback:String(value).trim().toLowerCase();if(source!=="doubao"&&source!=="openai")throw aiGenerationError("AI 图片 Provider 必须为 doubao 或 openai",500,"AI_IMAGE_PROVIDER_INVALID");return source;}
 export function requireAiImageTimeoutMs(value:unknown):number{const timeout=value===undefined?AI_IMAGE_TIMEOUT_DEFAULT_MS:Number(value);if(!Number.isInteger(timeout)||timeout<AI_IMAGE_TIMEOUT_MIN_MS||timeout>AI_IMAGE_TIMEOUT_MAX_MS)throw aiGenerationError(`AI 图片超时必须为 ${AI_IMAGE_TIMEOUT_MIN_MS} 至 ${AI_IMAGE_TIMEOUT_MAX_MS} 毫秒的整数`,500,"AI_IMAGE_TIMEOUT_INVALID");return timeout;}
 export function deriveAiGenerationLeaseSeconds(timeoutValue:unknown):number{const timeout=requireAiImageTimeoutMs(timeoutValue);return Math.ceil((timeout*2+AI_GENERATION_LEASE_SAFETY_MS)/1_000);}
 export function requireAiGenerationLeaseSeconds(value:unknown):number{const lease=Number(value);if(!Number.isInteger(lease)||lease<1||lease>AI_GENERATION_MAX_LEASE_SECONDS)throw aiGenerationError(`AI Worker 租约必须为 1 至 ${AI_GENERATION_MAX_LEASE_SECONDS} 秒的整数`,500,"AI_GENERATION_LEASE_SECONDS_INVALID");return lease;}
 export function aiGenerationStaleBefore(now=Date.now()):string{if(!Number.isFinite(now))throw aiGenerationError("AI Worker 恢复时间无效",500,"AI_GENERATION_RECOVERY_TIME_INVALID");return new Date(now-AI_GENERATION_RECOVERY_GRACE_MS).toISOString();}
+export function aiGuideStaleBefore(now=Date.now()):string{if(!Number.isFinite(now))throw aiGenerationError("AI 引导恢复时间无效",500,"AI_GUIDE_RECOVERY_TIME_INVALID");return new Date(now-AI_GUIDE_RECOVERY_GRACE_MS).toISOString();}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 export function requireAiUuid(value:unknown,label="标识"):string{const result=String(value||"").trim().toLowerCase();if(!UUID.test(result))throw aiGenerationError(`${label}无效`,400,"AI_ID_INVALID");return result;}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>(value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])]));}
@@ -150,6 +161,10 @@ function generationOperationsStatus(value:unknown):AiGenerationOperationsStatus{
 export function encodeAiGenerationOperationsCursor(at:unknown,id:unknown,actorId:string,statusValue:unknown):string{const status=generationOperationsStatus(statusValue),actor=requireAiUuid(actorId,"管理员账号");return Buffer.from(JSON.stringify({v:1,at:manualTaskTimestamp(at),id:requireAiUuid(id,"AI 生成任务"),scope:generationFingerprint({actor,status})})).toString("base64url");}
 export function decodeAiGenerationOperationsCursor(value:unknown,actorId:string,statusValue:unknown):AiGenerationOperationsCursor|null{if(value==null||value==="")return null;const status=generationOperationsStatus(statusValue),actor=requireAiUuid(actorId,"管理员账号");try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,id=String(parsed.id||"").toLowerCase();if(parsed.v!==1||parsed.scope!==generationFingerprint({actor,status})||!UUID.test(id))throw new Error("invalid");return{at:manualTaskTimestamp(parsed.at),id};}catch{throw aiGenerationError("AI 生成任务分页游标无效或与当前管理员、状态筛选不匹配",400,"AI_GENERATION_OPERATIONS_CURSOR_INVALID");}}
 export function normalizeAiGenerationOperationsListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string):AiGenerationOperationsListQuery{const status=generationOperationsStatus(input.status),limit=Number(input.limit??20);if(!Number.isInteger(limit)||limit<1||limit>50)throw aiGenerationError("AI 生成任务页大小必须为 1 至 50",400,"AI_GENERATION_OPERATIONS_PAGE_LIMIT_INVALID");return{actorId:requireAiUuid(actorId,"管理员账号"),status,cursor:decodeAiGenerationOperationsCursor(input.cursor,actorId,status),limit};}
+function guideOperationsStatus(value:unknown):AiGuideOperationsStatus{const status=String(value||"all");if(!["all","processing","completed","failed","outcome_unknown"].includes(status))throw aiGenerationError("AI 引导命令状态筛选无效",400,"AI_GUIDE_OPERATIONS_STATUS_INVALID");return status as AiGuideOperationsStatus;}
+export function encodeAiGuideOperationsCursor(at:unknown,userId:unknown,idempotencyKey:unknown,actorId:string,statusValue:unknown):string{const status=guideOperationsStatus(statusValue),actor=requireAiUuid(actorId,"管理员账号"),user=requireAiUuid(userId,"AI 引导用户"),key=requireAiUuid(idempotencyKey,"AI 引导幂等键");return Buffer.from(JSON.stringify({v:1,at:manualTaskTimestamp(at),user,key,scope:generationFingerprint({actor,status})})).toString("base64url");}
+export function decodeAiGuideOperationsCursor(value:unknown,actorId:string,statusValue:unknown):AiGuideOperationsCursor|null{if(value==null||value==="")return null;const status=guideOperationsStatus(statusValue),actor=requireAiUuid(actorId,"管理员账号");try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>;if(parsed.v!==1||parsed.scope!==generationFingerprint({actor,status}))throw new Error("invalid");return{at:manualTaskTimestamp(parsed.at),userId:requireAiUuid(parsed.user,"AI 引导用户"),idempotencyKey:requireAiUuid(parsed.key,"AI 引导幂等键")};}catch{throw aiGenerationError("AI 引导命令分页游标无效或与当前管理员、状态筛选不匹配",400,"AI_GUIDE_OPERATIONS_CURSOR_INVALID");}}
+export function normalizeAiGuideOperationsListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string):AiGuideOperationsListQuery{const status=guideOperationsStatus(input.status),limit=Number(input.limit??20);if(!Number.isInteger(limit)||limit<1||limit>50)throw aiGenerationError("AI 引导命令页大小必须为 1 至 50",400,"AI_GUIDE_OPERATIONS_PAGE_LIMIT_INVALID");return{actorId:requireAiUuid(actorId,"管理员账号"),status,cursor:decodeAiGuideOperationsCursor(input.cursor,actorId,status),limit};}
 function generationEvidenceKind(value:unknown):AiGenerationEvidenceKind{if(value==="attempt"||value==="safety")return value;throw aiGenerationError("AI 生成证据类型必须为 attempt 或 safety",400,"AI_GENERATION_EVIDENCE_KIND_INVALID");}
 export function encodeAiGenerationEvidenceCursor(at:unknown,id:unknown,actorId:string,generationId:string,kindValue:unknown):string{const actor=requireAiUuid(actorId,"管理员账号"),generation=requireAiUuid(generationId,"AI 生成任务"),kind=generationEvidenceKind(kindValue);return Buffer.from(JSON.stringify({v:1,at:manualTaskTimestamp(at),id:requireAiUuid(id,"AI 生成证据"),scope:generationFingerprint({actor,generation,kind})})).toString("base64url");}
 export function decodeAiGenerationEvidenceCursor(value:unknown,actorId:string,generationId:string,kindValue:unknown):AiGenerationEvidenceCursor|null{if(value==null||value==="")return null;const actor=requireAiUuid(actorId,"管理员账号"),generation=requireAiUuid(generationId,"AI 生成任务"),kind=generationEvidenceKind(kindValue);try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,id=String(parsed.id||"").toLowerCase();if(parsed.v!==1||parsed.scope!==generationFingerprint({actor,generation,kind})||!UUID.test(id))throw new Error("invalid");return{at:manualTaskTimestamp(parsed.at),id};}catch{throw aiGenerationError("AI 生成证据分页游标无效或与当前管理员、任务、类型不匹配",400,"AI_GENERATION_EVIDENCE_CURSOR_INVALID");}}
