@@ -3073,6 +3073,32 @@ create policy ai_display_angle_admission_receipts_owner on ai_display_angle_admi
 `;
 const aiDisplayAngleAdmissionReceiptAuthorityMigration:PostgresMigration={id:"0089_ai_display_angle_admission_receipt_authority",checksum:createHash("sha256").update(aiDisplayAngleAdmissionReceiptAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDisplayAngleAdmissionReceiptAuthoritySql);}};
 
+const aiTemplateUsageEventResultAuthoritySql=`
+alter table ai_template_usage_events add column result_use_count integer;
+alter table ai_template_usage_events add column result_last_used_at timestamptz;
+do $$begin
+ if exists(select 1 from ai_template_usage_events e where e.counts_toward_projection and not exists(select 1 from ai_template_usage u where u.user_id=e.user_id and u.template_key=e.template_key)) then raise exception 'AI_TEMPLATE_USAGE_RESULT_BACKFILL_PROJECTION_MISSING' using errcode='23514';end if;
+end$$;
+drop trigger ai_template_usage_event_immutable on ai_template_usage_events;
+update ai_template_usage_events e set result_use_count=u.baseline_use_count+(select count(*)::int from ai_template_usage_events counted where counted.user_id=e.user_id and counted.template_key=e.template_key and counted.counts_toward_projection and counted.event_sequence<=e.event_sequence),result_last_used_at=e.created_at from ai_template_usage u where e.counts_toward_projection and u.user_id=e.user_id and u.template_key=e.template_key;
+create trigger ai_template_usage_event_immutable before update or delete on ai_template_usage_events for each row execute function prevent_ai_evidence_delete();
+do $$begin
+ if exists(select 1 from ai_template_usage_events e where (e.counts_toward_projection and (e.result_use_count is null or e.result_use_count<1 or e.result_last_used_at is distinct from e.created_at)) or (not e.counts_toward_projection and (e.result_use_count is not null or e.result_last_used_at is not null))) then raise exception 'AI_TEMPLATE_USAGE_RESULT_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+alter table ai_template_usage_events add constraint ai_template_usage_event_result_shape check((counts_toward_projection and result_use_count is not null and result_use_count>=1 and result_last_used_at is not null and result_last_used_at=created_at) or (not counts_toward_projection and result_use_count is null and result_last_used_at is null));
+create or replace function validate_ai_template_usage_event() returns trigger language plpgsql as $$declare prior_count integer;begin
+ if not new.counts_toward_projection then raise exception 'AI_TEMPLATE_USAGE_EVENT_COUNT_INVALID' using errcode='23514';end if;
+ if new.event_type='generation_admitted' then
+  if new.generation_id is distinct from new.event_id or not exists(select 1 from ai_generation_jobs j where j.id=new.generation_id and j.user_id=new.user_id and j.input_fingerprint=new.request_fingerprint and btrim(j.input->>'templateId')=new.template_key) then raise exception 'AI_TEMPLATE_USAGE_GENERATION_EVENT_INVALID' using errcode='23514';end if;
+ elsif new.generation_id is not null then raise exception 'AI_TEMPLATE_USAGE_EXPLICIT_EVENT_INVALID' using errcode='23514';
+ end if;
+ select u.use_count into prior_count from ai_template_usage u where u.user_id=new.user_id and u.template_key=new.template_key;
+ if new.result_use_count is null or new.result_last_used_at is null or new.result_use_count<>coalesce(prior_count,0)+1 or new.result_last_used_at is distinct from new.created_at then raise exception 'AI_TEMPLATE_USAGE_EVENT_RESULT_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+`;
+const aiTemplateUsageEventResultAuthorityMigration:PostgresMigration={id:"0090_ai_template_usage_event_result_authority",checksum:createHash("sha256").update(aiTemplateUsageEventResultAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiTemplateUsageEventResultAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3163,4 +3189,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGenerationFailureAttemptAuthorityMigration,
   aiDisplaySessionCreateReceiptAuthorityMigration,
   aiDisplayAngleAdmissionReceiptAuthorityMigration,
+  aiTemplateUsageEventResultAuthorityMigration,
 ];

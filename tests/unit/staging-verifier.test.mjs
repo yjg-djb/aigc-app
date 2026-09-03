@@ -448,8 +448,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0089_ai_display_angle_admission_receipt_authority",
-        remoteApplied:["0089_ai_display_angle_admission_receipt_authority"],
+        localHead:"0090_ai_template_usage_event_result_authority",
+        remoteApplied:["0090_ai_template_usage_event_result_authority"],
         schemaDrift:false,
         drift:[],
       }));
@@ -662,8 +662,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0089_ai_display_angle_admission_receipt_authority",
-        remoteApplied:["0089_ai_display_angle_admission_receipt_authority"],
+        localHead:"0090_ai_template_usage_event_result_authority",
+        remoteApplied:["0090_ai_template_usage_event_result_authority"],
         schemaDrift:false,
         drift:[],
       }));
