@@ -2812,6 +2812,18 @@ create trigger ai_generation_cost_evidence_guard before insert or update or dele
 `;
 const aiGenerationEvidenceReadMigration:PostgresMigration={id:"0079_ai_generation_evidence_read_authority",checksum:createHash("sha256").update(aiGenerationEvidenceReadSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationEvidenceReadSql);}};
 
+const aiGenerationLeaseFencingSql=`
+do $$begin
+ if exists(select 1 from ai_generation_jobs where ((status in('processing','cancel_requested')) is distinct from (lease_owner is not null and lease_until is not null)) or (status in('processing','cancel_requested') and (attempt_count not between 1 and max_attempts or length(lease_owner) not between 1 and 512))) then raise exception 'AI_GENERATION_LEASE_SHAPE_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+alter table ai_generation_jobs add constraint ai_generation_job_lease_shape check(
+ (status in('processing','cancel_requested') and attempt_count between 1 and max_attempts and lease_owner is not null and length(lease_owner) between 1 and 512 and lease_until is not null)
+ or (status not in('processing','cancel_requested') and lease_until is null)
+);
+create index ai_generation_jobs_expired_lease_idx on ai_generation_jobs(lease_until,id) where status in('processing','cancel_requested');
+`;
+const aiGenerationLeaseFencingMigration:PostgresMigration={id:"0080_ai_generation_lease_fencing",checksum:createHash("sha256").update(aiGenerationLeaseFencingSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationLeaseFencingSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2892,4 +2904,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiManualTaskEventReadPaginationMigration,
   aiGenerationOperationsReadPaginationMigration,
   aiGenerationEvidenceReadMigration,
+  aiGenerationLeaseFencingMigration,
 ];
