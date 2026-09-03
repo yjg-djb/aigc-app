@@ -21,8 +21,10 @@ import {
   generateProductDesign,
   getGenerationBudget,
   guideProductDesign,
+  shouldRetainGuideIntent,
 } from "../ai/api";
 import { createAiGenerationIntentRegistry, fingerprintAiGeneration } from "../ai/generationIntent";
+import { normalizeAiGuideRequest } from "../ai/guideContract";
 import type { AiDesignConcept, AiGenerationBudget, AiGuideMessage, AiGuideResponse } from "../ai/types";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
@@ -783,9 +785,10 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
     setGenerating(true);
     setAiStage("understanding");
     setGenerationError("");
+    let guideIntent:{fingerprint:string;key:string}|null=null;
     try {
       const attributes = buildDesignAttributes();
-      const guide = await guideProductDesign({
+      const guideInput={
         templateId: selectedTemplate!.id,
         title: selectedTemplate!.title,
         productType: selectedTemplate!.productType,
@@ -795,7 +798,10 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
         prompt: requestPrompt,
         attributes,
         history: aiHistory,
-      });
+      };
+      const guideFingerprint=fingerprintAiGeneration("creation:guide",normalizeAiGuideRequest(guideInput)),guideKey=generationIntents.keyFor(guideFingerprint);guideIntent={fingerprint:guideFingerprint,key:guideKey};
+      const guide = await guideProductDesign(guideInput,guideKey);
+      generationIntents.confirm(guideFingerprint,guideKey);
       setAiGuide(guide);
       const assistantContent = [guide.reply, guide.nextQuestion].filter(Boolean).join(" ") || "我已经理解你的方向，可以继续细化或生成候选效果。";
       setAiHistory(previous => [
@@ -858,6 +864,7 @@ export function TemplateFirstCreatePage({ onComplete, template, products, fallba
       setGenerating(false);
       void refreshGenerationBudget();
     } catch (error) {
+      if(guideIntent&&!shouldRetainGuideIntent(error))generationIntents.confirm(guideIntent.fingerprint,guideIntent.key);
       setGenerationError(error instanceof Error ? error.message : "AI 服务暂时不可用，请稍后重试");
       setAiStage("idle");
       setGenerating(false);

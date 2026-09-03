@@ -2824,6 +2824,42 @@ create index ai_generation_jobs_expired_lease_idx on ai_generation_jobs(lease_un
 `;
 const aiGenerationLeaseFencingMigration:PostgresMigration={id:"0080_ai_generation_lease_fencing",checksum:createHash("sha256").update(aiGenerationLeaseFencingSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationLeaseFencingSql);}};
 
+const aiGuideCommandAuthoritySql=`
+create table ai_guide_commands(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ status text not null default 'processing' check(status in('processing','completed','failed')),
+ provider text not null check(length(btrim(provider)) between 1 and 100),
+ model text not null check(length(btrim(model)) between 1 and 200),
+ provider_invoked boolean not null default false,
+ result jsonb,
+ failure_code text,
+ created_at timestamptz not null default now(),
+ completed_at timestamptz,
+ updated_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ check(updated_at>=created_at and (completed_at is null or completed_at>=created_at)),
+ check(
+  (status='processing' and result is null and failure_code is null and completed_at is null)
+  or (status='completed' and jsonb_typeof(result)='object' and octet_length(result::text)<=262144 and result->>'mode'=case when provider='demo' then 'demo' else 'live' end and (provider='demo' or provider_invoked) and failure_code is null and completed_at is not null)
+  or (status='failed' and result is null and failure_code~'^[A-Z0-9_]{1,100}$' and completed_at is not null)
+ )
+);
+create index ai_guide_commands_user_created_idx on ai_guide_commands(user_id,created_at desc,idempotency_key desc);
+create or replace function guard_ai_guide_command() returns trigger language plpgsql as $$begin
+ if tg_op='DELETE' then raise exception 'AI_GUIDE_COMMAND_IMMUTABLE' using errcode='23514';end if;
+ if (new.idempotency_key,new.user_id,new.request_fingerprint,new.provider,new.model,new.created_at) is distinct from (old.idempotency_key,old.user_id,old.request_fingerprint,old.provider,old.model,old.created_at) or (old.provider_invoked and not new.provider_invoked) or new.updated_at<old.updated_at then raise exception 'AI_GUIDE_COMMAND_IDENTITY_INVALID' using errcode='23514';end if;
+ if old.status<>'processing' then raise exception 'AI_GUIDE_COMMAND_TERMINAL_IMMUTABLE' using errcode='23514';end if;
+ if new.status not in('processing','completed','failed') then raise exception 'AI_GUIDE_COMMAND_TRANSITION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_guide_command_guard before update or delete on ai_guide_commands for each row execute function guard_ai_guide_command();
+alter table ai_guide_commands enable row level security;
+create policy ai_guide_commands_owner_policy on ai_guide_commands using(user_id=current_setting('app.user_id',true)::uuid) with check(user_id=current_setting('app.user_id',true)::uuid);
+`;
+const aiGuideCommandAuthorityMigration:PostgresMigration={id:"0081_ai_guide_command_authority",checksum:createHash("sha256").update(aiGuideCommandAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGuideCommandAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2905,4 +2941,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGenerationOperationsReadPaginationMigration,
   aiGenerationEvidenceReadMigration,
   aiGenerationLeaseFencingMigration,
+  aiGuideCommandAuthorityMigration,
 ];

@@ -1,6 +1,6 @@
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { apiRequest, apiRequestWithMetadata } from "../../services/httpClient";
-import { decodeAiGuideResponse } from "./guideContract";
+import { decodeAiGuideResponse,normalizeAiGuideRequest } from "./guideContract";
 import type { AiDesignConcept, AiGenerationBudget, AiGuideResponse, DesignSessionDetail, DisplayGenerationSession, GenerateProductInput, GeneratedAsset, GenerationJobStatus, GenerateSceneInput, GuideProductInput, RecentCreativeTemplate } from "./types";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -49,13 +49,20 @@ export async function generateProductDesign(input: GenerateProductInput, idempot
   }
 }
 
-export async function guideProductDesign(input: GuideProductInput): Promise<AiGuideResponse> {
+export function shouldRetainGuideIntent(error:unknown):boolean{const code=String((error as {code?:unknown}|null)?.code||"");return!code||code==="AI_GUIDE_IN_PROGRESS"||code==="AI_GUIDE_OUTCOME_UNKNOWN"||code==="AI_GUIDE_COMMAND_CONFLICT";}
+
+export async function guideProductDesign(input: GuideProductInput,idempotencyKey:string): Promise<AiGuideResponse> {
   try {
+    const key=generationKey(idempotencyKey),normalized=normalizeAiGuideRequest(input);
     const response=await apiRequestWithMetadata<unknown>("/api/ai/orchestrate", {
       method: "POST",
-      body: JSON.stringify({ task: "guide", input }),
+      headers:{"Idempotency-Key":key},
+      body: JSON.stringify({ task: "guide", input:{...normalized,idempotency_key:key} }),
     });
-    return decodeAiGuideResponse(response.data,response.requestId);
+    if(response.idempotencyKey!==key||response.idempotencyReplayed===null)throw generationProtocolError("AI 引导写入缺少可验证的幂等回执，当前结果尚未确认",response.requestId);
+    const receipt=decodeAiGuideResponse(response.data,response.requestId),authorityResponse=await apiRequestWithMetadata<unknown>(`/api/ai/guides/${encodeURIComponent(key)}`),authority=decodeAiGuideResponse(authorityResponse.data,authorityResponse.requestId);
+    if(!sameDesignValue(receipt,authority))throw generationProtocolError("AI 引导权威结果与写入回执不一致，请保留当前意图并重试读取",authorityResponse.requestId);
+    return authority;
   } catch (error) {
     if (!presentationDemoEnabled) throw error;
     const userIdeas = [

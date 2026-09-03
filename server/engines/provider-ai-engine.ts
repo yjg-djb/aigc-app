@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 
+import { normalizeAiGuideResult } from "../context/ai-guide.ts";
 import { aiGenerationError,requireAiImageProvider,requireAiImageTimeoutMs,type AiProviderEngine,type GenerationKind } from "../context/ai-generation.ts";
 
 interface Configuration{readonly imageProvider:"doubao"|"openai";readonly imageModel:string;readonly imageEndpoint?:string;readonly imageApiKey?:string;readonly imageSize?:string;readonly imageWatermark?:boolean;readonly openAiQuality?:string;readonly textEndpoint?:string;readonly textModel?:string;readonly textApiKey?:string;readonly timeoutMs?:number;readonly allowDemo:boolean;}
@@ -121,27 +122,11 @@ async function privateImageData(value:string,timeout:number,runtime:ProviderAiEn
   throw providerFailure("AI Provider 图片重定向无效或过多","AI_PROVIDER_ASSET_REDIRECT_INVALID");
 }
 
-function guideRecord(value:unknown,label:string):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))throw providerFailure(`${label}结构无效`,"AI_PROVIDER_INVALID_RESPONSE");return value as Record<string,unknown>;}
-function guideText(value:unknown,label:string,maximum:number,allowEmpty=false):string{if(typeof value!=="string")throw providerFailure(`${label}类型无效`,"AI_PROVIDER_INVALID_RESPONSE");const text=value.trim();if(text.length>maximum||!allowEmpty&&!text)throw providerFailure(`${label}长度无效`,"AI_PROVIDER_INVALID_RESPONSE");return text;}
-function guideList(value:unknown,label:string,maximumItems:number,maximumText:number):string[]{if(!Array.isArray(value)||value.length>maximumItems)throw providerFailure(`${label}数量无效`,"AI_PROVIDER_INVALID_RESPONSE");const items=value.map(item=>guideText(item,label,maximumText));if(new Set(items).size!==items.length)throw providerFailure(`${label}包含重复项`,"AI_PROVIDER_INVALID_RESPONSE");return items;}
-function guideMissingFields(value:unknown):string[]{const fields=guideList(value,"AI 引导缺失字段",10,64);if(fields.some(field=>!/^[a-z][a-z0-9_]*$/u.test(field)))throw providerFailure("AI 引导缺失字段格式无效","AI_PROVIDER_INVALID_RESPONSE");return fields;}
-function guideBrief(value:unknown):Record<string,unknown>{const brief=guideRecord(value,"AI 引导摘要");return{theme:guideText(brief.theme,"AI 引导主题",1_000,true),style:guideText(brief.style,"AI 引导风格",300,true),colors:guideList(brief.colors,"AI 引导颜色",12,100),personalization:guideList(brief.personalization,"AI 引导个性化信息",12,200),useCase:guideText(brief.useCase,"AI 引导使用场景",500,true),constraints:guideList(brief.constraints,"AI 引导约束",12,300),designElements:guideList(brief.designElements,"AI 引导设计元素",12,300)};}
-function guideConcept(value:unknown):Record<string,unknown>{const concept=guideRecord(value,"AI 设计方向"),id=guideText(concept.id,"AI 设计方向标识",64);if(!/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/u.test(id))throw providerFailure("AI 设计方向标识格式无效","AI_PROVIDER_INVALID_RESPONSE");return{id,title:guideText(concept.title,"AI 设计方向标题",160),summary:guideText(concept.summary,"AI 设计方向摘要",1_000),keywords:guideList(concept.keywords,"AI 设计方向关键词",12,100),palette:guideList(concept.palette,"AI 设计方向配色",12,100),designMoves:guideList(concept.designMoves,"AI 设计动作",12,300),generationPrompt:guideText(concept.generationPrompt,"AI 设计生成提示",8_000)};}
-function normalizedGuide(value:unknown,responseId:unknown):Record<string,unknown>{
-  const source=guideRecord(value,"AI 引导结果"),status=source.status;if(status!=="needs_clarification"&&status!=="ready_to_generate")throw providerFailure("AI 引导状态无效","AI_PROVIDER_INVALID_RESPONSE");
-  const reply=guideText(source.reply,"AI 引导回复",2_000),nextQuestion=guideText(source.nextQuestion,"AI 引导下一问题",500,true),missingFields=guideMissingFields(source.missingFields),brief=guideBrief(source.brief),conceptValues=source.concepts;if(!Array.isArray(conceptValues)||conceptValues.length>3)throw providerFailure("AI 设计方向数量无效","AI_PROVIDER_INVALID_RESPONSE");const concepts=conceptValues.map(guideConcept),conceptIds=concepts.map(item=>String(item.id)),generationPrompt=guideText(source.generationPrompt,"AI 引导生成提示",8_000,true);
-  if(new Set(conceptIds).size!==conceptIds.length)throw providerFailure("AI 设计方向标识重复","AI_PROVIDER_INVALID_RESPONSE");
-  if(status==="needs_clarification"&&(!nextQuestion||!missingFields.length||concepts.length||generationPrompt))throw providerFailure("AI 澄清引导字段不一致","AI_PROVIDER_INVALID_RESPONSE");
-  if(status==="ready_to_generate"&&(nextQuestion||missingFields.length||!concepts.length||!generationPrompt))throw providerFailure("AI 可生成引导字段不一致","AI_PROVIDER_INVALID_RESPONSE");
-  const providerResponseId=providerRequestId(responseId);
-  return{mode:"live",status,reply,nextQuestion,missingFields,brief,concepts,generationPrompt,...(providerResponseId?{responseId:providerResponseId}:{})};
-}
-
 function guideFallback(input:Readonly<Record<string,unknown>>):Record<string,unknown>{const prompt=String(input.prompt||"").trim(),ready=prompt.length>=12;return{mode:"demo",status:ready?"ready_to_generate":"needs_clarification",reply:ready?"我已经抓到这次设计最重要的表达，会保留产品功能并把它转化为可生产的结构与材质细节。":"先说说这件产品为谁使用、你最希望它传达什么感觉。",nextQuestion:ready?"":"这件产品主要为谁使用，或想纪念怎样的故事？",missingFields:ready?[]:["use_case"],brief:{theme:prompt,style:"克制、耐看",colors:[],personalization:[],useCase:"",constraints:["保留产品功能"],designElements:["调整结构比例","建立材质层次","加入专属识别细节"]},concepts:ready?[{id:"direction-1",title:"结构表达",summary:"用结构比例承载主题",keywords:["结构","比例"],palette:["原材色"],designMoves:["保留功能骨架","强化结构识别","控制装饰层级"],generationPrompt:`${prompt}；保留功能骨架，通过结构比例形成鲜明识别。`}]:[],generationPrompt:ready?`${prompt}；保留产品品类、功能结构和真实材料，形成可生产的个性化设计。`:""};}
 
 export function createProviderAiEngine(configuration:Configuration,runtime:ProviderAiEngineDependencies=dependencies):AiProviderEngine{
   const imageProvider=requireAiImageProvider(configuration.imageProvider),imageApiKey=String(configuration.imageApiKey||"").trim(),configured=Boolean(imageApiKey),timeout=requireAiImageTimeoutMs(configuration.timeoutMs),imageModel=providerModel(configuration.imageModel,"AI 图片模型"),imageEndpoint=imageProvider==="doubao"&&configured?exactProviderEndpoint(configuration.imageEndpoint,DOUBAO_IMAGE_ENDPOINT,"豆包图片 Endpoint"):DOUBAO_IMAGE_ENDPOINT,textApiKey=String(configuration.textApiKey||"").trim(),textModel=textApiKey?providerModel(configuration.textModel,"AI 文本模型"):null,textEndpoint=textApiKey?exactProviderEndpoint(configuration.textEndpoint,DOUBAO_TEXT_ENDPOINT,"豆包文本 Endpoint"):null;
-  return{configured,provider:imageProvider,model:imageModel,
+  return{configured,provider:imageProvider,model:imageModel,guideConfigured:Boolean(textApiKey),guideProvider:textApiKey?"doubao":"demo",guideModel:textModel??"demo-fallback",
     async generate(input,kind:GenerationKind,_userId,generationId){
       if(!configured){if(!configuration.allowDemo)throw aiGenerationError("AI 图片生成服务尚未配置",503,"AI_PROVIDER_NOT_CONFIGURED");const fallback=String(input.referenceImage||input.sourceImageUrl||"");if(!fallback)throw aiGenerationError("演示生成缺少参考图片",422);return{imageUrl:fallback,storagePath:null,provider:"demo",model:"demo-fallback",mode:"demo"};}
       const prompt=kind==="scene"?`Create a realistic lifestyle scene and preserve the exact product. ${String(input.prompt)}`:`Create a production-feasible product design. ${String(input.prompt)}`;
@@ -156,10 +141,10 @@ export function createProviderAiEngine(configuration:Configuration,runtime:Provi
       const item=Array.isArray(payload.data)?payload.data[0] as Record<string,unknown>:undefined,b64=base64Image(item?.b64_json),remote=String(item?.url||""),imageUrl=b64??(remote?await privateImageData(remote,timeout,runtime):"");if(!imageUrl)throw providerFailure("AI Provider 未返回可用图片","AI_PROVIDER_INVALID_RESPONSE");return{imageUrl,storagePath:`database://ai_generation_jobs/${generationId}`,provider:"openai",model:imageModel,mode:"live"};
     },
     async guide(input){
-      if(!textApiKey||!textEndpoint||!textModel)return guideFallback(input);
+      if(!textApiKey||!textEndpoint||!textModel)return normalizeAiGuideResult(guideFallback(input),"demo");
       const response=await runtime.fetch(textEndpoint,{method:"POST",headers:{Authorization:`Bearer ${textApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:textModel,input:[{role:"user",content:[{type:"input_text",text:`请作为产品共创设计师，根据以下 JSON 用中文给出简洁设计引导。只返回 JSON，必须包含 status、reply、nextQuestion、missingFields、brief、concepts、generationPrompt：${JSON.stringify(input)}`}]}],thinking:{type:"disabled"},max_output_tokens:1800,store:false}),redirect:"error",signal:AbortSignal.timeout(Math.min(timeout,60_000))}),payload=await providerPayload(response);
       if(!response.ok)throw Object.assign(new Error(String((payload.error as Record<string,unknown>|undefined)?.message||"AI guide failed")),{statusCode:response.status,code:"AI_PROVIDER_FAILED"});
-      const output=Array.isArray(payload.output)?payload.output:[],text=output.flatMap(item=>Array.isArray((item as Record<string,unknown>).content)?(item as Record<string,unknown>).content as Record<string,unknown>[]:[]).map(item=>String(item.text||"")).join("").trim();if(text.length>128*1024)throw providerFailure("AI 文本 Provider 引导结果过大","AI_PROVIDER_INVALID_RESPONSE");let result:unknown;try{result=JSON.parse(text);}catch{throw providerFailure("AI 文本 Provider 返回了无法解析的引导结果","AI_PROVIDER_INVALID_RESPONSE");}return normalizedGuide(result,payload.id);
+      const output=Array.isArray(payload.output)?payload.output:[],text=output.flatMap(item=>Array.isArray((item as Record<string,unknown>).content)?(item as Record<string,unknown>).content as Record<string,unknown>[]:[]).map(item=>String(item.text||"")).join("").trim();if(text.length>128*1024)throw providerFailure("AI 文本 Provider 引导结果过大","AI_PROVIDER_INVALID_RESPONSE");let result:unknown;try{result=JSON.parse(text);}catch{throw providerFailure("AI 文本 Provider 返回了无法解析的引导结果","AI_PROVIDER_INVALID_RESPONSE");}return normalizeAiGuideResult(result,"live",payload.id);
     },
   };
 }

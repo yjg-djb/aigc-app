@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { IdentityPrincipal } from "./account.ts";
+import type { AiGuideCommand,AiGuideResult } from "./ai-guide.ts";
 
 export type GenerationKind="product"|"scene";
 export type AiImageProvider="doubao"|"openai";
@@ -62,7 +63,7 @@ export interface AiGenerationEvidencePage{readonly items:readonly Record<string,
 export interface AiGenerationAttemptEvidenceRecord{readonly id:string;readonly generation_id:string;readonly attempt_count:number;readonly provider:string;readonly model:string;readonly status:"started"|"completed"|"failed"|"timeout"|"cancelled";readonly estimated_cost_micros:string;readonly provider_invoked:boolean;readonly error_code:string|null;readonly started_at:string;readonly finished_at:string|null;}
 export interface AiGenerationSafetyEvidenceRecord{readonly id:string;readonly generation_id:string|null;readonly request_type:string;readonly stage:string;readonly decision:"allow"|"review"|"block";readonly policy_version:string;readonly categories:readonly string[];readonly rule_ids:readonly string[];readonly input_fingerprint:string;readonly created_at:string;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
-export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
+export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;readonly guideConfigured?:boolean;readonly guideProvider?:string;readonly guideModel?:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface GenerationAttemptFence{readonly generationId:string;readonly userId:string;readonly attemptCount:number;readonly workerId:string;}
 export interface AiGenerationRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
@@ -70,6 +71,11 @@ export interface AiGenerationRepository{
   recordTemplateUsage(userId:string,input:TemplateUsageInput,idempotencyKey:string,requestFingerprint:string):Promise<TemplateUsageMutationResult>;
   getTemplateUsage(userId:string,templateKey:string):Promise<TemplateUsage|null>;
   listRecentTemplates(userId:string,limit:number):Promise<readonly unknown[]>;
+  beginGuide(userId:string,idempotencyKey:string,requestFingerprint:string,provider:string,model:string):Promise<{readonly command:AiGuideCommand;readonly replayed:boolean}>;
+  markGuideProviderInvoked(userId:string,idempotencyKey:string,requestFingerprint:string):Promise<void>;
+  completeGuide(userId:string,idempotencyKey:string,requestFingerprint:string,result:AiGuideResult):Promise<AiGuideCommand>;
+  failGuide(userId:string,idempotencyKey:string,requestFingerprint:string,failureCode:string):Promise<AiGuideCommand>;
+  getGuide(userId:string,idempotencyKey:string):Promise<AiGuideCommand|null>;
   recordSafety(userId:string,generationId:string|null,requestType:string,stage:string,assessment:SafetyAssessment):Promise<void>;
   admit(userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>;
   findJob(userId:string,generationId:string):Promise<GenerationJob|null>;

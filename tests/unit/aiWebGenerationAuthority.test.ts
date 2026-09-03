@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, cancelDisplayGenerationSession, cancelGeneration, createDesignSession, createDisplayGenerationSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, guideProductDesign, queueDisplayGenerationAngle, recordRecentCreativeTemplate, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, cancelDisplayGenerationSession, cancelGeneration, createDesignSession, createDisplayGenerationSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, guideProductDesign, queueDisplayGenerationAngle, recordRecentCreativeTemplate, resetDesignCandidate, retryDesignCandidate,shouldRetainGuideIntent } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -28,6 +28,8 @@ const productInput = {
 
 describe("Web AI generation authority", () => {
   beforeEach(() => { apiRequest.mockReset();apiRequestWithMetadata.mockReset(); });
+
+  it("retains only uncertain guide intents for safe exact replay",async()=>{expect(shouldRetainGuideIntent(new Error("network interrupted"))).toBe(true);expect(shouldRetainGuideIntent({code:"AI_GUIDE_OUTCOME_UNKNOWN"})).toBe(true);expect(shouldRetainGuideIntent({code:"AI_GUIDE_IN_PROGRESS"})).toBe(true);expect(shouldRetainGuideIntent({code:"AI_GUIDE_INPUT_INVALID"})).toBe(false);expect(shouldRetainGuideIntent({code:"AI_GUIDE_PREVIOUSLY_FAILED"})).toBe(false);await expect(guideProductDesign({...productInput,prompt:" ",history:[]},key)).rejects.toMatchObject({code:"AI_GUIDE_INPUT_INVALID"});expect(apiRequestWithMetadata).not.toHaveBeenCalled();});
 
   it("sends one caller-owned key in both bindings and completes only after the exact authoritative read", async () => {
     apiRequestWithMetadata.mockResolvedValue({data:job,requestId:"trace-ai-1",idempotencyKey:key,idempotencyReplayed:false});
@@ -100,8 +102,8 @@ describe("Web AI generation authority", () => {
   });
 
   it("decodes the bounded guide contract instead of trusting typed transport data",async()=>{
-    const guide={mode:"live",status:"ready_to_generate",reply:"我已理解。",nextQuestion:"",missingFields:[],brief:{theme:"远行",style:"克制",colors:["银色"],personalization:["日期"],useCase:"佩戴",constraints:["保留功能"],designElements:["比例"]},concepts:[{id:"direction-1",title:"结构表达",summary:"结构承载故事",keywords:["结构"],palette:["银色"],designMoves:["调整比例"],generationPrompt:"结构化提示"}],generationPrompt:"生成银色纪念吊坠",responseId:"provider-guide-1"},transport={...guide,ignored:"private"};apiRequestWithMetadata.mockResolvedValueOnce({data:transport,requestId:"trace-guide",idempotencyKey:null,idempotencyReplayed:null});const decoded=await guideProductDesign({...productInput,history:[]});expect(decoded).toEqual(guide);expect(decoded).not.toHaveProperty("ignored");expect(apiRequestWithMetadata).toHaveBeenCalledWith("/api/ai/orchestrate",{method:"POST",body:JSON.stringify({task:"guide",input:{...productInput,history:[]}})});
-    apiRequestWithMetadata.mockReset();apiRequestWithMetadata.mockResolvedValueOnce({data:{...guide,concepts:[{...guide.concepts[0],palette:"silver"}]},requestId:"trace-guide-invalid",idempotencyKey:null,idempotencyReplayed:null});await expect(guideProductDesign({...productInput,history:[]})).rejects.toThrow("Trace ID：trace-guide-invalid");
+    const guide={mode:"live",status:"ready_to_generate",reply:"我已理解。",nextQuestion:"",missingFields:[],brief:{theme:"远行",style:"克制",colors:["银色"],personalization:["日期"],useCase:"佩戴",constraints:["保留功能"],designElements:["比例"]},concepts:[{id:"direction-1",title:"结构表达",summary:"结构承载故事",keywords:["结构"],palette:["银色"],designMoves:["调整比例"],generationPrompt:"结构化提示"}],generationPrompt:"生成银色纪念吊坠",responseId:"provider-guide-1"},transport={...guide,ignored:"private"},normalized={templateId:productInput.templateId,title:productInput.title,productType:productInput.productType,source:productInput.source,prompt:productInput.prompt,attributes:{material:"silver"},history:[]};apiRequestWithMetadata.mockResolvedValueOnce({data:transport,requestId:"trace-guide",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:transport,requestId:"trace-guide-read",idempotencyKey:null,idempotencyReplayed:null});const decoded=await guideProductDesign({...productInput,history:[]},key);expect(decoded).toEqual(guide);expect(decoded).not.toHaveProperty("ignored");expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,"/api/ai/orchestrate",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({task:"guide",input:{...normalized,idempotency_key:key}})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/guides/${key}`);
+    apiRequestWithMetadata.mockReset();apiRequestWithMetadata.mockResolvedValueOnce({data:guide,requestId:"trace-guide",idempotencyKey:key,idempotencyReplayed:true}).mockResolvedValueOnce({data:{...guide,concepts:[{...guide.concepts[0],palette:"silver"}]},requestId:"trace-guide-invalid",idempotencyKey:null,idempotencyReplayed:null});await expect(guideProductDesign({...productInput,history:[]},key)).rejects.toThrow("Trace ID：trace-guide-invalid");
   });
 
   it("creates a design session only through a verified receipt and exact authority read",async()=>{
