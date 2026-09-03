@@ -77,6 +77,11 @@ export type AiDesignSession = {
   readonly updatedAt: string;
 };
 
+export type AiDesignSessionInput = {
+  readonly template: Readonly<Record<string, unknown>>;
+  readonly manufacturingProfile?: Readonly<Record<string, unknown>>;
+};
+
 export type AiDesignGenerationInput = {
   readonly strategyId: string;
   readonly expectedVersion: number;

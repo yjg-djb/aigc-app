@@ -2186,6 +2186,12 @@ test("rejects AI generation success without a verifiable receipt or exact author
   );
 });
 
+test("creates a mobile design session only through a verified receipt and exact authority read",async()=>{
+  const requests=[],idempotencyKey="81000000-0000-4000-8000-000000000004",input={template:{title:"  熔岩雪脊滑雪服  ",productType:" 滑雪服 ",prompt:" 黑白结构 "},manufacturingProfile:{material:"shell"}},normalized={template:{title:"熔岩雪脊滑雪服",productType:"滑雪服",prompt:"黑白结构"},manufacturingProfile:{material:"shell"}},session={sessionId:"81000000-0000-4000-8000-000000000005",currentStage:"intent",status:"active",...normalized,intent:{},strategies:[],finalDesign:{},version:1,generationJob:null,createdAt:"2026-09-03T02:00:00.000Z",updatedAt:"2026-09-03T02:00:00.000Z"},repository=createAiRepository({async request(path,options){requests.push({path,options});return session;},async requestWithMetadata(path,options){requests.push({path,options});return{data:session,status:201,clientRequestId:"client-design-create",requestId:"server-design-create",traceId:"trace-design-create",idempotencyKey,idempotencyReplayed:false};}});
+  const authority=await repository.createDesignSession(input,idempotencyKey);assert.equal(authority.id,session.sessionId);assert.equal(authority.version,1);assert.deepEqual(requests[0],{path:"/api/ai/design/sessions",options:{method:"POST",auth:"required",idempotencyKey,body:{...normalized,idempotency_key:idempotencyKey}}});assert.deepEqual(requests[1],{path:`/api/ai/design/sessions/${session.sessionId}`,options:{auth:"required"}});
+  let authorityReads=0;const missingReceipt=createAiRepository({async request(){authorityReads+=1;return session;},async requestWithMetadata(){return{data:session,status:201,clientRequestId:"client-design-create",requestId:"server-design-create",traceId:"trace-design-create",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceipt.createDesignSession(input,idempotencyKey),(error)=>isMobileApiError(error)&&error.code==="AI_DESIGN_SESSION_CREATE_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
+});
+
 test("binds mobile design generation to the caller intent and exact session authority", async () => {
   const requests = [];
   const idempotencyKey = aiDesignApiFixture.generationJob.generationId;

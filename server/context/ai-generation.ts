@@ -28,6 +28,8 @@ export interface DesignGenerationCancelResult{readonly session:Record<string,unk
 export interface DesignSessionResetResult{readonly session:Record<string,unknown>;readonly previousJob:GenerationJob|null;readonly replayed:boolean;}
 export interface DesignIntentUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
 export interface DesignStrategiesUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
+export interface DesignSessionCreateInput{readonly template:Readonly<Record<string,unknown>>;readonly manufacturingProfile:Readonly<Record<string,unknown>>;}
+export interface DesignSessionCreateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -47,9 +49,8 @@ export interface AiGenerationRepository{
   fail(generationId:string,userId:string,error:{readonly code:string;readonly message:string;readonly retryable:boolean}):Promise<GenerationJob>;
   recoverStale(staleBefore:string):Promise<readonly GenerationJob[]>;
   heartbeat(workerId:string,event:"idle"|"processed"|"failed",releaseSha:string|null):Promise<void>;
-  createDesignSession(userId:string,input:Readonly<Record<string,unknown>>):Promise<unknown>;
+  createDesignSession(userId:string,input:DesignSessionCreateInput,idempotencyKey:string,requestFingerprint:string):Promise<DesignSessionCreateResult>;
   getDesignSession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
-  updateDesignSession(userId:string,sessionId:string,patch:Readonly<Record<string,unknown>>,expectedVersion:number):Promise<Record<string,unknown>>;
   updateDesignIntent(userId:string,sessionId:string,intent:Readonly<Record<string,unknown>>,expectedVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignIntentUpdateResult>;
   updateDesignStrategies(userId:string,sessionId:string,strategies:readonly Readonly<Record<string,unknown>>[],expectedVersion:number,idempotencyKey:string,requestFingerprint:string,intentFingerprint:string):Promise<DesignStrategiesUpdateResult>;
   admitDesignGeneration(userId:string,sessionId:string,expectedVersion:number,strategy:Readonly<Record<string,unknown>>,requestFingerprint:string,admission:GenerationAdmission):Promise<DesignGenerationAdmissionResult>;
@@ -78,6 +79,13 @@ export function generationFingerprint(value:unknown):string{return createHash("s
 export function normalizeGenerationKind(value:unknown):GenerationKind{if(value==="product"||value==="scene")return value;throw aiGenerationError("不支持的 AI 生成类型");}
 export function generationCredits(kind:GenerationKind):number{return kind==="product"?4:3;}
 export function generationPriceVersion(kind:GenerationKind):string{return`2026-08-02-${kind}-v1`;}
+function boundedDesignRecord(value:unknown,label:string):Readonly<Record<string,unknown>>{if(!value||typeof value!=="object"||Array.isArray(value))throw aiGenerationError(`${label}格式无效`);let serialized:string;try{serialized=JSON.stringify(value);}catch{throw aiGenerationError(`${label}无法序列化`);}if(/data:(?:image|video|audio)\//iu.test(serialized))throw aiGenerationError("设计会话不能包含 Base64 媒体，请使用服务端素材引用",400,"AI_EMBEDDED_MEDIA_FORBIDDEN");if(serialized.length>256*1024)throw aiGenerationError("设计会话输入过大，请改用服务端素材引用",413,"AI_INPUT_TOO_LARGE");return value as Readonly<Record<string,unknown>>;}
+function boundedDesignText(value:unknown,label:string,maximum:number):string{const normalized=typeof value==="string"?value.trim():"";if(!normalized||normalized.length>maximum)throw aiGenerationError(`${label}不能为空且不能超过 ${maximum} 个字符`);return normalized;}
+export function normalizeDesignSessionInput(value:unknown):DesignSessionCreateInput{
+  const input=boundedDesignRecord(value,"设计会话"),templateSource=boundedDesignRecord(input.template,"设计模板"),manufacturingProfile=input.manufacturingProfile===undefined?{}:boundedDesignRecord(input.manufacturingProfile,"制造约束"),prompt=templateSource.prompt;
+  const template={...templateSource,title:boundedDesignText(templateSource.title,"作品名称",160),productType:boundedDesignText(templateSource.productType,"产品类型",120),...(prompt===undefined?{}:{prompt:boundedDesignText(prompt,"设计要求",5000)})};
+  boundedDesignRecord({template,manufacturingProfile},"设计会话");return{template,manufacturingProfile};
+}
 export function normalizeGenerationInput(value:unknown):Readonly<Record<string,unknown>>{
   const input=object(value);const serialized=JSON.stringify(input);if(serialized.length>14*1024*1024)throw aiGenerationError("AI 输入内容过大",413,"AI_INPUT_TOO_LARGE");
   const title=String(input.title||"").trim().slice(0,160),productType=String(input.productType||"").trim().slice(0,120),prompt=String(input.prompt||"").trim().slice(0,5000);

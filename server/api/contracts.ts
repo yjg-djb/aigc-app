@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b35";
+export const API_CONTRACT_VERSION = "2026-09-03-b36";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -135,7 +135,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/ai/templates/recent",access:"user",successStatus:200,successShape:"{ items: CreativeTemplateUsage[] }" },
   { method:"POST",path:"/api/ai/templates/recent",access:"user",successStatus:200,successShape:"CreativeTemplateUsage" },
   { method:"POST",path:"/api/ai/design/context",access:"user",successStatus:200,successShape:"DesignContext" },
-  { method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession" },
+  { method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, exact authority re-read; replay 200)" },
   { method:"GET",path:"/api/ai/design/sessions/:sessionId",access:"user",successStatus:200,successShape:"DesignSession" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic intent receipt, cleared derived strategies, exact authority re-read)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/strategies",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic strategies receipt, exact authority re-read)" },

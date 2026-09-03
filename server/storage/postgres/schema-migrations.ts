@@ -2563,6 +2563,38 @@ create policy ai_design_strategy_receipts_owner on ai_design_strategy_receipts u
 `;
 const aiDesignStrategiesAuthorityMigration:PostgresMigration={id:"0070_ai_design_strategies_authority",checksum:createHash("sha256").update(aiDesignStrategiesAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignStrategiesAuthoritySql);}};
 
+const aiDesignSessionCreateAuthoritySql=`
+create table ai_design_session_create_receipts(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_design_sessions(id) on delete restrict,
+ result_session_version integer not null default 1 check(result_session_version=1),
+ result_template jsonb not null check(jsonb_typeof(result_template)='object'),
+ result_manufacturing_profile jsonb not null check(jsonb_typeof(result_manufacturing_profile)='object'),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ receipt_version smallint not null default 1 check(receipt_version=1),
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ unique(session_id)
+);
+create index ai_design_session_create_receipt_user_idx on ai_design_session_create_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_design_session_create_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_design_sessions s where s.id=new.session_id and s.user_id=new.user_id and s.version=new.result_session_version and s.version=1 and s.status='active' and s.current_stage='intent' and s.template=new.result_template and s.manufacturing_profile=new.result_manufacturing_profile and s.intent='{}'::jsonb and s.strategies='[]'::jsonb and s.final_design='{}'::jsonb) then raise exception 'AI_DESIGN_SESSION_CREATE_RECEIPT_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_design_session_create_receipt_exact before insert on ai_design_session_create_receipts for each row execute function validate_ai_design_session_create_receipt();
+create trigger ai_design_session_create_receipt_immutable before update or delete on ai_design_session_create_receipts for each row execute function prevent_ai_evidence_delete();
+create or replace function validate_ai_design_session_create() returns trigger language plpgsql as $$begin
+ if new.version<>1 or new.status<>'active' or new.current_stage<>'intent' or new.intent<>'{}'::jsonb or new.strategies<>'[]'::jsonb or new.final_design<>'{}'::jsonb then raise exception 'AI_DESIGN_SESSION_CREATE_STATE_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_design_session_create_receipts r where r.user_id=new.user_id and r.session_id=new.id and r.result_session_version=new.version and r.result_template=new.template and r.result_manufacturing_profile=new.manufacturing_profile) then raise exception 'AI_DESIGN_SESSION_CREATE_RECEIPT_REQUIRED' using errcode='23514';end if;
+ return new;
+end$$;
+create constraint trigger ai_design_session_create_exact after insert on ai_design_sessions deferrable initially deferred for each row execute function validate_ai_design_session_create();
+alter table ai_design_session_create_receipts enable row level security;
+create policy ai_design_session_create_receipts_owner on ai_design_session_create_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDesignSessionCreateAuthorityMigration:PostgresMigration={id:"0071_ai_design_session_create_authority",checksum:createHash("sha256").update(aiDesignSessionCreateAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignSessionCreateAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2634,4 +2666,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDesignResetAuthorityMigration,
   aiDesignIntentAuthorityMigration,
   aiDesignStrategiesAuthorityMigration,
+  aiDesignSessionCreateAuthorityMigration,
 ];

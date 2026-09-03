@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, createDesignSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -69,6 +69,12 @@ describe("Web AI generation authority", () => {
     apiRequestWithMetadata.mockResolvedValue({data:{...job,billing:null},requestId:"trace-ai-malformed",idempotencyKey:key,idempotencyReplayed:false});
     await expect(generateProductDesign(productInput,key)).rejects.toThrow("权威响应字段无效");
     expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates a design session only through a verified receipt and exact authority read",async()=>{
+    const sessionId="a2000000-0000-4000-8000-000000000002",input={template:{title:"  纪念吊坠  ",productType:" 首饰 ",prompt:" 银蓝材质 "},manufacturingProfile:{material:"silver"}},normalized={template:{title:"纪念吊坠",productType:"首饰",prompt:"银蓝材质"},manufacturingProfile:{material:"silver"}},session={sessionId,currentStage:"intent",status:"active",...normalized,intent:{},strategies:[],finalDesign:{},version:1,generationJob:null,createdAt:"2026-09-03T02:00:00.000Z",updatedAt:"2026-09-03T02:00:00.000Z",persistence:"database"};apiRequestWithMetadata.mockResolvedValueOnce({data:session,requestId:"trace-design-create",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:session,requestId:"trace-design-create-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(createDesignSession(input,key)).resolves.toMatchObject({sessionId,version:1,status:"active",template:normalized.template});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,"/api/ai/design/sessions",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({...normalized,idempotency_key:key})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
+    apiRequestWithMetadata.mockReset();apiRequestWithMetadata.mockResolvedValueOnce({data:session,requestId:"trace-design-create-missing",idempotencyKey:null,idempotencyReplayed:null});await expect(createDesignSession(input,key)).rejects.toThrow("缺少可验证的幂等回执");expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
   });
 
   it("verifies an atomic design-generation receipt against the exact session version and active job",async()=>{
