@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, createDesignSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, recordRecentCreativeTemplate, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, cancelDisplayGenerationSession, createDesignSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, recordRecentCreativeTemplate, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -68,6 +68,12 @@ describe("Web AI generation authority", () => {
     expect(apiRequestWithMetadata).toHaveBeenCalledWith("/api/ai/orchestrate",expect.objectContaining({
       headers:{"Idempotency-Key":key},body:JSON.stringify({task:"display-generation",input:{...input,idempotency_key:key}}),
     }));
+  });
+
+  it("verifies display-session cancellation across every bound job and exact version",async()=>{
+    const sessionId="a9000000-0000-4000-8000-000000000009",cancelKey="aa000000-0000-4000-8000-000000000010",cancellingJob={...job,status:"cancel_requested" as const,imageUrl:null},cancelledJob={...cancellingJob,status:"cancelled" as const},base={sessionId,workKey:"display-work",title:"展示",productType:"首饰",subjectKind:"person" as const,scenePreset:"studio",status:"cancelled" as const,generationIds:{front:key},generationInput:{title:"展示",productType:"首饰",prompt:"正面视图"},version:3,createdAt:"2026-09-03T00:00:00.000Z",updatedAt:"2026-09-03T00:01:00.000Z",completedAt:"2026-09-03T00:01:00.000Z",expiresAt:"2026-09-04T00:00:00.000Z"},receipt={...base,angles:{front:cancellingJob,side:null,back:null}},authority={...base,angles:{front:cancelledJob,side:null,back:null}};
+    apiRequestWithMetadata.mockResolvedValueOnce({data:receipt,requestId:"trace-display-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false}).mockResolvedValueOnce({data:authority,requestId:"trace-display-cancel-read",idempotencyKey:null,idempotencyReplayed:null});await expect(cancelDisplayGenerationSession(sessionId,2,cancelKey)).resolves.toMatchObject({sessionId,version:3,status:"cancelled",angles:{front:{status:"cancelled"}}});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/display/sessions/${sessionId}/cancel`,{method:"POST",headers:{"Idempotency-Key":cancelKey},body:JSON.stringify({expected_version:2,idempotency_key:cancelKey})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/display/sessions/${sessionId}`);
+    apiRequestWithMetadata.mockReset();apiRequestWithMetadata.mockResolvedValueOnce({data:receipt,requestId:"trace-display-cancel-missing",idempotencyKey:null,idempotencyReplayed:null});await expect(cancelDisplayGenerationSession(sessionId,2,cancelKey)).rejects.toThrow("缺少可验证的幂等回执");expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
   });
 
   it("rejects malformed generation fields without treating typed transport data as authority", async () => {

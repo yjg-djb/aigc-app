@@ -29,7 +29,7 @@ export type AiGenerationBudget={
 
 export type RecentCreativeTemplate={templateKey:string;templateTitle:string;productType:string;sourceType:string;previewUrl?:string|null;useCount:number;lastUsedAt:string};
 export type DesignSessionDetail={sessionId:string;currentStage:string;status:"active"|"completed"|"failed"|"abandoned";template:Record<string,unknown>;manufacturingProfile:Record<string,unknown>;intent:Record<string,unknown>;strategies:AiDesignConcept[];finalDesign:Record<string,unknown>;version:number;generationJob?:GenerationJobStatus|null};
-export type DisplayGenerationSession={sessionId:string;workKey:string;title:string;productType:string;subjectKind:"person"|"vehicle"|"device"|"sport"|"scene";scenePreset:string;status:"active"|"completed"|"partial"|"failed"|"cancelled";generationIds:Partial<Record<"front"|"side"|"back",string>>;angles:Partial<Record<"front"|"side"|"back",GenerationJobStatus|null>>;generationInput:GenerateSceneInput;createdAt:string;updatedAt:string;completedAt?:string|null;expiresAt:string};
+export type DisplayGenerationSession={sessionId:string;workKey:string;title:string;productType:string;subjectKind:"person"|"vehicle"|"device"|"sport"|"scene";scenePreset:string;status:"active"|"completed"|"partial"|"failed"|"cancelled";generationIds:Partial<Record<"front"|"side"|"back",string>>;angles:Partial<Record<"front"|"side"|"back",GenerationJobStatus|null>>;generationInput:GenerateSceneInput;version:number;createdAt:string;updatedAt:string;completedAt?:string|null;expiresAt:string};
 
 export type AiGuideMessage = { role: "user" | "assistant"; content: string };
 

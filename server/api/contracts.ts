@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b37";
+export const API_CONTRACT_VERSION = "2026-09-03-b38";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },

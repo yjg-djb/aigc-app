@@ -6,6 +6,7 @@ import { mutateDesignIntent } from "./aiDesignIntentMutation.ts";
 import { mutateDesignReset } from "./aiDesignResetMutation.ts";
 import { mutateDesignSessionCreate } from "./aiDesignSessionCreateMutation.ts";
 import { mutateDesignStrategies } from "./aiDesignStrategiesMutation.ts";
+import { mutateDisplayCancel } from "./aiDisplayCancelMutation.ts";
 import {
   decodeAiDesignSession,
   decodeAiDisplaySession,
@@ -54,7 +55,7 @@ export interface AiRepository {
   getDisplaySession(sessionId: string): Promise<AiDisplaySession>;
   getLatestDisplaySession(workKey: string): Promise<AiDisplaySession | null>;
   queueDisplayAngle(sessionId: string, angle: AiDisplayAngle, idempotencyKey: string): Promise<AiDisplaySession>;
-  cancelDisplaySession(sessionId: string): Promise<AiDisplaySession>;
+  cancelDisplaySession(sessionId: string, expectedVersion: number, idempotencyKey: string): Promise<AiDisplaySession>;
 }
 export type CreateAiRepositoryOptions = { readonly allowDemoMode?: boolean };
 function configurationError(code: string, message: string): MobileApiError {
@@ -484,11 +485,8 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         allowDemoMode,
       );
     },
-    async cancelDisplaySession(sessionId) {
-      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
-        `/api/ai/display/sessions/${encodeURIComponent(uuid(sessionId, "展示会话"))}/cancel`,
-        { method: "POST", auth: "required", replayPolicy: "never" },
-      )), allowDemoMode);
+    async cancelDisplaySession(sessionId, expectedVersion, idempotencyKeyInput) {
+      return mutateDisplayCancel(client, sessionId, expectedVersion, idempotencyKeyInput, allowDemoMode);
     },
   };
 }

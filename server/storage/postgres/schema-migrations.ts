@@ -2659,6 +2659,47 @@ create policy ai_template_usage_events_owner on ai_template_usage_events using(u
 `;
 const aiTemplateUsageAuthorityMigration:PostgresMigration={id:"0072_ai_template_usage_authority",checksum:createHash("sha256").update(aiTemplateUsageAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiTemplateUsageAuthoritySql);}};
 
+const aiDisplayCancelAuthoritySql=`
+alter table ai_display_sessions add column version integer not null default 1;
+alter table ai_display_sessions add constraint ai_display_session_version_positive check(version>=1);
+create table ai_display_session_cancel_receipts(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_display_sessions(id) on delete restrict,
+ expected_session_version integer not null check(expected_session_version>=1),
+ result_session_version integer not null check(result_session_version=expected_session_version+1),
+ generation_ids jsonb not null check(jsonb_typeof(generation_ids)='object' and pg_column_size(generation_ids)<=1024),
+ result_job_statuses jsonb not null check(jsonb_typeof(result_job_statuses)='object' and pg_column_size(result_job_statuses)<=1024),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ unique(session_id,expected_session_version)
+);
+create index ai_display_session_cancel_receipt_user_idx on ai_display_session_cancel_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_display_session_cancel_receipt() returns trigger language plpgsql as $$declare binding record;authoritative_status text;begin
+ if not exists(select 1 from ai_display_sessions s where s.id=new.session_id and s.user_id=new.user_id and s.status='cancelled' and s.version=new.result_session_version and s.generation_ids=new.generation_ids) then raise exception 'AI_DISPLAY_CANCEL_RECEIPT_SESSION_INVALID' using errcode='23514';end if;
+ if exists(select key from jsonb_object_keys(new.generation_ids) key except select key from jsonb_object_keys(new.result_job_statuses) key) or exists(select key from jsonb_object_keys(new.result_job_statuses) key except select key from jsonb_object_keys(new.generation_ids) key) then raise exception 'AI_DISPLAY_CANCEL_RECEIPT_STATUS_SHAPE_INVALID' using errcode='23514';end if;
+ for binding in select key,value from jsonb_each_text(new.generation_ids) loop
+  authoritative_status=new.result_job_statuses->>binding.key;
+  if authoritative_status not in('completed','failed','cancel_requested','cancelled') or not exists(select 1 from ai_generation_jobs j where j.id=binding.value::uuid and j.user_id=new.user_id and j.kind='scene' and j.status=authoritative_status) then raise exception 'AI_DISPLAY_CANCEL_RECEIPT_JOB_INVALID' using errcode='23514';end if;
+  if authoritative_status='cancel_requested' and not exists(select 1 from ai_credit_reservations r join ai_generation_jobs j on j.id=r.generation_id where r.generation_id=binding.value::uuid and r.user_id=new.user_id and r.attempt_count=j.attempt_count and r.status='reserved') then raise exception 'AI_DISPLAY_CANCEL_RECEIPT_RESERVATION_INVALID' using errcode='23514';end if;
+  if authoritative_status<>'cancel_requested' and exists(select 1 from ai_credit_reservations r where r.generation_id=binding.value::uuid and r.user_id=new.user_id and r.status='reserved') then raise exception 'AI_DISPLAY_CANCEL_RECEIPT_RESERVATION_INVALID' using errcode='23514';end if;
+ end loop;
+ return new;
+end$$;
+create trigger ai_display_session_cancel_receipt_exact before insert on ai_display_session_cancel_receipts for each row execute function validate_ai_display_session_cancel_receipt();
+create trigger ai_display_session_cancel_receipt_immutable before update or delete on ai_display_session_cancel_receipts for each row execute function prevent_ai_evidence_delete();
+create or replace function validate_ai_display_session_cancel_transition() returns trigger language plpgsql as $$begin
+ if old.status<>'cancelled' and new.status='cancelled' and (new.version<>old.version+1 or not exists(select 1 from ai_display_session_cancel_receipts r where r.user_id=new.user_id and r.session_id=new.id and r.expected_session_version=old.version and r.result_session_version=new.version and r.generation_ids=new.generation_ids)) then raise exception 'AI_DISPLAY_CANCEL_RECEIPT_REQUIRED' using errcode='23514';end if;
+ if old.status='cancelled' and new.status<>'cancelled' then raise exception 'AI_DISPLAY_CANCEL_TERMINAL' using errcode='23514';end if;
+ return new;
+end$$;
+create constraint trigger ai_display_session_cancel_exact after update of status,version on ai_display_sessions deferrable initially deferred for each row execute function validate_ai_display_session_cancel_transition();
+alter table ai_display_session_cancel_receipts enable row level security;
+create policy ai_display_session_cancel_receipts_owner on ai_display_session_cancel_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDisplayCancelAuthorityMigration:PostgresMigration={id:"0073_ai_display_cancel_authority",checksum:createHash("sha256").update(aiDisplayCancelAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDisplayCancelAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2732,4 +2773,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDesignStrategiesAuthorityMigration,
   aiDesignSessionCreateAuthorityMigration,
   aiTemplateUsageAuthorityMigration,
+  aiDisplayCancelAuthorityMigration,
 ];

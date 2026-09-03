@@ -193,6 +193,7 @@ export function decodeAiDisplaySession(value: unknown): AiDisplaySession {
     generationIds: generationIdMap(source.generationIds, "displaySession.generationIds"),
     angles: angleMap(source.angles, "displaySession.angles"),
     generationInput: unknownRecord(source.generationInput, "displaySession.generationInput"),
+    version: integer(source.version, "displaySession.version", 1),
     createdAt: dateText(source.createdAt, "displaySession.createdAt"),
     updatedAt: dateText(source.updatedAt, "displaySession.updatedAt"),
     completedAt: nullableDateText(source.completedAt, "displaySession.completedAt"),

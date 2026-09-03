@@ -130,6 +130,7 @@ export type AiDisplaySession = {
   readonly generationIds: Partial<Readonly<Record<AiDisplayAngle, string>>>;
   readonly angles: Partial<Readonly<Record<AiDisplayAngle, AiGenerationJob | null>>>;
   readonly generationInput: Readonly<Record<string, unknown>>;
+  readonly version: number;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly completedAt: string | null;

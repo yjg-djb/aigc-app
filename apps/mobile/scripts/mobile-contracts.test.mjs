@@ -268,6 +268,7 @@ const aiDisplayApiFixture = {
   generationIds: { front: aiJobApiFixture.generationId },
   angles: { front: aiJobApiFixture },
   generationInput: aiGenerationInput,
+  version: 1,
   createdAt: "2026-08-23T02:00:00.000Z",
   updatedAt: "2026-08-23T02:00:00.000Z",
   completedAt: null,
@@ -2607,6 +2608,12 @@ test("rejects AI display success without a verifiable idempotency receipt", asyn
     return true;
   });
   assert.equal(authorityReads, 0);
+});
+
+test("cancels an AI display session through one caller-owned exact-version receipt and authority read",async()=>{
+  const requests=[],cancelKey="81000000-0000-4000-8000-000000000005",receipt={...aiDisplayApiFixture,version:2,status:"cancelled",angles:{front:{...aiJobApiFixture,status:"cancel_requested",cancelRequestedAt:"2026-09-03T04:00:00.000Z"}},completedAt:"2026-09-03T04:00:00.000Z"},authority={...receipt,angles:{front:{...aiJobApiFixture,status:"cancelled",cancelRequestedAt:"2026-09-03T04:00:00.000Z",completedAt:"2026-09-03T04:00:01.000Z"}}},repository=createAiRepository({async request(path,options){requests.push({path,options});return authority;},async requestWithMetadata(path,options){requests.push({path,options});return{data:receipt,status:200,clientRequestId:"client-display-cancel",requestId:"server-display-cancel",traceId:"trace-display-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false};}});
+  await assert.doesNotReject(async()=>{const result=await repository.cancelDisplaySession(aiDisplayApiFixture.sessionId,1,cancelKey);assert.equal(result.version,2);assert.equal(result.status,"cancelled");assert.equal(result.angles.front.status,"cancelled");});assert.equal(requests[0].options.idempotencyKey,cancelKey);assert.deepEqual(requests[0].options.body,{expected_version:1,idempotency_key:cancelKey});assert.deepEqual(requests[1],{path:`/api/ai/display/sessions/${aiDisplayApiFixture.sessionId}`,options:{auth:"required"}});
+  let authorityReads=0;const missingReceipt=createAiRepository({async request(){authorityReads+=1;return authority;},async requestWithMetadata(){return{data:receipt,status:200,clientRequestId:"client-display-cancel",requestId:"server-display-cancel",traceId:"trace-display-cancel",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceipt.cancelDisplaySession(aiDisplayApiFixture.sessionId,1,cancelKey),(error)=>isMobileApiError(error)&&error.code==="AI_DISPLAY_CANCEL_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
 });
 
 test("keeps AI cancellation non-replayable and re-reads authoritative terminal state", async () => {

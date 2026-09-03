@@ -21,6 +21,7 @@ export interface GenerationBudget{
 export interface SafetyAssessment{readonly decision:"allow"|"review"|"block";readonly categories:readonly string[];readonly ruleIds:readonly string[];readonly policyVersion:string;readonly fingerprint:string;}
 export interface GenerationAdmission{readonly id:string;readonly kind:GenerationKind;readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;readonly fingerprint:string;readonly priceVersion:string;readonly estimatedCredits:number;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly safety:SafetyAssessment;}
 export interface DisplayAngleAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
+export interface DisplaySessionCancelResult{readonly session:Record<string,unknown>;readonly jobs:readonly GenerationJob[];readonly replayed:boolean;}
 export interface DesignGenerationAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly strategy:Record<string,unknown>;readonly replayed:boolean;}
 export interface DesignGenerationRetryResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
 export interface DesignGenerationApplyResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
@@ -68,7 +69,7 @@ export interface AiGenerationRepository{
   getLatestDisplaySession(userId:string,workKey:string):Promise<Record<string,unknown>|null>;
   reserveDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",generationId:string):Promise<Record<string,unknown>>;
   admitDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
-  cancelDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>>;
+  cancelDisplaySession(userId:string,sessionId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DisplaySessionCancelResult>;
   getManualTask(taskId:string):Promise<Record<string,unknown>|null>;
   operateManualTask(actorId:string,taskId:string,action:string,reason:string,idempotencyKey:string):Promise<Record<string,unknown>>;
   operationsDashboard():Promise<Record<string,unknown>>;
