@@ -84,6 +84,7 @@ import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
 import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
 import { createProductAssetStorage } from "./engines/product-asset-storage.ts";
 import { normalizeProductAsset } from "./context/product-assets.ts";
+import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { loadObservabilityWorkerConfiguration,loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
@@ -136,7 +137,8 @@ const OBSERVABILITY_WORKER = loadObservabilityWorkerConfiguration(process.env);
 const DOUBAO_API_KEY = String(process.env.DOUBAO_API_KEY || "").trim();
 const DOUBAO_RESPONSES_ENDPOINT = process.env.DOUBAO_RESPONSES_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/responses";
 const DOUBAO_TEXT_MODEL = process.env.DOUBAO_TEXT_MODEL || "doubao-seed-2-1-pro-260628";
-const AI_IMAGE_TIMEOUT_MS = Number(process.env.AI_IMAGE_TIMEOUT_MS || 120000);
+const AI_IMAGE_TIMEOUT_MS = requireAiImageTimeoutMs(process.env.AI_IMAGE_TIMEOUT_MS);
+const AI_GENERATION_LEASE_SECONDS = deriveAiGenerationLeaseSeconds(AI_IMAGE_TIMEOUT_MS);
 const DOUBAO_IMAGE_ENDPOINT = process.env.DOUBAO_IMAGE_ENDPOINT || "https://ark.cn-beijing.volces.com/api/v3/images/generations";
 const DOUBAO_IMAGE_MODEL = process.env.DOUBAO_IMAGE_MODEL || "doubao-seedream-5-0-pro-260628";
 const DOUBAO_IMAGE_SIZE = process.env.DOUBAO_IMAGE_SIZE || "2K";
@@ -554,6 +556,7 @@ let observabilityBusy = false;
 let paymentQueryBusy = false;
 let refundCommandBusy = false;
 let aiWorkerLastHeartbeat = 0;
+let aiWorkerLastRecovery = 0;
 function startInlineAiWorker() {
   if (!AI_REAL_USER_TRAFFIC_ALLOWED) return;
   if (String(process.env.AI_INLINE_WORKER || "true").toLowerCase() === "false") return;
@@ -567,14 +570,19 @@ function startInlineAiWorker() {
         await aiGenerationService.heartbeat(workerId);
         aiWorkerLastHeartbeat = Date.now();
       }
-      await aiGenerationService.processNext(workerId, 90);
+      if (Date.now() - aiWorkerLastRecovery >= AI_GENERATION_RECOVERY_INTERVAL_MS) {
+        aiWorkerLastRecovery = Date.now();
+        try { await aiGenerationService.recoverStale(aiGenerationStaleBefore()); }
+        catch (error) { apiLogger.warn("ai_generation_recovery_failed", { workerId,error }); }
+      }
+      await aiGenerationService.processNext(workerId, AI_GENERATION_LEASE_SECONDS);
     }
     catch (error) { apiLogger.warn("ai_generation_worker_job_failed", { workerId,error }); }
     finally { aiWorkerBusy = false; }
   };
-  void aiGenerationService.recoverStale(new Date(Date.now() - 120_000).toISOString()).catch(error => apiLogger.warn("ai_generation_recovery_failed", { error }));
   aiWorkerTimer = setInterval(() => void tick(), pollMs);
   aiWorkerTimer.unref();
+  void tick();
 }
 
 function startObservabilityWorker(){if(!observabilityService||String(process.env.OBSERVABILITY_INLINE_WORKER||"true").toLowerCase()==="false")return;const workerId=`observability-${process.pid}`,tick=async()=>{if(observabilityBusy)return;observabilityBusy=true;try{await observabilityService.evaluateAndDeliver(workerId);}catch(error){apiLogger.warn("observability_worker_failed",{workerId,error});}finally{observabilityBusy=false;}};void tick();observabilityTimer=setInterval(()=>void tick(),OBSERVABILITY_WORKER.intervalMs);observabilityTimer.unref();}

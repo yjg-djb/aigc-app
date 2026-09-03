@@ -109,6 +109,18 @@ export interface AiGenerationRepository{
 }
 
 export function aiGenerationError(message:string,statusCode=400,code="AI_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
+export const AI_IMAGE_TIMEOUT_DEFAULT_MS=120_000;
+export const AI_IMAGE_TIMEOUT_MIN_MS=1_000;
+export const AI_IMAGE_TIMEOUT_MAX_MS=120_000;
+export const AI_GENERATION_LEASE_SAFETY_MS=60_000;
+export const AI_GENERATION_DEFAULT_LEASE_SECONDS=Math.ceil((AI_IMAGE_TIMEOUT_DEFAULT_MS*2+AI_GENERATION_LEASE_SAFETY_MS)/1_000);
+export const AI_GENERATION_RECOVERY_GRACE_MS=30_000;
+export const AI_GENERATION_RECOVERY_INTERVAL_MS=15_000;
+export const AI_GENERATION_MAX_LEASE_SECONDS=900;
+export function requireAiImageTimeoutMs(value:unknown):number{const timeout=value===undefined?AI_IMAGE_TIMEOUT_DEFAULT_MS:Number(value);if(!Number.isInteger(timeout)||timeout<AI_IMAGE_TIMEOUT_MIN_MS||timeout>AI_IMAGE_TIMEOUT_MAX_MS)throw aiGenerationError(`AI 图片超时必须为 ${AI_IMAGE_TIMEOUT_MIN_MS} 至 ${AI_IMAGE_TIMEOUT_MAX_MS} 毫秒的整数`,500,"AI_IMAGE_TIMEOUT_INVALID");return timeout;}
+export function deriveAiGenerationLeaseSeconds(timeoutValue:unknown):number{const timeout=requireAiImageTimeoutMs(timeoutValue);return Math.ceil((timeout*2+AI_GENERATION_LEASE_SAFETY_MS)/1_000);}
+export function requireAiGenerationLeaseSeconds(value:unknown):number{const lease=Number(value);if(!Number.isInteger(lease)||lease<1||lease>AI_GENERATION_MAX_LEASE_SECONDS)throw aiGenerationError(`AI Worker 租约必须为 1 至 ${AI_GENERATION_MAX_LEASE_SECONDS} 秒的整数`,500,"AI_GENERATION_LEASE_SECONDS_INVALID");return lease;}
+export function aiGenerationStaleBefore(now=Date.now()):string{if(!Number.isFinite(now))throw aiGenerationError("AI Worker 恢复时间无效",500,"AI_GENERATION_RECOVERY_TIME_INVALID");return new Date(now-AI_GENERATION_RECOVERY_GRACE_MS).toISOString();}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 export function requireAiUuid(value:unknown,label="标识"):string{const result=String(value||"").trim().toLowerCase();if(!UUID.test(result))throw aiGenerationError(`${label}无效`,400,"AI_ID_INVALID");return result;}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>(value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])]));}

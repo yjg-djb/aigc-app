@@ -210,4 +210,23 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
   });
 
   it("bounds exact task evidence and paginates the complete event history",async()=>{const taskId="00000001-1000-4000-8000-000000000001",otherTaskId="00000002-1000-4000-8000-000000000002";await database.query("insert into ai_manual_task_events(id,task_id,actor_id,action,from_status,to_status,reason,created_at) select (lpad(n::text,8,'0')||'-2000-4000-8000-'||lpad(n::text,12,'0'))::uuid,$1::uuid,$2::uuid,'note','dismissed','dismissed','事件分页验证 '||n,'2026-09-03T10:00:00Z'::timestamptz+n*interval '1 microsecond' from generate_series(1,55)n",[taskId,admin.accountId]);const detail=await service.manualTask(admin,taskId) as {events:readonly Record<string,unknown>[];eventHistory:Record<string,unknown>};expect(detail.events).toHaveLength(20);expect(detail.eventHistory).toEqual({totalCount:55,recentCount:20,hasMore:true});expect(detail.events[0]).toMatchObject({id:"00000055-2000-4000-8000-000000000055"});let cursor:string|null=null;const ids:string[]=[];do{const page=await service.manualTaskEvents(admin,taskId,{cursor,limit:20}) as {items:readonly Record<string,unknown>[];next_cursor:string|null};ids.push(...page.items.map(item=>String(item.id)));cursor=page.next_cursor;}while(cursor);expect(ids).toHaveLength(55);expect(new Set(ids).size).toBe(55);expect(ids[0]).toBe("00000055-2000-4000-8000-000000000055");const first=await service.manualTaskEvents(admin,taskId,{cursor:null,limit:20}) as {next_cursor:string};await expect(service.manualTaskEvents(adminB,taskId,{cursor:first.next_cursor,limit:20})).rejects.toMatchObject({statusCode:400,code:"AI_MANUAL_TASK_EVENT_CURSOR_INVALID"});await expect(service.manualTaskEvents(admin,otherTaskId,{cursor:first.next_cursor,limit:20})).rejects.toMatchObject({statusCode:400,code:"AI_MANUAL_TASK_EVENT_CURSOR_INVALID"});await expect(service.manualTaskEvents(admin,"00000099-1000-4000-8000-000000000099",{cursor:null,limit:20})).rejects.toMatchObject({statusCode:404,code:"AI_MANUAL_TASK_NOT_FOUND"});const indexes=(await database.query<{indexname:string}>("select indexname from pg_indexes where indexname='ai_manual_task_events_task_created_page_idx'")).rows.map(row=>row.indexname);expect(indexes).toEqual(["ai_manual_task_events_task_created_page_idx"]);});
+
+  it("persists the shared default lease before entering a slow Provider stage",async()=>{
+    const generationId="f9000000-0000-4000-8000-000000000009";
+    let releaseProvider!:()=>void,signalProviderStarted!:()=>void;
+    const providerReleased=new Promise<void>(resolve=>{releaseProvider=resolve;}),providerStarted=new Promise<void>(resolve=>{signalProviderStarted=resolve;});
+    const slowEngine:AiProviderEngine={...engine,generate:async(_input,_kind,_userId,id)=>{signalProviderStarted();await providerReleased;return{imageUrl:`https://assets.test/${id}.webp`,storagePath:`private/${id}.webp`,provider:"contract",model:"contract-v1",mode:"live",providerRequestId:`provider-${id}`};}},slowService=createAiGenerationService(repository,slowEngine);
+    await slowService.generate(admin,"product",{...input,idempotency_key:generationId});
+    const processing=slowService.processNext("lease-runtime-worker");
+    await providerStarted;
+    try{
+      const lease=(await database.query<{lease_owner:string;remaining_seconds:number}>("select lease_owner,extract(epoch from (lease_until-clock_timestamp()))::float8 remaining_seconds from ai_generation_jobs where id=$1::uuid",[generationId])).rows[0];
+      expect(lease?.lease_owner).toBe("lease-runtime-worker");
+      expect(lease?.remaining_seconds).toBeGreaterThan(285);
+      expect(lease?.remaining_seconds).toBeLessThanOrEqual(301);
+    }finally{
+      releaseProvider();
+      await expect(processing).resolves.toMatchObject({id:generationId,status:"completed",attempt_count:1});
+    }
+  });
 });

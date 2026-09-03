@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createPostgresRuntime,loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
+import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
@@ -31,6 +32,8 @@ function positiveInteger(value:string|undefined,fallback:number):number {
 
 loadLocalEnvironment();
 const runtime=createPostgresRuntime(loadPostgresRuntimeConfiguration(process.env),postgresSchemaMigrations);
+const imageTimeoutMs=requireAiImageTimeoutMs(process.env.AI_IMAGE_TIMEOUT_MS);
+const generationLeaseSeconds=deriveAiGenerationLeaseSeconds(imageTimeoutMs);
 const imageProvider=String(process.env.IMAGE_AI_PROVIDER||"doubao").toLowerCase()==="doubao"?"doubao":"openai";
 const engine=createProviderAiEngine({
   imageProvider,
@@ -43,7 +46,7 @@ const engine=createProviderAiEngine({
   textEndpoint:process.env.DOUBAO_RESPONSES_ENDPOINT,
   textModel:process.env.DOUBAO_TEXT_MODEL,
   textApiKey:process.env.DOUBAO_API_KEY,
-  timeoutMs:positiveInteger(process.env.AI_IMAGE_TIMEOUT_MS,120_000),
+  timeoutMs:imageTimeoutMs,
   allowDemo:String(process.env.ENABLE_PRESENTATION_DEMO||"false").toLowerCase()==="true",
 });
 const service=createAiGenerationService(createPostgresAiGenerationRepository(runtime.database),engine);
@@ -56,14 +59,15 @@ const notificationBatchSize=Math.min(200,positiveInteger(process.env.NOTIFICATIO
 const once=process.argv.includes("--once");
 let stopping=false;
 let lastHeartbeat=0;
+let lastGenerationRecovery=0;
 let lastCommerceMaintenance=0;
 let lastNotificationDispatch=0;
 for(const signal of ["SIGINT","SIGTERM"] as const)process.once(signal,()=>{stopping=true;});
 
 try {
   await runtime.initialize();
-  await service.recoverStale(new Date(Date.now()-120_000).toISOString());
   do {
+    if(Date.now()-lastGenerationRecovery>=AI_GENERATION_RECOVERY_INTERVAL_MS){lastGenerationRecovery=Date.now();try{await service.recoverStale(aiGenerationStaleBefore());}catch(error){const message=error instanceof Error?error.message:"AI generation recovery failed";process.stderr.write(`${JSON.stringify({level:"error",event:"ai_generation_recovery_failed",workerId,message})}\n`);}}
     if(Date.now()-lastHeartbeat>=15_000){await service.heartbeat(workerId);lastHeartbeat=Date.now();}
     if(Date.now()-lastCommerceMaintenance>=15_000){try{await commerceRepository.expirePendingOrders(100);}catch(error){const message=error instanceof Error?error.message:"Commerce maintenance failed";process.stderr.write(`${JSON.stringify({level:"error",event:"commerce_pending_order_expiry_failed",workerId,message})}\n`);}lastCommerceMaintenance=Date.now();}
     if(Date.now()-lastNotificationDispatch>=notificationPollMs){
@@ -73,7 +77,7 @@ try {
       }
       lastNotificationDispatch=Date.now();
     }
-    try { await service.processNext(workerId,90); }
+    try { await service.processNext(workerId,generationLeaseSeconds); }
     catch(error){
       const message=error instanceof Error?error.message:"AI worker failed";
       process.stderr.write(`${JSON.stringify({level:"error",event:"ai_worker_job_failed",workerId,message})}\n`);
