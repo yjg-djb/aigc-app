@@ -1,3 +1,4 @@
+import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { AiGenerationJob } from "./aiTypes.ts";
 
 export const AI_POLL_DELAYS_MS = [1_000, 1_600, 2_500, 4_000, 6_500, 8_000] as const;
@@ -23,6 +24,41 @@ export type AiPollOptions = {
   readonly maximumPolls?: number;
 };
 
+function pollAuthorityInvalid(reason: string): never {
+  throw new MobileApiError({
+    kind: "protocol",
+    code: "AI_GENERATION_POLL_AUTHORITY_INVALID",
+    message: "AI 生成状态已失去连续性，请重新读取。",
+    details: { reason },
+  });
+}
+
+export function assertAiPollProgress(previous: AiGenerationJob, next: AiGenerationJob): AiGenerationJob {
+  const immutable = previous.id === next.id
+    && previous.createdAt === next.createdAt
+    && previous.mode === next.mode
+    && previous.model === next.model
+    && previous.billing.estimatedCredits === next.billing.estimatedCredits
+    && previous.billing.priceVersion === next.billing.priceVersion
+    && previous.billing.failurePolicy === next.billing.failurePolicy;
+  if (!immutable) pollAuthorityInvalid("identity");
+  if (next.attemptCount < previous.attemptCount) pollAuthorityInvalid("attempt-regressed");
+  if (new Date(next.updatedAt).getTime() < new Date(previous.updatedAt).getTime()) pollAuthorityInvalid("updated-at-regressed");
+  if (previous.status === "cancelling" && next.status !== "cancelling" && next.status !== "cancelled") {
+    pollAuthorityInvalid("cancellation-reversed");
+  }
+  if (isAiGenerationTerminal(previous.status)) {
+    const unchanged = previous.status === next.status
+      && previous.attemptCount === next.attemptCount
+      && previous.imageUrl === next.imageUrl
+      && previous.errorMessage === next.errorMessage
+      && previous.retryable === next.retryable
+      && previous.completedAt === next.completedAt;
+    if (!unchanged) pollAuthorityInvalid("terminal-mutated");
+  }
+  return next;
+}
+
 export async function pollAiGeneration(options: AiPollOptions): Promise<AiPollOutcome> {
   let job = options.initialJob;
   if (isAiGenerationTerminal(job.status)) return { status: "terminal", job };
@@ -31,7 +67,7 @@ export async function pollAiGeneration(options: AiPollOptions): Promise<AiPollOu
     if (options.signal?.aborted) return { status: "paused", reason: "client-stopped", job };
     await options.wait(nextAiPollDelay(attempt));
     if (options.signal?.aborted) return { status: "paused", reason: "client-stopped", job };
-    job = await options.load();
+    job = assertAiPollProgress(job, await options.load());
     if (isAiGenerationTerminal(job.status)) return { status: "terminal", job };
   }
   return { status: "paused", reason: "attempt-limit", job };

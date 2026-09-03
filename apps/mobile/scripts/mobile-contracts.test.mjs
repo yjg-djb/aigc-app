@@ -36,7 +36,7 @@ import {
 } from "../src/shared/ai/agentContractDecoder.ts";
 import { assessMobileAgentTaskGate } from "../src/shared/ai/agentContractGate.ts";
 import { decodeAiGenerationJob } from "../src/shared/ai/aiDecoder.ts";
-import { pollAiGeneration } from "../src/shared/ai/aiPolling.ts";
+import { assertAiPollProgress, pollAiGeneration } from "../src/shared/ai/aiPolling.ts";
 import { createAiRepository } from "../src/shared/ai/aiRepository.ts";
 import { settlePublicRead } from "../src/shared/api/publicReadState.ts";
 import {
@@ -2643,6 +2643,7 @@ test("polls AI jobs with bounded backoff without manufacturing a client-side fai
     imageUrl: "https://assets.example.com/result.png",
     completedAt: "2026-08-23T02:02:00.000Z",
     retryable: false,
+    attemptCount: 1,
   });
   const delays = [];
   const states = [runningJob, succeededJob];
@@ -3619,6 +3620,19 @@ test("gives every mobile press target an explicit accessibility role", async () 
     const pressables = source.match(/<Pressable\b[\s\S]*?>/g) ?? [];
     assert.ok(pressables.every((tag) => /accessibilityRole=/.test(tag)), `${entry} contains a Pressable without an accessibility role`);
   }
+});
+
+test("rejects identity, attempt, time, and cancellation regressions during one AI poll", async () => {
+  const running = decodeAiGenerationJob({...aiJobApiFixture,status:"processing",attemptCount:2,startedAt:"2026-08-23T02:01:00.000Z",updatedAt:"2026-08-23T02:02:00.000Z"});
+  const cancelling = {...running,status:"cancelling",cancelRequestedAt:"2026-08-23T02:02:30.000Z",updatedAt:"2026-08-23T02:03:00.000Z"};
+  const invalid = [
+    {...running,id:"81000000-0000-4000-8000-000000000001"},
+    {...running,attemptCount:1,updatedAt:"2026-08-23T02:03:00.000Z"},
+    {...running,updatedAt:"2026-08-23T02:01:59.999Z"},
+    {...cancelling,status:"running",cancelRequestedAt:null,updatedAt:"2026-08-23T02:04:00.000Z"},
+  ];
+  for(const next of invalid)assert.throws(()=>assertAiPollProgress(next===invalid[3]?cancelling:running,next),(error)=>isMobileApiError(error)&&error.code==="AI_GENERATION_POLL_AUTHORITY_INVALID");
+  await assert.rejects(pollAiGeneration({initialJob:running,load:async()=>({...running,attemptCount:1,updatedAt:"2026-08-23T02:03:00.000Z"}),wait:async()=>{},maximumPolls:1}),(error)=>isMobileApiError(error)&&error.code==="AI_GENERATION_POLL_AUTHORITY_INVALID"&&error.retryable===false);
 });
 
 test("rejects contradictory AI job authority before polling or rendering success",()=>{
