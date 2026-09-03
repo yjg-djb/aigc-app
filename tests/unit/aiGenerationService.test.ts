@@ -191,6 +191,7 @@ describe("AI generation service",()=>{
     await expect(service.retryDesign(buyerB,String(design.sessionId),body)).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
     await expect(service.manualTask(admin,String(failureTask.id))).resolves.toMatchObject({sourceId:`${generationKey}:1`,status:"open",version:1,events:[]});
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:92,reservedCredits:4,lifetimeChargedCredits:4,activeCount:1});
+    await expect(repository.claimNext("design-retry-superseded",90)).resolves.toMatchObject({id:generationKey,status:"processing",attempt_count:2});await expect(service.retryDesign(buyerA,String(design.sessionId),body)).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_RETRY_RECEIPT_SUPERSEDED"});await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:92,reservedCredits:4,lifetimeChargedCredits:4,activeCount:1});
   });
 
   it("cancels only the active job bound to the exact design-session version",async()=>{

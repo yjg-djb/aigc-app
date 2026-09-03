@@ -138,8 +138,10 @@ export function createPostgresAiGenerationRepository(database:Database):AiGenera
     if(receipt){
       const matches=String(receipt.user_id)===userId&&String(receipt.session_id)===sessionId&&String(receipt.generation_id)===generationId&&Number(receipt.expected_session_version)===expectedSessionVersion&&String(receipt.expected_price_version)===expectedPriceVersion&&String(receipt.request_fingerprint)===requestFingerprint;
       if(!matches)throw aiGenerationError("设计重试幂等键已用于其他请求",409,"AI_DESIGN_RETRY_IDEMPOTENCY_CONFLICT");
-      const current=first(await tx.query<Row>("select * from ai_design_sessions where id=$1::uuid and user_id=$2::uuid",[sessionId,userId])),existing=first(await tx.query<Row>("select * from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid",[generationId,userId]));
+      const current=first(await tx.query<Row>("select * from ai_design_sessions where id=$1::uuid and user_id=$2::uuid",[sessionId,userId])),existing=first(await tx.query<Row>("select * from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid",[generationId,userId])),reservation=first(await tx.query<Row>("select status from ai_credit_reservations where generation_id=$1::uuid and user_id=$2::uuid and attempt_count=$3 and price_version=$4",[generationId,userId,receipt.reserved_attempt_count,expectedPriceVersion]));
       if(!current||!existing)throw aiGenerationError("设计重试回执缺少权威目标",409,"AI_DESIGN_RETRY_RECEIPT_INVALID");
+      const finalDesign=object(current.final_design),superseded=Number(current.version)!==Number(receipt.result_session_version)||String(current.status)!=="active"||String(current.current_stage)!=="visual_generation"||String(finalDesign.status)!=="generating"||String(finalDesign.activeGenerationId)!==generationId||String(existing.status)!=="queued"||Number(existing.attempt_count)+1!==Number(receipt.reserved_attempt_count)||Boolean(existing.provider_invoked)||existing.lease_owner!==null||String(reservation?.status||"")!=="reserved";
+      if(superseded)throw aiGenerationError("设计重试回执已被后续状态取代，请读取最新会话",409,"AI_DESIGN_RETRY_RECEIPT_SUPERSEDED");
       return{session:designSession(current),job:job(existing),replayed:true};
     }
     const current=first(await tx.query<Row>("select * from ai_design_sessions where id=$1::uuid and user_id=$2::uuid for update",[sessionId,userId]));
