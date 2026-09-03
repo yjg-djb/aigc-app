@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b53";
+export const API_CONTRACT_VERSION = "2026-09-04-b54";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -141,7 +141,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic intent receipt, cleared derived strategies, exact authority re-read)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/strategies",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic strategies receipt, exact authority re-read)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/generate",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, expected session version, atomic job/session admission, receipt headers)" },
-  { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, receipt headers)" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, independent failed-attempt operations task, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic job/session cancellation, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version and observed nullable terminal generation, atomic reset receipt, exact authority re-read)" },

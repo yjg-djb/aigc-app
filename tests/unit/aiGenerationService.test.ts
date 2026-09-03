@@ -81,7 +81,7 @@ describe("AI generation service",()=>{
     await expect(service.processNext("worker-fail",90)).rejects.toThrow("provider unavailable");
     await expect(service.generation(buyerA,String(created.generationId))).resolves.toMatchObject({status:"failed",retryable:true,attemptCount:1});
     await expect(service.worker(admin,"worker-fail")).resolves.toMatchObject({status:"degraded",failedCount:1});const operations=await service.operations(admin);expect(operations).toMatchObject({health:{worker:{totalCount:1,freshCount:1,staleCount:0,degradedCount:1}},manual:{open:1},reliability:{failed24h:1}});
-    const retried=await service.retryGeneration(buyerA,String(created.generationId),{billingPriceVersion:"2026-08-02-scene-v1"});expect(retried).toMatchObject({status:"queued"});
+    const failureTasks=await service.manualTasks(admin,{status:"open",taskType:"generation_failure",cursor:null,limit:20}) as {items:readonly Record<string,unknown>[]},failureTask=failureTasks.items[0]!;await service.operateManualTask(admin,String(failureTask.id),{action:"claim",reason:"领取失败任务复核",expected_status:"open",expected_version:1,idempotency_key:"a6010000-0000-4000-8000-000000000006"});await service.operateManualTask(admin,String(failureTask.id),{action:"retry_generation",reason:"确认上游暂时失败可重试",expected_status:"in_progress",expected_version:2,expected_generation_status:"failed",expected_generation_attempt_count:1,idempotency_key:"a6020000-0000-4000-8000-000000000006"});const retried=await service.generation(buyerA,String(created.generationId)) as Record<string,unknown>;expect(retried).toMatchObject({status:"queued",attemptCount:1});
     await expect(service.cancelGeneration(buyerA,String(created.generationId),{expected_status:"queued",expected_attempt_count:retried.attemptCount,idempotency_key:"a6100000-0000-4000-8000-000000000006"})).resolves.toMatchObject({replayed:false,item:{status:"cancelled"}});
   });
 
@@ -92,8 +92,7 @@ describe("AI generation service",()=>{
     await service.generate(buyerA,"product",{...input,idempotency_key:generationId});
     const staleClaim=await repository.claimNext(workerId,90),staleFence=generationAttemptFence(staleClaim!,workerId);
     await expect(repository.recoverStale(new Date(Date.now()+120_000).toISOString())).resolves.toEqual([expect.objectContaining({id:generationId,status:"failed",attempt_count:1})]);
-    await expect(service.manualTasks(admin,{status:"open",taskType:"generation_failure",cursor:null,limit:20})).resolves.toMatchObject({items:[{sourceType:"generation_attempt",sourceId:`${generationId}:1`,reason:"Worker lease expired"}]});
-    await expect(service.retryGeneration(buyerA,generationId,{billingPriceVersion:"2026-08-02-product-v1"})).resolves.toMatchObject({status:"queued",attemptCount:1});
+    const failurePage=await service.manualTasks(admin,{status:"open",taskType:"generation_failure",cursor:null,limit:20}) as {items:readonly Record<string,unknown>[]},failureTask=failurePage.items[0]!;expect(failureTask).toMatchObject({sourceType:"generation_attempt",sourceId:`${generationId}:1`,reason:"Worker lease expired"});await service.operateManualTask(admin,String(failureTask.id),{action:"claim",reason:"领取租约失败复核",expected_status:"open",expected_version:1,idempotency_key:"a6160000-0000-4000-8000-000000000006"});await expect(service.operateManualTask(admin,String(failureTask.id),{action:"retry_generation",reason:"确认租约失败可以重试",expected_status:"in_progress",expected_version:2,expected_generation_status:"failed",expected_generation_attempt_count:1,idempotency_key:"a6170000-0000-4000-8000-000000000006"})).resolves.toMatchObject({replayed:false,item:{status:"resolved",generation:{status:"queued",attemptCount:1}}});
     const currentClaim=await repository.claimNext(workerId,90),currentFence=generationAttemptFence(currentClaim!,workerId),result=await successEngine.generate(currentClaim!.input,currentClaim!.kind,currentClaim!.user_id,currentClaim!.id);
     expect(currentFence.attemptCount).toBe(2);
     await expect(repository.markProviderInvoked(staleFence)).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_LEASE_FENCE_CONFLICT"});
@@ -185,10 +184,12 @@ describe("AI generation service",()=>{
     await service.generateDesign(buyerA,String(design.sessionId),{strategyId:"direction-1",expected_version:Number(strategies.version),idempotency_key:generationKey});
     await expect(service.processNext("design-failure",90)).rejects.toThrow("temporary provider failure");
     const failed=await service.designSession(buyerA,String(design.sessionId)) as Record<string,unknown>,expectedVersion=Number(failed.version),retryKey="ac000000-0000-4000-8000-000000000012",body={generationId:generationKey,billingPriceVersion:"2026-08-02-product-v1",expected_version:expectedVersion,idempotency_key:retryKey};
+    const failurePage=await service.manualTasks(admin,{status:"open",taskType:"generation_failure",cursor:null,limit:20}) as {items:readonly Record<string,unknown>[]},failureTask=failurePage.items[0]!;expect(failureTask).toMatchObject({sourceType:"generation_attempt",sourceId:`${generationKey}:1`,status:"open",version:1});
     await expect(service.retryDesign(buyerA,String(design.sessionId),body)).resolves.toMatchObject({replayed:false,item:{generationId:generationKey,sessionVersion:expectedVersion+1,status:"queued"}});
     await expect(service.retryDesign(buyerA,String(design.sessionId),body)).resolves.toMatchObject({replayed:true,item:{generationId:generationKey,sessionVersion:expectedVersion+1}});
     await expect(service.retryDesign(buyerA,String(design.sessionId),{...body,billingPriceVersion:"changed-price"})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_RETRY_IDEMPOTENCY_CONFLICT"});
     await expect(service.retryDesign(buyerB,String(design.sessionId),body)).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
+    await expect(service.manualTask(admin,String(failureTask.id))).resolves.toMatchObject({sourceId:`${generationKey}:1`,status:"open",version:1,events:[]});
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:92,reservedCredits:4,lifetimeChargedCredits:4,activeCount:1});
   });
 

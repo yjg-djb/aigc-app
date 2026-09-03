@@ -92,7 +92,6 @@ export interface AiGenerationRepository{
   findJob(userId:string,generationId:string):Promise<GenerationJob|null>;
   findJobs(userId:string,generationIds:readonly string[]):Promise<readonly GenerationJob[]>;
   requestCancellation(userId:string,generationId:string,expectedStatus:"queued"|"processing",expectedAttemptCount:number,idempotencyKey:string,requestFingerprint:string):Promise<GenerationCancellationResult>;
-  retry(userId:string,generationId:string,expectedPriceVersion:string,safety:SafetyAssessment):Promise<GenerationJob>;
   claimNext(workerId:string,leaseSeconds:number):Promise<GenerationJob|null>;
   markProviderInvoked(fence:GenerationAttemptFence):Promise<void>;
   complete(fence:GenerationAttemptFence,result:AiProviderResult):Promise<GenerationJob>;

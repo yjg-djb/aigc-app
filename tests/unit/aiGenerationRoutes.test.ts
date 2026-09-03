@@ -35,6 +35,7 @@ describe("AI generation routes",()=>{
     expect(service.createDesignSession).toHaveBeenCalledWith(principal,{idempotency_key:key});expect(service.queueDisplayAngle).toHaveBeenCalledWith(principal,"d1000000-0000-4000-8000-000000000001","side",{idempotency_key:key});
     expect(designResponse.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(designResponse.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(send).toHaveBeenCalledWith(designResponse,201,{sessionId:"design"});
     await expect(route({req:request("POST"),res:{} as ServerResponse,url:new URL("http://test/api/ai/worker/claim")})).resolves.toBe(false);
+    await expect(route({req:request("POST",key),res:response(),url:new URL("http://test/api/ai/generations/d1000000-0000-4000-8000-000000000001/retry")})).resolves.toBe(false);
   });
 
   it("publishes a verified receipt for atomic design generation admission",async()=>{
