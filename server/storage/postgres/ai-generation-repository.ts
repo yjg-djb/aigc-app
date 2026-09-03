@@ -174,6 +174,8 @@ export function createPostgresAiGenerationRepository(database:Database):AiGenera
       if(!matches)throw aiGenerationError("设计应用幂等键已用于其他请求",409,"AI_DESIGN_APPLY_IDEMPOTENCY_CONFLICT");
       const current=first(await tx.query<Row>("select * from ai_design_sessions where id=$1::uuid and user_id=$2::uuid",[sessionId,userId])),existing=first(await tx.query<Row>("select * from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid",[generationId,userId]));
       if(!current||!existing)throw aiGenerationError("设计应用回执缺少权威目标",409,"AI_DESIGN_APPLY_RECEIPT_INVALID");
+      const finalDesign=object(current.final_design),completedAt=new Date(String(existing.completed_at||"")).getTime(),receiptCompletedAt=new Date(String(receipt.generation_completed_at||"")).getTime(),superseded=Number(current.version)!==Number(receipt.result_session_version)||String(current.status)!=="completed"||String(current.current_stage)!=="completed"||String(finalDesign.status)!=="completed"||String(finalDesign.appliedGenerationId)!==generationId||String(finalDesign.generationId)!==generationId||String(finalDesign.imageUrl)!==String(receipt.generation_image_url)||String(finalDesign.activeGenerationId||"")!==""||String(existing.kind)!=="product"||String(existing.status)!=="completed"||String(existing.image_url)!==String(receipt.generation_image_url)||!Number.isFinite(completedAt)||completedAt!==receiptCompletedAt;
+      if(superseded)throw aiGenerationError("设计应用回执已被后续状态取代，请读取最新会话",409,"AI_DESIGN_APPLY_RECEIPT_SUPERSEDED");
       return{session:designSession(current),job:job(existing),replayed:true};
     }
     const current=first(await tx.query<Row>("select * from ai_design_sessions where id=$1::uuid and user_id=$2::uuid for update",[sessionId,userId]));

@@ -136,6 +136,8 @@ describe("AI generation service",()=>{
     await expect(service.applyDesign(buyerA,String(design.sessionId),applyBody)).resolves.toMatchObject({replayed:false,item:{status:"completed",version:applyVersion+1,finalDesign:{appliedGenerationId:designKey}}});
     await expect(service.applyDesign(buyerA,String(design.sessionId),applyBody)).resolves.toMatchObject({replayed:true,item:{status:"completed",version:applyVersion+1}});
     await expect(service.applyDesign(buyerA,String(design.sessionId),{...applyBody,generationId:unrelatedKey})).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_APPLY_IDEMPOTENCY_CONFLICT"});
+    await expect(service.resetDesign(buyerA,String(design.sessionId),{generationId:designKey,expected_version:applyVersion+1,idempotency_key:"aa900000-0000-4000-8000-000000000009"})).resolves.toMatchObject({replayed:false,item:{status:"active",version:applyVersion+2,currentStage:"strategy_generation",finalDesign:{}}});
+    await expect(service.applyDesign(buyerA,String(design.sessionId),applyBody)).rejects.toMatchObject({statusCode:409,code:"AI_DESIGN_APPLY_RECEIPT_SUPERSEDED"});
 
     const displayKey="aa000000-0000-4000-8000-000000000010",sideKey="aa000000-0000-4000-8000-000000000011",backKey="aa000000-0000-4000-8000-000000000012";
     const displayInput={workKey:"work-a",title:"纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input,idempotency_key:displayKey};
