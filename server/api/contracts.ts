@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b62";
+export const API_CONTRACT_VERSION = "2026-09-04-b63";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -167,7 +167,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/operations/ai/tasks?status&task_type&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiManualTaskSummary[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status/task-type-bound keyset cursor)" },
   { method:"GET",path:"/api/admin/operations/ai/tasks/:taskId",access:"admin",successStatus:200,successShape:"AiManualTask (exact authority; admin AAL2; latest 20 events plus eventHistory summary)" },
   { method:"GET",path:"/api/admin/operations/ai/tasks/:taskId/events?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiManualTaskEvent[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/task-bound newest-first keyset cursor)" },
-  { method:"PATCH",path:"/api/admin/operations/ai/tasks/:taskId",access:"admin",successStatus:200,successShape:"AiManualTask (admin AAL2, matching header/body key, exact failed-attempt task resolved by a retry bound to the queued next-attempt reservation, immutable receipt headers)" },
+  { method:"PATCH",path:"/api/admin/operations/ai/tasks/:taskId",access:"admin",successStatus:200,successShape:"AiManualTask (admin AAL2, matching header/body key, immutable exact-result receipt; replay only while receipt-bound task/generation/reservation authority remains exact)" },
   { method:"GET",path:"/api/after-sales?status&orderId&cursor&limit",access:"user",successStatus:200,successShape:"{ items: AfterSaleRequest[], next_cursor: string | null }" },
   { method:"GET",path:"/api/after-sales/:requestId",access:"user",successStatus:200,successShape:"AfterSaleRequest (owned exact projection)" },
   { method:"POST",path:"/api/after-sales",access:"user",successStatus:201,successShape:"AfterSaleRequest + IdempotencyReceiptHeaders" },

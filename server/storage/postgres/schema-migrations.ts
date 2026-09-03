@@ -3099,6 +3099,31 @@ end$$;
 `;
 const aiTemplateUsageEventResultAuthorityMigration:PostgresMigration={id:"0090_ai_template_usage_event_result_authority",checksum:createHash("sha256").update(aiTemplateUsageEventResultAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiTemplateUsageEventResultAuthoritySql);}};
 
+const aiManualTaskOperationReceiptAuthoritySql=`
+alter table ai_manual_task_events add column receipt_version smallint not null default 1;
+alter table ai_manual_task_events add column result_generation_attempt_count integer;
+alter table ai_manual_task_events add column result_generation_updated_at timestamptz;
+alter table ai_manual_task_events drop constraint ai_manual_task_event_authority_shape;
+alter table ai_manual_task_events add constraint ai_manual_task_event_authority_shape check(
+ (request_fingerprint is null and receipt_version=1 and expected_task_version is null and result_task_version is null and expected_generation_status is null and expected_generation_attempt_count is null and result_generation_status is null and result_generation_attempt_count is null and result_generation_updated_at is null)
+ or (request_fingerprint~'^[0-9a-f]{64}$' and actor_id is not null and receipt_version in(1,2) and expected_task_version>=1 and result_task_version=expected_task_version+1
+  and ((action='retry_generation' and expected_generation_status='failed' and expected_generation_attempt_count between 1 and 3 and result_generation_status='queued') or (action<>'retry_generation' and expected_generation_status is null and expected_generation_attempt_count is null))
+  and ((receipt_version=1 and result_generation_attempt_count is null and result_generation_updated_at is null) or (receipt_version=2 and ((result_generation_status is null and result_generation_attempt_count is null and result_generation_updated_at is null) or (result_generation_status in('queued','processing','cancel_requested','completed','failed','cancelled') and result_generation_attempt_count between 0 and 3 and result_generation_updated_at is not null)))))
+);
+create or replace function validate_ai_manual_task_operation_event() returns trigger language plpgsql as $$begin
+ if new.request_fingerprint is null then return new;end if;
+ if new.receipt_version<>2 then raise exception 'AI_MANUAL_TASK_RECEIPT_VERSION_INVALID' using errcode='23514';end if;
+ if not exists(select 1 from ai_manual_tasks t where t.id=new.task_id and t.version=new.result_task_version and t.status=new.to_status and t.updated_at is not distinct from new.created_at and ((new.action='claim' and new.from_status='open' and new.to_status='in_progress' and t.assigned_to=new.actor_id and t.resolution is null and t.resolved_at is null) or (new.action in('resolve','dismiss') and new.from_status='in_progress' and new.to_status=case when new.action='resolve' then 'resolved' else 'dismissed' end and t.assigned_to=new.actor_id and t.resolution=new.reason and t.resolved_at is not distinct from new.created_at) or (new.action='retry_generation' and new.from_status='in_progress' and new.to_status='resolved' and t.assigned_to=new.actor_id and t.resolution=new.reason and t.resolved_at is not distinct from new.created_at))) then raise exception 'AI_MANUAL_TASK_EVENT_TASK_INVALID' using errcode='23514';end if;
+ if new.result_generation_status is null then
+  if exists(select 1 from ai_manual_tasks t where t.id=new.task_id and t.generation_id is not null) then raise exception 'AI_MANUAL_TASK_EVENT_GENERATION_SNAPSHOT_INVALID' using errcode='23514';end if;
+ elsif not exists(select 1 from ai_manual_tasks t join ai_generation_jobs j on j.id=t.generation_id where t.id=new.task_id and j.status=new.result_generation_status and j.attempt_count=new.result_generation_attempt_count and j.updated_at is not distinct from new.result_generation_updated_at) then raise exception 'AI_MANUAL_TASK_EVENT_GENERATION_SNAPSHOT_INVALID' using errcode='23514';
+ end if;
+ if new.action='retry_generation' and not exists(select 1 from ai_manual_tasks t join ai_generation_jobs j on j.id=t.generation_id where t.id=new.task_id and t.task_type='generation_failure' and t.source_type='generation_attempt' and t.source_id=j.id::text||':'||new.expected_generation_attempt_count::text and j.status='queued' and j.attempt_count=new.expected_generation_attempt_count and j.retryable and exists(select 1 from ai_credit_reservations r where r.generation_id=j.id and r.user_id=j.user_id and r.attempt_count=new.expected_generation_attempt_count+1 and r.status='reserved')) then raise exception 'AI_MANUAL_TASK_EVENT_GENERATION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+`;
+const aiManualTaskOperationReceiptAuthorityMigration:PostgresMigration={id:"0091_ai_manual_task_operation_receipt_authority",checksum:createHash("sha256").update(aiManualTaskOperationReceiptAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskOperationReceiptAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3190,4 +3215,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDisplaySessionCreateReceiptAuthorityMigration,
   aiDisplayAngleAdmissionReceiptAuthorityMigration,
   aiTemplateUsageEventResultAuthorityMigration,
+  aiManualTaskOperationReceiptAuthorityMigration,
 ];
