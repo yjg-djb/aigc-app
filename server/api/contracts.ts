@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b50";
+export const API_CONTRACT_VERSION = "2026-09-04-b51";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -156,7 +156,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)" },
   { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
   { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
-  { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard (includes redacted guide processing/outcome-unknown/action-required aggregates; no guide content)" },
+  { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard (includes fixed six-type manual-task open/in-progress/high-priority/oldest-active aggregates and redacted guide aggregates; no task/guide content)" },
   { method:"GET",path:"/api/admin/operations/ai/generations?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationOperationsItem[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status-bound newest-first keyset cursor; content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/generations/:generationId",access:"admin",successStatus:200,successShape:"AiGenerationOperationsItem (exact current operational authority; admin AAL2; content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/generations/:generationId/evidence?kind&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationAttemptEvidence[]|AiGenerationSafetyEvidence[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/generation/kind-bound newest-first keyset; provider-request/content-redacted)" },

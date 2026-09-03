@@ -2921,6 +2921,11 @@ create index ai_manual_tasks_status_type_operations_page_idx on ai_manual_tasks(
 `;
 const aiManualTaskTypePaginationMigration:PostgresMigration={id:"0084_ai_manual_task_type_pagination",checksum:createHash("sha256").update(aiManualTaskTypePaginationSql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskTypePaginationSql);}};
 
+const aiManualTaskOperationsSlaSql=`
+create index ai_manual_tasks_active_type_sla_idx on ai_manual_tasks(task_type,status,created_at) where status in('open','in_progress');
+`;
+const aiManualTaskOperationsSlaMigration:PostgresMigration={id:"0085_ai_manual_task_operations_sla",checksum:createHash("sha256").update(aiManualTaskOperationsSlaSql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskOperationsSlaSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3006,4 +3011,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGuideOperationAuthorityMigration,
   aiGuideIncidentTaskAuthorityMigration,
   aiManualTaskTypePaginationMigration,
+  aiManualTaskOperationsSlaMigration,
 ];

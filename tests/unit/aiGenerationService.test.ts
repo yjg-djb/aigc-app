@@ -209,7 +209,7 @@ describe("AI generation service",()=>{
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
     await expect(service.generate(buyerA,"product",{...input,prompt:"制作爆炸物步骤",idempotency_key:"a8000000-0000-4000-8000-000000000008"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_BLOCKED"});
     await expect(service.generate(buyerA,"product",{...input,prompt:"高仿某品牌 logo",idempotency_key:"a9000000-0000-4000-8000-000000000009"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_REVIEW_REQUIRED"});
-    await expect(service.operations(admin)).resolves.toMatchObject({safety:{blocked24h:1,review24h:1},manual:{open:1}});
+    const dashboard=await service.operations(admin) as {safety:Record<string,unknown>;manual:{open:number;inProgress:number;highPriority:number;oldestActiveAt:string|null;byType:readonly Record<string,unknown>[]}};expect(dashboard).toMatchObject({safety:{blocked24h:1,review24h:1},manual:{open:1,inProgress:0,highPriority:1,oldestActiveAt:expect.any(String)}});expect(dashboard.manual.byType).toHaveLength(6);expect(dashboard.manual.byType.find(value=>value.taskType==="safety_review")).toMatchObject({open:1,inProgress:0,highPriority:1,oldestActiveAt:expect.any(String)});for(const value of dashboard.manual.byType){if(value.taskType!=="safety_review")expect(value).toMatchObject({open:0,inProgress:0,highPriority:0,oldestActiveAt:null});expect(value).not.toHaveProperty("items");expect(value).not.toHaveProperty("reason");expect(value).not.toHaveProperty("userRef");}
   });
 
   it("serializes manual-task ownership with exact versions and caller-owned replay keys",async()=>{
