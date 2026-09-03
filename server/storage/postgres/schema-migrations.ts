@@ -2926,6 +2926,28 @@ create index ai_manual_tasks_active_type_sla_idx on ai_manual_tasks(task_type,st
 `;
 const aiManualTaskOperationsSlaMigration:PostgresMigration={id:"0085_ai_manual_task_operations_sla",checksum:createHash("sha256").update(aiManualTaskOperationsSlaSql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskOperationsSlaSql);}};
 
+const aiManualTaskSourceAuthoritySql=`
+update ai_manual_tasks set source_id=user_id::text||':'||source_id where task_type='safety_review' and source_type='safety_event' and source_id not like user_id::text||':%';
+do $$begin
+ if exists(select 1 from ai_manual_tasks t left join ai_generation_jobs j on j.id=t.generation_id where t.task_type='generation_failure' and (t.generation_id is null or t.source_type<>'generation_job' or t.source_id<>t.generation_id::text or j.id is null or j.user_id<>t.user_id)) then raise exception 'AI_MANUAL_TASK_GENERATION_SOURCE_BACKFILL_INVALID' using errcode='23514';end if;
+ if exists(select 1 from ai_manual_tasks t where t.task_type='safety_review' and (t.generation_id is not null or t.source_type<>'safety_event' or t.title<>'AI 生成请求需要人工安全复核' or t.priority<>'high' or not exists(select 1 from ai_generation_safety_events e where e.user_id=t.user_id and e.decision='review' and t.source_id=t.user_id::text||':'||e.input_fingerprint))) then raise exception 'AI_MANUAL_TASK_SAFETY_SOURCE_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+create or replace function guard_ai_manual_task_source_authority() returns trigger language plpgsql as $$declare identity_changed boolean;begin
+ if tg_op='DELETE' then raise exception 'AI_MANUAL_TASK_SOURCE_IMMUTABLE' using errcode='23514';end if;
+ if tg_op='INSERT' then identity_changed:=true;else identity_changed:=(new.generation_id,new.user_id,new.task_type,new.source_type,new.source_id,new.title,new.created_at) is distinct from (old.generation_id,old.user_id,old.task_type,old.source_type,old.source_id,old.title,old.created_at);end if;
+ if new.task_type in('cost_anomaly','worker_incident','quota_review') then
+  if tg_op='INSERT' then raise exception 'AI_MANUAL_TASK_PRODUCER_UNAVAILABLE' using errcode='23514';end if;
+  if identity_changed or (new.priority,new.reason) is distinct from (old.priority,old.reason) then raise exception 'AI_MANUAL_TASK_LEGACY_SOURCE_IMMUTABLE' using errcode='23514';end if;
+  return new;
+ end if;
+ if identity_changed and new.task_type='generation_failure' and (new.generation_id is null or new.source_type<>'generation_job' or new.source_id<>new.generation_id::text or new.title<>'AI 生成任务失败' or not exists(select 1 from ai_generation_jobs j where j.id=new.generation_id and j.user_id=new.user_id and j.status='failed')) then raise exception 'AI_MANUAL_TASK_GENERATION_SOURCE_INVALID' using errcode='23514';end if;
+ if identity_changed and new.task_type='safety_review' and (new.generation_id is not null or new.source_type<>'safety_event' or new.title<>'AI 生成请求需要人工安全复核' or new.priority<>'high' or not exists(select 1 from ai_generation_safety_events e where e.user_id=new.user_id and e.decision='review' and new.source_id=new.user_id::text||':'||e.input_fingerprint)) then raise exception 'AI_MANUAL_TASK_SAFETY_SOURCE_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_manual_task_source_authority_guard before insert or update or delete on ai_manual_tasks for each row execute function guard_ai_manual_task_source_authority();
+`;
+const aiManualTaskSourceAuthorityMigration:PostgresMigration={id:"0086_ai_manual_task_source_authority",checksum:createHash("sha256").update(aiManualTaskSourceAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskSourceAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3012,4 +3034,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGuideIncidentTaskAuthorityMigration,
   aiManualTaskTypePaginationMigration,
   aiManualTaskOperationsSlaMigration,
+  aiManualTaskSourceAuthorityMigration,
 ];

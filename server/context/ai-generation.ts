@@ -41,6 +41,7 @@ export interface TemplateUsageMutationResult{readonly usage:TemplateUsage;readon
 export type ManualTaskStatus="open"|"in_progress"|"resolved"|"dismissed";
 export const MANUAL_TASK_TYPES=["generation_failure","safety_review","cost_anomaly","worker_incident","quota_review","guide_outcome_unknown"] as const;
 export type ManualTaskType=(typeof MANUAL_TASK_TYPES)[number];
+export const MANUAL_TASK_ACTIVE_PRODUCER_TYPES:readonly ManualTaskType[]=["generation_failure","safety_review","guide_outcome_unknown"];
 export type ManualTaskAction="claim"|"resolve"|"dismiss"|"retry_generation";
 export interface ManualTaskOperationInput{readonly action:ManualTaskAction;readonly reason:string;readonly expectedTaskVersion:number;readonly expectedTaskStatus:"open"|"in_progress";readonly idempotencyKey:string;readonly expectedGenerationStatus:"failed"|null;readonly expectedGenerationAttemptCount:number|null;}
 export interface ManualTaskOperationResult{readonly task:Record<string,unknown>;readonly replayed:boolean;}
