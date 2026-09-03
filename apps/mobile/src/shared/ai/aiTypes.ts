@@ -83,6 +83,12 @@ export type AiDesignGenerationInput = {
   readonly extra?: Readonly<Record<string, unknown>>;
 };
 
+export type AiDesignIntentInput = {
+  readonly prompt: string;
+  readonly history?: readonly unknown[];
+  readonly expectedVersion: number;
+};
+
 export type AiDesignRetryInput = {
   readonly generationId: string;
   readonly expectedVersion: number;

@@ -2,6 +2,7 @@ import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { mutateDesignApply } from "./aiDesignApplyMutation.ts";
 import { mutateDesignCancel } from "./aiDesignCancelMutation.ts";
+import { mutateDesignIntent } from "./aiDesignIntentMutation.ts";
 import { mutateDesignReset } from "./aiDesignResetMutation.ts";
 import {
   decodeAiDesignSession,
@@ -15,6 +16,7 @@ import type {
   AiDesignApplyInput,
   AiDesignCancelInput,
   AiDesignGenerationInput,
+  AiDesignIntentInput,
   AiDesignRetryInput,
   AiDesignResetInput,
   AiDisplayAngle,
@@ -33,6 +35,7 @@ export interface AiRepository {
   requestGenerationCancellation(generationId: string): Promise<AiGenerationJob>;
   createDesignSession(input: Readonly<Record<string, unknown>>): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
+  analyzeDesignIntent(sessionId: string, input: AiDesignIntentInput, idempotencyKey: string): Promise<AiDesignSession>;
   generateDesignCandidate(
     sessionId: string,
     input: AiDesignGenerationInput,
@@ -74,7 +77,6 @@ function safeHttpsUrl(value: string | undefined, label: string): string | undefi
     throw configurationError("AI_MEDIA_REFERENCE_INVALID", `${label}必须是安全的 HTTPS 素材引用。`);
   }
 }
-
 function serializableRecord(value: Readonly<Record<string, unknown>>, label: string): Readonly<Record<string, unknown>> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw configurationError("AI_INPUT_INVALID", `${label}格式无效。`);
@@ -93,7 +95,6 @@ function serializableRecord(value: Readonly<Record<string, unknown>>, label: str
   }
   return value;
 }
-
 function generationBody(input: AiGenerationInput): Readonly<Record<string, unknown>> {
   const extra = serializableRecord(input.extra ?? {}, "AI 附加输入");
   const sourceImageUrl = safeHttpsUrl(input.sourceImageUrl, "源素材");
@@ -110,7 +111,6 @@ function generationBody(input: AiGenerationInput): Readonly<Record<string, unkno
     ...(input.attributes ? { attributes: serializableRecord(input.attributes, "产品属性") } : {}),
   };
 }
-
 function liveJob(job: AiGenerationJob, allowDemoMode: boolean): AiGenerationJob {
   if (!allowDemoMode && job.mode === "demo") {
     throw new MobileApiError({
@@ -123,7 +123,6 @@ function liveJob(job: AiGenerationJob, allowDemoMode: boolean): AiGenerationJob 
   }
   return job;
 }
-
 function liveDesignSession(session: AiDesignSession, allowDemoMode: boolean): AiDesignSession {
   if (session.generationJob) liveJob(session.generationJob, allowDemoMode);
   return session;
@@ -443,6 +442,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         { auth: "required" },
       )), allowDemoMode);
     },
+    async analyzeDesignIntent(sessionId, input, idempotencyKey) { return mutateDesignIntent(client, sessionId, input, idempotencyKey); },
     async generateDesignCandidate(sessionId, input, idempotencyKey) {
       return mutateDesignGeneration(client, sessionId, input, idempotencyKey, allowDemoMode);
     },

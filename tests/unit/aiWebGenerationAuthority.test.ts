@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { applyDesignCandidate, cancelDesignCandidate, generateDesignCandidate, generateDisplayScene, generateProductDesign, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, generateDesignCandidate, generateDisplayScene, generateProductDesign, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -77,6 +77,11 @@ describe("Web AI generation authority", () => {
     await expect(generateDesignCandidate(sessionId,{strategyId:"direction-1"},expectedVersion,key)).resolves.toMatchObject({generationId:key,status:"completed"});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/generate`,{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({strategyId:"direction-1",expected_version:3,idempotency_key:key})});
     expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
+  });
+
+  it("verifies an atomic design-intent receipt and the exact cleared authority projection",async()=>{
+    const sessionId="a2000000-0000-4000-8000-000000000002",intentKey="a7000000-0000-4000-8000-000000000007",intent={prompt:"纪念远行",history:[{role:"user",content:"银蓝"}],updatedAt:"2026-09-03T01:00:00.000Z"},session={sessionId,version:2,status:"active",currentStage:"strategy_generation",intent,strategies:[],finalDesign:{},generationJob:null};apiRequestWithMetadata.mockResolvedValueOnce({data:session,requestId:"trace-design-intent",idempotencyKey:intentKey,idempotencyReplayed:false}).mockResolvedValueOnce({data:session,requestId:"trace-design-intent-read",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(analyzeDesignIntent(sessionId,{prompt:"纪念远行",history:[{role:"user",content:"银蓝"}]},1,intentKey)).resolves.toMatchObject({sessionId,version:2,intent});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/ai/design/sessions/${sessionId}/intent`,{method:"POST",headers:{"Idempotency-Key":intentKey},body:JSON.stringify({prompt:"纪念远行",history:[{role:"user",content:"银蓝"}],expected_version:1,idempotency_key:intentKey})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,`/api/ai/design/sessions/${sessionId}`);
   });
 
   it("verifies an atomic design retry against the exact session and bound job",async()=>{
