@@ -2616,25 +2616,17 @@ test("cancels an AI display session through one caller-owned exact-version recei
   let authorityReads=0;const missingReceipt=createAiRepository({async request(){authorityReads+=1;return authority;},async requestWithMetadata(){return{data:receipt,status:200,clientRequestId:"client-display-cancel",requestId:"server-display-cancel",traceId:"trace-display-cancel",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceipt.cancelDisplaySession(aiDisplayApiFixture.sessionId,1,cancelKey),(error)=>isMobileApiError(error)&&error.code==="AI_DISPLAY_CANCEL_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
 });
 
-test("keeps AI cancellation non-replayable and re-reads authoritative terminal state", async () => {
-  const requests = [];
+test("cancels one exact AI generation attempt through a caller-owned receipt and authority read", async () => {
+  const requests = [], cancelKey = "82000000-0000-4000-8000-000000000006";
+  const receipt = { ...aiJobApiFixture, status:"cancel_requested", attemptCount:1, cancelRequestedAt:"2026-09-03T05:00:00.000Z" };
+  const authority = { ...receipt, status:"cancelled", completedAt:"2026-09-03T05:00:01.000Z", retryable:false };
   const repository = createAiRepository({
-    async request(path, options) {
-      requests.push({ path, options });
-      return path.endsWith("/cancel")
-        ? { ...aiJobApiFixture, status: "cancel_requested", cancelRequestedAt: "2026-08-23T02:01:00.000Z" }
-        : { ...aiJobApiFixture, status: "cancelled", completedAt: "2026-08-23T02:02:00.000Z", retryable: false };
-    },
+    async request(path, options) { requests.push({ path, options });return authority; },
+    async requestWithMetadata(path, options) { requests.push({ path, options });return{data:receipt,status:200,clientRequestId:"client-generation-cancel",requestId:"server-generation-cancel",traceId:"trace-generation-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false}; },
   });
-
-  const cancelling = await repository.requestGenerationCancellation(aiJobApiFixture.generationId);
-  assert.equal(cancelling.status, "cancelling");
-  assert.equal(requests[0].options.replayPolicy, "never");
-  assert.equal(requests[0].options.auth, "required");
-
-  const cancelled = await repository.getGeneration(aiJobApiFixture.generationId);
-  assert.equal(cancelled.status, "cancelled");
-  assert.equal(requests[1].options.auth, "required");
+  const cancelled = await repository.requestGenerationCancellation(aiJobApiFixture.generationId,"running",1,cancelKey);
+  assert.equal(cancelled.status,"cancelled");assert.equal(cancelled.attemptCount,1);assert.equal(requests[0].options.idempotencyKey,cancelKey);assert.deepEqual(requests[0].options.body,{expected_status:"processing",expected_attempt_count:1,idempotency_key:cancelKey});assert.notEqual(requests[0].options.replayPolicy,"never");assert.deepEqual(requests[1],{path:`/api/ai/generations/${aiJobApiFixture.generationId}`,options:{auth:"required"}});
+  let authorityReads=0;const missingReceipt=createAiRepository({async request(){authorityReads+=1;return authority;},async requestWithMetadata(){return{data:receipt,status:200,clientRequestId:"client-generation-cancel",requestId:"server-generation-cancel",traceId:"trace-generation-cancel",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceipt.requestGenerationCancellation(aiJobApiFixture.generationId,"running",1,cancelKey),(error)=>isMobileApiError(error)&&error.code==="AI_GENERATION_CANCEL_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
 });
 
 test("polls AI jobs with bounded backoff without manufacturing a client-side failure", async () => {

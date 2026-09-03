@@ -20,6 +20,7 @@ export interface GenerationBudget{
 }
 export interface SafetyAssessment{readonly decision:"allow"|"review"|"block";readonly categories:readonly string[];readonly ruleIds:readonly string[];readonly policyVersion:string;readonly fingerprint:string;}
 export interface GenerationAdmission{readonly id:string;readonly kind:GenerationKind;readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;readonly fingerprint:string;readonly priceVersion:string;readonly estimatedCredits:number;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly safety:SafetyAssessment;}
+export interface GenerationCancellationResult{readonly job:GenerationJob;readonly replayed:boolean;}
 export interface DisplayAngleAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
 export interface DisplaySessionCancelResult{readonly session:Record<string,unknown>;readonly jobs:readonly GenerationJob[];readonly replayed:boolean;}
 export interface DesignGenerationAdmissionResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly strategy:Record<string,unknown>;readonly replayed:boolean;}
@@ -46,7 +47,7 @@ export interface AiGenerationRepository{
   admit(userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>;
   findJob(userId:string,generationId:string):Promise<GenerationJob|null>;
   findJobs(userId:string,generationIds:readonly string[]):Promise<readonly GenerationJob[]>;
-  requestCancellation(userId:string,generationId:string):Promise<GenerationJob>;
+  requestCancellation(userId:string,generationId:string,expectedStatus:"queued"|"processing",expectedAttemptCount:number,idempotencyKey:string,requestFingerprint:string):Promise<GenerationCancellationResult>;
   retry(userId:string,generationId:string,expectedPriceVersion:string,safety:SafetyAssessment):Promise<GenerationJob>;
   claimNext(workerId:string,leaseSeconds:number):Promise<GenerationJob|null>;
   markProviderInvoked(generationId:string,attemptCount:number):Promise<void>;

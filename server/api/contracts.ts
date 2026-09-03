@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b38";
+export const API_CONTRACT_VERSION = "2026-09-03-b39";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -151,7 +151,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/display/sessions/:sessionId/angles/:angle",access:"user",successStatus:202,successShape:"DisplayGenerationSession (header/body idempotency key, atomic angle admission)" },
   { method:"POST",path:"/api/ai/display/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
   { method:"GET",path:"/api/ai/generations/:generationId",access:"user",successStatus:200,successShape:"GenerationJob" },
-  { method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob" },
+  { method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob (matching header/body key, exact observed status and attempt, atomic reservation settlement, receipt headers, exact authority re-read)" },
   { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide | GenerationJob (generation tasks require matching header/body idempotency key and receipt headers)" },
   { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
   { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },

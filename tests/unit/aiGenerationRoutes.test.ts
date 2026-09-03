@@ -89,6 +89,11 @@ describe("AI generation routes",()=>{
     expect(cancelDisplaySession).toHaveBeenCalledWith(principal,sessionId,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","true");expect(send).toHaveBeenCalledWith(res,200,{sessionId,version:3,status:"cancelled"});
   });
 
+  it("publishes a verified receipt for exact generation-attempt cancellation",async()=>{
+    const key="d8600000-0000-4000-8000-000000000008",generationId="d5600000-0000-4000-8000-000000000005",principal={accountId:"buyer"},send=vi.fn(),cancelGeneration=vi.fn(async()=>({item:{generationId,status:"cancel_requested",attemptCount:1},replayed:false})),res=response(),body={expected_status:"processing",expected_attempt_count:1,idempotency_key:key};
+    const route=createAiGenerationRoutes({service:{cancelGeneration} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});await expect(route({req:request("POST",key),res,url:new URL(`http://test/api/ai/generations/${generationId}/cancel`)})).resolves.toBe(true);expect(cancelGeneration).toHaveBeenCalledWith(principal,generationId,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(send).toHaveBeenCalledWith(res,200,{generationId,status:"cancel_requested",attemptCount:1});
+  });
+
   it("publishes a verified receipt for an atomic design reset",async()=>{
     const key="d9000000-0000-4000-8000-000000000009",generationId="d5000000-0000-4000-8000-000000000005",sessionId="d1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),resetDesign=vi.fn(async()=>({item:{sessionId,version:6,status:"active",finalDesign:{}},replayed:true})),res=response(),body={generationId,expected_version:5,idempotency_key:key};
     const route=createAiGenerationRoutes({service:{resetDesign} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});
@@ -102,6 +107,7 @@ describe("AI generation routes",()=>{
     expect(queueDisplayAngle).not.toHaveBeenCalled();
     const cancelDisplaySession=vi.fn(),cancelRoute=createAiGenerationRoutes({service:{cancelDisplaySession} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({expected_version:2,idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});
     await expect(cancelRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/display/sessions/d1000000-0000-4000-8000-000000000001/cancel")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});expect(cancelDisplaySession).not.toHaveBeenCalled();
+    const cancelGeneration=vi.fn(),generationCancelRoute=createAiGenerationRoutes({service:{cancelGeneration} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({expected_status:"queued",expected_attempt_count:0,idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});await expect(generationCancelRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/generations/d1000000-0000-4000-8000-000000000001/cancel")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});expect(cancelGeneration).not.toHaveBeenCalled();
     const generate=vi.fn(),generationRoute=createAiGenerationRoutes({service:{generate} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({title:"吊坠",idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});
     await expect(generationRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/generations")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});
     expect(generate).not.toHaveBeenCalled();

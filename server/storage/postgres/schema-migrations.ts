@@ -2700,6 +2700,45 @@ create policy ai_display_session_cancel_receipts_owner on ai_display_session_can
 `;
 const aiDisplayCancelAuthorityMigration:PostgresMigration={id:"0073_ai_display_cancel_authority",checksum:createHash("sha256").update(aiDisplayCancelAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDisplayCancelAuthoritySql);}};
 
+const aiGenerationCancelAuthoritySql=`
+create table ai_generation_cancel_receipts(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ generation_id uuid not null references ai_generation_jobs(id) on delete restrict,
+ expected_status text not null check(expected_status in('queued','processing')),
+ expected_attempt_count integer not null check(expected_attempt_count between 0 and 3),
+ result_status text not null check(result_status in('cancel_requested','cancelled')),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ unique(generation_id,expected_status,expected_attempt_count),
+ check((expected_status='queued' and result_status='cancelled') or (expected_status='processing' and result_status='cancel_requested'))
+);
+create index ai_generation_cancel_receipt_user_idx on ai_generation_cancel_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_generation_cancel_receipt() returns trigger language plpgsql as $$begin
+ if exists(select 1 from ai_design_generation_receipts r where r.user_id=new.user_id and r.idempotency_key=new.generation_id) or exists(select 1 from ai_display_sessions s cross join lateral jsonb_each_text(s.generation_ids) binding where s.user_id=new.user_id and binding.value=new.generation_id::text) then raise exception 'AI_GENERATION_CANCEL_SESSION_BOUND' using errcode='23514';end if;
+ if not exists(select 1 from ai_generation_jobs j where j.id=new.generation_id and j.user_id=new.user_id and j.attempt_count=new.expected_attempt_count and j.status=new.result_status and j.cancel_requested_at is not null and case when new.result_status='cancelled' then j.completed_at is not null and not j.retryable else j.completed_at is null end) then raise exception 'AI_GENERATION_CANCEL_RECEIPT_JOB_INVALID' using errcode='23514';end if;
+ if new.result_status='cancel_requested' and not exists(select 1 from ai_credit_reservations r where r.generation_id=new.generation_id and r.user_id=new.user_id and r.attempt_count=new.expected_attempt_count and r.status='reserved') then raise exception 'AI_GENERATION_CANCEL_RECEIPT_RESERVATION_INVALID' using errcode='23514';end if;
+ if new.result_status='cancelled' and exists(select 1 from ai_credit_reservations r where r.generation_id=new.generation_id and r.user_id=new.user_id and r.status='reserved') then raise exception 'AI_GENERATION_CANCEL_RECEIPT_RESERVATION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_generation_cancel_receipt_exact before insert on ai_generation_cancel_receipts for each row execute function validate_ai_generation_cancel_receipt();
+create trigger ai_generation_cancel_receipt_immutable before update or delete on ai_generation_cancel_receipts for each row execute function prevent_ai_evidence_delete();
+create or replace function validate_ai_generation_cancel_transition() returns trigger language plpgsql as $$begin
+ if (old.status='queued' and new.status='cancelled') or (old.status='processing' and new.status='cancel_requested') then
+  if not exists(select 1 from ai_generation_cancel_receipts r where r.user_id=new.user_id and r.generation_id=new.id and r.expected_status=old.status and r.expected_attempt_count=old.attempt_count and r.result_status=new.status)
+   and not exists(select 1 from ai_design_generation_cancel_receipts r where r.user_id=new.user_id and r.generation_id=new.id and r.result_generation_status=new.status)
+   and not exists(select 1 from ai_display_session_cancel_receipts r cross join lateral jsonb_each_text(r.generation_ids) binding where r.user_id=new.user_id and binding.value=new.id::text and r.result_job_statuses->>binding.key=new.status)
+  then raise exception 'AI_GENERATION_CANCEL_RECEIPT_REQUIRED' using errcode='23514';end if;
+ end if;
+ return new;
+end$$;
+create constraint trigger ai_generation_cancel_exact after update of status on ai_generation_jobs deferrable initially deferred for each row execute function validate_ai_generation_cancel_transition();
+alter table ai_generation_cancel_receipts enable row level security;
+create policy ai_generation_cancel_receipts_owner on ai_generation_cancel_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiGenerationCancelAuthorityMigration:PostgresMigration={id:"0074_ai_generation_cancel_authority",checksum:createHash("sha256").update(aiGenerationCancelAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationCancelAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2774,4 +2813,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDesignSessionCreateAuthorityMigration,
   aiTemplateUsageAuthorityMigration,
   aiDisplayCancelAuthorityMigration,
+  aiGenerationCancelAuthorityMigration,
 ];

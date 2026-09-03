@@ -7,6 +7,7 @@ import { mutateDesignReset } from "./aiDesignResetMutation.ts";
 import { mutateDesignSessionCreate } from "./aiDesignSessionCreateMutation.ts";
 import { mutateDesignStrategies } from "./aiDesignStrategiesMutation.ts";
 import { mutateDisplayCancel } from "./aiDisplayCancelMutation.ts";
+import { mutateGenerationCancel } from "./aiGenerationCancelMutation.ts";
 import {
   decodeAiDesignSession,
   decodeAiDisplaySession,
@@ -37,7 +38,7 @@ export interface AiRepository {
   getBudget(kind: AiGenerationKind): Promise<AiGenerationBudget>;
   createGeneration(kind: AiGenerationKind, input: AiGenerationInput, idempotencyKey: string): Promise<AiGenerationJob>;
   getGeneration(generationId: string): Promise<AiGenerationJob>;
-  requestGenerationCancellation(generationId: string): Promise<AiGenerationJob>;
+  requestGenerationCancellation(generationId: string, expectedStatus: "queued" | "running", expectedAttemptCount: number, idempotencyKey: string): Promise<AiGenerationJob>;
   createDesignSession(input: AiDesignSessionInput, idempotencyKey: string): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
   analyzeDesignIntent(sessionId: string, input: AiDesignIntentInput, idempotencyKey: string): Promise<AiDesignSession>;
@@ -424,11 +425,8 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
         { auth: "required" },
       )), allowDemoMode);
     },
-    async requestGenerationCancellation(generationId) {
-      return liveJob(decodeAiGenerationJob(await client.request<unknown>(
-        `/api/ai/generations/${encodeURIComponent(uuid(generationId, "生成任务"))}/cancel`,
-        { method: "POST", auth: "required", replayPolicy: "never" },
-      )), allowDemoMode);
+    async requestGenerationCancellation(generationId, expectedStatus, expectedAttemptCount, idempotencyKeyInput) {
+      return mutateGenerationCancel(client, generationId, expectedStatus, expectedAttemptCount, idempotencyKeyInput, allowDemoMode);
     },
     async createDesignSession(input, idempotencyKey) { return liveDesignSession(await mutateDesignSessionCreate(client, input, idempotencyKey), allowDemoMode); },
     async getDesignSession(sessionId) {
