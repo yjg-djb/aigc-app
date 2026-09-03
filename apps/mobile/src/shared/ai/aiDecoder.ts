@@ -85,21 +85,36 @@ export function decodeAiGenerationJob(value: unknown, path = "generation"): AiGe
   const billing = record(source.billing, `${path}.billing`);
   const status = jobStatus(source.status, `${path}.status`);
   const imageUrl = nullableText(source.imageUrl, `${path}.imageUrl`);
-  if (status === "succeeded" && !imageUrl) invalid(`${path}.imageUrl`);
+  const errorMessage = nullableText(source.errorMessage, `${path}.errorMessage`);
+  const retryable = booleanValue(source.retryable, `${path}.retryable`);
+  const attemptCount = integer(source.attemptCount, `${path}.attemptCount`);
+  const startedAt = nullableDateText(source.startedAt, `${path}.startedAt`);
+  const cancelRequestedAt = nullableDateText(source.cancelRequestedAt, `${path}.cancelRequestedAt`);
+  const completedAt = nullableDateText(source.completedAt, `${path}.completedAt`);
+  const active=status==="queued"||status==="running"||status==="cancelling";
+  const valid=attemptCount<=3&&(
+    status==="queued"&&imageUrl===null&&errorMessage===null&&retryable&&!cancelRequestedAt&&!completedAt
+    ||status==="running"&&imageUrl===null&&errorMessage===null&&retryable&&Boolean(startedAt)&&!cancelRequestedAt&&!completedAt
+    ||status==="cancelling"&&imageUrl===null&&errorMessage===null&&retryable&&Boolean(startedAt)&&Boolean(cancelRequestedAt)&&!completedAt
+    ||status==="succeeded"&&Boolean(imageUrl?.trim())&&errorMessage===null&&!retryable&&!cancelRequestedAt&&Boolean(completedAt)
+    ||status==="failed"&&imageUrl===null&&Boolean(errorMessage?.trim())&&Boolean(completedAt)
+    ||status==="cancelled"&&imageUrl===null&&errorMessage===null&&!retryable&&Boolean(cancelRequestedAt)&&Boolean(completedAt)
+  );
+  if(!valid||active&&completedAt)invalid(`${path}.authority`);
   return {
     id: nonEmptyText(source.generationId, `${path}.generationId`),
     status,
     mode: enumValue(source.mode, ["live", "demo"], `${path}.mode`),
     model: nonEmptyText(source.model, `${path}.model`),
     imageUrl,
-    errorMessage: nullableText(source.errorMessage, `${path}.errorMessage`),
-    retryable: booleanValue(source.retryable, `${path}.retryable`),
-    attemptCount: integer(source.attemptCount, `${path}.attemptCount`),
+    errorMessage,
+    retryable,
+    attemptCount,
     createdAt: dateText(source.createdAt, `${path}.createdAt`),
     updatedAt: dateText(source.updatedAt, `${path}.updatedAt`),
-    startedAt: nullableDateText(source.startedAt, `${path}.startedAt`),
-    cancelRequestedAt: nullableDateText(source.cancelRequestedAt, `${path}.cancelRequestedAt`),
-    completedAt: nullableDateText(source.completedAt, `${path}.completedAt`),
+    startedAt,
+    cancelRequestedAt,
+    completedAt,
     billing: {
       estimatedCredits: integer(billing.estimatedCredits, `${path}.billing.estimatedCredits`),
       priceVersion: nonEmptyText(billing.priceVersion, `${path}.billing.priceVersion`),

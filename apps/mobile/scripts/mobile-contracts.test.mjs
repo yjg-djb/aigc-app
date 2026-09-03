@@ -2611,14 +2611,14 @@ test("rejects AI display success without a verifiable idempotency receipt", asyn
 });
 
 test("cancels an AI display session through one caller-owned exact-version receipt and authority read",async()=>{
-  const requests=[],cancelKey="81000000-0000-4000-8000-000000000005",receipt={...aiDisplayApiFixture,version:2,status:"cancelled",angles:{front:{...aiJobApiFixture,status:"cancel_requested",cancelRequestedAt:"2026-09-03T04:00:00.000Z"}},completedAt:"2026-09-03T04:00:00.000Z"},authority={...receipt,angles:{front:{...aiJobApiFixture,status:"cancelled",cancelRequestedAt:"2026-09-03T04:00:00.000Z",completedAt:"2026-09-03T04:00:01.000Z"}}},repository=createAiRepository({async request(path,options){requests.push({path,options});return authority;},async requestWithMetadata(path,options){requests.push({path,options});return{data:receipt,status:200,clientRequestId:"client-display-cancel",requestId:"server-display-cancel",traceId:"trace-display-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false};}});
+  const requests=[],cancelKey="81000000-0000-4000-8000-000000000005",receipt={...aiDisplayApiFixture,version:2,status:"cancelled",angles:{front:{...aiJobApiFixture,status:"cancel_requested",attemptCount:1,startedAt:"2026-09-03T03:59:00.000Z",cancelRequestedAt:"2026-09-03T04:00:00.000Z"}},completedAt:"2026-09-03T04:00:00.000Z"},authority={...receipt,angles:{front:{...aiJobApiFixture,status:"cancelled",attemptCount:1,cancelRequestedAt:"2026-09-03T04:00:00.000Z",completedAt:"2026-09-03T04:00:01.000Z",retryable:false}}},repository=createAiRepository({async request(path,options){requests.push({path,options});return authority;},async requestWithMetadata(path,options){requests.push({path,options});return{data:receipt,status:200,clientRequestId:"client-display-cancel",requestId:"server-display-cancel",traceId:"trace-display-cancel",idempotencyKey:cancelKey,idempotencyReplayed:false};}});
   await assert.doesNotReject(async()=>{const result=await repository.cancelDisplaySession(aiDisplayApiFixture.sessionId,1,cancelKey);assert.equal(result.version,2);assert.equal(result.status,"cancelled");assert.equal(result.angles.front.status,"cancelled");});assert.equal(requests[0].options.idempotencyKey,cancelKey);assert.deepEqual(requests[0].options.body,{expected_version:1,idempotency_key:cancelKey});assert.deepEqual(requests[1],{path:`/api/ai/display/sessions/${aiDisplayApiFixture.sessionId}`,options:{auth:"required"}});
   let authorityReads=0;const missingReceipt=createAiRepository({async request(){authorityReads+=1;return authority;},async requestWithMetadata(){return{data:receipt,status:200,clientRequestId:"client-display-cancel",requestId:"server-display-cancel",traceId:"trace-display-cancel",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceipt.cancelDisplaySession(aiDisplayApiFixture.sessionId,1,cancelKey),(error)=>isMobileApiError(error)&&error.code==="AI_DISPLAY_CANCEL_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
 });
 
 test("cancels one exact AI generation attempt through a caller-owned receipt and authority read", async () => {
   const requests = [], cancelKey = "82000000-0000-4000-8000-000000000006";
-  const receipt = { ...aiJobApiFixture, status:"cancel_requested", attemptCount:1, cancelRequestedAt:"2026-09-03T05:00:00.000Z" };
+  const receipt = { ...aiJobApiFixture, status:"cancel_requested", attemptCount:1, startedAt:"2026-09-03T04:59:00.000Z", cancelRequestedAt:"2026-09-03T05:00:00.000Z" };
   const authority = { ...receipt, status:"cancelled", completedAt:"2026-09-03T05:00:01.000Z", retryable:false };
   const repository = createAiRepository({
     async request(path, options) { requests.push({ path, options });return authority; },
@@ -3619,6 +3619,16 @@ test("gives every mobile press target an explicit accessibility role", async () 
     const pressables = source.match(/<Pressable\b[\s\S]*?>/g) ?? [];
     assert.ok(pressables.every((tag) => /accessibilityRole=/.test(tag)), `${entry} contains a Pressable without an accessibility role`);
   }
+});
+
+test("rejects contradictory AI job authority before polling or rendering success",()=>{
+  const invalid=[
+    {...aiJobApiFixture,status:"completed",retryable:false,completedAt:"2026-08-23T02:02:00.000Z"},
+    {...aiJobApiFixture,status:"failed",imageUrl:"https://assets.example.com/stale.png",errorMessage:"生成暂时未完成，请重试",completedAt:"2026-08-23T02:02:00.000Z"},
+    {...aiJobApiFixture,status:"cancelled",retryable:false,cancelRequestedAt:"2026-08-23T02:01:00.000Z",completedAt:"2026-08-23T02:02:00.000Z",errorMessage:"stale error"},
+    {...aiJobApiFixture,status:"processing",attemptCount:4,startedAt:"2026-08-23T02:01:00.000Z"},
+  ];
+  for(const item of invalid)assert.throws(()=>decodeAiGenerationJob(item),(error)=>isMobileApiError(error)&&error.code==="INVALID_AI_API_RESPONSE"&&error.details.path==="generation.authority");
 });
 
 test("locks the mobile TypeScript 6 toolchain without hiding deprecated compiler options", async () => {

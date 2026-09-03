@@ -3182,6 +3182,28 @@ end$$;
 `;
 const aiGenerationFailureReasonAuthorityMigration:PostgresMigration={id:"0092_ai_generation_failure_reason_authority",checksum:createHash("sha256").update(aiGenerationFailureReasonAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationFailureReasonAuthoritySql);}};
 
+const aiGenerationJobStateAuthoritySql=`
+do $$begin
+ if exists(select 1 from ai_generation_jobs where not(
+  (status='queued' and lease_owner is null and lease_until is null and image_url is null and storage_path is null and error_code is null and error_message is null and retryable and cancel_requested_at is null and completed_at is null)
+  or (status='processing' and lease_owner is not null and lease_until is not null and started_at is not null and image_url is null and storage_path is null and error_code is null and error_message is null and retryable and cancel_requested_at is null and completed_at is null)
+  or (status='cancel_requested' and lease_owner is not null and lease_until is not null and started_at is not null and image_url is null and storage_path is null and error_code is null and error_message is null and retryable and cancel_requested_at is not null and completed_at is null)
+  or (status='completed' and lease_owner is null and lease_until is null and nullif(btrim(image_url),'') is not null and error_code is null and error_message is null and not retryable and cancel_requested_at is null and completed_at is not null)
+  or (status='failed' and lease_owner is null and lease_until is null and image_url is null and storage_path is null and nullif(btrim(error_code),'') is not null and nullif(btrim(error_message),'') is not null and cancel_requested_at is null and completed_at is not null)
+  or (status='cancelled' and lease_owner is null and lease_until is null and image_url is null and storage_path is null and not retryable and cancel_requested_at is not null and completed_at is not null)
+ )) then raise exception 'AI_GENERATION_JOB_STATE_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+alter table ai_generation_jobs add constraint ai_generation_job_state_authority check(
+ (status='queued' and lease_owner is null and lease_until is null and image_url is null and storage_path is null and error_code is null and error_message is null and retryable and cancel_requested_at is null and completed_at is null)
+ or (status='processing' and lease_owner is not null and lease_until is not null and started_at is not null and image_url is null and storage_path is null and error_code is null and error_message is null and retryable and cancel_requested_at is null and completed_at is null)
+ or (status='cancel_requested' and lease_owner is not null and lease_until is not null and started_at is not null and image_url is null and storage_path is null and error_code is null and error_message is null and retryable and cancel_requested_at is not null and completed_at is null)
+ or (status='completed' and lease_owner is null and lease_until is null and nullif(btrim(image_url),'') is not null and error_code is null and error_message is null and not retryable and cancel_requested_at is null and completed_at is not null)
+ or (status='failed' and lease_owner is null and lease_until is null and image_url is null and storage_path is null and nullif(btrim(error_code),'') is not null and nullif(btrim(error_message),'') is not null and cancel_requested_at is null and completed_at is not null)
+ or (status='cancelled' and lease_owner is null and lease_until is null and image_url is null and storage_path is null and not retryable and cancel_requested_at is not null and completed_at is not null)
+);
+`;
+const aiGenerationJobStateAuthorityMigration:PostgresMigration={id:"0093_ai_generation_job_state_authority",checksum:createHash("sha256").update(aiGenerationJobStateAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationJobStateAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3275,4 +3297,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiTemplateUsageEventResultAuthorityMigration,
   aiManualTaskOperationReceiptAuthorityMigration,
   aiGenerationFailureReasonAuthorityMigration,
+  aiGenerationJobStateAuthorityMigration,
 ];
