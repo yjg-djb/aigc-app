@@ -2527,6 +2527,42 @@ create policy ai_design_intent_receipts_owner on ai_design_intent_receipts using
 `;
 const aiDesignIntentAuthorityMigration:PostgresMigration={id:"0069_ai_design_intent_authority",checksum:createHash("sha256").update(aiDesignIntentAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignIntentAuthoritySql);}};
 
+const aiDesignStrategiesAuthoritySql=`
+create table ai_design_strategy_receipts(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_design_sessions(id) on delete restrict,
+ expected_session_version integer not null check(expected_session_version>=1),
+ result_session_version integer not null check(result_session_version=expected_session_version+1),
+ result_intent jsonb not null check(jsonb_typeof(result_intent)='object'),
+ result_strategies jsonb not null check(jsonb_typeof(result_strategies)='array' and jsonb_array_length(result_strategies)>0),
+ intent_fingerprint text not null check(intent_fingerprint~'^[0-9a-f]{64}$'),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ unique(session_id,expected_session_version)
+);
+create index ai_design_strategy_receipt_user_idx on ai_design_strategy_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_design_strategy_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_design_sessions s where s.id=new.session_id and s.user_id=new.user_id and s.version=new.result_session_version and s.status='active' and s.current_stage='strategy_generation' and s.intent=new.result_intent and s.strategies=new.result_strategies and s.final_design='{}'::jsonb) then raise exception 'AI_DESIGN_STRATEGIES_RECEIPT_SESSION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_design_strategy_receipt_exact before insert on ai_design_strategy_receipts for each row execute function validate_ai_design_strategy_receipt();
+create trigger ai_design_strategy_receipt_immutable before update or delete on ai_design_strategy_receipts for each row execute function prevent_ai_evidence_delete();
+create or replace function validate_ai_design_strategies_transition() returns trigger language plpgsql as $$begin
+ if new.strategies is distinct from old.strategies then
+  if new.intent is distinct from old.intent and new.strategies='[]'::jsonb and exists(select 1 from ai_design_intent_receipts r where r.user_id=new.user_id and r.session_id=new.id and r.expected_session_version=old.version and r.result_session_version=new.version and r.result_intent=new.intent) then return new;end if;
+  if new.user_id is distinct from old.user_id or new.intent is distinct from old.intent or new.status<>'active' or new.current_stage<>'strategy_generation' or new.final_design<>'{}'::jsonb or new.version<>old.version+1 or new.strategies='[]'::jsonb then raise exception 'AI_DESIGN_STRATEGIES_TRANSITION_INVALID' using errcode='23514';end if;
+  if not exists(select 1 from ai_design_strategy_receipts r where r.user_id=new.user_id and r.session_id=new.id and r.expected_session_version=old.version and r.result_session_version=new.version and r.result_intent=new.intent and r.result_strategies=new.strategies) then raise exception 'AI_DESIGN_STRATEGIES_RECEIPT_REQUIRED' using errcode='23514';end if;
+ end if;
+ return new;
+end$$;
+create constraint trigger ai_design_strategies_transition_exact after update of user_id,status,current_stage,intent,strategies,final_design,version on ai_design_sessions deferrable initially deferred for each row execute function validate_ai_design_strategies_transition();
+alter table ai_design_strategy_receipts enable row level security;
+create policy ai_design_strategy_receipts_owner on ai_design_strategy_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDesignStrategiesAuthorityMigration:PostgresMigration={id:"0070_ai_design_strategies_authority",checksum:createHash("sha256").update(aiDesignStrategiesAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignStrategiesAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2597,4 +2633,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDesignCancelAuthorityMigration,
   aiDesignResetAuthorityMigration,
   aiDesignIntentAuthorityMigration,
+  aiDesignStrategiesAuthorityMigration,
 ];

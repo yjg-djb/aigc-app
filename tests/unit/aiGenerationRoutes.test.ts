@@ -42,6 +42,11 @@ describe("AI generation routes",()=>{
     const route=createAiGenerationRoutes({service:{analyzeIntent} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});await expect(route({req:request("POST",key),res,url:new URL(`http://test/api/ai/design/sessions/${sessionId}/intent`)})).resolves.toBe(true);expect(analyzeIntent).toHaveBeenCalledWith(principal,sessionId,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(send).toHaveBeenCalledWith(res,200,{sessionId,version:2,intent:{prompt:"远行"}});
   });
 
+  it("publishes a verified receipt for an atomic design-strategies update",async()=>{
+    const key="d4500000-0000-4000-8000-000000000004",sessionId="d1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),createStrategies=vi.fn(async()=>({item:{sessionId,version:3,strategies:[{id:"direction-1"}]},replayed:false})),res=response(),body={expected_version:2,idempotency_key:key};
+    const route=createAiGenerationRoutes({service:{createStrategies} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});await expect(route({req:request("POST",key),res,url:new URL(`http://test/api/ai/design/sessions/${sessionId}/strategies`)})).resolves.toBe(true);expect(createStrategies).toHaveBeenCalledWith(principal,sessionId,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");expect(send).toHaveBeenCalledWith(res,200,{sessionId,version:3,strategies:[{id:"direction-1"}]});
+  });
+
   it("publishes a verified receipt for an atomic design retry",async()=>{
     const key="d6000000-0000-4000-8000-000000000006",generationId="d5000000-0000-4000-8000-000000000005",sessionId="d1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),retryDesign=vi.fn(async()=>({item:{generationId,sessionId,sessionVersion:5},replayed:false})),res=response(),body={generationId,billingPriceVersion:"2026-08-02-product-v1",expected_version:4,idempotency_key:key};
     const route=createAiGenerationRoutes({service:{retryDesign} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});
@@ -87,6 +92,7 @@ describe("AI generation routes",()=>{
     await expect(designRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/design/sessions/d1000000-0000-4000-8000-000000000001/generate")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});
     expect(generateDesign).not.toHaveBeenCalled();
     const analyzeIntent=vi.fn(),intentRoute=createAiGenerationRoutes({service:{analyzeIntent} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({prompt:"远行",expected_version:1,idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});await expect(intentRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/design/sessions/d1000000-0000-4000-8000-000000000001/intent")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});expect(analyzeIntent).not.toHaveBeenCalled();
+    const createStrategies=vi.fn(),strategiesRoute=createAiGenerationRoutes({service:{createStrategies} as never,authenticate:async()=>({accountId:"buyer"}) as never,readJsonBody:async()=>({expected_version:2,idempotency_key:"d4000000-0000-4000-8000-000000000004"}),send});await expect(strategiesRoute({req:request("POST",key),res:{} as ServerResponse,url:new URL("http://test/api/ai/design/sessions/d1000000-0000-4000-8000-000000000001/strategies")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});expect(createStrategies).not.toHaveBeenCalled();
   });
 
   it("fails closed before authentication or provider work when real-user traffic is disabled",async()=>{

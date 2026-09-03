@@ -89,6 +89,10 @@ export type AiDesignIntentInput = {
   readonly expectedVersion: number;
 };
 
+export type AiDesignStrategiesInput = {
+  readonly expectedVersion: number;
+};
+
 export type AiDesignRetryInput = {
   readonly generationId: string;
   readonly expectedVersion: number;

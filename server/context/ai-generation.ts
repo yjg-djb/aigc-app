@@ -27,6 +27,7 @@ export interface DesignGenerationApplyResult{readonly session:Record<string,unkn
 export interface DesignGenerationCancelResult{readonly session:Record<string,unknown>;readonly job:GenerationJob;readonly replayed:boolean;}
 export interface DesignSessionResetResult{readonly session:Record<string,unknown>;readonly previousJob:GenerationJob|null;readonly replayed:boolean;}
 export interface DesignIntentUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
+export interface DesignStrategiesUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -50,6 +51,7 @@ export interface AiGenerationRepository{
   getDesignSession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
   updateDesignSession(userId:string,sessionId:string,patch:Readonly<Record<string,unknown>>,expectedVersion:number):Promise<Record<string,unknown>>;
   updateDesignIntent(userId:string,sessionId:string,intent:Readonly<Record<string,unknown>>,expectedVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignIntentUpdateResult>;
+  updateDesignStrategies(userId:string,sessionId:string,strategies:readonly Readonly<Record<string,unknown>>[],expectedVersion:number,idempotencyKey:string,requestFingerprint:string,intentFingerprint:string):Promise<DesignStrategiesUpdateResult>;
   admitDesignGeneration(userId:string,sessionId:string,expectedVersion:number,strategy:Readonly<Record<string,unknown>>,requestFingerprint:string,admission:GenerationAdmission):Promise<DesignGenerationAdmissionResult>;
   retryDesignGeneration(userId:string,sessionId:string,generationId:string,expectedSessionVersion:number,expectedPriceVersion:string,idempotencyKey:string,requestFingerprint:string,safety:SafetyAssessment):Promise<DesignGenerationRetryResult>;
   applyDesignGeneration(userId:string,sessionId:string,generationId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignGenerationApplyResult>;

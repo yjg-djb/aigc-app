@@ -4,6 +4,7 @@ import { mutateDesignApply } from "./aiDesignApplyMutation.ts";
 import { mutateDesignCancel } from "./aiDesignCancelMutation.ts";
 import { mutateDesignIntent } from "./aiDesignIntentMutation.ts";
 import { mutateDesignReset } from "./aiDesignResetMutation.ts";
+import { mutateDesignStrategies } from "./aiDesignStrategiesMutation.ts";
 import {
   decodeAiDesignSession,
   decodeAiDisplaySession,
@@ -19,6 +20,7 @@ import type {
   AiDesignIntentInput,
   AiDesignRetryInput,
   AiDesignResetInput,
+  AiDesignStrategiesInput,
   AiDisplayAngle,
   AiDisplaySession,
   AiDisplaySessionInput,
@@ -36,6 +38,7 @@ export interface AiRepository {
   createDesignSession(input: Readonly<Record<string, unknown>>): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
   analyzeDesignIntent(sessionId: string, input: AiDesignIntentInput, idempotencyKey: string): Promise<AiDesignSession>;
+  generateDesignStrategies(sessionId: string, input: AiDesignStrategiesInput, idempotencyKey: string): Promise<AiDesignSession>;
   generateDesignCandidate(
     sessionId: string,
     input: AiDesignGenerationInput,
@@ -127,7 +130,6 @@ function liveDesignSession(session: AiDesignSession, allowDemoMode: boolean): Ai
   if (session.generationJob) liveJob(session.generationJob, allowDemoMode);
   return session;
 }
-
 function liveDisplaySession(session: AiDisplaySession, allowDemoMode: boolean): AiDisplaySession {
   for (const angle of ["front", "side", "back"] as const) {
     const job = session.angles[angle];
@@ -135,14 +137,12 @@ function liveDisplaySession(session: AiDisplaySession, allowDemoMode: boolean): 
   }
   return session;
 }
-
 function liveNullableDisplaySession(
   session: AiDisplaySession | null,
   allowDemoMode: boolean,
 ): AiDisplaySession | null {
   return session ? liveDisplaySession(session, allowDemoMode) : null;
 }
-
 function designProtocolError(
   code: string,
   message: string,
@@ -151,7 +151,6 @@ function designProtocolError(
 ): MobileApiError {
   return new MobileApiError({ kind: "protocol", code, message, traceId, details });
 }
-
 async function mutateDesignGeneration(
   client: MobileApiClient,
   sessionIdInput: string,
@@ -443,6 +442,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
       )), allowDemoMode);
     },
     async analyzeDesignIntent(sessionId, input, idempotencyKey) { return mutateDesignIntent(client, sessionId, input, idempotencyKey); },
+    async generateDesignStrategies(sessionId, input, idempotencyKey) { return mutateDesignStrategies(client, sessionId, input, idempotencyKey); },
     async generateDesignCandidate(sessionId, input, idempotencyKey) {
       return mutateDesignGeneration(client, sessionId, input, idempotencyKey, allowDemoMode);
     },

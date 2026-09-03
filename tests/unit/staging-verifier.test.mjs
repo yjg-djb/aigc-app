@@ -448,8 +448,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0069_ai_design_intent_authority",
-        remoteApplied:["0069_ai_design_intent_authority"],
+        localHead:"0070_ai_design_strategies_authority",
+        remoteApplied:["0070_ai_design_strategies_authority"],
         schemaDrift:false,
         drift:[],
       }));
@@ -662,8 +662,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0069_ai_design_intent_authority",
-        remoteApplied:["0069_ai_design_intent_authority"],
+        localHead:"0070_ai_design_strategies_authority",
+        remoteApplied:["0070_ai_design_strategies_authority"],
         schemaDrift:false,
         drift:[],
       }));
