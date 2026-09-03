@@ -1,6 +1,6 @@
 import type { Server, ServerResponse } from "node:http";
 
-import type { Logger } from "./observability.ts";
+import { serializeError,type Logger } from "./observability.ts";
 
 export interface LifecycleSnapshot {
   readonly ready: boolean;
@@ -74,7 +74,7 @@ export function createApiLifecycle(
         }, shutdownTimeoutMs);
         server.close(error => {
           if (error && (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING") {
-            logger.error("server_shutdown_failed", { signal,error });
+            logger.error("server_shutdown_failed", { signal,error:serializeError(error,"SERVER_SHUTDOWN_FAILED") });
           }
           finish(false);
         });

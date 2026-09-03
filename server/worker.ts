@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createPostgresRuntime,loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
+import { serializeError } from "./api/observability.ts";
 import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,aiGuideStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
@@ -64,26 +65,24 @@ let lastHeartbeat=0;
 let lastGenerationRecovery=0;
 let lastCommerceMaintenance=0;
 let lastNotificationDispatch=0;
+function writeWorkerError(event:string,error:unknown,fallbackCode:string,fields:Readonly<Record<string,unknown>>={}):void{process.stderr.write(`${JSON.stringify({level:"error",event,workerId,...fields,error:serializeError(error,fallbackCode)})}\n`);}
 for(const signal of ["SIGINT","SIGTERM"] as const)process.once(signal,()=>{stopping=true;});
 
 try {
   await runtime.initialize();
   do {
-    if(Date.now()-lastGenerationRecovery>=AI_GENERATION_RECOVERY_INTERVAL_MS){lastGenerationRecovery=Date.now();try{await service.recoverStale(aiGenerationStaleBefore());}catch(error){const message=error instanceof Error?error.message:"AI generation recovery failed";process.stderr.write(`${JSON.stringify({level:"error",event:"ai_generation_recovery_failed",workerId,message})}\n`);}try{const guides=await service.recoverStaleGuides(aiGuideStaleBefore());if(guides.scanned>0)process.stdout.write(`${JSON.stringify({level:"warn",event:"ai_guide_recovery_completed",workerId,...guides})}\n`);}catch(error){const message=error instanceof Error?error.message:"AI guide recovery failed";process.stderr.write(`${JSON.stringify({level:"error",event:"ai_guide_recovery_failed",workerId,message})}\n`);}}
+    if(Date.now()-lastGenerationRecovery>=AI_GENERATION_RECOVERY_INTERVAL_MS){lastGenerationRecovery=Date.now();try{await service.recoverStale(aiGenerationStaleBefore());}catch(error){writeWorkerError("ai_generation_recovery_failed",error,"AI_GENERATION_RECOVERY_FAILED");}try{const guides=await service.recoverStaleGuides(aiGuideStaleBefore());if(guides.scanned>0)process.stdout.write(`${JSON.stringify({level:"warn",event:"ai_guide_recovery_completed",workerId,...guides})}\n`);}catch(error){writeWorkerError("ai_guide_recovery_failed",error,"AI_GUIDE_RECOVERY_FAILED");}}
     if(Date.now()-lastHeartbeat>=15_000){await service.heartbeat(workerId);lastHeartbeat=Date.now();}
-    if(Date.now()-lastCommerceMaintenance>=15_000){try{await commerceRepository.expirePendingOrders(100);}catch(error){const message=error instanceof Error?error.message:"Commerce maintenance failed";process.stderr.write(`${JSON.stringify({level:"error",event:"commerce_pending_order_expiry_failed",workerId,message})}\n`);}lastCommerceMaintenance=Date.now();}
+    if(Date.now()-lastCommerceMaintenance>=15_000){try{await commerceRepository.expirePendingOrders(100);}catch(error){writeWorkerError("commerce_pending_order_expiry_failed",error,"COMMERCE_PENDING_ORDER_EXPIRY_FAILED");}lastCommerceMaintenance=Date.now();}
     if(Date.now()-lastNotificationDispatch>=notificationPollMs){
       for(const [channel,repository] of [["transactional",commerceRepository],["content",contentRepository]] as const){
         try{const result=await repository.dispatchOutbox(notificationBatchSize,workerId);if(result.deadLettered>0)process.stderr.write(`${JSON.stringify({level:"error",event:"notification_outbox_dead_lettered",workerId,channel,count:result.deadLettered})}\n`);}
-        catch(error){const message=error instanceof Error?error.message:"Notification outbox dispatch failed";process.stderr.write(`${JSON.stringify({level:"error",event:"notification_outbox_dispatch_failed",workerId,channel,message})}\n`);}
+        catch(error){writeWorkerError("notification_outbox_dispatch_failed",error,"NOTIFICATION_OUTBOX_DISPATCH_FAILED",{channel});}
       }
       lastNotificationDispatch=Date.now();
     }
     try { await service.processNext(workerId,generationLeaseSeconds); }
-    catch(error){
-      const message=error instanceof Error?error.message:"AI worker failed";
-      process.stderr.write(`${JSON.stringify({level:"error",event:"ai_worker_job_failed",workerId,message})}\n`);
-    }
+    catch(error){writeWorkerError("ai_worker_job_failed",error,"AI_WORKER_JOB_FAILED");}
     if(!once&&!stopping)await new Promise(resolve=>setTimeout(resolve,pollMs));
   } while(!once&&!stopping);
 } finally {

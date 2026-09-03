@@ -3,6 +3,9 @@ import crypto from "node:crypto";
 
 const REDACTED = "[REDACTED]";
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$/u;
+const ERROR_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_.-]{1,79}$/u;
+const ERROR_TYPE_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,79}$/u;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const CREDENTIAL_KEY_PATTERN = /(?:authorization|cookie|password|passcode|token|secret|service[_-]?role|api[_-]?key)/iu;
 const contextStorage = new AsyncLocalStorage<Readonly<Record<string, unknown>>>();
 
@@ -62,17 +65,22 @@ export function redactLogData(value: unknown): unknown {
   return redact(value);
 }
 
-export function serializeError(error: unknown): Readonly<Record<string, unknown>> {
+export function serializeError(error: unknown,fallbackCode="UNHANDLED_ERROR"): Readonly<Record<string, unknown>> {
   const candidate = error instanceof Error ? error : new Error(String(error));
-  const extended = candidate as Error & { code?: unknown; statusCode?: unknown };
+  const extended = candidate as Error & { code?: unknown; statusCode?: unknown;retryable?:unknown;generationId?:unknown;attemptCount?:unknown };
   const statusCode = Number(extended.statusCode);
+  const rawCode=String(extended.code||"").trim().toUpperCase(),safeFallback=String(fallbackCode).trim().toUpperCase();
+  const code=ERROR_CODE_PATTERN.test(rawCode)?rawCode:ERROR_CODE_PATTERN.test(safeFallback)?safeFallback:"UNHANDLED_ERROR";
+  const generationId=String(extended.generationId||"").trim().toLowerCase(),attemptCount=Number(extended.attemptCount);
   return {
-    type: sanitizeText(candidate.name || "Error"),
-    message: sanitizeText(candidate.message || "Unknown error"),
-    ...(typeof extended.code === "string" ? { code:sanitizeText(extended.code).slice(0, 80) } : {}),
+    type: ERROR_TYPE_PATTERN.test(candidate.name)?candidate.name:"Error",
+    code,
     ...(Number.isInteger(statusCode) && statusCode >= 400 && statusCode <= 599
       ? { statusCode }
       : {}),
+    ...(typeof extended.retryable==="boolean"?{retryable:extended.retryable}:{}),
+    ...(UUID_PATTERN.test(generationId)?{generationId}:{}),
+    ...(Number.isInteger(attemptCount)&&attemptCount>=1&&attemptCount<=3?{attemptCount}:{}),
   };
 }
 

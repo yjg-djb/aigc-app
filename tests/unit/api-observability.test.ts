@@ -6,6 +6,7 @@ import {
   requestPath,
   resolveRequestId,
   runWithLogContext,
+  serializeError,
 } from "../../server/api/observability.ts";
 
 describe("TypeScript API observability", () => {
@@ -45,5 +46,14 @@ describe("TypeScript API observability", () => {
       password: "[REDACTED]",
       event: "nested",
     });
+  });
+
+  it("projects failures as bounded machine evidence without logging provider text",()=>{
+    const failure=Object.assign(new Error("provider rejected sk-private-secret and customer@example.test"),{name:"ProviderFailure",code:"UPSTREAM_UNAVAILABLE",statusCode:503,retryable:true,generationId:"a6000000-0000-4000-8000-000000000006",attemptCount:2});
+    const serialized=serializeError(failure,"AI_WORKER_JOB_FAILED");
+    expect(serialized).toEqual({type:"ProviderFailure",code:"UPSTREAM_UNAVAILABLE",statusCode:503,retryable:true,generationId:"a6000000-0000-4000-8000-000000000006",attemptCount:2});
+    expect(serialized).not.toHaveProperty("message");
+    expect(JSON.stringify(serialized)).not.toContain("private-secret");
+    expect(serializeError(Object.assign(new Error("raw"),{code:"provider secret: sk-private"}),"AI_WORKER_JOB_FAILED")).toMatchObject({code:"AI_WORKER_JOB_FAILED"});
   });
 });
