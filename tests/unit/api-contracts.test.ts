@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b44");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-03-b45");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -122,6 +122,8 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/operations/ai/tasks/:taskId/events?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiManualTaskEvent[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/task-bound newest-first keyset cursor)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/operations/ai/workers?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiWorker[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor-bound worker-id keyset cursor)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/operations/ai/workers/:workerId",access:"admin",successStatus:200,successShape:"AiWorker (exact current authority; admin AAL2)"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/operations/ai/generations?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationOperationsItem[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status-bound newest-first keyset cursor; content-redacted)"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/operations/ai/generations/:generationId",access:"admin",successStatus:200,successShape:"AiGenerationOperationsItem (exact current operational authority; admin AAL2; content-redacted)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/after-sales/:requestId/messages/:messageId",access:"user",successStatus:200,successShape:"AfterSaleMessage (owned exact projection)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/after-sales/:requestId/messages",access:"user",successStatus:201,successShape:"AfterSaleMessage + IdempotencyReceiptHeaders"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/after-sales/:requestId/messages/read",access:"user",successStatus:200,successShape:"AfterSaleMessageReadState (owned exact authority)"});

@@ -2781,6 +2781,12 @@ create index ai_manual_task_events_task_created_page_idx on ai_manual_task_event
 `;
 const aiManualTaskEventReadPaginationMigration:PostgresMigration={id:"0077_ai_manual_task_event_read_pagination",checksum:createHash("sha256").update(aiManualTaskEventReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskEventReadPaginationSql);}};
 
+const aiGenerationOperationsReadPaginationSql=`
+create index ai_generation_jobs_operations_page_idx on ai_generation_jobs(created_at desc,id desc);
+create index ai_generation_jobs_status_operations_page_idx on ai_generation_jobs(status,created_at desc,id desc);
+`;
+const aiGenerationOperationsReadPaginationMigration:PostgresMigration={id:"0078_ai_generation_operations_read_pagination",checksum:createHash("sha256").update(aiGenerationOperationsReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationOperationsReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2859,4 +2865,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiManualTaskOperationAuthorityMigration,
   aiManualTaskReadPaginationMigration,
   aiManualTaskEventReadPaginationMigration,
+  aiGenerationOperationsReadPaginationMigration,
 ];
