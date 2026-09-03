@@ -2915,6 +2915,12 @@ insert into ai_manual_tasks(generation_id,user_id,task_type,source_type,source_i
 `;
 const aiGuideIncidentTaskAuthorityMigration:PostgresMigration={id:"0083_ai_guide_incident_task_authority",checksum:createHash("sha256").update(aiGuideIncidentTaskAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGuideIncidentTaskAuthoritySql);}};
 
+const aiManualTaskTypePaginationSql=`
+create index ai_manual_tasks_type_operations_page_idx on ai_manual_tasks(task_type,(case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end),created_at,id);
+create index ai_manual_tasks_status_type_operations_page_idx on ai_manual_tasks(status,task_type,(case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end),created_at,id);
+`;
+const aiManualTaskTypePaginationMigration:PostgresMigration={id:"0084_ai_manual_task_type_pagination",checksum:createHash("sha256").update(aiManualTaskTypePaginationSql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskTypePaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2999,4 +3005,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGuideCommandAuthorityMigration,
   aiGuideOperationAuthorityMigration,
   aiGuideIncidentTaskAuthorityMigration,
+  aiManualTaskTypePaginationMigration,
 ];
