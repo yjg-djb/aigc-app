@@ -448,8 +448,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0075_ai_manual_task_operation_authority",
-        remoteApplied:["0075_ai_manual_task_operation_authority"],
+        localHead:"0076_ai_manual_task_read_pagination",
+        remoteApplied:["0076_ai_manual_task_read_pagination"],
         schemaDrift:false,
         drift:[],
       }));
@@ -662,8 +662,8 @@ describe("staging verifier", () => {
       const evidenceNow = statSync(backupPath).mtimeMs + 1000;
       writeFileSync(auditPath, JSON.stringify({
         checkedAt:new Date(evidenceNow).toISOString(),
-        localHead:"0075_ai_manual_task_operation_authority",
-        remoteApplied:["0075_ai_manual_task_operation_authority"],
+        localHead:"0076_ai_manual_task_read_pagination",
+        remoteApplied:["0076_ai_manual_task_read_pagination"],
         schemaDrift:false,
         drift:[],
       }));

@@ -2770,6 +2770,12 @@ create constraint trigger ai_manual_task_operation_transition_exact after update
 `;
 const aiManualTaskOperationAuthorityMigration:PostgresMigration={id:"0075_ai_manual_task_operation_authority",checksum:createHash("sha256").update(aiManualTaskOperationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskOperationAuthoritySql);}};
 
+const aiManualTaskReadPaginationSql=`
+create index ai_manual_tasks_operations_page_idx on ai_manual_tasks((case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end),created_at,id);
+create index ai_manual_tasks_status_operations_page_idx on ai_manual_tasks(status,(case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end),created_at,id);
+`;
+const aiManualTaskReadPaginationMigration:PostgresMigration={id:"0076_ai_manual_task_read_pagination",checksum:createHash("sha256").update(aiManualTaskReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskReadPaginationSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2846,4 +2852,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDisplayCancelAuthorityMigration,
   aiGenerationCancelAuthorityMigration,
   aiManualTaskOperationAuthorityMigration,
+  aiManualTaskReadPaginationMigration,
 ];

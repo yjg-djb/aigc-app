@@ -101,6 +101,8 @@ describe("AI generation routes",()=>{
     const mismatch=createAiGenerationRoutes({service:{operateManualTask} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});await expect(mismatch({req:request("PATCH","d8800000-0000-4000-8000-000000000008"),res:response(),url:new URL(`http://test/api/admin/operations/ai/tasks/${taskId}`)})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});
   });
 
+  it("routes the bounded filtered manual-task queue separately from dashboard totals",async()=>{const principal={accountId:"admin"},manualTasks=vi.fn(async()=>({items:[],next_cursor:null,has_more:false})),send=vi.fn(),res=response(),route=createAiGenerationRoutes({service:{manualTasks} as never,authenticate:async()=>principal as never,readJsonBody:async()=>({}),send});await expect(route({req:request("GET"),res,url:new URL("http://test/api/admin/operations/ai/tasks?status=open&cursor=next&limit=25")})).resolves.toBe(true);expect(manualTasks).toHaveBeenCalledWith(principal,{status:"open",cursor:"next",limit:"25"});expect(send).toHaveBeenCalledWith(res,200,{items:[],next_cursor:null,has_more:false});});
+
   it("publishes a verified receipt for an atomic design reset",async()=>{
     const key="d9000000-0000-4000-8000-000000000009",generationId="d5000000-0000-4000-8000-000000000005",sessionId="d1000000-0000-4000-8000-000000000001",principal={accountId:"buyer"},send=vi.fn(),resetDesign=vi.fn(async()=>({item:{sessionId,version:6,status:"active",finalDesign:{}},replayed:true})),res=response(),body={generationId,expected_version:5,idempotency_key:key};
     const route=createAiGenerationRoutes({service:{resetDesign} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});

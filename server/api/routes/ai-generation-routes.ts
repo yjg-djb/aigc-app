@@ -3,7 +3,7 @@ import type { IncomingMessage,ServerResponse } from "node:http";
 interface Context{readonly req:IncomingMessage;readonly res:ServerResponse;readonly url:URL}
 interface Mutation{readonly item:unknown;readonly replayed:boolean;}
 interface Service<P>{
-  operations(principal:P):Promise<unknown>;manualTask(principal:P,taskId:string):Promise<unknown>;operateManualTask(principal:P,taskId:string,body:unknown):Promise<Mutation>;budget(principal:P,kind:unknown):Promise<unknown>;
+  operations(principal:P):Promise<unknown>;manualTasks(principal:P,query:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;manualTask(principal:P,taskId:string):Promise<unknown>;operateManualTask(principal:P,taskId:string,body:unknown):Promise<Mutation>;budget(principal:P,kind:unknown):Promise<unknown>;
   recentTemplates(principal:P,limit:unknown):Promise<unknown>;templateUsage(principal:P,templateKey:unknown):Promise<unknown>;recordTemplate(principal:P,body:unknown):Promise<Mutation>;previewDesignContext(principal:P,body:unknown):Promise<unknown>;
   createDesignSession(principal:P,body:unknown):Promise<Mutation>;analyzeIntent(principal:P,id:string,body:unknown):Promise<Mutation>;createStrategies(principal:P,id:string,body:unknown):Promise<Mutation>;
   generateDesign(principal:P,id:string,body:unknown):Promise<unknown>;retryDesign(principal:P,id:string,body:unknown):Promise<unknown>;cancelDesign(principal:P,id:string,body:unknown):Promise<unknown>;
@@ -18,6 +18,7 @@ function sendMutation(res:ServerResponse,send:Dependencies<unknown>["send"],key:
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
 export function createAiGenerationRoutes<P>({service,realUserTrafficAllowed=true,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
   if(url.pathname==="/api/admin/operations/ai"&&req.method==="GET"){send(res,200,await service.operations(await authenticate(req)));return true;}
+  if(url.pathname==="/api/admin/operations/ai/tasks"&&req.method==="GET"){send(res,200,await service.manualTasks(await authenticate(req),{status:url.searchParams.get("status"),cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")}));return true;}
   const manual=url.pathname.match(/^\/api\/admin\/operations\/ai\/tasks\/([^/]+)$/u);if(manual){const principal=await authenticate(req),id=decode(manual[1]);if(req.method==="GET"){send(res,200,await service.manualTask(principal,id));return true;}if(req.method==="PATCH"){const body=bodyWithMatchingKey(req,await readJsonBody(req)),result=await service.operateManualTask(principal,id,body);sendMutation(res,send as never,String(body.idempotency_key),result,200);return true;}return false;}
   if(!url.pathname.startsWith("/api/ai/"))return false;
   if(!realUserTrafficAllowed){send(res,503,{code:"AI_REAL_USER_TRAFFIC_DISABLED",message:"真实用户 AI 流量尚未开放",retryable:false});return true;}

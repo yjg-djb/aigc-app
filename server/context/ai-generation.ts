@@ -40,6 +40,9 @@ export type ManualTaskStatus="open"|"in_progress"|"resolved"|"dismissed";
 export type ManualTaskAction="claim"|"resolve"|"dismiss"|"retry_generation";
 export interface ManualTaskOperationInput{readonly action:ManualTaskAction;readonly reason:string;readonly expectedTaskVersion:number;readonly expectedTaskStatus:"open"|"in_progress";readonly idempotencyKey:string;readonly expectedGenerationStatus:"failed"|null;readonly expectedGenerationAttemptCount:number|null;}
 export interface ManualTaskOperationResult{readonly task:Record<string,unknown>;readonly replayed:boolean;}
+export interface ManualTaskCursor{readonly priorityRank:number;readonly at:string;readonly id:string;}
+export interface ManualTaskListQuery{readonly actorId:string;readonly status:ManualTaskStatus|"all";readonly cursor:ManualTaskCursor|null;readonly limit:number;}
+export interface ManualTaskPage{readonly items:readonly Record<string,unknown>[];readonly nextCursor:string|null;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -76,6 +79,7 @@ export interface AiGenerationRepository{
   admitDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   cancelDisplaySession(userId:string,sessionId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DisplaySessionCancelResult>;
   getManualTask(taskId:string):Promise<Record<string,unknown>|null>;
+  listManualTasks(query:ManualTaskListQuery):Promise<ManualTaskPage>;
   operateManualTask(actorId:string,taskId:string,input:ManualTaskOperationInput,requestFingerprint:string):Promise<ManualTaskOperationResult>;
   operationsDashboard():Promise<Record<string,unknown>>;
 }
@@ -85,6 +89,11 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 export function requireAiUuid(value:unknown,label="标识"):string{const result=String(value||"").trim().toLowerCase();if(!UUID.test(result))throw aiGenerationError(`${label}无效`,400,"AI_ID_INVALID");return result;}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>(value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])]));}
 export function generationFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
+function manualTaskStatus(value:unknown):ManualTaskStatus|"all"{const status=String(value||"all");if(!["all","open","in_progress","resolved","dismissed"].includes(status))throw aiGenerationError("人工任务状态筛选无效",400,"AI_MANUAL_TASK_STATUS_INVALID");return status as ManualTaskStatus|"all";}
+function manualTaskTimestamp(value:unknown):string{const at=String(value||"");if(at.length>80||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?Z$/u.test(at)||!Number.isFinite(new Date(at).getTime()))throw new Error("invalid");return at;}
+export function encodeManualTaskCursor(priorityRank:number,at:unknown,id:unknown,actorId:string,statusValue:unknown):string{const status=manualTaskStatus(statusValue),actor=requireAiUuid(actorId,"管理员账号"),rank=Number(priorityRank);if(!Number.isInteger(rank)||rank<1||rank>4)throw aiGenerationError("人工任务分页游标无效",400,"AI_MANUAL_TASK_CURSOR_INVALID");return Buffer.from(JSON.stringify({v:1,p:rank,at:manualTaskTimestamp(at),id:requireAiUuid(id,"人工任务"),scope:generationFingerprint({actor,status})})).toString("base64url");}
+export function decodeManualTaskCursor(value:unknown,actorId:string,statusValue:unknown):ManualTaskCursor|null{if(value==null||value==="")return null;const status=manualTaskStatus(statusValue),actor=requireAiUuid(actorId,"管理员账号");try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,rank=Number(parsed.p),id=String(parsed.id||"").toLowerCase();if(parsed.v!==1||parsed.scope!==generationFingerprint({actor,status})||!Number.isInteger(rank)||rank<1||rank>4||!UUID.test(id))throw new Error("invalid");return{priorityRank:rank,at:manualTaskTimestamp(parsed.at),id};}catch{throw aiGenerationError("人工任务分页游标无效或与当前管理员、状态筛选不匹配",400,"AI_MANUAL_TASK_CURSOR_INVALID");}}
+export function normalizeManualTaskListQuery(input:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown},actorId:string):ManualTaskListQuery{const status=manualTaskStatus(input.status),limit=Number(input.limit??20);if(!Number.isInteger(limit)||limit<1||limit>50)throw aiGenerationError("人工任务页大小必须为 1 至 50",400,"AI_MANUAL_TASK_PAGE_LIMIT_INVALID");return{actorId:requireAiUuid(actorId,"管理员账号"),status,cursor:decodeManualTaskCursor(input.cursor,actorId,status),limit};}
 export function normalizeGenerationKind(value:unknown):GenerationKind{if(value==="product"||value==="scene")return value;throw aiGenerationError("不支持的 AI 生成类型");}
 export function generationCredits(kind:GenerationKind):number{return kind==="product"?4:3;}
 export function generationPriceVersion(kind:GenerationKind):string{return`2026-08-02-${kind}-v1`;}
