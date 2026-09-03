@@ -30,12 +30,16 @@ export interface DesignIntentUpdateResult{readonly session:Record<string,unknown
 export interface DesignStrategiesUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
 export interface DesignSessionCreateInput{readonly template:Readonly<Record<string,unknown>>;readonly manufacturingProfile:Readonly<Record<string,unknown>>;}
 export interface DesignSessionCreateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
+export interface TemplateUsageInput{readonly templateKey:string;readonly templateTitle:string;readonly productType:string;readonly sourceType:string;readonly previewUrl:string|null;}
+export interface TemplateUsage extends TemplateUsageInput{readonly useCount:number;readonly lastUsedAt:string;}
+export interface TemplateUsageMutationResult{readonly usage:TemplateUsage;readonly replayed:boolean;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
   ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
   getBudget(userId:string,kind:GenerationKind,provider:string,model:string):Promise<GenerationBudget>;
-  recordTemplateUsage(userId:string,input:Readonly<Record<string,unknown>>):Promise<unknown>;
+  recordTemplateUsage(userId:string,input:TemplateUsageInput,idempotencyKey:string,requestFingerprint:string):Promise<TemplateUsageMutationResult>;
+  getTemplateUsage(userId:string,templateKey:string):Promise<TemplateUsage|null>;
   listRecentTemplates(userId:string,limit:number):Promise<readonly unknown[]>;
   recordSafety(userId:string,generationId:string|null,requestType:string,stage:string,assessment:SafetyAssessment):Promise<void>;
   admit(userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>;
@@ -79,6 +83,12 @@ export function generationFingerprint(value:unknown):string{return createHash("s
 export function normalizeGenerationKind(value:unknown):GenerationKind{if(value==="product"||value==="scene")return value;throw aiGenerationError("不支持的 AI 生成类型");}
 export function generationCredits(kind:GenerationKind):number{return kind==="product"?4:3;}
 export function generationPriceVersion(kind:GenerationKind):string{return`2026-08-02-${kind}-v1`;}
+function boundedTemplateText(value:unknown,label:string,maximum:number):string{const normalized=String(value??"").trim();if(!normalized||normalized.length>maximum)throw aiGenerationError(`${label}不能为空且不能超过 ${maximum} 个字符`);return normalized;}
+export function normalizeTemplateUsageKey(value:unknown):string{return boundedTemplateText(value,"模板标识",200);}
+export function normalizeTemplateUsageInput(value:unknown):TemplateUsageInput{
+  if(!value||typeof value!=="object"||Array.isArray(value))throw aiGenerationError("模板使用内容格式无效");const input=value as Record<string,unknown>,templateKey=normalizeTemplateUsageKey(input.templateKey??input.templateId),templateTitle=boundedTemplateText(input.templateTitle??input.title??templateKey,"模板名称",160),productType=boundedTemplateText(input.productType,"产品类型",120),sourceType=boundedTemplateText(input.sourceType??input.source??"template","模板来源",120),previewSource=input.previewUrl??input.sourceImageUrl;
+  if(previewSource===undefined||previewSource===null||String(previewSource).trim()==="")return{templateKey,templateTitle,productType,sourceType,previewUrl:null};const previewUrl=String(previewSource).trim();if(previewUrl.length>2048||/^(?:data|javascript):/iu.test(previewUrl)||!(/^(?:https?:\/\/|\/)/iu.test(previewUrl)))throw aiGenerationError("模板预览地址无效",400,"AI_TEMPLATE_PREVIEW_INVALID");return{templateKey,templateTitle,productType,sourceType,previewUrl};
+}
 function boundedDesignRecord(value:unknown,label:string):Readonly<Record<string,unknown>>{if(!value||typeof value!=="object"||Array.isArray(value))throw aiGenerationError(`${label}格式无效`);let serialized:string;try{serialized=JSON.stringify(value);}catch{throw aiGenerationError(`${label}无法序列化`);}if(/data:(?:image|video|audio)\//iu.test(serialized))throw aiGenerationError("设计会话不能包含 Base64 媒体，请使用服务端素材引用",400,"AI_EMBEDDED_MEDIA_FORBIDDEN");if(serialized.length>256*1024)throw aiGenerationError("设计会话输入过大，请改用服务端素材引用",413,"AI_INPUT_TOO_LARGE");return value as Readonly<Record<string,unknown>>;}
 function boundedDesignText(value:unknown,label:string,maximum:number):string{const normalized=typeof value==="string"?value.trim():"";if(!normalized||normalized.length>maximum)throw aiGenerationError(`${label}不能为空且不能超过 ${maximum} 个字符`);return normalized;}
 export function normalizeDesignSessionInput(value:unknown):DesignSessionCreateInput{

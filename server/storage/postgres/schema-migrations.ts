@@ -2595,6 +2595,70 @@ create policy ai_design_session_create_receipts_owner on ai_design_session_creat
 `;
 const aiDesignSessionCreateAuthorityMigration:PostgresMigration={id:"0071_ai_design_session_create_authority",checksum:createHash("sha256").update(aiDesignSessionCreateAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDesignSessionCreateAuthoritySql);}};
 
+const aiTemplateUsageAuthoritySql=`
+alter table ai_template_usage add column if not exists baseline_use_count integer;
+alter table ai_template_usage add column if not exists baseline_template_title text;
+alter table ai_template_usage add column if not exists baseline_product_type text;
+alter table ai_template_usage add column if not exists baseline_source_type text;
+alter table ai_template_usage add column if not exists baseline_preview_url text;
+alter table ai_template_usage add column if not exists baseline_last_used_at timestamptz;
+alter table ai_template_usage add column if not exists last_event_sequence bigint;
+update ai_template_usage set baseline_use_count=use_count,baseline_template_title=template_title,baseline_product_type=product_type,baseline_source_type=source_type,baseline_preview_url=preview_url,baseline_last_used_at=last_used_at,last_event_sequence=0 where baseline_use_count is null;
+alter table ai_template_usage alter column baseline_use_count set default 0;
+alter table ai_template_usage alter column baseline_use_count set not null;
+alter table ai_template_usage alter column last_event_sequence set default 0;
+alter table ai_template_usage alter column last_event_sequence set not null;
+alter table ai_template_usage add constraint ai_template_usage_authority_count check(use_count>=baseline_use_count and baseline_use_count>=0);
+create table ai_template_usage_events(
+ event_sequence bigserial primary key,
+ user_id uuid not null references profiles(id) on delete restrict,
+ event_type text not null check(event_type in('generation_admitted','explicit_selection')),
+ event_id uuid not null,
+ generation_id uuid references ai_generation_jobs(id) on delete restrict,
+ template_key text not null check(length(template_key) between 1 and 200),
+ template_title text not null check(length(template_title) between 1 and 160),
+ product_type text not null check(length(product_type) between 1 and 120),
+ source_type text not null check(length(source_type) between 1 and 120),
+ preview_url text,
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ counts_toward_projection boolean not null default true,
+ created_at timestamptz not null default now(),
+ unique(user_id,event_type,event_id)
+);
+create index ai_template_usage_event_projection_idx on ai_template_usage_events(user_id,template_key,event_sequence desc) where counts_toward_projection;
+insert into ai_template_usage_events(user_id,event_type,event_id,generation_id,template_key,template_title,product_type,source_type,preview_url,request_fingerprint,counts_toward_projection,created_at)
+ select j.user_id,'generation_admitted',j.id,j.id,left(btrim(j.input->>'templateId'),200),left(btrim(coalesce(nullif(j.input->>'templateTitle',''),nullif(j.input->>'title',''),j.input->>'templateId')),160),left(btrim(coalesce(nullif(j.input->>'productType',''),'unknown')),120),left(btrim(coalesce(nullif(j.input->>'sourceType',''),nullif(j.input->>'source',''),'template')),120),nullif(coalesce(j.input->>'previewUrl',j.input->>'sourceImageUrl'),''),j.input_fingerprint,false,j.created_at
+ from ai_generation_jobs j where nullif(btrim(j.input->>'templateId'),'') is not null on conflict do nothing;
+create or replace function validate_ai_template_usage_event() returns trigger language plpgsql as $$begin
+ if not new.counts_toward_projection then raise exception 'AI_TEMPLATE_USAGE_EVENT_COUNT_INVALID' using errcode='23514';end if;
+ if new.event_type='generation_admitted' then
+  if new.generation_id is distinct from new.event_id or not exists(select 1 from ai_generation_jobs j where j.id=new.generation_id and j.user_id=new.user_id and j.input_fingerprint=new.request_fingerprint and btrim(j.input->>'templateId')=new.template_key) then raise exception 'AI_TEMPLATE_USAGE_GENERATION_EVENT_INVALID' using errcode='23514';end if;
+ elsif new.generation_id is not null then raise exception 'AI_TEMPLATE_USAGE_EXPLICIT_EVENT_INVALID' using errcode='23514';
+ end if;return new;
+end$$;
+create trigger ai_template_usage_event_exact before insert on ai_template_usage_events for each row execute function validate_ai_template_usage_event();
+create trigger ai_template_usage_event_immutable before update or delete on ai_template_usage_events for each row execute function prevent_ai_evidence_delete();
+create or replace function guard_ai_template_usage_baseline() returns trigger language plpgsql as $$begin
+ if tg_op='DELETE' then raise exception 'AI_TEMPLATE_USAGE_PROJECTION_DELETE_FORBIDDEN' using errcode='23514';end if;
+ if tg_op='INSERT' and (new.baseline_use_count<>0 or new.baseline_template_title is not null or new.baseline_product_type is not null or new.baseline_source_type is not null or new.baseline_preview_url is not null or new.baseline_last_used_at is not null or new.last_event_sequence=0) then raise exception 'AI_TEMPLATE_USAGE_BASELINE_INVALID' using errcode='23514';end if;
+ if tg_op='UPDATE' and (new.baseline_use_count,new.baseline_template_title,new.baseline_product_type,new.baseline_source_type,new.baseline_preview_url,new.baseline_last_used_at) is distinct from (old.baseline_use_count,old.baseline_template_title,old.baseline_product_type,old.baseline_source_type,old.baseline_preview_url,old.baseline_last_used_at) then raise exception 'AI_TEMPLATE_USAGE_BASELINE_IMMUTABLE' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_template_usage_baseline_guard before insert or update or delete on ai_template_usage for each row execute function guard_ai_template_usage_baseline();
+create or replace function validate_ai_template_usage_projection() returns trigger language plpgsql as $$declare event_count integer;latest ai_template_usage_events%rowtype;begin
+ select count(*)::int into event_count from ai_template_usage_events e where e.user_id=new.user_id and e.template_key=new.template_key and e.counts_toward_projection;
+ if new.use_count<>new.baseline_use_count+event_count then raise exception 'AI_TEMPLATE_USAGE_COUNT_EVIDENCE_REQUIRED' using errcode='23514';end if;
+ select * into latest from ai_template_usage_events e where e.user_id=new.user_id and e.template_key=new.template_key and e.counts_toward_projection order by e.event_sequence desc limit 1;
+ if event_count>0 and (new.template_title,new.product_type,new.source_type,new.preview_url,new.last_used_at,new.last_event_sequence) is distinct from (latest.template_title,latest.product_type,latest.source_type,latest.preview_url,latest.created_at,latest.event_sequence) then raise exception 'AI_TEMPLATE_USAGE_PROJECTION_MISMATCH' using errcode='23514';end if;
+ if event_count=0 and (new.template_title,new.product_type,new.source_type,new.preview_url,new.last_used_at,new.last_event_sequence) is distinct from (new.baseline_template_title,new.baseline_product_type,new.baseline_source_type,new.baseline_preview_url,new.baseline_last_used_at,0::bigint) then raise exception 'AI_TEMPLATE_USAGE_BASELINE_MISMATCH' using errcode='23514';end if;
+ return new;
+end$$;
+create constraint trigger ai_template_usage_projection_exact after insert or update on ai_template_usage deferrable initially deferred for each row execute function validate_ai_template_usage_projection();
+alter table ai_template_usage_events enable row level security;
+create policy ai_template_usage_events_owner on ai_template_usage_events using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiTemplateUsageAuthorityMigration:PostgresMigration={id:"0072_ai_template_usage_authority",checksum:createHash("sha256").update(aiTemplateUsageAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiTemplateUsageAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2667,4 +2731,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDesignIntentAuthorityMigration,
   aiDesignStrategiesAuthorityMigration,
   aiDesignSessionCreateAuthorityMigration,
+  aiTemplateUsageAuthorityMigration,
 ];

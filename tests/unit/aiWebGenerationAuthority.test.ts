@@ -7,7 +7,7 @@ const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
 
 vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
 
-import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, createDesignSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
+import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, createDesignSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, recordRecentCreativeTemplate, resetDesignCandidate, retryDesignCandidate } from "../../src/app/features/ai/api";
 
 const key = "a1000000-0000-4000-8000-000000000001";
 const job = {
@@ -43,6 +43,11 @@ describe("Web AI generation authority", () => {
     apiRequestWithMetadata.mockResolvedValue({data:job,requestId:"trace-ai-missing",idempotencyKey:null,idempotencyReplayed:null});
     await expect(generateProductDesign(productInput,key)).rejects.toThrow("缺少可验证的幂等回执");
     expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it("verifies template-usage event receipts through an exact account-owned read",async()=>{
+    const input={templateKey:"template-one",templateTitle:"纪念模板",productType:"首饰",sourceType:"recommended",previewUrl:"https://assets.example.test/template.webp"},usage={...input,useCount:2,lastUsedAt:"2026-09-03T03:00:00.000Z"};apiRequestWithMetadata.mockResolvedValueOnce({data:usage,requestId:"trace-template-write",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:usage,requestId:"trace-template-read",idempotencyKey:null,idempotencyReplayed:null});await expect(recordRecentCreativeTemplate(input,key)).resolves.toEqual(usage);expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,"/api/ai/templates/recent",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({...input,idempotency_key:key})});expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(2,"/api/ai/templates/recent/template-one");
+    apiRequestWithMetadata.mockReset();apiRequestWithMetadata.mockResolvedValueOnce({data:usage,requestId:"trace-template-missing",idempotencyKey:null,idempotencyReplayed:null});await expect(recordRecentCreativeTemplate(input,key)).rejects.toThrow("缺少可验证的幂等回执");expect(apiRequestWithMetadata).toHaveBeenCalledTimes(1);
   });
 
   it("rejects a receipt target or immutable authority mismatch", async () => {

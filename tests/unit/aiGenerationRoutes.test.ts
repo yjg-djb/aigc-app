@@ -15,6 +15,13 @@ describe("AI generation routes",()=>{
     expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
   });
 
+  it("requires a matching caller key for template usage and exposes one exact owned read",async()=>{
+    const key="a1500000-0000-4000-8000-000000000001",principal={accountId:"buyer"},body={templateKey:"template/one",templateTitle:"纪念模板",productType:"首饰",sourceType:"recommended",idempotency_key:key},recordTemplate=vi.fn(async()=>({item:{templateKey:"template/one",useCount:1},replayed:false})),templateUsage=vi.fn(async()=>({templateKey:"template/one",useCount:1})),send=vi.fn(),res=response(),route=createAiGenerationRoutes({service:{recordTemplate,templateUsage} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});
+    await expect(route({req:request("POST",key),res,url:new URL("http://test/api/ai/templates/recent")})).resolves.toBe(true);expect(recordTemplate).toHaveBeenCalledWith(principal,body);expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);expect(send).toHaveBeenCalledWith(res,200,{templateKey:"template/one",useCount:1});
+    await expect(route({req:request("GET"),res:response(),url:new URL("http://test/api/ai/templates/recent/template%2Fone")})).resolves.toBe(true);expect(templateUsage).toHaveBeenCalledWith(principal,"template/one");
+    const rejected=createAiGenerationRoutes({service:{recordTemplate} as never,authenticate:async()=>principal as never,readJsonBody:async()=>body,send});await expect(rejected({req:request("POST","a1600000-0000-4000-8000-000000000001"),res:response(),url:new URL("http://test/api/ai/templates/recent")})).rejects.toMatchObject({statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH"});
+  });
+
   it("routes the design and display session lifecycle without exposing worker APIs",async()=>{
     const key="d2000000-0000-4000-8000-000000000002",principal={accountId:"buyer"},send=vi.fn(),service={
       createDesignSession:vi.fn(async()=>({item:{sessionId:"design"},replayed:false})),

@@ -24,6 +24,13 @@ describe("AI generation service",()=>{
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:4,activeCount:1});
   });
 
+  it("counts one template event per admitted generation or caller-owned explicit intent",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine),generationKey="a4100000-0000-4000-8000-000000000004",template={templateId:"template-one",templateTitle:"纪念模板",productType:"首饰",sourceType:"recommended",previewUrl:"https://assets.test/template.webp"},explicitKey="a4200000-0000-4000-8000-000000000004",explicit={...template,idempotency_key:explicitKey};
+    await service.generate(buyerA,"product",{...input,...template,idempotency_key:generationKey});await service.generate(buyerA,"product",{...input,...template,idempotency_key:generationKey});await expect(service.templateUsage(buyerA,"template-one")).resolves.toMatchObject({useCount:1,templateTitle:"纪念模板"});
+    await expect(service.recordTemplate(buyerA,explicit)).resolves.toMatchObject({replayed:false,item:{templateKey:"template-one",useCount:2}});await expect(service.recordTemplate(buyerA,explicit)).resolves.toMatchObject({replayed:true,item:{useCount:2}});await expect(service.recordTemplate(buyerA,{...explicit,templateTitle:"另一个模板"})).rejects.toMatchObject({statusCode:409,code:"AI_TEMPLATE_USAGE_IDEMPOTENCY_CONFLICT"});
+    await expect(service.recordTemplate(buyerB,explicit)).resolves.toMatchObject({replayed:false,item:{useCount:1}});await expect(service.templateUsage(buyerB,"template-one")).resolves.toMatchObject({useCount:1});await expect(service.templateUsage(buyerA,"missing-template")).rejects.toMatchObject({statusCode:404,code:"AI_TEMPLATE_USAGE_NOT_FOUND"});await expect(service.recordTemplate(buyerA,{...explicit,idempotency_key:"a4300000-0000-4000-8000-000000000004",previewUrl:"data:image/png;base64,aW1hZ2U="})).rejects.toMatchObject({statusCode:400,code:"AI_TEMPLATE_PREVIEW_INVALID"});
+  });
+
   it("claims one queued job and settles the reservation exactly once",async()=>{
     const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);
     const created=(await service.generate(buyerA,"product",{...input,idempotency_key:"a5000000-0000-4000-8000-000000000005"})).item;
