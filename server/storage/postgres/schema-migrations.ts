@@ -2948,6 +2948,36 @@ create trigger ai_manual_task_source_authority_guard before insert or update or 
 `;
 const aiManualTaskSourceAuthorityMigration:PostgresMigration={id:"0086_ai_manual_task_source_authority",checksum:createHash("sha256").update(aiManualTaskSourceAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskSourceAuthoritySql);}};
 
+const aiGenerationFailureAttemptAuthoritySql=`
+drop trigger ai_manual_task_source_authority_guard on ai_manual_tasks;
+update ai_manual_tasks t set source_type='generation_attempt',source_id=t.generation_id::text||':'||coalesce((select c.attempt_count from ai_generation_cost_events c where c.generation_id=t.generation_id and c.status='failed' order by abs(extract(epoch from(coalesce(c.finished_at,c.started_at)-t.created_at))),c.attempt_count limit 1),1)::text where t.task_type='generation_failure';
+do $$begin
+ if exists(select 1 from ai_manual_tasks t left join ai_generation_jobs j on j.id=t.generation_id where t.task_type='generation_failure' and (t.generation_id is null or t.source_type<>'generation_attempt' or j.id is null or j.user_id<>t.user_id or not exists(select 1 from ai_generation_cost_events c where c.generation_id=t.generation_id and c.user_id=t.user_id and c.status='failed' and t.source_id=t.generation_id::text||':'||c.attempt_count::text))) then raise exception 'AI_MANUAL_TASK_GENERATION_ATTEMPT_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+create or replace function guard_ai_manual_task_source_authority() returns trigger language plpgsql as $$declare identity_changed boolean;begin
+ if tg_op='DELETE' then raise exception 'AI_MANUAL_TASK_SOURCE_IMMUTABLE' using errcode='23514';end if;
+ if tg_op='INSERT' then identity_changed:=true;else identity_changed:=(new.generation_id,new.user_id,new.task_type,new.source_type,new.source_id,new.title,new.created_at) is distinct from (old.generation_id,old.user_id,old.task_type,old.source_type,old.source_id,old.title,old.created_at);end if;
+ if new.task_type in('cost_anomaly','worker_incident','quota_review') then
+  if tg_op='INSERT' then raise exception 'AI_MANUAL_TASK_PRODUCER_UNAVAILABLE' using errcode='23514';end if;
+  if identity_changed or (new.priority,new.reason) is distinct from (old.priority,old.reason) then raise exception 'AI_MANUAL_TASK_LEGACY_SOURCE_IMMUTABLE' using errcode='23514';end if;
+  return new;
+ end if;
+ if identity_changed and new.task_type='generation_failure' and not exists(select 1 from ai_generation_jobs j join ai_generation_cost_events c on c.generation_id=j.id and c.user_id=j.user_id and c.attempt_count=j.attempt_count and c.status='failed' where j.id=new.generation_id and j.user_id=new.user_id and j.status='failed' and new.source_type='generation_attempt' and new.source_id=j.id::text||':'||j.attempt_count::text and new.title='AI 生成任务失败' and new.priority=case when j.retryable then 'medium' else 'high' end and new.reason=coalesce(j.error_message,j.error_code,'AI_GENERATION_FAILED') and new.status='open' and new.version=1 and new.assigned_to is null and new.resolution is null and new.resolved_at is null) then raise exception 'AI_MANUAL_TASK_GENERATION_SOURCE_INVALID' using errcode='23514';end if;
+ if identity_changed and new.task_type='safety_review' and (new.generation_id is not null or new.source_type<>'safety_event' or new.title<>'AI 生成请求需要人工安全复核' or new.priority<>'high' or not exists(select 1 from ai_generation_safety_events e where e.user_id=new.user_id and e.decision='review' and new.source_id=new.user_id::text||':'||e.input_fingerprint)) then raise exception 'AI_MANUAL_TASK_SAFETY_SOURCE_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_manual_task_source_authority_guard before insert or update or delete on ai_manual_tasks for each row execute function guard_ai_manual_task_source_authority();
+insert into ai_manual_tasks(generation_id,user_id,task_type,source_type,source_id,title,priority,reason)
+select j.id,j.user_id,'generation_failure','generation_attempt',j.id::text||':'||j.attempt_count::text,'AI 生成任务失败',case when j.retryable then 'medium' else 'high' end,coalesce(j.error_message,j.error_code,'AI_GENERATION_FAILED') from ai_generation_jobs j join ai_generation_cost_events c on c.generation_id=j.id and c.user_id=j.user_id and c.attempt_count=j.attempt_count and c.status='failed' where j.status='failed' on conflict(task_type,source_type,source_id) do nothing;
+create or replace function validate_ai_manual_task_operation_event() returns trigger language plpgsql as $$begin
+ if new.request_fingerprint is null then return new;end if;
+ if not exists(select 1 from ai_manual_tasks t where t.id=new.task_id and t.version=new.result_task_version and t.status=new.to_status and ((new.action='claim' and new.from_status='open' and new.to_status='in_progress' and t.assigned_to=new.actor_id) or (new.action in('resolve','dismiss') and new.from_status='in_progress' and new.to_status=case when new.action='resolve' then 'resolved' else 'dismissed' end and t.assigned_to=new.actor_id) or (new.action='retry_generation' and new.from_status='in_progress' and new.to_status='resolved' and t.assigned_to=new.actor_id))) then raise exception 'AI_MANUAL_TASK_EVENT_TASK_INVALID' using errcode='23514';end if;
+ if new.action='retry_generation' and not exists(select 1 from ai_manual_tasks t join ai_generation_jobs j on j.id=t.generation_id where t.id=new.task_id and t.task_type='generation_failure' and t.source_type='generation_attempt' and t.source_id=j.id::text||':'||new.expected_generation_attempt_count::text and j.status='queued' and j.attempt_count=new.expected_generation_attempt_count and j.retryable and exists(select 1 from ai_credit_reservations r where r.generation_id=j.id and r.user_id=j.user_id and r.attempt_count=new.expected_generation_attempt_count+1 and r.status='reserved')) then raise exception 'AI_MANUAL_TASK_EVENT_GENERATION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+`;
+const aiGenerationFailureAttemptAuthorityMigration:PostgresMigration={id:"0087_ai_generation_failure_attempt_authority",checksum:createHash("sha256").update(aiGenerationFailureAttemptAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationFailureAttemptAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3035,4 +3065,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiManualTaskTypePaginationMigration,
   aiManualTaskOperationsSlaMigration,
   aiManualTaskSourceAuthorityMigration,
+  aiGenerationFailureAttemptAuthorityMigration,
 ];
