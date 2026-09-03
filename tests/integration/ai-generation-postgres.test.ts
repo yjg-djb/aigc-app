@@ -68,11 +68,15 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
   });
 
   it("atomically binds display jobs, credits and caller-owned replay keys",async()=>{
-    const createKey="b8000000-0000-4000-8000-000000000008",inputBody={workKey:"display-work",title:"旅行纪念吊坠",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input,idempotency_key:createKey};
+    const createKey="b8000000-0000-4000-8000-000000000008",inputBody={workKey:"  display-work  ",title:"  旅行纪念吊坠  ",productType:" 首饰 ",subjectKind:"person",scenePreset:" studio ",generationInput:{...input,title:"  旅行吊坠  ",productType:" 首饰 ",prompt:"  雪山正面展示  "},idempotency_key:createKey};
     const mutation=await service.createDisplaySession(buyerA,inputBody) as {item:Record<string,unknown>;replayed:boolean},created=mutation.item;
     expect(mutation.replayed).toBe(false);
-    await expect(service.createDisplaySession(buyerA,inputBody)).resolves.toMatchObject({replayed:true,item:{sessionId:created.sessionId,generationIds:{front:createKey}}});
+    expect(created).toMatchObject({workKey:"display-work",title:"旅行纪念吊坠",productType:"首饰",scenePreset:"studio",generationInput:{title:"旅行吊坠",productType:"首饰",prompt:"雪山正面展示"}});
+    await expect(service.createDisplaySession(buyerA,{...inputBody,ignored:"canonical"})).resolves.toMatchObject({replayed:true,item:{sessionId:created.sessionId,generationIds:{front:createKey}}});
     await expect(service.createDisplaySession(buyerA,{...inputBody,title:"冲突标题"})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
+    await expect(service.createDisplaySession(buyerA,{...inputBody,idempotency_key:"b8100000-0000-4000-8000-000000000008",title:"x".repeat(161)})).rejects.toMatchObject({statusCode:400,code:"AI_INPUT_INVALID"});
+    await expect(service.createDisplaySession(buyerA,{...inputBody,idempotency_key:"b8200000-0000-4000-8000-000000000008",subjectKind:"unknown"})).rejects.toMatchObject({statusCode:400,code:"AI_DISPLAY_SUBJECT_KIND_INVALID"});
+    expect((await database.query<{work_key:string;title:string;product_type:string;scene_preset:string;generation_input:Record<string,unknown>;request_fingerprint:string}>("select work_key,title,product_type,scene_preset,generation_input,request_fingerprint from ai_display_sessions where id=$1::uuid",[created.sessionId])).rows[0]).toEqual({work_key:"display-work",title:"旅行纪念吊坠",product_type:"首饰",scene_preset:"studio",generation_input:expect.objectContaining({title:"旅行吊坠",productType:"首饰",prompt:"雪山正面展示"}),request_fingerprint:expect.stringMatching(/^[0-9a-f]{64}$/u)});
     const afterCreate=await service.budget(buyerA,"scene");
     expect(afterCreate).toMatchObject({availableCredits:97,reservedCredits:3,activeCount:1});
     const keys=["b9000000-0000-4000-8000-000000000009","ba000000-0000-4000-8000-000000000010"];

@@ -99,6 +99,15 @@ describe("AI generation service",()=>{
     expect(current).toMatchObject({status:"completed",generationIds:{front:expect.any(String),side:expect.any(String),back:expect.any(String)}});
   });
 
+  it("normalizes display creation once and rejects invalid or silently truncated input",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine),displayKey="ad000000-0000-4000-8000-000000000013",body={workKey:"  bounded-work  ",title:"  纪念展示  ",productType:" 首饰 ",subjectKind:"person",scenePreset:" studio ",generationInput:{...input,title:"  旅行吊坠  ",productType:" 首饰 ",prompt:"  雪山正面展示  "},idempotency_key:displayKey},created=await service.createDisplaySession(buyerA,body);
+    expect(created).toMatchObject({replayed:false,item:{workKey:"bounded-work",title:"纪念展示",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:{title:"旅行吊坠",productType:"首饰",prompt:"雪山正面展示"},generationIds:{front:displayKey}}});
+    await expect(service.createDisplaySession(buyerA,{...body,ignored:"canonical extras do not change authority"})).resolves.toMatchObject({replayed:true,item:{sessionId:(created.item as Record<string,unknown>).sessionId}});
+    await expect(service.createDisplaySession(buyerA,{...body,idempotency_key:"ae000000-0000-4000-8000-000000000014",title:"x".repeat(161)})).rejects.toMatchObject({statusCode:400,code:"AI_INPUT_INVALID"});
+    await expect(service.createDisplaySession(buyerA,{...body,idempotency_key:"af000000-0000-4000-8000-000000000015",subjectKind:"unknown"})).rejects.toMatchObject({statusCode:400,code:"AI_DISPLAY_SUBJECT_KIND_INVALID"});
+    await expect(service.createDisplaySession(buyerA,{...body,idempotency_key:"b0000000-0000-4000-8000-000000000016",generationInput:{...input,prompt:"x".repeat(5001)}})).rejects.toMatchObject({statusCode:400,code:"AI_INPUT_INVALID"});
+  });
+
   it("cancels every bound display job and settles queued credits under one exact-version receipt",async()=>{
     const repository=createMemoryAiGenerationRepository(),service=createAiGenerationService(repository,successEngine),frontKey="aa100000-0000-4000-8000-000000000001",sideKey="aa200000-0000-4000-8000-000000000002",created=(await service.createDisplaySession(buyerA,{workKey:"cancel-display",title:"取消展示",productType:"首饰",subjectKind:"person",scenePreset:"studio",generationInput:input,idempotency_key:frontKey})).item as Record<string,unknown>,sessionId=String(created.sessionId);
     expect(created).toMatchObject({version:1,generationIds:{front:frontKey}});await expect(service.queueDisplayAngle(buyerA,sessionId,"side",{idempotency_key:sideKey})).resolves.toMatchObject({item:{version:2,generationIds:{side:sideKey}}});const processing=await repository.claimNext("display-cancel-worker",90);expect(processing?.id).toBe(frontKey);await expect(service.cancelGeneration(buyerA,frontKey,{expected_status:"processing",expected_attempt_count:1,idempotency_key:"aa250000-0000-4000-8000-000000000002"})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_CANCEL_SESSION_BOUND"});

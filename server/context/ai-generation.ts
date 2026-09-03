@@ -32,6 +32,7 @@ export interface DesignIntentUpdateResult{readonly session:Record<string,unknown
 export interface DesignStrategiesUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
 export interface DesignSessionCreateInput{readonly template:Readonly<Record<string,unknown>>;readonly manufacturingProfile:Readonly<Record<string,unknown>>;}
 export interface DesignSessionCreateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
+export interface DisplaySessionCreateInput{readonly workKey:string;readonly title:string;readonly productType:string;readonly subjectKind:"person"|"vehicle"|"device"|"sport"|"scene";readonly scenePreset:string;readonly generationInput:Readonly<Record<string,unknown>>;}
 export interface TemplateUsageInput{readonly templateKey:string;readonly templateTitle:string;readonly productType:string;readonly sourceType:string;readonly previewUrl:string|null;}
 export interface TemplateUsage extends TemplateUsageInput{readonly useCount:number;readonly lastUsedAt:string;}
 export interface TemplateUsageMutationResult{readonly usage:TemplateUsage;readonly replayed:boolean;}
@@ -64,8 +65,7 @@ export interface AiGenerationRepository{
   applyDesignGeneration(userId:string,sessionId:string,generationId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignGenerationApplyResult>;
   cancelDesignGeneration(userId:string,sessionId:string,generationId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignGenerationCancelResult>;
   resetDesignSession(userId:string,sessionId:string,expectedGenerationId:string|null,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignSessionResetResult>;
-  createDisplaySession(userId:string,input:Readonly<Record<string,unknown>>):Promise<Record<string,unknown>>;
-  createDisplaySessionWithFront(userId:string,input:Readonly<Record<string,unknown>>,idempotencyKey:string,admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
+  createDisplaySessionWithFront(userId:string,input:DisplaySessionCreateInput,idempotencyKey:string,admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   getDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
   getLatestDisplaySession(userId:string,workKey:string):Promise<Record<string,unknown>|null>;
   reserveDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",generationId:string):Promise<Record<string,unknown>>;
@@ -79,7 +79,6 @@ export interface AiGenerationRepository{
 export function aiGenerationError(message:string,statusCode=400,code="AI_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 export function requireAiUuid(value:unknown,label="标识"):string{const result=String(value||"").trim().toLowerCase();if(!UUID.test(result))throw aiGenerationError(`${label}无效`,400,"AI_ID_INVALID");return result;}
-function object(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))return{};return value as Record<string,unknown>;}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>(value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])]));}
 export function generationFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
 export function normalizeGenerationKind(value:unknown):GenerationKind{if(value==="product"||value==="scene")return value;throw aiGenerationError("不支持的 AI 生成类型");}
@@ -99,10 +98,14 @@ export function normalizeDesignSessionInput(value:unknown):DesignSessionCreateIn
   boundedDesignRecord({template,manufacturingProfile},"设计会话");return{template,manufacturingProfile};
 }
 export function normalizeGenerationInput(value:unknown):Readonly<Record<string,unknown>>{
-  const input=object(value);const serialized=JSON.stringify(input);if(serialized.length>14*1024*1024)throw aiGenerationError("AI 输入内容过大",413,"AI_INPUT_TOO_LARGE");
-  const title=String(input.title||"").trim().slice(0,160),productType=String(input.productType||"").trim().slice(0,120),prompt=String(input.prompt||"").trim().slice(0,5000);
-  if(!title||!productType||!prompt)throw aiGenerationError("请提供商品名称、品类和生成要求");
+  if(!value||typeof value!=="object"||Array.isArray(value))throw aiGenerationError("AI 输入内容格式无效");const input=value as Record<string,unknown>;let serialized:string;try{serialized=JSON.stringify(input);}catch{throw aiGenerationError("AI 输入内容无法序列化");}if(serialized.length>14*1024*1024)throw aiGenerationError("AI 输入内容过大",413,"AI_INPUT_TOO_LARGE");
+  const title=boundedTemplateText(input.title,"商品名称",160),productType=boundedTemplateText(input.productType,"品类",120),prompt=boundedTemplateText(input.prompt,"生成要求",5000);
   return{...input,title,productType,prompt};
+}
+export function normalizeDisplaySessionInput(value:unknown):DisplaySessionCreateInput{
+  if(!value||typeof value!=="object"||Array.isArray(value))throw aiGenerationError("展示会话内容格式无效");const input=value as Record<string,unknown>,subjectKind=String(input.subjectKind||"");
+  if(!(["person","vehicle","device","sport","scene"] as string[]).includes(subjectKind))throw aiGenerationError("展示主体类型无效",400,"AI_DISPLAY_SUBJECT_KIND_INVALID");
+  return{workKey:boundedTemplateText(input.workKey,"展示作品标识",200),title:boundedTemplateText(input.title,"展示名称",160),productType:boundedTemplateText(input.productType,"产品类型",120),subjectKind:subjectKind as DisplaySessionCreateInput["subjectKind"],scenePreset:boundedTemplateText(input.scenePreset,"场景预设",120),generationInput:normalizeGenerationInput(input.generationInput)};
 }
 export function buildGenerationPrompt(input:Readonly<Record<string,unknown>>,kind:GenerationKind):string{
   const title=String(input.title),productType=String(input.productType),prompt=String(input.prompt);

@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b39";
+export const API_CONTRACT_VERSION = "2026-09-03-b40";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -145,7 +145,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic job/session cancellation, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version and observed nullable terminal generation, atomic reset receipt, exact authority re-read)" },
-  { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (header/body idempotency key, atomic front admission)" },
+  { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (canonical bounded input, header/body idempotency key, atomic front admission)" },
   { method:"GET",path:"/api/ai/display/sessions/latest",access:"user",successStatus:200,successShape:"DisplayGenerationSession | null" },
   { method:"GET",path:"/api/ai/display/sessions/:sessionId",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
   { method:"POST",path:"/api/ai/display/sessions/:sessionId/angles/:angle",access:"user",successStatus:202,successShape:"DisplayGenerationSession (header/body idempotency key, atomic angle admission)" },
