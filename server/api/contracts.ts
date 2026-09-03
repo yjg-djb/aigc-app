@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b57";
+export const API_CONTRACT_VERSION = "2026-09-04-b58";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -142,7 +142,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/strategies",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic strategies receipt, exact authority re-read)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/generate",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, expected session version, atomic job/session admission, replay only while receipt-bound queued authority remains exact, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, replay only while receipt-bound queued authority remains exact, independent failed-attempt operations task, receipt headers)" },
-  { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic job/session cancellation, receipt headers)" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic cancellation, requested-to-cancelled worker convergence, replay only while receipt-bound session authority remains exact, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, replay only while receipt-bound completed authority remains exact, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version and observed nullable terminal generation, atomic reset receipt, exact authority re-read)" },
   { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (canonical bounded input, header/body idempotency key, atomic front admission)" },
