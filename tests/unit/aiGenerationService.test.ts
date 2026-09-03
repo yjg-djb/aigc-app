@@ -146,6 +146,7 @@ describe("AI generation service",()=>{
     await expect(service.createDisplaySession(buyerA,displayInput)).resolves.toMatchObject({replayed:true,item:{sessionId:display.sessionId,generationIds:{front:displayKey}}});
     await expect(service.createDisplaySession(buyerA,{...displayInput,title:"冲突展示"})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
     await service.processNext("worker-front",90);
+    await expect(service.createDisplaySession(buyerA,displayInput)).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_SESSION_RECEIPT_SUPERSEDED"});
     await service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey});
     await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey})).resolves.toMatchObject({replayed:true,item:{generationIds:{side:sideKey}}});
     await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"back",{idempotency_key:sideKey})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});

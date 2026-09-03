@@ -2978,6 +2978,48 @@ end$$;
 `;
 const aiGenerationFailureAttemptAuthorityMigration:PostgresMigration={id:"0087_ai_generation_failure_attempt_authority",checksum:createHash("sha256").update(aiGenerationFailureAttemptAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationFailureAttemptAuthoritySql);}};
 
+const aiDisplaySessionCreateReceiptAuthoritySql=`
+create table ai_display_session_create_receipts(
+ idempotency_key uuid not null,
+ user_id uuid not null references profiles(id) on delete restrict,
+ session_id uuid not null references ai_display_sessions(id) on delete restrict,
+ generation_id uuid not null references ai_generation_jobs(id) on delete restrict,
+ result_session_version integer not null check(result_session_version=1),
+ request_fingerprint text not null check(request_fingerprint~'^[0-9a-f]{64}$'),
+ generation_input_fingerprint text not null check(generation_input_fingerprint~'^[0-9a-f]{64}$'),
+ billing_price_version text not null check(length(btrim(billing_price_version)) between 1 and 120),
+ created_at timestamptz not null default now(),
+ primary key(user_id,idempotency_key),
+ unique(user_id,session_id),
+ unique(user_id,generation_id)
+);
+do $$begin
+ if exists(select 1 from ai_display_sessions s where nullif(s.generation_ids->>'front','') is null or s.generation_ids->>'front'!~'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' or not exists(select 1 from ai_generation_jobs j where j.id=(s.generation_ids->>'front')::uuid and j.user_id=s.user_id and j.kind='scene')) then raise exception 'AI_DISPLAY_SESSION_CREATE_RECEIPT_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+insert into ai_display_session_create_receipts(idempotency_key,user_id,session_id,generation_id,result_session_version,request_fingerprint,generation_input_fingerprint,billing_price_version,created_at)
+select s.idempotency_key,s.user_id,s.id,(s.generation_ids->>'front')::uuid,1,s.request_fingerprint,j.input_fingerprint,j.billing_price_version,s.created_at from ai_display_sessions s join ai_generation_jobs j on j.id=(s.generation_ids->>'front')::uuid and j.user_id=s.user_id;
+create index ai_display_session_create_receipt_user_idx on ai_display_session_create_receipts(user_id,created_at desc,idempotency_key);
+create or replace function validate_ai_display_session_create_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_display_sessions s join ai_generation_jobs j on j.id=new.generation_id and j.user_id=new.user_id join ai_credit_reservations r on r.generation_id=j.id and r.user_id=j.user_id and r.attempt_count=1 where s.id=new.session_id and s.user_id=new.user_id and s.idempotency_key=new.idempotency_key and s.request_fingerprint=new.request_fingerprint and s.status='active' and s.version=new.result_session_version and s.completed_at is null and s.expires_at>now() and s.generation_ids=jsonb_build_object('front',new.generation_id::text) and j.kind='scene' and j.status='queued' and j.attempt_count=0 and not j.provider_invoked and j.lease_owner is null and j.input_fingerprint=new.generation_input_fingerprint and j.billing_price_version=new.billing_price_version and r.status='reserved' and r.price_version=new.billing_price_version) then raise exception 'AI_DISPLAY_SESSION_CREATE_RECEIPT_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_display_session_create_receipt_exact before insert on ai_display_session_create_receipts for each row execute function validate_ai_display_session_create_receipt();
+create trigger ai_display_session_create_receipt_immutable before update or delete on ai_display_session_create_receipts for each row execute function prevent_ai_evidence_delete();
+create or replace function require_ai_display_session_create_receipt() returns trigger language plpgsql as $$begin
+ if not exists(select 1 from ai_display_session_create_receipts r where r.user_id=new.user_id and r.session_id=new.id and r.idempotency_key=new.idempotency_key and r.generation_id=(new.generation_ids->>'front')::uuid and r.result_session_version=new.version and r.request_fingerprint=new.request_fingerprint) then raise exception 'AI_DISPLAY_SESSION_CREATE_RECEIPT_REQUIRED' using errcode='23514';end if;
+ return new;
+end$$;
+create constraint trigger ai_display_session_create_receipt_required after insert on ai_display_sessions deferrable initially deferred for each row execute function require_ai_display_session_create_receipt();
+create or replace function guard_ai_display_session_identity() returns trigger language plpgsql as $$begin
+ if (new.user_id,new.work_key,new.title,new.product_type,new.subject_kind,new.scene_preset,new.generation_input,new.idempotency_key,new.request_fingerprint,new.created_at,new.expires_at) is distinct from (old.user_id,old.work_key,old.title,old.product_type,old.subject_kind,old.scene_preset,old.generation_input,old.idempotency_key,old.request_fingerprint,old.created_at,old.expires_at) then raise exception 'AI_DISPLAY_SESSION_IDENTITY_IMMUTABLE' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_display_session_identity_immutable before update on ai_display_sessions for each row execute function guard_ai_display_session_identity();
+alter table ai_display_session_create_receipts enable row level security;
+create policy ai_display_session_create_receipts_owner on ai_display_session_create_receipts using(user_id=nullif(current_setting('app.account_id',true),'')::uuid);
+`;
+const aiDisplaySessionCreateReceiptAuthorityMigration:PostgresMigration={id:"0088_ai_display_session_create_receipt_authority",checksum:createHash("sha256").update(aiDisplaySessionCreateReceiptAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiDisplaySessionCreateReceiptAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3066,4 +3108,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiManualTaskOperationsSlaMigration,
   aiManualTaskSourceAuthorityMigration,
   aiGenerationFailureAttemptAuthorityMigration,
+  aiDisplaySessionCreateReceiptAuthorityMigration,
 ];
