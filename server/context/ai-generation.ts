@@ -46,6 +46,9 @@ export interface ManualTaskPage{readonly items:readonly Record<string,unknown>[]
 export interface ManualTaskEventCursor{readonly at:string;readonly id:string;}
 export interface ManualTaskEventListQuery{readonly actorId:string;readonly taskId:string;readonly cursor:ManualTaskEventCursor|null;readonly limit:number;}
 export interface ManualTaskEventPage{readonly items:readonly Record<string,unknown>[];readonly nextCursor:string|null;}
+export interface AiWorkerCursor{readonly id:string;}
+export interface AiWorkerListQuery{readonly actorId:string;readonly cursor:AiWorkerCursor|null;readonly limit:number;}
+export interface AiWorkerPage{readonly items:readonly Record<string,unknown>[];readonly nextCursor:string|null;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -85,6 +88,8 @@ export interface AiGenerationRepository{
   listManualTasks(query:ManualTaskListQuery):Promise<ManualTaskPage>;
   listManualTaskEvents(query:ManualTaskEventListQuery):Promise<ManualTaskEventPage>;
   operateManualTask(actorId:string,taskId:string,input:ManualTaskOperationInput,requestFingerprint:string):Promise<ManualTaskOperationResult>;
+  getWorker(workerId:string):Promise<Record<string,unknown>|null>;
+  listWorkers(query:AiWorkerListQuery):Promise<AiWorkerPage>;
   operationsDashboard():Promise<Record<string,unknown>>;
 }
 
@@ -101,6 +106,10 @@ export function normalizeManualTaskListQuery(input:{readonly status:unknown;read
 export function encodeManualTaskEventCursor(at:unknown,id:unknown,actorId:string,taskId:string):string{const actor=requireAiUuid(actorId,"管理员账号"),task=requireAiUuid(taskId,"人工任务");return Buffer.from(JSON.stringify({v:1,at:manualTaskTimestamp(at),id:requireAiUuid(id,"人工任务事件"),scope:generationFingerprint({actor,task})})).toString("base64url");}
 export function decodeManualTaskEventCursor(value:unknown,actorId:string,taskId:string):ManualTaskEventCursor|null{if(value==null||value==="")return null;const actor=requireAiUuid(actorId,"管理员账号"),task=requireAiUuid(taskId,"人工任务");try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>,id=String(parsed.id||"").toLowerCase();if(parsed.v!==1||parsed.scope!==generationFingerprint({actor,task})||!UUID.test(id))throw new Error("invalid");return{at:manualTaskTimestamp(parsed.at),id};}catch{throw aiGenerationError("人工任务事件分页游标无效或与当前管理员、任务不匹配",400,"AI_MANUAL_TASK_EVENT_CURSOR_INVALID");}}
 export function normalizeManualTaskEventListQuery(input:{readonly cursor:unknown;readonly limit:unknown},actorId:string,taskId:string):ManualTaskEventListQuery{const limit=Number(input.limit??20),task=requireAiUuid(taskId,"人工任务");if(!Number.isInteger(limit)||limit<1||limit>50)throw aiGenerationError("人工任务事件页大小必须为 1 至 50",400,"AI_MANUAL_TASK_EVENT_PAGE_LIMIT_INVALID");return{actorId:requireAiUuid(actorId,"管理员账号"),taskId:task,cursor:decodeManualTaskEventCursor(input.cursor,actorId,task),limit};}
+export function requireAiWorkerId(value:unknown):string{const result=String(value||"").trim(),hasControl=Array.from(result).some(character=>{const code=character.charCodeAt(0);return code<32||code===127;});if(!result||result.length>512||hasControl)throw aiGenerationError("AI Worker 标识无效",400,"AI_WORKER_ID_INVALID");return result;}
+export function encodeAiWorkerCursor(workerId:unknown,actorId:string):string{const actor=requireAiUuid(actorId,"管理员账号"),id=requireAiWorkerId(workerId);return Buffer.from(JSON.stringify({v:1,id,scope:generationFingerprint({actor})})).toString("base64url");}
+export function decodeAiWorkerCursor(value:unknown,actorId:string):AiWorkerCursor|null{if(value==null||value==="")return null;const actor=requireAiUuid(actorId,"管理员账号");try{const parsed=JSON.parse(Buffer.from(String(value),"base64url").toString("utf8")) as Record<string,unknown>;if(parsed.v!==1||parsed.scope!==generationFingerprint({actor}))throw new Error("invalid");return{id:requireAiWorkerId(parsed.id)};}catch{throw aiGenerationError("AI Worker 分页游标无效或与当前管理员不匹配",400,"AI_WORKER_CURSOR_INVALID");}}
+export function normalizeAiWorkerListQuery(input:{readonly cursor:unknown;readonly limit:unknown},actorId:string):AiWorkerListQuery{const limit=Number(input.limit??20);if(!Number.isInteger(limit)||limit<1||limit>50)throw aiGenerationError("AI Worker 页大小必须为 1 至 50",400,"AI_WORKER_PAGE_LIMIT_INVALID");return{actorId:requireAiUuid(actorId,"管理员账号"),cursor:decodeAiWorkerCursor(input.cursor,actorId),limit};}
 export function normalizeGenerationKind(value:unknown):GenerationKind{if(value==="product"||value==="scene")return value;throw aiGenerationError("不支持的 AI 生成类型");}
 export function generationCredits(kind:GenerationKind):number{return kind==="product"?4:3;}
 export function generationPriceVersion(kind:GenerationKind):string{return`2026-08-02-${kind}-v1`;}
