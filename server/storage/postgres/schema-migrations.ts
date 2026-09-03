@@ -3124,6 +3124,64 @@ end$$;
 `;
 const aiManualTaskOperationReceiptAuthorityMigration:PostgresMigration={id:"0091_ai_manual_task_operation_receipt_authority",checksum:createHash("sha256").update(aiManualTaskOperationReceiptAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskOperationReceiptAuthoritySql);}};
 
+const aiGenerationFailureReasonAuthoritySql=`
+create or replace function ai_generation_failure_reason(value text) returns text language sql immutable as $$
+ select case
+  when upper(btrim(coalesce(value,'')))='TIMEOUTERROR' then 'AI_PROVIDER_TIMEOUT'
+  when upper(btrim(coalesce(value,''))) in('','ERROR') then 'AI_PROVIDER_FAILURE'
+  when upper(btrim(value))~'^[A-Z][A-Z0-9_]{2,79}$' then upper(btrim(value))
+  else 'AI_PROVIDER_FAILURE'
+ end
+$$;
+update ai_manual_tasks t set reason=ai_generation_failure_reason(c.error_code)
+from ai_generation_cost_events c
+where t.task_type='generation_failure'
+ and t.generation_id=c.generation_id
+ and t.user_id=c.user_id
+ and t.source_type='generation_attempt'
+ and t.source_id=c.generation_id::text||':'||c.attempt_count::text
+ and c.status='failed'
+ and t.reason is distinct from ai_generation_failure_reason(c.error_code);
+do $$begin
+ if exists(
+  select 1 from ai_manual_tasks t
+  where t.task_type='generation_failure' and not exists(
+   select 1 from ai_generation_cost_events c
+   where c.generation_id=t.generation_id and c.user_id=t.user_id and c.status='failed'
+    and t.source_type='generation_attempt'
+    and t.source_id=c.generation_id::text||':'||c.attempt_count::text
+    and t.reason=ai_generation_failure_reason(c.error_code)
+  )
+ ) then raise exception 'AI_MANUAL_TASK_GENERATION_REASON_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+alter table ai_manual_tasks add constraint ai_manual_task_generation_failure_reason_shape check(task_type<>'generation_failure' or reason~'^[A-Z][A-Z0-9_]{2,79}$');
+create or replace function guard_ai_manual_task_source_authority() returns trigger language plpgsql as $$declare identity_changed boolean;begin
+ if tg_op='DELETE' then raise exception 'AI_MANUAL_TASK_SOURCE_IMMUTABLE' using errcode='23514';end if;
+ if tg_op='INSERT' then identity_changed:=true;else identity_changed:=(new.generation_id,new.user_id,new.task_type,new.source_type,new.source_id,new.title,new.created_at) is distinct from (old.generation_id,old.user_id,old.task_type,old.source_type,old.source_id,old.title,old.created_at);end if;
+ if new.task_type in('cost_anomaly','worker_incident','quota_review') then
+  if tg_op='INSERT' then raise exception 'AI_MANUAL_TASK_PRODUCER_UNAVAILABLE' using errcode='23514';end if;
+  if identity_changed or (new.priority,new.reason) is distinct from (old.priority,old.reason) then raise exception 'AI_MANUAL_TASK_LEGACY_SOURCE_IMMUTABLE' using errcode='23514';end if;
+  return new;
+ end if;
+ if new.task_type='generation_failure' then
+  if tg_op='UPDATE' and (identity_changed or (new.priority,new.reason) is distinct from (old.priority,old.reason)) then raise exception 'AI_MANUAL_TASK_GENERATION_SOURCE_IMMUTABLE' using errcode='23514';end if;
+  if identity_changed and not exists(
+   select 1 from ai_generation_jobs j
+   join ai_generation_cost_events c on c.generation_id=j.id and c.user_id=j.user_id and c.attempt_count=j.attempt_count and c.status='failed'
+   where j.id=new.generation_id and j.user_id=new.user_id and j.status='failed'
+    and new.source_type='generation_attempt' and new.source_id=j.id::text||':'||c.attempt_count::text
+    and new.title='AI 生成任务失败' and new.priority=case when j.retryable then 'medium' else 'high' end
+    and new.reason=ai_generation_failure_reason(c.error_code)
+    and new.status='open' and new.version=1 and new.assigned_to is null and new.resolution is null and new.resolved_at is null
+  ) then raise exception 'AI_MANUAL_TASK_GENERATION_SOURCE_INVALID' using errcode='23514';end if;
+  return new;
+ end if;
+ if identity_changed and new.task_type='safety_review' and (new.generation_id is not null or new.source_type<>'safety_event' or new.title<>'AI 生成请求需要人工安全复核' or new.priority<>'high' or not exists(select 1 from ai_generation_safety_events e where e.user_id=new.user_id and e.decision='review' and new.source_id=new.user_id::text||':'||e.input_fingerprint)) then raise exception 'AI_MANUAL_TASK_SAFETY_SOURCE_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+`;
+const aiGenerationFailureReasonAuthorityMigration:PostgresMigration={id:"0092_ai_generation_failure_reason_authority",checksum:createHash("sha256").update(aiGenerationFailureReasonAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationFailureReasonAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -3216,4 +3274,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiDisplayAngleAdmissionReceiptAuthorityMigration,
   aiTemplateUsageEventResultAuthorityMigration,
   aiManualTaskOperationReceiptAuthorityMigration,
+  aiGenerationFailureReasonAuthorityMigration,
 ];
