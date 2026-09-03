@@ -3,7 +3,7 @@ import type { IncomingMessage,ServerResponse } from "node:http";
 interface Context{readonly req:IncomingMessage;readonly res:ServerResponse;readonly url:URL}
 interface Mutation{readonly item:unknown;readonly replayed:boolean;}
 interface Service<P>{
-  operations(principal:P):Promise<unknown>;operateManualTask(principal:P,taskId:string,body:unknown):Promise<unknown>;budget(principal:P,kind:unknown):Promise<unknown>;
+  operations(principal:P):Promise<unknown>;manualTask(principal:P,taskId:string):Promise<unknown>;operateManualTask(principal:P,taskId:string,body:unknown):Promise<Mutation>;budget(principal:P,kind:unknown):Promise<unknown>;
   recentTemplates(principal:P,limit:unknown):Promise<unknown>;templateUsage(principal:P,templateKey:unknown):Promise<unknown>;recordTemplate(principal:P,body:unknown):Promise<Mutation>;previewDesignContext(principal:P,body:unknown):Promise<unknown>;
   createDesignSession(principal:P,body:unknown):Promise<Mutation>;analyzeIntent(principal:P,id:string,body:unknown):Promise<Mutation>;createStrategies(principal:P,id:string,body:unknown):Promise<Mutation>;
   generateDesign(principal:P,id:string,body:unknown):Promise<unknown>;retryDesign(principal:P,id:string,body:unknown):Promise<unknown>;cancelDesign(principal:P,id:string,body:unknown):Promise<unknown>;
@@ -13,13 +13,12 @@ interface Service<P>{
   generation(principal:P,id:string):Promise<unknown>;guide(principal:P,body:unknown):Promise<unknown>;generate(principal:P,kind:"product"|"scene",body:unknown):Promise<Mutation>;
 }
 interface Dependencies<P>{readonly service:Service<P>;readonly realUserTrafficAllowed?:boolean;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
-function bodyWithKey(req:IncomingMessage,body:unknown):unknown{if(!body||typeof body!=="object"||Array.isArray(body))return body;const input=body as Record<string,unknown>;if(input.idempotency_key)return input;const header=req.headers["idempotency-key"];return{...input,idempotency_key:Array.isArray(header)?header[0]:header};}
 function bodyWithMatchingKey(req:IncomingMessage,body:unknown):Record<string,unknown>{if(!body||typeof body!=="object"||Array.isArray(body))throw Object.assign(new Error("请求内容格式无效"),{statusCode:400,code:"AI_INPUT_INVALID",expose:true});const input=body as Record<string,unknown>,headerValue=req.headers["idempotency-key"],header=String(Array.isArray(headerValue)?headerValue[0]||"":headerValue||"").trim().toLowerCase(),bodyKey=String(input.idempotency_key||"").trim().toLowerCase();if(!header||!bodyKey||header!==bodyKey)throw Object.assign(new Error("请求头与请求体的 AI 幂等键必须一致"),{statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH",expose:true});return{...input,idempotency_key:bodyKey};}
 function sendMutation(res:ServerResponse,send:Dependencies<unknown>["send"],key:string,result:Mutation,freshStatus=202):void{res.setHeader("X-Idempotency-Key",key);res.setHeader("X-Idempotency-Replayed",result.replayed?"true":"false");send(res,result.replayed?200:freshStatus,result.item);}
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
 export function createAiGenerationRoutes<P>({service,realUserTrafficAllowed=true,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
   if(url.pathname==="/api/admin/operations/ai"&&req.method==="GET"){send(res,200,await service.operations(await authenticate(req)));return true;}
-  const manual=url.pathname.match(/^\/api\/admin\/operations\/ai\/tasks\/([^/]+)$/u);if(manual&&req.method==="PATCH"){send(res,200,await service.operateManualTask(await authenticate(req),decode(manual[1]),bodyWithKey(req,await readJsonBody(req))));return true;}
+  const manual=url.pathname.match(/^\/api\/admin\/operations\/ai\/tasks\/([^/]+)$/u);if(manual){const principal=await authenticate(req),id=decode(manual[1]);if(req.method==="GET"){send(res,200,await service.manualTask(principal,id));return true;}if(req.method==="PATCH"){const body=bodyWithMatchingKey(req,await readJsonBody(req)),result=await service.operateManualTask(principal,id,body);sendMutation(res,send as never,String(body.idempotency_key),result,200);return true;}return false;}
   if(!url.pathname.startsWith("/api/ai/"))return false;
   if(!realUserTrafficAllowed){send(res,503,{code:"AI_REAL_USER_TRAFFIC_DISABLED",message:"真实用户 AI 流量尚未开放",retryable:false});return true;}
   if(url.pathname==="/api/ai/budget"&&req.method==="GET"){send(res,200,await service.budget(await authenticate(req),url.searchParams.get("kind")||"product"));return true;}

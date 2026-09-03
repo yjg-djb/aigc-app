@@ -2739,6 +2739,37 @@ create policy ai_generation_cancel_receipts_owner on ai_generation_cancel_receip
 `;
 const aiGenerationCancelAuthorityMigration:PostgresMigration={id:"0074_ai_generation_cancel_authority",checksum:createHash("sha256").update(aiGenerationCancelAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGenerationCancelAuthoritySql);}};
 
+const aiManualTaskOperationAuthoritySql=`
+alter table ai_manual_tasks add column version integer not null default 1;
+alter table ai_manual_tasks add constraint ai_manual_task_version_positive check(version>=1);
+alter table ai_manual_task_events add column expected_task_version integer;
+alter table ai_manual_task_events add column result_task_version integer;
+alter table ai_manual_task_events add column expected_generation_status text;
+alter table ai_manual_task_events add column expected_generation_attempt_count integer;
+alter table ai_manual_task_events add column result_generation_status text;
+alter table ai_manual_task_events add column request_fingerprint text;
+alter table ai_manual_task_events add constraint ai_manual_task_event_authority_shape check(
+ (request_fingerprint is null and expected_task_version is null and result_task_version is null and expected_generation_status is null and expected_generation_attempt_count is null and result_generation_status is null)
+ or (request_fingerprint~'^[0-9a-f]{64}$' and actor_id is not null and expected_task_version>=1 and result_task_version=expected_task_version+1 and ((action='retry_generation' and expected_generation_status='failed' and expected_generation_attempt_count between 1 and 3 and result_generation_status='queued') or (action<>'retry_generation' and expected_generation_status is null and expected_generation_attempt_count is null and result_generation_status is null)))
+);
+create unique index ai_manual_task_event_actor_idempotency_idx on ai_manual_task_events(actor_id,idempotency_key) where request_fingerprint is not null;
+create or replace function validate_ai_manual_task_operation_event() returns trigger language plpgsql as $$begin
+ if new.request_fingerprint is null then return new;end if;
+ if not exists(select 1 from ai_manual_tasks t where t.id=new.task_id and t.version=new.result_task_version and t.status=new.to_status and ((new.action='claim' and new.from_status='open' and new.to_status='in_progress' and t.assigned_to=new.actor_id) or (new.action in('resolve','dismiss') and new.from_status='in_progress' and new.to_status=case when new.action='resolve' then 'resolved' else 'dismissed' end and t.assigned_to=new.actor_id) or (new.action='retry_generation' and new.from_status='in_progress' and new.to_status='in_progress' and t.assigned_to=new.actor_id))) then raise exception 'AI_MANUAL_TASK_EVENT_TASK_INVALID' using errcode='23514';end if;
+ if new.action='retry_generation' and not exists(select 1 from ai_manual_tasks t join ai_generation_jobs j on j.id=t.generation_id where t.id=new.task_id and j.status='queued' and j.attempt_count=new.expected_generation_attempt_count and j.retryable and exists(select 1 from ai_credit_reservations r where r.generation_id=j.id and r.user_id=j.user_id and r.attempt_count=new.expected_generation_attempt_count+1 and r.status='reserved')) then raise exception 'AI_MANUAL_TASK_EVENT_GENERATION_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_manual_task_operation_event_exact before insert on ai_manual_task_events for each row execute function validate_ai_manual_task_operation_event();
+create or replace function validate_ai_manual_task_operation_transition() returns trigger language plpgsql as $$begin
+ if new.version<>old.version or (new.status,new.assigned_to,new.resolution,new.resolved_at) is distinct from (old.status,old.assigned_to,old.resolution,old.resolved_at) then
+  if new.version<>old.version+1 or not exists(select 1 from ai_manual_task_events e where e.task_id=new.id and e.expected_task_version=old.version and e.result_task_version=new.version and e.from_status=old.status and e.to_status=new.status and e.request_fingerprint is not null) then raise exception 'AI_MANUAL_TASK_OPERATION_EVENT_REQUIRED' using errcode='23514';end if;
+ end if;
+ return new;
+end$$;
+create constraint trigger ai_manual_task_operation_transition_exact after update of version,status,assigned_to,resolution,resolved_at on ai_manual_tasks deferrable initially deferred for each row execute function validate_ai_manual_task_operation_transition();
+`;
+const aiManualTaskOperationAuthorityMigration:PostgresMigration={id:"0075_ai_manual_task_operation_authority",checksum:createHash("sha256").update(aiManualTaskOperationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiManualTaskOperationAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2814,4 +2845,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiTemplateUsageAuthorityMigration,
   aiDisplayCancelAuthorityMigration,
   aiGenerationCancelAuthorityMigration,
+  aiManualTaskOperationAuthorityMigration,
 ];

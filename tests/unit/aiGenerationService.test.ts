@@ -160,4 +160,9 @@ describe("AI generation service",()=>{
     await expect(service.generate(buyerA,"product",{...input,prompt:"高仿某品牌 logo",idempotency_key:"a9000000-0000-4000-8000-000000000009"})).rejects.toMatchObject({statusCode:422,code:"AI_SAFETY_REVIEW_REQUIRED"});
     await expect(service.operations(admin)).resolves.toMatchObject({safety:{blocked24h:1,review24h:1},manual:{open:1}});
   });
+
+  it("serializes manual-task ownership with exact versions and caller-owned replay keys",async()=>{
+    const service=createAiGenerationService(createMemoryAiGenerationRepository(),successEngine);await expect(service.generate(buyerA,"product",{...input,prompt:"高仿某品牌 logo",idempotency_key:"c1000000-0000-4000-8000-000000000001"})).rejects.toMatchObject({code:"AI_SAFETY_REVIEW_REQUIRED"});const dashboard=await service.operations(admin) as {manual:{tasks:readonly Record<string,unknown>[]}},task=dashboard.manual.tasks[0]!,taskId=String(task.id),key="c2000000-0000-4000-8000-000000000002",body={action:"claim",reason:"安排安全专员复核",expected_status:"open",expected_version:1,idempotency_key:key};
+    await expect(service.operateManualTask(admin,taskId,body)).resolves.toMatchObject({replayed:false,item:{status:"in_progress",version:2,assignedTo:admin.accountId}});await expect(service.operateManualTask(admin,taskId,body)).resolves.toMatchObject({replayed:true,item:{version:2}});await expect(service.operateManualTask(admin,taskId,{...body,reason:"不同操作原因"})).rejects.toMatchObject({statusCode:409,code:"AI_MANUAL_TASK_IDEMPOTENCY_CONFLICT"});await expect(service.operateManualTask(admin,taskId,{...body,idempotency_key:"c3000000-0000-4000-8000-000000000003"})).rejects.toMatchObject({statusCode:409,code:"AI_MANUAL_TASK_STATE_CONFLICT"});await expect(service.manualTask(admin,taskId)).resolves.toMatchObject({status:"in_progress",version:2});await expect(service.manualTask({...admin,assuranceLevel:"aal1"},taskId)).rejects.toMatchObject({statusCode:403,code:"AAL2_REQUIRED"});
+  });
 });

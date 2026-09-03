@@ -36,6 +36,10 @@ export interface DisplaySessionCreateInput{readonly workKey:string;readonly titl
 export interface TemplateUsageInput{readonly templateKey:string;readonly templateTitle:string;readonly productType:string;readonly sourceType:string;readonly previewUrl:string|null;}
 export interface TemplateUsage extends TemplateUsageInput{readonly useCount:number;readonly lastUsedAt:string;}
 export interface TemplateUsageMutationResult{readonly usage:TemplateUsage;readonly replayed:boolean;}
+export type ManualTaskStatus="open"|"in_progress"|"resolved"|"dismissed";
+export type ManualTaskAction="claim"|"resolve"|"dismiss"|"retry_generation";
+export interface ManualTaskOperationInput{readonly action:ManualTaskAction;readonly reason:string;readonly expectedTaskVersion:number;readonly expectedTaskStatus:"open"|"in_progress";readonly idempotencyKey:string;readonly expectedGenerationStatus:"failed"|null;readonly expectedGenerationAttemptCount:number|null;}
+export interface ManualTaskOperationResult{readonly task:Record<string,unknown>;readonly replayed:boolean;}
 export interface AiProviderResult{readonly imageUrl:string;readonly storagePath?:string|null;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly providerRequestId?:string|null;}
 export interface AiProviderEngine{readonly configured:boolean;readonly provider:string;readonly model:string;generate(input:Readonly<Record<string,unknown>>,kind:GenerationKind,userId:string,generationId:string):Promise<AiProviderResult>;guide(input:Readonly<Record<string,unknown>>):Promise<unknown>;}
 export interface AiGenerationRepository{
@@ -72,7 +76,7 @@ export interface AiGenerationRepository{
   admitDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   cancelDisplaySession(userId:string,sessionId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DisplaySessionCancelResult>;
   getManualTask(taskId:string):Promise<Record<string,unknown>|null>;
-  operateManualTask(actorId:string,taskId:string,action:string,reason:string,idempotencyKey:string):Promise<Record<string,unknown>>;
+  operateManualTask(actorId:string,taskId:string,input:ManualTaskOperationInput,requestFingerprint:string):Promise<ManualTaskOperationResult>;
   operationsDashboard():Promise<Record<string,unknown>>;
 }
 
