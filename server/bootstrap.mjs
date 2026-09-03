@@ -84,7 +84,7 @@ import { createStripeRefundGateway } from "./engines/refund-gateway.ts";
 import { createAlertDeliveryEngine } from "./engines/alert-delivery-engine.ts";
 import { createProductAssetStorage } from "./engines/product-asset-storage.ts";
 import { normalizeProductAsset } from "./context/product-assets.ts";
-import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
+import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { loadObservabilityWorkerConfiguration,loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
@@ -146,7 +146,7 @@ const DOUBAO_IMAGE_WATERMARK = String(process.env.DOUBAO_IMAGE_WATERMARK || "fal
 const OPENAI_API_KEY = String(process.env.OPENAI_API_KEY || "").trim();
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
 const OPENAI_IMAGE_QUALITY = process.env.OPENAI_IMAGE_QUALITY || "low";
-const IMAGE_AI_PROVIDER = (process.env.IMAGE_AI_PROVIDER || (DOUBAO_API_KEY ? "doubao" : "openai")).toLowerCase();
+const IMAGE_AI_PROVIDER = requireAiImageProvider(process.env.IMAGE_AI_PROVIDER, DOUBAO_API_KEY ? "doubao" : "openai");
 const OIDC_ISSUER_URL = String(process.env.OIDC_ISSUER_URL || "").replace(/\/$/,"");
 const OIDC_AUDIENCE = String(process.env.OIDC_AUDIENCE || "ido-web").trim();
 const OIDC_JWKS_URL = String(process.env.OIDC_JWKS_URL || "").trim();

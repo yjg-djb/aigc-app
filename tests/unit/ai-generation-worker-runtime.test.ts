@@ -11,6 +11,7 @@ import {
   aiGenerationStaleBefore,
   deriveAiGenerationLeaseSeconds,
   requireAiGenerationLeaseSeconds,
+  requireAiImageProvider,
   requireAiImageTimeoutMs,
 } from "../../server/context/ai-generation.ts";
 import { createProviderAiEngine } from "../../server/engines/provider-ai-engine.ts";
@@ -33,6 +34,14 @@ describe("AI generation worker runtime policy",()=>{
     expect(()=>createProviderAiEngine({imageProvider:"doubao",imageModel:"test",timeoutMs:0,allowDemo:false})).toThrowError(expect.objectContaining({code:"AI_IMAGE_TIMEOUT_INVALID"}));
   });
 
+  it("selects only an explicit supported image provider",()=>{
+    expect(requireAiImageProvider(undefined,"openai")).toBe("openai");
+    expect(requireAiImageProvider(" DOUBAO ")).toBe("doubao");
+    for(const provider of ["", "doubao-preview", "https://provider.example.test"]){
+      expect(()=>requireAiImageProvider(provider)).toThrowError(expect.objectContaining({code:"AI_IMAGE_PROVIDER_INVALID"}));
+    }
+  });
+
   it("adds a fixed recovery grace after lease expiry",()=>{
     const now=Date.parse("2026-09-04T00:00:30.000Z");
     expect(AI_GENERATION_RECOVERY_INTERVAL_MS).toBeLessThan(AI_GENERATION_RECOVERY_GRACE_MS);
@@ -44,6 +53,7 @@ describe("AI generation worker runtime policy",()=>{
     for(const filename of ["server/bootstrap.mjs","server/worker.ts"]){
       const source=readFileSync(filename,"utf8");
       expect(source).toContain("deriveAiGenerationLeaseSeconds");
+      expect(source).toContain("requireAiImageProvider");
       expect(source).toContain("AI_GENERATION_RECOVERY_INTERVAL_MS");
       expect(source).toContain("aiGenerationStaleBefore()");
       expect(source).not.toMatch(/processNext\(workerId,\s*90\)/u);

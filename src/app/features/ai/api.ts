@@ -1,5 +1,6 @@
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { apiRequest, apiRequestWithMetadata } from "../../services/httpClient";
+import { decodeAiGuideResponse } from "./guideContract";
 import type { AiDesignConcept, AiGenerationBudget, AiGuideResponse, DesignSessionDetail, DisplayGenerationSession, GenerateProductInput, GeneratedAsset, GenerationJobStatus, GenerateSceneInput, GuideProductInput, RecentCreativeTemplate } from "./types";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -50,10 +51,11 @@ export async function generateProductDesign(input: GenerateProductInput, idempot
 
 export async function guideProductDesign(input: GuideProductInput): Promise<AiGuideResponse> {
   try {
-    return await apiRequest<AiGuideResponse>("/api/ai/orchestrate", {
+    const response=await apiRequestWithMetadata<unknown>("/api/ai/orchestrate", {
       method: "POST",
       body: JSON.stringify({ task: "guide", input }),
     });
+    return decodeAiGuideResponse(response.data,response.requestId);
   } catch (error) {
     if (!presentationDemoEnabled) throw error;
     const userIdeas = [

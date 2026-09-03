@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { IdentityPrincipal } from "./account.ts";
 
 export type GenerationKind="product"|"scene";
+export type AiImageProvider="doubao"|"openai";
 export type GenerationStatus="queued"|"processing"|"completed"|"failed"|"cancel_requested"|"cancelled";
 export interface GenerationJob{
   readonly id:string;readonly user_id:string;readonly project_id:string|null;readonly kind:GenerationKind;readonly status:GenerationStatus;
@@ -117,6 +118,7 @@ export const AI_GENERATION_DEFAULT_LEASE_SECONDS=Math.ceil((AI_IMAGE_TIMEOUT_DEF
 export const AI_GENERATION_RECOVERY_GRACE_MS=30_000;
 export const AI_GENERATION_RECOVERY_INTERVAL_MS=15_000;
 export const AI_GENERATION_MAX_LEASE_SECONDS=900;
+export function requireAiImageProvider(value:unknown,fallback?:AiImageProvider):AiImageProvider{const source=value===undefined||value===null||value===""?fallback:String(value).trim().toLowerCase();if(source!=="doubao"&&source!=="openai")throw aiGenerationError("AI 图片 Provider 必须为 doubao 或 openai",500,"AI_IMAGE_PROVIDER_INVALID");return source;}
 export function requireAiImageTimeoutMs(value:unknown):number{const timeout=value===undefined?AI_IMAGE_TIMEOUT_DEFAULT_MS:Number(value);if(!Number.isInteger(timeout)||timeout<AI_IMAGE_TIMEOUT_MIN_MS||timeout>AI_IMAGE_TIMEOUT_MAX_MS)throw aiGenerationError(`AI 图片超时必须为 ${AI_IMAGE_TIMEOUT_MIN_MS} 至 ${AI_IMAGE_TIMEOUT_MAX_MS} 毫秒的整数`,500,"AI_IMAGE_TIMEOUT_INVALID");return timeout;}
 export function deriveAiGenerationLeaseSeconds(timeoutValue:unknown):number{const timeout=requireAiImageTimeoutMs(timeoutValue);return Math.ceil((timeout*2+AI_GENERATION_LEASE_SAFETY_MS)/1_000);}
 export function requireAiGenerationLeaseSeconds(value:unknown):number{const lease=Number(value);if(!Number.isInteger(lease)||lease<1||lease>AI_GENERATION_MAX_LEASE_SECONDS)throw aiGenerationError(`AI Worker 租约必须为 1 至 ${AI_GENERATION_MAX_LEASE_SECONDS} 秒的整数`,500,"AI_GENERATION_LEASE_SECONDS_INVALID");return lease;}

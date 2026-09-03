@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createPostgresRuntime,loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
-import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
+import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { createProviderAiEngine } from "./engines/provider-ai-engine.ts";
 import { createAiGenerationService } from "./orchestration/ai-generation-service.ts";
 import { createPostgresAiGenerationRepository } from "./storage/postgres/ai-generation-repository.ts";
@@ -34,18 +34,20 @@ loadLocalEnvironment();
 const runtime=createPostgresRuntime(loadPostgresRuntimeConfiguration(process.env),postgresSchemaMigrations);
 const imageTimeoutMs=requireAiImageTimeoutMs(process.env.AI_IMAGE_TIMEOUT_MS);
 const generationLeaseSeconds=deriveAiGenerationLeaseSeconds(imageTimeoutMs);
-const imageProvider=String(process.env.IMAGE_AI_PROVIDER||"doubao").toLowerCase()==="doubao"?"doubao":"openai";
+const doubaoApiKey=String(process.env.DOUBAO_API_KEY||"").trim();
+const openAiApiKey=String(process.env.OPENAI_API_KEY||"").trim();
+const imageProvider=requireAiImageProvider(process.env.IMAGE_AI_PROVIDER,doubaoApiKey?"doubao":"openai");
 const engine=createProviderAiEngine({
   imageProvider,
   imageModel:imageProvider==="doubao"?String(process.env.DOUBAO_IMAGE_MODEL||"doubao-seedream-5-0-pro-260628"):String(process.env.OPENAI_IMAGE_MODEL||"gpt-image-2"),
   imageEndpoint:process.env.DOUBAO_IMAGE_ENDPOINT,
-  imageApiKey:imageProvider==="doubao"?process.env.DOUBAO_API_KEY:process.env.OPENAI_API_KEY,
+  imageApiKey:imageProvider==="doubao"?doubaoApiKey:openAiApiKey,
   imageSize:process.env.DOUBAO_IMAGE_SIZE,
   imageWatermark:String(process.env.DOUBAO_IMAGE_WATERMARK||"false").toLowerCase()==="true",
   openAiQuality:process.env.OPENAI_IMAGE_QUALITY,
   textEndpoint:process.env.DOUBAO_RESPONSES_ENDPOINT,
   textModel:process.env.DOUBAO_TEXT_MODEL,
-  textApiKey:process.env.DOUBAO_API_KEY,
+  textApiKey:doubaoApiKey,
   timeoutMs:imageTimeoutMs,
   allowDemo:String(process.env.ENABLE_PRESENTATION_DEMO||"false").toLowerCase()==="true",
 });
