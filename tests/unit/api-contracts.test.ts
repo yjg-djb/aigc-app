@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b58");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b59");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -47,6 +47,7 @@ describe("API contract registry", () => {
       successShape: "DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, replay only while receipt-bound completed authority remains exact, receipt headers)",
     });
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic cancellation, requested-to-cancelled worker convergence, replay only while receipt-bound session authority remains exact, receipt headers)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version and observed nullable terminal generation, atomic reset, replay only while receipt-bound empty strategy-stage authority remains exact, receipt headers)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic intent receipt, cleared derived strategies, exact authority re-read)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, exact authority re-read; replay 200)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)"});
