@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-03-b45";
+export const API_CONTRACT_VERSION = "2026-09-03-b46";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -158,6 +158,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard" },
   { method:"GET",path:"/api/admin/operations/ai/generations?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationOperationsItem[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status-bound newest-first keyset cursor; content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/generations/:generationId",access:"admin",successStatus:200,successShape:"AiGenerationOperationsItem (exact current operational authority; admin AAL2; content-redacted)" },
+  { method:"GET",path:"/api/admin/operations/ai/generations/:generationId/evidence?kind&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationAttemptEvidence[]|AiGenerationSafetyEvidence[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/generation/kind-bound newest-first keyset; provider-request/content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/workers?cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiWorker[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor-bound worker-id keyset cursor)" },
   { method:"GET",path:"/api/admin/operations/ai/workers/:workerId",access:"admin",successStatus:200,successShape:"AiWorker (exact current authority; admin AAL2)" },
   { method:"GET",path:"/api/admin/operations/ai/tasks?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiManualTaskSummary[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/filter-bound keyset cursor)" },

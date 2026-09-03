@@ -1,0 +1,25 @@
+import { describe,expect,it,vi } from "vitest";
+
+import {
+  aiGenerationAttemptEvidenceView,
+  aiGenerationSafetyEvidenceView,
+  decodeAiGenerationEvidenceCursor,
+  encodeAiGenerationEvidenceCursor,
+  normalizeAiGenerationEvidenceListQuery,
+  type AiGenerationAttemptEvidenceRecord,
+  type AiGenerationSafetyEvidenceRecord,
+} from "../../server/context/ai-generation.ts";
+import type { QueryExecutor } from "../../server/core/database.ts";
+import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
+
+const admin="a3000000-0000-4000-8000-000000000003",otherAdmin="a3100000-0000-4000-8000-000000000003",generation="d1000000-0000-4000-8000-000000000001",otherGeneration="d2000000-0000-4000-8000-000000000002",evidence="e1000000-0000-4000-8000-000000000001";
+
+describe("AI generation evidence pagination",()=>{
+  it("preserves PostgreSQL microseconds and binds cursors to actor, generation and kind",()=>{const cursor=encodeAiGenerationEvidenceCursor("2026-09-03T10:11:12.123456Z",evidence,admin,generation,"attempt");expect(decodeAiGenerationEvidenceCursor(cursor,admin,generation,"attempt")).toEqual({at:"2026-09-03T10:11:12.123456Z",id:evidence});expect(()=>decodeAiGenerationEvidenceCursor(cursor,otherAdmin,generation,"attempt")).toThrowError(expect.objectContaining({code:"AI_GENERATION_EVIDENCE_CURSOR_INVALID"}));expect(()=>decodeAiGenerationEvidenceCursor(cursor,admin,otherGeneration,"attempt")).toThrowError(expect.objectContaining({code:"AI_GENERATION_EVIDENCE_CURSOR_INVALID"}));expect(()=>decodeAiGenerationEvidenceCursor(cursor,admin,generation,"safety")).toThrowError(expect.objectContaining({code:"AI_GENERATION_EVIDENCE_CURSOR_INVALID"}));});
+
+  it("requires one explicit evidence kind and a strict 1 to 50 page size",()=>{expect(normalizeAiGenerationEvidenceListQuery({kind:"safety",cursor:null,limit:50},admin,generation)).toMatchObject({actorId:admin,generationId:generation,kind:"safety",limit:50});expect(()=>normalizeAiGenerationEvidenceListQuery({kind:"all",cursor:null,limit:20},admin,generation)).toThrowError(expect.objectContaining({code:"AI_GENERATION_EVIDENCE_KIND_INVALID"}));expect(()=>normalizeAiGenerationEvidenceListQuery({kind:"attempt",cursor:null,limit:0},admin,generation)).toThrowError(expect.objectContaining({code:"AI_GENERATION_EVIDENCE_PAGE_LIMIT_INVALID"}));expect(()=>normalizeAiGenerationEvidenceListQuery({kind:"attempt",cursor:null,limit:51},admin,generation)).toThrowError(expect.objectContaining({code:"AI_GENERATION_EVIDENCE_PAGE_LIMIT_INVALID"}));});
+
+  it("projects operational evidence without user, provider-request or content secrets",()=>{const attempt={id:evidence,generation_id:generation,attempt_count:2,provider:"contract",model:"contract-v1",status:"failed",estimated_cost_micros:"4000",provider_invoked:true,error_code:"UPSTREAM_FAILURE",started_at:"2026-09-03T10:11:12.123Z",finished_at:"2026-09-03T10:11:13.123Z",provider_request_id:"private-provider-request",user_id:"private-user"} as AiGenerationAttemptEvidenceRecord&{provider_request_id:string;user_id:string},attemptView=aiGenerationAttemptEvidenceView(attempt);expect(attemptView).toMatchObject({evidenceKind:"attempt",generationId:generation,attemptCount:2,status:"failed",estimatedCostMicros:"4000",providerInvoked:true,errorCode:"UPSTREAM_FAILURE"});expect(attemptView).not.toHaveProperty("providerRequestId");expect(attemptView).not.toHaveProperty("provider_request_id");expect(attemptView).not.toHaveProperty("userId");expect(attemptView).not.toHaveProperty("user_id");const safety={id:evidence,generation_id:generation,request_type:"generation",stage:"worker",decision:"allow",policy_version:"safety-v1",categories:[],rule_ids:[],input_fingerprint:"a".repeat(64),created_at:"2026-09-03T10:11:12.123Z",user_id:"private-user"} as AiGenerationSafetyEvidenceRecord&{user_id:string},safetyView=aiGenerationSafetyEvidenceView(safety);expect(safetyView).toMatchObject({evidenceKind:"safety",generationId:generation,decision:"allow",inputFingerprint:"a".repeat(64)});expect(safetyView).not.toHaveProperty("userId");expect(safetyView).not.toHaveProperty("user_id");});
+
+  it("adds scoped indexes, terminal shape checks and immutable cost evidence guards",async()=>{const migration=postgresSchemaMigrations.find(item=>item.id==="0079_ai_generation_evidence_read_authority"),statements:string[]=[],transaction:QueryExecutor={query:vi.fn(async(statement:string)=>{statements.push(statement);return{rows:[],rowCount:0};})};expect(migration).toBeTruthy();await migration!.up(transaction);const sql=statements.join("\n");expect(sql).toContain("ai_generation_cost_events_generation_started_page_idx");expect(sql).toContain("ai_generation_safety_events_generation_created_page_idx");expect(sql).toContain("ai_generation_cost_evidence_shape");expect(sql).toContain("AI_GENERATION_COST_EVIDENCE_INSERT_INVALID");expect(sql).toContain("AI_GENERATION_COST_EVIDENCE_IMMUTABLE");expect(sql).toContain("before insert or update or delete on ai_generation_cost_events");});
+});

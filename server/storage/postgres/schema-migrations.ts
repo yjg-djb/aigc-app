@@ -2787,6 +2787,31 @@ create index ai_generation_jobs_status_operations_page_idx on ai_generation_jobs
 `;
 const aiGenerationOperationsReadPaginationMigration:PostgresMigration={id:"0078_ai_generation_operations_read_pagination",checksum:createHash("sha256").update(aiGenerationOperationsReadPaginationSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationOperationsReadPaginationSql);}};
 
+const aiGenerationEvidenceReadSql=`
+update ai_generation_cost_events c set status=case when j.status='completed' then 'completed' when j.status='cancelled' then 'cancelled' else 'failed' end,provider_invoked=(c.provider_invoked or j.provider_invoked),error_code=coalesce(c.error_code,j.error_code),finished_at=coalesce(c.finished_at,j.completed_at,j.updated_at,c.started_at) from ai_generation_jobs j where c.generation_id=j.id and c.attempt_count=j.attempt_count and c.status='started' and j.status in('completed','failed','cancelled');
+do $$begin
+ if exists(select 1 from ai_generation_cost_events c left join ai_generation_jobs j on j.id=c.generation_id where j.id is null or c.user_id<>j.user_id or c.attempt_count not between 1 and j.attempt_count or (c.status='started' and (c.attempt_count<>j.attempt_count or j.status not in('processing','cancel_requested') or c.finished_at is not null or c.provider_request_id is not null or c.error_code is not null)) or (c.status<>'started' and (c.finished_at is null or c.finished_at<c.started_at))) then raise exception 'AI_GENERATION_COST_EVIDENCE_BACKFILL_INVALID' using errcode='23514';end if;
+end$$;
+alter table ai_generation_cost_events add constraint ai_generation_cost_evidence_shape check(attempt_count between 1 and 3 and ((status='started' and finished_at is null and provider_request_id is null and error_code is null) or (status<>'started' and finished_at is not null and finished_at>=started_at)));
+create index ai_generation_cost_events_generation_started_page_idx on ai_generation_cost_events(generation_id,started_at desc,id desc);
+create index ai_generation_safety_events_generation_created_page_idx on ai_generation_safety_events(generation_id,created_at desc,id desc);
+create or replace function guard_ai_generation_cost_evidence() returns trigger language plpgsql as $$declare job_status text;job_attempt integer;job_user uuid;begin
+ if tg_op='DELETE' then raise exception 'AI_GENERATION_COST_EVIDENCE_IMMUTABLE' using errcode='23514';end if;
+ select status,attempt_count,user_id into job_status,job_attempt,job_user from ai_generation_jobs where id=new.generation_id;
+ if tg_op='INSERT' then
+  if new.status<>'started' or job_status not in('processing','cancel_requested') or job_attempt is distinct from new.attempt_count or job_user is distinct from new.user_id then raise exception 'AI_GENERATION_COST_EVIDENCE_INSERT_INVALID' using errcode='23514';end if;
+  return new;
+ end if;
+ if old.status<>'started' then raise exception 'AI_GENERATION_COST_EVIDENCE_IMMUTABLE' using errcode='23514';end if;
+ if (new.id,new.generation_id,new.user_id,new.attempt_count,new.provider,new.model,new.estimated_cost_micros,new.started_at) is distinct from (old.id,old.generation_id,old.user_id,old.attempt_count,old.provider,old.model,old.estimated_cost_micros,old.started_at) or (old.provider_invoked and not new.provider_invoked) then raise exception 'AI_GENERATION_COST_EVIDENCE_IDENTITY_INVALID' using errcode='23514';end if;
+ if new.status='started' then return new;end if;
+ if job_user is distinct from new.user_id or job_attempt is distinct from new.attempt_count or (new.status='completed' and job_status<>'completed') or (new.status='cancelled' and job_status<>'cancelled') or (new.status in('failed','timeout') and job_status<>'failed') then raise exception 'AI_GENERATION_COST_EVIDENCE_TERMINAL_INVALID' using errcode='23514';end if;
+ return new;
+end$$;
+create trigger ai_generation_cost_evidence_guard before insert or update or delete on ai_generation_cost_events for each row execute function guard_ai_generation_cost_evidence();
+`;
+const aiGenerationEvidenceReadMigration:PostgresMigration={id:"0079_ai_generation_evidence_read_authority",checksum:createHash("sha256").update(aiGenerationEvidenceReadSql).digest("hex"),async up(transaction){await transaction.query(aiGenerationEvidenceReadSql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2866,4 +2891,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiManualTaskReadPaginationMigration,
   aiManualTaskEventReadPaginationMigration,
   aiGenerationOperationsReadPaginationMigration,
+  aiGenerationEvidenceReadMigration,
 ];
