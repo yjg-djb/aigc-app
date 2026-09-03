@@ -69,7 +69,7 @@ postgresSuite.sequential("merchant catalog PostgreSQL contract",()=>{
     await database.query("insert into stores(id,name,slug,store_type,status) values($1::uuid,'旁路测试店','store-bypass-contract','merchant','pending')",[directStore]);
     await expect(database.query("update stores set status='rejected',reviewed_by=$2::uuid where id=$1::uuid",[directStore,admin.accountId])).rejects.toThrow(/STORE_STATUS_GOVERNANCE_EVENT_REQUIRED/u);
     await expect(database.query("update stores set qualification_type='营业执照',qualification_number='DIRECT-BYPASS',qualification_expires_at=now()+interval '30 days',qualification_updated_by=$2::uuid where id=$1::uuid",[directStore,admin.accountId])).rejects.toThrow(/STORE_QUALIFICATION_GOVERNANCE_EVENT_REQUIRED/u);
-    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];expect(head?.id).toBe("0082_ai_guide_operation_authority");
+    const head=(await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0];expect(head?.id).toBe("0083_ai_guide_incident_task_authority");
   });
 
   it("paginates minimal queue and history projections with bound microsecond cursors",async()=>{

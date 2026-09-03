@@ -2889,6 +2889,32 @@ end$$;
 `;
 const aiGuideOperationAuthorityMigration:PostgresMigration={id:"0082_ai_guide_operation_authority",checksum:createHash("sha256").update(aiGuideOperationAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGuideOperationAuthoritySql);}};
 
+const aiGuideIncidentTaskAuthoritySql=`
+do $$declare item record;begin
+ for item in select conname from pg_constraint where conrelid='ai_manual_tasks'::regclass and contype='c' and pg_get_constraintdef(oid) like '%task_type%' loop execute format('alter table ai_manual_tasks drop constraint %I',item.conname);end loop;
+end$$;
+alter table ai_manual_tasks add constraint ai_manual_task_type_shape check(task_type in('generation_failure','safety_review','cost_anomaly','worker_incident','quota_review','guide_outcome_unknown'));
+create index ai_manual_tasks_guide_active_idx on ai_manual_tasks(status,created_at,id) where task_type='guide_outcome_unknown' and status in('open','in_progress');
+create or replace function guard_ai_guide_incident_task() returns trigger language plpgsql as $$begin
+ if tg_op='DELETE' then
+  if old.task_type='guide_outcome_unknown' then raise exception 'AI_GUIDE_INCIDENT_TASK_IMMUTABLE' using errcode='23514';end if;
+  return old;
+ end if;
+ if tg_op='UPDATE' and (old.task_type='guide_outcome_unknown' or new.task_type='guide_outcome_unknown') and (new.generation_id,new.user_id,new.task_type,new.source_type,new.source_id,new.title,new.priority,new.reason,new.created_at) is distinct from (old.generation_id,old.user_id,old.task_type,old.source_type,old.source_id,old.title,old.priority,old.reason,old.created_at) then raise exception 'AI_GUIDE_INCIDENT_TASK_IDENTITY_INVALID' using errcode='23514';end if;
+ if new.task_type='guide_outcome_unknown' then
+  if new.generation_id is not null or new.source_type<>'ai_guide_command' or new.source_id<>new.user_id::text||':'||(split_part(new.source_id,':',2)::uuid)::text or new.title<>'AI 引导结果需要外部核验' or new.priority<>'high' or new.reason<>'AI_GUIDE_OUTCOME_UNKNOWN' or not exists(select 1 from ai_guide_commands c where c.user_id=new.user_id and c.idempotency_key=(split_part(new.source_id,':',2))::uuid and c.status='outcome_unknown' and c.provider_invoked and c.failure_code='AI_GUIDE_OUTCOME_UNKNOWN') then raise exception 'AI_GUIDE_INCIDENT_TASK_LINK_INVALID' using errcode='23514';end if;
+ end if;
+ return new;
+exception when invalid_text_representation then raise exception 'AI_GUIDE_INCIDENT_TASK_LINK_INVALID' using errcode='23514';
+end$$;
+create trigger ai_guide_incident_task_guard before insert or update or delete on ai_manual_tasks for each row execute function guard_ai_guide_incident_task();
+insert into ai_manual_tasks(generation_id,user_id,task_type,source_type,source_id,title,priority,reason)
+ select null,c.user_id,'guide_outcome_unknown','ai_guide_command',c.user_id::text||':'||c.idempotency_key::text,'AI 引导结果需要外部核验','high','AI_GUIDE_OUTCOME_UNKNOWN'
+ from ai_guide_commands c where c.status='outcome_unknown'
+ on conflict(task_type,source_type,source_id) do nothing;
+`;
+const aiGuideIncidentTaskAuthorityMigration:PostgresMigration={id:"0083_ai_guide_incident_task_authority",checksum:createHash("sha256").update(aiGuideIncidentTaskAuthoritySql).digest("hex"),async up(transaction){await transaction.query(aiGuideIncidentTaskAuthoritySql);}};
+
 export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   publicReadModelsMigration,
   accountIdentityMigration,
@@ -2972,4 +2998,5 @@ export const postgresSchemaMigrations: readonly PostgresMigration[] = [
   aiGenerationLeaseFencingMigration,
   aiGuideCommandAuthorityMigration,
   aiGuideOperationAuthorityMigration,
+  aiGuideIncidentTaskAuthorityMigration,
 ];
