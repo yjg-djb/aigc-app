@@ -145,13 +145,17 @@ describe("AI generation service",()=>{
     expect(displayMutation.replayed).toBe(false);
     await expect(service.createDisplaySession(buyerA,displayInput)).resolves.toMatchObject({replayed:true,item:{sessionId:display.sessionId,generationIds:{front:displayKey}}});
     await expect(service.createDisplaySession(buyerA,{...displayInput,title:"冲突展示"})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
+    await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"front",{idempotency_key:displayKey})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
     await service.processNext("worker-front",90);
     await expect(service.createDisplaySession(buyerA,displayInput)).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_SESSION_RECEIPT_SUPERSEDED"});
     await service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey});
     await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey})).resolves.toMatchObject({replayed:true,item:{generationIds:{side:sideKey}}});
     await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"back",{idempotency_key:sideKey})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_IDEMPOTENCY_CONFLICT"});
+    await service.queueDisplayAngle(buyerA,String(display.sessionId),"back",{idempotency_key:backKey});
+    await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_ANGLE_RECEIPT_SUPERSEDED"});
     await service.processNext("worker-side",90);
-    await service.queueDisplayAngle(buyerA,String(display.sessionId),"back",{idempotency_key:backKey});await service.processNext("worker-back",90);
+    await expect(service.queueDisplayAngle(buyerA,String(display.sessionId),"side",{idempotency_key:sideKey})).rejects.toMatchObject({statusCode:409,code:"AI_DISPLAY_ANGLE_RECEIPT_SUPERSEDED"});
+    await service.processNext("worker-back",90);
     const current=await service.displaySession(buyerA,String(display.sessionId)) as Record<string,unknown>;
     expect(current).toMatchObject({status:"completed",generationIds:{front:expect.any(String),side:expect.any(String),back:expect.any(String)}});
   });

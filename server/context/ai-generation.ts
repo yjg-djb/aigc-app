@@ -110,7 +110,6 @@ export interface AiGenerationRepository{
   createDisplaySessionWithFront(userId:string,input:DisplaySessionCreateInput,idempotencyKey:string,admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   getDisplaySession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
   getLatestDisplaySession(userId:string,workKey:string):Promise<Record<string,unknown>|null>;
-  reserveDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",generationId:string):Promise<Record<string,unknown>>;
   admitDisplayAngle(userId:string,sessionId:string,angle:"front"|"side"|"back",admission:GenerationAdmission):Promise<DisplayAngleAdmissionResult>;
   cancelDisplaySession(userId:string,sessionId:string,expectedSessionVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DisplaySessionCancelResult>;
   getManualTask(taskId:string):Promise<Record<string,unknown>|null>;
