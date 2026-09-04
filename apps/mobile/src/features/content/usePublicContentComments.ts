@@ -53,7 +53,11 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
       operation: "content-comment-create",
       targetId: contentId,
       successMessage: "评论已提交，并完成评论列表与作品统计的服务端权威重读。",
-      mutate: async (key) => { createdId = (await publicContent.createComment(contentId, body, null, key)).id; },
+      mutate: async (key) => {
+        const receipt = await publicContent.createComment(contentId, body, null, key);
+        createdId = receipt.value.id;
+        return receipt;
+      },
       readAuthority,
       acceptAuthority,
       verifyAuthority: (authority) => {

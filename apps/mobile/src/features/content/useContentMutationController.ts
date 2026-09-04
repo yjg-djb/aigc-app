@@ -15,7 +15,15 @@ export type ContentMutationOperation = Extract<MobileMutationOperation,
 export type ContentMutationFeedback =
   | { readonly status: "idle" }
   | { readonly status: "submitting"; readonly operation: ContentMutationOperation; readonly targetId: string }
-  | { readonly status: "success"; readonly message: string; readonly operation: ContentMutationOperation; readonly targetId: string }
+  | {
+      readonly status: "success";
+      readonly message: string;
+      readonly operation: ContentMutationOperation;
+      readonly targetId: string;
+      readonly requestId: string;
+      readonly traceId: string | null;
+      readonly replayed: boolean;
+    }
   | ({
       readonly status: "failure";
       readonly operation: ContentMutationOperation;
@@ -29,7 +37,11 @@ type MutationCommand<T> = {
   readonly operation: ContentMutationOperation;
   readonly targetId: string;
   readonly successMessage: string;
-  mutate(idempotencyKey: string): Promise<void>;
+  mutate(idempotencyKey: string): Promise<{
+    readonly requestId: string;
+    readonly traceId: string | null;
+    readonly replayed: boolean;
+  }>;
   readAuthority(): Promise<T>;
   acceptAuthority(value: T): void;
   verifyAuthority(value: T): void;
@@ -85,13 +97,21 @@ export function useContentMutationController(sessionBinding: string | null) {
         : createSessionBoundIdempotencyKey(currentBinding, command.operation);
       pending.current = { command: command as MutationCommand<unknown>, idempotencyKey };
       publish({ status: "submitting", operation: command.operation, targetId: command.targetId });
-      await command.mutate(idempotencyKey);
+      const receipt = await command.mutate(idempotencyKey);
       const authoritative = await command.readAuthority();
       command.verifyAuthority(authoritative);
       if (!mounted.current || binding.current !== currentBinding) return "failure";
       command.acceptAuthority(authoritative);
       pending.current = null;
-      publish({ status: "success", message: command.successMessage, operation: command.operation, targetId: command.targetId });
+      publish({
+        status: "success",
+        message: command.successMessage,
+        operation: command.operation,
+        targetId: command.targetId,
+        requestId: receipt.requestId,
+        traceId: receipt.traceId,
+        replayed: receipt.replayed,
+      });
       return "success";
     } catch (error) {
       const failure = classifyContentMutationFailure(error);

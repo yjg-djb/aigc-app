@@ -10,7 +10,13 @@ import {
   decodePublicContentComments,
   decodePublicContentFeed,
 } from "./publicContentDecoder.ts";
-import type { PublicContent, PublicContentComment, PublicContentCommentPage, PublicContentFeedPage } from "./publicContentTypes.ts";
+import type {
+  PublicContent,
+  PublicContentComment,
+  PublicContentCommentPage,
+  PublicContentFeedPage,
+  PublicContentMutationReceipt,
+} from "./publicContentTypes.ts";
 
 const CONTENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
@@ -28,10 +34,10 @@ export interface PublicContentRepository {
   listFollowing(input?: PublicContentFeedInput): Promise<PublicContentFeedPage>;
   getContent(contentId: string): Promise<PublicContent>;
   listComments(contentId: string, input?: PublicContentFeedInput): Promise<PublicContentCommentPage>;
-  setFollow(creatorId: string, active: boolean, idempotencyKey: string): Promise<boolean>;
-  setReaction(contentId: string, kind: "like" | "save", active: boolean, idempotencyKey: string): Promise<boolean>;
-  createComment(contentId: string, body: string, parentId: string | null, idempotencyKey: string): Promise<PublicContentComment>;
-  deleteComment(commentId: string, idempotencyKey: string): Promise<void>;
+  setFollow(creatorId: string, active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
+  setReaction(contentId: string, kind: "like" | "save", active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
+  createComment(contentId: string, body: string, parentId: string | null, idempotencyKey: string): Promise<PublicContentMutationReceipt<PublicContentComment>>;
+  deleteComment(commentId: string, idempotencyKey: string): Promise<PublicContentMutationReceipt<string>>;
 }
 
 function configurationError(code: string, message: string): MobileApiError {
@@ -69,20 +75,37 @@ async function verifiedMutation<T>(
   idempotencyKeyInput: string,
   expectedStatus: 200 | 201,
   decode: (value: unknown) => T,
-): Promise<T> {
+): Promise<PublicContentMutationReceipt<T>> {
   const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
   const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey });
-  if (response.status !== expectedStatus || response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+  if (
+    response.status !== expectedStatus
+    || response.idempotencyKey !== idempotencyKey
+    || response.idempotencyReplayed === null
+    || response.requestId === null
+  ) {
     throw new MobileApiError({
       kind: "protocol",
       code: "CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
       message: "互动写入的状态与幂等回执不一致，当前结果尚未确认。",
       status: response.status,
       traceId: response.traceId,
-      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed, expectedStatus },
+      details: {
+        expectedKey: idempotencyKey,
+        receivedKey: response.idempotencyKey,
+        replayed: response.idempotencyReplayed,
+        expectedStatus,
+        requestId: response.requestId,
+      },
     });
   }
-  return decode(response.data);
+  return {
+    value: decode(response.data),
+    idempotencyKey,
+    replayed: response.idempotencyReplayed,
+    requestId: response.requestId,
+    traceId: response.traceId,
+  };
 }
 
 function normalizeContentAssets(content: PublicContent, origin: string | null): PublicContent {
@@ -155,18 +178,18 @@ export function createPublicContentRepository(
       const contentId = normalizedContentId(contentIdInput);
       const parentId = parentIdInput ? normalizedContentId(parentIdInput) : null;
       const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
-      const comment = await verifiedMutation(client, `/api/content/creations/${encodeURIComponent(contentId)}/comments`, {
+      const receipt = await verifiedMutation(client, `/api/content/creations/${encodeURIComponent(contentId)}/comments`, {
         method: "POST",
         auth: "required",
         body: { body: normalizedCommentBody(bodyInput), parent_id: parentId, idempotency_key: idempotencyKey },
       }, idempotencyKey, 201, decodePublicContentComment);
-      return normalizeCommentAssets(comment, publicAssetOrigin);
+      return { ...receipt, value: normalizeCommentAssets(receipt.value, publicAssetOrigin) };
     },
 
     async deleteComment(commentIdInput, idempotencyKeyInput) {
       const commentId = normalizedContentId(commentIdInput);
       const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
-      await verifiedMutation(client, `/api/content/comments/${encodeURIComponent(commentId)}`, {
+      return verifiedMutation(client, `/api/content/comments/${encodeURIComponent(commentId)}`, {
         method: "DELETE", auth: "required", body: { idempotency_key: idempotencyKey },
       }, idempotencyKey, 200, (value) => decodeDeletedContentComment(value, commentId));
     },

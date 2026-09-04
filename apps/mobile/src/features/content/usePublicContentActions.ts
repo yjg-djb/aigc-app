@@ -4,7 +4,7 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";
 import { publicContent } from "../../shared/content/publicContent.ts";
-import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
+import type { PublicContent, PublicContentMutationReceipt } from "../../shared/content/publicContentTypes.ts";
 import { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";
 
 type ViewerField = "liked" | "saved" | "followingAuthor";
@@ -17,7 +17,7 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
     operation: ContentMutationOperation,
     field: ViewerField,
     desired: boolean,
-    mutate: (idempotencyKey: string) => Promise<boolean>,
+    mutate: (idempotencyKey: string) => Promise<PublicContentMutationReceipt<boolean>>,
     successMessage: string,
   ) => mutation.execute({
     fingerprint: contentMutationFingerprint({ contentId: content.id, field, desired }),
@@ -25,14 +25,15 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
     targetId: content.id,
     successMessage,
     mutate: async (key) => {
-      const active = await mutate(key);
-      if (active !== desired) {
+      const receipt = await mutate(key);
+      if (receipt.value !== desired) {
         throw new MobileApiError({
           kind: "protocol",
           code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",
           message: "互动回执与请求状态不一致，当前结果尚未确认。",
         });
       }
+      return receipt;
     },
     readAuthority: () => publicContent.getContent(content.id),
     acceptAuthority: acceptAuthoritative,

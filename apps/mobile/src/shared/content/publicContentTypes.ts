@@ -54,3 +54,11 @@ export type PublicContentCommentPage = {
   readonly items: readonly PublicContentComment[];
   readonly nextCursor: string | null;
 };
+
+export type PublicContentMutationReceipt<T> = {
+  readonly value: T;
+  readonly idempotencyKey: string;
+  readonly replayed: boolean;
+  readonly requestId: string;
+  readonly traceId: string | null;
+};

@@ -10,7 +10,16 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
 }) {
   if (feedback.status === "idle" || feedback.status === "submitting") return null;
   if (feedback.status === "success") {
-    return <View accessibilityLiveRegion="polite" style={[styles.banner, styles.success]}><Text style={styles.title}>{feedback.message}</Text></View>;
+    return (
+      <View accessibilityLiveRegion="polite" style={[styles.banner, styles.success]}>
+        <Text style={styles.title}>{feedback.message}</Text>
+        <Text selectable style={styles.meta}>
+          写入回执 Request ID：{feedback.requestId}
+          {feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}
+          {feedback.replayed ? " · 同键重放" : " · 首次处理"}
+        </Text>
+      </View>
+    );
   }
   const refreshFailure = feedback.authorityRefreshFailure;
   const recovery = feedback.retryPolicy === "same-key"

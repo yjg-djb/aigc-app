@@ -1555,7 +1555,16 @@ test("binds owned, community, and notification mutation receipts to route status
       };
     },
   });
-  assert.equal((await commentReplay.createComment(publicContentFixture.id, "真实评论", null, key)).id, notificationId);
+  const replayedComment=await commentReplay.createComment(publicContentFixture.id, "真实评论", null, key);
+  assert.equal(replayedComment.value.id, notificationId);
+  assert.equal(replayedComment.replayed,true);
+  assert.equal(replayedComment.requestId,"server-comment-replay");
+});
+
+test("requires a server Request ID for every public-content mutation receipt",async()=>{
+  const key="52000000-0000-5000-8000-000000000099",traceId="trace-public-content-no-request-id";
+  const repository=createPublicContentRepository({async request(){throw new Error("not used");},async requestWithMetadata(){return{data:{kind:"like",active:true},status:200,clientRequestId:"client-only",requestId:null,traceId,idempotencyKey:key,idempotencyReplayed:false};}});
+  await assert.rejects(repository.setReaction(publicContentFixture.id,"like",true,key),error=>isMobileApiError(error)&&error.code==="CONTENT_IDEMPOTENCY_RECEIPT_INVALID"&&error.traceId===traceId&&error.details.requestId===null);
 });
 
 test("routes following, reactions, and comments through typed authenticated idempotent content operations", async () => {
@@ -1597,12 +1606,12 @@ test("routes following, reactions, and comments through typed authenticated idem
   assert.equal(following.items.length, 1);
   assert.equal(comments.items[0].viewerCanDelete, true);
   assert.equal(comments.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
-  assert.equal(await repository.setFollow(publicContentFixture.author.id, true, idempotencyKey), true);
-  assert.equal(await repository.setReaction(publicContentFixture.id, "like", true, idempotencyKey), true);
+  assert.equal((await repository.setFollow(publicContentFixture.author.id, true, idempotencyKey)).value, true);
+  assert.equal((await repository.setReaction(publicContentFixture.id, "like", true, idempotencyKey)).value, true);
   const createdComment = await repository.createComment(publicContentFixture.id, "  真实   评论  ", null, idempotencyKey);
-  assert.equal(createdComment.body, "真实评论");
-  assert.equal(createdComment.author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
-  await repository.deleteComment(commentFixture.id, idempotencyKey);
+  assert.equal(createdComment.value.body, "真实评论");
+  assert.equal(createdComment.value.author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
+  assert.equal((await repository.deleteComment(commentFixture.id, idempotencyKey)).requestId,"request-test");
 
   const followingUrl = new URL(`https://mobile.invalid${requests[0].path}`);
   assert.equal(followingUrl.searchParams.get("feed"), "following");
