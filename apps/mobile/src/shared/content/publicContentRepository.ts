@@ -207,6 +207,34 @@ function validatedCommentPage(
   return page;
 }
 
+function validatedFeedPage(
+  page: PublicContentFeedPage,
+  limit: number,
+  requestedCursor: string | null,
+): PublicContentFeedPage {
+  const ids = page.items.map((item) => item.id);
+  const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (
+    page.items.length > limit
+    || duplicateIds.length > 0
+    || (requestedCursor !== null && page.nextCursor === requestedCursor)
+  ) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "PUBLIC_CONTENT_FEED_PAGE_INVALID",
+      message: "内容流分页结果超出请求边界、包含重复作品或游标没有推进。",
+      details: {
+        requestedLimit: limit,
+        receivedCount: page.items.length,
+        duplicateIds,
+        requestedCursor,
+        nextCursor: page.nextCursor,
+      },
+    });
+  }
+  return page;
+}
+
 function normalizeContentAssets(content: PublicContent, origin: string | null): PublicContent {
   return {
     ...content,
@@ -225,10 +253,12 @@ export function createPublicContentRepository(
 ): PublicContentRepository {
   const publicAssetOrigin = normalizePublicAssetOrigin(options.publicAssetOrigin);
   const listFeed = async (feed: "recommend" | "following", input: PublicContentFeedInput): Promise<PublicContentFeedPage> => {
-    const parameters = new URLSearchParams({ feed, limit: String(normalizedLimit(input.limit)) });
+    const limit = normalizedLimit(input.limit);
+    const cursor = input.cursor ?? null;
+    const parameters = new URLSearchParams({ feed, limit: String(limit) });
     if (input.cursor) parameters.set("cursor", input.cursor);
     const payload = await client.request<unknown>(`/api/content/feed?${parameters.toString()}`, { auth: "optional" });
-    const page = decodePublicContentFeed(payload);
+    const page = validatedFeedPage(decodePublicContentFeed(payload), limit, cursor);
     return { ...page, items: page.items.map((item) => normalizeContentAssets(item, publicAssetOrigin)) };
   };
   return {

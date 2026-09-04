@@ -6,30 +6,40 @@ import { publicReadLoading, settlePublicRead, type PublicReadState } from "../..
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicContent } from "../../shared/content/publicContent.ts";
+import {
+  assertPublicContentFeedRevision,
+  mergePublicContentFeedPage,
+} from "../../shared/content/publicContentFeedContinuity.ts";
 import type { PublicContent, PublicContentFeedPage } from "../../shared/content/publicContentTypes.ts";
 
 export type PublicContentFeedMode = "recommend" | "following";
+export type PublicContentFeedView = PublicContentFeedPage & { readonly capped: boolean };
+
+const MAX_LOADED = 100;
 
 export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevision = 0): {
-  readonly state: PublicReadState<PublicContentFeedPage>;
+  readonly state: PublicReadState<PublicContentFeedView>;
   readonly retry: () => void;
   readonly acceptAuthoritative: (content: PublicContent) => void;
   readonly loadMore: () => void;
   readonly loadingMore: boolean;
   readonly loadMoreError: MobileApiError | null;
+  readonly maxLoaded: number;
 } {
   const session = useMobileSession();
   const [attempt, setAttempt] = useState(0);
   const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}`;
   const scopeRef = useRef(scope);
   const paginationInFlight = useRef<string | null>(null);
-  const [result, setResult] = useState<{ readonly scope: string; readonly state: PublicReadState<PublicContentFeedPage> }>({ scope,state:publicReadLoading });
+  const acceptedAuthorityRevision = useRef(0);
+  const [result, setResult] = useState<{ readonly scope: string; readonly state: PublicReadState<PublicContentFeedView> }>({ scope,state:publicReadLoading });
   const [pageActivity, setPageActivity] = useState<{ readonly scope: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ scope,loading:false,error:null });
 
   useEffect(() => {
     let active = true;
     scopeRef.current = scope;
     paginationInFlight.current = null;
+    acceptedAuthorityRevision.current = 0;
     void settlePublicRead(async () => {
       if (mode === "following" && session.status !== "authenticated") {
         throw new MobileApiError({
@@ -49,9 +59,10 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
           details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
         });
       }
-      return mode === "following"
+      const page = await (mode === "following"
         ? publicContent.listFollowing({ limit: 20 })
-        : publicContent.listRecommended({ limit: 20 });
+        : publicContent.listRecommended({ limit: 20 }));
+      return { ...page, capped: false };
     }, (page) => page.items.length === 0).then((next) => {
       if (active) setResult({ scope,state:next });
     });
@@ -63,9 +74,10 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
   const loadingMore = pageActivity.scope === scope && pageActivity.loading;
   const loadMoreError = pageActivity.scope === scope ? pageActivity.error : null;
   const loadMore = useCallback(() => {
-    if (result.scope !== scope || paginationInFlight.current === scope || state.status !== "content" || !state.data.nextCursor) return;
+    if (result.scope !== scope || paginationInFlight.current === scope || state.status !== "content" || state.data.capped || !state.data.nextCursor) return;
     const cursor = state.data.nextCursor;
     const requestScope = scope;
+    const requestedAuthorityRevision = acceptedAuthorityRevision.current;
     paginationInFlight.current = requestScope;
     setPageActivity({ scope:requestScope,loading:true,error:null });
     const request = mode === "following"
@@ -73,10 +85,11 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
       : publicContent.listRecommended({ cursor, limit: 20 });
     void request.then((page) => {
       if (scopeRef.current !== requestScope) return;
+      assertPublicContentFeedRevision(requestedAuthorityRevision, acceptedAuthorityRevision.current);
+      const merged = mergePublicContentFeedPage(state.data.items, cursor, page, MAX_LOADED);
       setResult((current) => {
         if (current.scope !== requestScope || current.state.status !== "content" || current.state.data.nextCursor !== cursor) return current;
-        const known = new Set(current.state.data.items.map((item) => item.id));
-        return { scope:requestScope,state:{ status: "content", data: { items: [...current.state.data.items, ...page.items.filter((item) => !known.has(item.id))], nextCursor: page.nextCursor } } };
+        return { scope:requestScope,state:{ status: "content", data: merged } };
       });
     }).catch((error: unknown) => {
       if (scopeRef.current !== requestScope) return;
@@ -94,6 +107,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
     });
   }, [mode, result.scope, scope, state]);
   const acceptAuthoritative = useCallback((content: PublicContent) => {
+    acceptedAuthorityRevision.current += 1;
     setResult((current) => {
       if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
       const items = mode === "following" && !content.viewer.followingAuthor
@@ -103,5 +117,5 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
       return { scope,state:items.length ? { status: "content", data } : { status: "empty", data } };
     });
   }, [mode, scope]);
-  return { state, retry, acceptAuthoritative, loadMore, loadingMore, loadMoreError };
+  return { state, retry, acceptAuthoritative, loadMore, loadingMore, loadMoreError, maxLoaded: MAX_LOADED };
 }

@@ -1628,6 +1628,35 @@ test("separates anonymous public-content presentation from authenticated authori
   assert.match(feedback, /authorityLabel\(read\.scope\)/);
 });
 
+test("bounds public-content feed continuation and fences stale pages after authority changes", async () => {
+  const repository = createPublicContentRepository({
+    async request() {
+      return { items: [publicContentFixture, publicContentFixture], next_cursor: null };
+    },
+    async requestWithMetadata() {
+      throw new Error("not used");
+    },
+  });
+  await assert.rejects(repository.listRecommended({ limit: 2 }), (error) => (
+    isMobileApiError(error)
+    && error.code === "PUBLIC_CONTENT_FEED_PAGE_INVALID"
+    && error.details.duplicateIds[0] === publicContentFixture.id
+  ));
+
+  const hook = await readFile(new URL("../src/features/content/usePublicContentFeed.ts", import.meta.url), "utf8");
+  const continuity = await readFile(new URL("../src/shared/content/publicContentFeedContinuity.ts", import.meta.url), "utf8");
+  const screen = await readFile(new URL("../src/features/discover/PublicDiscoverScreen.tsx", import.meta.url), "utf8");
+  assert.match(hook, /const MAX_LOADED = 100/);
+  assert.match(hook, /assertPublicContentFeedRevision\(requestedAuthorityRevision, acceptedAuthorityRevision\.current\)/);
+  assert.match(hook, /mergePublicContentFeedPage\(state\.data\.items, cursor, page, MAX_LOADED\)/);
+  assert.match(hook, /acceptedAuthorityRevision\.current \+= 1/);
+  assert.match(continuity, /PUBLIC_CONTENT_FEED_CONTINUITY_INVALID/);
+  assert.match(continuity, /PUBLIC_CONTENT_FEED_PAGE_SUPERSEDED/);
+  assert.doesNotMatch(hook, /page\.items\.filter\(\(item\) => !known\.has\(item\.id\)\)/);
+  assert.match(screen, /当前最多保留前 \$\{feed\.maxLoaded\} 条真实作品/);
+  assert.match(screen, /errorMeta\(feed\.loadMoreError\)/);
+});
+
 test("routes following, reactions, and comments through typed authenticated idempotent content operations", async () => {
   const requests = [];
   const commentFixture = {
