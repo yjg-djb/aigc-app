@@ -18,7 +18,7 @@ import { AIResultsView, CreatedProductView } from "./features/creation/CreationR
 import { useCreationTemplate } from "./features/creation/useCreationTemplate";
 import { DisplayPage } from "./features/display/DisplayPage";
 import { ProductionCheckView } from "./features/production/ProductionCheckView";
-import { AsyncPageFallback, ResourceMarketplacePage } from "./features/marketplace/ResourceMarketplacePage";
+import { AsyncPageFallback } from "./components/AsyncPageFallback";
 import { getMarketMeta } from "./features/marketplace/model";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import type { ProfileIdentity } from "./features/profile/types";
@@ -38,6 +38,8 @@ import {
 import { BottomNav } from "./shell/BottomNav";
 import type { CreatedProductPayload } from "./features/creation/types";
 import { AuthGate } from "./components/AuthGate";
+import { PublicReadEvidenceList } from "./components/PublicReadEvidenceList";
+import { PublicReadFailureDetails } from "./components/PublicReadFailureDetails";
 import type { DisplayOrder } from "./utils/commerce";
 import {
   appRuntimeMode,
@@ -50,6 +52,7 @@ import { isIdentityConfigured,signOut } from "./services/identity";
 import { CheckCircle2, AlertTriangle, Package, RefreshCw } from "lucide-react";
 import { recordConversionEvent } from "./services/conversionFunnel";
 import { clientRouteGroup } from "./services/telemetry";
+const ResourceMarketplacePage=lazy(()=>import("./features/marketplace/ResourceMarketplacePage").then(module=>({default:module.ResourceMarketplacePage})));
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OwnedOrderDetailRoute = lazy(() => import("./features/orders/OwnedOrderDetailRoute").then(module => ({ default:module.OwnedOrderDetailRoute })));
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
@@ -131,7 +134,14 @@ export default function App() {
     products: catalogProducts,
     loading: catalogLoading,
     error: catalogError,
+    failure: catalogFailure,
     load: loadCatalog,
+    nextCursor: catalogNextCursor,
+    pageBusy: catalogPageBusy,
+    pageFailure: catalogPageFailure,
+    loadMore: loadMoreCatalog,
+    evidence: catalogEvidence,
+    capped: catalogCapped,
   } = useCatalog({
     catalogStorageKey,
     enabled: dataEnabled,
@@ -335,11 +345,10 @@ export default function App() {
             <h1 className="mt-3 text-[17px] font-extrabold text-slate-950">
               {catalogLoading ? "正在加载真实商品目录" : catalogError ? "商品目录加载失败" : "暂时没有已上架商品"}
             </h1>
-            <p className="mt-2 text-[12px] leading-5 text-slate-500">
-              {catalogError || "真实环境不会使用演示商品填充空目录。"}
-            </p>
+            {catalogFailure?<div role="alert" className="mt-2 text-left text-[12px] text-rose-700"><PublicReadFailureDetails failure={catalogFailure}/></div>:<p className="mt-2 text-[12px] leading-5 text-slate-500">真实环境不会使用演示商品填充空目录。</p>}
+            <div className="mt-3 text-left"><PublicReadEvidenceList evidence={catalogEvidence} label="匿名商品展示"/></div>
             {!catalogLoading && (
-              <button type="button" onClick={() => void loadCatalog()} className="mt-4 h-10 rounded-full bg-slate-950 px-5 text-[12px] font-extrabold text-white">
+              <button type="button" onClick={() => void loadCatalog()} className="mt-4 min-h-11 rounded-full bg-slate-950 px-5 text-[12px] font-extrabold text-white active:bg-slate-800">
                 重新加载
               </button>
             )}
@@ -518,16 +527,23 @@ export default function App() {
                 />
               )}
               {tab === "market"  && (
-                <ResourceMarketplacePage
+                <Suspense fallback={<AsyncPageFallback label="正在载入市场"/>}><ResourceMarketplacePage
                   workspace={marketWorkspace}
                   products={catalogProducts}
                   catalogLoading={catalogLoading}
                   catalogError={catalogError}
+                  catalogFailure={catalogFailure}
+                  catalogNextCursor={catalogNextCursor}
+                  catalogPageBusy={catalogPageBusy}
+                  catalogPageFailure={catalogPageFailure}
+                  catalogEvidence={catalogEvidence}
+                  catalogCapped={catalogCapped}
                   merchantStore={merchantStore}
                   canReviewStores={authSession?.user.app_metadata?.role === "admin"}
                   onWorkspaceNavigate={goMarketWorkspace}
                   onStoreChanged={refreshMerchantStore}
                   onRefreshCatalog={loadCatalog}
+                  onLoadMoreCatalog={loadMoreCatalog}
                   onDetail={item => push("productDetail", item)}
                   onNavigate={goTab}
                   onCustomize={goCustomize}
@@ -539,7 +555,7 @@ export default function App() {
                   onAddToCart={addToCart}
                   onRemoveFromCart={removeFromCart}
                   onQuantityChange={updateCartQuantity}
-                />
+                /></Suspense>
               )}
               {tab === "profile" && (
                 <ProfilePage

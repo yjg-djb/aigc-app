@@ -1,4 +1,5 @@
 import { ApiRequestError,apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
+import { requirePublicPageLimit,requirePublicRead,type PublicReadEvidence } from "../public-read/presentation";
 import type {
   MarketApiProduct,
   MerchantProductPatch,
@@ -23,8 +24,26 @@ import type {
   MerchantPolicyOptionPage,
 } from "./types";
 
-export async function listProducts(): Promise<MarketApiProduct[]> {
-  return (await apiRequest<{ items: MarketApiProduct[] }>("/api/products")).items;
+export type PublicProductPage={
+  readonly items:MarketApiProduct[];
+  readonly next_cursor:string|null;
+};
+
+export type PublicProductPagePresentationRead={
+  readonly value:PublicProductPage;
+  readonly evidence:PublicReadEvidence<"none","public-product-page">;
+};
+
+export async function listProducts(options:{cursor?:string|null;limit?:number}={}):Promise<PublicProductPagePresentationRead>{
+  const limit=requirePublicPageLimit(options.limit??50,50,"PUBLIC_PRODUCT_PAGE_SIZE_INVALID","公开商品列表");
+  const parameters=new URLSearchParams({limit:String(limit)});
+  if(options.cursor)parameters.set("cursor",options.cursor);
+  const response=await apiRequestWithMetadata<PublicProductPage>(`/api/products?${parameters.toString()}`);
+  return requirePublicRead(response,{
+    auth:"none",scope:"public-product-page",
+    invalidCode:"PUBLIC_PRODUCT_PAGE_PRESENTATION_METADATA_INVALID",
+    invalidMessage:"公开商品列表展示读取缺少可验证的 HTTP 200 / Request ID",
+  });
 }
 
 export async function listProductCategorySchemas(options:{cursor?:string;limit?:number}={}): Promise<ProductCategoryPage> {

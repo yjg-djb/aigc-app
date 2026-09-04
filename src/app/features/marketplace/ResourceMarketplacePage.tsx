@@ -11,6 +11,10 @@ import { CartQuantityControl } from "../../components/CartQuantityControl";
 import { FeaturedMarketTemplateCard, MarketTemplateCard, type MarketTemplateCardData } from "../../components/MarketTemplateCard";
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { useMarketExperience } from "./useMarketExperience";
+import { PublicReadEvidenceList } from "../../components/PublicReadEvidenceList";
+import { PublicReadFailureDetails } from "../../components/PublicReadFailureDetails";
+import { AsyncPageFallback } from "../../components/AsyncPageFallback";
+import type { PublicReadEvidence,PublicReadFailure } from "../public-read/presentation";
 
 const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -321,18 +325,26 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
   );
 }
 
-export function AsyncPageFallback({ label = "正在载入页面" }: { label?: string }) {
-  return (
-    <div className="flex h-full items-center justify-center bg-[#F7F8FB]">
-      <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[12px] font-extrabold text-slate-500 shadow-sm ring-1 ring-slate-100">
-        <RefreshCw size={14} className="animate-spin text-teal-500" /> {label}
-      </div>
-    </div>
-  );
-}
+type ResourceMarketplacePageProps={
+  workspace:MarketWorkspace;products:ProductItem[];catalogLoading:boolean;catalogError:string;
+  catalogFailure:PublicReadFailure|null;catalogNextCursor:string|null;catalogPageBusy:boolean;
+  catalogPageFailure:PublicReadFailure|null;catalogEvidence:readonly PublicReadEvidence<"none","public-product-page">[];
+  catalogCapped:boolean;merchantStore:MerchantStore|null;canReviewStores:boolean;
+  onWorkspaceNavigate:(workspace:MarketWorkspace)=>void;onStoreChanged:()=>Promise<void>;
+  onRefreshCatalog:()=>Promise<void>;onLoadMoreCatalog:()=>Promise<boolean>;
+  onDetail:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;onCustomize:(item:ProductItem)=>void;
+  onCheckout:(items:ProductItem[])=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;
+  cartIds:number[];cartItems:ProductItem[];onAddToCart:(item:ProductItem)=>void;
+  onRemoveFromCart:(item:ProductItem)=>void;onQuantityChange:(item:ProductItem,quantity:number)=>void;
+};
 
-export function ResourceMarketplacePage({ workspace, products, catalogLoading, catalogError, merchantStore, canReviewStores, onWorkspaceNavigate, onStoreChanged, onRefreshCatalog, onDetail, onNavigate, onCustomize, onCheckout, savedIds, onToggleSave, cartIds, cartItems, onAddToCart, onRemoveFromCart, onQuantityChange }: { workspace: MarketWorkspace; products: ProductItem[]; catalogLoading: boolean; catalogError: string; merchantStore: MerchantStore | null; canReviewStores: boolean; onWorkspaceNavigate: (workspace: MarketWorkspace) => void; onStoreChanged: () => Promise<void>; onRefreshCatalog: () => Promise<void>; onDetail: (item: ProductItem) => void; onNavigate: (t: MainTab) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; cartIds: number[]; cartItems: ProductItem[]; onAddToCart: (item: ProductItem) => void; onRemoveFromCart: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
-  const marketExperience = useMarketExperience(true);
+export function ResourceMarketplacePage({
+  workspace,products,catalogLoading,catalogError,catalogFailure,catalogNextCursor,catalogPageBusy,
+  catalogPageFailure,catalogEvidence,catalogCapped,merchantStore,canReviewStores,onWorkspaceNavigate,
+  onStoreChanged,onRefreshCatalog,onLoadMoreCatalog,onDetail,onNavigate,onCustomize,onCheckout,savedIds,
+  onToggleSave,cartIds,cartItems,onAddToCart,onRemoveFromCart,onQuantityChange,
+}:ResourceMarketplacePageProps) {
+  const marketExperience = useMarketExperience(!presentationDemoEnabled);
   const [primaryFilter, setPrimaryFilter] = useState<MarketPrimaryFilter>("全部");
   const [category, setCategory] = useState<MarketDiscoveryCategory>("全部");
   const [search, setSearch] = useState("");
@@ -649,11 +661,19 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
         </section>
 
         {!hasActiveDiscoveryFilter && !presentationDemoEnabled && marketExperience.loading && (
-          <div className="mb-3 flex items-center justify-center gap-2 rounded-[18px] bg-white p-3 text-[10px] font-bold text-slate-500 ring-1 ring-slate-100"><RefreshCw size={12} className="animate-spin" />正在同步市场编排</div>
+          <div role="status" aria-live="polite" className="mb-3 flex min-h-11 items-center justify-center gap-2 rounded-[18px] bg-white p-3 text-[10px] font-bold text-slate-500 ring-1 ring-slate-100"><RefreshCw aria-hidden="true" size={12} className="animate-spin motion-reduce:animate-none" />正在同步市场编排</div>
         )}
-        {!hasActiveDiscoveryFilter && !presentationDemoEnabled && marketExperience.error && (
-          <button type="button" onClick={marketExperience.reload} className="mb-3 w-full rounded-[18px] bg-amber-50 p-3 text-left text-[10px] font-bold text-amber-700 ring-1 ring-amber-100">{marketExperience.error} · 点击重试</button>
+        {!hasActiveDiscoveryFilter && !presentationDemoEnabled && marketExperience.failure && (
+          <div role="alert" className="mb-3 rounded-[18px] bg-amber-50 p-3 text-[10px] font-bold text-amber-800 ring-1 ring-amber-100">
+            <PublicReadFailureDetails failure={marketExperience.failure}/>
+            <button type="button" onClick={marketExperience.reload} className="mt-2 min-h-11 rounded-full bg-slate-950 px-4 text-white active:bg-slate-800">重新加载市场栏目</button>
+          </div>
         )}
+        {!hasActiveDiscoveryFilter&&!presentationDemoEnabled&&marketExperience.pageFailure&&<div role="alert" className="mb-3 rounded-[18px] bg-rose-50 p-3 text-[10px] font-bold text-rose-700 ring-1 ring-rose-100"><PublicReadFailureDetails failure={marketExperience.pageFailure}/></div>}
+        {!hasActiveDiscoveryFilter&&!presentationDemoEnabled&&marketExperience.experience?.next_cursor&&<button type="button" onClick={()=>void marketExperience.loadMore()} aria-busy={marketExperience.pageBusy} disabled={marketExperience.pageBusy} className="mb-3 min-h-11 w-full rounded-[18px] bg-white px-3 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60">{marketExperience.pageBusy?"正在加载更多市场栏目":marketExperience.pageFailure?"重试加载更多市场栏目":"加载更多市场栏目"}</button>}
+        {!hasActiveDiscoveryFilter&&!presentationDemoEnabled&&marketExperience.capped&&<p role="status" className="mb-3 rounded-[18px] bg-amber-50 p-3 text-[10px] font-bold text-amber-800">市场栏目已达到单次保留上限。</p>}
+        {!hasActiveDiscoveryFilter&&!presentationDemoEnabled&&<div className="mb-3"><PublicReadEvidenceList evidence={marketExperience.evidence} label="匿名市场栏目展示"/></div>}
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{marketExperience.pageBusy?"正在加载更多市场栏目":marketExperience.pageFailure?.message||(!marketExperience.experience?.next_cursor&&marketExperience.evidence.length>0?"市场栏目已全部加载":"")}</p>
 
         {!hasActiveDiscoveryFilter && marketIps.length > 0 && (
           <section className="mb-3">
@@ -731,11 +751,7 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
             <div>
               <h2 className="text-[16px] font-extrabold text-slate-950">{hasActiveDiscoveryFilter ? "筛选结果" : "热门产品模板"}</h2>
               {catalogLoading && <p className="mt-0.5 text-[10px] font-bold text-slate-400">正在同步模板库</p>}
-              {catalogError && (
-                <button type="button" onClick={() => void onRefreshCatalog()} className="mt-1 text-left text-[10px] font-bold text-amber-600">
-                  {catalogError} · 点击重试
-                </button>
-              )}
+              {catalogError&&<button type="button" onClick={()=>void onRefreshCatalog()} className="mt-1 min-h-11 text-left text-[10px] font-bold text-amber-700">{catalogError} · 点击重试</button>}
             </div>
             <span className="flex-shrink-0 text-[10px] font-semibold text-slate-400">{visibleProducts.length} 个创作起点</span>
           </div>
@@ -753,6 +769,13 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
               />
             ))}
           </div>
+
+          {catalogFailure&&<div role="alert" className="mt-3 rounded-[18px] bg-rose-50 p-3 text-[10px] font-bold text-rose-700"><PublicReadFailureDetails failure={catalogFailure}/></div>}
+          {catalogPageFailure&&<div role="alert" className="mt-3 rounded-[18px] bg-rose-50 p-3 text-[10px] font-bold text-rose-700"><PublicReadFailureDetails failure={catalogPageFailure}/></div>}
+          {catalogNextCursor&&<button type="button" onClick={()=>void onLoadMoreCatalog()} aria-busy={catalogPageBusy} disabled={catalogPageBusy} className="mt-3 min-h-11 w-full rounded-[18px] bg-white px-3 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60">{catalogPageBusy?"正在加载更多商品":catalogPageFailure?"重试加载更多商品":"加载更多商品"}</button>}
+          {catalogCapped&&<p role="status" className="mt-3 rounded-[18px] bg-amber-50 p-3 text-[10px] font-bold text-amber-800">商品目录已达到单次保留上限，请使用筛选缩小范围。</p>}
+          {!presentationDemoEnabled&&<div className="mt-3"><PublicReadEvidenceList evidence={catalogEvidence} label="匿名商品展示"/></div>}
+          <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{catalogPageBusy?"正在加载更多商品":catalogPageFailure?.message||(!catalogNextCursor&&catalogEvidence.length>0?"商品目录已全部加载":"")}</p>
 
           {visibleProducts.length === 0 && (
             <div className="flex h-44 flex-col items-center justify-center rounded-[24px] bg-white text-center shadow-sm ring-1 ring-slate-100">

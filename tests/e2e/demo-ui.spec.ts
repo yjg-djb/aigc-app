@@ -136,6 +136,7 @@ test("does not load local or demo account assets without an active presentation 
     if (new URL(route.request().url()).pathname === "/api/products") {
       await route.fulfill({
         status: 200,
+        headers:{"X-Request-Id":"e2e-public-product-request"},
         contentType: "application/json",
         body: JSON.stringify({
           items: [{
@@ -152,8 +153,10 @@ test("does not load local or demo account assets without an active presentation 
             customizable: true,
             status: "active",
             metadata: { material: "925银", size: "12号", source: "真实测试店铺" },
-            product_variants: [],
+            variant_count:0,
+            has_variants:false,
           }],
+          next_cursor:null,
         }),
       });
       return;
@@ -201,7 +204,7 @@ test("restores a PostgreSQL-backed product detail after a direct reload", async 
   await page.route("**/api/**", async route => {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === "/api/products") {
-      await route.fulfill({ json:{ items:[product] } });
+      await route.fulfill({ headers:{"X-Request-Id":"e2e-public-product-request"},json:{ items:[product],next_cursor:null } });
       return;
     }
     if (pathname === `/api/products/${product.id}/detail`) {
@@ -222,7 +225,7 @@ test("restores a PostgreSQL-backed product detail after a direct reload", async 
       return;
     }
     if (pathname === "/api/market/experience") {
-      await route.fulfill({ json:{
+      await route.fulfill({ headers:{"X-Request-Id":"e2e-market-experience-request"},json:{
         version:{ id:"70000000-0000-4000-8000-000000000001",version_no:1,label:"测试市场",status:"published",cache_version:"71000000-0000-4000-8000-000000000001",layout:{},effective_from:"2026-08-01T00:00:00.000Z",effective_until:null,published_at:"2026-08-01T00:00:00.000Z",source:"database" },
         items:[],next_cursor:null,fallback:false,
       } });

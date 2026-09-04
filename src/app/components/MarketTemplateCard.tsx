@@ -86,7 +86,7 @@ export function FeaturedMarketTemplateCard({ template, saved, onToggleSave, onDe
 
 export function MarketTemplateCard({ template, saved, onToggleSave, onDetail, onCustomize, onBuy }: SharedProps) {
   return (
-    <article className="min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.065)] ring-1 ring-black/[0.055]">
+    <article className="min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.065)] ring-1 ring-black/[0.055] [contain-intrinsic-size:auto_300px] [content-visibility:auto]">
       <div className="relative h-[190px] overflow-hidden">
         <button onClick={onDetail} className="block h-full w-full text-left" aria-label={`查看模板：${template.title}`}>
           <img src={template.image} alt={template.title} className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />

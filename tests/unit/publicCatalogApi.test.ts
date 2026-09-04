@@ -11,6 +11,7 @@ vi.mock("../../src/app/services/httpClient",() => ({ ApiRequestError,apiRequest,
 
 import {
   getProductCommerceDetail,
+  listProducts,
   listProductCategorySchemas,
   listMerchantProducts,
   listMerchantPolicyOptions,
@@ -57,18 +58,51 @@ describe("public catalog feature APIs", () => {
     });
   });
 
-  it("encodes discovery search and market cursors", async () => {
-    apiRequest.mockResolvedValueOnce({ items:[],suggestions:[],meta:{} });
+  it("encodes public product, discovery search, and market cursors with distinct presentation scopes", async () => {
+    apiRequestWithMetadata
+      .mockResolvedValueOnce({data:{items:[],next_cursor:null},status:200,requestId:"products-request"})
+      .mockResolvedValueOnce({data:{items:[],suggestions:[],meta:{}},status:200,requestId:"search-request"})
+      .mockResolvedValueOnce({data:{items:[],next_cursor:null},status:200,requestId:"market-request"});
+    await expect(listProducts({cursor:"product+/cursor=",limit:50})).resolves.toMatchObject({
+      evidence:{auth:"none",scope:"public-product-page",requestId:"products-request"},
+    });
     await searchDiscovery({ query:"星环 戒指",type:"product",cursor:"opaque+/cursor=",limit:12 });
     await getPublicMarketExperience("opaque+/cursor=",50);
-    expect(apiRequest).toHaveBeenNthCalledWith(
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(
       1,
+      "/api/products?limit=50&cursor=product%2B%2Fcursor%3D",
+    );
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(
+      2,
       "/api/search?q=%E6%98%9F%E7%8E%AF+%E6%88%92%E6%8C%87&type=product&limit=12&cursor=opaque%2B%2Fcursor%3D",
     );
-    expect(apiRequest).toHaveBeenNthCalledWith(
-      2,
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(
+      3,
       "/api/market/experience?limit=50&cursor=opaque%2B%2Fcursor%3D",
     );
+  });
+
+  it("rejects missing or non-200 public collection transport evidence",async()=>{
+    apiRequestWithMetadata
+      .mockResolvedValueOnce({data:{items:[],next_cursor:null},status:206,requestId:"products-partial"})
+      .mockResolvedValueOnce({data:{items:[],suggestions:[],meta:{}},status:200,requestId:"  "})
+      .mockResolvedValueOnce({data:{items:[],next_cursor:null},status:204,requestId:"market-empty"});
+    await expect(listProducts()).rejects.toMatchObject({
+      code:"PUBLIC_PRODUCT_PAGE_PRESENTATION_METADATA_INVALID",status:206,traceId:"products-partial",
+    });
+    await expect(searchDiscovery({query:"星环"})).rejects.toMatchObject({
+      code:"PUBLIC_SEARCH_PRESENTATION_METADATA_INVALID",status:200,traceId:null,
+    });
+    await expect(getPublicMarketExperience()).rejects.toMatchObject({
+      code:"PUBLIC_MARKET_EXPERIENCE_PRESENTATION_METADATA_INVALID",status:204,traceId:"market-empty",
+    });
+  });
+
+  it("rejects invalid public collection page sizes before transport",async()=>{
+    await expect(listProducts({limit:0})).rejects.toMatchObject({code:"PUBLIC_PRODUCT_PAGE_SIZE_INVALID",status:0});
+    await expect(searchDiscovery({query:"星环",limit:21})).rejects.toMatchObject({code:"PUBLIC_SEARCH_PAGE_SIZE_INVALID",status:0});
+    await expect(getPublicMarketExperience(null,1.5)).rejects.toMatchObject({code:"PUBLIC_MARKET_EXPERIENCE_PAGE_SIZE_INVALID",status:0});
+    expect(apiRequestWithMetadata).not.toHaveBeenCalled();
   });
 
   it("encodes the bounded merchant product status page",async()=>{
