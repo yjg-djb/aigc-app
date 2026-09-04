@@ -1850,7 +1850,7 @@ test("recovers checkout submission from an account-session server journal", asyn
       requests.push({ path, options });
       return {
         data: path.endsWith("/commit") ? orderApiFixture : path.endsWith("/consume") ? { ok: true } : intent,
-        status: path.endsWith("/commit") || path.endsWith("/consume") ? 200 : 201,
+        status: path.endsWith("/consume") ? 200 : 201,
         clientRequestId: "client-checkout-recovery",
         requestId: "server-checkout-recovery",
         traceId: "trace-checkout-recovery",
@@ -2027,6 +2027,83 @@ test("locks authoritative cart and price versions before accepting a pending unp
     () => decodeCommerceOrderPage({ items: [orderApiFixture], next_cursor: null, has_more: false }),
     (error) => isMobileApiError(error) && error.code === "INVALID_COMMERCE_API_RESPONSE",
   );
+});
+
+test("binds every commerce mutation replay flag to its authoritative HTTP status", async () => {
+  const resourceId = "70000000-0000-4000-8000-000000000001";
+  const sessionBindingId = "70000000-0000-4000-8000-000000000002";
+  const version = "2026-08-23T00:00:00.000Z";
+  const addressInput = {
+    recipient: "张三",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "徐汇区",
+    detail: "漕溪北路 1 号",
+    isDefault: true,
+  };
+  const cartInput = {
+    productId: checkoutFixture.items[0].productId,
+    variantId: checkoutFixture.items[0].variantId,
+    quantity: 1,
+  };
+  const scenarios = [
+    { label: "address create", status: 202, replayed: false, invoke: (repository, key) => repository.createAddress(addressInput, key) },
+    { label: "address update", status: 201, replayed: false, invoke: (repository, key) => repository.updateAddress(resourceId, addressInput, version, key) },
+    { label: "address delete", status: 201, replayed: false, invoke: (repository, key) => repository.deleteAddress(resourceId, version, key) },
+    { label: "cart add", status: 202, replayed: false, invoke: (repository, key) => repository.addCartItem(cartInput, key) },
+    { label: "cart update", status: 201, replayed: false, invoke: (repository, key) => repository.updateCartItem(resourceId, { quantity: 1 }, version, key) },
+    { label: "cart remove", status: 201, replayed: false, invoke: (repository, key) => repository.removeCartItem(resourceId, version, key) },
+    { label: "submission prepare", status: 200, replayed: false, invoke: (repository, key) => repository.prepareOrderSubmissionIntent(checkoutFixture, sessionBindingId, key) },
+    { label: "submission commit", status: 200, replayed: false, invoke: (repository, key) => repository.commitOrderSubmissionIntent(key, sessionBindingId) },
+    { label: "submission consume", status: 201, replayed: false, invoke: (repository, key) => repository.consumeOrderSubmissionIntent(key, sessionBindingId) },
+    { label: "order create", status: 200, replayed: false, invoke: (repository, key) => repository.createOrder(checkoutFixture, key) },
+    { label: "order replay", status: 201, replayed: true, invoke: (repository, key) => repository.createOrder(checkoutFixture, key) },
+  ];
+
+  for (const [index, scenario] of scenarios.entries()) {
+    const key = `70000000-0000-4000-8000-${String(index + 10).padStart(12, "0")}`;
+    let writes = 0;
+    const repository = createCommerceRepository({
+      async request() { throw new Error("status-invalid mutation must not perform an authority read"); },
+      async requestWithMetadata() {
+        writes += 1;
+        return {
+          data: {},
+          status: scenario.status,
+          clientRequestId: "client-commerce-status",
+          requestId: "server-commerce-status",
+          traceId: `trace-${scenario.label}`,
+          idempotencyKey: key,
+          idempotencyReplayed: scenario.replayed,
+        };
+      },
+    });
+    await assert.rejects(scenario.invoke(repository, key), (error) => (
+      isMobileApiError(error)
+      && error.code === "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID"
+      && error.status === scenario.status
+      && error.traceId === `trace-${scenario.label}`
+    ));
+    assert.equal(writes, 1, scenario.label);
+  }
+
+  const replayKey = "70000000-0000-4000-8000-000000000099";
+  const replayRepository = createCommerceRepository({
+    async request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return {
+        data: orderApiFixture,
+        status: 200,
+        clientRequestId: "client-order-replay",
+        requestId: "server-order-replay",
+        traceId: "trace-order-replay",
+        idempotencyKey: replayKey,
+        idempotencyReplayed: true,
+      };
+    },
+  });
+  assert.equal((await replayRepository.createOrder(checkoutFixture, replayKey)).id, orderApiFixture.id);
 });
 
 test("requires verified idempotency receipts for address and cart mutations", async () => {

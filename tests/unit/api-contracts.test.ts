@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b71");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b72");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -56,6 +56,16 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, fresh 201/replay 200 status-header pairing, exact authority re-read)"});
     expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/account/profile",access:"user",successStatus:200,successShape:"AccountProfile (matching header/body key, fresh/replay flag, verified 200 status, versioned input-bound receipt, exact account authority re-read)"});
     expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences (matching header/body key, fresh/replay flag, verified 200 status, versioned input-bound receipt, exact account authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/cart",access:"user",successStatus:201,successShape:"CartItem + IdempotencyReceiptHeaders (fresh create 201, fresh semantic dedup 200, replay 200; flag-status verified)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"CartItem + IdempotencyReceiptHeaders (verified 200; requires expectedUpdatedAt)"});
+    expect(apiContracts).toContainEqual({method:"DELETE",path:"/api/cart/:itemId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (verified 200; requires expectedUpdatedAt)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/addresses",access:"user",successStatus:201,successShape:"Address + IdempotencyReceiptHeaders (fresh create 201, fresh semantic dedup 200, replay 200; flag-status verified)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"Address + IdempotencyReceiptHeaders (verified 200; requires expectedUpdatedAt)"});
+    expect(apiContracts).toContainEqual({method:"DELETE",path:"/api/addresses/:addressId",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (verified 200; requires expectedUpdatedAt)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (fresh 201/replay 200 flag-status pairing; requires expected_cart_version)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents",access:"user",successStatus:201,successShape:"OrderSubmissionIntent + IdempotencyReceiptHeaders (header/body key match; fresh 201/replay 200 flag-status pairing)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/commit",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (path/header key match; fresh 201/replay 200 flag-status pairing)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (path/header key match; verified 200)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)"});
     expect(apiContracts).toContainEqual({
       method: "GET",

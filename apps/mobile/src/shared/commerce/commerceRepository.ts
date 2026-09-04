@@ -201,21 +201,26 @@ async function verifiedMutation<T>(
   path: string,
   options: MobileApiRequestOptions,
   idempotencyKeyInput: string,
+  freshStatuses: readonly number[],
   decode: (value: unknown) => T,
 ): Promise<MobileApiResponse<T>> {
   const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
   const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey });
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+  const receiptStatusValid = response.idempotencyReplayed === true
+    ? response.status === 200
+    : response.idempotencyReplayed === false && freshStatuses.includes(response.status);
+  if (response.idempotencyKey !== idempotencyKey || !receiptStatusValid) {
     throw new MobileApiError({
       kind: "protocol",
       code: "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID",
-      message: "交易写入缺少可验证的幂等回执，当前结果尚未确认。",
+      message: "交易写入的状态与幂等回执不一致，当前结果尚未确认。",
       status: response.status,
       traceId: response.traceId,
       details: {
         expectedKey: idempotencyKey,
         receivedKey: response.idempotencyKey,
         replayed: response.idempotencyReplayed,
+        freshStatuses,
       },
     });
   }
@@ -270,7 +275,7 @@ export function createCommerceRepository(
       method: "POST",
       auth: "required",
       body: checkoutBody(input),
-    }, idempotencyKey, decodeCommerceOrder);
+    }, idempotencyKey, [201], decodeCommerceOrder);
     return {
       order: normalizeOrder(assertNewOrderState(response.data)),
       clientRequestId: response.clientRequestId,
@@ -285,7 +290,7 @@ export function createCommerceRepository(
       method: "POST",
       auth: "required",
       body: { session_binding_id: uuid(sessionBindingId, "结算恢复会话") },
-    }, idempotencyKey, decodeCommerceOrder);
+    }, idempotencyKey, [201], decodeCommerceOrder);
     return {
       order: normalizeOrder(assertNewOrderState(response.data)),
       clientRequestId: response.clientRequestId,
@@ -316,17 +321,17 @@ export function createCommerceRepository(
     async createAddress(input, idempotencyKey) {
       return (await verifiedMutation(client, "/api/addresses", {
         method: "POST", auth: "required", body: addressBody(input),
-      }, idempotencyKey, decodeCommerceAddress)).data;
+      }, idempotencyKey, [200, 201], decodeCommerceAddress)).data;
     },
     async updateAddress(addressId, input, expectedUpdatedAt, idempotencyKey) {
       return (await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
         method: "PATCH", auth: "required", body: { ...addressBody(input), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "收货地址") },
-      }, idempotencyKey, decodeCommerceAddress)).data;
+      }, idempotencyKey, [200], decodeCommerceAddress)).data;
     },
     async deleteAddress(addressId, expectedUpdatedAt, idempotencyKey) {
       await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {
         method: "DELETE", auth: "required", body: { expectedUpdatedAt: updatedAt(expectedUpdatedAt, "收货地址") },
-      }, idempotencyKey, decodeMutationResult);
+      }, idempotencyKey, [200], decodeMutationResult);
     },
     async listCart() {
       return (await listCartSnapshot()).items;
@@ -337,19 +342,19 @@ export function createCommerceRepository(
     async addCartItem(input, idempotencyKey) {
       return normalizeCartItem((await verifiedMutation(client, "/api/cart", {
         method: "POST", auth: "required", body: cartBody(input),
-      }, idempotencyKey, decodeCommerceCartItem)).data);
+      }, idempotencyKey, [200, 201], decodeCommerceCartItem)).data);
     },
     async updateCartItem(itemId, input, expectedUpdatedAt, idempotencyKey) {
       return normalizeCartItem((await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
         method: "PATCH",
         auth: "required",
         body: { quantity: quantity(input.quantity), customization: plainRecord(input.customization, "定制信息"), expectedUpdatedAt: updatedAt(expectedUpdatedAt, "购物车条目") },
-      }, idempotencyKey, decodeCommerceCartItem)).data);
+      }, idempotencyKey, [200], decodeCommerceCartItem)).data);
     },
     async removeCartItem(itemId, expectedUpdatedAt, idempotencyKey) {
       await verifiedMutation(client, `/api/cart/${encodeURIComponent(uuid(itemId, "购物车条目"))}`, {
         method: "DELETE", auth: "required", body: { expectedUpdatedAt: updatedAt(expectedUpdatedAt, "购物车条目") },
-      }, idempotencyKey, decodeMutationResult);
+      }, idempotencyKey, [200], decodeMutationResult);
     },
     async preflight(input) {
       return decodeCommercePreflight(await client.request<unknown>("/api/orders/preflight", {
@@ -373,7 +378,7 @@ export function createCommerceRepository(
         method: "POST",
         auth: "required",
         body: { idempotency_key: idempotencyKey, session_binding_id: uuid(sessionBindingIdInput, "结算恢复会话"), checkout: checkoutBody(input) },
-      }, idempotencyKey, decodeCommerceOrderSubmissionIntent);
+      }, idempotencyKey, [201], decodeCommerceOrderSubmissionIntent);
       return {
         intent: response.data,
         clientRequestId: response.clientRequestId,
@@ -397,7 +402,7 @@ export function createCommerceRepository(
         method: "POST",
         auth: "required",
         body: { session_binding_id: uuid(sessionBindingIdInput, "结算恢复会话") },
-      }, key, decodeMutationResult);
+      }, key, [200], decodeMutationResult);
     },
     async createOrder(input, idempotencyKeyInput) {
       return (await createOrderWithReceipt(input, idempotencyKeyInput)).order;
