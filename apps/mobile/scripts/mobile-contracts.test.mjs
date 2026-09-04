@@ -4237,13 +4237,23 @@ test("locks the mobile TypeScript 6 toolchain without hiding deprecated compiler
 test("keeps notifications bounded, account-protected, and receipt verified",async()=>{
   const notificationId="97000000-0000-4000-8000-000000000001",key="97000000-0000-4000-8000-000000000002",calls=[];
   const repository=createMobileNotificationRepository({
-    async request(path,options){calls.push({path,options});return{items:[{id:notificationId,type:"order",title:"订单更新",body:"服务端权威通知",is_read:false,created_at:"2026-09-02T08:00:00.123456Z"}],next_cursor:null,has_more:false,unread_count:1};},
-    async requestWithMetadata(path,options){calls.push({path,options});return{data:{ok:true,updated_count:1,notification_ids:[notificationId]},status:200,clientRequestId:"client",requestId:"request",traceId:"trace",idempotencyKey:key,idempotencyReplayed:false};},
+    async request(){throw new Error("notification reads must retain metadata");},
+    async requestWithMetadata(path,options){calls.push({path,options});return{data:path.startsWith("/api/notifications?")?{items:[{id:notificationId,type:"order",title:"订单更新",body:"服务端权威通知",is_read:false,created_at:"2026-09-02T08:00:00.123456Z"}],next_cursor:null,has_more:false,unread_count:1}:{ok:true,updated_count:1,notification_ids:[notificationId]},status:200,clientRequestId:"client",requestId:"request",traceId:"trace",idempotencyKey:path.startsWith("/api/notifications?")?null:key,idempotencyReplayed:path.startsWith("/api/notifications?")?null:false};},
   });
-  assert.deepEqual(await repository.listPage({limit:20}),{items:[{id:notificationId,type:"order",title:"订单更新",body:"服务端权威通知",isRead:false,createdAt:"2026-09-02T08:00:00.123Z"}],nextCursor:null,hasMore:false,unreadCount:1});
+  assert.deepEqual(await repository.listPage({limit:20}),{value:{items:[{id:notificationId,type:"order",title:"订单更新",body:"服务端权威通知",isRead:false,createdAt:"2026-09-02T08:00:00.123Z"}],nextCursor:null,hasMore:false,unreadCount:1},clientRequestId:"client",requestId:"request",traceId:"trace"});
   assert.deepEqual((await repository.markRead([notificationId],key)).value,{ok:true,updatedCount:1,notificationIds:[notificationId]});
   assert.equal(calls[0].options.auth,"required");assert.equal(calls[1].options.idempotencyKey,key);assert.deepEqual(calls[1].options.body,{ids:[notificationId],idempotency_key:key});
   await assert.rejects(()=>repository.listPage({limit:51}),error=>error.code==="INVALID_NOTIFICATION_PAGE_LIMIT");
+});
+
+test("requires HTTP 200 and a server Request ID for notification authority reads",async()=>{
+  const payload={items:[],next_cursor:null,has_more:false,unread_count:0};
+  const create=(data,status,requestId)=>createMobileNotificationRepository({
+    async request(){throw new Error("metadata-free reads are forbidden");},
+    async requestWithMetadata(){return{data,status,clientRequestId:"client-only",requestId,traceId:"trace-notification-read",idempotencyKey:null,idempotencyReplayed:null};},
+  });
+  await assert.rejects(create(payload,200,null).listPage(),error=>error.code==="NOTIFICATION_AUTHORITY_METADATA_INVALID"&&error.traceId==="trace-notification-read"&&error.details.requestId===null);
+  await assert.rejects(create({follow_enabled:true,interaction_enabled:true,include_message_preview:true,version:1,updated_at:null},201,"server-request").getPreferences(),error=>error.code==="NOTIFICATION_AUTHORITY_METADATA_INVALID"&&error.status===201);
 });
 
 test("renders real notification pagination, session fencing, authority rereads, and accessible failures",async()=>{

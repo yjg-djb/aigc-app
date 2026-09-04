@@ -24,8 +24,8 @@ export type NotificationCenterState=
   | {readonly status:"authentication-required";readonly failure:NotificationFailure}
   | {readonly status:"offline";readonly failure:NotificationFailure}
   | {readonly status:"error";readonly failure:NotificationFailure}
-  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false}
-  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean};
+  | {readonly status:"empty";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:null;readonly capped:false;readonly authority:NotificationReceiptEvidence}
+  | {readonly status:"content";readonly items:readonly MobileNotification[];readonly unreadCount:number;readonly nextCursor:string|null;readonly capped:boolean;readonly authority:NotificationReceiptEvidence};
 export type NotificationMutationState=
   | {readonly status:"idle"}
   | {readonly status:"submitting";readonly message:string}
@@ -33,7 +33,7 @@ export type NotificationMutationState=
   | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};
 export type NotificationPreferenceReadState=
   | {readonly status:"loading"}
-  | {readonly status:"ready"}
+  | {readonly status:"ready";readonly authority:NotificationReceiptEvidence}
   | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};
 
 type PendingRead={readonly ids:readonly string[];readonly key:string};
@@ -77,10 +77,11 @@ export function useNotificationCenter(){
   useEffect(()=>{
     let active=true;
     if(session.status!=="authenticated"||!session.sessionBinding)return()=>{active=false;};
-    void notifications.listPage({limit:PAGE_SIZE}).then(page=>{
+    void notifications.listPage({limit:PAGE_SIZE}).then(read=>{
       if(!active||scopeRef.current!==scope)return;
+      const page=read.value,authority={requestId:read.requestId,traceId:read.traceId};
       const items=sort(page.items);
-      setSnapshot(current=>({scope,preferences:current.scope===scope?current.preferences:null,state:items.length?{status:"content",items,unreadCount:page.unreadCount,nextCursor:page.nextCursor,capped:false}:{status:"empty",items:[],unreadCount:page.unreadCount,nextCursor:null,capped:false}}));
+      setSnapshot(current=>({scope,preferences:current.scope===scope?current.preferences:null,state:items.length?{status:"content",items,unreadCount:page.unreadCount,nextCursor:page.nextCursor,capped:false,authority}:{status:"empty",items:[],unreadCount:page.unreadCount,nextCursor:null,capped:false,authority}}));
     }).catch((error:unknown)=>{
       if(!active||scopeRef.current!==scope)return;
       const result=failure(error,"通知中心读取失败，请稍后重试。");
@@ -93,10 +94,11 @@ export function useNotificationCenter(){
   useEffect(()=>{
     let active=true;
     if(session.status!=="authenticated"||!session.sessionBinding)return()=>{active=false;};
-    void notifications.getPreferences().then(preferences=>{
+    void notifications.getPreferences().then(read=>{
       if(!active||scopeRef.current!==scope)return;
+      const preferences=read.value;
       setSnapshot(current=>current.scope===scope?{...current,preferences}:{scope,state:{status:"loading"},preferences});
-      setPreferenceReadState({scope,value:{status:"ready"}});
+      setPreferenceReadState({scope,value:{status:"ready",authority:{requestId:read.requestId,traceId:read.traceId}}});
     }).catch((error:unknown)=>{
       if(!active||scopeRef.current!==scope)return;
       const result=failure(error,"通知偏好读取失败，请稍后重试。");
@@ -111,10 +113,10 @@ export function useNotificationCenter(){
     if(pageInFlight.current||readInFlight.current||snapshot.scope!==scope||snapshot.state.status!=="content"||!snapshot.state.nextCursor||snapshot.state.capped)return;
     const requestedScope=scope,cursor=snapshot.state.nextCursor;
     pageInFlight.current=true;pageOwner.current=requestedScope;setLoadingMoreState({scope:requestedScope,value:true});setPageFailureState({scope:requestedScope,value:null});
-    void notifications.listPage({cursor,limit:PAGE_SIZE}).then(page=>{
+    void notifications.listPage({cursor,limit:PAGE_SIZE}).then(read=>{
       if(scopeRef.current!==requestedScope)return;
-      const merged=mergeNotificationAuthorityPage(snapshot.state.status==="content"?snapshot.state.items:[],cursor,page,MAX_LOADED);
-      setSnapshot(current=>current.scope===requestedScope&&current.state.status==="content"?{...current,state:{status:"content",...merged}}:current);
+      const merged=mergeNotificationAuthorityPage(snapshot.state.status==="content"?snapshot.state.items:[],cursor,read.value,MAX_LOADED),authority={requestId:read.requestId,traceId:read.traceId};
+      setSnapshot(current=>current.scope===requestedScope&&current.state.status==="content"?{...current,state:{status:"content",...merged,authority}}:current);
     }).catch((error:unknown)=>{if(scopeRef.current===requestedScope)setPageFailureState({scope:requestedScope,value:failure(error,"更多通知读取失败，请稍后重试。")} );}).finally(()=>{if(scopeRef.current===requestedScope)setLoadingMoreState({scope:requestedScope,value:false});if(pageOwner.current===requestedScope){pageInFlight.current=false;pageOwner.current=null;}});
   },[scope,snapshot]);
 
@@ -131,7 +133,8 @@ export function useNotificationCenter(){
       setSnapshot(current=>{
         if(current.scope!==requestedScope||(current.state.status!=="content"&&current.state.status!=="empty"))return current;
         const items=sort(authority.items).slice(0,MAX_LOADED);
-        return{...current,state:items.length?{status:"content",items,unreadCount:authority.unreadCount,nextCursor:authority.capped?null:authority.nextCursor,capped:authority.capped}:{status:"empty",items:[],unreadCount:authority.unreadCount,nextCursor:null,capped:false}};
+        const readEvidence={requestId:authority.requestId,traceId:authority.traceId};
+        return{...current,state:items.length?{status:"content",items,unreadCount:authority.unreadCount,nextCursor:authority.capped?null:authority.nextCursor,capped:authority.capped,authority:readEvidence}:{status:"empty",items:[],unreadCount:authority.unreadCount,nextCursor:null,capped:false,authority:readEvidence}};
       });
       pendingRead.current=null;setReadMutationState({scope:requestedScope,value:{status:"success",message:`已确认 ${command.ids.length} 条通知的权威已读状态。`,receipt:receiptEvidence}});
     }catch(error:unknown){if(scopeRef.current===requestedScope)setReadMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,receiptEvidence?"服务端已接纳已读写入，但权威重读失败；请复用同一意图重新核对。":"通知已读状态提交失败，请保留原意图后重试。"),receipt:receiptEvidence} });}
@@ -155,11 +158,11 @@ export function useNotificationCenter(){
       const receipt=await notifications.updatePreferences(command.value,command.expectedVersion,command.key);
       verifyNotificationPreferenceReceipt(command,receipt);
       receiptEvidence={requestId:receipt.requestId,traceId:receipt.traceId};
-      const authority=await notifications.getPreferences();
+      const authorityRead=await notifications.getPreferences(),authority=authorityRead.value;
       if(scopeRef.current!==requestedScope)return;
       const authorityState=compareNotificationPreferenceAuthority(receipt,authority);
       setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);
-      setPreferenceReadState({scope:requestedScope,value:{status:"ready"}});
+      setPreferenceReadState({scope:requestedScope,value:{status:"ready",authority:{requestId:authorityRead.requestId,traceId:authorityRead.traceId}}});
       pendingPreferences.current=null;
       setPreferenceMutationState({scope:requestedScope,value:authorityState==="confirmed"
         ?{status:"success",message:"通知偏好已由服务端确认。",receipt:receiptEvidence}
@@ -167,7 +170,7 @@ export function useNotificationCenter(){
     }catch(error:unknown){
       if(scopeRef.current===requestedScope&&isMobileApiError(error)&&error.code==="NOTIFICATION_PREFERENCES_VERSION_CONFLICT"){
         const conflict=failure(error,"通知偏好已在其他设备更新。");
-        try{const authority=await notifications.getPreferences();if(scopeRef.current===requestedScope){setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);setPreferenceReadState({scope:requestedScope,value:{status:"ready"}});pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:{...conflict,message:"通知偏好已在其他设备更新，已采用服务端值；请确认后重新选择。",retryable:false}}});}}catch(readError:unknown){if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:conflict,authorityFailure:failure(readError,"通知偏好版本冲突且权威重读失败，请重新进入后再试。")} });}
+        try{const authorityRead=await notifications.getPreferences(),authority=authorityRead.value;if(scopeRef.current===requestedScope){setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);setPreferenceReadState({scope:requestedScope,value:{status:"ready",authority:{requestId:authorityRead.requestId,traceId:authorityRead.traceId}}});pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:{...conflict,message:"通知偏好已在其他设备更新，已采用服务端值；请确认后重新选择。",retryable:false}}});}}catch(readError:unknown){if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:conflict,authorityFailure:failure(readError,"通知偏好版本冲突且权威重读失败，请重新进入后再试。")} });}
       }else if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,receiptEvidence?"服务端已接纳偏好写入，但权威重读失败；请复用同一意图重新核对。":"通知偏好保存失败，请保留原意图后重试。"),receipt:receiptEvidence} });
     }
     finally{if(preferenceOwner.current===requestedScope){preferenceInFlight.current=false;preferenceOwner.current=null;}}

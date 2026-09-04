@@ -1,19 +1,22 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type {
   MobileNotification,
+  MobileNotificationAuthorityRead,
   MobileNotificationMutationReceipt,
   MobileNotificationPage,
   MobileNotificationPreferences,
   MobileNotificationReadResult,
 } from "./notificationTypes.ts";
 
-type NotificationPageReader = (input: Readonly<{ cursor?: string | null; limit?: number }>) => Promise<MobileNotificationPage>;
+type NotificationPageReader = (input: Readonly<{ cursor?: string | null; limit?: number }>) => Promise<MobileNotificationAuthorityRead<MobileNotificationPage>>;
 
 export type NotificationReadAuthority = {
   readonly items: readonly MobileNotification[];
   readonly unreadCount: number;
   readonly nextCursor: string | null;
   readonly capped: boolean;
+  readonly requestId: string;
+  readonly traceId: string | null;
 };
 
 export type NotificationPreferenceCommand = {
@@ -53,9 +56,14 @@ export async function readNotificationMutationAuthority(
   let cursor: string | null = null;
   let nextCursor: string | null = null;
   let unreadCount = 0;
+  let requestId = "";
+  let traceId: string | null = null;
 
   while (items.size < maxLoaded) {
-    const page = await readPage({ cursor, limit: pageSize });
+    const read = await readPage({ cursor, limit: pageSize });
+    const page = read.value;
+    requestId = read.requestId;
+    traceId = read.traceId;
     unreadCount = page.unreadCount;
     for (const item of page.items) {
       if (items.has(item.id)) {
@@ -90,7 +98,7 @@ export async function readNotificationMutationAuthority(
       { missingIds, unreadIds, maxLoaded },
     );
   }
-  return { items: [...items.values()], unreadCount, nextCursor, capped: nextCursor !== null && items.size >= maxLoaded };
+  return { items: [...items.values()], unreadCount, nextCursor, capped: nextCursor !== null && items.size >= maxLoaded, requestId, traceId };
 }
 
 function samePreferences(

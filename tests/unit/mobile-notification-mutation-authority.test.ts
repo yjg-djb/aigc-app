@@ -15,6 +15,8 @@ function receipt<T>(value: T): MobileNotificationMutationReceipt<T> {
   return { value, idempotencyKey: "94000000-0000-4000-8000-000000000001", replayed: false, requestId: "request-1", traceId: "trace-1" };
 }
 
+function authority<T>(value:T,requestId:string){return{value,clientRequestId:`client-${requestId}`,requestId,traceId:`trace-${requestId}`};}
+
 function preferences(version: number, updatedAt: string, followEnabled = false): MobileNotificationPreferences {
   return { followEnabled, interactionEnabled: true, includeMessagePreview: false, version, updatedAt };
 }
@@ -28,23 +30,23 @@ describe("mobile notification mutation authority", () => {
 
   it("performs a bounded paginated authority reread instead of trusting local rows", async () => {
     const readPage = vi.fn()
-      .mockResolvedValueOnce({ items: [{ id: firstId, type: "order", title: "一", body: "一", isRead: true, createdAt: "2026-09-04T01:00:00.000Z" }], nextCursor: "cursor-1", hasMore: true, unreadCount: 1 })
-      .mockResolvedValueOnce({ items: [{ id: secondId, type: "order", title: "二", body: "二", isRead: true, createdAt: "2026-09-04T00:00:00.000Z" }], nextCursor: null, hasMore: false, unreadCount: 0 });
-    await expect(readNotificationMutationAuthority(readPage, [firstId, secondId], 1, 2)).resolves.toMatchObject({ items: [{ id: firstId }, { id: secondId }], unreadCount: 0, nextCursor: null, capped: false });
+      .mockResolvedValueOnce(authority({ items: [{ id: firstId, type: "order", title: "一", body: "一", isRead: true, createdAt: "2026-09-04T01:00:00.000Z" }], nextCursor: "cursor-1", hasMore: true, unreadCount: 1 },"request-1"))
+      .mockResolvedValueOnce(authority({ items: [{ id: secondId, type: "order", title: "二", body: "二", isRead: true, createdAt: "2026-09-04T00:00:00.000Z" }], nextCursor: null, hasMore: false, unreadCount: 0 },"request-2"));
+    await expect(readNotificationMutationAuthority(readPage, [firstId, secondId], 1, 2)).resolves.toMatchObject({ items: [{ id: firstId }, { id: secondId }], unreadCount: 0, nextCursor: null, capped: false, requestId:"request-2", traceId:"trace-request-2" });
     expect(readPage).toHaveBeenNthCalledWith(1, { cursor: null, limit: 1 });
     expect(readPage).toHaveBeenNthCalledWith(2, { cursor: "cursor-1", limit: 1 });
   });
 
   it("fails visibly when a bounded reread misses or does not confirm a target", async () => {
-    const unread = vi.fn().mockResolvedValue({ items: [{ id: firstId, type: "order", title: "一", body: "一", isRead: false, createdAt: "2026-09-04T01:00:00.000Z" }], nextCursor: null, hasMore: false, unreadCount: 1 });
+    const unread = vi.fn().mockResolvedValue(authority({ items: [{ id: firstId, type: "order", title: "一", body: "一", isRead: false, createdAt: "2026-09-04T01:00:00.000Z" }], nextCursor: null, hasMore: false, unreadCount: 1 },"request-1"));
     await expect(readNotificationMutationAuthority(unread, [firstId, secondId])).rejects.toMatchObject({ code: "NOTIFICATION_READ_AUTHORITY_INCOMPLETE" });
   });
 
   it("rejects duplicate rows across authority pages", async () => {
     const item = { id: firstId, type: "order", title: "一", body: "一", isRead: true, createdAt: "2026-09-04T01:00:00.000Z" };
     const readPage = vi.fn()
-      .mockResolvedValueOnce({ items: [item], nextCursor: "cursor-1", hasMore: true, unreadCount: 0 })
-      .mockResolvedValueOnce({ items: [item], nextCursor: null, hasMore: false, unreadCount: 0 });
+      .mockResolvedValueOnce(authority({ items: [item], nextCursor: "cursor-1", hasMore: true, unreadCount: 0 },"request-1"))
+      .mockResolvedValueOnce(authority({ items: [item], nextCursor: null, hasMore: false, unreadCount: 0 },"request-2"));
     await expect(readNotificationMutationAuthority(readPage, [secondId], 1, 2)).rejects.toMatchObject({ code: "NOTIFICATION_READ_AUTHORITY_PAGINATION_INVALID" });
   });
 

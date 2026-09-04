@@ -35,3 +35,10 @@ export type MobileNotificationMutationReceipt<T> = {
   readonly requestId: string;
   readonly traceId: string | null;
 };
+
+export type MobileNotificationAuthorityRead<T> = {
+  readonly value: T;
+  readonly clientRequestId: string;
+  readonly requestId: string;
+  readonly traceId: string | null;
+};
