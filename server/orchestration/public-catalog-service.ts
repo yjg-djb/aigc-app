@@ -127,7 +127,7 @@ export function createPublicCatalogService(
     async productDetail(productIdInput: string, reviewCursorInput: string | null, reviewLimitInput: string | null) {
       const productId = requirePublicProductId(productIdInput);
       const reviewLimit = normalizeReviewLimit(reviewLimitInput);
-      const reviewCursor = decodeReviewCursor(reviewCursorInput);
+      const reviewCursor = decodeReviewCursor(reviewCursorInput,productId);
       const product = await repository.findProduct(productId);
       if (!product) throw publicCatalogError("商品不存在或当前不可购买", 404, "PRODUCT_NOT_FOUND");
       const [reviews,summary] = await Promise.all([
@@ -153,7 +153,7 @@ export function createPublicCatalogService(
           total:summary.total,
           items:visible.map(productReviewItem),
           next_cursor:reviews.length > reviewLimit && visible.length
-            ? encodeReviewCursor(visible[visible.length-1]!)
+            ? encodeReviewCursor(visible[visible.length-1]!,productId)
             : null,
         },
       };

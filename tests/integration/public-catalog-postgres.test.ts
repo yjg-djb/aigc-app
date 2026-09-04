@@ -166,6 +166,35 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(second.reviews.items).toMatchObject([{ id:ids.review2 }]);
   });
 
+  it("paginates microsecond reviews without duplicates and rejects a cursor from another product",async()=>{
+    const pageProduct="42000000-0000-4000-8000-000000000001";
+    const reviewIds=Array.from({ length:55 },(_,index)=>`62000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`);
+    await database.query("insert into products(id,store_id,category_id,sku,name,category,description,base_price,status) values($1::uuid,$2::uuid,$3::uuid,'REVIEW-PAGE','评价分页商品','戒指','微秒评价分页验证',188,'active') on conflict(id) do update set status='active'",[pageProduct,ids.store,ids.category]);
+    await database.query(`insert into product_reviews(id,product_id,reviewer_name,rating,body,status,published_at) select id,$2::uuid,'分页用户 '||ordinality,5,'微秒评价 '||ordinality,'active','2026-09-04T02:00:00Z'::timestamptz+ordinality*interval '1 microsecond' from unnest($1::uuid[]) with ordinality as source(id,ordinality) on conflict(id) do update set product_id=excluded.product_id,status='active',published_at=excluded.published_at`,[reviewIds,pageProduct]);
+    const expected=(await database.query<{id:string}>("select id::text from product_reviews where product_id=$1::uuid and status='active' order by published_at desc,id desc",[pageProduct])).rows.map(row=>row.id);
+    const statements:string[]=[];
+    const measuredService=createPublicCatalogService(createPostgresCatalogReadRepository(measuredDatabase(database,statements)),()=>"2026-09-04T03:00:00.000Z");
+    const measuredPage=await measuredService.productDetail(pageProduct,null,"20");
+    expect(statements).toHaveLength(4);
+    expect(measuredPage.reviews.items).toHaveLength(20);
+    const collected:string[]=[];
+    let cursor:string|null=null;
+    let firstCursor:string|null=null;
+    for(let pageNumber=0;pageNumber<10;pageNumber+=1){
+      const page=await service.productDetail(pageProduct,cursor,"20");
+      expect(page.reviews.items.every(item=>/^2026-09-04T02:00:00\.\d{6}Z$/u.test(String(item.published_at)))).toBe(true);
+      collected.push(...page.reviews.items.map(item=>String(item.id)));
+      cursor=page.reviews.next_cursor;
+      firstCursor??=cursor;
+      if(!cursor)break;
+    }
+    expect(collected).toEqual(expected);
+    expect(new Set(collected).size).toBe(expected.length);
+    expect(cursor).toBeNull();
+    expect(firstCursor).toBeTruthy();
+    await expect(service.productDetail(ids.product,firstCursor,"20")).rejects.toMatchObject({code:"INVALID_REVIEW_CURSOR",statusCode:400});
+  });
+
   it("searches all public resource types with stable pagination", async () => {
     const first = await service.search({ query:"星环",type:"all",cursor:null,limit:"2",authenticated:false });
     expect(first.items).toHaveLength(2);

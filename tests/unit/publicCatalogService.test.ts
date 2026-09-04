@@ -15,6 +15,7 @@ import {
   normalizeMarketLimit,
   normalizeProductCategoryLimit,
   normalizeProductLimit,
+  normalizeReviewLimit,
 } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
 import { createPublicCatalogRoutes } from "../../server/api/routes/public-catalog-routes.ts";
@@ -33,6 +34,13 @@ describe("public catalog context", () => {
   it("strictly bounds and round-trips public category pages",()=>{
     const cursor=encodeProductCategoryCursor(10,"戒指","30000000-0000-4000-8000-000000000001");expect(decodeProductCategoryCursor(cursor)).toEqual({sortOrder:10,name:"戒指",id:"30000000-0000-4000-8000-000000000001"});expect(normalizeProductCategoryLimit(null)).toBe(20);expect(()=>normalizeProductCategoryLimit("51")).toThrow(expect.objectContaining({code:"PRODUCT_CATEGORY_PAGE_LIMIT_INVALID"}));expect(()=>decodeProductCategoryCursor(`${cursor}broken`)).toThrow(expect.objectContaining({code:"PRODUCT_CATEGORY_CURSOR_INVALID"}));
   });
+  it("strictly bounds public review pages",()=>{
+    expect(normalizeReviewLimit(null)).toBe(6);
+    expect(normalizeReviewLimit("20")).toBe(20);
+    expect(()=>normalizeReviewLimit("0")).toThrow(expect.objectContaining({code:"PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID"}));
+    expect(()=>normalizeReviewLimit("21")).toThrow(expect.objectContaining({code:"PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID"}));
+    expect(()=>normalizeReviewLimit("1.5")).toThrow(expect.objectContaining({code:"PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID"}));
+  });
   it("round-trips stable product, review, search, and market cursors", () => {
     const productTimestamp = "2026-08-01 00:00:00.000123+00";
     expect(decodeProductCursor(encodeProductCursor(productTimestamp,productId))).toEqual({
@@ -40,11 +48,14 @@ describe("public catalog context", () => {
     });
     const review = {
       id:reviewId,product_id:productId,reviewer_name:"测试用户",rating:5,body:"很好",
-      published_at:"2026-08-01T00:00:00.000Z",
+      published_at:"2026-08-01T00:00:00.000123Z",
     };
-    expect(decodeReviewCursor(encodeReviewCursor(review))).toEqual({
+    const reviewCursor=encodeReviewCursor(review,productId);
+    expect(decodeReviewCursor(reviewCursor,productId)).toEqual({
       at:review.published_at,id:reviewId,
     });
+    expect(()=>decodeReviewCursor(reviewCursor,"40000000-0000-4000-8000-000000000002"))
+      .toThrow(expect.objectContaining({code:"INVALID_REVIEW_CURSOR"}));
     const search = {
       resource_type:"product" as const,resource_id:productId,title:"星环戒指",subtitle:"星环商店",
       image_ref:null,badge:"戒指",score:12,sort_at:"2026-08-01T00:00:00.000Z",metadata:{},

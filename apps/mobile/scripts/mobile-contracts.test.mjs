@@ -1913,7 +1913,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(market, /onOpenProduct=\{onOpenProduct\}/);
   assert.match(connected, /row\.products\.map\(product => <ProductCard/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
-  assert.match(hook, /publicCatalog\.getProductDetail\(productId\)/);
+  assert.match(hook, /publicCatalog\.getProductDetail\(productId,\{ reviewLimit:PAGE_SIZE \}\)/);
   assert.match(screen, /<PublicProductCartPanel/);
   assert.match(screen, /结算预检、订单创建和支付仍保持关闭，不会伪造交易成功/);
   assert.match(cartHook, /useCommerceCart\(\)/);
@@ -4628,6 +4628,7 @@ test("requires typed public-catalog presentation evidence and bounded product de
   await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(otherProduct))).getProductDetail(publicProductFixture.id),error=>isMobileApiError(error)&&error.code==="PUBLIC_PRODUCT_DETAIL_TARGET_MISMATCH"&&error.traceId==="trace-catalog-1");
   await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(publicProductFixture,{average:5,total:2,items:[review,review],next_cursor:null}))).getProductDetail(publicProductFixture.id,{reviewLimit:2}),error=>isMobileApiError(error)&&error.code==="PUBLIC_PRODUCT_REVIEW_PAGE_INVALID");
   await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(publicProductFixture,{average:5,total:1,items:[review],next_cursor:"same-review-cursor"}))).getProductDetail(publicProductFixture.id,{reviewCursor:"same-review-cursor"}),error=>isMobileApiError(error)&&error.code==="PUBLIC_PRODUCT_REVIEW_CURSOR_STALLED");
+  await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(publicProductFixture,{average:5,total:1,items:[review],next_cursor:"bad/review/cursor"}))).getProductDetail(publicProductFixture.id),error=>isMobileApiError(error)&&error.code==="INVALID_PUBLIC_API_RESPONSE"&&error.details.path==="productDetail.reviews.next_cursor");
 
   const [repositorySource,market,detailView,search]=await Promise.all([
     readFile(new URL("../src/shared/catalog/publicCatalogRepository.ts",import.meta.url),"utf8"),
@@ -4638,5 +4639,23 @@ test("requires typed public-catalog presentation evidence and bounded product de
   assert.match(repositorySource,/PUBLIC_CATALOG_PRESENTATION_METADATA_INVALID/);assert.match(repositorySource,/response\.status !== 200 \|\| response\.requestId === null/);
   assert.match(repositorySource,/PUBLIC_PRODUCT_DETAIL_TARGET_MISMATCH/);assert.match(repositorySource,/PUBLIC_PRODUCT_REVIEW_PAGE_INVALID/);assert.match(repositorySource,/PUBLIC_PRODUCT_REVIEW_CURSOR_STALLED/);
   assert.doesNotMatch(repositorySource,/client\.request<unknown>\(`\/api\/(?:products|search|market)/);
-  assert.match(market,/匿名市场栏目 GET Request ID/);assert.match(market,/匿名商品目录 GET Request ID/);assert.match(detailView,/匿名公开详情 GET Request ID/);assert.match(search,/可选身份搜索 GET Request ID/);
+  assert.match(market,/匿名市场栏目 GET Request ID/);assert.match(market,/匿名商品目录 GET Request ID/);assert.match(detailView,/匿名商品\/评价 GET Request ID/);assert.match(search,/可选身份搜索 GET Request ID/);
+});
+
+test("keeps public product review continuation strict, bounded, observable, and virtualized",async()=>{
+  const [controller,continuity,view]=await Promise.all([
+    readFile(new URL("../src/features/market/usePublicProductDetail.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/market/publicProductReviewPagination.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/market/PublicProductDetailScreen.tsx",import.meta.url),"utf8"),
+  ]);
+  assert.match(controller,/const PAGE_SIZE = 20/);assert.match(controller,/const MAX_LOADED = 100/);
+  assert.match(controller,/getProductDetail\(productId,\{ reviewCursor:cursor,reviewLimit:PAGE_SIZE \}\)/);
+  assert.match(controller,/paginationOwner\.current = null/);assert.match(controller,/current\.key !== requestKey/);
+  assert.match(controller,/mergePublicProductReviewPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED\)/);assert.match(controller,/presentationEvidence:presentationEvidence\(read\)/);
+  assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_SCOPE_MISMATCH/);
+  assert.match(continuity,/combined\.slice\(0,maxLoaded\)/);assert.match(continuity,/nextCursor:capped \? null/);
+  assert.match(view,/<FlatList<PublicProductReview>/);assert.doesNotMatch(view,/<ScrollView/);
+  assert.match(view,/keyExtractor=\{\(review\) => review\.id\}/);assert.match(view,/重试当前评价页/);
+  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/accessibilityState=\{\{ busy:loading,disabled:loading \}\}/);
+  assert.match(view,/当前最多保留前 \$\{maxLoaded\} 条真实评价/);assert.match(view,/错误码：\{failure\.code\}/);
 });

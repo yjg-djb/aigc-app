@@ -82,6 +82,7 @@ interface VariantRow {
 
 interface ReviewRow extends Omit<PublicProductReview, "published_at"> {
   readonly published_at: Date | string;
+  readonly cursor_at: string;
 }
 
 interface SearchRow extends Omit<SearchCandidate, "score" | "sort_at"> {
@@ -309,12 +310,13 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
         : "";
       if (cursor) parameters.push(cursor.at,cursor.id);
       const result = await database.query<ReviewRow>(`
-        select id,product_id,reviewer_name,rating,body,published_at
+        select id,product_id,reviewer_name,rating,body,published_at,
+          to_char(published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
         from product_reviews
         where product_id=$1 and status='active' ${cursorSql}
         order by published_at desc,id desc limit $2
       `, parameters);
-      return result.rows.map(row => ({ ...row,published_at:iso(row.published_at) }));
+      return result.rows.map(row => ({ ...row,published_at:row.cursor_at }));
     },
 
     async summarizeProductReviews(productId) {

@@ -150,4 +150,18 @@ describe("mobile public-catalog presentation reads", () => {
       details: { cursor: "same-review-cursor" },
     });
   });
+
+  it("rejects a malformed product-review continuation before it can be retained", async () => {
+    const repository = createPublicCatalogRepository({
+      request: vi.fn(),
+      requestWithMetadata: vi.fn().mockResolvedValue(metadata(
+        detail(product, { average: 5, total: 1, items: [review], next_cursor: "bad/review/cursor" }),
+      )),
+    } as MobileApiClient);
+
+    await expect(repository.getProductDetail(productId)).rejects.toMatchObject({
+      code: "INVALID_PUBLIC_API_RESPONSE",
+      details: { path: "productDetail.reviews.next_cursor" },
+    });
+  });
 });

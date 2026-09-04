@@ -188,7 +188,7 @@ export function decodePublicProductDetail(value: unknown): PublicProductDetail {
           publishedAt: dateText(review.published_at, `productDetail.reviews.items[${index}].published_at`),
         };
       }),
-      nextCursor: nullableText(reviews.next_cursor, "productDetail.reviews.next_cursor"),
+      nextCursor: opaqueCursor(reviews.next_cursor, "productDetail.reviews.next_cursor"),
     },
   };
 }

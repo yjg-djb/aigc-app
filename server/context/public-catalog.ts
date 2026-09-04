@@ -205,6 +205,7 @@ export interface CatalogReadRepository {
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const REVIEW_CURSOR_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.(?:\d{3}|\d{6})Z$/u;
 const SEARCH_TYPES = new Set<SearchResourceType>(["all", "content", "product", "store", "creator"]);
 const PRODUCT_CATEGORY_CURSOR_SCOPE = createHash("sha256").update("public-product-categories:v1:active-product-leaves").digest("hex");
 
@@ -221,8 +222,15 @@ export function requirePublicProductId(value: string): string {
 }
 
 export function normalizeReviewLimit(value: string | null): number {
-  const parsed = Number(value || 6);
-  return Number.isInteger(parsed) ? Math.min(20, Math.max(1, parsed)) : 6;
+  if (!value) return 6;
+  if (!/^[0-9]+$/u.test(value)) {
+    throw publicCatalogError("评价分页数量必须在 1 到 20 之间", 400, "PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID");
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 20) {
+    throw publicCatalogError("评价分页数量必须在 1 到 20 之间", 400, "PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID");
+  }
+  return parsed;
 }
 
 export function encodeProductCategoryCursor(sortOrder: unknown,name: unknown,id: unknown): string {
@@ -280,20 +288,30 @@ export function decodeProductCursor(value: string | null): ProductCursor | null 
   }
 }
 
-export function encodeReviewCursor(review: PublicProductReview): string {
-  return Buffer.from(JSON.stringify({ at:review.published_at,id:review.id }), "utf8").toString("base64url");
+export function encodeReviewCursor(review: PublicProductReview, productIdInput: string): string {
+  const productId = requirePublicProductId(productIdInput);
+  const reviewProductId = requirePublicProductId(review.product_id);
+  const timestamp = String(review.published_at);
+  if (reviewProductId !== productId || !REVIEW_CURSOR_TIMESTAMP.test(timestamp)
+    || !Number.isFinite(new Date(timestamp).getTime())) {
+    throw publicCatalogError("评价分页游标来源无效", 500, "PUBLIC_PRODUCT_REVIEW_CURSOR_SOURCE_INVALID");
+  }
+  return Buffer.from(JSON.stringify({ v:1,scope:"public-product-reviews",product_id:productId,at:timestamp,id:requirePublicProductId(review.id) }), "utf8").toString("base64url");
 }
 
-export function decodeReviewCursor(value: string | null): { readonly at: string; readonly id: string } | null {
+export function decodeReviewCursor(value: string | null, productIdInput: string): { readonly at: string; readonly id: string } | null {
   if (!value) return null;
+  const productId = requirePublicProductId(productIdInput);
   try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as { at?: unknown;id?: unknown };
-    const at = new Date(String(parsed.at || ""));
+    if (value.length > 1_000 || !/^[A-Za-z0-9_-]+$/u.test(value)) throw new Error("invalid cursor encoding");
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
+    const at = String(parsed.at || "");
     const id = requirePublicProductId(String(parsed.id || ""));
-    if (!Number.isFinite(at.getTime())) throw new Error("invalid date");
-    return { at:at.toISOString(),id };
+    if (parsed.v !== 1 || parsed.scope !== "public-product-reviews" || parsed.product_id !== productId
+      || !REVIEW_CURSOR_TIMESTAMP.test(at) || !Number.isFinite(new Date(at).getTime())) throw new Error("invalid cursor payload");
+    return { at,id };
   } catch {
-    throw publicCatalogError("评价游标无效", 400, "INVALID_REVIEW_CURSOR");
+    throw publicCatalogError("评价游标无效或不属于当前商品", 400, "INVALID_REVIEW_CURSOR");
   }
 }
 

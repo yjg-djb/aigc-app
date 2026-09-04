@@ -1,10 +1,12 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-import type { PublicProduct, PublicProductDetail } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { MobileApiError } from "../../platform/network/apiError.ts";
+import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
 import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
+import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
 import { usePublicProductCart } from "./usePublicProductCart.ts";
 
@@ -28,7 +30,18 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
           ? <ProductDetailState title="商品详情暂时无法读取" body={detail.state.error.message} action="重新加载" onAction={detail.retry} />
           : detail.state.status === "empty"
             ? <ProductDetailState title="商品暂未发布" body="这个商品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
-            : <ProductDetailContent detail={detail.state.data.detail} requestId={detail.state.data.presentationEvidence.requestId} traceId={detail.state.data.presentationEvidence.traceId} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefresh={detail.retry} />}
+            : <ProductDetailContent
+                detail={detail.state.data.detail}
+                loadingMoreReviews={detail.loadingMoreReviews}
+                maxLoadedReviews={detail.maxLoadedReviews}
+                requestId={detail.state.data.presentationEvidence.requestId}
+                reviewPageFailure={detail.reviewPageFailure}
+                traceId={detail.state.data.presentationEvidence.traceId}
+                onLoadMoreReviews={detail.loadMoreReviews}
+                onOpenAccount={onOpenAccount}
+                onOpenCart={onOpenCart}
+                onRefresh={detail.retry}
+              />}
     </View>
   );
 }
@@ -50,64 +63,129 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
   );
 }
 
-function ProductDetailContent({ detail, requestId, traceId, onOpenAccount, onOpenCart, onRefresh }: { readonly detail: PublicProductDetail;readonly requestId: string;readonly traceId: string | null;readonly onOpenAccount: () => void;readonly onOpenCart: () => void;readonly onRefresh: () => void }) {
+function ProductDetailContent({ detail, requestId, traceId, loadingMoreReviews, reviewPageFailure, maxLoadedReviews, onLoadMoreReviews, onOpenAccount, onOpenCart, onRefresh }: {
+  readonly detail: PublicProductDetailPageView;
+  readonly requestId: string;
+  readonly traceId: string | null;
+  readonly loadingMoreReviews: boolean;
+  readonly reviewPageFailure: MobileApiError | null;
+  readonly maxLoadedReviews: number;
+  readonly onLoadMoreReviews: () => void;
+  readonly onOpenAccount: () => void;
+  readonly onOpenCart: () => void;
+  readonly onRefresh: () => void;
+}) {
   const { product } = detail;
   const productCart = usePublicProductCart(product);
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.hero}>
-        {product.coverUrl
-          ? <Image accessibilityLabel={`${product.name}商品图`} source={{ uri: product.coverUrl }} resizeMode="cover" style={styles.heroImage} />
-          : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>商品图片待补充</Text></View>}
-        <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>真实目录</Text></View>
-      </View>
-
-      <View style={styles.summaryCard}>
-        <Text selectable style={styles.presentationMeta}>匿名公开详情 GET Request ID：{requestId}{traceId ? ` · Trace ID：${traceId}` : ""}</Text>
-        <View style={styles.summaryTop}>
-          <View style={styles.summaryCopy}>
-            <Text style={styles.eyebrow}>{product.category}{product.customizable ? " · 支持定制" : ""}</Text>
-            <Text accessibilityRole="header" style={styles.productName}>{product.name}</Text>
-          </View>
-          <Text style={styles.price}>{formatPrice(product)}</Text>
+    <FlatList<PublicProductReview>
+      contentContainerStyle={styles.content}
+      data={detail.reviews.items}
+      initialNumToRender={6}
+      keyExtractor={(review) => review.id}
+      ListHeaderComponent={<ProductDetailOverview detail={detail} requestId={requestId} traceId={traceId} />}
+      ListFooterComponent={<>
+        <ReviewPagination
+          capped={detail.reviews.capped}
+          count={detail.reviews.items.length}
+          failure={reviewPageFailure}
+          loading={loadingMoreReviews}
+          maxLoaded={maxLoadedReviews}
+          nextCursor={detail.reviews.nextCursor}
+          onLoadMore={onLoadMoreReviews}
+          onRestart={onRefresh}
+        />
+        <PublicProductCartPanel controller={productCart} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefreshProduct={onRefresh} product={product} />
+        <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
+          <Text style={styles.readOnlyTitle}>真实交易边界</Text>
+          <Text style={styles.readOnlyBody}>商品详情与购物车新增已接入真实服务；结算预检、订单创建和支付仍保持关闭，不会伪造交易成功。</Text>
         </View>
-        <Text style={styles.description}>{product.description || "品牌尚未补充商品说明。"}</Text>
-        <View style={styles.factRow}>
-          <Fact label="预计交付" value={`${detail.commerce.deliveryDays.minimum}–${detail.commerce.deliveryDays.maximum} 天`} />
-          <Fact label="配送" value={shippingLabel(detail)} />
-          <Fact label="评价" value={detail.reviews.total ? `${detail.reviews.average.toFixed(1)} / 5` : "暂无"} />
-        </View>
-      </View>
-
-      <View style={styles.sectionCard}>
-        <SectionHeading title="制作与服务" action="服务端信息" />
-        <Meta label="交付周期" value={`${detail.commerce.deliveryDays.minimum}–${detail.commerce.deliveryDays.maximum} 天`} />
-        <Meta label="配送方式" value={shippingLabel(detail)} />
-        <Meta label="售后说明" value={detail.commerce.afterSalesSummary || "以订单售后政策为准"} />
-        <Meta label="价格更新时间" value={new Date(detail.commerce.priceUpdatedAt).toLocaleDateString("zh-CN")} />
-      </View>
-
-      <View style={styles.sectionCard}>
-        <SectionHeading title="用户评价" action={detail.reviews.total ? `${detail.reviews.total} 条` : "暂无评价"} />
-        {detail.reviews.items.length
-          ? detail.reviews.items.map((review) => (
-              <View key={review.id} style={styles.review}>
-                <View style={styles.reviewTop}><Text style={styles.reviewName}>{review.reviewerName}</Text><Text style={styles.reviewRating}>{"★".repeat(Math.max(0, Math.min(5, Math.round(review.rating))))}</Text></View>
-                <Text style={styles.reviewBody}>{review.body || "用户未填写文字评价。"}</Text>
-                <Text style={styles.reviewDate}>{new Date(review.publishedAt).toLocaleDateString("zh-CN")}</Text>
-              </View>
-            ))
-          : <Text style={styles.emptyCopy}>该商品暂时没有公开评价。</Text>}
-      </View>
-
-      <PublicProductCartPanel controller={productCart} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefreshProduct={onRefresh} product={product} />
-
-      <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
-        <Text style={styles.readOnlyTitle}>真实交易边界</Text>
-        <Text style={styles.readOnlyBody}>商品详情与购物车新增已接入真实服务；结算预检、订单创建和支付仍保持关闭，不会伪造交易成功。</Text>
-      </View>
-    </ScrollView>
+      </>}
+      renderItem={({ item }) => <ProductReviewRow review={item} />}
+      showsVerticalScrollIndicator={false}
+      windowSize={7}
+    />
   );
+}
+
+function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail: PublicProductDetailPageView;readonly requestId: string;readonly traceId: string | null }) {
+  const { product } = detail;
+  return <>
+    <View style={styles.hero}>
+      {product.coverUrl
+        ? <Image accessibilityLabel={`${product.name}商品图`} source={{ uri: product.coverUrl }} resizeMode="cover" style={styles.heroImage} />
+        : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>商品图片待补充</Text></View>}
+      <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>真实目录</Text></View>
+    </View>
+    <View style={styles.summaryCard}>
+      <Text selectable style={styles.presentationMeta}>最近匿名商品/评价 GET Request ID：{requestId}{traceId ? ` · Trace ID：${traceId}` : ""}</Text>
+      <View style={styles.summaryTop}>
+        <View style={styles.summaryCopy}>
+          <Text style={styles.eyebrow}>{product.category}{product.customizable ? " · 支持定制" : ""}</Text>
+          <Text accessibilityRole="header" style={styles.productName}>{product.name}</Text>
+        </View>
+        <Text style={styles.price}>{formatPrice(product)}</Text>
+      </View>
+      <Text style={styles.description}>{product.description || "品牌尚未补充商品说明。"}</Text>
+      <View style={styles.factRow}>
+        <Fact label="预计交付" value={`${detail.commerce.deliveryDays.minimum}–${detail.commerce.deliveryDays.maximum} 天`} />
+        <Fact label="配送" value={shippingLabel(detail)} />
+        <Fact label="评价" value={detail.reviews.total ? `${detail.reviews.average.toFixed(1)} / 5` : "暂无"} />
+      </View>
+    </View>
+    <View style={styles.sectionCard}>
+      <SectionHeading title="制作与服务" action="服务端信息" />
+      <Meta label="交付周期" value={`${detail.commerce.deliveryDays.minimum}–${detail.commerce.deliveryDays.maximum} 天`} />
+      <Meta label="配送方式" value={shippingLabel(detail)} />
+      <Meta label="售后说明" value={detail.commerce.afterSalesSummary || "以订单售后政策为准"} />
+      <Meta label="价格更新时间" value={new Date(detail.commerce.priceUpdatedAt).toLocaleDateString("zh-CN")} />
+    </View>
+    <View style={styles.reviewSectionHeader}>
+      <SectionHeading title="用户评价" action={detail.reviews.total ? `${detail.reviews.total} 条` : "暂无评价"} />
+      {detail.reviews.items.length === 0 ? <Text style={styles.emptyCopy}>该商品暂时没有公开评价。</Text> : null}
+    </View>
+  </>;
+}
+
+function ProductReviewRow({ review }: { readonly review: PublicProductReview }) {
+  return <View style={styles.review}>
+    <View style={styles.reviewTop}><Text style={styles.reviewName}>{review.reviewerName}</Text><Text accessibilityLabel={`${review.rating} 星`} style={styles.reviewRating}>{"★".repeat(Math.max(0, Math.min(5, Math.round(review.rating))))}</Text></View>
+    <Text style={styles.reviewBody}>{review.body || "用户未填写文字评价。"}</Text>
+    <Text style={styles.reviewDate}>{new Date(review.publishedAt).toLocaleDateString("zh-CN")}</Text>
+  </View>;
+}
+
+function ReviewPagination({ count, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
+  readonly count: number;
+  readonly nextCursor: string | null;
+  readonly capped: boolean;
+  readonly maxLoaded: number;
+  readonly loading: boolean;
+  readonly failure: MobileApiError | null;
+  readonly onLoadMore: () => void;
+  readonly onRestart: () => void;
+}) {
+  const summary = capped
+    ? `当前最多保留前 ${maxLoaded} 条真实评价；重新读取可获取最新排序。`
+    : nextCursor ? `已读取 ${count} 条真实评价，服务端仍有后续页面。` : `已读取当前全部 ${count} 条真实评价。`;
+  return <View style={styles.reviewPagination}>
+    <Text accessibilityLiveRegion="polite" style={styles.paginationStatus}>{summary}</Text>
+    {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
+      <Text style={styles.paginationFailureTitle}>评价续页读取失败</Text>
+      <Text style={styles.paginationFailureBody}>{failure.message}</Text>
+      <Text selectable style={styles.paginationFailureMeta}>错误码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="重试当前评价页" accessibilityHint="只重新读取当前服务端评价游标，不会提交写入" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前评价页</Text></Pressable>
+    </View> : nextCursor ? <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="继续读取更多真实评价"
+      accessibilityHint="从当前服务端游标继续匿名只读获取评价"
+      accessibilityState={{ busy:loading,disabled:loading }}
+      disabled={loading}
+      onPress={onLoadMore}
+      style={({ pressed }) => [styles.paginationButton,(pressed || loading) && styles.pressed]}
+    >{loading ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.paginationButtonText}>读取更多评价</Text>}</Pressable> : null}
+    {failure ? <Pressable accessibilityRole="button" accessibilityLabel="重新读取商品详情" accessibilityHint="丢弃已加载评价并从详情首屏重新读取" onPress={onRestart} style={({ pressed }) => [styles.restartButton,pressed && styles.pressed]}><Text style={styles.restartButtonText}>重新读取完整详情</Text></Pressable> : null}
+  </View>;
 }
 
 function formatAmount(amount: number, currency: string): string {
@@ -119,7 +197,7 @@ function formatPrice(product: PublicProduct): string {
   return formatAmount(product.basePrice, product.currency);
 }
 
-function shippingLabel(detail: PublicProductDetail): string {
+function shippingLabel(detail: PublicProductDetailPageView): string {
   const fee = detail.commerce.shipping.fee;
   return `${detail.commerce.shipping.method || "配送"}${fee > 0 ? ` · ¥${fee}` : " · 包邮"}`;
 }
@@ -163,16 +241,27 @@ const styles = StyleSheet.create({
   factLabel: { ...typography.small, color: colors.muted },
   factValue: { ...typography.label, color: colors.ink, marginTop: spacing.xxs },
   sectionCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
+  reviewSectionHeader: { marginTop: spacing.md, padding: spacing.md, paddingBottom: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
   emptyCopy: { ...typography.body, color: colors.muted, marginTop: spacing.sm },
   metaRow: { minHeight: touchTargets.minimum, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.md },
   metaLabel: { ...typography.small, color: colors.muted, width: 76 },
   metaValue: { ...typography.body, color: colors.secondaryInk, flex: 1, textAlign: "right" },
-  review: { paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  review: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, backgroundColor: colors.surface },
   reviewTop: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   reviewName: { ...typography.label, color: colors.ink },
   reviewRating: { ...typography.small, color: colors.warning },
   reviewBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
   reviewDate: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
+  reviewPagination: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg, backgroundColor: colors.surface },
+  paginationStatus: { ...typography.small, color: colors.muted },
+  paginationFailure: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.roseSoft },
+  paginationFailureTitle: { ...typography.label, color: colors.rose },
+  paginationFailureBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xxs },
+  paginationFailureMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs },
+  paginationButton: { minHeight: touchTargets.minimum, marginTop: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  paginationButtonText: { ...typography.label, color: colors.inverse },
+  restartButton: { minHeight: touchTargets.minimum, marginTop: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  restartButtonText: { ...typography.label, color: colors.secondaryInk },
   readOnlyCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
   readOnlyTitle: { ...typography.heading, color: colors.info },
   readOnlyBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
