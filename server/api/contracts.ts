@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b68";
+export const API_CONTRACT_VERSION = "2026-09-04-b69";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -136,26 +136,26 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/ai/templates/recent/:templateKey",access:"user",successStatus:200,successShape:"CreativeTemplateUsage (exact account-owned authority)" },
   { method:"POST",path:"/api/ai/templates/recent",access:"user",successStatus:200,successShape:"CreativeTemplateUsage (matching header/body key, immutable event-bound result snapshot; exact current authority re-read)" },
   { method:"POST",path:"/api/ai/design/context",access:"user",successStatus:200,successShape:"DesignContext" },
-  { method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, exact authority re-read; replay 200)" },
+  { method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, fresh 201/replay 200 status-header pairing, exact authority re-read)" },
   { method:"GET",path:"/api/ai/design/sessions/:sessionId",access:"user",successStatus:200,successShape:"DesignSession" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic intent receipt, cleared derived strategies, exact authority re-read)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/strategies",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic strategies receipt, exact authority re-read)" },
-  { method:"POST",path:"/api/ai/design/sessions/:sessionId/generate",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, expected session version, atomic job/session admission, replay only while receipt-bound queued authority remains exact, receipt headers)" },
-  { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, replay only while receipt-bound queued authority remains exact, independent failed-attempt operations task, receipt headers)" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/generate",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, expected session version, atomic job/session admission, fresh 202/replay 200 status-header pairing, replay only while receipt-bound queued authority remains exact)" },
+  { method:"POST",path:"/api/ai/design/sessions/:sessionId/retry",access:"user",successStatus:202,successShape:"GenerationJob (matching header/body key, exact bound failed job/session version, atomic retry reservation/session update, fresh 202/replay 200 status-header pairing, replay only while receipt-bound queued authority remains exact, independent failed-attempt operations task)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic cancellation, requested-to-cancelled worker convergence, replay only while receipt-bound session authority remains exact, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/apply",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, replay only while receipt-bound completed authority remains exact, receipt headers)" },
   { method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version and observed nullable terminal generation, atomic reset, replay only while receipt-bound empty strategy-stage authority remains exact, receipt headers)" },
-  { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (canonical bounded input, header/body idempotency key, atomic front admission, replay only while receipt-bound initial session/job/reservation authority remains exact)" },
+  { method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (canonical bounded input, header/body idempotency key, atomic front admission, fresh 202/replay 200 status-header pairing, replay only while receipt-bound initial session/job/reservation authority remains exact)" },
   { method:"GET",path:"/api/ai/display/sessions/latest",access:"user",successStatus:200,successShape:"DisplayGenerationSession | null" },
   { method:"GET",path:"/api/ai/display/sessions/:sessionId",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
-  { method:"POST",path:"/api/ai/display/sessions/:sessionId/angles/:angle",access:"user",successStatus:202,successShape:"DisplayGenerationSession (header/body idempotency key, atomic angle admission, replay only while receipt-bound session/job/reservation authority remains exact)" },
+  { method:"POST",path:"/api/ai/display/sessions/:sessionId/angles/:angle",access:"user",successStatus:202,successShape:"DisplayGenerationSession (header/body idempotency key, atomic angle admission, fresh 202/replay 200 status-header pairing, replay only while receipt-bound session/job/reservation authority remains exact)" },
   { method:"POST",path:"/api/ai/display/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DisplayGenerationSession" },
   { method:"GET",path:"/api/ai/generations/:generationId",access:"user",successStatus:200,successShape:"GenerationJob" },
   { method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob (matching header/body key, exact observed status and attempt, atomic reservation settlement, receipt headers, exact authority re-read)" },
   { method:"POST",path:"/api/ai/orchestrate",access:"user",successStatus:200,successShape:"DesignGuide | GenerationJob (all tasks require matching header/body idempotency key and receipt headers; guide command is durable)" },
   { method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)" },
-  { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
-  { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob + IdempotencyReceiptHeaders" },
+  { method:"POST",path:"/api/ai/generations",access:"user",successStatus:202,successShape:"GenerationJob (fresh 202/replay 200 status-header pairing, initial queued authority) + IdempotencyReceiptHeaders" },
+  { method:"POST",path:"/api/ai/scenes",access:"user",successStatus:202,successShape:"GenerationJob (fresh 202/replay 200 status-header pairing, initial queued authority) + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/admin/operations/ai",access:"admin",successStatus:200,successShape:"AiOperationsDashboard (includes fixed six-type manual-task producer-availability/open/in-progress/high-priority/oldest-active aggregates and redacted guide aggregates; no task/guide content)" },
   { method:"GET",path:"/api/admin/operations/ai/generations?status&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: AiGenerationOperationsItem[]; next_cursor: string|null; has_more: boolean } (admin AAL2, actor/status-bound newest-first keyset cursor; content-redacted)" },
   { method:"GET",path:"/api/admin/operations/ai/generations/:generationId",access:"admin",successStatus:200,successShape:"AiGenerationOperationsItem (exact current operational authority; admin AAL2; content-redacted)" },

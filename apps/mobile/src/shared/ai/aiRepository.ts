@@ -8,6 +8,7 @@ import { mutateDesignSessionCreate } from "./aiDesignSessionCreateMutation.ts";
 import { mutateDesignStrategies } from "./aiDesignStrategiesMutation.ts";
 import { mutateDisplayCancel } from "./aiDisplayCancelMutation.ts";
 import { mutateGenerationCancel } from "./aiGenerationCancelMutation.ts";
+import { assertAiMutationReceipt, assertInitialAiGenerationReceipt } from "./aiMutationReceipt.ts";
 import {
   decodeAiDesignSession,
   decodeAiDisplaySession,
@@ -183,14 +184,7 @@ async function mutateDesignGeneration(
       },
     },
   );
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
-    throw designProtocolError(
-      "AI_DESIGN_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
-      "设计生成写入缺少可验证的幂等回执，当前结果尚未确认。",
-      response.traceId,
-      { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
-    );
-  }
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_DESIGN_GENERATION_IDEMPOTENCY_RECEIPT_INVALID", message: "设计生成写入缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 202 });
   if (response.data === null || typeof response.data !== "object" || Array.isArray(response.data)) {
     throw designProtocolError("AI_DESIGN_GENERATION_RECEIPT_INVALID", "设计生成回执格式无效。", response.traceId);
   }
@@ -211,6 +205,7 @@ async function mutateDesignGeneration(
     );
   }
   const receipt = liveJob(decodeAiGenerationJob(rawReceipt), allowDemoMode);
+  assertInitialAiGenerationReceipt(receipt, "AI_DESIGN_GENERATION_RECEIPT_SUPERSEDED", "设计生成创建回执已被后续任务状态取代，请重新读取设计会话。", response.traceId);
   if (receipt.id !== idempotencyKey) {
     throw designProtocolError(
       "AI_DESIGN_GENERATION_RECEIPT_TARGET_MISMATCH",
@@ -273,13 +268,7 @@ async function mutateDesignRetry(
       },
     },
   );
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
-    throw designProtocolError(
-      "AI_DESIGN_RETRY_IDEMPOTENCY_RECEIPT_INVALID",
-      "设计重试缺少可验证的幂等回执，当前结果尚未确认。",
-      response.traceId,
-    );
-  }
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_DESIGN_RETRY_IDEMPOTENCY_RECEIPT_INVALID", message: "设计重试缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 202 });
   if (response.data === null || typeof response.data !== "object" || Array.isArray(response.data)) {
     throw designProtocolError("AI_DESIGN_RETRY_RECEIPT_INVALID", "设计重试回执格式无效。", response.traceId);
   }
@@ -337,28 +326,12 @@ async function mutateGeneration(
     idempotencyKey,
     body: { ...generationBody(input), idempotency_key: idempotencyKey },
   });
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
-    throw new MobileApiError({
-      kind: "protocol",
-      code: "AI_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
-      message: "AI 生成写入缺少可验证的幂等回执，当前结果尚未确认。",
-      status: response.status,
-      traceId: response.traceId,
-      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
-    });
-  }
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_GENERATION_IDEMPOTENCY_RECEIPT_INVALID", message: "AI 生成写入缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 202 });
   const receipt = liveJob(decodeAiGenerationJob(response.data), allowDemoMode);
   if (receipt.id !== idempotencyKey) {
     throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_RECEIPT_TARGET_MISMATCH", message: "AI 生成回执未绑定当前生成意图。", traceId: response.traceId });
   }
-  if (receipt.status !== "queued" || receipt.attemptCount !== 0
-    || receipt.createdAt !== receipt.updatedAt
-    || receipt.startedAt !== null
-    || receipt.cancelRequestedAt !== null
-    || receipt.completedAt !== null
-  ) {
-    throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_RECEIPT_SUPERSEDED", message: "AI 生成创建回执已被后续状态取代，请重新读取当前任务。", traceId: response.traceId });
-  }
+  assertInitialAiGenerationReceipt(receipt, "AI_GENERATION_RECEIPT_SUPERSEDED", "AI 生成创建回执已被后续状态取代，请重新读取当前任务。", response.traceId);
   const authority = liveJob(decodeAiGenerationJob(await client.request<unknown>(
     `/api/ai/generations/${encodeURIComponent(idempotencyKey)}`,
     { auth: "required" },
@@ -392,20 +365,12 @@ async function mutateDisplaySession(
     idempotencyKey,
     body,
   });
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
-    throw new MobileApiError({
-      kind: "protocol",
-      code: "AI_DISPLAY_IDEMPOTENCY_RECEIPT_INVALID",
-      message: "AI 展示写入缺少可验证的幂等回执，当前结果尚未确认。",
-      status: response.status,
-      traceId: response.traceId,
-      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
-    });
-  }
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_DISPLAY_IDEMPOTENCY_RECEIPT_INVALID", message: "AI 展示写入缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 202 });
   const receipt = liveDisplaySession(decodeAiDisplaySession(response.data), allowDemoMode);
   if (receipt.generationIds[angle] !== idempotencyKey) {
     throw new MobileApiError({ kind: "protocol", code: "AI_DISPLAY_RECEIPT_TARGET_MISMATCH", message: "AI 展示回执未绑定当前生成意图。", traceId: response.traceId });
   }
+  assertInitialAiGenerationReceipt(receipt.angles[angle]!, "AI_DISPLAY_RECEIPT_SUPERSEDED", "AI 展示创建回执已被后续任务状态取代，请重新读取展示会话。", response.traceId);
   const authority = liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
     `/api/ai/display/sessions/${encodeURIComponent(receipt.id)}`,
     { auth: "required" },

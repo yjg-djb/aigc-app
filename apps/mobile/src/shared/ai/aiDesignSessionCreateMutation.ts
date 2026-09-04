@@ -1,6 +1,7 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { decodeAiDesignSession } from "./aiDecoder.ts";
+import { assertAiMutationReceipt } from "./aiMutationReceipt.ts";
 import type { AiDesignSession, AiDesignSessionInput } from "./aiTypes.ts";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -20,7 +21,7 @@ function normalizedInput(input:AiDesignSessionInput):Required<AiDesignSessionInp
 function verifyInput(session:AiDesignSession,input:Required<AiDesignSessionInput>,fresh:boolean,code:string,traceId:string|null):AiDesignSession{if(!UUID.test(session.id)||!sameJson(session.template,input.template)||!sameJson(session.manufacturingProfile,input.manufacturingProfile)||fresh&&(session.version!==1||session.status!=="active"||session.stage!=="intent"||Object.keys(session.intent).length!==0||session.strategies.length!==0||Object.keys(session.finalDesign).length!==0||session.generationJob!==null))throw protocolError(code,"设计会话创建结果未绑定当前输入或合法初始状态。",traceId);return session;}
 
 export async function mutateDesignSessionCreate(client:MobileApiClient,inputValue:AiDesignSessionInput,idempotencyKeyValue:string):Promise<AiDesignSession>{
-  const idempotencyKey=uuid(idempotencyKeyValue),input=normalizedInput(inputValue),response=await client.requestWithMetadata<unknown>("/api/ai/design/sessions",{method:"POST",auth:"required",idempotencyKey,body:{...input,idempotency_key:idempotencyKey}});if(response.idempotencyKey!==idempotencyKey||response.idempotencyReplayed===null)throw protocolError("AI_DESIGN_SESSION_CREATE_IDEMPOTENCY_RECEIPT_INVALID","设计会话创建缺少可验证的幂等回执，当前结果尚未确认。",response.traceId);
-  const receipt=verifyInput(decodeAiDesignSession(response.data),input,!response.idempotencyReplayed,"AI_DESIGN_SESSION_CREATE_RECEIPT_INVALID",response.traceId),authority=verifyInput(decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(receipt.id)}`,{auth:"required"})),input,false,"AI_DESIGN_SESSION_CREATE_AUTHORITY_MISMATCH",response.traceId);
+  const idempotencyKey=uuid(idempotencyKeyValue),input=normalizedInput(inputValue),response=await client.requestWithMetadata<unknown>("/api/ai/design/sessions",{method:"POST",auth:"required",idempotencyKey,body:{...input,idempotency_key:idempotencyKey}}),replayed=assertAiMutationReceipt(response,idempotencyKey,{code:"AI_DESIGN_SESSION_CREATE_IDEMPOTENCY_RECEIPT_INVALID",message:"设计会话创建缺少可验证的幂等回执，当前结果尚未确认。",freshStatus:201});
+  const receipt=verifyInput(decodeAiDesignSession(response.data),input,!replayed,"AI_DESIGN_SESSION_CREATE_RECEIPT_INVALID",response.traceId),authority=verifyInput(decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(receipt.id)}`,{auth:"required"})),input,false,"AI_DESIGN_SESSION_CREATE_AUTHORITY_MISMATCH",response.traceId);
   if(!sameJson(authority,receipt))throw protocolError("AI_DESIGN_SESSION_CREATE_AUTHORITY_MISMATCH","设计会话权威状态与创建回执不一致，请保留当前意图并重试读取。",response.traceId);return authority;
 }

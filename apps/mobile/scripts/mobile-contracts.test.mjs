@@ -2186,12 +2186,24 @@ test("rejects AI generation success without a verifiable receipt or exact author
   const supersededReceiptRepository = createAiRepository({
     async request() { authorityReads += 1; return { ...aiJobApiFixture, generationId: key }; },
     async requestWithMetadata() {
-      return { data: { ...aiJobApiFixture, generationId: key, updatedAt: "2026-08-23T02:00:01.000Z" }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: key, idempotencyReplayed: true };
+      return { data: { ...aiJobApiFixture, generationId: key, updatedAt: "2026-08-23T02:00:01.000Z" }, status: 200, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: key, idempotencyReplayed: true };
     },
   });
   await assert.rejects(
     supersededReceiptRepository.createGeneration("product", aiGenerationInput, key),
     (error) => isMobileApiError(error) && error.code === "AI_GENERATION_RECEIPT_SUPERSEDED",
+  );
+  assert.equal(authorityReads, 0);
+
+  const mismatchedStatusRepository = createAiRepository({
+    async request() { authorityReads += 1; return { ...aiJobApiFixture, generationId: key }; },
+    async requestWithMetadata() {
+      return { data: { ...aiJobApiFixture, generationId: key }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-status", idempotencyKey: key, idempotencyReplayed: true };
+    },
+  });
+  await assert.rejects(
+    mismatchedStatusRepository.createGeneration("product", aiGenerationInput, key),
+    (error) => isMobileApiError(error) && error.code === "AI_GENERATION_IDEMPOTENCY_RECEIPT_INVALID" && error.traceId === "trace-status",
   );
   assert.equal(authorityReads, 0);
 
@@ -2211,6 +2223,7 @@ test("creates a mobile design session only through a verified receipt and exact 
   const requests=[],idempotencyKey="81000000-0000-4000-8000-000000000004",input={template:{title:"  熔岩雪脊滑雪服  ",productType:" 滑雪服 ",prompt:" 黑白结构 "},manufacturingProfile:{material:"shell"}},normalized={template:{title:"熔岩雪脊滑雪服",productType:"滑雪服",prompt:"黑白结构"},manufacturingProfile:{material:"shell"}},session={sessionId:"81000000-0000-4000-8000-000000000005",currentStage:"intent",status:"active",...normalized,intent:{},strategies:[],finalDesign:{},version:1,generationJob:null,createdAt:"2026-09-03T02:00:00.000Z",updatedAt:"2026-09-03T02:00:00.000Z"},repository=createAiRepository({async request(path,options){requests.push({path,options});return session;},async requestWithMetadata(path,options){requests.push({path,options});return{data:session,status:201,clientRequestId:"client-design-create",requestId:"server-design-create",traceId:"trace-design-create",idempotencyKey,idempotencyReplayed:false};}});
   const authority=await repository.createDesignSession(input,idempotencyKey);assert.equal(authority.id,session.sessionId);assert.equal(authority.version,1);assert.deepEqual(requests[0],{path:"/api/ai/design/sessions",options:{method:"POST",auth:"required",idempotencyKey,body:{...normalized,idempotency_key:idempotencyKey}}});assert.deepEqual(requests[1],{path:`/api/ai/design/sessions/${session.sessionId}`,options:{auth:"required"}});
   let authorityReads=0;const missingReceipt=createAiRepository({async request(){authorityReads+=1;return session;},async requestWithMetadata(){return{data:session,status:201,clientRequestId:"client-design-create",requestId:"server-design-create",traceId:"trace-design-create",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceipt.createDesignSession(input,idempotencyKey),(error)=>isMobileApiError(error)&&error.code==="AI_DESIGN_SESSION_CREATE_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
+  const mismatchedStatus=createAiRepository({async request(){authorityReads+=1;return session;},async requestWithMetadata(){return{data:session,status:201,clientRequestId:"client-design-create",requestId:"server-design-create",traceId:"trace-design-status",idempotencyKey,idempotencyReplayed:true};}});await assert.rejects(mismatchedStatus.createDesignSession(input,idempotencyKey),(error)=>isMobileApiError(error)&&error.code==="AI_DESIGN_SESSION_CREATE_IDEMPOTENCY_RECEIPT_INVALID"&&error.traceId==="trace-design-status");assert.equal(authorityReads,0);
 });
 
 test("binds mobile design generation to the caller intent and exact session authority", async () => {
@@ -2294,6 +2307,30 @@ test("rejects unverified mobile design generation success before accepting autho
       idempotencyKey,
     ),
     (error) => isMobileApiError(error) && error.code === "AI_DESIGN_GENERATION_IDEMPOTENCY_RECEIPT_INVALID",
+  );
+  assert.equal(authorityReads, 0);
+
+  const supersededReceiptRepository = createAiRepository({
+    async request() { authorityReads += 1; return aiDesignApiFixture; },
+    async requestWithMetadata() {
+      return {
+        data: { ...aiDesignApiFixture.generationJob, status: "processing", attemptCount: 1, startedAt: "2026-08-23T02:00:01.000Z", updatedAt: "2026-08-23T02:00:01.000Z", sessionId: aiDesignApiFixture.sessionId, sessionVersion: 4, strategy: aiDesignApiFixture.strategies[0] },
+        status: 200,
+        clientRequestId: "client-ai-design",
+        requestId: "server-ai-design",
+        traceId: "trace-ai-design",
+        idempotencyKey,
+        idempotencyReplayed: true,
+      };
+    },
+  });
+  await assert.rejects(
+    supersededReceiptRepository.generateDesignCandidate(
+      aiDesignApiFixture.sessionId,
+      { strategyId: "direction-1", expectedVersion: 3 },
+      idempotencyKey,
+    ),
+    (error) => isMobileApiError(error) && error.code === "AI_DESIGN_GENERATION_RECEIPT_SUPERSEDED",
   );
   assert.equal(authorityReads, 0);
 
@@ -2641,6 +2678,37 @@ test("rejects AI display success without a verifiable idempotency receipt", asyn
     assert.equal(error.code, "AI_DISPLAY_IDEMPOTENCY_RECEIPT_INVALID");
     return true;
   });
+  assert.equal(authorityReads, 0);
+
+  const mismatchedStatus = createAiRepository({
+    async request() {
+      authorityReads += 1;
+      return aiDisplayApiFixture;
+    },
+    async requestWithMetadata(_path, options) {
+      return {
+        data: aiDisplayApiFixture,
+        status: 202,
+        clientRequestId: "client-ai-display",
+        requestId: "server-ai-display",
+        traceId: "trace-ai-display-status",
+        idempotencyKey: options.idempotencyKey,
+        idempotencyReplayed: true,
+      };
+    },
+  });
+  await assert.rejects(mismatchedStatus.createDisplaySession({
+    workKey: aiDisplayApiFixture.workKey,
+    title: aiDisplayApiFixture.title,
+    productType: aiDisplayApiFixture.productType,
+    subjectKind: aiDisplayApiFixture.subjectKind,
+    scenePreset: aiDisplayApiFixture.scenePreset,
+    generationInput: aiGenerationInput,
+  }, "81000000-0000-4000-8000-000000000004"), (error) => (
+    isMobileApiError(error)
+    && error.code === "AI_DISPLAY_IDEMPOTENCY_RECEIPT_INVALID"
+    && error.traceId === "trace-ai-display-status"
+  ));
   assert.equal(authorityReads, 0);
 });
 
