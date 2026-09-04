@@ -10,7 +10,6 @@ import {
   Layers,
   LoaderCircle,
   MapPin,
-  MessageSquare,
   Package,
   Paintbrush,
   Palette,
@@ -27,9 +26,9 @@ import {
   X,
 } from "lucide-react";
 import type { ProductVariant } from "../features/catalog/types";
-import type { ProductCommerceDetail } from "../features/catalog/types";
-import { getProductCommerceDetail } from "../features/catalog/api";
+import { useProductCommerceDetail } from "../features/catalog/useProductCommerceDetail";
 import { ProductTemplateDetailIntro } from "./ProductTemplateDetailIntro";
+import { ProductReviewSection } from "./ProductReviewSection";
 
 const ACTION_GRADIENT = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -80,27 +79,6 @@ function withSelectedVariant(item: ProductDetailItem, variant: ProductVariant): 
   };
 }
 
-function canonical(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "undefined";
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  const record=value as Readonly<Record<string,unknown>>;
-  return `{${Object.keys(record).sort().map(key=>`${JSON.stringify(key)}:${canonical(record[key])}`).join(",")}}`;
-}
-
-function commerceDetailAuthority(detail: ProductCommerceDetail): string {
-  return canonical({
-    product:detail.product,
-    variantTotal:detail.variants.total,
-    commerce:{
-      delivery_min_days:detail.commerce.delivery_min_days,delivery_max_days:detail.commerce.delivery_max_days,
-      after_sales_summary:detail.commerce.after_sales_summary,shipping_method:detail.commerce.shipping_method,
-      shipping_fee:detail.commerce.shipping_fee,price_version:detail.commerce.price_version,
-      price_updated_at:detail.commerce.price_updated_at,
-    },
-    reviewAverage:detail.reviews.average,reviewTotal:detail.reviews.total,
-  });
-}
-
 export function ProductDetailPage({
   item,
   customizable,
@@ -118,41 +96,13 @@ export function ProductDetailPage({
   const [followed, setFollowed] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [shared, setShared] = useState(false);
-  const [commerceDetail,setCommerceDetail] = useState<ProductCommerceDetail | null>(null);
-  const [commerceState,setCommerceState] = useState<"idle" | "loading" | "ready" | "error">(
-    () => item.remoteId ? "loading" : "idle",
-  );
-  const [commerceError,setCommerceError] = useState("");
-  const [commerceRevision,setCommerceRevision] = useState(0);
-  const [variantPageState,setVariantPageState] = useState<"idle" | "loading" | "error">("idle");
-  const [variantPageError,setVariantPageError] = useState("");
-  const [variantPageHistory,setVariantPageHistory] = useState<ProductCommerceDetail["variants"][]>([]);
-
-  useEffect(() => {
-    if (!item.remoteId) return;
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      setCommerceState("loading");
-      setCommerceError("");
-    });
-    void getProductCommerceDetail(item.remoteId,{ variantLimit:20,reviewLimit:6 }).then(result => {
-      if (!active) return;
-      setCommerceDetail(result);
-      setCommerceState("ready");
-      setVariantPageState("idle");
-      setVariantPageError("");
-      setVariantPageHistory([]);
-    }).catch(caught => {
-      if (!active) return;
-      setCommerceDetail(null);
-      setCommerceState("error");
-      setCommerceError(caught instanceof Error ? caught.message : "商品实时信息暂时无法加载");
-    });
-    return () => { active = false; };
-  },[commerceRevision,item.remoteId]);
-
-  const currentCommerceDetail = commerceDetail?.product.id === item.remoteId ? commerceDetail : null;
+  const {
+    currentDetail:currentCommerceDetail,loadState:commerceState,loadError:commerceError,retry:retryCommerceDetail,
+    variantPageState,variantPageError,variantPageNumber,variantHasPrevious,variantHasNext,
+    loadNextVariants:loadMoreVariants,showPreviousVariants,
+    reviewPageState,reviewPageError,reviewPageNumber,reviewHasPrevious,reviewHasNext,
+    loadNextReviews,showPreviousReviews,
+  }=useProductCommerceDetail(item.remoteId);
   const variants = currentCommerceDetail?.variants.items ?? item.variants ?? [];
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "",
@@ -183,63 +133,13 @@ export function ProductDetailPage({
   const selectedVariantDetails = selectedVariant
     ? Object.values(selectedVariant.attributes || {}).filter(Boolean).join(" · ") || selectedVariant.name
     : "";
-  const commercePending = Boolean(item.remoteId) && commerceState !== "ready";
+  const commercePending = Boolean(item.remoteId) && (!currentCommerceDetail || commerceState !== "ready");
   const soldOut = commercePending || (variants.length > 0 && (!selectedVariant || selectedVariant.stock <= 0));
   const purchaseLabel = commercePending
     ? commerceState === "error" ? "请重试核验" : "核验中"
     : soldOut ? "规格缺货" : customizable ? "购买成品" : "立即购买";
   const liked = savedIds.has(item.id);
   const startTemplateCreation = () => onCustomize(purchaseItem);
-  const retryCommerceDetail = () => {
-    setCommerceDetail(null);
-    setCommerceState("loading");
-    setCommerceRevision(value => value+1);
-  };
-  const loadMoreVariants = () => {
-    if (!item.remoteId || !currentCommerceDetail?.variants.next_cursor || variantPageState === "loading") return;
-    const cursor = currentCommerceDetail.variants.next_cursor;
-    setVariantPageState("loading");
-    setVariantPageError("");
-    void getProductCommerceDetail(item.remoteId,{ variantCursor:cursor,variantLimit:20,reviewLimit:6 }).then(page => {
-      const current = currentCommerceDetail;
-      if (current.product.id !== item.remoteId || current.variants.next_cursor !== cursor
-        || page.product.id !== item.remoteId || commerceDetailAuthority(page) !== commerceDetailAuthority(current)) {
-        throw new Error("商品规格权威范围已变化，请重新读取详情");
-      }
-      const loaded = new Set([
-        ...variantPageHistory.flatMap(historyPage=>historyPage.items.map(variant=>variant.id)),
-        ...current.variants.items.map(variant => variant.id),
-      ]);
-      const retainedCount=variantPageHistory.reduce((count,historyPage)=>count+historyPage.items.length,0)
-        + current.variants.items.length + page.variants.items.length;
-      if (page.variants.items.some(variant => loaded.has(variant.id) || variant.product_id !== item.remoteId)
-        || (page.variants.next_cursor !== null && page.variants.next_cursor === cursor)
-        || retainedCount > current.variants.total
-        || (page.variants.next_cursor !== null && retainedCount >= current.variants.total)
-        || (page.variants.next_cursor === null && retainedCount !== current.variants.total)) {
-        throw new Error("商品规格续页包含重复记录或游标未推进");
-      }
-      setCommerceDetail({ ...current,variants:{
-        total:current.variants.total,
-        items:page.variants.items,
-        next_cursor:page.variants.next_cursor,
-      } });
-      setVariantPageHistory(history=>[...history,current.variants]);
-      setVariantPageState("idle");
-    }).catch(caught => {
-      setVariantPageState("error");
-      setVariantPageError(caught instanceof Error ? caught.message : "商品规格续页暂时无法加载");
-    });
-  };
-  const showPreviousVariants = () => {
-    const previous=variantPageHistory.at(-1);
-    if (!previous || !currentCommerceDetail || variantPageState === "loading") return;
-    setCommerceDetail({ ...currentCommerceDetail,variants:previous });
-    setVariantPageHistory(history=>history.slice(0,-1));
-    setVariantPageState("idle");
-    setVariantPageError("");
-  };
-
   const isOutdoorProduct = ["服装", "滑雪服", "滑雪板"].includes(item.type);
   const isJewelryProduct = ["戒指", "项链", "手链", "耳饰", "吊坠"].includes(item.type);
   const scenes = isOutdoorProduct
@@ -339,11 +239,12 @@ export function ProductDetailPage({
     [Package,"发货方式",`${currentCommerceDetail.commerce.shipping_method} · ${currentCommerceDetail.commerce.shipping_fee > 0 ? `运费 ¥${currentCommerceDetail.commerce.shipping_fee.toLocaleString("zh-CN")}` : "包邮"}`],
   ] : productInfo;
   const displayedReviews = currentCommerceDetail ? currentCommerceDetail.reviews.items.map(review => ({
+    id:review.id,
     name:review.reviewer_name,
     score:Math.max(1,Math.min(5,Math.round(review.rating))),
     text:review.body,
     date:new Intl.DateTimeFormat("zh-CN",{ year:"numeric",month:"2-digit",day:"2-digit" }).format(new Date(review.published_at)),
-  })) : item.remoteId ? [] : reviews;
+  })) : item.remoteId ? [] : reviews.map((review,index)=>({...review,id:`local-${item.id}-${index}`}));
   const displayedRating = currentCommerceDetail?.reviews.average ?? item.rating;
   const displayedReviewTotal = currentCommerceDetail?.reviews.total ?? item.reviews;
 
@@ -434,7 +335,7 @@ export function ProductDetailPage({
                   const active = variant.id === activeVariantId;
                   const details = Object.values(variant.attributes || {}).filter(Boolean).join(" / ");
                   return (
-                    <button key={variant.id} type="button" onClick={() => setSelectedVariantId(variant.id)} disabled={variant.stock <= 0} aria-pressed={active} aria-label={`选择规格 ${variant.name}`} className={`rounded-[14px] border p-3 text-left transition-all ${active ? "border-teal-400 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 bg-white"} disabled:cursor-not-allowed disabled:opacity-45`}>
+                    <button key={variant.id} type="button" onClick={() => setSelectedVariantId(variant.id)} disabled={variant.stock <= 0} aria-pressed={active} aria-label={`选择规格 ${variant.name}`} className={`min-h-11 cursor-pointer rounded-[14px] border p-3 text-left transition-all active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 ${active ? "border-teal-400 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 bg-white"} disabled:cursor-not-allowed disabled:opacity-45`}>
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-[12px] font-extrabold text-slate-900">{variant.name}</span>
                         <span className="text-[11px] font-extrabold text-teal-600">¥{Number(variant.price).toLocaleString("zh-CN")}</span>
@@ -445,21 +346,21 @@ export function ProductDetailPage({
                   );
                 })}
               </div>
-              {currentCommerceDetail && (variantPageHistory.length > 0 || currentCommerceDetail.variants.next_cursor) && (
-                <div className="mt-3 rounded-xl bg-slate-50 p-3" role={variantPageState === "error" ? "alert" : "status"} aria-live="polite">
+              {currentCommerceDetail && (variantHasPrevious || variantHasNext || variantPageState === "error") && (
+                <div className="mt-3 rounded-xl bg-slate-50 p-3" role={variantPageState === "error" ? "alert" : "status"} aria-live={variantPageState === "error" ? "assertive" : "polite"} aria-busy={variantPageState === "loading"}>
                   <p className={`text-[10px] font-semibold ${variantPageState === "error" ? "text-rose-600" : "text-slate-500"}`}>
-                    {variantPageState === "error" ? variantPageError : `第 ${variantPageHistory.length+1} 页 · 本页 ${variants.length} 个 / 共 ${currentCommerceDetail.variants.total} 个真实规格`}
+                    {variantPageState === "error" ? variantPageError : `第 ${variantPageNumber} 页 · 本页 ${variants.length} 个 / 共 ${currentCommerceDetail.variants.total} 个真实规格`}
                   </p>
                   <div className="mt-2 grid grid-cols-2 gap-2">
-                    <button type="button" onClick={showPreviousVariants} disabled={variantPageHistory.length === 0 || variantPageState === "loading"} aria-label="返回上一页商品规格" className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 disabled:opacity-40">上一页规格</button>
+                    <button type="button" onClick={showPreviousVariants} disabled={!variantHasPrevious || variantPageState === "loading"} aria-label="返回上一页商品规格" className="min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">上一页规格</button>
                     <button
                       type="button"
                       onClick={loadMoreVariants}
-                      disabled={!currentCommerceDetail.variants.next_cursor || variantPageState === "loading"}
+                      disabled={!variantHasNext || variantPageState === "loading"}
                       aria-label={variantPageState === "error" ? "重试当前商品规格页" : "读取下一页商品规格"}
-                      className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-[11px] font-extrabold text-white disabled:opacity-50"
+                      className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-[11px] font-extrabold text-white active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {variantPageState === "loading" && <LoaderCircle size={12} className="animate-spin" />}
+                      {variantPageState === "loading" && <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                       {variantPageState === "error" ? "重试当前规格页" : variantPageState === "loading" ? "正在读取…" : "下一页规格"}
                     </button>
                   </div>
@@ -507,22 +408,20 @@ export function ProductDetailPage({
             </div>
           </div>
 
-          <div>
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5"><MessageSquare size={13} className="text-blue-500" /><h3 className="text-[14px] font-bold">用户评价</h3></div>
-              <div className="flex items-center gap-1.5"><div className="flex gap-0.5">{Array.from({ length: 5 }).map((_, index) => <Star key={index} size={10} fill={index < Math.floor(displayedRating) ? "#F59E0B" : "#E5E7EB"} className={index < Math.floor(displayedRating) ? "text-amber-400" : "text-gray-200"} />)}</div><span className="text-[12px] font-bold">{displayedRating}</span></div>
-            </div>
-            <div className="space-y-3">
-              {displayedReviews.map(review => (
-                <div key={`${review.name}-${review.date}`} className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
-                  <div className="mb-2 flex items-center justify-between"><span className="text-[13px] font-semibold">{review.name}</span><div className="flex gap-0.5">{Array.from({ length: review.score }).map((_, index) => <Star key={index} size={10} fill="#F59E0B" className="text-amber-400" />)}</div></div>
-                  <p className="text-[12px] leading-relaxed text-muted-foreground">{review.text}</p><p className="mt-2 text-[10px] text-muted-foreground">{review.date}</p>
-                </div>
-              ))}
-              {item.remoteId && commerceState === "loading" && <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card p-4 text-[11px] font-bold text-slate-500"><LoaderCircle size={13} className="animate-spin" />正在核验真实评价</div>}
-              {commerceState === "ready" && displayedReviews.length === 0 && <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-[11px] font-bold text-slate-500">暂无已核验评价，评价数据不会使用虚构内容填充。</div>}
-            </div>
-          </div>
+          <ProductReviewSection
+            remote={Boolean(item.remoteId)}
+            loadState={commerceState}
+            reviews={displayedReviews}
+            rating={displayedRating}
+            total={displayedReviewTotal}
+            pageState={reviewPageState}
+            pageError={reviewPageError}
+            pageNumber={reviewPageNumber}
+            hasPrevious={reviewHasPrevious}
+            hasNext={reviewHasNext}
+            onPrevious={showPreviousReviews}
+            onNext={loadNextReviews}
+          />
         </div>
       </div>
 

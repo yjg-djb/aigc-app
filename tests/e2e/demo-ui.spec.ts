@@ -120,12 +120,12 @@ test.describe("Demo UI behavior baseline", () => {
     await page.goto("/merchant/apply?demo=1");
     await expect(page).toHaveURL(/\/merchant\/apply\?demo=1$/);
     await expect(page.getByRole("heading", { name: "开通店铺", exact: true })).toBeVisible();
-    await page.reload();
+    await page.reload({ waitUntil:"domcontentloaded" });
     await expect(page.getByRole("heading", { name: "开通店铺", exact: true })).toBeVisible();
 
     await page.goto("/admin/orders?demo=1");
     await expect(page).toHaveURL(/\/admin\/orders\?demo=1$/);
-    await expect(page.getByTestId("market-workspace-forbidden")).toBeVisible();
+    await expect(page.getByRole("heading",{ name:"无权访问此工作台",exact:true })).toBeVisible();
     await page.getByRole("button", { name: "返回市场", exact: true }).click();
     await expect(page).toHaveURL(/\/market\?demo=1$/);
   });
@@ -196,7 +196,7 @@ test("restores a PostgreSQL-backed product detail after a direct reload", async 
     description:"纪念星轨设计",cover_url:"/product-assets/fashion-accessories/fashion-accessories-1.jpg",
     base_price:199,currency:"CNY",customizable:true,status:"active",
     metadata:{ material:"925银",size:"12号",source:"星环商店",rating:5,reviews:1 },
-    product_variants:[],
+    variant_count:0,has_variants:false,
   };
   await page.route("**/api/**", async route => {
     const pathname = new URL(route.request().url()).pathname;
@@ -207,6 +207,7 @@ test("restores a PostgreSQL-backed product detail after a direct reload", async 
     if (pathname === `/api/products/${product.id}/detail`) {
       await route.fulfill({ json:{
         product,
+        variants:{ total:0,items:[],next_cursor:null },
         commerce:{
           delivery_min_days:3,delivery_max_days:7,after_sales_summary:"质量问题可复核",
           shipping_method:"标准可追踪配送",shipping_fee:0,
