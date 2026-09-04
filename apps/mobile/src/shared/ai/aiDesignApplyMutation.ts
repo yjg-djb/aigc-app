@@ -1,6 +1,7 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { decodeAiDesignSession } from "./aiDecoder.ts";
+import { assertAiMutationReceipt } from "./aiMutationReceipt.ts";
 import type { AiDesignApplyInput, AiDesignSession, AiGenerationJob } from "./aiTypes.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -92,13 +93,11 @@ export async function mutateDesignApply(
       },
     },
   );
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
-    throw protocolError(
-      "AI_DESIGN_APPLY_IDEMPOTENCY_RECEIPT_INVALID",
-      "设计应用缺少可验证的幂等回执，当前结果尚未确认。",
-      response.traceId,
-    );
-  }
+  assertAiMutationReceipt(response, idempotencyKey, {
+    code: "AI_DESIGN_APPLY_IDEMPOTENCY_RECEIPT_INVALID",
+    message: "设计应用缺少可验证的幂等回执，当前结果尚未确认。",
+    freshStatus: 200,
+  });
   const receipt = verifiedAppliedSession(
     decodeAiDesignSession(response.data),
     sessionId,

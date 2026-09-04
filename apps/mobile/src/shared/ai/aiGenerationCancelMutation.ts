@@ -1,6 +1,7 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { decodeAiGenerationJob } from "./aiDecoder.ts";
+import { assertAiMutationReceipt } from "./aiMutationReceipt.ts";
 import type { AiGenerationJob } from "./aiTypes.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -43,7 +44,7 @@ export async function mutateGenerationCancel(client: MobileApiClient, generation
     `/api/ai/generations/${encodeURIComponent(generationId)}/cancel`,
     { method: "POST", auth: "required", idempotencyKey, body: { expected_status: wireStatus, expected_attempt_count: expectedAttemptCount, idempotency_key: idempotencyKey } },
   );
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) throw protocolError("AI_GENERATION_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", "AI 生成取消缺少可验证的幂等回执，当前结果尚未确认。", response.traceId);
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_GENERATION_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", message: "AI 生成取消缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 200 });
   const receipt = decodeAiGenerationJob(response.data);
   verifyLive(receipt, allowDemoMode);
   if (receipt.id !== generationId || receipt.attemptCount !== expectedAttemptCount || receipt.status !== expectedResult) throw protocolError("AI_GENERATION_CANCEL_RECEIPT_TARGET_MISMATCH", "AI 生成取消回执未绑定当前任务状态和代次。", response.traceId);

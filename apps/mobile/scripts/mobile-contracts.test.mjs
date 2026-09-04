@@ -2576,6 +2576,40 @@ test("updates mobile design strategies only through an exact-version receipt and
   let authorityReads=0;const missingReceiptRepository=createAiRepository({async request(){authorityReads+=1;return strategySession;},async requestWithMetadata(){return{data:strategySession,status:200,clientRequestId:"client-ai-design-strategies",requestId:"server-ai-design-strategies",traceId:"trace-ai-design-strategies",idempotencyKey:null,idempotencyReplayed:null};}});await assert.rejects(missingReceiptRepository.generateDesignStrategies(aiDesignApiFixture.sessionId,{expectedVersion:2},strategyKey),(error)=>isMobileApiError(error)&&error.code==="AI_DESIGN_STRATEGIES_IDEMPOTENCY_RECEIPT_INVALID");assert.equal(authorityReads,0);
 });
 
+test("rejects non-200 receipts for every AI state mutation before authority reads", async () => {
+  const sessionId = aiDesignApiFixture.sessionId;
+  const generationId = aiDesignApiFixture.generationJob.generationId;
+  const cases = [
+    { key: "91000000-0000-4000-8000-000000000001", code: "AI_DESIGN_INTENT_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.analyzeDesignIntent(sessionId, { prompt: "远行", history: [], expectedVersion: 1 }, "91000000-0000-4000-8000-000000000001") },
+    { key: "91000000-0000-4000-8000-000000000002", code: "AI_DESIGN_STRATEGIES_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.generateDesignStrategies(sessionId, { expectedVersion: 2 }, "91000000-0000-4000-8000-000000000002") },
+    { key: "91000000-0000-4000-8000-000000000003", code: "AI_DESIGN_APPLY_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.applyDesignCandidate(sessionId, { generationId, expectedVersion: 4 }, "91000000-0000-4000-8000-000000000003") },
+    { key: "91000000-0000-4000-8000-000000000004", code: "AI_DESIGN_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.cancelDesignCandidate(sessionId, { generationId, expectedVersion: 4 }, "91000000-0000-4000-8000-000000000004") },
+    { key: "91000000-0000-4000-8000-000000000005", code: "AI_DESIGN_RESET_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.resetDesignCandidate(sessionId, { generationId, expectedVersion: 5 }, "91000000-0000-4000-8000-000000000005") },
+    { key: "91000000-0000-4000-8000-000000000006", code: "AI_DISPLAY_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.cancelDisplaySession(aiDisplayApiFixture.sessionId, 1, "91000000-0000-4000-8000-000000000006") },
+    { key: "91000000-0000-4000-8000-000000000007", code: "AI_GENERATION_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", run: repository => repository.requestGenerationCancellation(generationId, "queued", 0, "91000000-0000-4000-8000-000000000007") },
+  ];
+
+  for (const item of cases) {
+    let authorityReads = 0;
+    const traceId = `trace-${item.code.toLowerCase()}`;
+    const repository = createAiRepository({
+      async request() {
+        authorityReads += 1;
+        return {};
+      },
+      async requestWithMetadata() {
+        return { data: {}, status: 202, clientRequestId: "client-ai-state", requestId: "server-ai-state", traceId, idempotencyKey: item.key, idempotencyReplayed: false };
+      },
+    });
+    await assert.rejects(item.run(repository), error => (
+      isMobileApiError(error)
+      && error.code === item.code
+      && error.traceId === traceId
+    ));
+    assert.equal(authorityReads, 0);
+  }
+});
+
 test("applies the live-provider requirement to jobs nested in display sessions", async () => {
   const repository = createAiRepository({
     async request() {

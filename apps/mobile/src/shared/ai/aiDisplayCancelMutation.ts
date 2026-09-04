@@ -1,6 +1,7 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { decodeAiDisplaySession } from "./aiDecoder.ts";
+import { assertAiMutationReceipt } from "./aiMutationReceipt.ts";
 import type { AiDisplaySession, AiGenerationJob } from "./aiTypes.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -58,7 +59,7 @@ export async function mutateDisplayCancel(client: MobileApiClient, sessionIdInpu
     `/api/ai/display/sessions/${encodeURIComponent(sessionId)}/cancel`,
     { method: "POST", auth: "required", idempotencyKey, body: { expected_version: expectedVersion, idempotency_key: idempotencyKey } },
   );
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) throw protocolError("AI_DISPLAY_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", "AI 展示取消缺少可验证的幂等回执，当前结果尚未确认。", response.traceId);
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_DISPLAY_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", message: "AI 展示取消缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 200 });
   const receipt = verifiedCancellation(decodeAiDisplaySession(response.data), sessionId, expectedVersion, allowDemoMode, "AI_DISPLAY_CANCEL_RECEIPT_TARGET_MISMATCH", response.traceId);
   const authority = verifiedCancellation(decodeAiDisplaySession(await client.request<unknown>(`/api/ai/display/sessions/${encodeURIComponent(sessionId)}`, { auth: "required" })), sessionId, expectedVersion, allowDemoMode, "AI_DISPLAY_CANCEL_AUTHORITY_MISMATCH", response.traceId);
   if (!sameCancellation(receipt, authority)) throw protocolError("AI_DISPLAY_CANCEL_AUTHORITY_MISMATCH", "AI 展示取消权威状态与写入回执不一致，请保留当前意图并重试读取。", response.traceId);

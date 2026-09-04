@@ -1,6 +1,7 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { decodeAiDesignSession } from "./aiDecoder.ts";
+import { assertAiMutationReceipt } from "./aiMutationReceipt.ts";
 import type { AiDesignCancelInput, AiDesignSession, AiGenerationJob } from "./aiTypes.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -62,7 +63,7 @@ export async function mutateDesignCancel(
     `/api/ai/design/sessions/${encodeURIComponent(sessionId)}/cancel`,
     { method: "POST", auth: "required", idempotencyKey, body: { generationId, expected_version: expectedVersion, idempotency_key: idempotencyKey } },
   );
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) throw protocolError("AI_DESIGN_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", "设计取消缺少可验证的幂等回执，当前结果尚未确认。", response.traceId);
+  assertAiMutationReceipt(response, idempotencyKey, { code: "AI_DESIGN_CANCEL_IDEMPOTENCY_RECEIPT_INVALID", message: "设计取消缺少可验证的幂等回执，当前结果尚未确认。", freshStatus: 200 });
   const receipt = verifyCancellation(decodeAiDesignSession(response.data), sessionId, generationId, expectedVersion, allowDemoMode, "AI_DESIGN_CANCEL_RECEIPT_INVALID", response.traceId);
   const authority = verifyCancellation(
     decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(sessionId)}`, { auth: "required" })),

@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b69");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b70");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -44,12 +44,15 @@ describe("API contract registry", () => {
       path: "/api/ai/design/sessions/:sessionId/apply",
       access: "user",
       successStatus: 200,
-      successShape: "DesignSession (matching header/body key, exact bound completed generation/session version, atomic apply, replay only while receipt-bound completed authority remains exact, receipt headers)",
+      successShape: "DesignSession (matching header/body key, verified 200 status-header pairing, exact bound completed generation/session version, atomic apply, replay only while receipt-bound completed authority remains exact)",
     });
-    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact active generation/session version, atomic cancellation, requested-to-cancelled worker convergence, replay only while receipt-bound session authority remains exact, receipt headers)"});
-    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version and observed nullable terminal generation, atomic reset, replay only while receipt-bound empty strategy-stage authority remains exact, receipt headers)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, verified 200 status-header pairing, exact active generation/session version, atomic cancellation, requested-to-cancelled worker convergence, replay only while receipt-bound session authority remains exact)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/reset",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, verified 200 status-header pairing, exact session version and observed nullable terminal generation, atomic reset, replay only while receipt-bound empty strategy-stage authority remains exact)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/display/sessions",access:"user",successStatus:202,successShape:"DisplayGenerationSession (canonical bounded input, header/body idempotency key, atomic front admission, fresh 202/replay 200 status-header pairing, replay only while receipt-bound initial session/job/reservation authority remains exact)"});
-    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, exact session version, atomic intent receipt, cleared derived strategies, exact authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/intent",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, verified 200 status-header pairing, exact session version, atomic intent receipt, cleared derived strategies, exact authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions/:sessionId/strategies",access:"user",successStatus:200,successShape:"DesignSession (matching header/body key, verified 200 status-header pairing, exact session version, atomic strategies receipt, exact authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/display/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DisplayGenerationSession (matching header/body key, verified 200 status-header pairing, exact session version, atomic cancellation, requested-to-cancelled worker convergence, exact authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob (matching header/body key, verified 200 status-header pairing, exact observed status and attempt, atomic reservation settlement, requested-to-cancelled worker convergence, exact authority re-read)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, fresh 201/replay 200 status-header pairing, exact authority re-read)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)"});
     expect(apiContracts).toContainEqual({

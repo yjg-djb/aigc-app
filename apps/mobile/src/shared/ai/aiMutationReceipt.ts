@@ -5,7 +5,7 @@ import type { AiGenerationJob } from "./aiTypes.ts";
 type ReceiptOptions = {
   readonly code: string;
   readonly message: string;
-  readonly freshStatus: 201 | 202;
+  readonly freshStatus: 200 | 201 | 202;
 };
 
 export function assertAiMutationReceipt(
