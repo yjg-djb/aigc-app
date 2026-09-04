@@ -89,8 +89,7 @@ export function decodeOwnedContentPublicationPage(value: unknown): OwnedContentP
   if (nextCursor !== null && (nextCursor.length > 4096 || !/^[A-Za-z0-9_-]+$/u.test(nextCursor))) {
     throw protocol("publicationPage.next_cursor 格式无效。");
   }
-  return {
-    items: source.items.map((item, index) => decodeOwnedContentPublication(item, `publicationPage.items[${index}]`)),
-    nextCursor,
-  };
+  const items=source.items.map((item, index) => decodeOwnedContentPublication(item, `publicationPage.items[${index}]`));
+  if(new Set(items.map(item=>item.id)).size!==items.length)throw protocol("个人作品分页不能包含重复项目。");
+  return {items,nextCursor};
 }

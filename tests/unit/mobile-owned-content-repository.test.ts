@@ -16,7 +16,7 @@ describe("mobile owned-content authority reads",()=>{
 
   it("rejects missing metadata and oversized pages before authority acceptance",async()=>{
     await expect(repository(response({items:[],next_cursor:null},200,null)).listPublicationPage()).rejects.toMatchObject({code:"OWNED_CONTENT_AUTHORITY_METADATA_INVALID",traceId:"trace-read"});
-    await expect(repository(response({items:[publication,publication],next_cursor:null})).listPublicationPage({limit:1})).rejects.toMatchObject({code:"OWNED_CONTENT_PAGE_LIMIT_EXCEEDED"});
+    await expect(repository(response({items:[publication,{...publication,id:"51000000-0000-4000-8000-000000000002"}],next_cursor:null})).listPublicationPage({limit:1})).rejects.toMatchObject({code:"OWNED_CONTENT_PAGE_LIMIT_EXCEEDED"});
   });
 
   it("rejects a decoded item that does not match the requested creation",async()=>{

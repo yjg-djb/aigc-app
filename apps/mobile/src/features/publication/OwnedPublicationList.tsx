@@ -18,6 +18,8 @@ type Props = {
   readonly ready: boolean;
   readonly items: readonly OwnedContentPublication[];
   readonly nextCursor: string | null;
+  readonly capped:boolean;
+  readonly maxLoaded:number;
   readonly selectedId: string | null;
   readonly busy: boolean;
   readonly loadingMore: boolean;
@@ -28,13 +30,13 @@ type Props = {
   readonly onWithdraw: (publication: OwnedContentPublication, reason: string) => void;
 };
 
-export function OwnedPublicationList({ header, ready, items, nextCursor, selectedId, busy, loadingMore, pageFailure, onLoadMore, onRestart, onSelect, onWithdraw }: Props) {
+export function OwnedPublicationList({ header, ready, items, nextCursor,capped,maxLoaded, selectedId, busy, loadingMore, pageFailure, onLoadMore, onRestart, onSelect, onWithdraw }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [reasonTouched, setReasonTouched] = useState(false);
   const visible = useMemo(() => filter === "all" ? items : items.filter((item) => item.publicationStatus === filter), [filter, items]);
-  const loadedCopy = nextCursor ? `已加载 ${items.length} 件，服务端仍有更多记录。` : `已读取全部 ${items.length} 件服务端记录。`;
+  const loadedCopy = capped?`为控制移动端内存，本页最多保留 ${maxLoaded} 件；重新进入可从最新作品开始读取。`:nextCursor ? `已加载 ${items.length} 件，服务端仍有更多记录。` : `已读取全部 ${items.length} 件服务端记录。`;
 
   return (
     <FlatList

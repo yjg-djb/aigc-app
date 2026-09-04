@@ -1401,7 +1401,7 @@ test("requires server metadata and exact targets for owned publication authority
   const repository=(result)=>createOwnedContentRepository({async request(){throw new Error("metadata-free reads are forbidden");},async requestWithMetadata(){return result;}});
   await assert.rejects(repository(response({items:[],next_cursor:null},200,null)).listPublicationPage(),error=>error.code==="OWNED_CONTENT_AUTHORITY_METADATA_INVALID"&&error.traceId==="trace-owned-read");
   await assert.rejects(repository(response({...ownedContentFixture,id:"51000000-0000-4000-8000-000000000099"})).getPublication(ownedContentFixture.id),error=>error.code==="OWNED_CONTENT_AUTHORITY_TARGET_MISMATCH"&&error.details.expectedId===ownedContentFixture.id);
-  await assert.rejects(repository(response({items:[ownedContentFixture,ownedContentFixture],next_cursor:null})).listPublicationPage({limit:1}),error=>error.code==="OWNED_CONTENT_PAGE_LIMIT_EXCEEDED");
+  await assert.rejects(repository(response({items:[ownedContentFixture,{...ownedContentFixture,id:"51000000-0000-4000-8000-000000000098"}],next_cursor:null})).listPublicationPage({limit:1}),error=>error.code==="OWNED_CONTENT_PAGE_LIMIT_EXCEEDED");
 });
 
 test("requires a server Request ID for owned-content and notification mutation receipts", async () => {
@@ -3707,6 +3707,26 @@ test("binds owned-publication receipts to intent before accepting exact authorit
   assert.match(authority, /OWNED_CONTENT_AUTHORITY_STALE/);
   assert.match(authority, /OWNED_CONTENT_AUTHORITY_INCONSISTENT/);
   assert.match(mutationState, /"OWNED_CONTENT_RECEIPT_SUPERSEDED", "OWNED_CONTENT_AUTHORITY_ADVANCED"/);
+});
+
+test("bounds owned-publication continuation and fences concurrent authority updates",async()=>{
+  const [controller,decoder,continuity,screen,list]=await Promise.all([
+    readFile(new URL("../src/features/publication/useOwnedContentPublications.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/content/ownedContentDecoder.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/content/ownedContentPageContinuity.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/publication/ContentPublishingScreen.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/publication/OwnedPublicationList.tsx",import.meta.url),"utf8"),
+  ]);
+  assert.match(controller,/MAX_LOADED=100/);
+  assert.match(controller,/authorityRevision\.current!==requestedRevision/);
+  assert.match(controller,/OWNED_CONTENT_PAGE_SUPERSEDED/);
+  assert.match(controller,/mergeOwnedContentAuthorityPage/);
+  assert.doesNotMatch(controller,/for \(const item of page\.items\) byId\.set/);
+  assert.match(decoder,/个人作品分页不能包含重复项目/);
+  assert.match(continuity,/OWNED_CONTENT_PAGE_CONTINUITY_INVALID/);
+  assert.match(continuity,/page\.nextCursor===requestedCursor/);
+  assert.match(screen,/mutations\.busy\|\|publications\.loadingMore/);
+  assert.match(list,/最多保留 \$\{maxLoaded\} 件/);
 });
 
 test("connects real profile and preference writes while keeping sensitive account actions bounded", async () => {

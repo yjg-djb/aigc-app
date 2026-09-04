@@ -16,6 +16,7 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
   const ready = readyState !== null;
   const items = readyState?.items ?? [];
   const nextCursor = readyState?.nextCursor ?? null;
+  const capped=readyState?.capped??false;
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const mutations = useOwnedContentMutationController({
     sessionBinding: publications.session.sessionBinding,
@@ -28,7 +29,8 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
       <DetailHeader backLabel="我的" title="内容发布" subtitle="草稿、发布、审核与撤回均以服务端为准" onBack={onBack} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <OwnedPublicationList
-          busy={mutations.busy}
+          busy={mutations.busy||publications.loadingMore}
+          capped={capped}
           header={<>
             <View style={styles.authorityBanner}>
             <Text style={styles.authorityEyebrow}>SERVER AUTHORITY · IDEMPOTENT WRITES</Text>
@@ -41,7 +43,7 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
               <PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={() => void mutations.retry()} onSignIn={() => void publications.session.signIn()} />
               <PublicationComposer
                 key={selected ? `${selected.id}:${selected.updatedAt}` : mutations.feedback.status === "success" && mutations.feedback.operation === "content-draft-create" ? `new:${mutations.feedback.requestId}` : "new"}
-                busy={mutations.busy}
+                busy={mutations.busy||publications.loadingMore}
                 onClearSelection={() => setSelectedId(null)}
                 onCreateDraft={(input) => void mutations.createDraft(input)}
                 onPublish={(input) => void mutations.publish(input)}
@@ -53,6 +55,7 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
           </>}
           items={items}
           loadingMore={publications.loadingMore}
+          maxLoaded={publications.maxLoaded}
           nextCursor={nextCursor}
           onLoadMore={publications.loadMore}
           onRestart={publications.retry}

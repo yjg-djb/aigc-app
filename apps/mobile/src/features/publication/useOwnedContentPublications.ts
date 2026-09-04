@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";
+import { MobileApiError } from "../../platform/network/apiError.ts";
 import { ownedContent } from "../../shared/content/ownedContent.ts";
+import { mergeOwnedContentAuthorityPage } from "../../shared/content/ownedContentPageContinuity.ts";
 import type { OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
 
 export type OwnedContentReadEvidence={readonly requestId:string;readonly traceId:string|null};
@@ -12,8 +14,8 @@ export type OwnedContentReadState =
   | { readonly status: "authentication-required"; readonly message: string; readonly code: string; readonly traceId: string | null }
   | { readonly status: "offline"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
   | { readonly status: "error"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
-  | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: null; readonly authority:OwnedContentReadEvidence }
-  | { readonly status: "content"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: string | null; readonly authority:OwnedContentReadEvidence };
+  | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: null; readonly capped:false; readonly authority:OwnedContentReadEvidence }
+  | { readonly status: "content"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: string | null; readonly capped:boolean; readonly authority:OwnedContentReadEvidence };
 
 export type OwnedContentPageFailure = {
   readonly message: string;
@@ -26,6 +28,8 @@ function sorted(items: readonly OwnedContentPublication[]): readonly OwnedConten
   return [...items].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || right.id.localeCompare(left.id));
 }
 
+const MAX_LOADED=100;
+
 export function useOwnedContentPublications() {
   const session = useMobileSession();
   const [attempt, setAttempt] = useState(0);
@@ -33,6 +37,7 @@ export function useOwnedContentPublications() {
   const scopeRef = useRef(scope);
   const paginationInFlight = useRef(false);
   const paginationOwner = useRef<string | null>(null);
+  const authorityRevision=useRef(0);
   const [snapshot, setSnapshot] = useState<{ readonly scope: string; readonly state: OwnedContentReadState }>({ scope, state: { status: "loading" } });
   const [loadingMoreState, setLoadingMoreState] = useState<{ readonly scope: string; readonly value: boolean }>({ scope, value: false });
   const [pageFailureState, setPageFailureState] = useState<{ readonly scope: string; readonly failure: OwnedContentPageFailure | null }>({ scope, failure: null });
@@ -50,7 +55,7 @@ export function useOwnedContentPublications() {
       if (!active || scopeRef.current !== scope) return;
       const page=read.value,authority={requestId:read.requestId,traceId:read.traceId};
       const ordered = sorted(page.items);
-      setSnapshot({ scope, state: ordered.length ? { status: "content", items: ordered, nextCursor: page.nextCursor,authority } : { status: "empty", items: ordered, nextCursor: null,authority } });
+      setSnapshot({ scope, state: ordered.length ? { status: "content", items: ordered, nextCursor: page.nextCursor,capped:false,authority } : { status: "empty", items: ordered, nextCursor: null,capped:false,authority } });
     }).catch((error: unknown) => {
       if (!active || scopeRef.current !== scope) return;
       const failure = classifyMobileAccountReadFailure(error, "个人作品读取失败，请稍后重试。");
@@ -64,22 +69,20 @@ export function useOwnedContentPublications() {
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const loadMore = useCallback(() => {
-    if (session.status !== "authenticated" || snapshot.scope !== scope || snapshot.state.status !== "content" || !snapshot.state.nextCursor || paginationInFlight.current) return;
+    if (session.status !== "authenticated" || snapshot.scope !== scope || snapshot.state.status !== "content" || !snapshot.state.nextCursor || snapshot.state.capped || paginationInFlight.current) return;
     const requestedScope = scope;
     const cursor = snapshot.state.nextCursor;
+    const requestedRevision=authorityRevision.current;
     paginationInFlight.current = true;
     paginationOwner.current = requestedScope;
     setLoadingMoreState({ scope: requestedScope, value: true });
     setPageFailureState({ scope: requestedScope, failure: null });
     void ownedContent.listPublicationPage({ cursor, limit: 20 }).then((read) => {
       if (scopeRef.current !== requestedScope) return;
+      if(authorityRevision.current!==requestedRevision)throw new MobileApiError({kind:"protocol",code:"OWNED_CONTENT_PAGE_SUPERSEDED",message:"作品状态已在续页期间更新，请从最新权威列表继续。"});
       const page=read.value,authority={requestId:read.requestId,traceId:read.traceId};
-      setSnapshot((current) => {
-        if (current.scope !== requestedScope || current.state.status !== "content") return current;
-        const byId = new Map(current.state.items.map((item) => [item.id, item]));
-        for (const item of page.items) byId.set(item.id, item);
-        return { scope: requestedScope, state: { status: "content", items: sorted([...byId.values()]), nextCursor: page.nextCursor,authority } };
-      });
+      const merged=mergeOwnedContentAuthorityPage(snapshot.state.status==="content"?snapshot.state.items:[],cursor,page,MAX_LOADED);
+      setSnapshot((current) => current.scope===requestedScope&&current.state.status==="content"?{scope:requestedScope,state:{status:"content",...merged,authority}}:current);
     }).catch((error: unknown) => {
       if (scopeRef.current !== requestedScope) return;
       const failure = classifyMobileAccountReadFailure(error, "更多个人作品读取失败，请稍后重试。");
@@ -99,10 +102,11 @@ export function useOwnedContentPublications() {
     });
   }, [scope, session.status, snapshot]);
   const acceptAuthoritative = useCallback((publication: OwnedContentPublication,authority:OwnedContentReadEvidence) => {
+    authorityRevision.current+=1;
     setSnapshot((current) => {
       if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
       const items = sorted([publication, ...current.state.items.filter((item) => item.id !== publication.id)]);
-      return { scope, state: { status: "content", items, nextCursor: current.state.nextCursor,authority } };
+      return { scope, state: { status: "content", items, nextCursor: current.state.nextCursor,capped:current.state.capped,authority } };
     });
   }, [scope]);
 
@@ -125,5 +129,6 @@ export function useOwnedContentPublications() {
     loadingMore: loadingMoreState.scope === scope && loadingMoreState.value,
     pageFailure: pageFailureState.scope === scope ? pageFailureState.failure : null,
     acceptAuthoritative,
+    maxLoaded:MAX_LOADED,
   };
 }
