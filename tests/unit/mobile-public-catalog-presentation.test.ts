@@ -40,6 +40,10 @@ const review = {
   body: "尺码准确",
   published_at: "2026-09-04T01:02:00.000Z",
 };
+const variant = {
+  id:"30000000-0000-4000-8000-000000000001",product_id:productId,name:"M 码",image_url:null,
+  attributes:{ size:"M" },price:1280,price_version:product.price_version,stock:8,
+};
 
 function detail(
   selectedProduct = product,
@@ -49,9 +53,15 @@ function detail(
     items: [review],
     next_cursor: null,
   },
+  variants: { readonly total:number;readonly items:readonly typeof variant[];readonly next_cursor:string|null } = {
+    total:1,items:[variant],next_cursor:null,
+  },
 ) {
+  const detailProduct:Record<string,unknown>={ ...selectedProduct };
+  delete detailProduct.product_variants;
   return {
-    product: selectedProduct,
+    product: detailProduct,
+    variants,
     commerce: {
       checked_at: "2026-09-04T01:03:00.000Z",
       delivery_min_days: 7,
@@ -167,6 +177,25 @@ describe("mobile public-catalog presentation reads", () => {
       code: "PUBLIC_PRODUCT_REVIEW_CURSOR_STALLED",
       details: { cursor: "same-review-cursor" },
     });
+  });
+
+  it("rejects mismatched, duplicate, or stalled variant pages",async()=>{
+    const duplicate={ total:2,items:[variant,variant],next_cursor:null };
+    const stalled={ total:1,items:[variant],next_cursor:"same-variant-cursor" };
+    const mismatched={ total:1,items:[{ ...variant,product_id:otherProductId }],next_cursor:null };
+    for (const variants of [duplicate,mismatched]) {
+      const repository=createPublicCatalogRepository({
+        request:vi.fn(),requestWithMetadata:vi.fn().mockResolvedValue(metadata(detail(product,undefined,variants))),
+      } as MobileApiClient);
+      await expect(repository.getProductDetail(productId,{ variantLimit:2 })).rejects.toMatchObject({
+        code:"PUBLIC_PRODUCT_VARIANT_PAGE_INVALID",
+      });
+    }
+    const stalledRepository=createPublicCatalogRepository({
+      request:vi.fn(),requestWithMetadata:vi.fn().mockResolvedValue(metadata(detail(product,undefined,stalled))),
+    } as MobileApiClient);
+    await expect(stalledRepository.getProductDetail(productId,{ variantCursor:"same-variant-cursor" }))
+      .rejects.toMatchObject({ code:"PUBLIC_PRODUCT_VARIANT_CURSOR_STALLED" });
   });
 
   it("rejects a malformed product-review continuation before it can be retained", async () => {

@@ -8,6 +8,7 @@ import type {
   ProductCategoryCursor,
   ProductCategorySchema,
   ProductCursor,
+  ProductVariantCursor,
   PublicProduct,
   PublicProductListItem,
   PublicProductReview,
@@ -62,10 +63,6 @@ interface ProductBaseRow {
   readonly store_owner_id: string | null;
 }
 
-interface ProductRow extends ProductBaseRow {
-  readonly variant_rows: unknown;
-}
-
 interface ProductListRow extends ProductBaseRow {
   readonly variant_count: string | number;
 }
@@ -98,7 +95,13 @@ interface ReviewSnapshotItemRow {
   readonly published_at: string;
 }
 
-interface ProductDetailSnapshotRow extends ProductRow {
+interface VariantSnapshotItemRow extends VariantRow {
+  readonly cursor_at: string;
+}
+
+interface ProductDetailSnapshotRow extends ProductBaseRow {
+  readonly variant_rows: unknown;
+  readonly variant_total: string;
   readonly review_rows: unknown;
   readonly average: string | null;
   readonly total: string;
@@ -150,18 +153,34 @@ function objectValue(value: unknown): JsonObject {
 
 function mapVariant(row: VariantRow): PublicProductVariant {
   return {
-    ...row,
+    id:row.id,
+    product_id:row.product_id,
+    name:row.name,
+    sku:row.sku,
+    barcode:row.barcode,
+    image_url:row.image_url,
     attributes:Object.fromEntries(Object.entries(row.attributes).map(([key,value]) => [key,String(value)])),
     price:Number(row.price),
+    price_version:row.price_version,
     price_updated_at:iso(row.price_updated_at),
+    stock:row.stock,
+    low_stock_threshold:row.low_stock_threshold,
+    weight_grams:row.weight_grams,
     manufacturing_spec:row.manufacturing_spec,
     created_at:iso(row.created_at),
     updated_at:iso(row.updated_at),
   };
 }
 
-function mapVariantRows(value: unknown): readonly PublicProductVariant[] {
-  return Array.isArray(value) ? value.map(item => mapVariant(item as VariantRow)) : [];
+function mapVariantSnapshotRows(value: unknown): {
+  readonly items: readonly PublicProductVariant[];
+  readonly cursorSources: readonly ProductVariantCursor[];
+} {
+  const rows = Array.isArray(value) ? value as VariantSnapshotItemRow[] : [];
+  return {
+    items:rows.map(mapVariant),
+    cursorSources:rows.map(row => ({ at:row.cursor_at,id:row.id })),
+  };
 }
 
 function mapReviewRows(value: unknown): readonly PublicProductReview[] {
@@ -216,10 +235,6 @@ function mapProductBase(row: ProductBaseRow): Omit<PublicProduct, "product_varia
       owner_id:row.store_owner_id,
     } : null,
   };
-}
-
-function mapProduct(row: ProductRow): PublicProduct {
-  return { ...mapProductBase(row),product_variants:mapVariantRows(row.variant_rows) };
 }
 
 function mapProductListItem(row: ProductListRow): PublicProductListItem {
@@ -281,17 +296,7 @@ const productListSelect = `
 `;
 
 const productDetailSelect = `
-  select ${productSelectColumns},
-    coalesce((
-      select jsonb_agg(to_jsonb(variant_projection) order by variant_projection.created_at,variant_projection.id)
-      from (
-        select variant.id,variant.product_id,variant.name,variant.sku,variant.barcode,variant.image_url,
-          variant.attributes,variant.price,variant.price_version,variant.price_updated_at,variant.stock,
-          variant.low_stock_threshold,variant.weight_grams,variant.manufacturing_spec,
-          variant.created_at,variant.updated_at
-        from product_variants variant where variant.product_id=product.id
-      ) variant_projection
-    ),'[]'::jsonb) as variant_rows
+  select ${productSelectColumns}
   ${productVisibilityFrom}
 `;
 
@@ -350,15 +355,32 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       };
     },
 
-    async readProductDetailSnapshot(productId, cursor, limit) {
-      const parameters: unknown[] = [productId,limit];
-      const cursorSql = cursor
-        ? "and (published_at,id) < ($3::timestamptz,$4::uuid)"
-        : "";
-      if (cursor) parameters.push(cursor.at,cursor.id);
+    async readProductDetailSnapshot(productId, variantCursor, variantLimit, reviewCursor, reviewLimit) {
+      const parameters: unknown[] = [productId,variantLimit,reviewLimit];
+      let variantCursorSql = "";
+      if (variantCursor) {
+        parameters.push(variantCursor.at,variantCursor.id);
+        variantCursorSql = `and (created_at,id) > ($${parameters.length-1}::timestamptz,$${parameters.length}::uuid)`;
+      }
+      let reviewCursorSql = "";
+      if (reviewCursor) {
+        parameters.push(reviewCursor.at,reviewCursor.id);
+        reviewCursorSql = `and (published_at,id) < ($${parameters.length-1}::timestamptz,$${parameters.length}::uuid)`;
+      }
       const result = await database.query<ProductDetailSnapshotRow>(`
         with product_detail as (
           ${productDetailSelect} and product.id=$1 limit 1
+        ), variant_summary as (
+          select count(*)::text as variant_total from product_variants where product_id=$1
+        ), variant_page as (
+          select id,product_id,name,sku,barcode,image_url,attributes,price,price_version,
+            price_updated_at,stock,low_stock_threshold,weight_grams,manufacturing_spec,created_at,updated_at,
+            to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
+          from product_variants where product_id=$1 ${variantCursorSql}
+          order by created_at,id limit $2
+        ), variant_snapshot as (
+          select coalesce(jsonb_agg(to_jsonb(page) order by page.created_at,page.id),'[]'::jsonb) as variant_rows
+          from variant_page page
         ), review_summary as (
           select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
           from product_reviews where product_id=$1 and status='active'
@@ -366,8 +388,8 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           select id,product_id,reviewer_name,rating,body,published_at,
             to_char(published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
           from product_reviews
-          where product_id=$1 and status='active' ${cursorSql}
-          order by published_at desc,id desc limit $2
+          where product_id=$1 and status='active' ${reviewCursorSql}
+          order by published_at desc,id desc limit $3
         ), review_snapshot as (
           select coalesce(jsonb_agg(jsonb_build_object(
             'id',page.id,'product_id',page.product_id,'reviewer_name',page.reviewer_name,
@@ -375,13 +397,21 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           ) order by page.published_at desc,page.id desc),'[]'::jsonb) as review_rows
           from review_page page
         )
-        select detail.*,snapshot.review_rows,summary.average,summary.total
-        from product_detail detail cross join review_summary summary cross join review_snapshot snapshot
+        select detail.*,variant_snapshot.variant_rows,variant_summary.variant_total,
+          review_snapshot.review_rows,review_summary.average,review_summary.total
+        from product_detail detail
+        cross join variant_summary cross join variant_snapshot cross join review_summary cross join review_snapshot
       `, parameters);
       const row=result.rows[0];
       if (!row) return null;
+      const variantTotal=Number(row.variant_total);
+      if(!Number.isSafeInteger(variantTotal)||variantTotal<0||variantTotal>500){
+        throw new Error("Public product variant count is outside the governed 0-500 range");
+      }
+      const variants=mapVariantSnapshotRows(row.variant_rows);
       return {
-        product:mapProduct(row),
+        product:mapProductBase(row),
+        variants:{ ...variants,total:variantTotal },
         reviews:{
           items:mapReviewRows(row.review_rows),
           summary:{ average:Number(row.average || 0),total:Number(row.total || 0) },

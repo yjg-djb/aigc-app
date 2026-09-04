@@ -13,7 +13,6 @@ import type {
   PublicCatalogPresentationRead,
   PublicCatalogPresentationScope,
   PublicMarketExperience,
-  PublicProduct,
   PublicProductDetail,
   PublicProductListItem,
   PublicProductPage,
@@ -40,6 +39,8 @@ export interface PublicCatalogRepository {
     readonly limit?: number;
   }): Promise<PublicCatalogPresentationRead<PublicProductPage, "none">>;
   getProductDetail(productId: string, options?: {
+    readonly variantCursor?: string | null;
+    readonly variantLimit?: number;
     readonly reviewCursor?: string | null;
     readonly reviewLimit?: number;
   }): Promise<PublicCatalogPresentationRead<PublicProductDetail, "none">>;
@@ -129,15 +130,20 @@ function normalizedLimit(value: number | undefined, fallback: number, maximum: n
   return limit;
 }
 
-function normalizedProductAssets(product: PublicProduct, origin: string | null): PublicProduct {
+function normalizedProductDetailAssets(detail: PublicProductDetail, origin: string | null): PublicProductDetail {
   return {
-    ...product,
-    coverUrl: normalizePublicAssetUrl(product.coverUrl, origin),
-    gallery: product.gallery.map((assetUrl) => normalizePublicAssetUrl(assetUrl, origin) as string),
-    variants: product.variants.map((variant) => ({
-      ...variant,
-      imageUrl: normalizePublicAssetUrl(variant.imageUrl, origin),
-    })),
+    ...detail,
+    product:{
+      ...detail.product,
+      coverUrl:normalizePublicAssetUrl(detail.product.coverUrl,origin),
+      gallery:detail.product.gallery.map((assetUrl) => normalizePublicAssetUrl(assetUrl,origin) as string),
+    },
+    variants:{
+      ...detail.variants,
+      items:detail.variants.items.map((variant) => ({
+        ...variant,imageUrl:normalizePublicAssetUrl(variant.imageUrl,origin),
+      })),
+    },
   };
 }
 
@@ -189,8 +195,10 @@ export function createPublicCatalogRepository(
 
     async getProductDetail(productIdInput, options = {}) {
       const productId = normalizedProductId(productIdInput);
+      const variantLimit = normalizedLimit(options.variantLimit, 20, 20, "PUBLIC_PRODUCT_VARIANT_PAGE_LIMIT_INVALID");
       const reviewLimit = normalizedLimit(options.reviewLimit, 6, 20, "INVALID_REVIEW_LIMIT");
-      const parameters = new URLSearchParams({ reviewLimit: String(reviewLimit) });
+      const parameters = new URLSearchParams({ variantLimit:String(variantLimit),reviewLimit:String(reviewLimit) });
+      if (options.variantCursor) parameters.set("variantCursor", options.variantCursor);
       if (options.reviewCursor) parameters.set("reviewCursor", options.reviewCursor);
       const read = await verifiedPresentationRead(
         client,
@@ -199,6 +207,8 @@ export function createPublicCatalogRepository(
         "public-product-detail",
         (payload) => {
           const detail = decodePublicProductDetail(payload);
+          const duplicateVariantIds = detail.variants.items.map((variant) => variant.id)
+            .filter((id,index,ids) => ids.indexOf(id) !== index);
           const duplicateReviewIds = detail.reviews.items.map((review) => review.id)
             .filter((id, index, ids) => ids.indexOf(id) !== index);
           if (detail.product.id !== productId) {
@@ -207,6 +217,27 @@ export function createPublicCatalogRepository(
               code:"PUBLIC_PRODUCT_DETAIL_TARGET_MISMATCH",
               message:"商品详情与请求目标不一致。",
               details:{ expectedProductId:productId,receivedProductId:detail.product.id },
+            });
+          }
+          const mismatchedVariantIds = detail.variants.items
+            .filter((variant) => variant.productId !== productId).map((variant) => variant.id);
+          if (detail.variants.items.length > variantLimit || duplicateVariantIds.length > 0
+            || mismatchedVariantIds.length > 0 || detail.variants.items.length > detail.variants.total) {
+            throw new MobileApiError({
+              kind:"protocol",
+              code:"PUBLIC_PRODUCT_VARIANT_PAGE_INVALID",
+              message:"商品规格分页超出请求边界或包含不一致记录。",
+              details:{ requestedLimit:variantLimit,receivedCount:detail.variants.items.length,
+                total:detail.variants.total,duplicateVariantIds,mismatchedVariantIds },
+            });
+          }
+          if (detail.variants.nextCursor && (detail.variants.items.length === 0
+            || detail.variants.nextCursor === options.variantCursor)) {
+            throw new MobileApiError({
+              kind:"protocol",
+              code:"PUBLIC_PRODUCT_VARIANT_CURSOR_STALLED",
+              message:"商品规格分页游标没有推进。",
+              details:{ cursor:options.variantCursor ?? null },
             });
           }
           if (detail.reviews.items.length > reviewLimit || duplicateReviewIds.length > 0) {
@@ -228,7 +259,7 @@ export function createPublicCatalogRepository(
           return detail;
         },
       );
-      return { ...read, value:{ ...read.value, product: normalizedProductAssets(read.value.product, publicAssetOrigin) } };
+      return { ...read,value:normalizedProductDetailAssets(read.value,publicAssetOrigin) };
     },
 
     async search(input) {

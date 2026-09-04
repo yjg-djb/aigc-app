@@ -14,7 +14,6 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, 
   readonly onRefreshProduct: () => void;
   readonly product: PublicProduct;
 }) {
-  const locked = controller.mutation.busy || controller.mutation.canRetrySameKey;
   const action = resolveAction(controller, onOpenAccount, onOpenCart, onRefreshProduct);
 
   return (
@@ -22,11 +21,9 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, 
       <Text accessibilityRole="header" style={styles.title}>加入真实购物车</Text>
       <Text style={styles.body}>选择服务端规格后写入；只有幂等回执匹配且权威购物车重读一致，才会显示成功。</Text>
 
-      {product.variants.length
-        ? <View accessibilityRole="radiogroup" style={styles.variants}>
-            {product.variants.map((variant) => <VariantChoice disabled={locked || variant.stock < 1} key={variant.id} selected={controller.selectedVariantId === variant.id} variant={variant} currency={product.currency} onSelect={() => controller.selectVariant(variant)} />)}
-          </View>
-        : <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text><Text style={styles.baseVariantBody}>该商品没有独立规格，按商品基础价格加入。</Text></View>}
+      {product.variants.length === 0
+        ? <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text><Text style={styles.baseVariantBody}>该商品没有独立规格，按商品基础价格加入。</Text></View>
+        : null}
 
       <CartMutationFeedbackView feedback={controller.mutation.feedback} onAuthenticate={() => void controller.authenticate()} onRetry={() => void controller.retryMutation()} />
       <Text accessibilityLiveRegion="polite" style={styles.status}>{action.status}</Text>
@@ -46,7 +43,7 @@ export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, 
   );
 }
 
-function VariantChoice({ variant, currency, disabled, selected, onSelect }: {
+export function PublicProductVariantChoice({ variant, currency, disabled, selected, onSelect }: {
   readonly variant: PublicProductVariant;
   readonly currency: string;
   readonly disabled: boolean;
@@ -104,7 +101,6 @@ const styles = StyleSheet.create({
   card: { marginTop: spacing.md, padding: spacing.md, gap: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.surface },
   title: { ...typography.heading, color: colors.ink },
   body: { ...typography.body, color: colors.secondaryInk },
-  variants: { gap: spacing.xs },
   variant: { minHeight: 70, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.raisedSurface, padding: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.md },
   variantSelected: { borderWidth: 2, borderColor: colors.teal, backgroundColor: colors.infoSoft },
   variantCopy: { flex: 1, minWidth: 0 },

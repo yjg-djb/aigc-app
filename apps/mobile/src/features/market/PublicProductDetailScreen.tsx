@@ -1,11 +1,11 @@
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { MobileApiError } from "../../platform/network/apiError.ts";
-import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
-import { PublicProductCartPanel } from "./PublicProductCartPanel.tsx";
+import { PublicProductCartPanel, PublicProductVariantChoice } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
 import { usePublicProductDetail } from "./usePublicProductDetail.ts";
 import { usePublicProductCart } from "./usePublicProductCart.ts";
@@ -16,6 +16,16 @@ type Props = {
   readonly onOpenAccount: () => void;
   readonly onOpenCart: () => void;
 };
+
+type ProductDetailRow =
+  | { readonly type:"variant-heading" }
+  | { readonly type:"variant";readonly variant:PublicProductVariant }
+  | { readonly type:"variant-pagination" }
+  | { readonly type:"cart" }
+  | { readonly type:"review-heading" }
+  | { readonly type:"review";readonly review:PublicProductReview }
+  | { readonly type:"review-pagination" }
+  | { readonly type:"boundary" };
 
 export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart }: Props) {
   const detail = usePublicProductDetail(productId);
@@ -32,12 +42,16 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
             ? <ProductDetailState title="商品暂未发布" body="这个商品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
             : <ProductDetailContent
                 detail={detail.state.data.detail}
+                loadingMoreVariants={detail.loadingMoreVariants}
                 loadingMoreReviews={detail.loadingMoreReviews}
+                maxLoadedVariants={detail.maxLoadedVariants}
                 maxLoadedReviews={detail.maxLoadedReviews}
                 requestId={detail.state.data.presentationEvidence.requestId}
                 reviewPageFailure={detail.reviewPageFailure}
+                variantPageFailure={detail.variantPageFailure}
                 traceId={detail.state.data.presentationEvidence.traceId}
                 onLoadMoreReviews={detail.loadMoreReviews}
+                onLoadMoreVariants={detail.loadMoreVariants}
                 onOpenAccount={onOpenAccount}
                 onOpenCart={onOpenCart}
                 onRefresh={detail.retry}
@@ -63,29 +77,70 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
   );
 }
 
-function ProductDetailContent({ detail, requestId, traceId, loadingMoreReviews, reviewPageFailure, maxLoadedReviews, onLoadMoreReviews, onOpenAccount, onOpenCart, onRefresh }: {
+function ProductDetailContent({
+  detail,requestId,traceId,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,
+}: {
   readonly detail: PublicProductDetailPageView;
   readonly requestId: string;
   readonly traceId: string | null;
+  readonly loadingMoreVariants: boolean;
   readonly loadingMoreReviews: boolean;
+  readonly variantPageFailure: MobileApiError | null;
   readonly reviewPageFailure: MobileApiError | null;
+  readonly maxLoadedVariants: number;
   readonly maxLoadedReviews: number;
+  readonly onLoadMoreVariants: () => void;
   readonly onLoadMoreReviews: () => void;
   readonly onOpenAccount: () => void;
   readonly onOpenCart: () => void;
   readonly onRefresh: () => void;
 }) {
-  const { product } = detail;
+  const product: PublicProduct = { ...detail.product,variants:detail.variants.items };
   const productCart = usePublicProductCart(product);
+  const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
+  const rows: ProductDetailRow[] = [
+    { type:"variant-heading" },
+    ...detail.variants.items.map((variant): ProductDetailRow => ({ type:"variant",variant })),
+    { type:"variant-pagination" },
+    { type:"cart" },
+    { type:"review-heading" },
+    ...detail.reviews.items.map((review): ProductDetailRow => ({ type:"review",review })),
+    { type:"review-pagination" },
+    { type:"boundary" },
+  ];
   return (
-    <FlatList<PublicProductReview>
+    <FlatList<ProductDetailRow>
       contentContainerStyle={styles.content}
-      data={detail.reviews.items}
-      initialNumToRender={6}
-      keyExtractor={(review) => review.id}
+      data={rows}
+      initialNumToRender={10}
+      keyExtractor={(row) => row.type === "variant" ? `variant:${row.variant.id}`
+        : row.type === "review" ? `review:${row.review.id}` : row.type}
       ListHeaderComponent={<ProductDetailOverview detail={detail} requestId={requestId} traceId={traceId} />}
-      ListFooterComponent={<>
-        <ReviewPagination
+      renderItem={({ item }) => {
+        if (item.type === "variant-heading") return <VariantSectionHeader detail={detail} />;
+        if (item.type === "variant") return <View style={styles.variantRow}><PublicProductVariantChoice
+          currency={product.currency}
+          disabled={variantLocked || item.variant.stock < 1}
+          selected={productCart.selectedVariantId === item.variant.id}
+          variant={item.variant}
+          onSelect={() => productCart.selectVariant(item.variant)}
+        /></View>;
+        if (item.type === "variant-pagination") return <VariantPagination
+          capped={detail.variants.capped}
+          count={detail.variants.items.length}
+          failure={variantPageFailure}
+          loading={loadingMoreVariants}
+          maxLoaded={maxLoadedVariants}
+          nextCursor={detail.variants.nextCursor}
+          total={detail.variants.total}
+          onLoadMore={onLoadMoreVariants}
+          onRestart={onRefresh}
+        />;
+        if (item.type === "cart") return <PublicProductCartPanel controller={productCart} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefreshProduct={onRefresh} product={product} />;
+        if (item.type === "review-heading") return <ReviewSectionHeader detail={detail} />;
+        if (item.type === "review") return <ProductReviewRow review={item.review} />;
+        if (item.type === "review-pagination") return <ReviewPagination
           capped={detail.reviews.capped}
           count={detail.reviews.items.length}
           failure={reviewPageFailure}
@@ -94,14 +149,12 @@ function ProductDetailContent({ detail, requestId, traceId, loadingMoreReviews, 
           nextCursor={detail.reviews.nextCursor}
           onLoadMore={onLoadMoreReviews}
           onRestart={onRefresh}
-        />
-        <PublicProductCartPanel controller={productCart} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefreshProduct={onRefresh} product={product} />
-        <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
+        />;
+        return <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
           <Text style={styles.readOnlyTitle}>真实交易边界</Text>
           <Text style={styles.readOnlyBody}>商品详情与购物车新增已接入真实服务；结算预检、订单创建和支付仍保持关闭，不会伪造交易成功。</Text>
-        </View>
-      </>}
-      renderItem={({ item }) => <ProductReviewRow review={item} />}
+        </View>;
+      }}
       showsVerticalScrollIndicator={false}
       windowSize={7}
     />
@@ -140,11 +193,23 @@ function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail
       <Meta label="售后说明" value={detail.commerce.afterSalesSummary || "以订单售后政策为准"} />
       <Meta label="价格更新时间" value={new Date(detail.commerce.priceUpdatedAt).toLocaleDateString("zh-CN")} />
     </View>
-    <View style={styles.reviewSectionHeader}>
-      <SectionHeading title="用户评价" action={detail.reviews.total ? `${detail.reviews.total} 条` : "暂无评价"} />
-      {detail.reviews.items.length === 0 ? <Text style={styles.emptyCopy}>该商品暂时没有公开评价。</Text> : null}
-    </View>
   </>;
+}
+
+function VariantSectionHeader({ detail }: { readonly detail: PublicProductDetailPageView }) {
+  return <View accessibilityLabel="商品规格选择" style={styles.variantSectionHeader}>
+    <SectionHeading title="选择商品规格" action={detail.variants.total ? `${detail.variants.total} 个` : "基础规格"} />
+    <Text style={styles.sectionHint}>{detail.variants.total
+      ? "规格按服务端稳定顺序分批读取；选择后仍会在加购回执后权威重读。"
+      : "该商品没有独立规格，将按商品基础价格加入。"}</Text>
+  </View>;
+}
+
+function ReviewSectionHeader({ detail }: { readonly detail: PublicProductDetailPageView }) {
+  return <View style={styles.reviewSectionHeader}>
+    <SectionHeading title="用户评价" action={detail.reviews.total ? `${detail.reviews.total} 条` : "暂无评价"} />
+    {detail.reviews.items.length === 0 ? <Text style={styles.emptyCopy}>该商品暂时没有公开评价。</Text> : null}
+  </View>;
 }
 
 function ProductReviewRow({ review }: { readonly review: PublicProductReview }) {
@@ -152,6 +217,40 @@ function ProductReviewRow({ review }: { readonly review: PublicProductReview }) 
     <View style={styles.reviewTop}><Text style={styles.reviewName}>{review.reviewerName}</Text><Text accessibilityLabel={`${review.rating} 星`} style={styles.reviewRating}>{"★".repeat(Math.max(0, Math.min(5, Math.round(review.rating))))}</Text></View>
     <Text style={styles.reviewBody}>{review.body || "用户未填写文字评价。"}</Text>
     <Text style={styles.reviewDate}>{new Date(review.publishedAt).toLocaleDateString("zh-CN")}</Text>
+  </View>;
+}
+
+function VariantPagination({ count, total, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
+  readonly count: number;
+  readonly total: number;
+  readonly nextCursor: string | null;
+  readonly capped: boolean;
+  readonly maxLoaded: number;
+  readonly loading: boolean;
+  readonly failure: MobileApiError | null;
+  readonly onLoadMore: () => void;
+  readonly onRestart: () => void;
+}) {
+  const summary = capped
+    ? `当前最多保留前 ${maxLoaded} 个真实规格；重新读取可获取最新排序。`
+    : nextCursor ? `已读取 ${count} / ${total} 个真实规格，服务端仍有后续页面。` : `已读取当前全部 ${count} 个真实规格。`;
+  return <View style={styles.variantPagination}>
+    <Text accessibilityLiveRegion="polite" style={styles.paginationStatus}>{summary}</Text>
+    {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
+      <Text style={styles.paginationFailureTitle}>规格续页读取失败</Text>
+      <Text style={styles.paginationFailureBody}>{failure.message}</Text>
+      <Text selectable style={styles.paginationFailureMeta}>错误码：{failure.code}{failure.traceId ? ` · Trace ID：${failure.traceId}` : ""}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="重试当前规格页" accessibilityHint="只重新读取当前服务端规格游标，不会提交写入" onPress={onLoadMore} style={({ pressed }) => [styles.paginationButton,pressed && styles.pressed]}><Text style={styles.paginationButtonText}>重试当前规格页</Text></Pressable>
+    </View> : nextCursor ? <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="继续读取更多真实规格"
+      accessibilityHint="从当前服务端游标继续匿名只读获取规格"
+      accessibilityState={{ busy:loading,disabled:loading }}
+      disabled={loading}
+      onPress={onLoadMore}
+      style={({ pressed }) => [styles.paginationButton,(pressed || loading) && styles.pressed]}
+    >{loading ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.paginationButtonText}>读取更多规格</Text>}</Pressable> : null}
+    {failure ? <Pressable accessibilityRole="button" accessibilityLabel="重新读取商品详情" accessibilityHint="丢弃已加载规格并从详情首屏重新读取" onPress={onRestart} style={({ pressed }) => [styles.restartButton,pressed && styles.pressed]}><Text style={styles.restartButtonText}>重新读取完整详情</Text></Pressable> : null}
   </View>;
 }
 
@@ -193,7 +292,7 @@ function formatAmount(amount: number, currency: string): string {
   return currency === "CNY" ? `¥${formatted}` : `${currency} ${formatted}`;
 }
 
-function formatPrice(product: PublicProduct): string {
+function formatPrice(product: Pick<PublicProduct,"basePrice" | "currency">): string {
   return formatAmount(product.basePrice, product.currency);
 }
 
@@ -241,6 +340,10 @@ const styles = StyleSheet.create({
   factLabel: { ...typography.small, color: colors.muted },
   factValue: { ...typography.label, color: colors.ink, marginTop: spacing.xxs },
   sectionCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
+  variantSectionHeader: { marginTop: spacing.md, padding: spacing.md, paddingBottom: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
+  sectionHint: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
+  variantRow: { paddingHorizontal: spacing.md, paddingBottom: spacing.xs, backgroundColor: colors.surface },
+  variantPagination: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.md, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg, backgroundColor: colors.surface },
   reviewSectionHeader: { marginTop: spacing.md, padding: spacing.md, paddingBottom: spacing.sm, borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
   emptyCopy: { ...typography.body, color: colors.muted, marginTop: spacing.sm },
   metaRow: { minHeight: touchTargets.minimum, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.md },

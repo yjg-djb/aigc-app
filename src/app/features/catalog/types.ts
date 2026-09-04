@@ -162,7 +162,12 @@ export type ProductCategoryPage = {
 };
 
 export type ProductCommerceDetail = {
-  product: MarketApiProduct;
+  product: Omit<MarketApiProduct,"product_variants">;
+  variants: {
+    total:number;
+    items:ProductVariant[];
+    next_cursor:string|null;
+  };
   commerce: {
     delivery_min_days: number;
     delivery_max_days: number;

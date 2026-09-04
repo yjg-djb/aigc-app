@@ -4,7 +4,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 interface PublicCatalogRoutesService {
   listCategories(cursor: string | null,limit: string | null): Promise<unknown>;
   listProducts(cursor: string | null, limit: string | null): Promise<unknown>;
-  productDetail(productId: string, reviewCursor: string | null, reviewLimit: string | null): Promise<unknown>;
+  productDetail(
+    productId: string,
+    variantCursor: string | null,
+    variantLimit: string | null,
+    reviewCursor: string | null,
+    reviewLimit: string | null,
+  ): Promise<unknown>;
   search(input: {
     readonly query: string | null;
     readonly type: string | null;
@@ -64,6 +70,8 @@ export function createPublicCatalogRoutes(service: PublicCatalogRoutesService, s
     if (req.method === "GET" && detail) {
       send(res,200,await service.productDetail(
         decodeURIComponent(detail[1] || ""),
+        url.searchParams.get("variantCursor"),
+        url.searchParams.get("variantLimit"),
         url.searchParams.get("reviewCursor"),
         url.searchParams.get("reviewLimit"),
       ));

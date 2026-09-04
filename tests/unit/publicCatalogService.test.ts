@@ -5,17 +5,20 @@ import {
   decodeProductCategoryCursor,
   decodeProductCursor,
   decodeReviewCursor,
+  decodeVariantCursor,
   decodeSearchCursor,
   encodeMarketCursor,
   encodeProductCategoryCursor,
   encodeProductCursor,
   encodeReviewCursor,
+  encodeVariantCursor,
   encodeSearchCursor,
   normalizeSearchQuery,
   normalizeMarketLimit,
   normalizeProductCategoryLimit,
   normalizeProductLimit,
   normalizeReviewLimit,
+  normalizeVariantLimit,
   type PublicProduct,
 } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
@@ -55,6 +58,13 @@ describe("public catalog context", () => {
     expect(()=>normalizeReviewLimit("21")).toThrow(expect.objectContaining({code:"PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID"}));
     expect(()=>normalizeReviewLimit("1.5")).toThrow(expect.objectContaining({code:"PUBLIC_PRODUCT_REVIEW_PAGE_LIMIT_INVALID"}));
   });
+  it("strictly bounds public variant pages",()=>{
+    expect(normalizeVariantLimit(null)).toBe(20);
+    expect(normalizeVariantLimit("20")).toBe(20);
+    for (const value of ["0","21","1.5"]) {
+      expect(()=>normalizeVariantLimit(value)).toThrow(expect.objectContaining({code:"PUBLIC_PRODUCT_VARIANT_PAGE_LIMIT_INVALID"}));
+    }
+  });
   it("round-trips stable product, review, search, and market cursors", () => {
     const productTimestamp = "2026-08-01 00:00:00.000123+00";
     expect(decodeProductCursor(encodeProductCursor(productTimestamp,productId))).toEqual({
@@ -70,6 +80,12 @@ describe("public catalog context", () => {
     });
     expect(()=>decodeReviewCursor(reviewCursor,"40000000-0000-4000-8000-000000000002"))
       .toThrow(expect.objectContaining({code:"INVALID_REVIEW_CURSOR"}));
+    const variantCursor=encodeVariantCursor({ at:"2026-08-01T00:00:00.000123Z",id:product.product_variants[0]!.id },productId);
+    expect(decodeVariantCursor(variantCursor,productId)).toEqual({
+      at:"2026-08-01T00:00:00.000123Z",id:product.product_variants[0]!.id,
+    });
+    expect(()=>decodeVariantCursor(variantCursor,"40000000-0000-4000-8000-000000000002"))
+      .toThrow(expect.objectContaining({code:"INVALID_VARIANT_CURSOR"}));
     const search = {
       resource_type:"product" as const,resource_id:productId,title:"星环戒指",subtitle:"星环商店",
       image_ref:null,badge:"戒指",score:12,sort_at:"2026-08-01T00:00:00.000Z",metadata:{},
@@ -124,15 +140,28 @@ describe("public catalog service with memory repository", () => {
       { id:reviewId,product_id:productId,reviewer_name:"用户甲",rating:5,body:"很好",published_at:"2026-08-01T00:00:00.000000Z" },
     ];
     const repository=createMemoryCatalogReadRepository({ products:[product],reviews });
+    const service=createPublicCatalogService(repository,()=>"2026-09-04T00:00:00.000Z");
     await expect(repository.listProducts(null,20)).resolves.toEqual({
       items:[expect.objectContaining({ id:productId,variant_count:1,has_variants:true })],nextCursor:null,
     });
     expect((await repository.listProducts(null,20)).items[0]).not.toHaveProperty("product_variants");
-    const first=await repository.readProductDetailSnapshot(productId,null,2);
-    expect(first).toEqual({ product,reviews:{ items:reviews.slice(0,2),summary:{ average:4,total:3 } } });
-    const second=await repository.readProductDetailSnapshot(productId,{ at:reviews[1]!.published_at,id:reviews[1]!.id },2);
-    expect(second).toEqual({ product,reviews:{ items:[reviews[2]],summary:{ average:4,total:3 } } });
-    await expect(repository.readProductDetailSnapshot("40000000-0000-4000-8000-000000000099",null,2)).resolves.toBeNull();
+    const { product_variants,...productBase }=product;
+    const first=await repository.readProductDetailSnapshot(productId,null,2,null,2);
+    expect(first).toEqual({
+      product:productBase,
+      variants:{ items:product_variants,total:1,cursorSources:[{ at:product_variants[0]!.created_at,id:product_variants[0]!.id }] },
+      reviews:{ items:reviews.slice(0,2),summary:{ average:4,total:3 } },
+    });
+    const second=await repository.readProductDetailSnapshot(
+      productId,null,2,{ at:reviews[1]!.published_at,id:reviews[1]!.id },2,
+    );
+    expect(second).toMatchObject({ product:productBase,variants:{ total:1 },reviews:{ items:[reviews[2]],summary:{ average:4,total:3 } } });
+    await expect(repository.readProductDetailSnapshot(
+      "40000000-0000-4000-8000-000000000099",null,2,null,2,
+    )).resolves.toBeNull();
+    const projected=await service.productDetail(productId,null,"20",null,"2");
+    expect(projected.product).not.toHaveProperty("product_variants");
+    expect(projected).toMatchObject({ variants:{ total:1,items:[{ id:product_variants[0]!.id }],next_cursor:null } });
   });
 
   it("returns stable discovery pagination without a database", async () => {
@@ -198,6 +227,19 @@ describe("public catalog routes", () => {
     expect(handled).toBe(true);
     expect(listProducts).toHaveBeenCalledWith("opaque+/cursor=","25");
     expect(sent).toEqual([{ status:200,payload:{ items:[],next_cursor:null } }]);
+  });
+
+  it("forwards independent product variant and review page controls",async()=>{
+    const productDetail=vi.fn(async()=>({ product:{ id:productId } }));
+    const sent:unknown[]=[];
+    const route=createPublicCatalogRoutes({ productDetail } as never,(_response,status,payload)=>sent.push({status,payload}));
+    const handled=await route({
+      req:{ method:"GET",headers:{} } as never,res:{} as never,
+      url:new URL(`http://test/api/products/${productId}/detail?variantCursor=variant-cursor&variantLimit=17&reviewCursor=review-cursor&reviewLimit=5`),
+    });
+    expect(handled).toBe(true);
+    expect(productDetail).toHaveBeenCalledWith(productId,"variant-cursor","17","review-cursor","5");
+    expect(sent).toEqual([{ status:200,payload:{ product:{ id:productId } } }]);
   });
 
   it("uses distinct ETags for distinct pages of the same market version", async () => {

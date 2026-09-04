@@ -34,9 +34,11 @@ export async function listProductCategorySchemas(options:{cursor?:string;limit?:
 
 export async function getProductCommerceDetail(
   productId: string,
-  options: { reviewCursor?:string;reviewLimit?:number } = {},
+  options: { variantCursor?:string;variantLimit?:number;reviewCursor?:string;reviewLimit?:number } = {},
 ): Promise<ProductCommerceDetail> {
   const parameters = new URLSearchParams();
+  if (options.variantCursor) parameters.set("variantCursor",options.variantCursor);
+  if (options.variantLimit) parameters.set("variantLimit",String(options.variantLimit));
   if (options.reviewCursor) parameters.set("reviewCursor",options.reviewCursor);
   if (options.reviewLimit) parameters.set("reviewLimit",String(options.reviewLimit));
   const query = parameters.size ? `?${parameters.toString()}` : "";

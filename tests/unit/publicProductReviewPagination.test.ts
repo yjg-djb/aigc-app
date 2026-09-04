@@ -3,6 +3,7 @@ import { describe,expect,it } from "vitest";
 import {
   initialPublicProductDetailView,
   mergePublicProductReviewPage,
+  mergePublicProductVariantPage,
 } from "../../apps/mobile/src/features/market/publicProductReviewPagination.ts";
 import type { PublicProductDetail } from "../../apps/mobile/src/shared/catalog/publicCatalogTypes.ts";
 
@@ -22,8 +23,9 @@ function detail(ids: readonly string[], nextCursor: string | null, overrides: {
       deliveryDays:{ minimum:7,maximum:14 },afterSalesSummary:"支持质量问题售后",
       shipping:{ method:"快递",fee:0 },priceVersion:overrides.productPriceVersion ?? "price-v1",
       priceUpdatedAt:"2026-09-04T01:00:00.000Z",customizable:true,
-      metadata:overrides.metadata ?? { material:"三层防水",season:"冬季" },variants:[],store:null,
+      metadata:overrides.metadata ?? { material:"三层防水",season:"冬季" },store:null,
     },
+    variants:{ total:2,items:[],nextCursor:"variant-cursor-1" },
     commerce:{
       checkedAt:overrides.checkedAt ?? "2026-09-04T01:01:00.000Z",deliveryDays:{ minimum:7,maximum:14 },
       afterSalesSummary:"支持质量问题售后",shipping:{ method:"快递",fee:0 },
@@ -74,5 +76,32 @@ describe("public product review pagination",()=>{
     expect(merged.reviews.items).toHaveLength(2);
     expect(merged.reviews.nextCursor).toBeNull();
     expect(merged.reviews.capped).toBe(true);
+  });
+});
+
+describe("public product variant pagination",()=>{
+  it("strictly appends disjoint variants while retaining loaded reviews",()=>{
+    const firstDetail=detail(["review-1"],null);
+    const variant=(id:string)=>({ id,productId,name:id,imageUrl:null,attributes:{ size:id },price:100,priceVersion:"price-v1",stock:2 });
+    const first=initialPublicProductDetailView({ ...firstDetail,variants:{ total:2,items:[variant("variant-1")],nextCursor:"variant-cursor-1" } });
+    const page={ ...detail(["review-first-page"],null),variants:{ total:2,items:[variant("variant-2")],nextCursor:null } };
+    const merged=mergePublicProductVariantPage(first,"variant-cursor-1",page,"trace-variant",500);
+    expect(merged.variants.items.map(item=>item.id)).toEqual(["variant-1","variant-2"]);
+    expect(merged.variants.nextCursor).toBeNull();
+    expect(merged.reviews).toBe(first.reviews);
+  });
+
+  it("rejects overlapping or authority-drifted variant continuations",()=>{
+    const variant={ id:"variant-1",productId,name:"规格",imageUrl:null,attributes:{},price:100,priceVersion:"price-v1",stock:2 };
+    const first=initialPublicProductDetailView({ ...detail([],null),variants:{ total:2,items:[variant],nextCursor:"variant-cursor-1" } });
+    expect(()=>mergePublicProductVariantPage(first,"variant-cursor-1",{
+      ...detail([],null),variants:{ total:2,items:[variant],nextCursor:null },
+    },"trace-variant",500)).toThrow(expect.objectContaining({ code:"PUBLIC_PRODUCT_VARIANT_CONTINUATION_INVALID" }));
+    expect(()=>mergePublicProductVariantPage(first,"variant-cursor-1",{
+      ...detail([],null),variants:{ total:3,items:[],nextCursor:null },
+    },"trace-variant",500)).toThrow(expect.objectContaining({ code:"PUBLIC_PRODUCT_VARIANT_CONTINUATION_SCOPE_MISMATCH" }));
+    expect(()=>mergePublicProductVariantPage(first,"variant-cursor-1",{
+      ...detail([],null),variants:{ total:2,items:[],nextCursor:null },
+    },"trace-variant",500)).toThrow(expect.objectContaining({ code:"PUBLIC_PRODUCT_VARIANT_CONTINUATION_INVALID" }));
   });
 });

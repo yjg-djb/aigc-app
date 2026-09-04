@@ -109,7 +109,7 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(statements[0]).not.toContain("jsonb_agg(to_jsonb(variant_projection)");
   });
 
-  it("keeps a 55-variant list row bounded while detail returns the full authoritative set",async()=>{
+  it("keeps a 55-variant list row bounded and pages the authoritative detail set",async()=>{
     const productId="43000000-0000-4000-8000-000000000001";
     const variantIds=Array.from({length:55},(_,index)=>`53000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`);
     await database.query("insert into products(id,store_id,category_id,sku,name,category,description,base_price,status,created_at,updated_at) values($1::uuid,$2::uuid,$3::uuid,'BOUND-55','规格边界商品','戒指','公开列表不携带规格明细',399,'active','2026-09-04T04:00:00Z','2026-09-04T04:00:00Z') on conflict(id) do update set status='active',created_at=excluded.created_at,updated_at=excluded.updated_at",[productId,ids.store,ids.category]);
@@ -119,8 +119,20 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(listed).toMatchObject({ variant_count:55,has_variants:true });
     expect(listed).not.toHaveProperty("product_variants");
     expect(JSON.stringify(listed)).not.toContain("规格 55");
-    await expect(createPostgresCatalogReadRepository(database).readProductDetailSnapshot(productId,null,1))
-      .resolves.toMatchObject({ product:{ id:productId,product_variants:{ length:55 } } });
+    await expect(createPostgresCatalogReadRepository(database).readProductDetailSnapshot(productId,null,21,null,1))
+      .resolves.toMatchObject({ product:{ id:productId },variants:{ total:55,items:{ length:21 } } });
+    const collected:string[]=[];let variantCursor:string|null=null;let firstVariantCursor:string|null=null;
+    for(let pageNumber=0;pageNumber<10;pageNumber+=1){
+      const detail=await service.productDetail(productId,variantCursor,"20",null,"1");
+      expect(detail.product).not.toHaveProperty("product_variants");
+      expect(detail.variants.items.length).toBeLessThanOrEqual(20);
+      collected.push(...detail.variants.items.map(item=>item.id));
+      variantCursor=detail.variants.next_cursor;firstVariantCursor??=variantCursor;
+      if(!variantCursor)break;
+    }
+    expect(collected).toEqual(variantIds);expect(new Set(collected).size).toBe(55);expect(variantCursor).toBeNull();
+    await expect(service.productDetail(ids.product,firstVariantCursor,"20",null,"1"))
+      .rejects.toMatchObject({code:"INVALID_VARIANT_CURSOR",statusCode:400});
   });
 
   it("pages category schemas with two fixed queries, stable cursors, and bounded attributes",async()=>{
@@ -176,19 +188,21 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
   });
 
   it("returns commerce snapshots and stable review cursors", async () => {
-    const first = await service.productDetail(ids.product,null,"1");
+    const first = await service.productDetail(ids.product,null,"20",null,"1");
     expect(first).toMatchObject({
       product:{ id:ids.product },commerce:{ checked_at:"2026-08-02T00:00:00.000Z" },
       reviews:{ average:4.5,total:2,items:[{ id:ids.review1 }] },
     });
     expect(first.reviews.next_cursor).toBeTruthy();
-    const second = await service.productDetail(ids.product,first.reviews.next_cursor,"1");
+    const second = await service.productDetail(ids.product,null,"20",first.reviews.next_cursor,"1");
     expect(second.reviews.items).toMatchObject([{ id:ids.review2 }]);
     await expect(createPostgresCatalogReadRepository(database).readProductDetailSnapshot(
       ids.product,
+      null,
+      3,
       { at:"2000-01-01T00:00:00.000000Z",id:"60000000-0000-4000-8000-000000000099" },
       3,
-    )).resolves.toMatchObject({ product:{ id:ids.product,product_variants:[{ id:ids.variant }] },reviews:{ items:[],summary:{ average:4.5,total:2 } } });
+    )).resolves.toMatchObject({ product:{ id:ids.product },variants:{ items:[{ id:ids.variant }],total:1 },reviews:{ items:[],summary:{ average:4.5,total:2 } } });
   });
 
   it("paginates microsecond reviews without duplicates and rejects a cursor from another product",async()=>{
@@ -199,7 +213,7 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     const expected=(await database.query<{id:string}>("select id::text from product_reviews where product_id=$1::uuid and status='active' order by published_at desc,id desc",[pageProduct])).rows.map(row=>row.id);
     const statements:string[]=[];
     const measuredService=createPublicCatalogService(createPostgresCatalogReadRepository(measuredDatabase(database,statements)),()=>"2026-09-04T03:00:00.000Z");
-    const measuredPage=await measuredService.productDetail(pageProduct,null,"20");
+    const measuredPage=await measuredService.productDetail(pageProduct,null,"20",null,"20");
     expect(statements).toHaveLength(1);
     const reviewStatement=statements[0];
     expect(reviewStatement).toContain("with product_detail as");
@@ -212,7 +226,7 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     let cursor:string|null=null;
     let firstCursor:string|null=null;
     for(let pageNumber=0;pageNumber<10;pageNumber+=1){
-      const page=await service.productDetail(pageProduct,cursor,"20");
+      const page=await service.productDetail(pageProduct,null,"20",cursor,"20");
       expect(page.reviews.items.every(item=>/^2026-09-04T02:00:00\.\d{6}Z$/u.test(String(item.published_at)))).toBe(true);
       collected.push(...page.reviews.items.map(item=>String(item.id)));
       cursor=page.reviews.next_cursor;
@@ -223,7 +237,7 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(new Set(collected).size).toBe(expected.length);
     expect(cursor).toBeNull();
     expect(firstCursor).toBeTruthy();
-    await expect(service.productDetail(ids.product,firstCursor,"20")).rejects.toMatchObject({code:"INVALID_REVIEW_CURSOR",statusCode:400});
+    await expect(service.productDetail(ids.product,null,"20",firstCursor,"20")).rejects.toMatchObject({code:"INVALID_REVIEW_CURSOR",statusCode:400});
   });
 
   it("searches all public resource types with stable pagination", async () => {

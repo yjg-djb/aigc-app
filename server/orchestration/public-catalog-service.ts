@@ -11,15 +11,18 @@ import {
   decodeProductCategoryCursor,
   decodeProductCursor,
   decodeReviewCursor,
+  decodeVariantCursor,
   decodeSearchCursor,
   encodeMarketCursor,
   encodeReviewCursor,
+  encodeVariantCursor,
   encodeSearchCursor,
   latencyBucket,
   normalizeMarketLimit,
   normalizeProductCategoryLimit,
   normalizeProductLimit,
   normalizeReviewLimit,
+  normalizeVariantLimit,
   normalizeSearchLimit,
   normalizeSearchQuery,
   normalizeSearchType,
@@ -124,17 +127,35 @@ export function createPublicCatalogService(
       const page = await repository.listProducts(decodeProductCursor(cursorInput),normalizeProductLimit(limitInput));
       return { items:page.items,next_cursor:page.nextCursor };
     },
-    async productDetail(productIdInput: string, reviewCursorInput: string | null, reviewLimitInput: string | null) {
+    async productDetail(
+      productIdInput: string,
+      variantCursorInput: string | null,
+      variantLimitInput: string | null,
+      reviewCursorInput: string | null,
+      reviewLimitInput: string | null,
+    ) {
       const productId = requirePublicProductId(productIdInput);
+      const variantLimit = normalizeVariantLimit(variantLimitInput);
       const reviewLimit = normalizeReviewLimit(reviewLimitInput);
+      const variantCursor = decodeVariantCursor(variantCursorInput,productId);
       const reviewCursor = decodeReviewCursor(reviewCursorInput,productId);
-      const snapshot = await repository.readProductDetailSnapshot(productId,reviewCursor,reviewLimit+1);
+      const snapshot = await repository.readProductDetailSnapshot(
+        productId,variantCursor,variantLimit+1,reviewCursor,reviewLimit+1,
+      );
       if (!snapshot) throw publicCatalogError("商品不存在或当前不可购买", 404, "PRODUCT_NOT_FOUND");
       const product = snapshot.product;
-      const visible = snapshot.reviews.items.slice(0,reviewLimit);
+      const visibleVariants = snapshot.variants.items.slice(0,variantLimit);
+      const visibleReviews = snapshot.reviews.items.slice(0,reviewLimit);
       const checkedAt = now();
       return {
         product,
+        variants:{
+          total:snapshot.variants.total,
+          items:visibleVariants,
+          next_cursor:snapshot.variants.items.length > variantLimit && visibleVariants.length
+            ? encodeVariantCursor(snapshot.variants.cursorSources[visibleVariants.length-1]!,productId)
+            : null,
+        },
         commerce:{
           delivery_min_days:product.delivery_min_days,
           delivery_max_days:product.delivery_max_days,
@@ -148,9 +169,9 @@ export function createPublicCatalogService(
         reviews:{
           average:snapshot.reviews.summary.average,
           total:snapshot.reviews.summary.total,
-          items:visible.map(productReviewItem),
-          next_cursor:snapshot.reviews.items.length > reviewLimit && visible.length
-            ? encodeReviewCursor(visible[visible.length-1]!,productId)
+          items:visibleReviews.map(productReviewItem),
+          next_cursor:snapshot.reviews.items.length > reviewLimit && visibleReviews.length
+            ? encodeReviewCursor(visibleReviews[visibleReviews.length-1]!,productId)
             : null,
         },
       };

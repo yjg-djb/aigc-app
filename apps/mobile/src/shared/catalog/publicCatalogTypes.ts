@@ -77,7 +77,12 @@ export type PublicProductPage = {
 };
 
 export type PublicProductDetail = {
-  readonly product: PublicProduct;
+  readonly product: Omit<PublicProduct, "variants">;
+  readonly variants: {
+    readonly total: number;
+    readonly items: readonly PublicProductVariant[];
+    readonly nextCursor: string | null;
+  };
   readonly commerce: {
     readonly checkedAt: string;
     readonly deliveryDays: {

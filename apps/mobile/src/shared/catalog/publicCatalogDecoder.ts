@@ -175,13 +175,26 @@ export function decodePublicProductPage(value: unknown): PublicProductPage {
 
 export function decodePublicProductDetail(value: unknown): PublicProductDetail {
   const source = record(value, "productDetail");
+  const product = record(source.product, "productDetail.product");
+  if (Object.prototype.hasOwnProperty.call(product,"product_variants")) invalid("productDetail.product.product_variants");
+  const variants = record(source.variants, "productDetail.variants");
+  const variantItems = array(variants.items, "productDetail.variants.items");
+  const variantTotal = integer(variants.total, "productDetail.variants.total");
+  if (variantTotal > 500 || variantItems.length > 20 || variantItems.length > variantTotal) {
+    invalid("productDetail.variants");
+  }
   const commerce = record(source.commerce, "productDetail.commerce");
   const reviews = record(source.reviews, "productDetail.reviews");
   const minimumDays = integer(commerce.delivery_min_days, "productDetail.commerce.delivery_min_days");
   const maximumDays = integer(commerce.delivery_max_days, "productDetail.commerce.delivery_max_days");
   if (maximumDays < minimumDays) invalid("productDetail.commerce.delivery_max_days");
   return {
-    product: decodePublicProduct(source.product, "productDetail.product"),
+    product: decodePublicProductBase(product, "productDetail.product"),
+    variants: {
+      total:variantTotal,
+      items:variantItems.map((item,index) => decodeVariant(item,`productDetail.variants.items[${index}]`)),
+      nextCursor:opaqueCursor(variants.next_cursor,"productDetail.variants.next_cursor"),
+    },
     commerce: {
       checkedAt: dateText(commerce.checked_at, "productDetail.commerce.checked_at"),
       deliveryDays: { minimum: minimumDays, maximum: maximumDays },

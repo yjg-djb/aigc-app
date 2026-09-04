@@ -80,6 +80,27 @@ function withSelectedVariant(item: ProductDetailItem, variant: ProductVariant): 
   };
 }
 
+function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "undefined";
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  const record=value as Readonly<Record<string,unknown>>;
+  return `{${Object.keys(record).sort().map(key=>`${JSON.stringify(key)}:${canonical(record[key])}`).join(",")}}`;
+}
+
+function commerceDetailAuthority(detail: ProductCommerceDetail): string {
+  return canonical({
+    product:detail.product,
+    variantTotal:detail.variants.total,
+    commerce:{
+      delivery_min_days:detail.commerce.delivery_min_days,delivery_max_days:detail.commerce.delivery_max_days,
+      after_sales_summary:detail.commerce.after_sales_summary,shipping_method:detail.commerce.shipping_method,
+      shipping_fee:detail.commerce.shipping_fee,price_version:detail.commerce.price_version,
+      price_updated_at:detail.commerce.price_updated_at,
+    },
+    reviewAverage:detail.reviews.average,reviewTotal:detail.reviews.total,
+  });
+}
+
 export function ProductDetailPage({
   item,
   customizable,
@@ -103,6 +124,9 @@ export function ProductDetailPage({
   );
   const [commerceError,setCommerceError] = useState("");
   const [commerceRevision,setCommerceRevision] = useState(0);
+  const [variantPageState,setVariantPageState] = useState<"idle" | "loading" | "error">("idle");
+  const [variantPageError,setVariantPageError] = useState("");
+  const [variantPageHistory,setVariantPageHistory] = useState<ProductCommerceDetail["variants"][]>([]);
 
   useEffect(() => {
     if (!item.remoteId) return;
@@ -112,10 +136,13 @@ export function ProductDetailPage({
       setCommerceState("loading");
       setCommerceError("");
     });
-    void getProductCommerceDetail(item.remoteId,{ reviewLimit:6 }).then(result => {
+    void getProductCommerceDetail(item.remoteId,{ variantLimit:20,reviewLimit:6 }).then(result => {
       if (!active) return;
       setCommerceDetail(result);
       setCommerceState("ready");
+      setVariantPageState("idle");
+      setVariantPageError("");
+      setVariantPageHistory([]);
     }).catch(caught => {
       if (!active) return;
       setCommerceDetail(null);
@@ -126,7 +153,7 @@ export function ProductDetailPage({
   },[commerceRevision,item.remoteId]);
 
   const currentCommerceDetail = commerceDetail?.product.id === item.remoteId ? commerceDetail : null;
-  const variants = currentCommerceDetail?.product.product_variants ?? item.variants ?? [];
+  const variants = currentCommerceDetail?.variants.items ?? item.variants ?? [];
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "",
   );
@@ -150,7 +177,7 @@ export function ProductDetailPage({
     price:`¥${Number(currentCommerceDetail.product.base_price).toLocaleString("zh-CN")}`,
     priceVersion:currentCommerceDetail.commerce.price_version,
     variants,
-    variantCount:variants.length,
+    variantCount:currentCommerceDetail.variants.total,
   } : item;
   const purchaseItem = selectedVariant ? withSelectedVariant(authoritativeItem, selectedVariant) : authoritativeItem;
   const selectedVariantDetails = selectedVariant
@@ -167,6 +194,50 @@ export function ProductDetailPage({
     setCommerceDetail(null);
     setCommerceState("loading");
     setCommerceRevision(value => value+1);
+  };
+  const loadMoreVariants = () => {
+    if (!item.remoteId || !currentCommerceDetail?.variants.next_cursor || variantPageState === "loading") return;
+    const cursor = currentCommerceDetail.variants.next_cursor;
+    setVariantPageState("loading");
+    setVariantPageError("");
+    void getProductCommerceDetail(item.remoteId,{ variantCursor:cursor,variantLimit:20,reviewLimit:6 }).then(page => {
+      const current = currentCommerceDetail;
+      if (current.product.id !== item.remoteId || current.variants.next_cursor !== cursor
+        || page.product.id !== item.remoteId || commerceDetailAuthority(page) !== commerceDetailAuthority(current)) {
+        throw new Error("商品规格权威范围已变化，请重新读取详情");
+      }
+      const loaded = new Set([
+        ...variantPageHistory.flatMap(historyPage=>historyPage.items.map(variant=>variant.id)),
+        ...current.variants.items.map(variant => variant.id),
+      ]);
+      const retainedCount=variantPageHistory.reduce((count,historyPage)=>count+historyPage.items.length,0)
+        + current.variants.items.length + page.variants.items.length;
+      if (page.variants.items.some(variant => loaded.has(variant.id) || variant.product_id !== item.remoteId)
+        || (page.variants.next_cursor !== null && page.variants.next_cursor === cursor)
+        || retainedCount > current.variants.total
+        || (page.variants.next_cursor !== null && retainedCount >= current.variants.total)
+        || (page.variants.next_cursor === null && retainedCount !== current.variants.total)) {
+        throw new Error("商品规格续页包含重复记录或游标未推进");
+      }
+      setCommerceDetail({ ...current,variants:{
+        total:current.variants.total,
+        items:page.variants.items,
+        next_cursor:page.variants.next_cursor,
+      } });
+      setVariantPageHistory(history=>[...history,current.variants]);
+      setVariantPageState("idle");
+    }).catch(caught => {
+      setVariantPageState("error");
+      setVariantPageError(caught instanceof Error ? caught.message : "商品规格续页暂时无法加载");
+    });
+  };
+  const showPreviousVariants = () => {
+    const previous=variantPageHistory.at(-1);
+    if (!previous || !currentCommerceDetail || variantPageState === "loading") return;
+    setCommerceDetail({ ...currentCommerceDetail,variants:previous });
+    setVariantPageHistory(history=>history.slice(0,-1));
+    setVariantPageState("idle");
+    setVariantPageError("");
   };
 
   const isOutdoorProduct = ["服装", "滑雪服", "滑雪板"].includes(item.type);
@@ -374,6 +445,26 @@ export function ProductDetailPage({
                   );
                 })}
               </div>
+              {currentCommerceDetail && (variantPageHistory.length > 0 || currentCommerceDetail.variants.next_cursor) && (
+                <div className="mt-3 rounded-xl bg-slate-50 p-3" role={variantPageState === "error" ? "alert" : "status"} aria-live="polite">
+                  <p className={`text-[10px] font-semibold ${variantPageState === "error" ? "text-rose-600" : "text-slate-500"}`}>
+                    {variantPageState === "error" ? variantPageError : `第 ${variantPageHistory.length+1} 页 · 本页 ${variants.length} 个 / 共 ${currentCommerceDetail.variants.total} 个真实规格`}
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={showPreviousVariants} disabled={variantPageHistory.length === 0 || variantPageState === "loading"} aria-label="返回上一页商品规格" className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 disabled:opacity-40">上一页规格</button>
+                    <button
+                      type="button"
+                      onClick={loadMoreVariants}
+                      disabled={!currentCommerceDetail.variants.next_cursor || variantPageState === "loading"}
+                      aria-label={variantPageState === "error" ? "重试当前商品规格页" : "读取下一页商品规格"}
+                      className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-[11px] font-extrabold text-white disabled:opacity-50"
+                    >
+                      {variantPageState === "loading" && <LoaderCircle size={12} className="animate-spin" />}
+                      {variantPageState === "error" ? "重试当前规格页" : variantPageState === "loading" ? "正在读取…" : "下一页规格"}
+                    </button>
+                  </div>
+                </div>
+              )}
               {selectedVariant?.sku && <p className="mt-3 text-[10px] text-slate-400">SKU：{selectedVariant.sku}</p>}
             </section>
           )}

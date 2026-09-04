@@ -81,18 +81,33 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
         nextCursor:page.length > limit && last ? encodeProductCursor(last.created_at,last.id) : null,
       };
     },
-    async readProductDetailSnapshot(productId, cursor, limit) {
-      const product = products.find(item => item.id === productId);
-      if (!product) return null;
+    async readProductDetailSnapshot(productId, variantCursor, variantLimit, reviewCursor, reviewLimit) {
+      const fullProduct = products.find(item => item.id === productId);
+      if (!fullProduct) return null;
+      const { product_variants,...product } = fullProduct;
+      const variants = [...product_variants]
+        .sort((left,right) => left.created_at.localeCompare(right.created_at) || left.id.localeCompare(right.id))
+        .filter(item => !variantCursor || item.created_at > variantCursor.at
+          || (item.created_at === variantCursor.at && item.id > variantCursor.id))
+        .slice(0,variantLimit);
       const productReviews = reviews.filter(item => item.product_id === productId);
       const items = productReviews
         .sort((left,right) => right.published_at.localeCompare(left.published_at) || right.id.localeCompare(left.id))
-        .filter(item => !cursor || item.published_at < cursor.at || (item.published_at === cursor.at && item.id < cursor.id))
-        .slice(0,limit);
+        .filter(item => !reviewCursor || item.published_at < reviewCursor.at
+          || (item.published_at === reviewCursor.at && item.id < reviewCursor.id))
+        .slice(0,reviewLimit);
       const average = productReviews.length
         ? Number((productReviews.reduce((sum,item) => sum+item.rating,0)/productReviews.length).toFixed(1))
         : 0;
-      return { product,reviews:{ items,summary:{ average,total:productReviews.length } } };
+      return {
+        product,
+        variants:{
+          items:variants,
+          total:product_variants.length,
+          cursorSources:variants.map(item => ({ at:item.created_at,id:item.id })),
+        },
+        reviews:{ items,summary:{ average,total:productReviews.length } },
+      };
     },
     async search(input) {
       const query = input.query.toLocaleLowerCase("zh-CN");
