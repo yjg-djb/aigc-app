@@ -51,7 +51,7 @@ export interface CommerceRepository {
   listOrderPage(input?: CommerceOrderPageInput): Promise<CommerceOrderPage>;
   getOrder(orderId: string): Promise<CommerceOrder>;
   getOrderByIdempotencyKey(idempotencyKey: string): Promise<CommerceOrder>;
-  getOrderByIdempotencyKeyWithReceipt(idempotencyKey: string): Promise<CommerceOrderReceipt>;
+  getOrderByIdempotencyKeyWithMetadata(idempotencyKey: string): Promise<CommerceOrderAuthorityRead>;
 }
 
 export type CommercePreflightReceipt = {
@@ -68,6 +68,13 @@ export type CommerceOrderReceipt = {
   readonly traceId: string | null;
   readonly idempotencyKey: string;
   readonly replayed: boolean;
+};
+
+export type CommerceOrderAuthorityRead = {
+  readonly order: CommerceOrder;
+  readonly clientRequestId: string;
+  readonly requestId: string;
+  readonly traceId: string | null;
 };
 
 export type CommerceOrderSubmissionIntentReceipt = {
@@ -300,18 +307,26 @@ export function createCommerceRepository(
       replayed: response.idempotencyReplayed!,
     };
   };
-  const getOrderByIdempotencyKeyWithReceipt = async (idempotencyKeyInput: string): Promise<CommerceOrderReceipt> => {
+  const getOrderByIdempotencyKeyWithMetadata = async (idempotencyKeyInput: string): Promise<CommerceOrderAuthorityRead> => {
     const idempotencyKey = uuid(idempotencyKeyInput, "幂等键");
     const response = await client.requestWithMetadata<unknown>(`/api/orders/by-idempotency/${encodeURIComponent(idempotencyKey)}`, {
       auth: "required",
     });
+    if (response.status !== 200 || response.requestId === null) {
+      throw new MobileApiError({
+        kind: "protocol",
+        code: "COMMERCE_ORDER_AUTHORITY_METADATA_INVALID",
+        message: "订单恢复读取缺少可验证的服务端元数据，请稍后重新查询。",
+        status: response.status,
+        traceId: response.traceId,
+        details: { expectedStatus: 200, requestId: response.requestId },
+      });
+    }
     return {
       order: normalizeOrder(decodeCommerceOrder(response.data)),
       clientRequestId: response.clientRequestId,
       requestId: response.requestId,
       traceId: response.traceId,
-      idempotencyKey,
-      replayed: true,
     };
   };
   return {
@@ -422,10 +437,10 @@ export function createCommerceRepository(
       })));
     },
     async getOrderByIdempotencyKey(idempotencyKey) {
-      return (await getOrderByIdempotencyKeyWithReceipt(idempotencyKey)).order;
+      return (await getOrderByIdempotencyKeyWithMetadata(idempotencyKey)).order;
     },
-    async getOrderByIdempotencyKeyWithReceipt(idempotencyKey) {
-      return getOrderByIdempotencyKeyWithReceipt(idempotencyKey);
+    async getOrderByIdempotencyKeyWithMetadata(idempotencyKey) {
+      return getOrderByIdempotencyKeyWithMetadata(idempotencyKey);
     },
   };
 }

@@ -1919,7 +1919,7 @@ test("creates only pending unpaid orders with an explicit idempotency key", asyn
       requests.push({ path, options });
       return {
         data: orderApiFixture,
-        status: 201,
+        status: path.includes("/by-idempotency/") ? 200 : 201,
         clientRequestId: "client-order-create",
         requestId: "server-order-create",
         traceId: "trace-order-create",
@@ -1940,11 +1940,39 @@ test("creates only pending unpaid orders with an explicit idempotency key", asyn
   const receipt = await repository.createOrderWithReceipt(checkoutFixture, "60000000-0000-4000-8000-000000000009");
   assert.equal(receipt.requestId, "server-order-create");
   assert.equal(receipt.replayed, false);
-  const recovery = await repository.getOrderByIdempotencyKeyWithReceipt(idempotencyKey);
+  const recovery = await repository.getOrderByIdempotencyKeyWithMetadata(idempotencyKey);
   assert.equal(recovery.order.id, order.id);
-  assert.equal(recovery.idempotencyKey, idempotencyKey);
-  assert.equal(recovery.replayed, true);
+  assert.equal(recovery.requestId, "server-order-create");
+  assert.equal("replayed" in recovery, false);
   assert.equal(requests[2].path, `/api/orders/by-idempotency/${idempotencyKey}`);
+});
+
+test("keeps order idempotency recovery as an authority read instead of a synthetic replay receipt", async () => {
+  const idempotencyKey = "60000000-0000-4000-8000-000000000018";
+  for (const response of [
+    { status: 201, requestId: "server-order-recovery", traceId: "trace-order-recovery-status" },
+    { status: 200, requestId: null, traceId: "trace-order-recovery-request" },
+  ]) {
+    const repository = createCommerceRepository({
+      async request() { throw new Error("not used"); },
+      async requestWithMetadata() {
+        return {
+          data: {},
+          status: response.status,
+          clientRequestId: "client-order-recovery",
+          requestId: response.requestId,
+          traceId: response.traceId,
+          idempotencyKey: null,
+          idempotencyReplayed: null,
+        };
+      },
+    });
+    await assert.rejects(repository.getOrderByIdempotencyKeyWithMetadata(idempotencyKey), (error) => (
+      isMobileApiError(error)
+      && error.code === "COMMERCE_ORDER_AUTHORITY_METADATA_INVALID"
+      && error.traceId === response.traceId
+    ));
+  }
 });
 
 test("recovers checkout submission from an account-session server journal", async () => {

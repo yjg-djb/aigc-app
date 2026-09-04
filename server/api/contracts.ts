@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b73";
+export const API_CONTRACT_VERSION = "2026-09-04-b74";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -99,7 +99,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/orders/submission-intents/current?session_binding_id",access:"user",successStatus:200,successShape:"{ intent: OrderSubmissionIntent|null }" },
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/commit",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (path/header key match; fresh 201/replay 200 flag-status pairing)" },
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (path/header key match; verified 200)" },
-  { method:"GET",path:"/api/orders/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"Order" },
+  { method:"GET",path:"/api/orders/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"OwnedOrderDetail (account/key-scoped authority read with Request ID; not a mutation replay receipt)" },
   { method:"GET",path:"/api/orders/:orderId",access:"user",successStatus:200,successShape:"OwnedOrderDetail (exact public projection)" },
   { method:"GET",path:"/api/orders/:orderId/payment",access:"user",successStatus:200,successShape:"PaymentAuthority (bounded attempts, gateway state)" },
   { method:"POST",path:"/api/orders/:orderId/payment-intents",access:"user",successStatus:201,successShape:"PaymentAuthority + IdempotencyReceiptHeaders" },

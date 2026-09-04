@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b73");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b74");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -66,6 +66,7 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents",access:"user",successStatus:201,successShape:"OrderSubmissionIntent + IdempotencyReceiptHeaders (header/body key match; fresh 201/replay 200 flag-status pairing)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/commit",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (path/header key match; fresh 201/replay 200 flag-status pairing)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (path/header key match; verified 200)"});
+    expect(apiContracts).toContainEqual({method:"GET",path:"/api/orders/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"OwnedOrderDetail (account/key-scoped authority read with Request ID; not a mutation replay receipt)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/creations",access:"user",successStatus:201,successShape:"Creation + IdempotencyReceiptHeaders (verified 201 for fresh/replay)"});
     expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)"});
     expect(apiContracts).toContainEqual({method:"DELETE",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)"});
