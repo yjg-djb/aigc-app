@@ -424,6 +424,8 @@ export default function App() {
           <Suspense fallback={<AsyncPageFallback label="正在载入内容详情" />}>
             <ContentDetailView
               item={contentDetail}
+              presentationDemo={presentationDemo}
+              readScope={routeScope}
               onBack={pop}
               onProduct={item => push("productDetail", item)}
               onCustomize={goCustomize}
@@ -503,6 +505,7 @@ export default function App() {
                   onCreatorDetail={item => push("creatorDetail", item)}
                   savedIds={savedIds}
                   onToggleSave={toggleSave}
+                  readScope={routeScope}
                 />
               )}
               {tab === "create" && (

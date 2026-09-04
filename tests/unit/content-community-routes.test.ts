@@ -1,7 +1,7 @@
 import { describe,expect,it,vi } from "vitest";
 
 import { createContentCommunityRoutes } from "../../server/api/routes/content-community-routes.ts";
-import { decodeOwnedCollectionCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,normalizeOwnedCollectionQuery,parseCursor,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
+import { decodeOwnedCollectionCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,encodePublicContentCommentCursor,encodePublicContentFeedCursor,normalizeOwnedCollectionQuery,normalizePublicContentCommentQuery,normalizePublicContentFeedQuery,parseCursor,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 
 const principal={
@@ -84,6 +84,38 @@ describe("content community idempotency receipts",()=>{
     expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Key",key);
     expect(setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed","false");
     expect(send).toHaveBeenCalledWith(expect.anything(),201,item);
+  });
+
+  it("binds public feed and comment cursors to the optional-auth query scope and rejects loose limits",async()=>{
+    const other={...principal,accountId:"90000000-0000-4000-8000-000000000099"};
+    const creationId="90000000-0000-4000-8000-000000000021",commentId="90000000-0000-4000-8000-000000000022";
+    const at="2026-09-05 08:50:20.123456+00";
+    const feedCursor=encodePublicContentFeedCursor(at,creationId,principal.accountId,"recommend");
+    expect(normalizePublicContentFeedQuery({cursor:feedCursor,limit:"20",feed:"recommend"},principal.accountId)).toEqual({cursor:{at,id:creationId},limit:20,feed:"recommend"});
+    expect(()=>normalizePublicContentFeedQuery({cursor:feedCursor,limit:"20",feed:"following"},principal.accountId)).toThrow(expect.objectContaining({code:"CONTENT_FEED_CURSOR_INVALID"}));
+    expect(()=>normalizePublicContentFeedQuery({cursor:feedCursor,limit:"20",feed:"recommend"},other.accountId)).toThrow(expect.objectContaining({code:"CONTENT_FEED_CURSOR_INVALID"}));
+    expect(()=>normalizePublicContentFeedQuery({cursor:null,limit:"0",feed:"recommend"},null)).toThrow(expect.objectContaining({code:"CONTENT_FEED_PAGE_LIMIT_INVALID"}));
+    expect(()=>normalizePublicContentFeedQuery({cursor:null,limit:"2.5",feed:"recommend"},null)).toThrow(expect.objectContaining({code:"CONTENT_FEED_PAGE_LIMIT_INVALID"}));
+    expect(()=>normalizePublicContentFeedQuery({cursor:null,limit:"20",feed:"latest"},null)).toThrow(expect.objectContaining({code:"CONTENT_FEED_FILTER_INVALID"}));
+
+    const commentCursor=encodePublicContentCommentCursor(at,commentId,principal.accountId,creationId);
+    expect(normalizePublicContentCommentQuery({cursor:commentCursor,limit:"30"},principal.accountId,creationId)).toEqual({cursor:{at,id:commentId},limit:30});
+    expect(()=>normalizePublicContentCommentQuery({cursor:commentCursor,limit:"30"},null,creationId)).toThrow(expect.objectContaining({code:"CONTENT_COMMENT_CURSOR_INVALID"}));
+    expect(()=>normalizePublicContentCommentQuery({cursor:commentCursor,limit:"30"},principal.accountId,"90000000-0000-4000-8000-000000000023")).toThrow(expect.objectContaining({code:"CONTENT_COMMENT_CURSOR_INVALID"}));
+    expect(()=>normalizePublicContentCommentQuery({cursor:null,limit:"31"},principal.accountId,creationId)).toThrow(expect.objectContaining({code:"CONTENT_COMMENT_PAGE_LIMIT_INVALID"}));
+  });
+
+  it("reissues repository keysets as scoped public cursors before returning a page",async()=>{
+    const creationId="90000000-0000-4000-8000-000000000031",commentId="90000000-0000-4000-8000-000000000032",at="2026-09-05 08:50:20.654321+00";
+    const listFeed=vi.fn().mockResolvedValue({items:[{id:creationId}],nextCursor:encodeCursor(at,creationId)});
+    const listComments=vi.fn().mockResolvedValue({items:[{id:commentId}],nextCursor:encodeCursor(at,commentId)});
+    const service=createContentCommunityService({ensurePrincipal:vi.fn(),listFeed,listComments} as never);
+    const feedPage=await service.listFeed(principal,{cursor:null,limit:"20",feed:"recommend"});
+    expect(normalizePublicContentFeedQuery({cursor:feedPage.next_cursor,limit:"20",feed:"recommend"},principal.accountId).cursor).toEqual({at,id:creationId});
+    await expect(service.listFeed(null,{cursor:feedPage.next_cursor,limit:"20",feed:"recommend"})).rejects.toMatchObject({code:"CONTENT_FEED_CURSOR_INVALID"});
+    const commentPage=await service.listComments(principal,creationId,{cursor:null,limit:"20"});
+    expect(normalizePublicContentCommentQuery({cursor:commentPage.next_cursor,limit:"20"},principal.accountId,creationId).cursor).toEqual({at,id:commentId});
+    await expect(service.listComments(principal,"90000000-0000-4000-8000-000000000033",{cursor:commentPage.next_cursor,limit:"20"})).rejects.toMatchObject({code:"CONTENT_COMMENT_CURSOR_INVALID"});
   });
 
   it("returns idempotency receipts for favorite set-state and serves exact authority",async()=>{

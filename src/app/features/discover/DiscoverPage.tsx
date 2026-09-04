@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -34,8 +34,11 @@ import { CREATORS, getCreatorMeta } from "./creatorFixtures";
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { UnifiedSearchPanel } from "./UnifiedSearchPanel";
 import type { DiscoverySearchResult } from "./types";
-import { createContentComment,listPublicContentComments,listPublicContentFeed,recordContentShare,setContentFollow,setContentReaction } from "../content/api";
-import type { ContentComment,ContentFeedItem,ContentShareChannel } from "../content/types";
+import { recordContentShare,setContentFollow,setContentReaction } from "../content/api";
+import type { ContentFeedItem,ContentShareChannel } from "../content/types";
+import { usePublicContentFeed } from "../content/usePublicContentFeed";
+import { PublicContentCommentsSheet } from "./PublicContentReadSections";
+import { PublicContentFeedReadControls } from "./PublicContentFeedReadControls";
 
 type DiscoverDestination = "discover" | "create" | "studio" | "market" | "profile";
 type ShareKind = "product" | "scene" | "video";
@@ -75,12 +78,13 @@ export type DiscoverPageProps = {
   onCreatorDetail: (item: ShareItem) => void;
   savedIds: Set<number>;
   onToggleSave: (id: number) => void;
+  readScope:string;
 };
 
 const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 const SOFT_BORDER = "1px solid rgba(10,10,10,0.09)";
 
-export function DiscoverPage({ products, fallbackProducts, getProductById, onNavigate, onDetail, onCustomize, onContentDetail, onCreatorDetail, savedIds, onToggleSave }: DiscoverPageProps) {
+export function DiscoverPage({ products, fallbackProducts, getProductById, onNavigate, onDetail, onCustomize, onContentDetail, onCreatorDetail, savedIds, onToggleSave, readScope }: DiscoverPageProps) {
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [cat, setCat] = useState(0);
@@ -89,11 +93,12 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const [followed, setFollowed] = useState<Set<number|string>>(new Set([1, 3]));
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set(["scene-gift", "video-tryon"]));
   const [savedStoryIds, setSavedStoryIds] = useState<Set<string>>(new Set(["video-snow-kit"]));
+  const [remoteLikedOverrides,setRemoteLikedOverrides]=useState<{readonly scope:string;readonly values:Readonly<Record<string,boolean>>}>({scope:readScope,values:{}});
+  const [remoteSavedOverrides,setRemoteSavedOverrides]=useState<{readonly scope:string;readonly values:Readonly<Record<string,boolean>>}>({scope:readScope,values:{}});
+  const [remoteFollowOverrides,setRemoteFollowOverrides]=useState<{readonly scope:string;readonly values:Readonly<Record<string,boolean>>}>({scope:readScope,values:{}});
   const [commentOpen, setCommentOpen] = useState<ShareItem | null>(null);
-  const [commentDraft, setCommentDraft] = useState("");
   const [localComments, setLocalComments] = useState<Record<string, string[]>>({});
-  const [remoteComments, setRemoteComments] = useState<Record<string,ContentComment[]>>({});
-  const [remoteStories, setRemoteStories] = useState<ShareItem[]>([]);
+  const [remoteCommentCounts,setRemoteCommentCounts]=useState<Record<string,number>>({});
   const [shareOpen, setShareOpen] = useState<ShareItem | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
   const [quickBuyItem, setQuickBuyItem] = useState<ProductItem | null>(null);
@@ -115,9 +120,6 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     { id:"video", label:"视频" },
   ];
   const remoteId = (id:string|number) => typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/iu.test(id);
-  const toggleFollow = (id:number|string) => {const active=!followed.has(id);setFollowed(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});if(remoteId(id))void setContentFollow(String(id),active).catch(()=>setFollowed(current=>{const next=new Set(current);if(active)next.delete(id);else next.add(id);return next;}));};
-  const toggleLike = (id:string) => {const active=!likedIds.has(id);setLikedIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});if(remoteId(id))void setContentReaction(id,"like",active).catch(()=>setLikedIds(current=>{const next=new Set(current);if(active)next.delete(id);else next.add(id);return next;}));};
-  const toggleStorySave = (id:string) => {const active=!savedStoryIds.has(id);setSavedStoryIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});if(remoteId(id))void setContentReaction(id,"save",active).catch(()=>setSavedStoryIds(current=>{const next=new Set(current);if(active)next.delete(id);else next.add(id);return next;}));};
 
   const productShares: ShareItem[] = products.map((product, idx) => {
     const creator = getCreatorMeta(product.creator);
@@ -178,28 +180,28 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     };
   });
 
-  useEffect(()=>{
-    if(presentationDemoEnabled)return;
-    let active=true;
-    void listPublicContentFeed(null,30,feed).then(page=>{
-      if(!active)return;
-      const mapItem=(item:ContentFeedItem):ShareItem|null=>{
-        const related=item.related_product_ids
-          .map(id=>products.find(product=>product.remoteId===id)||fallbackProducts.find(product=>product.remoteId===id))
-          .filter((product):product is ProductItem=>Boolean(product));
-        const product=related[0]||products[0]||fallbackProducts[0];
-        if(!product||!item.cover_url)return null;
-        const creator=getCreatorMeta(item.author.name);
-        return{id:item.id,kind:item.kind,product,title:item.title,desc:item.body,creator:item.author.name,creatorId:item.author.id,avatarImg:item.author.avatar_url||creator.avatarImg,cover:item.cover_url,tag:item.kind==="video"?"视频创作":item.kind==="scene"?"场景灵感":"社区作品",category:product.type,price:product.price,likes:item.like_count,comments:item.comment_count,height:300,videoUrl:item.video_url||undefined,relatedProductIds:related.map(value=>value.id)};
-      };
-      const mapped=page.items.map(mapItem).filter((item):item is ShareItem=>Boolean(item));
-      setRemoteStories(mapped);
-      setLikedIds(current=>new Set([...current,...page.items.filter(item=>item.viewer_liked).map(item=>item.id)]));
-      setSavedStoryIds(current=>new Set([...current,...page.items.filter(item=>item.viewer_saved).map(item=>item.id)]));
-      setFollowed(current=>new Set([...current,...page.items.filter(item=>item.viewer_following).map(item=>item.author.id)]));
-    }).catch(()=>{if(active)setRemoteStories([]);});
-    return()=>{active=false;};
-  },[fallbackProducts,feed,products]);
+  const remoteFeed=usePublicContentFeed({enabled:!presentationDemoEnabled,feed,readScope});
+  const remoteStories=useMemo(()=>remoteFeed.items.map((item:ContentFeedItem):ShareItem|null=>{
+    const related=item.related_product_ids
+      .map(id=>products.find(product=>product.remoteId===id)||fallbackProducts.find(product=>product.remoteId===id))
+      .filter((product):product is ProductItem=>Boolean(product));
+    const product=related[0]||products[0]||fallbackProducts[0];
+    if(!product||!item.cover_url)return null;
+    const creator=getCreatorMeta(item.author.name);
+    return{id:item.id,kind:item.kind,product,title:item.title,desc:item.body,creator:item.author.name,creatorId:item.author.id,avatarImg:item.author.avatar_url||creator.avatarImg,cover:item.cover_url,tag:item.kind==="video"?"视频创作":item.kind==="scene"?"场景灵感":"社区作品",category:product.type,price:product.price,likes:item.like_count,comments:remoteCommentCounts[item.id]??item.comment_count,height:300,videoUrl:item.video_url||undefined,relatedProductIds:related.map(value=>value.id)};
+  }).filter((item):item is ShareItem=>Boolean(item)),[fallbackProducts,products,remoteCommentCounts,remoteFeed.items]);
+  const remoteLiked=useMemo(()=>new Set(remoteFeed.items.filter(item=>item.viewer_liked).map(item=>item.id)),[remoteFeed.items]);
+  const remoteSaved=useMemo(()=>new Set(remoteFeed.items.filter(item=>item.viewer_saved).map(item=>item.id)),[remoteFeed.items]);
+  const remoteFollowed=useMemo(()=>new Set(remoteFeed.items.filter(item=>item.viewer_following).map(item=>item.author.id)),[remoteFeed.items]);
+  const override=(state:{readonly scope:string;readonly values:Readonly<Record<string,boolean>>},id:string,fallback:boolean)=>state.scope===readScope&&state.values[id]!==undefined?Boolean(state.values[id]):fallback;
+  const isLiked=(id:string)=>remoteId(id)?override(remoteLikedOverrides,id,remoteLiked.has(id)):likedIds.has(id);
+  const isSaved=(id:string)=>remoteId(id)?override(remoteSavedOverrides,id,remoteSaved.has(id)):savedStoryIds.has(id);
+  const isFollowed=(id:number|string)=>remoteId(id)?override(remoteFollowOverrides,String(id),remoteFollowed.has(String(id))):followed.has(id);
+  const setOverride=(setter:typeof setRemoteLikedOverrides,id:string,value:boolean)=>setter(current=>({scope:readScope,values:{...(current.scope===readScope?current.values:{}),[id]:value}}));
+  const clearOverride=(setter:typeof setRemoteLikedOverrides,id:string)=>setter(current=>{if(current.scope!==readScope||current.values[id]===undefined)return current;const values={...current.values};delete values[id];return{scope:readScope,values};});
+  const toggleFollow=(id:number|string)=>{if(!remoteId(id)){const active=!followed.has(id);setFollowed(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}const target=String(id),active=!isFollowed(target);setOverride(setRemoteFollowOverrides,target,active);void setContentFollow(target,active).catch(()=>clearOverride(setRemoteFollowOverrides,target));};
+  const toggleLike=(id:string)=>{if(!remoteId(id)){const active=!likedIds.has(id);setLikedIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}const active=!isLiked(id);setOverride(setRemoteLikedOverrides,id,active);void setContentReaction(id,"like",active).catch(()=>clearOverride(setRemoteLikedOverrides,id));};
+  const toggleStorySave=(id:string)=>{if(!remoteId(id)){const active=!savedStoryIds.has(id);setSavedStoryIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}const active=!isSaved(id);setOverride(setRemoteSavedOverrides,id,active);void setContentReaction(id,"save",active).catch(()=>clearOverride(setRemoteSavedOverrides,id));};
 
   const allShares = [...remoteStories, ...sceneShares, ...videoShares, ...productShares];
   const selectUnifiedSearchResult = (result: DiscoverySearchResult) => {
@@ -221,7 +223,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const matchShare = (item: ShareItem) => {
     if (cat !== 0 && item.product.type !== cats[cat]) return false;
     if (contentFilter !== "all" && item.kind !== contentFilter) return false;
-    if (feed === "following" && !followed.has(item.creatorId)) return false;
+    if (feed === "following" && !isFollowed(item.creatorId)) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return [item.title, item.desc, item.creator, item.tag, item.category, item.product.title].some(v => String(v).toLowerCase().includes(q));
@@ -232,7 +234,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const showSceneModules = contentFilter === "all" || contentFilter === "scene" || contentFilter === "video";
   const sceneInspirations = [...videoShares, ...sceneShares]
     .filter(item => contentFilter === "all" || item.kind === contentFilter)
-    .filter(item => feed === "recommend" || followed.has(item.creatorId))
+    .filter(item => feed === "recommend" || isFollowed(item.creatorId))
     .slice(0, 5);
   const standardTryOnProductIds = new Set<number>(TRY_ON_SHARE_STORIES.map(story => story.productId));
   const featuredPosts = [
@@ -296,7 +298,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
       const product = products.find(candidate => candidate.id === item.product.id) ?? item.product;
       return { ...item, product, price: product.price };
     })
-    .filter(item => feed === "recommend" || followed.has(item.creatorId))
+    .filter(item => feed === "recommend" || isFollowed(item.creatorId))
     .filter(item => {
       const q = search.trim().toLowerCase();
       if (!q) return true;
@@ -312,9 +314,9 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     : currentStory.id === spotlightVideo.id
       ? spotlightProducts
       : buildRelatedProducts(currentStory.product);
-  const isCurrentSaved = savedStoryIds.has(currentStory.id);
-  const isCurrentLiked = likedIds.has(currentStory.id);
-  const isFollowingCurrentCreator = followed.has(currentStory.creatorId);
+  const isCurrentSaved = isSaved(currentStory.id);
+  const isCurrentLiked = isLiked(currentStory.id);
+  const isFollowingCurrentCreator = isFollowed(currentStory.creatorId);
   const isCurrentPaused = pausedStoryIds.has(currentStory.id);
   const currentCommentCount = currentStory.comments + (localComments[currentStory.id]?.length ?? 0);
   const hasFlowOverlay = Boolean(commentOpen || shareOpen || quickBuyItem || publishOpen || heroSheetState !== "collapsed");
@@ -407,25 +409,12 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     if (item.kind === "product") onDetail(item.product);
     else setShareOpen(item);
   };
-  const openComments=(item:ShareItem)=>{setHeroSheetState("collapsed");setCommentOpen(item);if(remoteId(item.id))void listPublicContentComments(item.id).then(page=>setRemoteComments(current=>({...current,[item.id]:page.items}))).catch(()=>setRemoteComments(current=>({...current,[item.id]:[]})));};
+  const openComments=(item:ShareItem)=>{setHeroSheetState("collapsed");setCommentOpen(item);};
   const commentSamples = [
     { name:"Yuki", text:"这个礼物场景很有氛围，戒指和项链放在一起比单品图更好理解。", likes:18 },
     { name:"Chen", text:"想看这条项链的上身长度，感觉配毛衣会很好看。", likes:9 },
     { name:"Mina", text:"底部同款入口挺自然，不会挡住视频主体。", likes:6 },
   ];
-  const submitComment = async () => {
-    const text = commentDraft.trim();
-    if (!commentOpen || !text) return;
-    if(remoteId(commentOpen.id)){
-      try{const created=await createContentComment(commentOpen.id,text);setRemoteComments(current=>({...current,[commentOpen.id]:[...(current[commentOpen.id]||[]),created]}));setRemoteStories(current=>current.map(item=>item.id===commentOpen.id?{...item,comments:item.comments+1}:item));setCommentDraft("");}catch{return;}
-      return;
-    }
-    setLocalComments(comments => ({
-      ...comments,
-      [commentOpen.id]: [...(comments[commentOpen.id] ?? []), text],
-    }));
-    setCommentDraft("");
-  };
 
   const RelatedProductSheet = ({ state, setState, products, variant = "compact" }: { state: SheetState; setState: (state: SheetState) => void; products: ProductItem[]; variant?: "hero" | "compact" }) => {
     const [dragStartY, setDragStartY] = useState<number | null>(null);
@@ -670,8 +659,8 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
             <Eye size={12} className="text-muted-foreground" />
           </button>
           <div className="mt-2 flex items-center justify-between">
-            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${likedIds.has(item.id) ? "text-red-500" : "text-muted-foreground"}`}>
-              <Heart size={12} className={likedIds.has(item.id) ? "fill-red-500" : ""} /> {likedIds.has(item.id) ? item.likes + 1 : item.likes}
+            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${isLiked(item.id) ? "text-red-500" : "text-muted-foreground"}`}>
+              <Heart size={12} className={isLiked(item.id) ? "fill-red-500" : ""} /> {isLiked(item.id) ? item.likes + 1 : item.likes}
             </button>
             <button onClick={() => toggleFollow(item.creatorId)} className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
               <img src={item.avatarImg} alt={item.creator} className="w-5 h-5 rounded-full object-cover" />
@@ -717,8 +706,8 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
             <p className="mt-1 text-[11px] leading-relaxed text-white/68 line-clamp-2">{item.desc}</p>
           </button>
           <div className="mt-2 flex items-center justify-between">
-            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${likedIds.has(item.id) ? "text-red-300" : "text-white/62"}`}>
-              <Heart size={12} className={likedIds.has(item.id) ? "fill-red-300" : ""} /> {formatCount(likedIds.has(item.id) ? item.likes + 1 : item.likes)}
+            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${isLiked(item.id) ? "text-red-300" : "text-white/62"}`}>
+              <Heart size={12} className={isLiked(item.id) ? "fill-red-300" : ""} /> {formatCount(isLiked(item.id) ? item.likes + 1 : item.likes)}
             </button>
             <button onClick={() => setSheetState(nextSheetState(sheetState))} className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/78">
               上滑查看同款
@@ -834,6 +823,18 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                 )}
               </div>
 
+              {!presentationDemoEnabled&&<PublicContentFeedReadControls
+                capped={remoteFeed.capped}
+                evidence={remoteFeed.evidence}
+                failure={remoteFeed.failure}
+                loading={remoteFeed.loading}
+                nextCursor={remoteFeed.nextCursor}
+                onLoadMore={()=>{void remoteFeed.loadMore();}}
+                onReload={remoteFeed.reload}
+                pageBusy={remoteFeed.pageBusy}
+                pageFailure={remoteFeed.pageFailure}
+              />}
+
               <div
                 className="absolute right-4 z-10 flex flex-col items-center gap-3 text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.38)] transition-all duration-300 ease-out"
                 style={{bottom: heroSheetState === "collapsed" ? 150 : 350}}
@@ -928,80 +929,17 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
         )}
       </div>
 
-      {commentOpen && (
-        <div
-          className="absolute inset-0 z-50 flex items-end"
-          style={{background:"linear-gradient(180deg, rgba(248,250,252,0.02) 0%, rgba(8,12,26,0.08) 46%, rgba(8,12,26,0.22) 100%)"}}
-        >
-          <div className="w-full rounded-t-[26px] bg-card/98 px-5 pt-3 pb-6 shadow-[0_-20px_52px_rgba(15,23,42,0.22)] ring-1 ring-white/70 backdrop-blur-2xl">
-            <span className="mx-auto mb-3 block h-1.5 w-11 rounded-full bg-slate-300" />
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[17px] font-extrabold leading-tight">评论</p>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  {commentOpen.title} · {commentOpen.comments + (localComments[commentOpen.id]?.length ?? 0)} 条
-                </p>
-              </div>
-              <button onClick={() => setCommentOpen(null)} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-muted" aria-label="关闭评论">
-                <X size={14} />
-              </button>
-            </div>
-
-            <div className="max-h-[250px] space-y-3 overflow-y-auto scrollbar-hide pr-1">
-              {!remoteId(commentOpen.id)&&commentSamples.map(comment => (
-                <div key={`${comment.name}-${comment.text}`} className="flex gap-2.5">
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-extrabold text-slate-600">
-                    {comment.name.slice(0, 1)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[12px] font-extrabold">{comment.name}</p>
-                      <button className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
-                        <Heart size={11} /> {comment.likes}
-                      </button>
-                    </div>
-                    <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{comment.text}</p>
-                  </div>
-                </div>
-              ))}
-              {(remoteComments[commentOpen.id]??[]).map(comment=>(
-                <div key={comment.id} className="flex gap-2.5">
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-extrabold text-slate-600">{comment.author.name.slice(0,1)||"用"}</div>
-                  <div className="min-w-0 flex-1"><p className="text-[12px] font-extrabold">{comment.author.name}</p><p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{comment.body}</p></div>
-                </div>
-              ))}
-              {(localComments[commentOpen.id] ?? []).map((text, index) => (
-                <div key={`local-${index}`} className="flex gap-2.5">
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white" style={{background:AG}}>
-                    我
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-extrabold">我</p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4 flex items-center gap-2 rounded-[18px] bg-muted/60 p-2 shadow-inner">
-              <input
-                value={commentDraft}
-                onChange={event => setCommentDraft(event.target.value)}
-                placeholder="说说你对这个场景的想法"
-                className="min-w-0 flex-1 bg-transparent px-2 text-[13px] outline-none placeholder:text-muted-foreground/60"
-              />
-              <button
-                onClick={submitComment}
-                className="rounded-full px-4 py-2 text-[12px] font-extrabold text-white disabled:opacity-40"
-                style={{background:AG}}
-                disabled={!commentDraft.trim()}
-              >
-                发布
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {commentOpen&&<PublicContentCommentsSheet
+        key={commentOpen.id}
+        item={commentOpen}
+        localComments={localComments[commentOpen.id]??[]}
+        onClose={()=>setCommentOpen(null)}
+        onLocalComment={text=>setLocalComments(current=>({...current,[commentOpen.id]:[...(current[commentOpen.id]??[]),text]}))}
+        onRemoteCreated={content=>{setRemoteCommentCounts(current=>({...current,[commentOpen.id]:content.comment_count}));setCommentOpen(current=>current?{...current,comments:content.comment_count}:current);}}
+        readScope={readScope}
+        remote={remoteId(commentOpen.id)}
+        commentSamples={commentSamples}
+      />}
 
       {shareOpen && (
         <div className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.24)"}}>

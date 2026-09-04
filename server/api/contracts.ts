@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b79";
+export const API_CONTRACT_VERSION = "2026-09-05-b80";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -61,8 +61,8 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"FavoriteState" },
   { method:"POST",path:"/api/favorites",access:"user",successStatus:201,successShape:"FavoriteState + IdempotencyReceiptHeaders" },
   { method:"DELETE",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"FavoriteState + IdempotencyReceiptHeaders" },
-  { method:"GET",path:"/api/content/feed",access:"public",successStatus:200,successShape:"ContentFeedPage" },
-  { method:"GET",path:"/api/content/creations/:creationId",access:"public",successStatus:200,successShape:"PublicContent" },
+  { method:"GET",path:"/api/content/feed",access:"public",successStatus:200,successShape:"ContentFeedPage (optional-auth viewer/feed-bound newest-first keyset cursor; strict limit 1-50)" },
+  { method:"GET",path:"/api/content/creations/:creationId",access:"public",successStatus:200,successShape:"PublicContent (optional-auth target-bound presentation)" },
   { method:"GET",path:"/api/content/publications/mine?cursor&limit",access:"user",successStatus:200,successShape:"{ items: PrivateContentPublication[], next_cursor: string|null }" },
   { method:"POST",path:"/api/content/publications",access:"user",successStatus:201,successShape:"PrivateContentPublication" },
   { method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)" },
@@ -72,7 +72,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"PATCH",path:"/api/admin/content-publication-appeals/:appealId",access:"admin",successStatus:200,successShape:"ContentPublicationAppeal" },
   { method:"PUT",path:"/api/content/creators/:creatorId/follow",access:"user",successStatus:200,successShape:"ContentFollowState + IdempotencyReceiptHeaders (verified 200)" },
   { method:"PUT",path:"/api/content/creations/:creationId/reactions/:kind",access:"user",successStatus:200,successShape:"ContentReactionState + IdempotencyReceiptHeaders (verified 200)" },
-  { method:"GET",path:"/api/content/creations/:creationId/comments",access:"public",successStatus:200,successShape:"ContentCommentPage" },
+  { method:"GET",path:"/api/content/creations/:creationId/comments",access:"public",successStatus:200,successShape:"ContentCommentPage (optional-auth viewer/creation-bound newest-first keyset cursor; strict limit 1-30)" },
   { method:"POST",path:"/api/content/creations/:creationId/comments",access:"user",successStatus:201,successShape:"ContentComment + IdempotencyReceiptHeaders (verified 201 for fresh/replay)" },
   { method:"DELETE",path:"/api/content/comments/:commentId",access:"user",successStatus:200,successShape:"ContentCommentDeletion + IdempotencyReceiptHeaders (verified 200)" },
   { method:"POST",path:"/api/content/creations/:creationId/shares",access:"user",successStatus:201,successShape:"ContentShareReceipt" },

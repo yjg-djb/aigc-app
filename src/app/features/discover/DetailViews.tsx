@@ -1,6 +1,9 @@
 import { Sparkles, ShoppingBag, ChevronLeft, Share2, Play } from "lucide-react";
 import type { ProductItem } from "../catalog/viewModel";
 import type { ShareItem } from "./DiscoverPage";
+import { PublicReadEvidenceList } from "../../components/PublicReadEvidenceList";
+import { PublicReadFailureDetails } from "../../components/PublicReadFailureDetails";
+import { usePublicContentDetail } from "../content/usePublicContentDetail";
 import { getCreatorMeta } from "./creatorFixtures";
 import { PRODUCTS } from "../../demo/fixtures/catalog";
 
@@ -125,19 +128,26 @@ export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustom
   );
 }
 
-export function ContentDetailView({ item, onBack, onProduct, onCustomize, onBuy }: { item: ShareItem; onBack: () => void; onProduct: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onBuy: (item: ProductItem) => void }) {
-  const isVideo = item.kind === "video";
-  const related = item.product;
+export function ContentDetailView({ item, presentationDemo, readScope, onBack, onProduct, onCustomize, onBuy }: { item: ShareItem; presentationDemo:boolean;readScope:string;onBack: () => void; onProduct: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onBuy: (item: ProductItem) => void }) {
+  const remote=/^[0-9a-f]{8}-[0-9a-f-]{27}$/iu.test(item.id)&&!presentationDemo;
+  const read=usePublicContentDetail({contentId:item.id,enabled:remote,readScope});
+  const displayed=read.item?{
+    ...item,title:read.item.title,desc:read.item.body,cover:read.item.cover_url||item.cover,
+    creator:read.item.author.name,creatorId:read.item.author.id,avatarImg:read.item.author.avatar_url||item.avatarImg,
+    likes:read.item.like_count,comments:read.item.comment_count,videoUrl:read.item.video_url||undefined,
+  }:item;
+  const isVideo = displayed.kind === "video";
+  const related = displayed.product;
   return (
     <div className="h-full flex flex-col overflow-hidden bg-background">
       <div className="relative flex-shrink-0" style={{height:330}}>
-        <img src={item.cover} alt={item.title} className="w-full h-full object-cover" />
+        <img src={displayed.cover} alt={displayed.title} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/12 to-black/26" />
-        <button onClick={onBack}
-          className="absolute top-12 left-4 w-9 h-9 rounded-full bg-white/92 flex items-center justify-center shadow-sm">
+        <button onClick={onBack} aria-label="返回内容流"
+          className="absolute left-4 top-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/92 shadow-sm transition-transform active:scale-95">
           <ChevronLeft size={18} />
         </button>
-        <button className="absolute top-12 right-4 w-9 h-9 rounded-full bg-white/92 flex items-center justify-center shadow-sm">
+        <button type="button" disabled aria-label="分享暂未开放" className="absolute right-4 top-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/92 shadow-sm disabled:opacity-60">
           <Share2 size={16} />
         </button>
         {isVideo && (
@@ -153,19 +163,22 @@ export function ContentDetailView({ item, onBack, onProduct, onCustomize, onBuy 
             <span className="rounded-full px-2.5 py-1 text-[10px] font-bold text-white" style={{background:AG}}>{item.tag}</span>
             {item.duration && <span className="rounded-full bg-black/42 px-2.5 py-1 text-[10px] font-bold text-white">{item.duration}</span>}
           </div>
-          <h1 className="text-[24px] font-extrabold leading-tight text-white">{item.title}</h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-white/78">{item.desc}</p>
+          <h1 className="text-[24px] font-extrabold leading-tight text-white">{displayed.title}</h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-white/78">{displayed.desc}</p>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto scrollbar-hide px-5 pt-4 pb-28">
+        {remote&&read.loading&&<p className="mb-3 rounded-xl bg-muted/60 p-3 text-[12px] font-bold text-muted-foreground" aria-live="polite">正在核对真实作品详情…</p>}
+        {remote&&read.failure&&<div className="mb-3 space-y-2 rounded-xl bg-rose-50 p-3 text-[11px] text-rose-800" role="alert"><PublicReadFailureDetails failure={read.failure}/><button type="button" onClick={read.reload} className="min-h-11 rounded-full bg-rose-900 px-4 font-extrabold text-white">重试详情读取</button></div>}
+        {read.evidence&&<div className="mb-3"><PublicReadEvidenceList evidence={[read.evidence]} label="可选登录作品详情展示"/></div>}
         <div className="flex items-center gap-3 rounded-2xl bg-card border border-border p-3.5 shadow-sm">
-          <img src={item.avatarImg} alt={item.creator} className="w-11 h-11 rounded-xl object-cover" />
+          <img src={displayed.avatarImg} alt={displayed.creator} className="w-11 h-11 rounded-xl object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-[14px]">{item.creator}</p>
-            <p className="text-[11px] text-muted-foreground">{item.location ? `${item.location} · ` : ""}{item.likes} 喜欢 · {item.comments} 评论</p>
+            <p className="font-bold text-[14px]">{displayed.creator}</p>
+            <p className="text-[11px] text-muted-foreground">{displayed.location ? `${displayed.location} · ` : ""}{displayed.likes} 喜欢 · {displayed.comments} 评论</p>
           </div>
-          <button className="rounded-xl px-4 py-2 text-[12px] font-bold text-white" style={{background:AG}}>关注</button>
+          <button type="button" disabled className="min-h-11 rounded-xl px-4 text-[12px] font-bold text-white disabled:opacity-60" style={{background:AG}}>关注暂未开放</button>
         </div>
 
         <div className="mt-4 rounded-2xl bg-card border border-border p-4 shadow-sm">
@@ -206,11 +219,11 @@ export function ContentDetailView({ item, onBack, onProduct, onCustomize, onBuy 
       <div className="absolute bottom-0 left-0 right-0 bg-card/96 backdrop-blur-2xl border-t border-border px-5 pt-3 pb-6">
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => onBuy(related)}
-            className="py-3.5 rounded-[15px] bg-muted text-[13px] font-bold text-foreground flex items-center justify-center gap-1.5">
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-[15px] bg-muted py-3.5 text-[13px] font-bold text-foreground transition-transform active:scale-[0.98]">
             <ShoppingBag size={14} /> 购买
           </button>
           <button onClick={() => onCustomize(related)}
-            className="py-3.5 rounded-[15px] text-[13px] font-bold text-white flex items-center justify-center gap-1.5"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-[15px] py-3.5 text-[13px] font-bold text-white transition-transform active:scale-[0.98]"
             style={{background:AG}}>
             <Sparkles size={14} /> 定制同款
           </button>
