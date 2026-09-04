@@ -95,7 +95,6 @@ export function ProductDetailPage({
   onToggleSave,
 }: ProductDetailPageProps) {
   const [scene, setScene] = useState(0);
-  const [followed, setFollowed] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const {
     currentDetail:currentCommerceDetail,loadState:commerceState,loadError:commerceError,retry:retryCommerceDetail,detailRequestId,
@@ -255,11 +254,11 @@ export function ProductDetailPage({
         <img src={sceneImages[scene]} alt={scenes[scene]} className="h-full w-full object-cover transition-all duration-300" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
 
-        <button onClick={onBack} aria-label="返回上一页" className="absolute left-4 top-12 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm">
+        <button onClick={onBack} aria-label="返回上一页" className="absolute left-4 top-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm">
           <ChevronLeft size={18} />
         </button>
         <div className="absolute right-4 top-12 flex gap-2">
-          <button onClick={() => onToggleSave(item.id)} aria-label={liked ? "取消收藏" : "收藏商品"} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-transform active:scale-90">
+          <button onClick={() => onToggleSave(item.id)} aria-label={liked ? "取消收藏" : "收藏商品"} aria-pressed={liked} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-transform active:scale-90">
             <Heart size={16} className={liked ? "fill-red-500 text-red-500" : "text-gray-600"} />
           </button>
           <button type="button" disabled aria-label="商品分享暂未开放" title="商品分享暂未开放" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm backdrop-blur-sm disabled:opacity-60">
@@ -276,7 +275,7 @@ export function ProductDetailPage({
               key={label}
               onClick={() => setScene(index)}
               aria-pressed={index === scene}
-              className="rounded-full px-3 py-1 text-[10px] font-bold transition-all"
+              className="min-h-11 rounded-full px-3 text-[10px] font-bold transition-all"
               style={index === scene
                 ? { background: "rgba(255,255,255,0.95)", color: "#1E293B" }
                 : { background: "rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.85)", backdropFilter: "blur(8px)" }}
@@ -382,7 +381,7 @@ export function ProductDetailPage({
                 <span className="text-[11px] text-muted-foreground">{customizable ? `${creationCount} 次创作` : "提供成品购买"}</span>
               </div>
             </div>
-            <button onClick={() => setFollowed(value => !value)} className="flex-shrink-0 rounded-xl px-4 py-2 text-[12px] font-bold transition-all" style={followed ? { background: "#F3F4F6", color: "#9CA3AF" } : { background: ACTION_GRADIENT, color: "#fff" }}>{followed ? "已关注" : "关注"}</button>
+            <button type="button" disabled aria-label="店铺关注暂未开放" title="店铺关注暂未开放" className="min-h-11 flex-shrink-0 rounded-xl bg-slate-100 px-4 text-[12px] font-bold text-slate-500 disabled:opacity-70">关注暂未开放</button>
           </div>
 
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -448,7 +447,7 @@ export function ProductDetailPage({
             <div className="mb-4 flex items-start gap-3">
               <img src={purchaseItem.img} alt={purchaseItem.title} className="h-14 w-14 rounded-[12px] border border-border object-cover" />
               <div className="min-w-0 flex-1"><p className="text-[16px] font-extrabold leading-tight">{purchaseItem.title}</p><p className="mt-0.5 text-[11px] text-muted-foreground">{selectedVariant ? `${selectedVariant.name} · ${selectedVariantDetails}` : `${item.material} · ${item.size}`} · {customizable ? "预计 7–14 工作日" : "预计 2–5 工作日发货"}</p></div>
-              <button onClick={() => setCheckoutOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-full bg-muted" aria-label="关闭"><X size={14} /></button>
+              <button onClick={() => setCheckoutOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-muted" aria-label="关闭"><X size={14} /></button>
             </div>
             <div className="mb-4 space-y-2 rounded-[14px] bg-muted/45 px-4 py-3">
               {[["商品金额", purchaseItem.price], ["购买方式", customizable ? "购买模板成品" : "直接购买成品"], ["顺丰配送", "已包含"]].map(([key, value]) => (

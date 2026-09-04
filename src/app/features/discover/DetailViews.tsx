@@ -4,6 +4,8 @@ import type { ShareItem } from "./DiscoverPage";
 import { PublicReadEvidenceList } from "../../components/PublicReadEvidenceList";
 import { PublicReadFailureDetails } from "../../components/PublicReadFailureDetails";
 import { usePublicContentDetail } from "../content/usePublicContentDetail";
+import { usePublicContentInteractions } from "../content/usePublicContentInteractions";
+import { PublicContentInteractionFeedback } from "./PublicContentInteractionFeedback";
 import { getCreatorMeta } from "./creatorFixtures";
 import { PRODUCTS } from "../../demo/fixtures/catalog";
 
@@ -28,7 +30,7 @@ export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustom
         <img src={item.cover} alt={item.title} className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/74 via-black/12 to-black/28" />
         <button onClick={onBack}
-          className="absolute left-4 top-12 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 shadow-sm"
+          className="absolute left-4 top-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/92 shadow-sm"
           aria-label="返回">
           <ChevronLeft size={18} />
         </button>
@@ -41,8 +43,8 @@ export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustom
             <p className="truncate text-[22px] font-extrabold leading-tight">{creator.name}</p>
             <p className="mt-1 text-[12px] text-white/78">生活方式定制创作者 · {creator.lvl}</p>
           </div>
-          <button className="rounded-full px-4 py-2 text-[12px] font-extrabold text-white shadow-sm" style={{background:AG}}>
-            关注
+          <button type="button" disabled className="min-h-11 rounded-full bg-slate-200/90 px-4 text-[12px] font-extrabold text-slate-600 shadow-sm disabled:opacity-80" aria-label="创作者关注暂未开放" title="创作者关注暂未开放">
+            关注暂未开放
           </button>
         </div>
       </div>
@@ -114,8 +116,8 @@ export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustom
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-[15px] font-extrabold text-teal-600">{product.price}</span>
                     <div className="flex gap-1.5">
-                      <button onClick={() => onProduct(product)} className="rounded-full bg-muted px-3 py-1.5 text-[10px] font-bold text-foreground">看同款</button>
-                      <button onClick={() => onCustomize(product)} className="rounded-full px-3 py-1.5 text-[10px] font-bold text-white" style={{background:AG}}>定制同款</button>
+                      <button onClick={() => onProduct(product)} className="min-h-11 rounded-full bg-muted px-3 text-[10px] font-bold text-foreground">看同款</button>
+                      <button onClick={() => onCustomize(product)} className="min-h-11 rounded-full px-3 text-[10px] font-bold text-white" style={{background:AG}}>定制同款</button>
                     </div>
                   </div>
                 </div>
@@ -131,11 +133,15 @@ export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustom
 export function ContentDetailView({ item, presentationDemo, readScope, onBack, onProduct, onCustomize, onBuy }: { item: ShareItem; presentationDemo:boolean;readScope:string;onBack: () => void; onProduct: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onBuy: (item: ProductItem) => void }) {
   const remote=/^[0-9a-f]{8}-[0-9a-f-]{27}$/iu.test(item.id)&&!presentationDemo;
   const read=usePublicContentDetail({contentId:item.id,enabled:remote,readScope});
-  const displayed=read.item?{
-    ...item,title:read.item.title,desc:read.item.body,cover:read.item.cover_url||item.cover,
-    creator:read.item.author.name,creatorId:read.item.author.id,avatarImg:read.item.author.avatar_url||item.avatarImg,
-    likes:read.item.like_count,comments:read.item.comment_count,videoUrl:read.item.video_url||undefined,
+  const interactions=usePublicContentInteractions({readScope:`${readScope}:content-detail:${item.id}`});
+  const authority=remote?interactions.authorityFor(item.id)??read.item:null;
+  const displayed=authority?{
+    ...item,title:authority.title,desc:authority.body,cover:authority.cover_url||item.cover,
+    creator:authority.author.name,creatorId:authority.author.id,avatarImg:authority.author.avatar_url||item.avatarImg,
+    likes:authority.like_count,comments:authority.comment_count,videoUrl:authority.video_url||undefined,
   }:item;
+  const followBusy=Boolean(authority&&interactions.isBusy("follow",authority.author.id));
+  const following=authority?.viewer_following??false;
   const isVideo = displayed.kind === "video";
   const related = displayed.product;
   return (
@@ -178,8 +184,9 @@ export function ContentDetailView({ item, presentationDemo, readScope, onBack, o
             <p className="font-bold text-[14px]">{displayed.creator}</p>
             <p className="text-[11px] text-muted-foreground">{displayed.location ? `${displayed.location} · ` : ""}{displayed.likes} 喜欢 · {displayed.comments} 评论</p>
           </div>
-          <button type="button" disabled className="min-h-11 rounded-xl px-4 text-[12px] font-bold text-white disabled:opacity-60" style={{background:AG}}>关注暂未开放</button>
+          <button type="button" onClick={()=>{if(authority)void interactions.follow(authority.author.id,authority.id,!following);}} disabled={!remote||!authority||followBusy} aria-busy={followBusy} aria-pressed={following} aria-label={!remote?"关注暂未开放":followBusy?"正在确认关注状态":following?"取消关注作者":"关注作者"} className="min-h-11 rounded-xl px-4 text-[12px] font-bold text-white transition-transform active:scale-[0.98] disabled:opacity-60" style={{background:AG}}>{!remote?"关注暂未开放":followBusy?"确认中…":following?"已关注":"关注"}</button>
         </div>
+        {remote&&interactions.latest&&<div className="mt-3"><PublicContentInteractionFeedback status={interactions.latest} onRetry={()=>{void interactions.retryLatest();}}/></div>}
 
         <div className="mt-4 rounded-2xl bg-card border border-border p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
