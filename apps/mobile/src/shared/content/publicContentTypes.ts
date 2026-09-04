@@ -73,4 +73,6 @@ export type PublicContentAuthorityRead<T> = {
   readonly traceId: string | null;
 };
 
-export type PublicContentAuthorityEvidence = Omit<PublicContentAuthorityRead<unknown>, "value">;
+export type PublicContentAuthorityEvidence = Omit<PublicContentAuthorityRead<unknown>, "value"> & {
+  readonly page?: number;
+};

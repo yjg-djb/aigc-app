@@ -21,7 +21,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const [draft, setDraft] = useState("");
   const authenticated = comments.sessionStatus === "authenticated";
-  const busy = comments.mutation.busy || comments.sessionBusy;
+  const busy = comments.mutation.busy || comments.sessionBusy || comments.loadingMore;
 
   const submit = async () => {
     const body = draft.normalize("NFKC").replace(/\s+/gu, " ").trim();
@@ -58,6 +58,9 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
                 </View>
               </View>
             )) : null}
+            {comments.state.status === "content" && comments.loadMoreError ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageState}><Text style={styles.stateTitle}>更多评论暂时无法读取</Text><Text style={styles.stateText}>{comments.loadMoreError.message}</Text>{errorMeta(comments.loadMoreError) ? <Text selectable style={styles.stateMeta}>{errorMeta(comments.loadMoreError)}</Text> : null}<Pressable accessibilityRole="button" disabled={busy} onPress={comments.loadMore} style={[styles.stateAction, busy && styles.actionDisabled]}><Text style={styles.stateActionText}>重试当前续页</Text></Pressable></View> : null}
+            {comments.state.status === "content" && comments.state.data.nextCursor && !comments.state.data.capped && !comments.loadMoreError ? <Pressable accessibilityHint="继续读取下一页真实评论，不会发起写入" accessibilityRole="button" accessibilityState={{ busy: comments.loadingMore, disabled: busy }} disabled={busy} onPress={comments.loadMore} style={[styles.loadMore, busy && styles.actionDisabled]}>{comments.loadingMore ? <><ActivityIndicator color={colors.ink} /><Text style={styles.loadMoreText}>正在读取更多评论…</Text></> : <Text style={styles.loadMoreText}>加载更多真实评论</Text>}</Pressable> : null}
+            {comments.state.status === "content" && comments.state.data.capped ? <Text accessibilityLiveRegion="polite" style={styles.capNotice}>本设备已保留前 {comments.maxLoaded} 条真实评论；关闭后重新进入可从最新页读取。</Text> : null}
           </ScrollView>
 
           <View style={styles.composer}>
@@ -97,6 +100,11 @@ const styles = StyleSheet.create({
   stateMeta: { ...typography.utility, color: colors.muted, textAlign: "center", marginTop: spacing.xs },
   stateAction: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center", marginTop: spacing.md },
   stateActionText: { ...typography.label, color: colors.inverse },
+  pageState: { minHeight: 132, alignItems: "center", justifyContent: "center", padding: spacing.md },
+  loadMore: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", marginTop: spacing.md, paddingHorizontal: spacing.md, flexDirection: "row", gap: spacing.xs },
+  loadMoreText: { ...typography.label, color: colors.ink, textAlign: "center" },
+  capNotice: { ...typography.utility, color: colors.muted, textAlign: "center", marginTop: spacing.md, paddingHorizontal: spacing.sm },
+  actionDisabled: { opacity: 0.42 },
   comment: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.softFill },
   avatarPlaceholder: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },

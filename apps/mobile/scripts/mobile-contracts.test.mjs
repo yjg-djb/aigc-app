@@ -1716,12 +1716,12 @@ test("separates anonymous public-content presentation from authenticated authori
   const mutationController = await readFile(new URL("../src/features/content/useContentMutationController.ts", import.meta.url), "utf8");
   const feedback = await readFile(new URL("../src/features/content/ContentMutationFeedbackView.tsx", import.meta.url), "utf8");
   assert.match(actions, /publicContent\.getContentAuthority\(content\.id\)/);
-  assert.match(commentController, /publicContent\.listCommentsAuthority\(contentId, \{ limit: 30 \}\)/);
+  assert.match(commentController, /publicContent\.listCommentsAuthority\(contentId, \{ cursor, limit: PAGE_SIZE \}\)/);
   assert.match(commentController, /publicContent\.getContentAuthority\(contentId\)/);
   assert.match(commentController, /authorityEvidence/);
   assert.match(mutationController, /authorityReads = command\.authorityEvidence\(authoritative\)/);
   assert.match(feedback, /feedback\.authorityReads\.map/);
-  assert.match(feedback, /authorityLabel\(read\.scope\)/);
+  assert.match(feedback, /authorityLabel\(read\.scope, read\.page\)/);
 });
 
 test("bounds public-content feed continuation and fences stale pages after authority changes", async () => {
@@ -4535,4 +4535,20 @@ test("isolates notification list and preference reads while rejecting unstable c
   assert.match(decoder,/通知分页不能包含重复项目/);
   assert.match(continuity,/NOTIFICATION_PAGE_CONTINUITY_INVALID/);
   assert.match(continuity,/page\.nextCursor === requestedCursor/);
+});
+
+test("keeps public comments paginated, bounded, session-fenced, and authority verified without N plus 1 reads",async()=>{
+  const [controller,view,continuity,feedback]=await Promise.all([
+    readFile(new URL("../src/features/content/usePublicContentComments.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/PublicContentCommentsSheet.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/content/publicContentCommentContinuity.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/ContentMutationFeedbackView.tsx",import.meta.url),"utf8"),
+  ]);
+  assert.match(controller,/session\.sessionBinding/);assert.match(controller,/session\.status/);assert.match(controller,/MAX_LOADED = 100/);
+  assert.match(controller,/readBoundedPublicContentCommentAuthority/);assert.match(controller,/listCommentsAuthority\(contentId, \{ cursor, limit: PAGE_SIZE \}\)/);
+  assert.match(controller,/assertPublicContentCommentRevision/);assert.match(controller,/mergePublicContentCommentPage/);
+  assert.doesNotMatch(controller,/items\.map\([^)]*listCommentsAuthority/s);
+  assert.match(continuity,/const maxPages = Math\.ceil\(maxLoaded \/ pageSize\)/);assert.match(continuity,/PUBLIC_CONTENT_COMMENT_CONTINUITY_INVALID/);
+  assert.match(view,/重试当前续页/);assert.match(view,/前 \{comments\.maxLoaded\} 条真实评论/);assert.match(view,/accessibilityLiveRegion="assertive"/);
+  assert.match(feedback,/read\.page/);assert.match(feedback,/authorityKey\(read\)/);
 });

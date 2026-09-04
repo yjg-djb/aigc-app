@@ -19,8 +19,8 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
           {feedback.replayed ? " · 同键重放" : " · 首次处理"}
         </Text>
         {feedback.authorityReads.map((read) => (
-          <Text key={read.scope} selectable style={styles.meta}>
-            {authorityLabel(read.scope)}权威 GET Request ID：{read.requestId}
+          <Text key={authorityKey(read)} selectable style={styles.meta}>
+            {authorityLabel(read.scope, read.page)}权威 GET Request ID：{read.requestId}
             {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
           </Text>
         ))}
@@ -46,14 +46,14 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
       <Text style={styles.body}>{recovery}</Text>
       <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
       {feedback.authorityReads.map((read) => (
-        <Text key={read.scope} selectable style={styles.meta}>
-          本次{authorityLabel(read.scope)}权威 GET Request ID：{read.requestId}
+        <Text key={authorityKey(read)} selectable style={styles.meta}>
+          本次{authorityLabel(read.scope, read.page)}权威 GET Request ID：{read.requestId}
           {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
         </Text>
       ))}
       {feedback.authorityRefreshReads.map((read) => (
-        <Text key={read.scope} selectable style={styles.meta}>
-          已采用{authorityLabel(read.scope)}权威 GET Request ID：{read.requestId}
+        <Text key={authorityKey(read)} selectable style={styles.meta}>
+          已采用{authorityLabel(read.scope, read.page)}权威 GET Request ID：{read.requestId}
           {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
         </Text>
       ))}
@@ -67,8 +67,12 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
   );
 }
 
-function authorityLabel(scope: "content-detail" | "content-comments"): string {
-  return scope === "content-detail" ? "作品详情" : "评论列表";
+function authorityKey(read: { readonly scope: string; readonly page?: number; readonly requestId: string }): string {
+  return `${read.scope}:${read.page ?? 0}:${read.requestId}`;
+}
+
+function authorityLabel(scope: "content-detail" | "content-comments", page?: number): string {
+  return scope === "content-detail" ? "作品详情" : `评论列表${page ? `第 ${page} 页` : ""}`;
 }
 
 const styles = StyleSheet.create({
