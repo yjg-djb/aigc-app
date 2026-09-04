@@ -3630,6 +3630,24 @@ test("keeps after-sales local while publishing uses authoritative typed services
   assert.doesNotMatch(`${publishing}\n${composer}\n${list}\n${profileWorks}\n${repository}\n${controller}`, /\bfetch\s*\(|demoOrders|mock success/i);
 });
 
+test("keeps owned-publication conflict recovery exact, session-fenced, and observable", async () => {
+  const [controller, feedback] = await Promise.all([
+    readFile(new URL("../src/features/publication/useOwnedContentMutationController.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/publication/PublicationMutationFeedback.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(controller, /command\.operation === "content-draft-create"/);
+  assert.match(controller, /mounted\.current && binding\.current === expectedBinding/);
+  assert.match(controller, /collectionRefreshRequested = true/);
+  assert.match(controller, /refreshContentMutationAuthority\(\(\) => ownedContent\.getPublication\(command\.input\.creationId\)\)/);
+  assert.match(controller, /authorityRefreshFailure = refresh\.failure/);
+  assert.doesNotMatch(controller, /catch \{\s*authorityRefreshed = false;/);
+  assert.doesNotMatch(controller, /}\s*input\.refreshAuthority\(\);\s*}/);
+  assert.match(feedback, /collectionRefreshRequested/);
+  assert.match(feedback, /重读失败：/);
+  assert.match(feedback, /refreshFailure\.traceId/);
+  assert.match(feedback, /refreshFailure\?\.status === "authentication-required"/);
+});
+
 test("connects real profile and preference writes while keeping sensitive account actions bounded", async () => {
   const [account, writes, controller, repository, provider] = await Promise.all([
     readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8"),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
+import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";
 import { classifyContentMutationFailure, contentMutationFingerprint, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";
 import { ownedContent } from "../../shared/content/ownedContent.ts";
 import type {
@@ -32,7 +33,13 @@ export type OwnedContentMutationFeedback =
       readonly traceId: string | null;
       readonly replayed: boolean;
     }
-  | ({ readonly status: "failure"; readonly operation: OwnedContentMutationOperation; readonly authorityRefreshed: boolean } & ContentMutationFailure);
+  | ({
+      readonly status: "failure";
+      readonly operation: OwnedContentMutationOperation;
+      readonly authorityRefreshed: boolean;
+      readonly authorityRefreshFailure: ContentAuthorityRefreshFailure | null;
+      readonly collectionRefreshRequested: boolean;
+    } & ContentMutationFailure);
 
 function commandForCreate(input: CreateOwnedDraftInput): MutationCommand {
   return { operation: "content-draft-create", input, fingerprint: contentMutationFingerprint(input) };
@@ -139,22 +146,35 @@ export function useOwnedContentMutationController(input: {
         setPendingState({ binding: expectedBinding, active: false });
       }
       let authorityRefreshed = false;
+      let authorityRefreshFailure: ContentAuthorityRefreshFailure | null = null;
+      let collectionRefreshRequested = false;
       if (failure.retryPolicy === "refresh") {
-        try {
-          if (command.operation !== "content-draft-create") {
-            const authority = await ownedContent.getPublication(command.input.creationId);
+        if (command.operation === "content-draft-create") {
+          if (mounted.current && binding.current === expectedBinding) {
+            input.refreshAuthority();
+            collectionRefreshRequested = true;
+          }
+        } else {
+          const refresh = await refreshContentMutationAuthority(() => ownedContent.getPublication(command.input.creationId));
+          if (refresh.status === "success") {
             if (mounted.current && binding.current === expectedBinding) {
-              input.acceptAuthority(authority);
+              input.acceptAuthority(refresh.authority);
               authorityRefreshed = true;
             }
+          } else {
+            authorityRefreshFailure = refresh.failure;
           }
-        } catch {
-          authorityRefreshed = false;
         }
-        input.refreshAuthority();
       }
       if (mounted.current && binding.current === expectedBinding) {
-        publishFeedback({ status: "failure", operation: command.operation, authorityRefreshed, ...failure });
+        publishFeedback({
+          status: "failure",
+          operation: command.operation,
+          authorityRefreshed,
+          authorityRefreshFailure,
+          collectionRefreshRequested,
+          ...failure,
+        });
       }
     } finally {
       inFlight.current = false;

@@ -23,13 +23,22 @@ export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDis
       </View>
     );
   }
-  const signIn = feedback.retryPolicy === "sign-in";
+  const refreshFailure = feedback.authorityRefreshFailure;
+  const signIn = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";
   const retry = feedback.retryPolicy === "same-key";
+  const recovery = feedback.authorityRefreshed
+    ? "已重新读取并采用最新作品状态。"
+    : feedback.collectionRefreshRequested
+      ? "已请求重新读取个人作品列表。"
+      : refreshFailure
+        ? "自动重读失败，请按错误信息恢复后重新读取。"
+        : "";
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.panel, styles.failure]}>
       <Text accessibilityRole="header" style={styles.title}>{feedback.kind === "offline" ? "网络不可用" : feedback.kind === "conflict" ? "作品状态已变化" : signIn ? "需要重新登录" : "内容写入未确认"}</Text>
-      <Text style={styles.body}>{feedback.message}{feedback.authorityRefreshed ? " 已重新读取最新作品状态。" : ""}</Text>
+      <Text style={styles.body}>{feedback.message}{recovery ? ` ${recovery}` : ""}</Text>
       <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
+      {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
       {retry || signIn ? <Pressable accessibilityHint={retry ? "保留原幂等键重新确认同一次写入" : "使用系统浏览器完成安全登录"} accessibilityRole="button" onPress={retry ? onRetry : onSignIn} style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}><Text style={styles.primaryActionText}>{retry ? "使用同一请求重试" : "安全登录"}</Text></Pressable> : null}
       {!retry && !signIn ? <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}><Text style={styles.secondaryActionText}>关闭提示</Text></Pressable> : null}
     </View>
