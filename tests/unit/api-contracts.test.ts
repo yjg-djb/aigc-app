@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b70");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b71");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -54,6 +54,8 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/display/sessions/:sessionId/cancel",access:"user",successStatus:200,successShape:"DisplayGenerationSession (matching header/body key, verified 200 status-header pairing, exact session version, atomic cancellation, requested-to-cancelled worker convergence, exact authority re-read)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/generations/:generationId/cancel",access:"user",successStatus:200,successShape:"GenerationJob (matching header/body key, verified 200 status-header pairing, exact observed status and attempt, atomic reservation settlement, requested-to-cancelled worker convergence, exact authority re-read)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/ai/design/sessions",access:"user",successStatus:201,successShape:"DesignSession (matching header/body key, normalized bounded input, atomic account-scoped create receipt, fresh 201/replay 200 status-header pairing, exact authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/account/profile",access:"user",successStatus:200,successShape:"AccountProfile (matching header/body key, fresh/replay flag, verified 200 status, versioned input-bound receipt, exact account authority re-read)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences (matching header/body key, fresh/replay flag, verified 200 status, versioned input-bound receipt, exact account authority re-read)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)"});
     expect(apiContracts).toContainEqual({
       method: "GET",

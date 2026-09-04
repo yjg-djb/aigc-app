@@ -15,8 +15,9 @@ describe("account service boundary",()=>{
     const buyerA=principal("11111111-1111-4111-8111-111111111111","a@example.test");
     const buyerB=principal("22222222-2222-4222-8222-222222222222","b@example.test");
     const key="33333333-3333-4333-8333-333333333333";
-    const updated=await service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key });
-    await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key })).resolves.toEqual(updated);
+    const first=await service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key }),updated=first.item;
+    expect(first.replayed).toBe(false);
+    await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key })).resolves.toEqual({item:updated,replayed:true});
     await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"变更载荷",bio:null,avatar_url:null,idempotency_key:key })).rejects.toMatchObject({ statusCode:409,code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
     await expect(service.getCenter(buyerB)).resolves.toMatchObject({ profile:{ display_name:"b" } });
     expect((await service.getCenter(buyerB)).profile.bio).toBeNull();

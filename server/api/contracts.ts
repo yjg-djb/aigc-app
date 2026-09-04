@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b70";
+export const API_CONTRACT_VERSION = "2026-09-04-b71";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -20,9 +20,9 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/search",access:"public",successStatus:200,successShape:"DiscoverySearchPage" },
   { method:"GET",path:"/api/market/experience",access:"public",successStatus:200,successShape:"PublicMarketExperience" },
   { method:"GET",path:"/api/account",access:"user",successStatus:200,successShape:"AccountCenter" },
-  { method:"PATCH",path:"/api/account/profile",access:"user",successStatus:200,successShape:"AccountProfile" },
+  { method:"PATCH",path:"/api/account/profile",access:"user",successStatus:200,successShape:"AccountProfile (matching header/body key, fresh/replay flag, verified 200 status, versioned input-bound receipt, exact account authority re-read)" },
   { method:"GET",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences" },
-  { method:"PATCH",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences" },
+  { method:"PATCH",path:"/api/account/preferences",access:"user",successStatus:200,successShape:"AccountPreferences (matching header/body key, fresh/replay flag, verified 200 status, versioned input-bound receipt, exact account authority re-read)" },
   { method:"POST",path:"/api/account/exports",access:"user",successStatus:202,successShape:"AccountDataExport" },
   { method:"POST",path:"/api/account/exports/:exportId/download",access:"user",successStatus:200,successShape:"AccountExportDownload" },
   { method:"POST",path:"/api/account/deletion",access:"user",successStatus:202,successShape:"AccountDeletionRequest" },

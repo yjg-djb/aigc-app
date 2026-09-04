@@ -56,6 +56,8 @@ export type MobileAccountPreferencesUpdate = {
 export type VerifiedMobileAccountMutation = VerifiedMobileAccount & {
   readonly mutationRequestId: string;
   readonly mutationTraceId: string | null;
+  readonly idempotencyKey: string;
+  readonly replayed: boolean;
 };
 
 export interface MobileAccountSessionRepository {
@@ -173,6 +175,27 @@ function requiredRequestId(response: MobileApiResponse<unknown>, operation: stri
   return response.requestId;
 }
 
+function requiredIdempotencyReceipt(response: MobileApiResponse<unknown>, key: string, operation: string): boolean {
+  const replayed = response.idempotencyReplayed;
+  if (response.status !== 200 || response.idempotencyKey !== key || replayed === null) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "ACCOUNT_MUTATION_IDEMPOTENCY_RECEIPT_INVALID",
+      message: `${operation}响应缺少可验证的幂等回执，不能确认写入结果。`,
+      status: response.status,
+      traceId: response.traceId,
+      details: {
+        expectedKey: key,
+        receivedKey: response.idempotencyKey,
+        replayed,
+        expectedStatus: 200,
+        receivedStatus: response.status,
+      },
+    });
+  }
+  return replayed;
+}
+
 function decodeProfile(value: unknown): MobileAccountProfile {
   const profile = record(value, "账号资料");
   const accountStatus = stringValue(profile.account_status, "账号状态");
@@ -265,6 +288,8 @@ export function createAccountSessionRepository(client: MobileApiClient): MobileA
     operation: string,
     mutationVersion: number,
     selectVersion: (account: MobileAccountCenter) => number,
+    key: string,
+    replayed: boolean,
   ): Promise<VerifiedMobileAccountMutation> {
     const mutationRequestId = requiredRequestId(response, operation);
     const verified = await verify();
@@ -275,6 +300,8 @@ export function createAccountSessionRepository(client: MobileApiClient): MobileA
       ...verified,
       mutationRequestId,
       mutationTraceId: response.traceId,
+      idempotencyKey: key,
+      replayed,
     };
   }
 
@@ -289,11 +316,17 @@ export function createAccountSessionRepository(client: MobileApiClient): MobileA
         idempotencyKey: key,
         body,
       });
+      const replayed = requiredIdempotencyReceipt(response, key, "资料写入");
       const profile = decodeProfile(response.data);
-      if (profile.version !== input.expectedVersion + 1) {
-        throw protocolError("资料写入响应的版本没有按合同递增。");
+      if (
+        profile.version !== input.expectedVersion + 1
+        || profile.displayName !== body.display_name
+        || profile.bio !== body.bio
+        || profile.avatarUrl !== body.avatar_url
+      ) {
+        throw protocolError("资料写入响应未绑定当前输入或递增后的版本。");
       }
-      return authoritativeResult(response, "资料写入", profile.version, (account) => account.profile.version);
+      return authoritativeResult(response, "资料写入", profile.version, (account) => account.profile.version, key, replayed);
     },
     async updatePreferences(input) {
       const body = normalizedPreferences(input);
@@ -304,11 +337,19 @@ export function createAccountSessionRepository(client: MobileApiClient): MobileA
         idempotencyKey: key,
         body,
       });
+      const replayed = requiredIdempotencyReceipt(response, key, "偏好写入");
       const preferences = decodePreferences(response.data);
-      if (preferences.version !== input.expectedVersion + 1) {
-        throw protocolError("偏好写入响应的版本没有按合同递增。");
+      if (
+        preferences.version !== input.expectedVersion + 1
+        || preferences.autoSaveCreations !== body.auto_save_creations
+        || preferences.publishPublicByDefault !== body.publish_public_by_default
+        || preferences.personalizedRecommendations !== body.personalized_recommendations
+        || preferences.analyticsConsent !== body.analytics_consent
+        || preferences.discoverableProfile !== body.discoverable_profile
+      ) {
+        throw protocolError("偏好写入响应未绑定当前输入或递增后的版本。");
       }
-      return authoritativeResult(response, "偏好写入", preferences.version, (account) => account.preferences.version);
+      return authoritativeResult(response, "偏好写入", preferences.version, (account) => account.preferences.version, key, replayed);
     },
   };
 }

@@ -79,6 +79,11 @@ export interface AccountPreferencesInput extends Omit<AccountPreferences,"versio
   readonly idempotency_key: string;
 }
 
+export interface AccountMutationResult<T> {
+  readonly item: T;
+  readonly replayed: boolean;
+}
+
 export interface AccountExportDownload {
   readonly filename: string;
   readonly inline_data: unknown;
@@ -87,8 +92,8 @@ export interface AccountExportDownload {
 export interface AccountRepository {
   ensureIdentity(principal: IdentityPrincipal): Promise<void>;
   getCenter(accountId: string): Promise<AccountCenter>;
-  updateProfile(accountId: string, input: AccountProfileInput, fingerprint: string): Promise<AccountProfile>;
-  updatePreferences(accountId: string, input: AccountPreferencesInput, fingerprint: string): Promise<AccountPreferences>;
+  updateProfile(accountId: string, input: AccountProfileInput, fingerprint: string): Promise<AccountMutationResult<AccountProfile>>;
+  updatePreferences(accountId: string, input: AccountPreferencesInput, fingerprint: string): Promise<AccountMutationResult<AccountPreferences>>;
   requestExport(accountId: string, idempotencyKey: string, fingerprint: string): Promise<AccountDataExport>;
   downloadExport(accountId: string, exportId: string): Promise<AccountExportDownload>;
   requestDeletion(accountId: string, idempotencyKey: string, fingerprint: string): Promise<AccountDeletionRequest>;

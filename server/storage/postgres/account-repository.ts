@@ -212,7 +212,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await setAccountContext(transaction,accountId);
         await lockAction(transaction,accountId,"profile.update",input.idempotency_key);
         const replay = await existingAction<AccountProfile>(transaction,accountId,"profile.update",input.idempotency_key,fingerprint);
-        if (replay) return replay;
+        if (replay) return { item:replay,replayed:true };
         const result = await transaction.query<ProfileRow>(`
           update profiles set display_name=$3,bio=$4,avatar_url=$5,
             profile_version=profile_version+1,updated_at=now()
@@ -224,7 +224,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         const response = mapProfile(row);
         await recordEvent(transaction,accountId,"profile.updated",{ version:response.version });
         await rememberAction(transaction,accountId,"profile.update",input.idempotency_key,fingerprint,response);
-        return response;
+        return { item:response,replayed:false };
       });
     },
 
@@ -233,7 +233,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await setAccountContext(transaction,accountId);
         await lockAction(transaction,accountId,"preferences.update",input.idempotency_key);
         const replay = await existingAction<AccountPreferences>(transaction,accountId,"preferences.update",input.idempotency_key,fingerprint);
-        if (replay) return replay;
+        if (replay) return { item:replay,replayed:true };
         const result = await transaction.query<PreferenceRow>(`
           update account_preferences set auto_save_creations=$3,publish_public_by_default=$4,
             personalized_recommendations=$5,analytics_consent=$6,discoverable_profile=$7,
@@ -248,7 +248,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         const response = mapPreferences(row);
         await recordEvent(transaction,accountId,"preferences.updated",{ version:response.version });
         await rememberAction(transaction,accountId,"preferences.update",input.idempotency_key,fingerprint,response);
-        return response;
+        return { item:response,replayed:false };
       });
     },
 

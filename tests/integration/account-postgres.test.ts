@@ -32,19 +32,20 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
 
   it("keeps two real identities isolated and versioned",async()=>{
     const key="a3000000-0000-4000-8000-000000000003";
-    const updated=await service.updateProfile(buyerA,{ expected_version:1,display_name:"A 的新昵称",bio:"只属于 A",avatar_url:null,idempotency_key:key });
+    const first=await service.updateProfile(buyerA,{ expected_version:1,display_name:"A 的新昵称",bio:"只属于 A",avatar_url:null,idempotency_key:key }),updated=first.item;
+    expect(first.replayed).toBe(false);
     expect(updated.version).toBe(2);
-    await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"A 的新昵称",bio:"只属于 A",avatar_url:null,idempotency_key:key })).resolves.toEqual(updated);
+    await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"A 的新昵称",bio:"只属于 A",avatar_url:null,idempotency_key:key })).resolves.toEqual({item:updated,replayed:true});
     await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"冲突载荷",bio:null,avatar_url:null,idempotency_key:key })).rejects.toMatchObject({ statusCode:409,code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
     await expect(service.getCenter(buyerB)).resolves.toMatchObject({ profile:{ display_name:"买家 B",bio:null,version:1 } });
   });
 
   it("persists privacy preferences per account",async()=>{
-    const preferences=await service.updatePreferences(buyerA,{
+    const result=await service.updatePreferences(buyerA,{
       expected_version:1,auto_save_creations:false,publish_public_by_default:false,personalized_recommendations:false,
       analytics_consent:true,discoverable_profile:false,idempotency_key:"a4000000-0000-4000-8000-000000000004",
     });
-    expect(preferences).toMatchObject({ version:2,analytics_consent:true,discoverable_profile:false });
+    expect(result).toMatchObject({ replayed:false,item:{ version:2,analytics_consent:true,discoverable_profile:false } });
     expect((await service.getCenter(buyerB)).preferences.analytics_consent).toBe(false);
   });
 

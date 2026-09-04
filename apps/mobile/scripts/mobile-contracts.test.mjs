@@ -543,6 +543,8 @@ test("writes account profile with version and idempotency before an authoritativ
           clientRequestId: "client-write",
           requestId: "server-write",
           traceId: "trace-write",
+          idempotencyKey,
+          idempotencyReplayed: false,
         };
       }
       return {
@@ -581,6 +583,8 @@ test("writes account profile with version and idempotency before an authoritativ
   });
   assert.equal(calls[1].path, "/api/account");
   assert.equal(result.mutationRequestId, "server-write");
+  assert.equal(result.idempotencyKey, idempotencyKey);
+  assert.equal(result.replayed, false);
   assert.equal(result.requestId, "server-read");
   assert.equal(result.account.profile.version, 2);
 });
@@ -599,6 +603,8 @@ test("writes account preferences only after the server version advances and re-r
           clientRequestId: "client-write",
           requestId: "server-write-preferences",
           traceId: null,
+          idempotencyKey,
+          idempotencyReplayed: false,
         };
       }
       return {
@@ -639,6 +645,8 @@ test("does not claim account-write success without auditable metadata or a valid
         clientRequestId: "client-write",
         requestId: null,
         traceId: "trace-missing",
+        idempotencyKey: "10000000-0000-4000-8000-000000000012",
+        idempotencyReplayed: false,
       };
     },
   });
@@ -659,6 +667,8 @@ test("does not claim account-write success without auditable metadata or a valid
         clientRequestId: "client-write",
         requestId: "server-write",
         traceId: null,
+        idempotencyKey: "10000000-0000-4000-8000-000000000013",
+        idempotencyReplayed: false,
       };
     },
   });
@@ -669,6 +679,40 @@ test("does not claim account-write success without auditable metadata or a valid
     expectedVersion: 1,
     idempotencyKey: "10000000-0000-4000-8000-000000000013",
   }), (error) => isMobileApiError(error) && error.code === "ACCOUNT_RESPONSE_INVALID");
+
+  for (const malformed of [
+    { status: 200, idempotencyKey: null, idempotencyReplayed: null, traceId: "trace-account-receipt" },
+    { status: 201, idempotencyKey: "10000000-0000-4000-8000-000000000014", idempotencyReplayed: false, traceId: "trace-account-status" },
+  ]) {
+    let authorityReads = 0;
+    const repository = createAccountSessionRepository({
+      request() { throw new Error("not used"); },
+      async requestWithMetadata(path) {
+        if (path === "/api/account") authorityReads += 1;
+        return {
+          data: accountCenterFixture.profile,
+          status: malformed.status,
+          clientRequestId: "client-write",
+          requestId: "server-write",
+          traceId: malformed.traceId,
+          idempotencyKey: malformed.idempotencyKey,
+          idempotencyReplayed: malformed.idempotencyReplayed,
+        };
+      },
+    });
+    await assert.rejects(repository.updateProfile({
+      displayName: "测试用户",
+      bio: "移动端真实资料",
+      avatarUrl: "https://assets.example.com/avatar.png",
+      expectedVersion: 1,
+      idempotencyKey: "10000000-0000-4000-8000-000000000014",
+    }), (error) => (
+      isMobileApiError(error)
+      && error.code === "ACCOUNT_MUTATION_IDEMPOTENCY_RECEIPT_INVALID"
+      && error.traceId === malformed.traceId
+    ));
+    assert.equal(authorityReads, 0);
+  }
 });
 
 test("keeps account mutation retry policy explicit and session-bound keys unique", () => {
