@@ -16,6 +16,7 @@ import {
   normalizeProductCategoryLimit,
   normalizeProductLimit,
   normalizeReviewLimit,
+  type PublicProduct,
 } from "../../server/context/public-catalog.ts";
 import { createPublicCatalogService } from "../../server/orchestration/public-catalog-service.ts";
 import { createPublicCatalogRoutes } from "../../server/api/routes/public-catalog-routes.ts";
@@ -28,6 +29,14 @@ const marketVersion = {
   id:"70000000-0000-4000-8000-000000000001",version_no:1,label:"八月精选",status:"published" as const,
   cache_version:"71000000-0000-4000-8000-000000000001",layout:{},effective_from:"2026-08-01T00:00:00.000Z",
   effective_until:null,published_at:"2026-08-01T00:00:00.000Z",
+};
+const product: PublicProduct = {
+  id:productId,store_id:null,sku:null,name:"星环戒指",category:"戒指",category_id:null,brand_id:null,ip_license_id:null,
+  catalog_attributes:{},resource_type:"product",description:"纪念星轨设计",cover_url:null,gallery:[],base_price:199,
+  currency:"CNY",delivery_min_days:7,delivery_max_days:14,after_sales_summary:"支持质量问题售后",shipping_method:"快递",
+  shipping_fee:0,price_version:"price-v1",price_updated_at:"2026-08-01T00:00:00.000Z",customizable:true,
+  customization_schema:{},status:"active",metadata:{},created_at:"2026-08-01T00:00:00.000Z",
+  updated_at:"2026-08-01T00:00:00.000Z",product_variants:[],stores:null,
 };
 
 describe("public catalog context", () => {
@@ -109,11 +118,12 @@ describe("public catalog service with memory repository", () => {
       { id:"60000000-0000-4000-8000-000000000002",product_id:productId,reviewer_name:"用户乙",rating:4,body:"不错",published_at:"2026-08-02T00:00:00.000000Z" },
       { id:reviewId,product_id:productId,reviewer_name:"用户甲",rating:5,body:"很好",published_at:"2026-08-01T00:00:00.000000Z" },
     ];
-    const repository=createMemoryCatalogReadRepository({ reviews });
-    const first=await repository.readProductReviewPage(productId,null,2);
-    expect(first).toEqual({ items:reviews.slice(0,2),summary:{ average:4,total:3 } });
-    const second=await repository.readProductReviewPage(productId,{ at:reviews[1]!.published_at,id:reviews[1]!.id },2);
-    expect(second).toEqual({ items:[reviews[2]],summary:{ average:4,total:3 } });
+    const repository=createMemoryCatalogReadRepository({ products:[product],reviews });
+    const first=await repository.readProductDetailSnapshot(productId,null,2);
+    expect(first).toEqual({ product,reviews:{ items:reviews.slice(0,2),summary:{ average:4,total:3 } } });
+    const second=await repository.readProductDetailSnapshot(productId,{ at:reviews[1]!.published_at,id:reviews[1]!.id },2);
+    expect(second).toEqual({ product,reviews:{ items:[reviews[2]],summary:{ average:4,total:3 } } });
+    await expect(repository.readProductDetailSnapshot("40000000-0000-4000-8000-000000000099",null,2)).resolves.toBeNull();
   });
 
   it("returns stable discovery pagination without a database", async () => {

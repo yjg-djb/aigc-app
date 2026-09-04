@@ -128,10 +128,10 @@ export function createPublicCatalogService(
       const productId = requirePublicProductId(productIdInput);
       const reviewLimit = normalizeReviewLimit(reviewLimitInput);
       const reviewCursor = decodeReviewCursor(reviewCursorInput,productId);
-      const product = await repository.findProduct(productId);
-      if (!product) throw publicCatalogError("商品不存在或当前不可购买", 404, "PRODUCT_NOT_FOUND");
-      const reviewSnapshot = await repository.readProductReviewPage(productId,reviewCursor,reviewLimit+1);
-      const visible = reviewSnapshot.items.slice(0,reviewLimit);
+      const snapshot = await repository.readProductDetailSnapshot(productId,reviewCursor,reviewLimit+1);
+      if (!snapshot) throw publicCatalogError("商品不存在或当前不可购买", 404, "PRODUCT_NOT_FOUND");
+      const product = snapshot.product;
+      const visible = snapshot.reviews.items.slice(0,reviewLimit);
       const checkedAt = now();
       return {
         product,
@@ -146,10 +146,10 @@ export function createPublicCatalogService(
           checked_at:checkedAt,
         },
         reviews:{
-          average:reviewSnapshot.summary.average,
-          total:reviewSnapshot.summary.total,
+          average:snapshot.reviews.summary.average,
+          total:snapshot.reviews.summary.total,
           items:visible.map(productReviewItem),
-          next_cursor:reviewSnapshot.items.length > reviewLimit && visible.length
+          next_cursor:snapshot.reviews.items.length > reviewLimit && visible.length
             ? encodeReviewCursor(visible[visible.length-1]!,productId)
             : null,
         },

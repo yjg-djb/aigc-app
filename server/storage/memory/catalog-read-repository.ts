@@ -77,10 +77,9 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
         nextCursor:page.length > limit && last ? encodeProductCursor(last.created_at,last.id) : null,
       };
     },
-    async findProduct(productId) {
-      return products.find(item => item.id === productId) || null;
-    },
-    async readProductReviewPage(productId, cursor, limit) {
+    async readProductDetailSnapshot(productId, cursor, limit) {
+      const product = products.find(item => item.id === productId);
+      if (!product) return null;
       const productReviews = reviews.filter(item => item.product_id === productId);
       const items = productReviews
         .sort((left,right) => right.published_at.localeCompare(left.published_at) || right.id.localeCompare(left.id))
@@ -89,7 +88,7 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
       const average = productReviews.length
         ? Number((productReviews.reduce((sum,item) => sum+item.rating,0)/productReviews.length).toFixed(1))
         : 0;
-      return { items,summary:{ average,total:productReviews.length } };
+      return { product,reviews:{ items,summary:{ average,total:productReviews.length } } };
     },
     async search(input) {
       const query = input.query.toLocaleLowerCase("zh-CN");

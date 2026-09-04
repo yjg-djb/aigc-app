@@ -132,6 +132,11 @@ export interface PublicProductReviewPageSnapshot {
   };
 }
 
+export interface PublicProductDetailSnapshot {
+  readonly product: PublicProduct;
+  readonly reviews: PublicProductReviewPageSnapshot;
+}
+
 export interface SearchCursor {
   readonly scope: string;
   readonly score: number;
@@ -196,12 +201,11 @@ export interface MarketCursor {
 export interface CatalogReadRepository {
   listCategories(cursor: ProductCategoryCursor | null,limit: number): Promise<ProductCategoryPage>;
   listProducts(cursor: ProductCursor | null, limit: number): Promise<PublicProductPage>;
-  findProduct(productId: string): Promise<PublicProduct | null>;
-  readProductReviewPage(
+  readProductDetailSnapshot(
     productId: string,
     cursor: { readonly at: string; readonly id: string } | null,
     limit: number,
-  ): Promise<PublicProductReviewPageSnapshot>;
+  ): Promise<PublicProductDetailSnapshot | null>;
   search(input: {
     readonly query: string;
     readonly type: SearchResourceType;

@@ -59,6 +59,7 @@ interface ProductRow {
   readonly store_type: "brand" | "creator" | "merchant" | null;
   readonly store_status: string | null;
   readonly store_owner_id: string | null;
+  readonly variant_rows: unknown;
 }
 
 interface VariantRow {
@@ -80,14 +81,17 @@ interface VariantRow {
   readonly updated_at: Date | string;
 }
 
-interface ReviewPageSnapshotRow {
-  readonly id: string | null;
-  readonly product_id: string | null;
-  readonly reviewer_name: string | null;
-  readonly rating: number | string | null;
-  readonly body: string | null;
-  readonly published_at: Date | string | null;
-  readonly cursor_at: string | null;
+interface ReviewSnapshotItemRow {
+  readonly id: string;
+  readonly product_id: string;
+  readonly reviewer_name: string;
+  readonly rating: number | string;
+  readonly body: string;
+  readonly published_at: string;
+}
+
+interface ProductDetailSnapshotRow extends ProductRow {
+  readonly review_rows: unknown;
   readonly average: string | null;
   readonly total: string;
 }
@@ -148,7 +152,25 @@ function mapVariant(row: VariantRow): PublicProductVariant {
   };
 }
 
-function mapProduct(row: ProductRow, variants: readonly PublicProductVariant[]): PublicProduct {
+function mapVariantRows(value: unknown): readonly PublicProductVariant[] {
+  return Array.isArray(value) ? value.map(item => mapVariant(item as VariantRow)) : [];
+}
+
+function mapReviewRows(value: unknown): readonly PublicProductReview[] {
+  return Array.isArray(value) ? value.map(item => {
+    const row = item as ReviewSnapshotItemRow;
+    return {
+      id:row.id,
+      product_id:row.product_id,
+      reviewer_name:row.reviewer_name,
+      rating:Number(row.rating),
+      body:row.body,
+      published_at:row.published_at,
+    };
+  }) : [];
+}
+
+function mapProduct(row: ProductRow): PublicProduct {
   return {
     id:row.id,
     store_id:row.store_id,
@@ -178,7 +200,7 @@ function mapProduct(row: ProductRow, variants: readonly PublicProductVariant[]):
     metadata:row.metadata,
     created_at:iso(row.created_at),
     updated_at:iso(row.updated_at),
-    product_variants:variants,
+    product_variants:mapVariantRows(row.variant_rows),
     stores:row.store_id && row.store_name && row.store_type && row.store_status ? {
       id:row.store_id,
       name:row.store_name,
@@ -219,7 +241,17 @@ const productSelect = `
     product.shipping_method,product.shipping_fee,product.price_version,product.price_updated_at,
     product.customizable,product.customization_schema,product.status,product.metadata,
     product.created_at,product.created_at::text as cursor_at,product.updated_at,store.name as store_name,store.store_type,
-    store.status as store_status,store.owner_id as store_owner_id
+    store.status as store_status,store.owner_id as store_owner_id,
+    coalesce((
+      select jsonb_agg(to_jsonb(variant_projection) order by variant_projection.created_at,variant_projection.id)
+      from (
+        select variant.id,variant.product_id,variant.name,variant.sku,variant.barcode,variant.image_url,
+          variant.attributes,variant.price,variant.price_version,variant.price_updated_at,variant.stock,
+          variant.low_stock_threshold,variant.weight_grams,variant.manufacturing_spec,
+          variant.created_at,variant.updated_at
+        from product_variants variant where variant.product_id=product.id
+      ) variant_projection
+    ),'[]'::jsonb) as variant_rows
   from products product
   join stores store on store.id=product.store_id
   where product.status='active'
@@ -229,22 +261,6 @@ const productSelect = `
     and store.qualification_expires_at > now()
     ${productPolicyAuthorityPredicate}
 `;
-
-async function loadVariants(database: Database, productIds: readonly string[]): Promise<Map<string, readonly PublicProductVariant[]>> {
-  const byProduct = new Map<string, PublicProductVariant[]>();
-  if (!productIds.length) return byProduct;
-  const result = await database.query<VariantRow>(`
-    select id,product_id,name,sku,barcode,image_url,attributes,price,price_version,
-      price_updated_at,stock,low_stock_threshold,weight_grams,manufacturing_spec,created_at,updated_at
-    from product_variants where product_id=any($1::uuid[]) order by created_at,id
-  `, [productIds]);
-  for (const row of result.rows) {
-    const variants = byProduct.get(row.product_id) || [];
-    variants.push(mapVariant(row));
-    byProduct.set(row.product_id, variants);
-  }
-  return byProduct;
-}
 
 export function createPostgresCatalogReadRepository(database: Database): CatalogReadRepository {
   return {
@@ -294,30 +310,23 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       );
       const hasMore = result.rows.length > limit;
       const pageRows = result.rows.slice(0,limit);
-      const variants = await loadVariants(database, pageRows.map(row => row.id));
       const last = pageRows.at(-1);
       return {
-        items:pageRows.map(row => mapProduct(row, variants.get(row.id) || [])),
+        items:pageRows.map(mapProduct),
         nextCursor:hasMore && last ? encodeProductCursor(last.cursor_at ?? last.created_at,last.id) : null,
       };
     },
 
-    async findProduct(productId) {
-      const result = await database.query<ProductRow>(`${productSelect} and product.id=$1 limit 1`, [productId]);
-      const row = result.rows[0];
-      if (!row) return null;
-      const variants = await loadVariants(database, [row.id]);
-      return mapProduct(row, variants.get(row.id) || []);
-    },
-
-    async readProductReviewPage(productId, cursor, limit) {
+    async readProductDetailSnapshot(productId, cursor, limit) {
       const parameters: unknown[] = [productId,limit];
       const cursorSql = cursor
         ? "and (published_at,id) < ($3::timestamptz,$4::uuid)"
         : "";
       if (cursor) parameters.push(cursor.at,cursor.id);
-      const result = await database.query<ReviewPageSnapshotRow>(`
-        with review_summary as (
+      const result = await database.query<ProductDetailSnapshotRow>(`
+        with product_detail as (
+          ${productSelect} and product.id=$1 limit 1
+        ), review_summary as (
           select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
           from product_reviews where product_id=$1 and status='active'
         ), review_page as (
@@ -326,23 +335,24 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           from product_reviews
           where product_id=$1 and status='active' ${cursorSql}
           order by published_at desc,id desc limit $2
+        ), review_snapshot as (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'id',page.id,'product_id',page.product_id,'reviewer_name',page.reviewer_name,
+            'rating',page.rating,'body',page.body,'published_at',page.cursor_at
+          ) order by page.published_at desc,page.id desc),'[]'::jsonb) as review_rows
+          from review_page page
         )
-        select page.id,page.product_id,page.reviewer_name,page.rating,page.body,page.published_at,page.cursor_at,
-          summary.average,summary.total
-        from review_summary summary left join review_page page on true
-        order by page.published_at desc nulls last,page.id desc nulls last
+        select detail.*,snapshot.review_rows,summary.average,summary.total
+        from product_detail detail cross join review_summary summary cross join review_snapshot snapshot
       `, parameters);
-      const items = result.rows.flatMap((row): readonly PublicProductReview[] => row.id === null ? [] : [{
-        id:row.id,
-        product_id:row.product_id!,
-        reviewer_name:row.reviewer_name!,
-        rating:Number(row.rating),
-        body:row.body!,
-        published_at:row.cursor_at!,
-      }]);
+      const row=result.rows[0];
+      if (!row) return null;
       return {
-        items,
-        summary:{ average:Number(result.rows[0]?.average || 0),total:Number(result.rows[0]?.total || 0) },
+        product:mapProduct(row),
+        reviews:{
+          items:mapReviewRows(row.review_rows),
+          summary:{ average:Number(row.average || 0),total:Number(row.total || 0) },
+        },
       };
     },
 
