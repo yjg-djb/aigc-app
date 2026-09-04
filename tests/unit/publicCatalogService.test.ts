@@ -36,7 +36,12 @@ const product: PublicProduct = {
   currency:"CNY",delivery_min_days:7,delivery_max_days:14,after_sales_summary:"支持质量问题售后",shipping_method:"快递",
   shipping_fee:0,price_version:"price-v1",price_updated_at:"2026-08-01T00:00:00.000Z",customizable:true,
   customization_schema:{},status:"active",metadata:{},created_at:"2026-08-01T00:00:00.000Z",
-  updated_at:"2026-08-01T00:00:00.000Z",product_variants:[],stores:null,
+  updated_at:"2026-08-01T00:00:00.000Z",product_variants:[{
+    id:"50000000-0000-4000-8000-000000000001",product_id:productId,name:"12 号",sku:"RING-12",barcode:null,
+    image_url:null,attributes:{ size:"12" },price:219,price_version:"price-v2",price_updated_at:"2026-08-01T00:00:00.000Z",
+    stock:8,low_stock_threshold:2,weight_grams:null,manufacturing_spec:{},created_at:"2026-08-01T00:00:00.000Z",
+    updated_at:"2026-08-01T00:00:00.000Z",
+  }],stores:null,
 };
 
 describe("public catalog context", () => {
@@ -112,13 +117,17 @@ describe("public catalog context", () => {
 });
 
 describe("public catalog service with memory repository", () => {
-  it("returns one memory snapshot for the review page and full summary", async () => {
+  it("returns lightweight list rows and one full memory detail snapshot", async () => {
     const reviews = [
       { id:"60000000-0000-4000-8000-000000000003",product_id:productId,reviewer_name:"用户丙",rating:3,body:"一般",published_at:"2026-08-03T00:00:00.000000Z" },
       { id:"60000000-0000-4000-8000-000000000002",product_id:productId,reviewer_name:"用户乙",rating:4,body:"不错",published_at:"2026-08-02T00:00:00.000000Z" },
       { id:reviewId,product_id:productId,reviewer_name:"用户甲",rating:5,body:"很好",published_at:"2026-08-01T00:00:00.000000Z" },
     ];
     const repository=createMemoryCatalogReadRepository({ products:[product],reviews });
+    await expect(repository.listProducts(null,20)).resolves.toEqual({
+      items:[expect.objectContaining({ id:productId,variant_count:1,has_variants:true })],nextCursor:null,
+    });
+    expect((await repository.listProducts(null,20)).items[0]).not.toHaveProperty("product_variants");
     const first=await repository.readProductDetailSnapshot(productId,null,2);
     expect(first).toEqual({ product,reviews:{ items:reviews.slice(0,2),summary:{ average:4,total:3 } } });
     const second=await repository.readProductDetailSnapshot(productId,{ at:reviews[1]!.published_at,id:reviews[1]!.id },2);

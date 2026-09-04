@@ -35,9 +35,14 @@ export type ProductItem = {
   remoteId?: string;
   marketMeta?: MarketCatalogMeta;
   variants?: ProductVariant[];
+  variantCount?: number;
   selectedVariant?: ProductVariant;
   cartLineId?: string;
   remoteCartId?: string;
   quantity?: number;
   cartIssue?: "variant_unavailable" | "stock_shortage";
 };
+
+export function productRequiresVariantSelection(product: Pick<ProductItem, "variantCount" | "variants">): boolean {
+  return (product.variantCount ?? product.variants?.length ?? 0)>0;
+}

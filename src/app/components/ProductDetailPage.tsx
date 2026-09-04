@@ -50,6 +50,7 @@ export type ProductDetailItem = {
   remoteId?: string;
   priceVersion?: string;
   variants?: ProductVariant[];
+  variantCount?: number;
   selectedVariant?: ProductVariant;
   quantity?: number;
 };
@@ -131,9 +132,13 @@ export function ProductDetailPage({
   );
 
   useEffect(() => {
-    setScene(0);
-    setCheckoutOpen(false);
-    setSelectedVariantId(variants.find(variant => variant.stock > 0)?.id ?? variants[0]?.id ?? "");
+    let active=true;
+    queueMicrotask(()=>{
+      if(!active)return;
+      setScene(0);
+      setCheckoutOpen(false);
+    });
+    return()=>{active=false;};
   }, [item.id]);
 
   const activeVariantId = variants.some(variant => variant.id === selectedVariantId)
@@ -145,12 +150,17 @@ export function ProductDetailPage({
     price:`¥${Number(currentCommerceDetail.product.base_price).toLocaleString("zh-CN")}`,
     priceVersion:currentCommerceDetail.commerce.price_version,
     variants,
+    variantCount:variants.length,
   } : item;
   const purchaseItem = selectedVariant ? withSelectedVariant(authoritativeItem, selectedVariant) : authoritativeItem;
   const selectedVariantDetails = selectedVariant
     ? Object.values(selectedVariant.attributes || {}).filter(Boolean).join(" · ") || selectedVariant.name
     : "";
-  const soldOut = variants.length > 0 && (!selectedVariant || selectedVariant.stock <= 0);
+  const commercePending = Boolean(item.remoteId) && commerceState !== "ready";
+  const soldOut = commercePending || (variants.length > 0 && (!selectedVariant || selectedVariant.stock <= 0));
+  const purchaseLabel = commercePending
+    ? commerceState === "error" ? "请重试核验" : "核验中"
+    : soldOut ? "规格缺货" : customizable ? "购买成品" : "立即购买";
   const liked = savedIds.has(item.id);
   const startTemplateCreation = () => onCustomize(purchaseItem);
   const retryCommerceDetail = () => {
@@ -431,7 +441,7 @@ export function ProductDetailPage({
             <button onClick={startTemplateCreation} className="flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-[15px] bg-slate-950 px-3 text-[12px] font-extrabold text-white shadow-[0_10px_22px_rgba(0,0,0,0.16)]"><Sparkles size={14} /> 开始创作</button>
           )}
           <button onClick={() => onAddToCart(purchaseItem)} disabled={soldOut} className="flex h-12 items-center justify-center rounded-[15px] bg-white text-slate-600 ring-1 ring-slate-200 disabled:cursor-not-allowed disabled:text-slate-300" aria-label="加入购物车"><ShoppingCart size={15} /></button>
-          <button onClick={() => setCheckoutOpen(true)} disabled={soldOut} className={`h-12 rounded-[15px] px-2 text-[11px] font-extrabold disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 ${customizable ? "bg-white text-slate-600 ring-1 ring-slate-200" : "bg-slate-950 text-white shadow-[0_10px_22px_rgba(0,0,0,0.16)]"}`}>{soldOut ? "规格缺货" : customizable ? "购买成品" : "立即购买"}</button>
+          <button onClick={() => setCheckoutOpen(true)} disabled={soldOut} className={`h-12 rounded-[15px] px-2 text-[11px] font-extrabold disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 ${customizable ? "bg-white text-slate-600 ring-1 ring-slate-200" : "bg-slate-950 text-white shadow-[0_10px_22px_rgba(0,0,0,0.16)]"}`}>{purchaseLabel}</button>
         </div>
       </div>
 

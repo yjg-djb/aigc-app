@@ -5,6 +5,7 @@ import type {
   PublicMarketExperience,
   PublicProduct,
   PublicProductDetail,
+  PublicProductListItem,
   PublicProductPage,
   PublicProductVariant,
   PublicSearchPage,
@@ -113,6 +114,15 @@ function decodeVariant(value: unknown, path: string): PublicProductVariant {
 
 export function decodePublicProduct(value: unknown, path = "product"): PublicProduct {
   const source = record(value, path);
+  const variants = array(source.product_variants, `${path}.product_variants`);
+  if (variants.length > 500) invalid(`${path}.product_variants`);
+  return {
+    ...decodePublicProductBase(source,path),
+    variants: variants.map((item, index) => decodeVariant(item, `${path}.product_variants[${index}]`)),
+  };
+}
+
+function decodePublicProductBase(source: UnknownRecord, path: string): Omit<PublicProduct, "variants"> {
   const minimumDays = integer(source.delivery_min_days, `${path}.delivery_min_days`);
   const maximumDays = integer(source.delivery_max_days, `${path}.delivery_max_days`);
   if (maximumDays < minimumDays) invalid(`${path}.delivery_max_days`);
@@ -137,20 +147,28 @@ export function decodePublicProduct(value: unknown, path = "product"): PublicPro
     priceUpdatedAt: dateText(source.price_updated_at, `${path}.price_updated_at`),
     customizable: booleanValue(source.customizable, `${path}.customizable`),
     metadata: unknownRecord(source.metadata, `${path}.metadata`),
-    variants: array(source.product_variants, `${path}.product_variants`)
-      .map((item, index) => decodeVariant(item, `${path}.product_variants[${index}]`)),
     store: decodeStore(source.stores, `${path}.stores`),
   };
 }
 
-export function decodePublicProductList(value: unknown): readonly PublicProduct[] {
+function decodePublicProductListItem(value: unknown, path: string): PublicProductListItem {
+  const source=record(value,path);
+  if(Object.prototype.hasOwnProperty.call(source,"product_variants"))invalid(`${path}.product_variants`);
+  const variantCount=integer(source.variant_count,`${path}.variant_count`);
+  if(variantCount>500)invalid(`${path}.variant_count`);
+  const hasVariants=booleanValue(source.has_variants,`${path}.has_variants`);
+  if(hasVariants !== (variantCount>0))invalid(`${path}.has_variants`);
+  return { ...decodePublicProductBase(source,path),variantCount,hasVariants };
+}
+
+export function decodePublicProductList(value: unknown): readonly PublicProductListItem[] {
   return decodePublicProductPage(value).items;
 }
 
 export function decodePublicProductPage(value: unknown): PublicProductPage {
   const source = record(value, "products");
   return {
-    items:array(source.items, "products.items").map((item, index) => decodePublicProduct(item, `products.items[${index}]`)),
+    items:array(source.items, "products.items").map((item, index) => decodePublicProductListItem(item, `products.items[${index}]`)),
     nextCursor:source.next_cursor === undefined ? null : nullableText(source.next_cursor, "products.next_cursor"),
   };
 }

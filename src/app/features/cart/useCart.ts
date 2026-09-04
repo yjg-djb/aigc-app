@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { readStored } from "../../utils/localStorage";
-import type { ProductItem } from "../catalog/viewModel";
+import { productRequiresVariantSelection, type ProductItem } from "../catalog/viewModel";
 import { useAccountState } from "../shared/useAccountState";
 import { addCartItem, listCart, removeCartItem, updateCartItem } from "./api";
 import { apiCartItemsToCartLines, cartLineKey } from "./mapper";
@@ -109,7 +109,7 @@ export function useCart({
 
   const add = async (item: ProductItem) => {
     const variant = item.selectedVariant;
-    if (item.variants?.length && !variant) {
+    if (productRequiresVariantSelection(item) && !variant) {
       onNotice("请先选择颜色、尺码等商品规格");
       onRequireVariant(item);
       return;

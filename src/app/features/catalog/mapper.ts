@@ -20,6 +20,7 @@ export type CatalogProductRecord = {
   description: string;
   imageUrl: string;
   variants: ProductVariant[];
+  variantCount: number;
 };
 
 function stableCatalogId(value: string) {
@@ -28,6 +29,17 @@ function stableCatalogId(value: string) {
     hash = ((hash << 5) - hash + value.charCodeAt(index)) | 0;
   }
   return 100000 + Math.abs(hash);
+}
+
+function productVariantCount(product: MarketApiProduct): number {
+  const count=Number(product.variant_count ?? product.product_variants?.length ?? 0);
+  if(!Number.isInteger(count)||count<0||count>500){
+    throw new Error("商品规格数量超出 0–500 的公开合同边界");
+  }
+  if(product.variant_count !== undefined && product.has_variants !== (count>0)){
+    throw new Error("商品规格数量与公开规格标记不一致");
+  }
+  return count;
 }
 
 export function apiProductToCatalogRecord(product: MarketApiProduct): CatalogProductRecord {
@@ -55,5 +67,6 @@ export function apiProductToCatalogRecord(product: MarketApiProduct): CatalogPro
     description: product.description || "支持在原有商品基础上进行个性化定制。",
     imageUrl: product.cover_url || "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
     variants: product.product_variants ?? [],
+    variantCount: productVariantCount(product),
   };
 }

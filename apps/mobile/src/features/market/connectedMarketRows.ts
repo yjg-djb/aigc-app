@@ -1,4 +1,4 @@
-import type { PublicMarketExperience, PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicMarketExperience, PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
 import type { ConnectedMarketData } from "./useMarketCatalog.ts";
 
 export type MarketExperienceItem = PublicMarketExperience["items"][number];
@@ -8,7 +8,7 @@ export type ConnectedMarketRow =
   | { readonly kind:"experience";readonly id:string;readonly item:MarketExperienceItem }
   | { readonly kind:"experience-pagination";readonly id:"experience-pagination" }
   | { readonly kind:"catalog-heading";readonly id:"catalog-heading";readonly visibleCount:number }
-  | { readonly kind:"product-row";readonly id:string;readonly products:readonly PublicProduct[] }
+  | { readonly kind:"product-row";readonly id:string;readonly products:readonly PublicProductListItem[] }
   | { readonly kind:"empty";readonly id:"empty";readonly filtered:boolean };
 
 export function buildConnectedMarketRows(

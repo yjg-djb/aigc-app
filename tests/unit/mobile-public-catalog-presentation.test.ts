@@ -28,6 +28,11 @@ const product = {
   product_variants: [],
   stores: null,
 };
+const productListItem = (() => {
+  const item: Record<string,unknown> = { ...product,variant_count:0,has_variants:false };
+  delete item.product_variants;
+  return item;
+})();
 const review = {
   id: "review-1",
   reviewer_name: "真实用户",
@@ -77,7 +82,7 @@ function metadata<T>(data: T, overrides: Partial<MobileApiResponse<T>> = {}): Mo
 describe("mobile public-catalog presentation reads", () => {
   it("retains anonymous product-page evidence without using metadata-free transport", async () => {
     const request = vi.fn();
-    const requestWithMetadata = vi.fn().mockResolvedValue(metadata({ items: [product], next_cursor: null }));
+    const requestWithMetadata = vi.fn().mockResolvedValue(metadata({ items: [productListItem], next_cursor: null }));
     const repository = createPublicCatalogRepository({ request, requestWithMetadata } as MobileApiClient);
 
     await expect(repository.listProductPage({ limit: 20 })).resolves.toMatchObject({
@@ -89,6 +94,19 @@ describe("mobile public-catalog presentation reads", () => {
     });
     expect(request).not.toHaveBeenCalled();
     expect(requestWithMetadata).toHaveBeenCalledWith("/api/products?limit=20", { auth: "none" });
+  });
+
+  it("rejects full, inconsistent, or over-limit variant data in product list rows",async()=>{
+    for(const invalidItem of [
+      { ...productListItem,product_variants:[] },
+      { ...productListItem,variant_count:1,has_variants:false },
+      { ...productListItem,variant_count:501,has_variants:true },
+    ]){
+      const repository=createPublicCatalogRepository({
+        request:vi.fn(),requestWithMetadata:vi.fn().mockResolvedValue(metadata({ items:[invalidItem],next_cursor:null })),
+      } as MobileApiClient);
+      await expect(repository.listProductPage()).rejects.toMatchObject({ code:"INVALID_PUBLIC_API_RESPONSE" });
+    }
   });
 
   it("retains optional-identity search evidence", async () => {

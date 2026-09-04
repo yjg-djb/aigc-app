@@ -9,6 +9,7 @@ import type {
   ProductCategorySchema,
   ProductCursor,
   PublicProduct,
+  PublicProductListItem,
   PublicProductReview,
   PublicProductVariant,
   SearchCandidate,
@@ -25,7 +26,7 @@ interface AttributeRow extends Omit<ProductCategoryAttribute, "options"> {
   readonly options: unknown;
 }
 
-interface ProductRow {
+interface ProductBaseRow {
   readonly id: string;
   readonly store_id: string | null;
   readonly sku: string | null;
@@ -59,7 +60,14 @@ interface ProductRow {
   readonly store_type: "brand" | "creator" | "merchant" | null;
   readonly store_status: string | null;
   readonly store_owner_id: string | null;
+}
+
+interface ProductRow extends ProductBaseRow {
   readonly variant_rows: unknown;
+}
+
+interface ProductListRow extends ProductBaseRow {
+  readonly variant_count: string | number;
 }
 
 interface VariantRow {
@@ -170,7 +178,7 @@ function mapReviewRows(value: unknown): readonly PublicProductReview[] {
   }) : [];
 }
 
-function mapProduct(row: ProductRow): PublicProduct {
+function mapProductBase(row: ProductBaseRow): Omit<PublicProduct, "product_variants"> {
   return {
     id:row.id,
     store_id:row.store_id,
@@ -200,7 +208,6 @@ function mapProduct(row: ProductRow): PublicProduct {
     metadata:row.metadata,
     created_at:iso(row.created_at),
     updated_at:iso(row.updated_at),
-    product_variants:mapVariantRows(row.variant_rows),
     stores:row.store_id && row.store_name && row.store_type && row.store_status ? {
       id:row.store_id,
       name:row.store_name,
@@ -209,6 +216,18 @@ function mapProduct(row: ProductRow): PublicProduct {
       owner_id:row.store_owner_id,
     } : null,
   };
+}
+
+function mapProduct(row: ProductRow): PublicProduct {
+  return { ...mapProductBase(row),product_variants:mapVariantRows(row.variant_rows) };
+}
+
+function mapProductListItem(row: ProductListRow): PublicProductListItem {
+  const variantCount=Number(row.variant_count);
+  if(!Number.isSafeInteger(variantCount)||variantCount<0||variantCount>500){
+    throw new Error("Public product variant count is outside the governed 0-500 range");
+  }
+  return { ...mapProductBase(row),variant_count:variantCount,has_variants:variantCount>0 };
 }
 
 const productPolicyAuthorityPredicate = `
@@ -233,15 +252,36 @@ const productPolicyAuthorityPredicate = `
     ))
 `;
 
-const productSelect = `
-  select product.id,product.store_id,product.sku,product.name,product.category,product.category_id,
+const productSelectColumns = `
+    product.id,product.store_id,product.sku,product.name,product.category,product.category_id,
     product.brand_id,product.ip_license_id,product.catalog_attributes,product.resource_type,
     product.description,product.cover_url,product.gallery,product.base_price,product.currency,
     product.delivery_min_days,product.delivery_max_days,product.after_sales_summary,
     product.shipping_method,product.shipping_fee,product.price_version,product.price_updated_at,
     product.customizable,product.customization_schema,product.status,product.metadata,
     product.created_at,product.created_at::text as cursor_at,product.updated_at,store.name as store_name,store.store_type,
-    store.status as store_status,store.owner_id as store_owner_id,
+    store.status as store_status,store.owner_id as store_owner_id
+`;
+
+const productVisibilityFrom = `
+  from products product
+  join stores store on store.id=product.store_id
+  where product.status='active'
+    and product.brand_rights_current=true
+    and product.ip_rights_current=true
+    and store.status='active'
+    and store.qualification_expires_at > now()
+    ${productPolicyAuthorityPredicate}
+`;
+
+const productListSelect = `
+  select ${productSelectColumns},
+    (select count(*)::integer from product_variants variant where variant.product_id=product.id) as variant_count
+  ${productVisibilityFrom}
+`;
+
+const productDetailSelect = `
+  select ${productSelectColumns},
     coalesce((
       select jsonb_agg(to_jsonb(variant_projection) order by variant_projection.created_at,variant_projection.id)
       from (
@@ -252,14 +292,7 @@ const productSelect = `
         from product_variants variant where variant.product_id=product.id
       ) variant_projection
     ),'[]'::jsonb) as variant_rows
-  from products product
-  join stores store on store.id=product.store_id
-  where product.status='active'
-    and product.brand_rights_current=true
-    and product.ip_rights_current=true
-    and store.status='active'
-    and store.qualification_expires_at > now()
-    ${productPolicyAuthorityPredicate}
+  ${productVisibilityFrom}
 `;
 
 export function createPostgresCatalogReadRepository(database: Database): CatalogReadRepository {
@@ -304,15 +337,15 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
         : "";
       if (cursor) parameters.push(cursor.at,cursor.id);
       parameters.push(limit+1);
-      const result = await database.query<ProductRow>(
-        `${productSelect} ${cursorSql} order by product.created_at desc,product.id desc limit $${parameters.length}`,
+      const result = await database.query<ProductListRow>(
+        `${productListSelect} ${cursorSql} order by product.created_at desc,product.id desc limit $${parameters.length}`,
         parameters,
       );
       const hasMore = result.rows.length > limit;
       const pageRows = result.rows.slice(0,limit);
       const last = pageRows.at(-1);
       return {
-        items:pageRows.map(mapProduct),
+        items:pageRows.map(mapProductListItem),
         nextCursor:hasMore && last ? encodeProductCursor(last.cursor_at ?? last.created_at,last.id) : null,
       };
     },
@@ -325,7 +358,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       if (cursor) parameters.push(cursor.at,cursor.id);
       const result = await database.query<ProductDetailSnapshotRow>(`
         with product_detail as (
-          ${productSelect} and product.id=$1 limit 1
+          ${productDetailSelect} and product.id=$1 limit 1
         ), review_summary as (
           select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
           from product_reviews where product_id=$1 and status='active'

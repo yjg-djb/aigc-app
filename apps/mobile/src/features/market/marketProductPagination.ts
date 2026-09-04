@@ -1,14 +1,14 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import type { PublicProduct, PublicProductPage } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicProductListItem, PublicProductPage } from "../../shared/catalog/publicCatalogTypes.ts";
 
 export type MarketProductMerge = {
-  readonly products: readonly PublicProduct[];
+  readonly products: readonly PublicProductListItem[];
   readonly nextCursor: string | null;
   readonly capped: boolean;
 };
 
 export function mergeMarketProductPage(
-  current: readonly PublicProduct[],
+  current: readonly PublicProductListItem[],
   requestedCursor: string,
   page: PublicProductPage,
   maxLoaded: number,

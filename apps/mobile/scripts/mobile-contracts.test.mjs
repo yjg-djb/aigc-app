@@ -86,6 +86,11 @@ const publicProductFixture = {
   product_variants: [],
   stores: null,
 };
+const publicProductListFixture = (() => {
+  const fixture = { ...publicProductFixture,variant_count:0,has_variants:false };
+  delete fixture.product_variants;
+  return fixture;
+})();
 
 function catalogClient(read) {
   let sequence = 0;
@@ -1143,7 +1148,7 @@ test("decodes bounded public product pages through one anonymous repository", as
   const requests = [];
   const repository = createPublicCatalogRepository(catalogClient(async (path, options) => {
       requests.push({ path, options });
-      return { items: [publicProductFixture], next_cursor:"opaque-product-cursor" };
+      return { items: [publicProductListFixture], next_cursor:"opaque-product-cursor" };
   }));
 
   const read = await repository.listProductPage({ cursor:"opaque+/cursor=",limit:20 });
@@ -1155,34 +1160,36 @@ test("decodes bounded public product pages through one anonymous repository", as
   assert.equal(page.nextCursor, "opaque-product-cursor");
   assert.equal(read.auth,"none");assert.equal(read.scope,"public-product-page");assert.equal(read.requestId,"server-catalog-1");
   assert.deepEqual(requests, [{ path: "/api/products?limit=20&cursor=opaque%2B%2Fcursor%3D", options: { auth: "none" } }]);
+  for (const invalidItem of [
+    { ...publicProductListFixture,product_variants:[] },
+    { ...publicProductListFixture,variant_count:1,has_variants:false },
+    { ...publicProductListFixture,variant_count:501,has_variants:true },
+  ]) {
+    const invalidRepository=createPublicCatalogRepository(catalogClient(async()=>({items:[invalidItem],next_cursor:null})));
+    await assert.rejects(invalidRepository.listProductPage(),error=>isMobileApiError(error)&&error.code==="INVALID_PUBLIC_API_RESPONSE");
+  }
 });
 
 test("resolves public asset paths against the configured public origin and rejects unsafe schemes", async () => {
   const repository = createPublicCatalogRepository(catalogClient(async () => ({
         items: [{
-          ...publicProductFixture,
+          ...publicProductListFixture,
           cover_url: "/product-assets/fashion-collection/ski-lava-ridge.webp",
           gallery: ["https://cdn.example.com/gallery/lava.webp"],
-          product_variants: [{
-            id: "10000000-0000-4000-8000-000000000002",
-            product_id: publicProductFixture.id,
-            name: "M",
-            image_url: "/product-assets/fashion-collection/ski-lava-ridge.webp",
-            attributes: { size: "M" },
-            price: 1280,
-            price_version: publicProductFixture.price_version,
-            stock: 8,
-          }],
+          variant_count: 1,
+          has_variants: true,
         }],
   })), { publicAssetOrigin: "https://staging.fcztcx.com" });
 
   const { items:[product] } = (await repository.listProductPage()).value;
   assert.equal(product.coverUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
   assert.equal(product.gallery[0], "https://cdn.example.com/gallery/lava.webp");
-  assert.equal(product.variants[0].imageUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
+  assert.equal(product.variantCount, 1);
+  assert.equal(product.hasVariants, true);
+  assert.equal("variants" in product, false);
 
   const unsafeRepository = createPublicCatalogRepository(catalogClient(async () => (
-    { items: [{ ...publicProductFixture, cover_url: "data:image/png;base64,unsafe" }] }
+    { items: [{ ...publicProductListFixture, cover_url: "data:image/png;base64,unsafe" }] }
   )), { publicAssetOrigin: "https://staging.fcztcx.com" });
   await assert.rejects(unsafeRepository.listProductPage(), (error) => {
     assert.equal(isMobileApiError(error), true);
@@ -1372,7 +1379,7 @@ test("decodes the public market experience without attaching identity", async ()
 
 test("bounds market product and experience continuation without silent overlap", async () => {
   const productRepository = createPublicCatalogRepository(catalogClient(async () => {
-      return { items:[publicProductFixture,publicProductFixture],next_cursor:null };
+      return { items:[publicProductListFixture,publicProductListFixture],next_cursor:null };
   }));
   await assert.rejects(productRepository.listProductPage({ limit:2 }), (error) => (
     isMobileApiError(error)
@@ -2050,7 +2057,7 @@ test("rejects malformed public payloads and invalid product identifiers", async 
   let transportCalls = 0;
   const repository = createPublicCatalogRepository(catalogClient(async () => {
       transportCalls += 1;
-      return { items: [{ ...publicProductFixture, base_price: "1280" }] };
+      return { items: [{ ...publicProductListFixture, base_price: "1280" }] };
   }));
 
   await assert.rejects(repository.listProductPage(), (error) => {

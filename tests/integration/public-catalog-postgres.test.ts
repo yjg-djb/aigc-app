@@ -94,19 +94,33 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     await database.close();
   });
 
-  it("loads active categories, products, stores, and variants", async () => {
+  it("loads active categories and lightweight product rows in one statement", async () => {
     await expect(service.listCategories(null,"20")).resolves.toMatchObject({items:[
       { id:ids.category,name:"戒指",attributes:[{ id:ids.attribute,key:"material" }] },
     ],next_cursor:null,has_more:false});
     await expect(service.listProducts(null,"20")).resolves.toMatchObject({ items:[
-      { id:ids.product,name:"星环戒指",base_price:199,stores:{ id:ids.store },product_variants:[{ id:ids.variant,price:219,stock:8 }] },
+      { id:ids.product,name:"星环戒指",base_price:199,stores:{ id:ids.store },variant_count:1,has_variants:true },
     ] });
     const statements:string[]=[];
     await expect(createPostgresCatalogReadRepository(measuredDatabase(database,statements)).listProducts(null,20))
-      .resolves.toMatchObject({ items:[{ id:ids.product,product_variants:[{ id:ids.variant }] }] });
+      .resolves.toMatchObject({ items:[{ id:ids.product,variant_count:1,has_variants:true }] });
     expect(statements).toHaveLength(1);
-    expect(statements[0]).toContain("as variant_rows");
-    expect(statements[0]).toContain("order by variant_projection.created_at,variant_projection.id");
+    expect(statements[0]).toContain("as variant_count");
+    expect(statements[0]).not.toContain("jsonb_agg(to_jsonb(variant_projection)");
+  });
+
+  it("keeps a 55-variant list row bounded while detail returns the full authoritative set",async()=>{
+    const productId="43000000-0000-4000-8000-000000000001";
+    const variantIds=Array.from({length:55},(_,index)=>`53000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`);
+    await database.query("insert into products(id,store_id,category_id,sku,name,category,description,base_price,status,created_at,updated_at) values($1::uuid,$2::uuid,$3::uuid,'BOUND-55','规格边界商品','戒指','公开列表不携带规格明细',399,'active','2026-09-04T04:00:00Z','2026-09-04T04:00:00Z') on conflict(id) do update set status='active',created_at=excluded.created_at,updated_at=excluded.updated_at",[productId,ids.store,ids.category]);
+    await database.query("insert into product_variants(id,product_id,name,sku,attributes,price,stock) select id,$2::uuid,'规格 '||ordinality,'BOUND-'||ordinality,jsonb_build_object('size',ordinality::text),399+ordinality,10 from unnest($1::uuid[]) with ordinality as source(id,ordinality) on conflict(id) do update set product_id=excluded.product_id",[variantIds,productId]);
+    const list=await createPostgresCatalogReadRepository(database).listProducts(null,50);
+    const listed=list.items.find(item=>item.id===productId);
+    expect(listed).toMatchObject({ variant_count:55,has_variants:true });
+    expect(listed).not.toHaveProperty("product_variants");
+    expect(JSON.stringify(listed)).not.toContain("规格 55");
+    await expect(createPostgresCatalogReadRepository(database).readProductDetailSnapshot(productId,null,1))
+      .resolves.toMatchObject({ product:{ id:productId,product_variants:{ length:55 } } });
   });
 
   it("pages category schemas with two fixed queries, stable cursors, and bounded attributes",async()=>{

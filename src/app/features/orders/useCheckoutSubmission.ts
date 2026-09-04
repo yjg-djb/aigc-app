@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, type Dispatch, type SetStateAc
 
 import { getAddress } from "../addresses/api";
 import { listCartSnapshot } from "../cart/api";
-import type { ProductItem } from "../catalog/viewModel";
+import { productRequiresVariantSelection, type ProductItem } from "../catalog/viewModel";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "../../utils/commerce";
 import {
   assertAuthoritativeCreatedOrder,
@@ -91,7 +91,7 @@ export function useCheckoutSubmission({accountId,catalogLoading,cloudModeEnabled
 
   const submitCheckout=useCallback(async({addressId,fallbackOrder,idempotencyKey,items}:CheckoutSubmissionInput):Promise<DisplayOrder|null>=>{
     if(items.some(item=>item.cartIssue)){onNotice("购物车中有失效规格或库存不足，请先处理");return null;}
-    if(items.some(item=>item.variants?.length&&!item.selectedVariant)){onNotice("订单中有商品尚未选择规格，请返回商品详情选择");return null;}
+    if(items.some(item=>productRequiresVariantSelection(item)&&!item.selectedVariant)){onNotice("订单中有商品尚未选择规格，请返回商品详情选择");return null;}
     if(!cloudModeEnabled){if(!presentationDemo){onNotice("当前环境未连接真实订单服务，无法提交订单");return null;}publishOrder(fallbackOrder);onNotice("已创建本机演示订单");return fallbackOrder;}
     if(!hasCloudIdentity||!sessionBindingId){onNotice("登录状态已失效，请重新登录后提交订单");return null;}
     const expectedRevision=revision.current;

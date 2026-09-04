@@ -73,7 +73,11 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
       const visible = page.slice(0,limit);
       const last = visible.at(-1);
       return {
-        items:visible,
+        items:visible.map(({ product_variants,...item }) => ({
+          ...item,
+          variant_count:product_variants.length,
+          has_variants:product_variants.length>0,
+        })),
         nextCursor:page.length > limit && last ? encodeProductCursor(last.created_at,last.id) : null,
       };
     },

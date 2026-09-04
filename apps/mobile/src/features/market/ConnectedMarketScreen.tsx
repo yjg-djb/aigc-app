@@ -2,7 +2,7 @@ import { Component, useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import type { MobileApiError } from "../../platform/network/apiError";
-import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes";
+import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
@@ -270,12 +270,12 @@ function MarketStateCard({ title, body, action, meta, alert = false, busy = fals
   </View>;
 }
 
-function formatProductPrice(product: PublicProduct): string {
+function formatProductPrice(product: PublicProductListItem): string {
   const amount = Number.isInteger(product.basePrice) ? product.basePrice.toFixed(0) : product.basePrice.toFixed(2);
   return `${product.currency === "CNY" ? "¥" : `${product.currency} `}${amount}`;
 }
 
-function ProductCard({ product,singleColumn,onOpen }: { readonly product: PublicProduct;readonly singleColumn: boolean;readonly onOpen: () => void }) {
+function ProductCard({ product,singleColumn,onOpen }: { readonly product: PublicProductListItem;readonly singleColumn: boolean;readonly onOpen: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}只读详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,singleColumn && styles.productCardSingle,pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
       {product.coverUrl ? <Image accessibilityLabel={`${product.name}商品图片`} source={{ uri:product.coverUrl }} resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}

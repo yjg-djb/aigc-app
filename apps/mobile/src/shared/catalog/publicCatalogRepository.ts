@@ -15,6 +15,7 @@ import type {
   PublicMarketExperience,
   PublicProduct,
   PublicProductDetail,
+  PublicProductListItem,
   PublicProductPage,
   PublicSearchPage,
 } from "./publicCatalogTypes.ts";
@@ -140,6 +141,14 @@ function normalizedProductAssets(product: PublicProduct, origin: string | null):
   };
 }
 
+function normalizedProductListAssets(product: PublicProductListItem, origin: string | null): PublicProductListItem {
+  return {
+    ...product,
+    coverUrl: normalizePublicAssetUrl(product.coverUrl, origin),
+    gallery: product.gallery.map((assetUrl) => normalizePublicAssetUrl(assetUrl, origin) as string),
+  };
+}
+
 export function createPublicCatalogRepository(
   client: MobileApiClient,
   options: CreatePublicCatalogRepositoryOptions = {},
@@ -174,7 +183,7 @@ export function createPublicCatalogRepository(
       });
       return { ...read, value:{
         ...read.value,
-        items:read.value.items.map((product) => normalizedProductAssets(product, publicAssetOrigin)),
+        items:read.value.items.map((product) => normalizedProductListAssets(product, publicAssetOrigin)),
       } };
     },
 

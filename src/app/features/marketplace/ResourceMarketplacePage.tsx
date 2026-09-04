@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Search, Sparkles, Heart, ShoppingCart, ChevronRight, ChevronLeft, X, Package, PackageCheck, ShieldCheck, Truck, RefreshCw, Store, ClipboardList, Landmark, KeyRound } from "lucide-react";
 import type { MerchantStore } from "../merchant/types";
-import type { MarketDiscoveryCategory, MarketStoreType, ProductItem } from "../catalog/viewModel";
+import { productRequiresVariantSelection, type MarketDiscoveryCategory, type MarketStoreType, type ProductItem } from "../catalog/viewModel";
 import { MARKET_IPS, MARKET_STORES } from "../../demo/fixtures/marketplace";
 import { PRODUCTS } from "../../demo/fixtures/catalog";
 import type { MainTab, MarketWorkspace } from "../../routes/routeTypes";
@@ -134,7 +134,7 @@ function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onChe
 function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, inCart }: { p: ProductItem; onDetail: () => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; inCart: boolean }) {
   const meta = getMarketMeta(p);
   const supportsCustomization = meta.resource === "支持定制";
-  const requiresVariantSelection = Boolean(p.variants?.length);
+  const requiresVariantSelection = productRequiresVariantSelection(p);
 
   return (
     <article className="overflow-hidden rounded-[20px] bg-white shadow-[0_10px_28px_rgba(15,23,42,0.07)] ring-1 ring-slate-100">
@@ -172,11 +172,11 @@ function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, saved
 
         <div className={`mt-3 grid gap-2 ${supportsCustomization ? "grid-cols-[36px_1fr_1fr]" : "grid-cols-[36px_1fr]"}`}>
           <button
-            onClick={() => onAddToCart(p)}
+            onClick={() => requiresVariantSelection ? onDetail() : onAddToCart(p)}
             className={`flex h-9 items-center justify-center rounded-[12px] border transition-all ${
               inCart ? "border-teal-200 bg-teal-50 text-teal-600" : "border-slate-200 bg-white text-slate-600"
             }`}
-            aria-label={`${inCart ? "已加入购物车" : "加入购物车"}：${p.title}`}
+            aria-label={`${requiresVariantSelection ? "选择规格" : inCart ? "已加入购物车" : "加入购物车"}：${p.title}`}
           >
             <ShoppingCart size={14} />
           </button>
@@ -610,7 +610,7 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
                   onToggleSave={() => onToggleSave(product.id)}
                   onDetail={() => onDetail(product)}
                   onCustomize={() => onCustomize(product)}
-                  onBuy={() => product.variants?.length ? onDetail(product) : onCheckout([product])}
+                  onBuy={() => productRequiresVariantSelection(product) ? onDetail(product) : onCheckout([product])}
                 />
               ))}
             </div>
@@ -749,7 +749,7 @@ export function ResourceMarketplacePage({ workspace, products, catalogLoading, c
                 onToggleSave={() => onToggleSave(product.id)}
                 onDetail={() => onDetail(product)}
                 onCustomize={() => onCustomize(product)}
-                onBuy={() => product.variants?.length ? onDetail(product) : onCheckout([product])}
+                onBuy={() => productRequiresVariantSelection(product) ? onDetail(product) : onCheckout([product])}
               />
             ))}
           </div>

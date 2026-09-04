@@ -73,6 +73,7 @@ export function apiProductToItem(product: MarketApiProduct): ProductItem {
     story: mapped.description,
     img: mapped.imageUrl,
     variants: mapped.variants,
+    variantCount: mapped.variantCount,
     marketMeta: {
       resource,
       category,

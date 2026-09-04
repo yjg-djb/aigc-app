@@ -105,13 +105,18 @@ export interface PublicProduct {
   readonly stores: PublicStore | null;
 }
 
+export interface PublicProductListItem extends Omit<PublicProduct, "product_variants"> {
+  readonly variant_count: number;
+  readonly has_variants: boolean;
+}
+
 export interface ProductCursor {
   readonly at: string;
   readonly id: string;
 }
 
 export interface PublicProductPage {
-  readonly items: readonly PublicProduct[];
+  readonly items: readonly PublicProductListItem[];
   readonly nextCursor: string | null;
 }
 

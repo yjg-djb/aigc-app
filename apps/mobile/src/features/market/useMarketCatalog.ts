@@ -6,14 +6,14 @@ import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
-import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead, PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead, PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { mergeMarketExperiencePages, type MarketExperienceView } from "./marketExperiencePagination.ts";
 import { mergeMarketProductPage } from "./marketProductPagination.ts";
 
 export type ConnectedMarketData = {
   readonly experience: MarketExperienceView;
-  readonly products: readonly PublicProduct[];
+  readonly products: readonly PublicProductListItem[];
   readonly nextProductCursor: string | null;
   readonly productsCapped: boolean;
   readonly productPresentationEvidence: PublicCatalogPresentationEvidence<"none">;

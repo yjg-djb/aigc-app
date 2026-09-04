@@ -66,8 +66,13 @@ export type PublicProduct = {
   readonly store: PublicStore | null;
 };
 
+export type PublicProductListItem = Omit<PublicProduct, "variants"> & {
+  readonly variantCount: number;
+  readonly hasVariants: boolean;
+};
+
 export type PublicProductPage = {
-  readonly items: readonly PublicProduct[];
+  readonly items: readonly PublicProductListItem[];
   readonly nextCursor: string | null;
 };
 

@@ -34,6 +34,7 @@ describe("apiProductToCatalogRecord", () => {
       label: "支持定制",
       imageUrl: "/product-assets/fashion-accessories/fashion-accessories-1.jpg",
       variants: [],
+      variantCount: 0,
     });
     expect(first.id).toBeGreaterThanOrEqual(100000);
     expect(second.id).toBe(first.id);
@@ -83,7 +84,16 @@ describe("apiProductToCatalogRecord", () => {
       description: "商品说明",
       imageUrl: "https://example.com/product.webp",
       variants: [variant],
+      variantCount: 1,
     });
+  });
+
+  it("retains bounded variant metadata when list rows omit full variants",()=>{
+    expect(apiProductToCatalogRecord({ ...baseProduct,variant_count:55,has_variants:true })).toMatchObject({
+      variants:[],variantCount:55,
+    });
+    expect(()=>apiProductToCatalogRecord({ ...baseProduct,variant_count:1,has_variants:false })).toThrow("规格数量与公开规格标记不一致");
+    expect(()=>apiProductToCatalogRecord({ ...baseProduct,variant_count:501,has_variants:true })).toThrow("规格数量超出");
   });
 
   it("does not reuse an invalid legacy ID", () => {

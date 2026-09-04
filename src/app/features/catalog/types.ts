@@ -112,6 +112,8 @@ export type MarketApiProduct = {
     snapshot?: Record<string, unknown>;
   } | null;
   product_variants?: ProductVariant[];
+  variant_count?: number;
+  has_variants?: boolean;
   stores?: {
     id?: string;
     name?: string;

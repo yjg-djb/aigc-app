@@ -4,7 +4,7 @@ import { buildConnectedMarketRows } from "../../apps/mobile/src/features/market/
 import { mergeMarketExperiencePages, type MarketExperienceView } from "../../apps/mobile/src/features/market/marketExperiencePagination.ts";
 import { mergeMarketProductPage } from "../../apps/mobile/src/features/market/marketProductPagination.ts";
 import type { ConnectedMarketData } from "../../apps/mobile/src/features/market/useMarketCatalog.ts";
-import type { PublicMarketExperience,PublicProduct } from "../../apps/mobile/src/shared/catalog/publicCatalogTypes.ts";
+import type { PublicMarketExperience,PublicProductListItem } from "../../apps/mobile/src/shared/catalog/publicCatalogTypes.ts";
 
 const version = {
   id:"70000000-0000-4000-8000-000000000001",number:1,label:"八月精选",
@@ -33,13 +33,13 @@ function firstExperience(ids: readonly string[], nextCursor: string | null): Mar
   return { ...experience(ids, nextCursor), capped:false };
 }
 
-function product(id: string,name: string): PublicProduct {
+function product(id: string,name: string): PublicProductListItem {
   return {
     id,storeId:null,name,category:"戒指",resourceType:"product",description:"星环设计",coverUrl:null,
     gallery:[],basePrice:199,currency:"CNY",deliveryDays:{ minimum:1,maximum:2 },
     afterSalesSummary:"支持质量问题售后",shipping:{ method:"快递",fee:0 },
     priceVersion:"72000000-0000-4000-8000-000000000001",priceUpdatedAt:"2026-08-01T00:00:00.000Z",
-    customizable:false,metadata:{},variants:[],store:null,
+    customizable:false,metadata:{},variantCount:0,hasVariants:false,store:null,
   };
 }
 
