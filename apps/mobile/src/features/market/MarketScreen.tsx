@@ -55,6 +55,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
       experiencePageFailure={connectedMarket.experiencePageFailure}
       loadingMoreProducts={connectedMarket.loadingMoreProducts}
       loadingMoreExperience={connectedMarket.loadingMoreExperience}
+      maxLoaded={connectedMarket.maxLoaded}
       productPageFailure={connectedMarket.productPageFailure}
       state={connectedMarket.state}
       onLoadMoreExperience={connectedMarket.loadMoreExperience}

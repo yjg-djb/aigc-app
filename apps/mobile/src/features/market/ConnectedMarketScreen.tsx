@@ -19,6 +19,7 @@ type Props = {
   readonly productPageFailure: MobileApiError | null;
   readonly loadingMoreExperience: boolean;
   readonly experiencePageFailure: MobileApiError | null;
+  readonly maxLoaded: number;
   readonly onLoadMoreProducts: () => void;
   readonly onLoadMoreExperience: () => void;
   readonly onOpenProduct: (id: string) => void;
@@ -51,7 +52,7 @@ class MarketFeatureBoundary extends Component<{
   }
 }
 
-function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, loadingMoreExperience, experiencePageFailure, onLoadMoreProducts, onLoadMoreExperience, onOpenProduct, onRetry }: Props) {
+function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, loadingMoreExperience, experiencePageFailure, maxLoaded, onLoadMoreProducts, onLoadMoreExperience, onOpenProduct, onRetry }: Props) {
   const [query,setQuery] = useState("");
   const viewport = useWindowDimensions();
   const data = state.status === "content" ? state.data : null;
@@ -69,6 +70,8 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       loading={loadingMoreProducts}
       nextCursor={data.nextProductCursor}
       productCount={data.products.length}
+      capped={data.productsCapped}
+      maxLoaded={maxLoaded}
       onLoadMore={onLoadMoreProducts}
       onRestart={onRetry}
     /> : null}
@@ -83,6 +86,7 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       data={data!}
       experienceFailure={experiencePageFailure}
       experienceLoading={loadingMoreExperience}
+      maxLoaded={maxLoaded}
       productColumns={singleColumn ? 1 : 2}
       row={item}
       onLoadMoreExperience={onLoadMoreExperience}
@@ -137,12 +141,13 @@ function MarketHeader({ state, data, query, onQueryChange, onRetry }: {
   </>;
 }
 
-function ConnectedMarketRowView({ row, data, productColumns, experienceLoading, experienceFailure, onLoadMoreExperience, onOpenProduct, onRestart }: {
+function ConnectedMarketRowView({ row, data, productColumns, experienceLoading, experienceFailure, maxLoaded, onLoadMoreExperience, onOpenProduct, onRestart }: {
   readonly row: ConnectedMarketRow;
   readonly data: ConnectedMarketData;
   readonly productColumns: 1 | 2;
   readonly experienceLoading: boolean;
   readonly experienceFailure: MobileApiError | null;
+  readonly maxLoaded: number;
   readonly onLoadMoreExperience: () => void;
   readonly onOpenProduct: (id: string) => void;
   readonly onRestart: () => void;
@@ -157,6 +162,8 @@ function ConnectedMarketRowView({ row, data, productColumns, experienceLoading, 
       failure={experienceFailure}
       loading={experienceLoading}
       nextCursor={data.experience.nextCursor}
+      capped={data.experience.capped}
+      maxLoaded={maxLoaded}
       onLoadMore={onLoadMoreExperience}
       onRestart={onRestart}
     />;
@@ -164,7 +171,7 @@ function ConnectedMarketRowView({ row, data, productColumns, experienceLoading, 
   if (row.kind === "catalog-heading") {
     return <View style={styles.catalogHeading}>
       <SectionHeading title="真实商品目录" action={`当前显示 ${row.visibleCount} 件`} />
-      <Text style={styles.loadedScope}>搜索与数量仅作用于已加载的 {data.products.length} 件商品；{data.nextProductCursor ? "服务端仍有更多记录。" : "已到达服务端目录末尾。"}</Text>
+      <Text style={styles.loadedScope}>搜索与数量仅作用于已加载的 {data.products.length} 件商品；{data.productsCapped ? "设备已达到本次保留上限。" : data.nextProductCursor ? "服务端仍有更多记录。" : "已到达服务端目录末尾。"}</Text>
     </View>;
   }
   if (row.kind === "product-row") {
@@ -184,9 +191,11 @@ function ExperienceCard({ item }: { readonly item: MarketExperienceItem }) {
   </View>;
 }
 
-function ExperiencePagination({ count, nextCursor, loading, failure, onLoadMore, onRestart }: {
+function ExperiencePagination({ count, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
   readonly count: number;
   readonly nextCursor: string | null;
+  readonly capped: boolean;
+  readonly maxLoaded: number;
   readonly loading: boolean;
   readonly failure: MobileApiError | null;
   readonly onLoadMore: () => void;
@@ -194,7 +203,7 @@ function ExperiencePagination({ count, nextCursor, loading, failure, onLoadMore,
 }) {
   const restart = Boolean(failure && !failure.retryable);
   return <View style={styles.pagination}>
-    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{nextCursor ? `已加载 ${count} 个市场栏目，服务端仍有更多记录。` : `已读取全部 ${count} 个服务端市场栏目。`}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 个市场栏目；刷新可获取最新发布排序。` : nextCursor ? `已加载 ${count} 个市场栏目，服务端仍有更多记录。` : `已读取全部 ${count} 个服务端市场栏目。`}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
       <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多市场栏目读取失败</Text>
       <Text style={styles.pageFailureBody}>{failure.message}</Text>
@@ -212,9 +221,11 @@ function ExperiencePagination({ count, nextCursor, loading, failure, onLoadMore,
   </View>;
 }
 
-function ProductPagination({ productCount, nextCursor, loading, failure, onLoadMore, onRestart }: {
+function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
   readonly productCount: number;
   readonly nextCursor: string | null;
+  readonly capped: boolean;
+  readonly maxLoaded: number;
   readonly loading: boolean;
   readonly failure: MobileApiError | null;
   readonly onLoadMore: () => void;
@@ -222,7 +233,7 @@ function ProductPagination({ productCount, nextCursor, loading, failure, onLoadM
 }) {
   const restart = Boolean(failure && !failure.retryable);
   return <View style={styles.pagination}>
-    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{nextCursor ? `已加载 ${productCount} 件商品，服务端仍有更多记录。` : `已读取全部 ${productCount} 件服务端商品。`}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 件商品；刷新可获取最新目录排序。` : nextCursor ? `已加载 ${productCount} 件商品，服务端仍有更多记录。` : `已读取全部 ${productCount} 件服务端商品。`}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
       <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多商品读取失败</Text>
       <Text style={styles.pageFailureBody}>{failure.message}</Text>

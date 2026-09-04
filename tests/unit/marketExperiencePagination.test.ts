@@ -1,7 +1,8 @@
 import { describe,expect,it } from "vitest";
 
 import { buildConnectedMarketRows } from "../../apps/mobile/src/features/market/connectedMarketRows.ts";
-import { mergeMarketExperiencePages } from "../../apps/mobile/src/features/market/marketExperiencePagination.ts";
+import { mergeMarketExperiencePages, type MarketExperienceView } from "../../apps/mobile/src/features/market/marketExperiencePagination.ts";
+import { mergeMarketProductPage } from "../../apps/mobile/src/features/market/marketProductPagination.ts";
 import type { ConnectedMarketData } from "../../apps/mobile/src/features/market/useMarketCatalog.ts";
 import type { PublicMarketExperience,PublicProduct } from "../../apps/mobile/src/shared/catalog/publicCatalogTypes.ts";
 
@@ -14,10 +15,14 @@ function experience(ids: readonly string[],nextCursor: string | null): PublicMar
   return {
     version,nextCursor,fallback:false,
     items:ids.map((id,index) => ({
-      id,key:`section-${index}`,type:"section" as const,sortOrder:index,storeId:null,
+      id,key:`section-${id}`,type:"section" as const,sortOrder:index,storeId:null,
       title:`市场栏目 ${index}`,subtitle:index === 1 ? "雪山" : "星环",assetUrl:null,payload:{},
     })),
   };
+}
+
+function firstExperience(ids: readonly string[], nextCursor: string | null): MarketExperienceView {
+  return { ...experience(ids, nextCursor), capped:false };
 }
 
 function product(id: string,name: string): PublicProduct {
@@ -31,16 +36,15 @@ function product(id: string,name: string): PublicProduct {
 }
 
 describe("mobile market experience pagination", () => {
-  it("deduplicates repeated boundaries and preserves the original version authority", () => {
-    const first = experience([
+  it("merges disjoint boundaries and preserves the original version authority", () => {
+    const first = firstExperience([
       "80000000-0000-4000-8000-000000000001",
       "80000000-0000-4000-8000-000000000002",
     ],"cursor-1");
     const next = experience([
-      "80000000-0000-4000-8000-000000000002",
       "80000000-0000-4000-8000-000000000003",
     ],null);
-    const merged = mergeMarketExperiencePages(first,next);
+    const merged = mergeMarketExperiencePages(first,"cursor-1",next,100);
     expect(merged.items.map(item => item.id)).toEqual([
       "80000000-0000-4000-8000-000000000001",
       "80000000-0000-4000-8000-000000000002",
@@ -48,11 +52,34 @@ describe("mobile market experience pagination", () => {
     ]);
     expect(merged.version).toEqual(first.version);
     expect(merged.nextCursor).toBeNull();
+    expect(merged.capped).toBe(false);
+  });
+
+  it("rejects overlapping products, columns, and stalled cursors", () => {
+    const itemId = "80000000-0000-4000-8000-000000000001";
+    const first = firstExperience([itemId],"cursor-1");
+    expect(() => mergeMarketExperiencePages(first,"cursor-1",experience([itemId],null),100))
+      .toThrow(expect.objectContaining({ code:"MARKET_EXPERIENCE_CONTINUATION_INVALID" }));
+    const firstProduct = product("40000000-0000-4000-8000-000000000001","星环戒指");
+    expect(() => mergeMarketProductPage([firstProduct],"cursor-1",{ items:[firstProduct],nextCursor:null },100))
+      .toThrow(expect.objectContaining({ code:"MARKET_PRODUCT_CONTINUATION_INVALID" }));
+  });
+
+  it("caps product and experience collections independently", () => {
+    const first = firstExperience(["80000000-0000-4000-8000-000000000001"],"cursor-1");
+    expect(mergeMarketExperiencePages(first,"cursor-1",experience(["80000000-0000-4000-8000-000000000002"],"cursor-2"),2))
+      .toMatchObject({ items:{ length:2 },nextCursor:null,capped:true });
+    expect(mergeMarketProductPage(
+      [product("40000000-0000-4000-8000-000000000001","星环戒指")],
+      "cursor-1",
+      { items:[product("40000000-0000-4000-8000-000000000002","雪山戒指")],nextCursor:"cursor-2" },
+      2,
+    )).toMatchObject({ products:{ length:2 },nextCursor:null,capped:true });
   });
 
   it("builds one heterogeneous list and switches product grouping for large text", () => {
     const data: ConnectedMarketData = {
-      experience:experience([
+      experience:firstExperience([
         "80000000-0000-4000-8000-000000000001",
         "80000000-0000-4000-8000-000000000002",
       ],"cursor-1"),
@@ -61,6 +88,7 @@ describe("mobile market experience pagination", () => {
         product("40000000-0000-4000-8000-000000000002","雪山戒指"),
       ],
       nextProductCursor:null,
+      productsCapped:false,
     };
     const twoColumns = buildConnectedMarketRows(data,"",2);
     expect(twoColumns.map(row => row.kind)).toEqual([

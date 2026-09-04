@@ -101,6 +101,16 @@ export function createPublicCatalogRepository(
       if (options.cursor) parameters.set("cursor",options.cursor);
       const payload = await client.request<unknown>(`/api/products?${parameters.toString()}`, { auth: "none" });
       const page = decodePublicProductPage(payload);
+      const duplicateIds = page.items.map((product) => product.id)
+        .filter((id, index, ids) => ids.indexOf(id) !== index);
+      if (page.items.length > limit || duplicateIds.length > 0) {
+        throw new MobileApiError({
+          kind:"protocol",
+          code:"PUBLIC_PRODUCT_PAGE_INVALID",
+          message:"商品目录分页结果超出请求边界或包含重复商品。",
+          details:{ requestedLimit:limit,receivedCount:page.items.length,duplicateIds },
+        });
+      }
       if (page.nextCursor && (page.items.length === 0 || page.nextCursor === options.cursor)) {
         throw new MobileApiError({
           kind:"protocol",
@@ -214,6 +224,18 @@ export function createPublicCatalogRepository(
           code:"MARKET_EXPERIENCE_CURSOR_STALLED",
           message:"市场栏目分页游标没有推进，已停止继续读取。",
           details:{ cursor:options.cursor ?? null },
+        });
+      }
+      const duplicateIds = experience.items.map((item) => item.id)
+        .filter((id, index, ids) => ids.indexOf(id) !== index);
+      const duplicateKeys = experience.items.map((item) => item.key)
+        .filter((key, index, keys) => keys.indexOf(key) !== index);
+      if (experience.items.length > limit || duplicateIds.length > 0 || duplicateKeys.length > 0) {
+        throw new MobileApiError({
+          kind:"protocol",
+          code:"MARKET_EXPERIENCE_PAGE_INVALID",
+          message:"市场栏目分页结果超出请求边界或包含重复栏目。",
+          details:{ requestedLimit:limit,receivedCount:experience.items.length,duplicateIds,duplicateKeys },
         });
       }
       return {

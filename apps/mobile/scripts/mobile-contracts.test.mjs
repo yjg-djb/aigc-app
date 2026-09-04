@@ -1353,6 +1353,61 @@ test("decodes the public market experience without attaching identity", async ()
   });
 });
 
+test("bounds market product and experience continuation without silent overlap", async () => {
+  const productRepository = createPublicCatalogRepository({
+    async request() {
+      return { items:[publicProductFixture,publicProductFixture],next_cursor:null };
+    },
+  });
+  await assert.rejects(productRepository.listProductPage({ limit:2 }), (error) => (
+    isMobileApiError(error)
+    && error.code === "PUBLIC_PRODUCT_PAGE_INVALID"
+    && error.details.duplicateIds[0] === publicProductFixture.id
+  ));
+
+  const version = {
+    id:"30000000-0000-4000-8000-000000000011",
+    version_no:1,
+    label:"九月市场",
+    cache_version:"30000000-0000-4000-8000-000000000012",
+    source:"database",
+  };
+  const item = {
+    id:"30000000-0000-4000-8000-000000000013",
+    item_key:"featured-store",
+    item_type:"store",
+    sort_order:1,
+    store_id:null,
+    title:"精选店铺",
+    subtitle:"真实市场栏目",
+    asset_url:null,
+    payload:{},
+  };
+  const experienceRepository = createPublicCatalogRepository({
+    async request() {
+      return { version,items:[item,item],next_cursor:null,fallback:false };
+    },
+  });
+  await assert.rejects(experienceRepository.getMarketExperience({ limit:2 }), (error) => (
+    isMobileApiError(error)
+    && error.code === "MARKET_EXPERIENCE_PAGE_INVALID"
+    && error.details.duplicateKeys[0] === item.item_key
+  ));
+
+  const hook = await readFile(new URL("../src/features/market/useMarketCatalog.ts", import.meta.url), "utf8");
+  const experiencePagination = await readFile(new URL("../src/features/market/marketExperiencePagination.ts", import.meta.url), "utf8");
+  const productPagination = await readFile(new URL("../src/features/market/marketProductPagination.ts", import.meta.url), "utf8");
+  const screen = await readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx", import.meta.url), "utf8");
+  assert.match(hook, /const MAX_LOADED = 100/);
+  assert.match(hook, /mergeMarketProductPage\(state\.data\.products,cursor,page,MAX_LOADED\)/);
+  assert.match(hook, /mergeMarketExperiencePages\(currentExperience,cursor,page,MAX_LOADED\)/);
+  assert.match(experiencePagination, /MARKET_EXPERIENCE_CONTINUATION_INVALID/);
+  assert.match(productPagination, /MARKET_PRODUCT_CONTINUATION_INVALID/);
+  assert.doesNotMatch(`${hook}\n${experiencePagination}`, /page\.items\.filter\(|new Map/);
+  assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 个市场栏目/);
+  assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 件商品/);
+});
+
 test("decodes the public recommended feed through the typed optional-auth repository", async () => {
   const requests = [];
   const repository = createPublicContentRepository({
@@ -1799,7 +1854,8 @@ test("connects the staging market only after the public-read gate and never trea
   assert.match(hook, /mergeMarketExperiencePages/);
   assert.match(hook, /publicCatalog\.listProductPage\(\{ limit:20 \}\)/);
   assert.match(hook, /nextProductCursor/);
-  assert.match(hook, /filter\(\(product\) => !known\.has\(product\.id\)\)/);
+  assert.match(hook, /mergeMarketProductPage/);
+  assert.doesNotMatch(hook, /filter\(\(product\) => !known\.has\(product\.id\)\)/);
   assert.match(hook, /settlePublicRead/);
   assert.doesNotMatch(hook, /catch[\s\S]*status: "preview"/);
   assert.match(market, /connectedMarket\.state\.status !== "preview"/);
