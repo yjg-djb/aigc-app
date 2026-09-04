@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";
+import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";
 import { classifyContentMutationFailure, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";
 
 export type ContentMutationOperation = Extract<MobileMutationOperation,
@@ -15,7 +16,13 @@ export type ContentMutationFeedback =
   | { readonly status: "idle" }
   | { readonly status: "submitting"; readonly operation: ContentMutationOperation; readonly targetId: string }
   | { readonly status: "success"; readonly message: string; readonly operation: ContentMutationOperation; readonly targetId: string }
-  | ({ readonly status: "failure"; readonly operation: ContentMutationOperation; readonly targetId: string; readonly authorityRefreshed: boolean } & ContentMutationFailure);
+  | ({
+      readonly status: "failure";
+      readonly operation: ContentMutationOperation;
+      readonly targetId: string;
+      readonly authorityRefreshed: boolean;
+      readonly authorityRefreshFailure: ContentAuthorityRefreshFailure | null;
+    } & ContentMutationFailure);
 
 type MutationCommand<T> = {
   readonly fingerprint: string;
@@ -90,19 +97,20 @@ export function useContentMutationController(sessionBinding: string | null) {
       const failure = classifyContentMutationFailure(error);
       if (failure.retryPolicy !== "same-key") pending.current = null;
       let authorityRefreshed = false;
+      let authorityRefreshFailure: ContentAuthorityRefreshFailure | null = null;
       if (failure.retryPolicy === "refresh") {
-        try {
-          const authoritative = await command.readAuthority();
+        const refresh = await refreshContentMutationAuthority(command.readAuthority);
+        if (refresh.status === "success") {
           if (mounted.current && binding.current === currentBinding) {
-            command.acceptAuthority(authoritative);
+            command.acceptAuthority(refresh.authority);
             authorityRefreshed = true;
           }
-        } catch {
-          authorityRefreshed = false;
+        } else {
+          authorityRefreshFailure = refresh.failure;
         }
       }
       if (mounted.current && binding.current === currentBinding) {
-        publish({ status: "failure", operation: command.operation, targetId: command.targetId, authorityRefreshed, ...failure });
+        publish({ status: "failure", operation: command.operation, targetId: command.targetId, authorityRefreshed, authorityRefreshFailure, ...failure });
       }
       return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {

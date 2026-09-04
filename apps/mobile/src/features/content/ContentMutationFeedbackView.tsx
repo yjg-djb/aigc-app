@@ -12,21 +12,28 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
   if (feedback.status === "success") {
     return <View accessibilityLiveRegion="polite" style={[styles.banner, styles.success]}><Text style={styles.title}>{feedback.message}</Text></View>;
   }
+  const refreshFailure = feedback.authorityRefreshFailure;
   const recovery = feedback.retryPolicy === "same-key"
     ? "保持操作内容不变重试，将复用同一幂等键并重新读取服务端。"
     : feedback.retryPolicy === "refresh"
-      ? (feedback.authorityRefreshed ? "已采用最新服务端互动状态，请重新操作。" : "请先恢复网络并重新读取作品。")
+      ? (feedback.authorityRefreshed
+          ? "已采用最新服务端互动状态，请重新操作。"
+          : refreshFailure?.status === "authentication-required"
+            ? "自动重读需要重新完成安全登录。"
+            : "自动重读失败，请先恢复网络并重新读取作品。")
       : feedback.retryPolicy === "sign-in"
         ? "请重新完成安全登录。"
         : "请修正问题后再试。";
+  const requiresAuthentication = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.banner, styles.error]}>
       <Text style={styles.title}>{feedback.message}</Text>
       <Text style={styles.body}>{recovery}</Text>
       <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
+      {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
       {feedback.retryPolicy === "same-key"
         ? <Pressable accessibilityHint="复用上次幂等键并重读服务端权威互动状态" accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>使用同一请求重试并核对</Text></Pressable>
-        : feedback.retryPolicy === "sign-in"
+        : requiresAuthentication
           ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>安全登录</Text></Pressable>
           : null}
     </View>

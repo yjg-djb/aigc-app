@@ -1752,6 +1752,23 @@ test("switches configured Discover to the real feed without silently falling bac
   assert.doesNotMatch(`${connected}\n${feed}\n${actions}\n${comments}`, /\bfetch\s*\(|mock success|LocalPreviewNotice/iu);
 });
 
+test("refreshes overtaken content interactions and surfaces authority reread failures", async () => {
+  const [controller, feedback, recovery, mutationState] = await Promise.all([
+    readFile(new URL("../src/features/content/useContentMutationController.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/content/ContentMutationFeedbackView.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/content/contentMutationRecovery.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/content/contentMutationState.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(mutationState, /error\.code === "CONTENT_AUTHORITY_MISMATCH"/);
+  assert.match(controller, /refreshContentMutationAuthority\(command\.readAuthority\)/);
+  assert.match(controller, /authorityRefreshFailure/);
+  assert.match(recovery, /classifyContentAuthorityRefreshFailure\(error\)/);
+  assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);
+  assert.match(feedback, /重读失败：/);
+  assert.match(feedback, /refreshFailure\.traceId/);
+  assert.match(feedback, /refreshFailure\?\.status === "authentication-required"/);
+});
+
 test("verifies complete staging public data, details, search, and image responses without writes", async () => {
   const verifier = await readFile(new URL("./verify-app-staging.mjs", import.meta.url), "utf8");
 
