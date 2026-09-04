@@ -20,7 +20,7 @@ export type AiPollOptions = {
   readonly initialJob: AiGenerationJob;
   readonly load: () => Promise<AiGenerationJob>;
   readonly wait: (delayMs: number) => Promise<void>;
-  readonly signal?: AbortSignal;
+  readonly signal: AbortSignal;
   readonly maximumPolls?: number;
 };
 
@@ -61,13 +61,16 @@ export function assertAiPollProgress(previous: AiGenerationJob, next: AiGenerati
 
 export async function pollAiGeneration(options: AiPollOptions): Promise<AiPollOutcome> {
   let job = options.initialJob;
+  if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
   if (isAiGenerationTerminal(job.status)) return { status: "terminal", job };
   const maximumPolls = Math.min(120, Math.max(1, Math.trunc(options.maximumPolls ?? 30)));
   for (let attempt = 0; attempt < maximumPolls; attempt += 1) {
-    if (options.signal?.aborted) return { status: "paused", reason: "client-stopped", job };
+    if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
     await options.wait(nextAiPollDelay(attempt));
-    if (options.signal?.aborted) return { status: "paused", reason: "client-stopped", job };
-    job = assertAiPollProgress(job, await options.load());
+    if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
+    const loaded = await options.load();
+    if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
+    job = assertAiPollProgress(job, loaded);
     if (isAiGenerationTerminal(job.status)) return { status: "terminal", job };
   }
   return { status: "paused", reason: "attempt-limit", job };

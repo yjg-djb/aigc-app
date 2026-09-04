@@ -2647,10 +2647,12 @@ test("polls AI jobs with bounded backoff without manufacturing a client-side fai
   });
   const delays = [];
   const states = [runningJob, succeededJob];
+  const activeController = new AbortController();
   const terminal = await pollAiGeneration({
     initialJob,
     load: async () => states.shift(),
     wait: async (delay) => { delays.push(delay); },
+    signal: activeController.signal,
     maximumPolls: 4,
   });
   assert.equal(terminal.status, "terminal");
@@ -2661,6 +2663,7 @@ test("polls AI jobs with bounded backoff without manufacturing a client-side fai
     initialJob,
     load: async () => runningJob,
     wait: async () => {},
+    signal: activeController.signal,
     maximumPolls: 2,
   });
   assert.deepEqual({ status: paused.status, reason: paused.reason, jobStatus: paused.job.status }, {
@@ -3632,7 +3635,16 @@ test("rejects identity, attempt, time, and cancellation regressions during one A
     {...cancelling,status:"running",cancelRequestedAt:null,updatedAt:"2026-08-23T02:04:00.000Z"},
   ];
   for(const next of invalid)assert.throws(()=>assertAiPollProgress(next===invalid[3]?cancelling:running,next),(error)=>isMobileApiError(error)&&error.code==="AI_GENERATION_POLL_AUTHORITY_INVALID");
-  await assert.rejects(pollAiGeneration({initialJob:running,load:async()=>({...running,attemptCount:1,updatedAt:"2026-08-23T02:03:00.000Z"}),wait:async()=>{},maximumPolls:1}),(error)=>isMobileApiError(error)&&error.code==="AI_GENERATION_POLL_AUTHORITY_INVALID"&&error.retryable===false);
+  await assert.rejects(pollAiGeneration({initialJob:running,load:async()=>({...running,attemptCount:1,updatedAt:"2026-08-23T02:03:00.000Z"}),wait:async()=>{},signal:new AbortController().signal,maximumPolls:1}),(error)=>isMobileApiError(error)&&error.code==="AI_GENERATION_POLL_AUTHORITY_INVALID"&&error.retryable===false);
+});
+
+test("discards an AI authority read when its route or account lifecycle aborts in flight", async () => {
+  const initial=decodeAiGenerationJob(aiJobApiFixture),controller=new AbortController();let loads=0;
+  const outcome=await pollAiGeneration({initialJob:initial,wait:async()=>{},signal:controller.signal,maximumPolls:1,load:async()=>{loads+=1;controller.abort();return decodeAiGenerationJob({...aiJobApiFixture,status:"completed",attemptCount:1,imageUrl:"https://assets.example.com/stale-result.png",retryable:false,completedAt:"2026-08-23T02:02:00.000Z",updatedAt:"2026-08-23T02:02:00.000Z"});}});
+  assert.deepEqual({status:outcome.status,reason:outcome.reason,jobStatus:outcome.job.status,loads},{status:"paused",reason:"client-stopped",jobStatus:"queued",loads:1});
+  const preAborted=new AbortController();preAborted.abort();loads=0;
+  const stopped=await pollAiGeneration({initialJob:initial,wait:async()=>{},signal:preAborted.signal,load:async()=>{loads+=1;return initial;}});
+  assert.deepEqual({status:stopped.status,reason:stopped.reason,loads},{status:"paused",reason:"client-stopped",loads:0});
 });
 
 test("rejects contradictory AI job authority before polling or rendering success",()=>{
