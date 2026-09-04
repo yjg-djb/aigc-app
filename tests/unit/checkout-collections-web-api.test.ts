@@ -1,7 +1,11 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
 const {request,requestWithMetadata}=vi.hoisted(()=>({request:vi.fn(),requestWithMetadata:vi.fn()}));
-vi.mock("../../src/app/services/httpClient",()=>({apiRequest:request,apiRequestWithMetadata:requestWithMetadata}));
+vi.mock("../../src/app/services/httpClient",()=>({
+  apiRequest:request,
+  apiRequestWithMetadata:requestWithMetadata,
+  ApiRequestError:class ApiRequestError extends Error{status:number;code:string|null;traceId:string|null;constructor(message:string,status:number,code:string|null=null,traceId:string|null=null){super(message);this.status=status;this.code=code;this.traceId=traceId;}},
+}));
 
 import { createAddress,listAddresses } from "../../src/app/features/addresses/api";
 import { addCartItem,listCartSnapshot,removeCartItem } from "../../src/app/features/cart/api";
@@ -14,9 +18,10 @@ describe("Web checkout collection authority",()=>{
   beforeEach(()=>{request.mockReset();requestWithMetadata.mockReset();});
 
   it("requires explicit bounded address and atomic cart collection metadata",async()=>{
-    request.mockResolvedValueOnce({items:[address],item_limit:20}).mockResolvedValueOnce({items:[cart],cart_version:cartVersion,item_limit:50});
+    request.mockResolvedValueOnce({items:[address],item_limit:20});
+    requestWithMetadata.mockResolvedValueOnce({data:{items:[cart],cart_version:cartVersion,item_limit:50},status:200,requestId:"cart-read"});
     await expect(listAddresses()).resolves.toEqual([address]);
-    await expect(listCartSnapshot()).resolves.toEqual({items:[cart],version:cartVersion});
+    await expect(listCartSnapshot()).resolves.toEqual({items:[cart],version:cartVersion,requestId:"cart-read"});
     request.mockResolvedValueOnce({items:[],item_limit:21});
     await expect(listAddresses()).rejects.toThrow("集合回执无效");
   });
@@ -25,17 +30,23 @@ describe("Web checkout collection authority",()=>{
     requestWithMetadata.mockResolvedValueOnce({data:address,idempotencyKey:key,idempotencyReplayed:false});request.mockResolvedValueOnce(address);
     await expect(createAddress(address,key)).resolves.toEqual(address);
     expect(request).toHaveBeenLastCalledWith(`/api/addresses/${addressId}`);
-    requestWithMetadata.mockResolvedValueOnce({data:{...cart,products:undefined},idempotencyKey:key,idempotencyReplayed:true});request.mockResolvedValueOnce(cart);
-    await expect(addCartItem({productId,quantity:1},key)).resolves.toEqual(cart);
-    expect(request).toHaveBeenLastCalledWith(`/api/cart/${cartId}`);
-    requestWithMetadata.mockResolvedValueOnce({data:cart,idempotencyKey:null,idempotencyReplayed:null});
+    requestWithMetadata
+      .mockResolvedValueOnce({data:{...cart,products:undefined},status:200,requestId:"cart-write",idempotencyKey:key,idempotencyReplayed:true})
+      .mockResolvedValueOnce({data:cart,status:200,requestId:"cart-authority"});
+    await expect(addCartItem({productId,quantity:1},key)).resolves.toEqual({item:cart,receipt:{idempotencyKey:key,replayed:true,requestId:"cart-write"},authorityRequestId:"cart-authority"});
+    expect(requestWithMetadata).toHaveBeenLastCalledWith(`/api/cart/${cartId}`);
+    requestWithMetadata.mockResolvedValueOnce({data:cart,status:201,requestId:"cart-write",idempotencyKey:null,idempotencyReplayed:null});
     await expect(addCartItem({productId,quantity:1},key)).rejects.toThrow("幂等回执");
   });
 
   it("confirms cart deletion against the bounded authoritative snapshot",async()=>{
-    requestWithMetadata.mockResolvedValueOnce({data:{ok:true},idempotencyKey:key,idempotencyReplayed:false});request.mockResolvedValueOnce({items:[],cart_version:cartVersion,item_limit:50});
-    await expect(removeCartItem(cartId,timestamp,key)).resolves.toBeUndefined();
-    requestWithMetadata.mockResolvedValueOnce({data:{ok:true},idempotencyKey:key,idempotencyReplayed:true});request.mockResolvedValueOnce({items:[cart],cart_version:cartVersion,item_limit:50});
+    requestWithMetadata
+      .mockResolvedValueOnce({data:{ok:true},status:200,requestId:"cart-remove",idempotencyKey:key,idempotencyReplayed:false})
+      .mockResolvedValueOnce({data:{items:[],cart_version:cartVersion,item_limit:50},status:200,requestId:"cart-authority"});
+    await expect(removeCartItem(cartId,timestamp,key)).resolves.toEqual({receipt:{idempotencyKey:key,replayed:false,requestId:"cart-remove"},authorityRequestId:"cart-authority"});
+    requestWithMetadata
+      .mockResolvedValueOnce({data:{ok:true},status:200,requestId:"cart-remove",idempotencyKey:key,idempotencyReplayed:true})
+      .mockResolvedValueOnce({data:{items:[cart],cart_version:cartVersion,item_limit:50},status:200,requestId:"cart-authority"});
     await expect(removeCartItem(cartId,timestamp,key)).rejects.toThrow("权威状态尚未确认");
   });
 });

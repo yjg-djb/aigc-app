@@ -30,7 +30,7 @@ function interactionReceipt(response:Awaited<ReturnType<typeof apiRequestWithMet
 export async function setContentFollow(creatorId:string,authorityCreationId:string,active:boolean,key:string):Promise<ContentInteractionMutationAuthority>{
   const creator=publicContentId(creatorId,"创作者"),creation=publicContentId(authorityCreationId,"权威作品"),intent=contentInteractionKey(key);
   const response=await apiRequestWithMetadata<{active:boolean}>(`/api/content/creators/${encodeURIComponent(creator)}/follow`,{method:"PUT",headers:{"Idempotency-Key":intent},body:JSON.stringify({active,idempotency_key:intent})});
-  const receipt=interactionReceipt(response,intent,value=>Boolean(value)&&typeof value==="object"&&"active" in value&&(value as {active?:unknown}).active===active);
+  const receipt=interactionReceipt(response,intent,value=>value!==null&&typeof value==="object"&&"active" in value&&(value as {active?:unknown}).active===active);
   const authority=await getPublicContent(creation);assertPublicContentDetail(authority.value,creation,authority.evidence.requestId);
   if(authority.value.author.id!==creator||authority.value.viewer_following!==active)throw new PublicReadProtocolError("CONTENT_INTERACTION_MUTATION_AUTHORITY_MISMATCH","关注回执与服务端权威重读不一致，请保留当前意图并重试",authority.evidence.requestId);
   return{content:authority.value,receipt,authorityEvidence:[authority.evidence]};
@@ -38,7 +38,7 @@ export async function setContentFollow(creatorId:string,authorityCreationId:stri
 export async function setContentReaction(creationId:string,kind:ContentReactionKind,active:boolean,key:string):Promise<ContentInteractionMutationAuthority>{
   const creation=publicContentId(creationId,"公开作品"),intent=contentInteractionKey(key);
   const response=await apiRequestWithMetadata<{kind:ContentReactionKind;active:boolean}>(`/api/content/creations/${encodeURIComponent(creation)}/reactions/${kind}`,{method:"PUT",headers:{"Idempotency-Key":intent},body:JSON.stringify({active,idempotency_key:intent})});
-  const receipt=interactionReceipt(response,intent,value=>Boolean(value)&&typeof value==="object"&&"kind" in value&&"active" in value&&(value as {kind?:unknown}).kind===kind&&(value as {active?:unknown}).active===active);
+  const receipt=interactionReceipt(response,intent,value=>value!==null&&typeof value==="object"&&"kind" in value&&"active" in value&&(value as {kind?:unknown}).kind===kind&&(value as {active?:unknown}).active===active);
   const authority=await getPublicContent(creation);assertPublicContentDetail(authority.value,creation,authority.evidence.requestId);
   const accepted=kind==="like"?authority.value.viewer_liked:authority.value.viewer_saved;
   if(accepted!==active)throw new PublicReadProtocolError("CONTENT_INTERACTION_MUTATION_AUTHORITY_MISMATCH","互动回执与服务端权威重读不一致，请保留当前意图并重试",authority.evidence.requestId);

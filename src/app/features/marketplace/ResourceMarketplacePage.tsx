@@ -56,7 +56,7 @@ function StoreTypePill({ type }: { type: MarketStoreType }) {
   return <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">店铺</span>;
 }
 
-function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, cartIds, followed, onToggleFollow }: { store: MarketStore; products: ProductItem[]; onBack: () => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; cartIds: number[]; followed: boolean; onToggleFollow: () => void }) {
+function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, cartIds, cartBusyLines, followed, onToggleFollow }: { store: MarketStore; products: ProductItem[]; onBack: () => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; cartIds: number[]; cartBusyLines:ReadonlySet<string>; followed: boolean; onToggleFollow: () => void }) {
   const directProducts = products.filter(product => {
     const meta = getMarketMeta(product);
     return meta.source === store.name || product.creator === store.name;
@@ -127,6 +127,7 @@ function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onChe
               onToggleSave={onToggleSave}
               onAddToCart={onAddToCart}
               inCart={cartIds.includes(product.id)}
+              cartBusy={[...cartBusyLines].some(key=>key.startsWith(`${product.id}:`))}
             />
           ))}
         </div>
@@ -135,7 +136,7 @@ function MarketStorePage({ store, products, onBack, onDetail, onCustomize, onChe
   );
 }
 
-function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, inCart }: { p: ProductItem; onDetail: () => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; inCart: boolean }) {
+function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, savedIds, onToggleSave, onAddToCart, inCart, cartBusy }: { p: ProductItem; onDetail: () => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; savedIds: Set<number>; onToggleSave: (id: number) => void; onAddToCart: (item: ProductItem) => void; inCart: boolean; cartBusy:boolean }) {
   const meta = getMarketMeta(p);
   const supportsCustomization = meta.resource === "支持定制";
   const requiresVariantSelection = productRequiresVariantSelection(p);
@@ -177,7 +178,9 @@ function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, saved
         <div className={`mt-3 grid gap-2 ${supportsCustomization ? "grid-cols-[36px_1fr_1fr]" : "grid-cols-[36px_1fr]"}`}>
           <button
             onClick={() => requiresVariantSelection ? onDetail() : onAddToCart(p)}
-            className={`flex h-9 items-center justify-center rounded-[12px] border transition-all ${
+            disabled={cartBusy||inCart}
+            aria-busy={cartBusy}
+            className={`flex h-11 items-center justify-center rounded-[12px] border transition-all disabled:cursor-not-allowed disabled:opacity-60 ${
               inCart ? "border-teal-200 bg-teal-50 text-teal-600" : "border-slate-200 bg-white text-slate-600"
             }`}
             aria-label={`${requiresVariantSelection ? "选择规格" : inCart ? "已加入购物车" : "加入购物车"}：${p.title}`}
@@ -205,17 +208,18 @@ function ResourceMarketProductCard({ p, onDetail, onCustomize, onCheckout, saved
   );
 }
 
-function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onScene, onRemove, onQuantityChange }: { items: ProductItem[]; onBack: () => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; onScene: () => void; onRemove: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
+function MarketCartPage({ items, busyLines, onBack, onDetail, onCustomize, onCheckout, onScene, onRemove, onQuantityChange }: { items: ProductItem[]; busyLines:ReadonlySet<string>; onBack: () => void; onDetail: (item: ProductItem) => void; onCustomize: (item: ProductItem) => void; onCheckout: (items: ProductItem[]) => void; onScene: () => void; onRemove: (item: ProductItem) => void; onQuantityChange: (item: ProductItem, quantity: number) => void }) {
   const totalQuantity = items.reduce((sum, item) => sum + (item.quantity ?? 1), 0);
   const totalPrice = items.reduce((sum, item) => sum + (Number(item.price.replace(/[^\d.]/g, "")) || 0) * (item.quantity ?? 1), 0);
   const hasBlockingIssue = items.some(item => item.cartIssue);
+  const hasBusyLine=busyLines.size>0;
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">
       <div className="flex-shrink-0 border-b border-slate-200/70 bg-[#F7F8FB]/96 px-5 pb-3 pt-11 backdrop-blur-2xl">
         <div className="mb-3 flex items-center justify-between gap-3">
           <button
             onClick={onBack}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm ring-1 ring-slate-200"
             aria-label="返回市场"
           >
             <ChevronLeft size={19} />
@@ -256,6 +260,7 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
               const quantity = item.quantity ?? 1;
               const unitPrice = Number(item.price.replace(/[^\d.]/g, "")) || 0;
               const quantityLabel = `${item.title}${item.selectedVariant ? ` ${item.selectedVariant.name}` : ""}`;
+              const lineBusy=busyLines.has(item.cartLineId??`${item.id}:base`);
               return (
                 <article key={item.cartLineId ?? item.id} className="rounded-[24px] bg-white p-3 shadow-[0_12px_32px_rgba(15,23,42,0.08)] ring-1 ring-slate-100">
                   <div className="flex gap-3">
@@ -271,8 +276,10 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
                         </button>
                         <button
                           onClick={() => onRemove(item)}
-                          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400"
-                          aria-label={`移出购物车：${item.title}`}
+                          disabled={lineBusy}
+                          aria-busy={lineBusy}
+                          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
+                          aria-label={lineBusy?`正在确认购物车状态：${item.title}`:`移出购物车：${item.title}`}
                         >
                           <X size={13} />
                         </button>
@@ -287,6 +294,7 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
                             label={quantityLabel}
                             quantity={quantity}
                             max={Math.min(item.selectedVariant?.stock ?? 99, 99)}
+                            disabled={lineBusy}
                             onChange={next => onQuantityChange(item, next)}
                           />
                         )}
@@ -296,9 +304,9 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
                         </div>
                       </div>
                       <div className={`mt-3 grid gap-2 ${supportsCustomization ? "grid-cols-3" : "grid-cols-2"}`}>
-                        <button onClick={() => onCheckout([item])} disabled={Boolean(item.cartIssue)} className="h-9 rounded-[13px] bg-slate-100 text-[11px] font-extrabold text-slate-700 disabled:cursor-not-allowed disabled:text-slate-300">购买</button>
-                        {supportsCustomization && <button onClick={() => onCustomize(item)} className="h-9 rounded-[13px] border border-slate-200 bg-white text-[11px] font-extrabold text-slate-700">定制同款</button>}
-                        <button onClick={onScene} className="h-9 rounded-[13px] text-[11px] font-extrabold text-white" style={{background:AG}}>场景展示</button>
+                        <button onClick={() => onCheckout([item])} disabled={Boolean(item.cartIssue)||lineBusy} className="h-11 rounded-[13px] bg-slate-100 text-[11px] font-extrabold text-slate-700 disabled:cursor-not-allowed disabled:text-slate-300">购买</button>
+                        {supportsCustomization && <button onClick={() => onCustomize(item)} className="h-11 rounded-[13px] border border-slate-200 bg-white text-[11px] font-extrabold text-slate-700">定制同款</button>}
+                        <button onClick={onScene} className="h-11 rounded-[13px] text-[11px] font-extrabold text-white" style={{background:AG}}>场景展示</button>
                       </div>
                     </div>
                   </div>
@@ -317,7 +325,7 @@ function MarketCartPage({ items, onBack, onDetail, onCustomize, onCheckout, onSc
           </div>
           <div className="grid grid-cols-[1fr_1.2fr] gap-2">
             <button onClick={onScene} className="h-12 rounded-[17px] border border-slate-200 bg-white text-[13px] font-extrabold text-slate-700">生成场景展示</button>
-            <button onClick={() => onCheckout(items)} disabled={hasBlockingIssue} className="h-12 rounded-[17px] text-[13px] font-extrabold text-white shadow-[0_12px_24px_rgba(14,165,233,0.18)] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none" style={{background:hasBlockingIssue ? undefined : AG}}>{hasBlockingIssue ? "请先处理异常规格" : "去结算"}</button>
+            <button onClick={() => onCheckout(items)} disabled={hasBlockingIssue||hasBusyLine} className="h-12 rounded-[17px] text-[13px] font-extrabold text-white shadow-[0_12px_24px_rgba(14,165,233,0.18)] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none" style={{background:hasBlockingIssue||hasBusyLine?undefined:AG}}>{hasBlockingIssue?"请先处理异常规格":hasBusyLine?"正在确认购物车":"去结算"}</button>
           </div>
         </div>
       )}
@@ -334,7 +342,7 @@ type ResourceMarketplacePageProps={
   onRefreshCatalog:()=>Promise<void>;onLoadMoreCatalog:()=>Promise<boolean>;
   onDetail:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;onCustomize:(item:ProductItem)=>void;
   onCheckout:(items:ProductItem[])=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;
-  cartIds:number[];cartItems:ProductItem[];onAddToCart:(item:ProductItem)=>void;
+  cartIds:number[];cartItems:ProductItem[];cartBusyLines:ReadonlySet<string>;onAddToCart:(item:ProductItem)=>void;
   onRemoveFromCart:(item:ProductItem)=>void;onQuantityChange:(item:ProductItem,quantity:number)=>void;
 };
 
@@ -342,7 +350,7 @@ export function ResourceMarketplacePage({
   workspace,products,catalogLoading,catalogError,catalogFailure,catalogNextCursor,catalogPageBusy,
   catalogPageFailure,catalogEvidence,catalogCapped,merchantStore,canReviewStores,onWorkspaceNavigate,
   onStoreChanged,onRefreshCatalog,onLoadMoreCatalog,onDetail,onNavigate,onCustomize,onCheckout,savedIds,
-  onToggleSave,cartIds,cartItems,onAddToCart,onRemoveFromCart,onQuantityChange,
+  onToggleSave,cartIds,cartItems,cartBusyLines,onAddToCart,onRemoveFromCart,onQuantityChange,
 }:ResourceMarketplacePageProps) {
   const marketExperience = useMarketExperience(!presentationDemoEnabled);
   const [primaryFilter, setPrimaryFilter] = useState<MarketPrimaryFilter>("全部");
@@ -433,6 +441,7 @@ export function ResourceMarketplacePage({
     return (
       <MarketCartPage
         items={cartItems}
+        busyLines={cartBusyLines}
         onBack={() => setCartOpen(false)}
         onDetail={onDetail}
         onCustomize={onCustomize}
@@ -486,6 +495,7 @@ export function ResourceMarketplacePage({
         onToggleSave={onToggleSave}
         onAddToCart={addToCart}
         cartIds={cartIds}
+        cartBusyLines={cartBusyLines}
         followed={followedStores.has(storeOpen.id)}
         onToggleFollow={() => toggleStore(storeOpen.id)}
       />

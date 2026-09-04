@@ -2,14 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate } from "react-router";
 import { useAddresses } from "./features/addresses/useAddresses";
 import { useAuthSession } from "./features/auth/useAuthSession";
-import { MfaGate } from "./features/auth/MfaGate";
 import { useCart } from "./features/cart/useCart";
 import { withSelectedVariant } from "./features/cart/viewModel";
 import { useCatalog } from "./features/catalog/useCatalog";
 import type { ProductItem } from "./features/catalog/viewModel";
 import { useCreations } from "./features/creations/useCreations";
 import { useFavorites } from "./features/favorites/useFavorites";
-import { FavoriteMutationFeedback } from "./features/favorites/FavoriteMutationFeedback";
 import { useMerchantStore } from "./features/merchant/useMerchantStore";
 import { useOrders } from "./features/orders/useOrders";
 import { DiscoverPage } from "./features/discover/DiscoverPage";
@@ -54,11 +52,14 @@ import { CheckCircle2, AlertTriangle, Package, RefreshCw } from "lucide-react";
 import { recordConversionEvent } from "./services/conversionFunnel";
 import { clientRouteGroup } from "./services/telemetry";
 const ResourceMarketplacePage=lazy(()=>import("./features/marketplace/ResourceMarketplacePage").then(module=>({default:module.ResourceMarketplacePage})));
+const MfaGate=lazy(()=>import("./features/auth/MfaGate").then(module=>({default:module.MfaGate})));
 const CheckoutPage = lazy(() => import("./components/CheckoutPage").then(module => ({ default:module.CheckoutPage })));
 const OwnedOrderDetailRoute = lazy(() => import("./features/orders/OwnedOrderDetailRoute").then(module => ({ default:module.OwnedOrderDetailRoute })));
 const ProductDetailPage = lazy(() => import("./components/ProductDetailPage").then(module => ({ default:module.ProductDetailPage })));
 const ContentDetailView = lazy(() => import("./features/discover/DetailViews").then(module => ({ default:module.ContentDetailView })));
 const CreatorDetailView = lazy(() => import("./features/discover/DetailViews").then(module => ({ default:module.CreatorDetailView })));
+const CartAuthorityFeedback = lazy(() => import("./features/cart/CartAuthorityFeedback").then(module => ({ default:module.CartAuthorityFeedback })));
+const FavoriteMutationFeedback = lazy(() => import("./features/favorites/FavoriteMutationFeedback").then(module => ({ default:module.FavoriteMutationFeedback })));
 
 // ── App root ──────────────────────────────────────────────────────────────────
 export default function App() {
@@ -205,6 +206,10 @@ export default function App() {
     add: addToCart,
     remove: removeFromCart,
     updateQuantity: updateCartQuantity,
+    busyLines: cartBusyLines,
+    latestMutation: cartMutation,
+    retryLatest: retryCartMutation,
+    readStatus: cartReadStatus,
   } = cart;
   const orders = orderController.items;
   const ownedOrderDetailRouteActive=appRoute.kind==="sub"&&appRoute.view==="orderDetail";
@@ -327,11 +332,11 @@ export default function App() {
     return (
       <div className="app-soft-ui min-h-screen flex justify-center items-start bg-[#f1f1f0]">
         <div className="app-soft-ui-shell h-screen w-full max-w-[414px] overflow-hidden bg-background shadow-2xl">
-          <MfaGate
+          <Suspense fallback={<AsyncPageFallback label="正在载入安全验证"/>}><MfaGate
             session={authSession}
             onReady={()=>setSecurityReadyToken(authSession.access_token)}
             onSignedOut={()=>{ setSecurityReadyToken(null);applyAuthSession(null); }}
-          />
+          /></Suspense>
         </div>
       </div>
     );
@@ -409,6 +414,7 @@ export default function App() {
               savedIds={savedIds}
               onToggleSave={toggleSave}
               favoriteBusy={favoriteBusyIds.has(productDetailItem.id)}
+              cartBusy={[...cartBusyLines].some(key=>key.startsWith(`${productDetailItem.id}:`))}
             />
           </Suspense>
         )}
@@ -422,9 +428,10 @@ export default function App() {
             inCart={cartIds.includes(createdProductPayload.item.id)}
           />
         )}
-        {favoriteMutation&&(
-          <div className="absolute left-4 right-4 top-4 z-[99]">
-            <FavoriteMutationFeedback status={favoriteMutation} onRetry={()=>{void retryFavoriteMutation();}}/>
+        {(favoriteMutation||cartMutation||cartReadStatus.busy||cartReadStatus.failure)&&(
+          <div className="absolute left-4 right-4 top-4 z-[99] space-y-2">
+            {favoriteMutation&&<Suspense fallback={null}><FavoriteMutationFeedback status={favoriteMutation} onRetry={()=>{void retryFavoriteMutation();}}/></Suspense>}
+            <Suspense fallback={null}><CartAuthorityFeedback mutation={cartMutation} readStatus={cartReadStatus} onRetryMutation={()=>{void retryCartMutation();}} onRetryRead={()=>{void cart.refresh();}}/></Suspense>
           </div>
         )}
         {activeRouteView === "contentDetail" && contentDetail && (
@@ -562,6 +569,7 @@ export default function App() {
                   onToggleSave={toggleSave}
                   cartIds={cartIds}
                   cartItems={cartItems}
+                  cartBusyLines={cartBusyLines}
                   onAddToCart={addToCart}
                   onRemoveFromCart={removeFromCart}
                   onQuantityChange={updateCartQuantity}

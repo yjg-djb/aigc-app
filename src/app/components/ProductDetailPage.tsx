@@ -68,7 +68,8 @@ type ProductDetailPageProps = {
   onCheckout: (items: ProductDetailItem[]) => void;
   savedIds: Set<number>;
   onToggleSave: (id: number) => void;
-  favoriteBusy:boolean;
+  favoriteBusy?:boolean;
+  cartBusy?:boolean;
 };
 
 function withSelectedVariant(item: ProductDetailItem, variant: ProductVariant): ProductDetailItem {
@@ -94,7 +95,8 @@ export function ProductDetailPage({
   onCheckout,
   savedIds,
   onToggleSave,
-  favoriteBusy,
+  favoriteBusy=false,
+  cartBusy=false,
 }: ProductDetailPageProps) {
   const [scene, setScene] = useState(0);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -438,7 +440,7 @@ export function ProductDetailPage({
           {customizable && (
             <button onClick={startTemplateCreation} className="flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-[15px] bg-slate-950 px-3 text-[12px] font-extrabold text-white shadow-[0_10px_22px_rgba(0,0,0,0.16)]"><Sparkles size={14} /> 开始创作</button>
           )}
-          <button onClick={() => onAddToCart(purchaseItem)} disabled={soldOut} className="flex h-12 items-center justify-center rounded-[15px] bg-white text-slate-600 ring-1 ring-slate-200 disabled:cursor-not-allowed disabled:text-slate-300" aria-label="加入购物车"><ShoppingCart size={15} /></button>
+          <button onClick={() => onAddToCart(purchaseItem)} disabled={soldOut||cartBusy} aria-busy={cartBusy} className="flex h-12 items-center justify-center rounded-[15px] bg-white text-slate-600 ring-1 ring-slate-200 disabled:cursor-not-allowed disabled:text-slate-300" aria-label={cartBusy?"正在确认购物车状态":"加入购物车"}><ShoppingCart size={15} /></button>
           <button onClick={() => setCheckoutOpen(true)} disabled={soldOut} className={`h-12 rounded-[15px] px-2 text-[11px] font-extrabold disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 ${customizable ? "bg-white text-slate-600 ring-1 ring-slate-200" : "bg-slate-950 text-white shadow-[0_10px_22px_rgba(0,0,0,0.16)]"}`}>{purchaseLabel}</button>
         </div>
       </div>
