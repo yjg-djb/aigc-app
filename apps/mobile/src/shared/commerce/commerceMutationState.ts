@@ -33,6 +33,9 @@ export function classifyCommerceMutationFailure(error: unknown): CommerceMutatio
     if (error.kind === "network" || error.kind === "timeout") {
       return { kind: "offline", code: error.code, message: error.message, retryPolicy: "same-key", traceId: error.traceId };
     }
+    if (error.code === "COMMERCE_AUTHORITY_MISMATCH") {
+      return { kind: "conflict", code: error.code, message: error.message, retryPolicy: "refresh", traceId: error.traceId };
+    }
     if (error.status === 409) {
       return { kind: "conflict", code: error.code, message: error.message, retryPolicy: "refresh", traceId: error.traceId };
     }

@@ -2,8 +2,8 @@ import { useRef, useState, type ComponentProps, type Ref, type RefObject } from 
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { MobileApiError } from "../../platform/network/apiError.ts";
 import { commerceRepository } from "../../shared/commerce/commerce.ts";
+import { assertAddressDeletionAuthority, assertAddressMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceAddress, CommerceAddressInput } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -59,10 +59,6 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
     detail: draft.detail.trim(),
     isDefault: draft.isDefault,
   };
-}
-
-function authorityMismatch(message: string): MobileApiError {
-  return new MobileApiError({ kind: "protocol", code: "COMMERCE_AUTHORITY_MISMATCH", message });
 }
 
 export function AddressCenterScreen({ onBack }: { readonly onBack: () => void }) {
@@ -124,12 +120,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       },
       readAuthority: () => commerceRepository.listAddresses(),
       acceptAuthority: addresses.acceptAuthoritative,
-      verifyAuthority: (items) => {
-        const expected = written;
-        if (!expected || !items.some((item) => item.id === expected.id && item.updatedAt === expected.updatedAt)) {
-          throw authorityMismatch("地址写入回执与服务端重读结果不一致，当前结果尚未确认。");
-        }
-      },
+      verifyAuthority: (items) => assertAddressMutationAuthority(input, written, items, base ? "update" : "create"),
     });
     if (outcome === "success" || outcome === "conflict-refreshed") setEditor(null);
   };
@@ -143,11 +134,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       mutate: (key) => commerceRepository.deleteAddress(address.id, address.updatedAt, key),
       readAuthority: () => commerceRepository.listAddresses(),
       acceptAuthority: addresses.acceptAuthoritative,
-      verifyAuthority: (items) => {
-        if (items.some((item) => item.id === address.id)) {
-          throw authorityMismatch("地址删除回执与服务端重读结果不一致，当前结果尚未确认。");
-        }
-      },
+      verifyAuthority: (items) => assertAddressDeletionAuthority(address.id, items),
     });
     if (outcome !== "failure") setConfirmDeleteId(null);
   };

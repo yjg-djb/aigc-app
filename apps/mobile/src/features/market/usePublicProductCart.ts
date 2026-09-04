@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { commerceRepository } from "../../shared/commerce/commerce.ts";
+import { assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceCartItem } from "../../shared/commerce/commerceTypes.ts";
 import { useCommerceCart } from "../commerce/useCommerceReads.ts";
@@ -44,22 +44,12 @@ export function usePublicProductCart(product: PublicProduct) {
       mutate: async (key) => { written = await commerceRepository.addCartItem(input, key); },
       readAuthority: () => commerceRepository.listCartSnapshot(),
       acceptAuthority: cart.acceptAuthoritative,
-      verifyAuthority: (authoritative) => {
-        const expected = written as CommerceCartItem | null;
-        if (!expected || !authoritative.items.some((current) => (
-          current.id === expected.id
-          && current.productId === product.id
-          && current.variantId === targetVariantId
-          && current.quantity === 1
-          && current.updatedAt === expected.updatedAt
-        ))) {
-          throw new MobileApiError({
-            kind: "protocol",
-            code: "COMMERCE_AUTHORITY_MISMATCH",
-            message: "购物车新增回执与服务端重读结果不一致，当前结果尚未确认。",
-          });
-        }
-      },
+      verifyAuthority: (authoritative) => assertCartMutationAuthority({
+        productId: product.id,
+        variantId: targetVariantId,
+        quantity: 1,
+        customization: {},
+      }, written, authoritative),
     });
     return outcome;
   }, [cart.acceptAuthoritative, cart.state.status, existingItem, mutation, product.id, selectionReady, targetVariantId]);

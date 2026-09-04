@@ -2,8 +2,8 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { MobileApiError } from "../../platform/network/apiError.ts";
 import { commerceRepository } from "../../shared/commerce/commerce.ts";
+import { assertCartDeletionAuthority, assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
 import type { CommerceCartItem, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
@@ -62,12 +62,12 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       mutate: async (key) => { written = await commerceRepository.updateCartItem(item.id, { quantity, customization: item.customization }, item.updatedAt, key); },
       readAuthority: () => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
-      verifyAuthority: (authoritative) => {
-        const expected = written;
-        if (!expected || !authoritative.items.some((current) => current.id === expected.id && current.updatedAt === expected.updatedAt && current.quantity === quantity)) {
-          throw new MobileApiError({ kind: "protocol", code: "COMMERCE_AUTHORITY_MISMATCH", message: "购物车数量回执与服务端重读结果不一致，当前结果尚未确认。" });
-        }
-      },
+      verifyAuthority: (authoritative) => assertCartMutationAuthority({
+        productId: item.productId,
+        variantId: item.variantId,
+        quantity,
+        customization: item.customization,
+      }, written, authoritative),
     });
   };
 
@@ -80,11 +80,7 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       mutate: (key) => commerceRepository.removeCartItem(item.id, item.updatedAt, key),
       readAuthority: () => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
-      verifyAuthority: (authoritative) => {
-        if (authoritative.items.some((current) => current.id === item.id)) {
-          throw new MobileApiError({ kind: "protocol", code: "COMMERCE_AUTHORITY_MISMATCH", message: "购物车删除回执与服务端重读结果不一致，当前结果尚未确认。" });
-        }
-      },
+      verifyAuthority: (authoritative) => assertCartDeletionAuthority(item.id, authoritative),
     });
     if (outcome !== "failure") setConfirmDeleteId(null);
   };

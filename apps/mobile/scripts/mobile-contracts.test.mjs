@@ -48,6 +48,7 @@ import {
 import { createPublicCatalogRepository } from "../src/shared/catalog/publicCatalogRepository.ts";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
 import { decodeCommerceAddress, decodeCommerceCartItem, decodeCommerceOrder, decodeCommerceOrderPage, decodeCommercePreflight } from "../src/shared/commerce/commerceDecoder.ts";
+import { assertAddressMutationAuthority, assertCartMutationAuthority } from "../src/shared/commerce/commerceMutationAuthority.ts";
 import { classifyCommerceMutationFailure } from "../src/shared/commerce/commerceMutationState.ts";
 import { classifyCommerceReadFailure } from "../src/shared/commerce/commerceReadState.ts";
 import {
@@ -1658,8 +1659,9 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(cartHook, /operation: "commerce-cart-add"/);
   assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
   assert.match(cartHook, /readAuthority: \(\) => commerceRepository\.listCartSnapshot\(\)/);
-  assert.match(cartHook, /current\.updatedAt === expected\.updatedAt/);
-  assert.match(cartHook, /current\.variantId === targetVariantId/);
+  assert.match(cartHook, /assertCartMutationAuthority/);
+  assert.match(cartHook, /variantId: targetVariantId/);
+  assert.match(cartHook, /customization: \{\}/);
   assert.match(cartPanel, /accessibilityRole="radio"/);
   assert.match(cartPanel, /已选择 · /);
   assert.match(cartPanel, /minHeight: touchTargets\.minimum/);
@@ -2354,7 +2356,53 @@ test("rejects missing commerce receipts and classifies safe retry boundaries", a
   assert.equal(offlineFailure.retryPolicy, "same-key");
   assert.equal(offlineFailure.traceId, "trace-checkout-offline");
   assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "server", status: 409, code: "CART_VERSION_CONFLICT", message: "conflict" })).retryPolicy, "refresh");
+  assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "protocol", code: "COMMERCE_AUTHORITY_MISMATCH", message: "changed" })).retryPolicy, "refresh");
   assert.equal(classifyCommerceMutationFailure(new MobileApiError({ kind: "authentication", status: 401, code: "UNAUTHORIZED", message: "auth" })).retryPolicy, "sign-in");
+});
+
+test("binds commerce mutation receipts to submitted fields and authoritative snapshots", () => {
+  const input = {
+    recipient: "张三",
+    phone: "13800000000",
+    province: "上海市",
+    city: "上海市",
+    district: "徐汇区",
+    detail: "漕溪北路 1 号",
+    isDefault: true,
+  };
+  const address = decodeCommerceAddress({
+    id: checkoutFixture.addressId,
+    recipient: input.recipient,
+    phone: input.phone,
+    province: input.province,
+    city: input.city,
+    district: input.district,
+    detail: input.detail,
+    is_default: input.isDefault,
+    created_at: "2026-08-23T00:00:00.000Z",
+    updated_at: "2026-08-23T00:00:00.000Z",
+  });
+  assert.doesNotThrow(() => assertAddressMutationAuthority(input, address, [address], "update"));
+  assert.throws(
+    () => assertAddressMutationAuthority(input, { ...address, phone: "13900000000" }, [address], "update"),
+    (error) => isMobileApiError(error) && error.code === "COMMERCE_AUTHORITY_MISMATCH",
+  );
+
+  const cartItem = decodeCommerceCartItem({
+    id: "70000000-0000-4000-8000-000000000001",
+    product_id: checkoutFixture.items[0].productId,
+    variant_id: checkoutFixture.items[0].variantId,
+    quantity: 1,
+    customization: { engraving: { font: "serif", text: "IDO" } },
+    created_at: "2026-08-23T00:00:00.000Z",
+    updated_at: "2026-08-23T00:00:00.000Z",
+  });
+  assert.doesNotThrow(() => assertCartMutationAuthority({
+    productId: cartItem.productId,
+    variantId: cartItem.variantId,
+    quantity: 1,
+    customization: { engraving: { text: "IDO", font: "serif" } },
+  }, cartItem, { items: [cartItem], version: checkoutFixture.expectedCartVersion }));
 });
 
 test("creates protected AI generations with explicit billing and idempotency contracts", async () => {
@@ -3478,10 +3526,14 @@ test("wires versioned address and cart writes through receipts and authoritative
   assert.match(controller, /inFlight\.current/);
   assert.match(controller, /command\.readAuthority\(\)/);
   assert.match(controller, /failure\.retryPolicy === "refresh"/);
+  assert.match(addresses, /assertAddressMutationAuthority/);
+  assert.match(addresses, /assertAddressDeletionAuthority/);
   assert.match(addresses, /commerceRepository\.listAddresses\(\)/);
   assert.match(addresses, /base\.updatedAt/);
   assert.match(addresses, /确认删除/);
   assert.match(cart, /commerceRepository\.listCartSnapshot\(\)/);
+  assert.match(cart, /assertCartMutationAuthority/);
+  assert.match(cart, /assertCartDeletionAuthority/);
   assert.match(cart, /item\.updatedAt/);
   assert.match(cart, /确认移除/);
   assert.match(`${addresses}\n${cart}`, /accessibilityLiveRegion="assertive"/);
