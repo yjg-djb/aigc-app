@@ -67,18 +67,19 @@ async function verifiedMutation<T>(
   path: string,
   options: MobileApiRequestOptions,
   idempotencyKeyInput: string,
+  expectedStatus: 200 | 201,
   decode: (value: unknown) => T,
 ): Promise<T> {
   const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
   const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey });
-  if (response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
+  if (response.status !== expectedStatus || response.idempotencyKey !== idempotencyKey || response.idempotencyReplayed === null) {
     throw new MobileApiError({
       kind: "protocol",
       code: "CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
-      message: "互动写入缺少可验证的幂等回执，当前结果尚未确认。",
+      message: "互动写入的状态与幂等回执不一致，当前结果尚未确认。",
       status: response.status,
       traceId: response.traceId,
-      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
+      details: { expectedKey: idempotencyKey, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed, expectedStatus },
     });
   }
   return decode(response.data);
@@ -139,7 +140,7 @@ export function createPublicContentRepository(
       const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
       return verifiedMutation(client, `/api/content/creators/${encodeURIComponent(creatorId)}/follow`, {
         method: "PUT", auth: "required", body: { active, idempotency_key: idempotencyKey },
-      }, idempotencyKey, decodeContentActiveReceipt);
+      }, idempotencyKey, 200, decodeContentActiveReceipt);
     },
 
     async setReaction(contentIdInput, kind, active, idempotencyKeyInput) {
@@ -147,7 +148,7 @@ export function createPublicContentRepository(
       const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
       return verifiedMutation(client, `/api/content/creations/${encodeURIComponent(contentId)}/reactions/${kind}`, {
         method: "PUT", auth: "required", body: { active, idempotency_key: idempotencyKey },
-      }, idempotencyKey, (value) => decodeContentReactionReceipt(value, kind));
+      }, idempotencyKey, 200, (value) => decodeContentReactionReceipt(value, kind));
     },
 
     async createComment(contentIdInput, bodyInput, parentIdInput, idempotencyKeyInput) {
@@ -158,7 +159,7 @@ export function createPublicContentRepository(
         method: "POST",
         auth: "required",
         body: { body: normalizedCommentBody(bodyInput), parent_id: parentId, idempotency_key: idempotencyKey },
-      }, idempotencyKey, decodePublicContentComment);
+      }, idempotencyKey, 201, decodePublicContentComment);
       return normalizeCommentAssets(comment, publicAssetOrigin);
     },
 
@@ -167,7 +168,7 @@ export function createPublicContentRepository(
       const idempotencyKey = normalizedIdempotencyKey(idempotencyKeyInput);
       await verifiedMutation(client, `/api/content/comments/${encodeURIComponent(commentId)}`, {
         method: "DELETE", auth: "required", body: { idempotency_key: idempotencyKey },
-      }, idempotencyKey, (value) => decodeDeletedContentComment(value, commentId));
+      }, idempotencyKey, 200, (value) => decodeDeletedContentComment(value, commentId));
     },
   };
 }

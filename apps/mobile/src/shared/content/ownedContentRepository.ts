@@ -71,17 +71,18 @@ async function verifiedMutation(
   path: string,
   options: MobileApiRequestOptions,
   keyInput: string,
+  expectedStatus: 200 | 201,
 ): Promise<OwnedContentMutationReceipt> {
   const key = idempotencyKey(keyInput);
   const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey: key });
-  if (response.idempotencyKey !== key || response.idempotencyReplayed === null) {
+  if (response.status !== expectedStatus || response.idempotencyKey !== key || response.idempotencyReplayed === null) {
     throw new MobileApiError({
       kind: "protocol",
       code: "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
-      message: "内容写入缺少可验证的幂等回执，当前结果尚未确认。",
+      message: "内容写入的状态与幂等回执不一致，当前结果尚未确认。",
       status: response.status,
       traceId: response.traceId,
-      details: { expectedKey: key, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed },
+      details: { expectedKey: key, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed, expectedStatus },
     });
   }
   return {
@@ -116,7 +117,7 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
         method: "POST",
         auth: "required",
         body: { title: normalizedTitle, payload: { title: normalizedTitle, story: normalizedBody }, idempotency_key: key },
-      }, key);
+      }, key, 201);
     },
 
     async publish(input, keyInput) {
@@ -132,7 +133,7 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
           body: body(input.body),
           idempotency_key: key,
         },
-      }, key);
+      }, key, 200);
     },
 
     async withdraw(input, keyInput) {
@@ -144,7 +145,7 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
         method: "DELETE",
         auth: "required",
         body: { expected_version: version(input.expectedVersion), reason, idempotency_key: key },
-      }, key);
+      }, key, 200);
     },
   };
 }

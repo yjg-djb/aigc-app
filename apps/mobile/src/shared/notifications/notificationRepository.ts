@@ -21,7 +21,7 @@ function version(value:number):number{if(!Number.isSafeInteger(value)||value<1)t
 async function verifiedMutation<T>(client:MobileApiClient,path:string,options:MobileApiRequestOptions,keyInput:string,decode:(value:unknown)=>T):Promise<MobileNotificationMutationReceipt<T>>{
   const key=uuid(keyInput,"通知写入幂等键");
   const response=await client.requestWithMetadata<unknown>(path,{...options,idempotencyKey:key});
-  if(response.idempotencyKey!==key||response.idempotencyReplayed===null)throw new MobileApiError({kind:"protocol",code:"NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID",message:"通知写入缺少可验证的幂等回执，当前结果尚未确认。",status:response.status,traceId:response.traceId,details:{expectedKey:key,receivedKey:response.idempotencyKey,replayed:response.idempotencyReplayed}});
+  if(response.status!==200||response.idempotencyKey!==key||response.idempotencyReplayed===null)throw new MobileApiError({kind:"protocol",code:"NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID",message:"通知写入的状态与幂等回执不一致，当前结果尚未确认。",status:response.status,traceId:response.traceId,details:{expectedKey:key,receivedKey:response.idempotencyKey,replayed:response.idempotencyReplayed,expectedStatus:200}});
   return{value:decode(response.data),idempotencyKey:key,replayed:response.idempotencyReplayed,requestId:response.requestId??response.clientRequestId,traceId:response.traceId};
 }
 

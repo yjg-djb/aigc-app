@@ -9,7 +9,7 @@ import {
 describe("API contract registry", () => {
   it("pins unique method and path pairs with explicit access and response shapes", () => {
     expect(() => assertUniqueApiContracts(apiContracts)).not.toThrow();
-    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b72");
+    expect(API_CONTRACT_VERSION).toBe("2026-09-04-b73");
     expect(apiContracts.length).toBeGreaterThanOrEqual(40);
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -66,6 +66,13 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents",access:"user",successStatus:201,successShape:"OrderSubmissionIntent + IdempotencyReceiptHeaders (header/body key match; fresh 201/replay 200 flag-status pairing)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/commit",access:"user",successStatus:201,successShape:"Order + IdempotencyReceiptHeaders (path/header key match; fresh 201/replay 200 flag-status pairing)"});
     expect(apiContracts).toContainEqual({method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (path/header key match; verified 200)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/creations",access:"user",successStatus:201,successShape:"Creation + IdempotencyReceiptHeaders (verified 201 for fresh/replay)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)"});
+    expect(apiContracts).toContainEqual({method:"DELETE",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)"});
+    expect(apiContracts).toContainEqual({method:"PUT",path:"/api/content/creators/:creatorId/follow",access:"user",successStatus:200,successShape:"ContentFollowState + IdempotencyReceiptHeaders (verified 200)"});
+    expect(apiContracts).toContainEqual({method:"PUT",path:"/api/content/creations/:creationId/reactions/:kind",access:"user",successStatus:200,successShape:"ContentReactionState + IdempotencyReceiptHeaders (verified 200)"});
+    expect(apiContracts).toContainEqual({method:"POST",path:"/api/content/creations/:creationId/comments",access:"user",successStatus:201,successShape:"ContentComment + IdempotencyReceiptHeaders (verified 201 for fresh/replay)"});
+    expect(apiContracts).toContainEqual({method:"DELETE",path:"/api/content/comments/:commentId",access:"user",successStatus:200,successShape:"ContentCommentDeletion + IdempotencyReceiptHeaders (verified 200)"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/ai/guides/:idempotencyKey",access:"user",successStatus:200,successShape:"DesignGuide (exact owner-scoped completed authority; processing/unknown/failed are explicit)"});
     expect(apiContracts).toContainEqual({
       method: "GET",
@@ -91,8 +98,8 @@ describe("API contract registry", () => {
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order"});
     expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order + IdempotencyReceiptHeaders"});
     expect(apiContracts).toContainEqual({method:"GET",path:"/api/notifications?cursor&limit",access:"user",successStatus:200,successShape:"{ items: NotificationQueueItem[]; next_cursor: string|null; has_more: boolean; unread_count: number }"});
-    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"NotificationReadResult + IdempotencyReceiptHeaders"});
-    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences + IdempotencyReceiptHeaders"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"NotificationReadResult + IdempotencyReceiptHeaders (verified 200)"});
+    expect(apiContracts).toContainEqual({method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences + IdempotencyReceiptHeaders (verified 200)"});
     expect(apiContracts).toContainEqual({
       method: "GET",
       path: "/api/account",
@@ -209,7 +216,7 @@ describe("API contract registry", () => {
       path: "/api/content/creations/:creationId/reactions/:kind",
       access: "user",
       successStatus: 200,
-      successShape: "ContentReactionState",
+      successShape: "ContentReactionState + IdempotencyReceiptHeaders (verified 200)",
     });
     for (const contract of apiContracts) {
       expect(contract.path.startsWith("/api/")).toBe(true);

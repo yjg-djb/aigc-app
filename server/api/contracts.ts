@@ -9,7 +9,7 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b72";
+export const API_CONTRACT_VERSION = "2026-09-04-b73";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
@@ -55,7 +55,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/admin/product-reviews/batch",access:"admin",successStatus:200,successShape:"ProductReviewBatch" },
   { method:"PATCH",path:"/api/admin/product-reviews/:productId",access:"admin",successStatus:200,successShape:"Product" },
   { method:"GET",path:"/api/creations?cursor&limit",access:"user",successStatus:200,successShape:"{ items: OwnedCreationSummary[]; next_cursor: string|null; has_more: boolean }" },
-  { method:"POST",path:"/api/creations",access:"user",successStatus:201,successShape:"Creation" },
+  { method:"POST",path:"/api/creations",access:"user",successStatus:201,successShape:"Creation + IdempotencyReceiptHeaders (verified 201 for fresh/replay)" },
   { method:"GET",path:"/api/creations/:creationId",access:"user",successStatus:200,successShape:"Creation" },
   { method:"GET",path:"/api/favorites?cursor&limit",access:"user",successStatus:200,successShape:"{ items: FavoriteState[]; next_cursor: string|null; has_more: boolean }" },
   { method:"GET",path:"/api/favorites/:productId",access:"user",successStatus:200,successShape:"FavoriteState" },
@@ -65,16 +65,16 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/content/creations/:creationId",access:"public",successStatus:200,successShape:"PublicContent" },
   { method:"GET",path:"/api/content/publications/mine?cursor&limit",access:"user",successStatus:200,successShape:"{ items: PrivateContentPublication[], next_cursor: string|null }" },
   { method:"POST",path:"/api/content/publications",access:"user",successStatus:201,successShape:"PrivateContentPublication" },
-  { method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication" },
-  { method:"DELETE",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication" },
+  { method:"PATCH",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)" },
+  { method:"DELETE",path:"/api/content/publications/:creationId",access:"user",successStatus:200,successShape:"PrivateContentPublication + IdempotencyReceiptHeaders (verified 200)" },
   { method:"POST",path:"/api/content/publications/:creationId/appeals",access:"user",successStatus:201,successShape:"ContentPublicationAppeal" },
   { method:"PATCH",path:"/api/admin/content-publications/:creationId",access:"admin",successStatus:200,successShape:"PrivateContentPublication" },
   { method:"PATCH",path:"/api/admin/content-publication-appeals/:appealId",access:"admin",successStatus:200,successShape:"ContentPublicationAppeal" },
-  { method:"PUT",path:"/api/content/creators/:creatorId/follow",access:"user",successStatus:200,successShape:"ContentFollowState" },
-  { method:"PUT",path:"/api/content/creations/:creationId/reactions/:kind",access:"user",successStatus:200,successShape:"ContentReactionState" },
+  { method:"PUT",path:"/api/content/creators/:creatorId/follow",access:"user",successStatus:200,successShape:"ContentFollowState + IdempotencyReceiptHeaders (verified 200)" },
+  { method:"PUT",path:"/api/content/creations/:creationId/reactions/:kind",access:"user",successStatus:200,successShape:"ContentReactionState + IdempotencyReceiptHeaders (verified 200)" },
   { method:"GET",path:"/api/content/creations/:creationId/comments",access:"public",successStatus:200,successShape:"ContentCommentPage" },
-  { method:"POST",path:"/api/content/creations/:creationId/comments",access:"user",successStatus:201,successShape:"ContentComment" },
-  { method:"DELETE",path:"/api/content/comments/:commentId",access:"user",successStatus:200,successShape:"ContentCommentDeletion" },
+  { method:"POST",path:"/api/content/creations/:creationId/comments",access:"user",successStatus:201,successShape:"ContentComment + IdempotencyReceiptHeaders (verified 201 for fresh/replay)" },
+  { method:"DELETE",path:"/api/content/comments/:commentId",access:"user",successStatus:200,successShape:"ContentCommentDeletion + IdempotencyReceiptHeaders (verified 200)" },
   { method:"POST",path:"/api/content/creations/:creationId/shares",access:"user",successStatus:201,successShape:"ContentShareReceipt" },
   { method:"POST",path:"/api/content/reports",access:"user",successStatus:201,successShape:"ContentReportReceipt" },
   { method:"POST",path:"/api/content/appeals",access:"user",successStatus:201,successShape:"ContentModerationAppeal" },
@@ -121,9 +121,9 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order" },
   { method:"PATCH",path:"/api/admin/orders/:orderId",access:"admin",successStatus:200,successShape:"Order + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/notifications?cursor&limit",access:"user",successStatus:200,successShape:"{ items: NotificationQueueItem[]; next_cursor: string|null; has_more: boolean; unread_count: number }" },
-  { method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"NotificationReadResult + IdempotencyReceiptHeaders" },
+  { method:"PATCH",path:"/api/notifications/read",access:"user",successStatus:200,successShape:"NotificationReadResult + IdempotencyReceiptHeaders (verified 200)" },
   { method:"GET",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences" },
-  { method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences + IdempotencyReceiptHeaders" },
+  { method:"PATCH",path:"/api/notifications/preferences",access:"user",successStatus:200,successShape:"VersionedNotificationPreferences + IdempotencyReceiptHeaders (verified 200)" },
   { method:"GET",path:"/api/store-application",access:"user",successStatus:200,successShape:"StoreApplication" },
   { method:"POST",path:"/api/store-application",access:"user",successStatus:201,successShape:"StoreApplication" },
   { method:"GET",path:"/api/admin/store-applications?status&qualification&cursor&limit",access:"admin",successStatus:200,successShape:"{ items: StoreGovernanceQueueItem[], has_more, next_cursor }" },

@@ -1394,6 +1394,126 @@ test("rejects owned publication success without a verifiable idempotency receipt
   await assert.rejects(repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, "51000000-0000-4000-8000-000000000004"), (error) => isMobileApiError(error) && error.code === "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID");
 });
 
+test("binds owned, community, and notification mutation receipts to route statuses", async () => {
+  const key = "52000000-0000-5000-8000-000000000001";
+  const notificationId = "52000000-0000-4000-8000-000000000002";
+  const scenarios = [
+    {
+      label: "draft create",
+      expectedCode: "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 200,
+      create: (client) => createOwnedContentRepository(client),
+      invoke: (repository) => repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, key),
+    },
+    {
+      label: "publication publish",
+      expectedCode: "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createOwnedContentRepository(client),
+      invoke: (repository) => repository.publish({ creationId: ownedContentFixture.id, expectedVersion: 0, kind: "product", title: "真实个人作品", body: "服务端保存的作品说明" }, key),
+    },
+    {
+      label: "publication withdraw",
+      expectedCode: "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createOwnedContentRepository(client),
+      invoke: (repository) => repository.withdraw({ creationId: ownedContentFixture.id, expectedVersion: 1, reason: "用户主动撤回" }, key),
+    },
+    {
+      label: "creator follow",
+      expectedCode: "CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createPublicContentRepository(client),
+      invoke: (repository) => repository.setFollow(publicContentFixture.author.id, true, key),
+    },
+    {
+      label: "content reaction",
+      expectedCode: "CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createPublicContentRepository(client),
+      invoke: (repository) => repository.setReaction(publicContentFixture.id, "like", true, key),
+    },
+    {
+      label: "comment create",
+      expectedCode: "CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 200,
+      create: (client) => createPublicContentRepository(client),
+      invoke: (repository) => repository.createComment(publicContentFixture.id, "真实评论", null, key),
+    },
+    {
+      label: "comment delete",
+      expectedCode: "CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createPublicContentRepository(client),
+      invoke: (repository) => repository.deleteComment(notificationId, key),
+    },
+    {
+      label: "notification read",
+      expectedCode: "NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createMobileNotificationRepository(client),
+      invoke: (repository) => repository.markRead([notificationId], key),
+    },
+    {
+      label: "notification preferences",
+      expectedCode: "NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID",
+      invalidStatus: 201,
+      create: (client) => createMobileNotificationRepository(client),
+      invoke: (repository) => repository.updatePreferences({ followEnabled: true, interactionEnabled: true, includeMessagePreview: false }, 1, key),
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    let writes = 0;
+    const repository = scenario.create({
+      async request() { throw new Error("status-invalid mutation must not perform an authority read"); },
+      async requestWithMetadata() {
+        writes += 1;
+        return {
+          data: {},
+          status: scenario.invalidStatus,
+          clientRequestId: "client-content-status",
+          requestId: "server-content-status",
+          traceId: `trace-${scenario.label}`,
+          idempotencyKey: key,
+          idempotencyReplayed: false,
+        };
+      },
+    });
+    await assert.rejects(scenario.invoke(repository), (error) => (
+      isMobileApiError(error)
+      && error.code === scenario.expectedCode
+      && error.status === scenario.invalidStatus
+      && error.traceId === `trace-${scenario.label}`
+    ));
+    assert.equal(writes, 1, scenario.label);
+  }
+
+  const draftReplay = createOwnedContentRepository({
+    async request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return { data: ownedContentFixture, status: 201, clientRequestId: "client-draft-replay", requestId: "server-draft-replay", traceId: null, idempotencyKey: key, idempotencyReplayed: true };
+    },
+  });
+  assert.equal((await draftReplay.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, key)).replayed, true);
+
+  const commentReplay = createPublicContentRepository({
+    async request() { throw new Error("not used"); },
+    async requestWithMetadata() {
+      return {
+        data: { id: notificationId, creation_id: publicContentFixture.id, parent_id: null, author: { id: publicContentFixture.author.id, name: "IDO 用户", avatar_url: null }, body: "真实评论", moderation_status: "active", presentation_state: "active", viewer_can_delete: true, created_at: "2026-08-27T00:00:00.000Z" },
+        status: 201,
+        clientRequestId: "client-comment-replay",
+        requestId: "server-comment-replay",
+        traceId: null,
+        idempotencyKey: key,
+        idempotencyReplayed: true,
+      };
+    },
+  });
+  assert.equal((await commentReplay.createComment(publicContentFixture.id, "真实评论", null, key)).id, notificationId);
+});
+
 test("routes following, reactions, and comments through typed authenticated idempotent content operations", async () => {
   const requests = [];
   const commentFixture = {
