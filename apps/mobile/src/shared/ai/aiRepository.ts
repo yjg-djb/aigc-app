@@ -420,20 +420,18 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
       return mutateGeneration(client, endpoint, input, idempotencyKey, allowDemoMode);
     },
     async getGeneration(generationId) {
-      return liveJob(decodeAiGenerationJob(await client.request<unknown>(
-        `/api/ai/generations/${encodeURIComponent(uuid(generationId, "生成任务"))}`,
-        { auth: "required" },
-      )), allowDemoMode);
+      const target = uuid(generationId, "生成任务"), authority = liveJob(decodeAiGenerationJob(await client.request<unknown>(`/api/ai/generations/${encodeURIComponent(target)}`, { auth: "required" })), allowDemoMode);
+      if (authority.id !== target) throw new MobileApiError({ kind:"protocol",code:"AI_GENERATION_READ_TARGET_MISMATCH",message:"AI 生成读取结果未绑定请求目标。" });
+      return authority;
     },
     async requestGenerationCancellation(generationId, expectedStatus, expectedAttemptCount, idempotencyKeyInput) {
       return mutateGenerationCancel(client, generationId, expectedStatus, expectedAttemptCount, idempotencyKeyInput, allowDemoMode);
     },
     async createDesignSession(input, idempotencyKey) { return liveDesignSession(await mutateDesignSessionCreate(client, input, idempotencyKey), allowDemoMode); },
     async getDesignSession(sessionId) {
-      return liveDesignSession(decodeAiDesignSession(await client.request<unknown>(
-        `/api/ai/design/sessions/${encodeURIComponent(uuid(sessionId, "设计会话"))}`,
-        { auth: "required" },
-      )), allowDemoMode);
+      const target = uuid(sessionId, "设计会话"), authority = liveDesignSession(decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(target)}`, { auth: "required" })), allowDemoMode);
+      if (authority.id !== target) throw new MobileApiError({ kind:"protocol",code:"AI_DESIGN_SESSION_READ_TARGET_MISMATCH",message:"设计会话读取结果未绑定请求目标。" });
+      return authority;
     },
     async analyzeDesignIntent(sessionId, input, idempotencyKey) { return mutateDesignIntent(client, sessionId, input, idempotencyKey); },
     async generateDesignStrategies(sessionId, input, idempotencyKey) { return mutateDesignStrategies(client, sessionId, input, idempotencyKey); },
@@ -460,17 +458,18 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
       return mutateDisplaySession(client, "/api/ai/display/sessions", body, idempotencyKey, "front", allowDemoMode);
     },
     async getDisplaySession(sessionId) {
-      return liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(
-        `/api/ai/display/sessions/${encodeURIComponent(uuid(sessionId, "展示会话"))}`,
-        { auth: "required" },
-      )), allowDemoMode);
+      const target = uuid(sessionId, "展示会话"), authority = liveDisplaySession(decodeAiDisplaySession(await client.request<unknown>(`/api/ai/display/sessions/${encodeURIComponent(target)}`, { auth: "required" })), allowDemoMode);
+      if (authority.id !== target) throw new MobileApiError({ kind:"protocol",code:"AI_DISPLAY_SESSION_READ_TARGET_MISMATCH",message:"展示会话读取结果未绑定请求目标。" });
+      return authority;
     },
     async getLatestDisplaySession(workKey) {
       const key = limitedText(workKey, "展示作品标识", 200);
-      return liveNullableDisplaySession(decodeNullableAiDisplaySession(await client.request<unknown>(
+      const authority = liveNullableDisplaySession(decodeNullableAiDisplaySession(await client.request<unknown>(
         `/api/ai/display/sessions/latest?workKey=${encodeURIComponent(key)}`,
         { auth: "required" },
       )), allowDemoMode);
+      if (authority && authority.workKey !== key) throw new MobileApiError({ kind:"protocol",code:"AI_DISPLAY_LATEST_SCOPE_MISMATCH",message:"最新展示会话未绑定请求作品。" });
+      return authority;
     },
     async queueDisplayAngle(sessionId, angle, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "展示角度幂等键");

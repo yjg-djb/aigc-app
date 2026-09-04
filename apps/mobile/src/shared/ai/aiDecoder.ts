@@ -156,6 +156,17 @@ export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
 
 export function decodeAiDesignSession(value: unknown): AiDesignSession {
   const source = record(value, "designSession");
+  const finalDesign = unknownRecord(source.finalDesign, "designSession.finalDesign");
+  const generationJob = source.generationJob === null || source.generationJob === undefined
+    ? null
+    : decodeAiGenerationJob(source.generationJob, "designSession.generationJob");
+  const generationReferenceValues = ["activeGenerationId", "failedGenerationId", "appliedGenerationId", "cancelledGenerationId", "generationId"]
+    .map((key) => finalDesign[key]);
+  if (generationReferenceValues.some((item) => item !== null && item !== undefined && (typeof item !== "string" || !item.trim()))) invalid("designSession.authority");
+  const generationReferences = generationReferenceValues.filter((item): item is string => typeof item === "string" && Boolean(item.trim()));
+  if (generationJob ? generationReferences.length === 0 || generationReferences.some((id) => id !== generationJob.id) : generationReferences.length > 0) {
+    invalid("designSession.authority");
+  }
   return {
     id: nonEmptyText(source.sessionId, "designSession.sessionId"),
     stage: nonEmptyText(source.currentStage, "designSession.currentStage"),
@@ -165,11 +176,9 @@ export function decodeAiDesignSession(value: unknown): AiDesignSession {
     intent: unknownRecord(source.intent, "designSession.intent"),
     strategies: array(source.strategies, "designSession.strategies")
       .map((item, index) => unknownRecord(item, `designSession.strategies[${index}]`)),
-    finalDesign: unknownRecord(source.finalDesign, "designSession.finalDesign"),
+    finalDesign,
     version: integer(source.version, "designSession.version", 1),
-    generationJob: source.generationJob === null || source.generationJob === undefined
-      ? null
-      : decodeAiGenerationJob(source.generationJob, "designSession.generationJob"),
+    generationJob,
     createdAt: dateText(source.createdAt, "designSession.createdAt"),
     updatedAt: dateText(source.updatedAt, "designSession.updatedAt"),
   };
@@ -177,6 +186,7 @@ export function decodeAiDesignSession(value: unknown): AiDesignSession {
 
 function generationIdMap(value: unknown, path: string): Partial<Readonly<Record<AiDisplayAngle, string>>> {
   const source = record(value, path);
+  if (Object.keys(source).some((key) => !["front", "side", "back"].includes(key))) invalid(path);
   const result: Partial<Record<AiDisplayAngle, string>> = {};
   for (const angle of ["front", "side", "back"] as const) {
     if (source[angle] !== undefined) result[angle] = nonEmptyText(source[angle], `${path}.${angle}`);
@@ -186,6 +196,7 @@ function generationIdMap(value: unknown, path: string): Partial<Readonly<Record<
 
 function angleMap(value: unknown, path: string): Partial<Readonly<Record<AiDisplayAngle, AiGenerationJob | null>>> {
   const source = record(value, path);
+  if (Object.keys(source).some((key) => !["front", "side", "back"].includes(key))) invalid(path);
   const result: Partial<Record<AiDisplayAngle, AiGenerationJob | null>> = {};
   for (const angle of ["front", "side", "back"] as const) {
     if (source[angle] !== undefined) {
@@ -197,6 +208,13 @@ function angleMap(value: unknown, path: string): Partial<Readonly<Record<AiDispl
 
 export function decodeAiDisplaySession(value: unknown): AiDisplaySession {
   const source = record(value, "displaySession");
+  const generationIds = generationIdMap(source.generationIds, "displaySession.generationIds");
+  const angles = angleMap(source.angles, "displaySession.angles");
+  const ids = Object.values(generationIds);
+  if (new Set(ids).size !== ids.length || (["front", "side", "back"] as const).some((angle) => {
+    const generationId = generationIds[angle], job = angles[angle];
+    return generationId ? !job || job.id !== generationId : job !== null && job !== undefined;
+  })) invalid("displaySession.authority");
   return {
     id: nonEmptyText(source.sessionId, "displaySession.sessionId"),
     workKey: nonEmptyText(source.workKey, "displaySession.workKey"),
@@ -205,8 +223,8 @@ export function decodeAiDisplaySession(value: unknown): AiDisplaySession {
     subjectKind: enumValue(source.subjectKind, ["person", "vehicle", "device", "sport", "scene"], "displaySession.subjectKind"),
     scenePreset: nonEmptyText(source.scenePreset, "displaySession.scenePreset"),
     status: enumValue(source.status, ["active", "completed", "partial", "failed", "cancelled"], "displaySession.status"),
-    generationIds: generationIdMap(source.generationIds, "displaySession.generationIds"),
-    angles: angleMap(source.angles, "displaySession.angles"),
+    generationIds,
+    angles,
     generationInput: unknownRecord(source.generationInput, "displaySession.generationInput"),
     version: integer(source.version, "displaySession.version", 1),
     createdAt: dateText(source.createdAt, "displaySession.createdAt"),

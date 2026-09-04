@@ -35,7 +35,7 @@ import {
   resolveMobileAgentCategoryRelease,
 } from "../src/shared/ai/agentContractDecoder.ts";
 import { assessMobileAgentTaskGate } from "../src/shared/ai/agentContractGate.ts";
-import { decodeAiGenerationJob } from "../src/shared/ai/aiDecoder.ts";
+import { decodeAiDesignSession, decodeAiDisplaySession, decodeAiGenerationJob } from "../src/shared/ai/aiDecoder.ts";
 import { assertAiPollProgress, pollAiGeneration } from "../src/shared/ai/aiPolling.ts";
 import { createAiRepository } from "../src/shared/ai/aiRepository.ts";
 import { settlePublicRead } from "../src/shared/api/publicReadState.ts";
@@ -2539,6 +2539,20 @@ test("applies the live-provider requirement to jobs nested in display sessions",
   );
 });
 
+test("binds protected AI reads and nested jobs to their exact request scope", async () => {
+  const other="89000000-0000-4000-8000-000000000009";
+  const cases=[
+    {code:"AI_GENERATION_READ_TARGET_MISMATCH",run:()=>createAiRepository({async request(){return{...aiJobApiFixture,generationId:other};}}).getGeneration(aiJobApiFixture.generationId)},
+    {code:"AI_DESIGN_SESSION_READ_TARGET_MISMATCH",run:()=>createAiRepository({async request(){return{...aiDesignApiFixture,sessionId:other};}}).getDesignSession(aiDesignApiFixture.sessionId)},
+    {code:"AI_DISPLAY_SESSION_READ_TARGET_MISMATCH",run:()=>createAiRepository({async request(){return{...aiDisplayApiFixture,sessionId:other};}}).getDisplaySession(aiDisplayApiFixture.sessionId)},
+    {code:"AI_DISPLAY_LATEST_SCOPE_MISMATCH",run:()=>createAiRepository({async request(){return{...aiDisplayApiFixture,workKey:"other-work"};}}).getLatestDisplaySession(aiDisplayApiFixture.workKey)},
+  ];
+  for(const item of cases)await assert.rejects(item.run,(error)=>isMobileApiError(error)&&error.code===item.code&&error.retryable===false);
+  assert.throws(()=>decodeAiDesignSession({...aiDesignApiFixture,finalDesign:{...aiDesignApiFixture.finalDesign,activeGenerationId:other}}),(error)=>isMobileApiError(error)&&error.code==="INVALID_AI_API_RESPONSE"&&error.details.path==="designSession.authority");
+  assert.throws(()=>decodeAiDisplaySession({...aiDisplayApiFixture,generationIds:{front:other}}),(error)=>isMobileApiError(error)&&error.code==="INVALID_AI_API_RESPONSE"&&error.details.path==="displaySession.authority");
+  assert.throws(()=>decodeAiDisplaySession({...aiDisplayApiFixture,generationIds:{...aiDisplayApiFixture.generationIds,diagonal:other}}),(error)=>isMobileApiError(error)&&error.code==="INVALID_AI_API_RESPONSE"&&error.details.path==="displaySession.generationIds");
+});
+
 test("binds AI display admission intents in both header and body for safe replay", async () => {
   const requests = [];
   let authority = aiDisplayApiFixture;
@@ -2550,7 +2564,7 @@ test("binds AI display admission intents in both header and body for safe replay
     async requestWithMetadata(path, options) {
       requests.push({ path, options });
       const angle = path.includes("/angles/side") ? "side" : "front";
-      authority = { ...authority,generationIds:{ ...authority.generationIds,[angle]:options.idempotencyKey } };
+      authority = { ...authority,generationIds:{ ...authority.generationIds,[angle]:options.idempotencyKey },angles:{...authority.angles,[angle]:{...aiJobApiFixture,generationId:options.idempotencyKey}} };
       return { data:authority,status:202,clientRequestId:"client-ai-display",requestId:"server-ai-display",traceId:"trace-ai-display",idempotencyKey:options.idempotencyKey,idempotencyReplayed:false };
     },
   });
