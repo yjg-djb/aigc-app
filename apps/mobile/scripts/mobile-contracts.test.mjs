@@ -1395,6 +1395,40 @@ test("rejects owned publication success without a verifiable idempotency receipt
   await assert.rejects(repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, "51000000-0000-4000-8000-000000000004"), (error) => isMobileApiError(error) && error.code === "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID");
 });
 
+test("requires a server Request ID for owned-content and notification mutation receipts", async () => {
+  const key = "51000000-0000-4000-8000-000000000005";
+  const notificationId = "52000000-0000-4000-8000-000000000002";
+  const traceId = "trace-missing-server-request-id";
+  const client = {
+    async request() { throw new Error("not used"); },
+    async requestWithMetadata(path, options) {
+      return {
+        data: path === "/api/creations" ? ownedContentFixture : { ok: true, updated_count: 1, notification_ids: [notificationId] },
+        status: path === "/api/creations" ? 201 : 200,
+        clientRequestId: "client-only-request-id",
+        requestId: null,
+        traceId,
+        idempotencyKey: options.idempotencyKey,
+        idempotencyReplayed: false,
+      };
+    },
+  };
+  await assert.rejects(
+    createOwnedContentRepository(client).createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, key),
+    (error) => isMobileApiError(error)
+      && error.code === "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID"
+      && error.traceId === traceId
+      && error.details.requestId === null,
+  );
+  await assert.rejects(
+    createMobileNotificationRepository(client).markRead([notificationId], key),
+    (error) => isMobileApiError(error)
+      && error.code === "NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID"
+      && error.traceId === traceId
+      && error.details.requestId === null,
+  );
+});
+
 test("binds owned, community, and notification mutation receipts to route statuses", async () => {
   const key = "52000000-0000-5000-8000-000000000001";
   const notificationId = "52000000-0000-4000-8000-000000000002";

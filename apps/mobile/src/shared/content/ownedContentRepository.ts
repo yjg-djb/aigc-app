@@ -75,21 +75,21 @@ async function verifiedMutation(
 ): Promise<OwnedContentMutationReceipt> {
   const key = idempotencyKey(keyInput);
   const response = await client.requestWithMetadata<unknown>(path, { ...options, idempotencyKey: key });
-  if (response.status !== expectedStatus || response.idempotencyKey !== key || response.idempotencyReplayed === null) {
+  if (response.status !== expectedStatus || response.idempotencyKey !== key || response.idempotencyReplayed === null || response.requestId === null) {
     throw new MobileApiError({
       kind: "protocol",
       code: "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID",
       message: "内容写入的状态与幂等回执不一致，当前结果尚未确认。",
       status: response.status,
       traceId: response.traceId,
-      details: { expectedKey: key, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed, expectedStatus },
+      details: { expectedKey: key, receivedKey: response.idempotencyKey, replayed: response.idempotencyReplayed, expectedStatus, requestId: response.requestId },
     });
   }
   return {
     publication: decodeOwnedContentPublication(response.data),
     idempotencyKey: key,
     replayed: response.idempotencyReplayed,
-    requestId: response.requestId ?? response.clientRequestId,
+    requestId: response.requestId,
     traceId: response.traceId,
   };
 }
