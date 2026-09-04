@@ -18,7 +18,8 @@ export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDis
       <View accessibilityLiveRegion="polite" style={[styles.panel, styles.success]}>
         <Text accessibilityRole="header" style={styles.title}>服务端已确认</Text>
         <Text style={styles.body}>{feedback.message}</Text>
-        <Text selectable style={styles.meta}>Request ID：{feedback.requestId}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}{feedback.replayed ? " · 同键重放" : " · 首次处理"}</Text>
+        <Text selectable style={styles.meta}>写入回执 Request ID：{feedback.requestId}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}{feedback.replayed ? " · 同键重放" : " · 首次处理"}</Text>
+        <Text selectable style={styles.meta}>权威重读 Request ID：{feedback.authorityRequestId}{feedback.authorityTraceId?` · Trace ID：${feedback.authorityTraceId}`:""}</Text>
         <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}><Text style={styles.secondaryActionText}>知道了</Text></Pressable>
       </View>
     );

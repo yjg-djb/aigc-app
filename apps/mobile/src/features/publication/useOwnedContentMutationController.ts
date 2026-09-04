@@ -12,6 +12,7 @@ import type {
   PublishOwnedContentInput,
   WithdrawOwnedContentInput,
 } from "../../shared/content/ownedContentTypes.ts";
+import type { OwnedContentReadEvidence } from "./useOwnedContentPublications.ts";
 
 export type OwnedContentMutationOperation = "content-draft-create" | "content-publication-publish" | "content-publication-withdraw";
 
@@ -31,6 +32,8 @@ export type OwnedContentMutationFeedback =
       readonly message: string;
       readonly requestId: string;
       readonly traceId: string | null;
+      readonly authorityRequestId:string;
+      readonly authorityTraceId:string|null;
       readonly replayed: boolean;
     }
   | ({
@@ -69,7 +72,7 @@ function successMessage(command: MutationCommand, authority: OwnedContentPublica
 
 export function useOwnedContentMutationController(input: {
   readonly sessionBinding: string | null;
-  acceptAuthority(publication: OwnedContentPublication): void;
+  acceptAuthority(publication: OwnedContentPublication,authority:OwnedContentReadEvidence): void;
   refreshAuthority(): void;
 }) {
   const [boundFeedback, setBoundFeedback] = useState<{ readonly binding: string | null; readonly value: OwnedContentMutationFeedback }>({ binding: input.sessionBinding, value: { status: "idle" } });
@@ -106,10 +109,10 @@ export function useOwnedContentMutationController(input: {
     try {
       const receipt = await mutate(command, key);
       assertOwnedContentMutationReceipt(command, receipt.publication);
-      const authority = await ownedContent.getPublication(receipt.publication.id);
+      const authorityRead = await ownedContent.getPublication(receipt.publication.id),authority=authorityRead.value;
       assertOwnedContentMutationAuthority(receipt.publication, authority);
       if (!mounted.current || binding.current !== expectedBinding) return;
-      input.acceptAuthority(authority);
+      input.acceptAuthority(authority,{requestId:authorityRead.requestId,traceId:authorityRead.traceId});
       pending.current = null;
       setPendingState({ binding: expectedBinding, active: false });
       publishFeedback({
@@ -118,6 +121,8 @@ export function useOwnedContentMutationController(input: {
         message: successMessage(command, authority),
         requestId: receipt.requestId,
         traceId: receipt.traceId,
+        authorityRequestId:authorityRead.requestId,
+        authorityTraceId:authorityRead.traceId,
         replayed: receipt.replayed,
       });
     } catch (error) {
@@ -139,7 +144,7 @@ export function useOwnedContentMutationController(input: {
           const refresh = await refreshContentMutationAuthority(() => ownedContent.getPublication(command.input.creationId));
           if (refresh.status === "success") {
             if (mounted.current && binding.current === expectedBinding) {
-              input.acceptAuthority(refresh.authority);
+              input.acceptAuthority(refresh.authority.value,{requestId:refresh.authority.requestId,traceId:refresh.authority.traceId});
               authorityRefreshed = true;
             }
           } else {

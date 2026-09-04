@@ -1339,18 +1339,18 @@ test("reads and writes owned publications through verified idempotent contracts"
   const requests = [];
   const key = "51000000-0000-4000-8000-000000000003";
   const repository = createOwnedContentRepository({
-    async request(path, options) {
-      requests.push({ transport: "request", path, options });
-      return path.startsWith("/api/content/publications/mine?") ? { items: [ownedContentFixture], next_cursor: "next-page" } : ownedContentFixture;
-    },
+    async request() { throw new Error("owned-content reads must retain metadata"); },
     async requestWithMetadata(path, options) {
       requests.push({ transport: "metadata", path, options });
-      const publication = options.method === "PATCH"
+      const publication = path.startsWith("/api/content/publications/mine?")
+        ? {items:[ownedContentFixture],next_cursor:"next-page"}
+        : options.method === "PATCH"
         ? { ...ownedContentFixture, creation_status: "published", publication_status: "published", visibility: "public", publication_version: 1, published_at: "2026-08-28T01:02:00.000Z", updated_at: "2026-08-28T01:02:00.000Z" }
         : options.method === "DELETE"
           ? { ...ownedContentFixture, publication_status: "deleted", publication_version: 2, updated_at: "2026-08-28T01:03:00.000Z" }
           : ownedContentFixture;
-      return { data: publication, status: options.method === "POST" ? 201 : 200, clientRequestId: "mobile-owned", requestId: "request-owned", traceId: "trace-owned", idempotencyKey: options.idempotencyKey, idempotencyReplayed: false };
+      const mutation=Boolean(options.method);
+      return { data: publication, status: options.method === "POST" ? 201 : 200, clientRequestId: "mobile-owned", requestId: "request-owned", traceId: "trace-owned", idempotencyKey: mutation?options.idempotencyKey:null, idempotencyReplayed: mutation?false:null };
     },
   });
 
@@ -1360,13 +1360,14 @@ test("reads and writes owned publications through verified idempotent contracts"
   const published = await repository.publish({ creationId: ownedContentFixture.id, expectedVersion: 0, kind: "product", title: "真实个人作品", body: "服务端保存的作品说明" }, key);
   const withdrawn = await repository.withdraw({ creationId: ownedContentFixture.id, expectedVersion: 1, reason: "用户主动撤回" }, key);
 
-  assert.equal(page.items[0].publicationStatus, "draft");
-  assert.equal(page.nextCursor, "next-page");
-  assert.equal(authority.id, ownedContentFixture.id);
+  assert.equal(page.value.items[0].publicationStatus, "draft");
+  assert.equal(page.value.nextCursor, "next-page");
+  assert.equal(page.requestId,"request-owned");
+  assert.equal(authority.value.id, ownedContentFixture.id);
   assert.equal(draft.requestId, "request-owned");
   assert.equal(published.publication.publicationStatus, "published");
   assert.equal(withdrawn.publication.publicationStatus, "deleted");
-  for (const request of requests.filter((item) => item.transport === "metadata")) {
+  for (const request of requests.filter((item) => item.transport === "metadata"&&item.options.method)) {
     assert.equal(request.options.auth, "required");
     assert.equal(request.options.idempotencyKey, key);
     assert.equal(request.options.body.idempotency_key, key);
@@ -1393,6 +1394,14 @@ test("rejects owned publication success without a verifiable idempotency receipt
     async requestWithMetadata() { return { data: ownedContentFixture, status: 201, clientRequestId: "mobile-owned", requestId: null, traceId: null, idempotencyKey: null, idempotencyReplayed: null }; },
   });
   await assert.rejects(repository.createDraft({ title: "真实个人作品", body: "服务端保存的作品说明" }, "51000000-0000-4000-8000-000000000004"), (error) => isMobileApiError(error) && error.code === "OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID");
+});
+
+test("requires server metadata and exact targets for owned publication authority reads",async()=>{
+  const response=(data,status=200,requestId="server-owned-read")=>({data,status,clientRequestId:"client-owned-read",requestId,traceId:"trace-owned-read",idempotencyKey:null,idempotencyReplayed:null});
+  const repository=(result)=>createOwnedContentRepository({async request(){throw new Error("metadata-free reads are forbidden");},async requestWithMetadata(){return result;}});
+  await assert.rejects(repository(response({items:[],next_cursor:null},200,null)).listPublicationPage(),error=>error.code==="OWNED_CONTENT_AUTHORITY_METADATA_INVALID"&&error.traceId==="trace-owned-read");
+  await assert.rejects(repository(response({...ownedContentFixture,id:"51000000-0000-4000-8000-000000000099"})).getPublication(ownedContentFixture.id),error=>error.code==="OWNED_CONTENT_AUTHORITY_TARGET_MISMATCH"&&error.details.expectedId===ownedContentFixture.id);
+  await assert.rejects(repository(response({items:[ownedContentFixture,ownedContentFixture],next_cursor:null})).listPublicationPage({limit:1}),error=>error.code==="OWNED_CONTENT_PAGE_LIMIT_EXCEEDED");
 });
 
 test("requires a server Request ID for owned-content and notification mutation receipts", async () => {

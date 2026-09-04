@@ -5,13 +5,15 @@ import { classifyMobileAccountReadFailure } from "../../platform/auth/accountRea
 import { ownedContent } from "../../shared/content/ownedContent.ts";
 import type { OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
 
+export type OwnedContentReadEvidence={readonly requestId:string;readonly traceId:string|null};
+
 export type OwnedContentReadState =
   | { readonly status: "loading" }
   | { readonly status: "authentication-required"; readonly message: string; readonly code: string; readonly traceId: string | null }
   | { readonly status: "offline"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
   | { readonly status: "error"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
-  | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: null }
-  | { readonly status: "content"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: string | null };
+  | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: null; readonly authority:OwnedContentReadEvidence }
+  | { readonly status: "content"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: string | null; readonly authority:OwnedContentReadEvidence };
 
 export type OwnedContentPageFailure = {
   readonly message: string;
@@ -44,10 +46,11 @@ export function useOwnedContentPublications() {
     paginationInFlight.current = false;
     paginationOwner.current = null;
     if (session.status !== "authenticated") return () => { active = false; };
-    void ownedContent.listPublicationPage({ limit: 20 }).then((page) => {
+    void ownedContent.listPublicationPage({ limit: 20 }).then((read) => {
       if (!active || scopeRef.current !== scope) return;
+      const page=read.value,authority={requestId:read.requestId,traceId:read.traceId};
       const ordered = sorted(page.items);
-      setSnapshot({ scope, state: ordered.length ? { status: "content", items: ordered, nextCursor: page.nextCursor } : { status: "empty", items: ordered, nextCursor: null } });
+      setSnapshot({ scope, state: ordered.length ? { status: "content", items: ordered, nextCursor: page.nextCursor,authority } : { status: "empty", items: ordered, nextCursor: null,authority } });
     }).catch((error: unknown) => {
       if (!active || scopeRef.current !== scope) return;
       const failure = classifyMobileAccountReadFailure(error, "个人作品读取失败，请稍后重试。");
@@ -68,13 +71,14 @@ export function useOwnedContentPublications() {
     paginationOwner.current = requestedScope;
     setLoadingMoreState({ scope: requestedScope, value: true });
     setPageFailureState({ scope: requestedScope, failure: null });
-    void ownedContent.listPublicationPage({ cursor, limit: 20 }).then((page) => {
+    void ownedContent.listPublicationPage({ cursor, limit: 20 }).then((read) => {
       if (scopeRef.current !== requestedScope) return;
+      const page=read.value,authority={requestId:read.requestId,traceId:read.traceId};
       setSnapshot((current) => {
         if (current.scope !== requestedScope || current.state.status !== "content") return current;
         const byId = new Map(current.state.items.map((item) => [item.id, item]));
         for (const item of page.items) byId.set(item.id, item);
-        return { scope: requestedScope, state: { status: "content", items: sorted([...byId.values()]), nextCursor: page.nextCursor } };
+        return { scope: requestedScope, state: { status: "content", items: sorted([...byId.values()]), nextCursor: page.nextCursor,authority } };
       });
     }).catch((error: unknown) => {
       if (scopeRef.current !== requestedScope) return;
@@ -94,11 +98,11 @@ export function useOwnedContentPublications() {
       }
     });
   }, [scope, session.status, snapshot]);
-  const acceptAuthoritative = useCallback((publication: OwnedContentPublication) => {
+  const acceptAuthoritative = useCallback((publication: OwnedContentPublication,authority:OwnedContentReadEvidence) => {
     setSnapshot((current) => {
       if (current.scope !== scope || (current.state.status !== "content" && current.state.status !== "empty")) return current;
       const items = sorted([publication, ...current.state.items.filter((item) => item.id !== publication.id)]);
-      return { scope, state: { status: "content", items, nextCursor: current.state.nextCursor } };
+      return { scope, state: { status: "content", items, nextCursor: current.state.nextCursor,authority } };
     });
   }, [scope]);
 

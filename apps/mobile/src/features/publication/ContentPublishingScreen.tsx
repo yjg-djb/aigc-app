@@ -73,7 +73,7 @@ function PublicationReadState({ state, busy, onRetry, onSignIn }: {
   readonly onRetry: () => void;
   readonly onSignIn: () => void;
 }) {
-  if (state.status === "content" || state.status === "empty") return null;
+  if (state.status === "content" || state.status === "empty") return <Text accessibilityLiveRegion="polite" selectable style={styles.readMeta}>列表权威 Request ID：{state.authority.requestId}{state.authority.traceId?` · Trace ID：${state.authority.traceId}`:""}</Text>;
   if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={[styles.readPanel, styles.readLoading]}><ActivityIndicator accessibilityLabel="正在读取个人作品" color={colors.info} /><View style={styles.readCopy}><Text accessibilityRole="header" style={styles.readTitle}>正在读取个人作品</Text><Text style={styles.readBody}>正在向服务端确认当前账号的草稿和发布版本。</Text></View></View>;
   const signIn = state.status === "authentication-required";
   return (

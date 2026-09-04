@@ -35,6 +35,13 @@ export type OwnedContentMutationReceipt = {
   readonly traceId: string | null;
 };
 
+export type OwnedContentAuthorityRead<T> = {
+  readonly value: T;
+  readonly clientRequestId: string;
+  readonly requestId: string;
+  readonly traceId: string | null;
+};
+
 export type CreateOwnedDraftInput = {
   readonly title: string;
   readonly body: string;

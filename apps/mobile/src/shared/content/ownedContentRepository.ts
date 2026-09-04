@@ -3,6 +3,7 @@ import { MobileApiError } from "../../platform/network/apiError.ts";
 import { decodeOwnedContentPublication, decodeOwnedContentPublicationPage } from "./ownedContentDecoder.ts";
 import type {
   CreateOwnedDraftInput,
+  OwnedContentAuthorityRead,
   OwnedContentMutationReceipt,
   OwnedContentPublication,
   OwnedContentPublicationPage,
@@ -13,8 +14,8 @@ import type {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export interface OwnedContentRepository {
-  listPublicationPage(input?: { readonly cursor?: string | null; readonly limit?: number }): Promise<OwnedContentPublicationPage>;
-  getPublication(creationId: string): Promise<OwnedContentPublication>;
+  listPublicationPage(input?: { readonly cursor?: string | null; readonly limit?: number }): Promise<OwnedContentAuthorityRead<OwnedContentPublicationPage>>;
+  getPublication(creationId: string): Promise<OwnedContentAuthorityRead<OwnedContentPublication>>;
   createDraft(input: CreateOwnedDraftInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
   publish(input: PublishOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
   withdraw(input: WithdrawOwnedContentInput, idempotencyKey: string): Promise<OwnedContentMutationReceipt>;
@@ -94,6 +95,12 @@ async function verifiedMutation(
   };
 }
 
+async function verifiedRead<T>(client:MobileApiClient,path:string,decode:(value:unknown)=>T):Promise<OwnedContentAuthorityRead<T>>{
+  const response=await client.requestWithMetadata<unknown>(path,{auth:"required"});
+  if(response.status!==200||response.requestId===null)throw new MobileApiError({kind:"protocol",code:"OWNED_CONTENT_AUTHORITY_METADATA_INVALID",message:"个人作品权威读取缺少可验证的服务端元数据。",status:response.status,traceId:response.traceId,details:{expectedStatus:200,requestId:response.requestId}});
+  return{value:decode(response.data),clientRequestId:response.clientRequestId,requestId:response.requestId,traceId:response.traceId};
+}
+
 export function createOwnedContentRepository(client: MobileApiClient): OwnedContentRepository {
   return {
     async listPublicationPage(input = {}) {
@@ -101,12 +108,16 @@ export function createOwnedContentRepository(client: MobileApiClient): OwnedCont
       const cursor = pageCursor(input.cursor);
       const query = new URLSearchParams({ limit: String(limit) });
       if (cursor) query.set("cursor", cursor);
-      return decodeOwnedContentPublicationPage(await client.request<unknown>(`/api/content/publications/mine?${query.toString()}`, { auth: "required" }));
+      const read=await verifiedRead(client,`/api/content/publications/mine?${query.toString()}`,decodeOwnedContentPublicationPage);
+      if(read.value.items.length>limit)throw new MobileApiError({kind:"protocol",code:"OWNED_CONTENT_PAGE_LIMIT_EXCEEDED",message:"个人作品服务返回数量超过请求上限。",details:{limit,received:read.value.items.length}});
+      return read;
     },
 
     async getPublication(creationIdInput) {
       const id = contentId(creationIdInput);
-      return decodeOwnedContentPublication(await client.request<unknown>(`/api/creations/${encodeURIComponent(id)}`, { auth: "required" }));
+      const read=await verifiedRead(client,`/api/creations/${encodeURIComponent(id)}`,decodeOwnedContentPublication);
+      if(read.value.id!==id)throw new MobileApiError({kind:"protocol",code:"OWNED_CONTENT_AUTHORITY_TARGET_MISMATCH",message:"个人作品权威读取返回了错误目标。",traceId:read.traceId,details:{expectedId:id,receivedId:read.value.id}});
+      return read;
     },
 
     async createDraft(input, keyInput) {
