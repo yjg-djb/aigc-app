@@ -52,6 +52,7 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
     if(owned){const fence=generationAttemptFence(owned,owned.lease_owner);await repository.markProviderInvoked(fence);await repository.complete(fence,await engine.generate(owned.input,owned.kind,owned.user_id,owned.id));}
     const other=jobs.find(job=>job?.id!==created.generationId);if(other){const expectedStatus="processing" as const,expectedAttemptCount=other.attempt_count;await repository.requestCancellation(other.user_id,other.id,expectedStatus,expectedAttemptCount,other.id,generationFingerprint({generationId:other.id,expectedStatus,expectedAttemptCount}));await repository.complete(generationAttemptFence(other,other.lease_owner),{imageUrl:"https://assets.test/cancelled.webp",provider:"contract",model:"contract-v1",mode:"live"});}
     await expect(service.budget(buyerB,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:0,lifetimeChargedCredits:4});
+    await expect(service.generate(buyerA,"product",{...input,templateId:"template-one",templateTitle:"纪念模板",sourceType:"recommended",previewUrl:"https://assets.test/template.webp",idempotency_key:"b4000000-0000-4000-8000-000000000004"})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_RECEIPT_SUPERSEDED"});
   });
 
   it("stores preflight safety evidence without a dangling job foreign key",async()=>{

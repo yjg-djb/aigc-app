@@ -351,6 +351,14 @@ async function mutateGeneration(
   if (receipt.id !== idempotencyKey) {
     throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_RECEIPT_TARGET_MISMATCH", message: "AI 生成回执未绑定当前生成意图。", traceId: response.traceId });
   }
+  if (receipt.status !== "queued" || receipt.attemptCount !== 0
+    || receipt.createdAt !== receipt.updatedAt
+    || receipt.startedAt !== null
+    || receipt.cancelRequestedAt !== null
+    || receipt.completedAt !== null
+  ) {
+    throw new MobileApiError({ kind: "protocol", code: "AI_GENERATION_RECEIPT_SUPERSEDED", message: "AI 生成创建回执已被后续状态取代，请重新读取当前任务。", traceId: response.traceId });
+  }
   const authority = liveJob(decodeAiGenerationJob(await client.request<unknown>(
     `/api/ai/generations/${encodeURIComponent(idempotencyKey)}`,
     { auth: "required" },

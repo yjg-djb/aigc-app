@@ -67,8 +67,8 @@ async function applyTemplateUsageEvent(tx:QueryExecutor,userId:string,eventType:
 }
 async function admitInTransaction(tx:QueryExecutor,userId:string,input:GenerationAdmission):Promise<{readonly job:GenerationJob;readonly replayed:boolean}>{
   await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`ai-generation:${input.id}`]);
-  const existing=first(await tx.query<Row>("select * from ai_generation_jobs where id=$1::uuid",[input.id]));
-  if(existing){if(String(existing.user_id)!==userId||String(existing.input_fingerprint)!==input.fingerprint||String(existing.kind)!==input.kind)throw aiGenerationError("生成幂等键已用于其他请求",409,"AI_GENERATION_IDEMPOTENCY_CONFLICT");return{job:job(existing),replayed:true};}
+  const existing=first(await tx.query<Row>("select *,created_at=updated_at admission_timestamp_pristine from ai_generation_jobs where id=$1::uuid",[input.id]));
+  if(existing){if(String(existing.user_id)!==userId||String(existing.input_fingerprint)!==input.fingerprint||String(existing.kind)!==input.kind)throw aiGenerationError("生成幂等键已用于其他请求",409,"AI_GENERATION_IDEMPOTENCY_CONFLICT");if(String(existing.status)!=="queued"||Number(existing.attempt_count)!==0||!existing.admission_timestamp_pristine||Boolean(existing.provider_invoked)||existing.lease_owner!==null||existing.lease_until!==null||existing.started_at!==null||existing.cancel_requested_at!==null||existing.completed_at!==null)throw aiGenerationError("生成创建回执已被后续状态取代，请读取当前任务",409,"AI_GENERATION_RECEIPT_SUPERSEDED");return{job:job(existing),replayed:true};}
   const usageInput=input.input.templateId?normalizeTemplateUsageInput(input.input):null;
   const credits=await account(tx,userId,true),active=first(await tx.query<Row>("select count(*)::int count from ai_generation_jobs where user_id=$1::uuid and status in ('queued','processing','cancel_requested')",[userId])),daily=first(await tx.query<Row>("select count(*)::int count from ai_generation_jobs where user_id=$1::uuid and created_at>=date_trunc('day',now())",[userId]));
   if(Number(credits.available_credits)<input.estimatedCredits)throw aiGenerationError("AI 可用额度不足",429,"AI_CREDITS_INSUFFICIENT");

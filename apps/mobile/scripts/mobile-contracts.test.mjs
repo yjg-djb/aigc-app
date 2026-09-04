@@ -2183,6 +2183,18 @@ test("rejects AI generation success without a verifiable receipt or exact author
   );
   assert.equal(authorityReads, 0);
 
+  const supersededReceiptRepository = createAiRepository({
+    async request() { authorityReads += 1; return { ...aiJobApiFixture, generationId: key }; },
+    async requestWithMetadata() {
+      return { data: { ...aiJobApiFixture, generationId: key, updatedAt: "2026-08-23T02:00:01.000Z" }, status: 202, clientRequestId: "client-ai", requestId: "server-ai", traceId: "trace-ai", idempotencyKey: key, idempotencyReplayed: true };
+    },
+  });
+  await assert.rejects(
+    supersededReceiptRepository.createGeneration("product", aiGenerationInput, key),
+    (error) => isMobileApiError(error) && error.code === "AI_GENERATION_RECEIPT_SUPERSEDED",
+  );
+  assert.equal(authorityReads, 0);
+
   const driftedAuthorityRepository = createAiRepository({
     async request() { return { ...aiJobApiFixture, generationId: key, model: "different-model" }; },
     async requestWithMetadata() {

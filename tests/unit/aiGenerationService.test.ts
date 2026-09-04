@@ -43,6 +43,8 @@ describe("AI generation service",()=>{
     await expect(service.generate(buyerA,"product",{...input,prompt:"不同请求",idempotency_key:key})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_IDEMPOTENCY_CONFLICT"});
     await expect(service.generation(buyerB,String(created.generationId))).rejects.toMatchObject({statusCode:404,code:"AI_GENERATION_NOT_FOUND"});
     await expect(service.budget(buyerA,"product")).resolves.toMatchObject({availableCredits:96,reservedCredits:4,activeCount:1});
+    await service.processNext("admission-receipt-worker",90);
+    await expect(service.generate(buyerA,"product",{...input,idempotency_key:key})).rejects.toMatchObject({statusCode:409,code:"AI_GENERATION_RECEIPT_SUPERSEDED"});
   });
 
   it("counts one template event per admitted generation or caller-owned explicit intent",async()=>{
