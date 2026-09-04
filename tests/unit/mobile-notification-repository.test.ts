@@ -15,6 +15,16 @@ describe("mobile notification repository",()=>{
     await expect(repository.listPage({limit:51})).rejects.toMatchObject({code:"INVALID_NOTIFICATION_PAGE_LIMIT"});
     const invalid=createMobileNotificationRepository(client({request:vi.fn().mockResolvedValue({items:[],next_cursor:null,has_more:true,unread_count:0})}));
     await expect(invalid.listPage()).rejects.toMatchObject({code:"NOTIFICATION_RESPONSE_INVALID"});
+    const oversized=createMobileNotificationRepository(client({request:vi.fn().mockResolvedValue({items:[
+      {id:notification,type:"order",title:"订单更新",body:"订单已确认",is_read:false,created_at:"2026-09-02T08:00:00Z"},
+      {id:"93000000-0000-4000-8000-000000000003",type:"order",title:"订单更新 2",body:"订单已确认",is_read:false,created_at:"2026-09-02T07:00:00Z"},
+    ],next_cursor:null,has_more:false,unread_count:2})}));
+    await expect(oversized.listPage({limit:1})).rejects.toMatchObject({code:"NOTIFICATION_PAGE_LIMIT_EXCEEDED"});
+    const duplicate=createMobileNotificationRepository(client({request:vi.fn().mockResolvedValue({items:[
+      {id:notification,type:"order",title:"订单更新",body:"订单已确认",is_read:false,created_at:"2026-09-02T08:00:00Z"},
+      {id:notification,type:"order",title:"订单更新",body:"订单已确认",is_read:false,created_at:"2026-09-02T08:00:00Z"},
+    ],next_cursor:null,has_more:false,unread_count:1})}));
+    await expect(duplicate.listPage()).rejects.toMatchObject({code:"NOTIFICATION_RESPONSE_INVALID"});
   });
 
   it("sends exact ids and validates the idempotency receipt",async()=>{

@@ -7,8 +7,13 @@ import type { useNotificationCenter } from "./useNotificationCenter.ts";
 type Controller=ReturnType<typeof useNotificationCenter>;
 
 export function NotificationPreferencesSwitches({controller}:{readonly controller:Controller}){
-  const preferences=controller.preferences,busy=controller.preferenceMutation.status==="submitting";
-  if(!preferences)return <View accessibilityLiveRegion="polite" style={styles.loading}><ActivityIndicator accessibilityLabel="正在读取通知偏好" color={colors.info}/><Text style={styles.body}>登录后从服务端读取通知偏好。</Text></View>;
+  const preferences=controller.preferences,busy=controller.preferenceMutation.status==="submitting",readState=controller.preferenceReadState;
+  if(readState.status==="loading")return <View accessibilityLiveRegion="polite" style={styles.loading}><ActivityIndicator accessibilityLabel="正在读取通知偏好" color={colors.info}/><Text style={styles.body}>正在独立读取服务端通知偏好…</Text></View>;
+  if(readState.status!=="ready"){
+    const signIn=readState.status==="authentication-required";
+    return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.errorBox}><Text style={styles.error}>{readState.failure.message}</Text><Text selectable style={styles.meta}>错误代码：{readState.failure.code}{readState.failure.traceId?` · Trace ID：${readState.failure.traceId}`:""}</Text><Pressable accessibilityRole="button" accessibilityState={{disabled:controller.session.busy}} disabled={controller.session.busy} onPress={signIn?()=>void controller.session.signIn():controller.retryPreferenceRead} style={({pressed})=>[styles.retry,controller.session.busy&&styles.disabled,pressed&&!controller.session.busy&&styles.pressed]}><Text style={styles.retryText}>{signIn?"安全登录":"只重试通知偏好"}</Text></Pressable></View>;
+  }
+  if(!preferences)return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.errorBox}><Text style={styles.error}>通知偏好读取完成但缺少权威数据，请单独重试。</Text><Pressable accessibilityRole="button" onPress={controller.retryPreferenceRead} style={({pressed})=>[styles.retry,pressed&&styles.pressed]}><Text style={styles.retryText}>只重试通知偏好</Text></Pressable></View>;
   const rows:[string,string,keyof Pick<MobileNotificationPreferences,"followEnabled"|"interactionEnabled"|"includeMessagePreview">][]=[
     ["关注提醒","关注关系变化与新作品提醒","followEnabled"],
     ["互动提醒","收藏、点赞和评论提醒","interactionEnabled"],

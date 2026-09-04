@@ -27,7 +27,13 @@ async function verifiedMutation<T>(client:MobileApiClient,path:string,options:Mo
 
 export function createMobileNotificationRepository(client:MobileApiClient):MobileNotificationRepository{
   return{
-    async listPage(input={}){const limit=pageLimit(input.limit),cursor=pageCursor(input.cursor),query=new URLSearchParams({limit:String(limit)});if(cursor)query.set("cursor",cursor);return decodeMobileNotificationPage(await client.request<unknown>(`/api/notifications?${query}`,{auth:"required"}));},
+    async listPage(input={}){
+      const limit=pageLimit(input.limit),cursor=pageCursor(input.cursor),query=new URLSearchParams({limit:String(limit)});
+      if(cursor)query.set("cursor",cursor);
+      const page=decodeMobileNotificationPage(await client.request<unknown>(`/api/notifications?${query}`,{auth:"required"}));
+      if(page.items.length>limit)throw new MobileApiError({kind:"protocol",code:"NOTIFICATION_PAGE_LIMIT_EXCEEDED",message:"通知服务返回数量超过请求上限。",details:{limit,received:page.items.length}});
+      return page;
+    },
     async markRead(idsInput,keyInput){if(idsInput.length<1||idsInput.length>50)throw configuration("INVALID_NOTIFICATION_READ_COUNT","每次必须选择 1 到 50 条通知。");const ids=idsInput.map(item=>uuid(item,"通知标识"));if(new Set(ids).size!==ids.length)throw configuration("DUPLICATE_NOTIFICATION_READ_ID","通知标识不能重复。");const key=uuid(keyInput,"通知写入幂等键");return verifiedMutation(client,"/api/notifications/read",{method:"PATCH",auth:"required",body:{ids,idempotency_key:key}},key,decodeMobileNotificationReadResult);},
     async getPreferences(){return decodeMobileNotificationPreferences(await client.request<unknown>("/api/notifications/preferences",{auth:"required"}));},
     async updatePreferences(input,expectedVersion,keyInput){const key=uuid(keyInput,"通知写入幂等键");return verifiedMutation(client,"/api/notifications/preferences",{method:"PATCH",auth:"required",body:{follow_enabled:input.followEnabled,interaction_enabled:input.interactionEnabled,include_message_preview:input.includeMessagePreview,expected_version:version(expectedVersion),idempotency_key:key}},key,decodeMobileNotificationPreferences);},

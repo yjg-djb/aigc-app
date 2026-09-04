@@ -21,10 +21,12 @@ export function decodeMobileNotification(value:unknown,path="notification"):Mobi
 export function decodeMobileNotificationPage(value:unknown):MobileNotificationPage{
   const source=record(value,"notificationPage");
   if(!Array.isArray(source.items))throw invalid("notificationPage.items 格式无效。");
+  const items=source.items.map((item,index)=>decodeMobileNotification(item,`notificationPage.items[${index}]`));
+  if(new Set(items.map(item=>item.id)).size!==items.length)throw invalid("通知分页不能包含重复项目。");
   const nextCursor=cursor(source.next_cursor);
   const hasMore=boolean(source.has_more,"notificationPage.has_more");
   if(hasMore!==(nextCursor!==null))throw invalid("通知分页状态与游标不一致。");
-  return{items:source.items.map((item,index)=>decodeMobileNotification(item,`notificationPage.items[${index}]`)),nextCursor,hasMore,unreadCount:integer(source.unread_count,"notificationPage.unread_count")};
+  return{items,nextCursor,hasMore,unreadCount:integer(source.unread_count,"notificationPage.unread_count")};
 }
 
 export function decodeMobileNotificationPreferences(value:unknown):MobileNotificationPreferences{

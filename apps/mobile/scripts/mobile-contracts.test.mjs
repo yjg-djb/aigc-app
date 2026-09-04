@@ -4279,3 +4279,25 @@ test("binds notification mutation receipts to bounded authority and visible reco
   assert.match(preferences,/权威重读失败/);
   assert.match(preferences,/安全登录/);
 });
+
+test("isolates notification list and preference reads while rejecting unstable continuation",async()=>{
+  const [controller,preferences,repository,decoder,continuity]=await Promise.all([
+    readFile(new URL("../src/features/profile/useNotificationCenter.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/NotificationPreferencesSwitches.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/notifications/notificationRepository.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/notifications/notificationDecoder.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/notifications/notificationPageContinuity.ts",import.meta.url),"utf8"),
+  ]);
+  assert.doesNotMatch(controller,/Promise\.all\(\[notifications\.listPage/);
+  assert.match(controller,/setListAttempt/);
+  assert.match(controller,/setPreferenceReadAttempt/);
+  assert.match(controller,/retryPreferenceRead/);
+  assert.match(controller,/mergeNotificationAuthorityPage/);
+  assert.match(controller,/pageInFlight\.current\|\|readInFlight\.current/);
+  assert.match(preferences,/只重试通知偏好/);
+  assert.match(preferences,/accessibilityRole="alert"/);
+  assert.match(repository,/NOTIFICATION_PAGE_LIMIT_EXCEEDED/);
+  assert.match(decoder,/通知分页不能包含重复项目/);
+  assert.match(continuity,/NOTIFICATION_PAGE_CONTINUITY_INVALID/);
+  assert.match(continuity,/page\.nextCursor === requestedCursor/);
+});

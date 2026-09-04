@@ -10,6 +10,7 @@ import {
   verifyNotificationPreferenceReceipt,
   verifyNotificationReadReceipt,
 } from "../../shared/notifications/notificationMutationAuthority.ts";
+import { mergeNotificationAuthorityPage } from "../../shared/notifications/notificationPageContinuity.ts";
 import { notifications } from "../../shared/notifications/notifications.ts";
 import type { MobileNotification, MobileNotificationPreferences } from "../../shared/notifications/notificationTypes.ts";
 
@@ -30,6 +31,10 @@ export type NotificationMutationState=
   | {readonly status:"submitting";readonly message:string}
   | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}
   | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};
+export type NotificationPreferenceReadState=
+  | {readonly status:"loading"}
+  | {readonly status:"ready"}
+  | {readonly status:"authentication-required"|"offline"|"error";readonly failure:NotificationFailure};
 
 type PendingRead={readonly ids:readonly string[];readonly key:string};
 type PendingPreferences={readonly value:Omit<MobileNotificationPreferences,"version"|"updatedAt">;readonly expectedVersion:number;readonly key:string};
@@ -45,8 +50,9 @@ function preferenceFingerprint(value:Omit<MobileNotificationPreferences,"version
 
 export function useNotificationCenter(){
   const session=useMobileSession();
-  const [attempt,setAttempt]=useState(0);
-  const scope=`${session.status}:${session.sessionBinding??"none"}:${attempt}`;
+  const [listAttempt,setListAttempt]=useState(0);
+  const [preferenceReadAttempt,setPreferenceReadAttempt]=useState(0);
+  const scope=`${session.status}:${session.sessionBinding??"none"}`;
   const scopeRef=useRef(scope);
   const pageInFlight=useRef(false);
   const pageOwner=useRef<string|null>(null);
@@ -59,40 +65,56 @@ export function useNotificationCenter(){
   const [snapshot,setSnapshot]=useState<{readonly scope:string;readonly state:NotificationCenterState;readonly preferences:MobileNotificationPreferences|null}>({scope,state:{status:"loading"},preferences:null});
   const [loadingMoreState,setLoadingMoreState]=useState<{readonly scope:string;readonly value:boolean}>({scope,value:false});
   const [pageFailureState,setPageFailureState]=useState<{readonly scope:string;readonly value:NotificationFailure|null}>({scope,value:null});
+  const [preferenceReadStateState,setPreferenceReadState]=useState<{readonly scope:string;readonly value:NotificationPreferenceReadState}>({scope,value:{status:"loading"}});
   const [readMutationState,setReadMutationState]=useState<{readonly scope:string;readonly value:NotificationMutationState}>({scope,value:{status:"idle"}});
   const [preferenceMutationState,setPreferenceMutationState]=useState<{readonly scope:string;readonly value:NotificationMutationState}>({scope,value:{status:"idle"}});
 
-  useEffect(()=>{scopeRef.current=scope;},[scope]);
+  useEffect(()=>{
+    scopeRef.current=scope;
+    pageInFlight.current=false;pageOwner.current=null;readInFlight.current=false;readOwner.current=null;preferenceInFlight.current=false;preferenceOwner.current=null;pendingRead.current=null;pendingPreferences.current=null;
+  },[scope]);
+
   useEffect(()=>{
     let active=true;
-    pageInFlight.current=false;pageOwner.current=null;readInFlight.current=false;readOwner.current=null;preferenceInFlight.current=false;preferenceOwner.current=null;pendingRead.current=null;pendingPreferences.current=null;
     if(session.status!=="authenticated"||!session.sessionBinding)return()=>{active=false;};
-    void Promise.all([notifications.listPage({limit:PAGE_SIZE}),notifications.getPreferences()]).then(([page,preferences])=>{
+    void notifications.listPage({limit:PAGE_SIZE}).then(page=>{
       if(!active||scopeRef.current!==scope)return;
       const items=sort(page.items);
-      setSnapshot({scope,preferences,state:items.length?{status:"content",items,unreadCount:page.unreadCount,nextCursor:page.nextCursor,capped:false}:{status:"empty",items:[],unreadCount:page.unreadCount,nextCursor:null,capped:false}});
+      setSnapshot(current=>({scope,preferences:current.scope===scope?current.preferences:null,state:items.length?{status:"content",items,unreadCount:page.unreadCount,nextCursor:page.nextCursor,capped:false}:{status:"empty",items:[],unreadCount:page.unreadCount,nextCursor:null,capped:false}}));
     }).catch((error:unknown)=>{
       if(!active||scopeRef.current!==scope)return;
       const result=failure(error,"通知中心读取失败，请稍后重试。");
       const classified=classifyMobileAccountReadFailure(error);
-      setSnapshot({scope,preferences:null,state:classified.status==="authentication-required"?{status:"authentication-required",failure:result}:{status:classified.status==="offline"?"offline":"error",failure:result}});
+      setSnapshot(current=>({scope,preferences:current.scope===scope?current.preferences:null,state:classified.status==="authentication-required"?{status:"authentication-required",failure:result}:{status:classified.status==="offline"?"offline":"error",failure:result}}));
     });
     return()=>{active=false;};
-  },[scope,session.sessionBinding,session.status]);
+  },[listAttempt,scope,session.sessionBinding,session.status]);
 
-  const retry=useCallback(()=>setAttempt(current=>current+1),[]);
+  useEffect(()=>{
+    let active=true;
+    if(session.status!=="authenticated"||!session.sessionBinding)return()=>{active=false;};
+    void notifications.getPreferences().then(preferences=>{
+      if(!active||scopeRef.current!==scope)return;
+      setSnapshot(current=>current.scope===scope?{...current,preferences}:{scope,state:{status:"loading"},preferences});
+      setPreferenceReadState({scope,value:{status:"ready"}});
+    }).catch((error:unknown)=>{
+      if(!active||scopeRef.current!==scope)return;
+      const result=failure(error,"通知偏好读取失败，请稍后重试。");
+      setPreferenceReadState({scope,value:{status:result.status,failure:result}});
+    });
+    return()=>{active=false;};
+  },[preferenceReadAttempt,scope,session.sessionBinding,session.status]);
+
+  const retry=useCallback(()=>{setSnapshot(current=>current.scope===scope?{...current,state:{status:"loading"}}:current);setListAttempt(current=>current+1);},[scope]);
+  const retryPreferenceRead=useCallback(()=>{setPreferenceReadState({scope,value:{status:"loading"}});setPreferenceReadAttempt(current=>current+1);},[scope]);
   const loadMore=useCallback(()=>{
-    if(pageInFlight.current||snapshot.scope!==scope||snapshot.state.status!=="content"||!snapshot.state.nextCursor||snapshot.state.capped)return;
+    if(pageInFlight.current||readInFlight.current||snapshot.scope!==scope||snapshot.state.status!=="content"||!snapshot.state.nextCursor||snapshot.state.capped)return;
     const requestedScope=scope,cursor=snapshot.state.nextCursor;
     pageInFlight.current=true;pageOwner.current=requestedScope;setLoadingMoreState({scope:requestedScope,value:true});setPageFailureState({scope:requestedScope,value:null});
     void notifications.listPage({cursor,limit:PAGE_SIZE}).then(page=>{
       if(scopeRef.current!==requestedScope)return;
-      setSnapshot(current=>{
-        if(current.scope!==requestedScope||current.state.status!=="content")return current;
-        const byId=new Map(current.state.items.map(item=>[item.id,item]));for(const item of page.items)byId.set(item.id,item);
-        const items=sort([...byId.values()]).slice(0,MAX_LOADED),capped=byId.size>=MAX_LOADED&&page.nextCursor!==null;
-        return{...current,state:{status:"content",items,unreadCount:page.unreadCount,nextCursor:capped?null:page.nextCursor,capped}};
-      });
+      const merged=mergeNotificationAuthorityPage(snapshot.state.status==="content"?snapshot.state.items:[],cursor,page,MAX_LOADED);
+      setSnapshot(current=>current.scope===requestedScope&&current.state.status==="content"?{...current,state:{status:"content",...merged}}:current);
     }).catch((error:unknown)=>{if(scopeRef.current===requestedScope)setPageFailureState({scope:requestedScope,value:failure(error,"更多通知读取失败，请稍后重试。")} );}).finally(()=>{if(scopeRef.current===requestedScope)setLoadingMoreState({scope:requestedScope,value:false});if(pageOwner.current===requestedScope){pageInFlight.current=false;pageOwner.current=null;}});
   },[scope,snapshot]);
 
@@ -117,7 +139,7 @@ export function useNotificationCenter(){
   },[scope]);
 
   const markLoadedUnread=useCallback(()=>{
-    if(!session.sessionBinding||snapshot.scope!==scope||(snapshot.state.status!=="content"&&snapshot.state.status!=="empty"))return;
+    if(pageInFlight.current||!session.sessionBinding||snapshot.scope!==scope||(snapshot.state.status!=="content"&&snapshot.state.status!=="empty"))return;
     const ids=snapshot.state.items.filter(item=>!item.isRead).slice(0,50).map(item=>item.id);
     if(!ids.length){setReadMutationState({scope,value:{status:"success",message:"当前已加载通知均为已读。"}});return;}
     const existing=pendingRead.current,command=existing??{ids,key:createSessionBoundFingerprintIdempotencyKey(session.sessionBinding,"notification-read",ids.join("|"))};
@@ -137,6 +159,7 @@ export function useNotificationCenter(){
       if(scopeRef.current!==requestedScope)return;
       const authorityState=compareNotificationPreferenceAuthority(receipt,authority);
       setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);
+      setPreferenceReadState({scope:requestedScope,value:{status:"ready"}});
       pendingPreferences.current=null;
       setPreferenceMutationState({scope:requestedScope,value:authorityState==="confirmed"
         ?{status:"success",message:"通知偏好已由服务端确认。",receipt:receiptEvidence}
@@ -144,7 +167,7 @@ export function useNotificationCenter(){
     }catch(error:unknown){
       if(scopeRef.current===requestedScope&&isMobileApiError(error)&&error.code==="NOTIFICATION_PREFERENCES_VERSION_CONFLICT"){
         const conflict=failure(error,"通知偏好已在其他设备更新。");
-        try{const authority=await notifications.getPreferences();if(scopeRef.current===requestedScope){setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:{...conflict,message:"通知偏好已在其他设备更新，已采用服务端值；请确认后重新选择。",retryable:false}}});}}catch(readError:unknown){if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:conflict,authorityFailure:failure(readError,"通知偏好版本冲突且权威重读失败，请重新进入后再试。")} });}
+        try{const authority=await notifications.getPreferences();if(scopeRef.current===requestedScope){setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);setPreferenceReadState({scope:requestedScope,value:{status:"ready"}});pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:{...conflict,message:"通知偏好已在其他设备更新，已采用服务端值；请确认后重新选择。",retryable:false}}});}}catch(readError:unknown){if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:conflict,authorityFailure:failure(readError,"通知偏好版本冲突且权威重读失败，请重新进入后再试。")} });}
       }else if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,receiptEvidence?"服务端已接纳偏好写入，但权威重读失败；请复用同一意图重新核对。":"通知偏好保存失败，请保留原意图后重试。"),receipt:receiptEvidence} });
     }
     finally{if(preferenceOwner.current===requestedScope){preferenceInFlight.current=false;preferenceOwner.current=null;}}
@@ -158,6 +181,7 @@ export function useNotificationCenter(){
   const retryPreferences=useCallback(()=>{if(pendingPreferences.current)void executePreferences(pendingPreferences.current);},[executePreferences]);
 
   const state:NotificationCenterState=session.status==="booting"?{status:"loading"}:session.status!=="authenticated"?{status:"authentication-required",failure:{status:"authentication-required",message:session.status==="unverified"?"请重新验证账号后读取真实通知。":"请先完成安全登录，再读取真实通知与偏好。",code:session.status==="unverified"?"ACCOUNT_SESSION_UNVERIFIED":"AUTHENTICATION_REQUIRED",traceId:session.traceId,retryable:false}}:snapshot.scope===scope?snapshot.state:{status:"loading"};
+  const preferenceReadState:NotificationPreferenceReadState=session.status==="booting"?{status:"loading"}:session.status!=="authenticated"?{status:"authentication-required",failure:{status:"authentication-required",message:"请先完成安全登录，再读取真实通知偏好。",code:"AUTHENTICATION_REQUIRED",traceId:session.traceId,retryable:false}}:preferenceReadStateState.scope===scope?preferenceReadStateState.value:{status:"loading"};
   const loadingMore=loadingMoreState.scope===scope&&loadingMoreState.value,pageFailure=pageFailureState.scope===scope?pageFailureState.value:null,readMutation=readMutationState.scope===scope?readMutationState.value:{status:"idle"} as const,preferenceMutation=preferenceMutationState.scope===scope?preferenceMutationState.value:{status:"idle"} as const;
-  return{session,state,preferences:snapshot.scope===scope?snapshot.preferences:null,retry,loadMore,loadingMore,pageFailure,markLoadedUnread,retryRead,readMutation,updatePreferences,retryPreferences,preferenceMutation,maxLoaded:MAX_LOADED};
+  return{session,state,preferences:snapshot.scope===scope?snapshot.preferences:null,preferenceReadState,retry,retryPreferenceRead,loadMore,loadingMore,pageFailure,markLoadedUnread,retryRead,readMutation,updatePreferences,retryPreferences,preferenceMutation,maxLoaded:MAX_LOADED};
 }
