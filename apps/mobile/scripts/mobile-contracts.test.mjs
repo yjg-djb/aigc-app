@@ -1234,6 +1234,47 @@ test("normalizes public search and keeps optional identity explicit", async () =
   });
 });
 
+test("binds public-search continuation to session metadata and bounded strict pages", async () => {
+  const result = {
+    type: "product",
+    id: publicProductFixture.id,
+    title: publicProductFixture.name,
+    subtitle: publicProductFixture.description,
+    image_url: null,
+    badge: "可定制",
+    score: 8.5,
+    target: { type: "product", resource_id: publicProductFixture.id },
+    product: { category: "滑雪服", base_price: 1280, currency: "CNY", customizable: true },
+  };
+  const repository = createPublicCatalogRepository({
+    async request() {
+      return {
+        items: [result, result],
+        next_cursor: null,
+        suggestions: ["熔岩雪服"],
+        meta: { query: "熔岩", type: "product", result_count: 2, latency_bucket: "lt_100ms", authenticated: false },
+      };
+    },
+  });
+  await assert.rejects(repository.search({ query: "熔岩", type: "product", limit: 2 }), (error) => (
+    isMobileApiError(error)
+    && error.code === "DISCOVERY_SEARCH_PAGE_INVALID"
+    && error.details.duplicateKeys[0] === `product:${publicProductFixture.id}`
+  ));
+
+  const hook = await readFile(new URL("../src/features/content/usePublicSearch.ts", import.meta.url), "utf8");
+  const pagination = await readFile(new URL("../src/features/content/publicSearchPagination.ts", import.meta.url), "utf8");
+  const screen = await readFile(new URL("../src/features/content/PublicSearchScreen.tsx", import.meta.url), "utf8");
+  assert.match(hook, /useMobileSession\(\)/);
+  assert.match(hook, /session\.status,session\.sessionBinding/);
+  assert.match(hook, /const MAX_LOADED = 100/);
+  assert.match(hook, /mergePublicSearchPages\(current\.state\.data,cursor,page,MAX_LOADED\)/);
+  assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_SCOPE_MISMATCH/);
+  assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_INVALID/);
+  assert.doesNotMatch(pagination, /new Map/);
+  assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 条搜索结果/);
+});
+
 test("decodes the public market experience without attaching identity", async () => {
   const requests = [];
   const version = {

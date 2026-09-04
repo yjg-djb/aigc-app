@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicReadState } from "../../shared/api/publicReadState.ts";
 import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "../../shared/api/publicReadState.ts";
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
-import type { PublicCatalogSearchType, PublicSearchPage } from "../../shared/catalog/publicCatalogTypes.ts";
-import { mergePublicSearchPages } from "./publicSearchPagination.ts";
+import type { PublicCatalogSearchType } from "../../shared/catalog/publicCatalogTypes.ts";
+import { mergePublicSearchPages, type PublicSearchViewPage } from "./publicSearchPagination.ts";
 
-export type PublicSearchState = { readonly status: "idle" } | PublicReadState<PublicSearchPage>;
+export type PublicSearchState = { readonly status: "idle" } | PublicReadState<PublicSearchViewPage>;
 const publicSearchIdle = { status:"idle" } as const;
+const MAX_LOADED = 100;
 
 export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
   readonly state: PublicSearchState;
@@ -18,9 +20,11 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
   readonly loadMore: () => void;
   readonly loadingMore: boolean;
   readonly pageFailure: MobileApiError | null;
+  readonly maxLoaded: number;
 } {
+  const session = useMobileSession();
   const [attempt, setAttempt] = useState(0);
-  const scope = JSON.stringify([query,type,attempt]);
+  const scope = JSON.stringify([query,type,session.status,session.sessionBinding,attempt]);
   const paginationOwner = useRef<{ readonly scope: string;readonly cursor: string } | null>(null);
   const [result, setResult] = useState<{ readonly scope: string;readonly state: PublicSearchState }>({ scope:"",state:{ status:"idle" } });
   const [pageActivity, setPageActivity] = useState<{
@@ -44,7 +48,8 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
           details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
         });
       }
-      return publicCatalog.search({ query, type, limit: 20 });
+      const page = await publicCatalog.search({ query, type, limit: 20 });
+      return { ...page, capped: false };
     }, (page) => page.items.length === 0).then((nextState) => {
       if (active) setResult({ scope,state:nextState });
     });
@@ -59,7 +64,7 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
     ? publicSearchIdle
     : result.scope === scope ? result.state : publicReadLoading, [query,result,scope]);
   const loadMore = useCallback(() => {
-    if (result.scope !== scope || state.status !== "content" || !state.data.nextCursor
+    if (result.scope !== scope || state.status !== "content" || state.data.capped || !state.data.nextCursor
       || paginationOwner.current?.scope === scope) return;
     const cursor = state.data.nextCursor;
     const owner = { scope,cursor };
@@ -70,7 +75,7 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
       setResult((current) => {
         if (current.scope !== scope || current.state.status !== "content"
           || current.state.data.nextCursor !== cursor) return current;
-        return { scope,state:{ status:"content",data:mergePublicSearchPages(current.state.data,page) } };
+        return { scope,state:{ status:"content",data:mergePublicSearchPages(current.state.data,cursor,page,MAX_LOADED) } };
       });
     }).catch((error: unknown) => {
       if (paginationOwner.current === owner) {
@@ -91,5 +96,6 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
     loadMore,
     loadingMore:pageActivity.scope === scope && pageActivity.loading,
     pageFailure:pageActivity.scope === scope ? pageActivity.failure : null,
+    maxLoaded:MAX_LOADED,
   };
 }

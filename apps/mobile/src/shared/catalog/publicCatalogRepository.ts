@@ -155,6 +155,30 @@ export function createPublicCatalogRepository(
           details: { cursor:input.cursor ?? null },
         });
       }
+      const keys = page.items.map((item) => `${item.type}:${item.id}`);
+      const duplicateKeys = keys.filter((key, index) => keys.indexOf(key) !== index);
+      const duplicateSuggestions = page.suggestions.filter((suggestion, index) => page.suggestions.indexOf(suggestion) !== index);
+      if (
+        page.items.length > limit
+        || page.meta.resultCount !== page.items.length
+        || duplicateKeys.length > 0
+        || page.suggestions.length > 5
+        || duplicateSuggestions.length > 0
+      ) {
+        throw new MobileApiError({
+          kind: "protocol",
+          code: "DISCOVERY_SEARCH_PAGE_INVALID",
+          message: "搜索分页结果超出请求边界或包含不一致记录。",
+          details: {
+            requestedLimit: limit,
+            receivedCount: page.items.length,
+            reportedCount: page.meta.resultCount,
+            duplicateKeys,
+            suggestionCount: page.suggestions.length,
+            duplicateSuggestions,
+          },
+        });
+      }
       return {
         ...page,
         items: page.items.map((item) => ({

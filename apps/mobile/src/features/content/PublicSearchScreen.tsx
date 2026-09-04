@@ -2,11 +2,12 @@ import { useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { MobileApiError } from "../../platform/network/apiError.ts";
-import type { PublicCatalogSearchType, PublicSearchPage, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicCatalogSearchType, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives.tsx";
+import type { PublicSearchViewPage } from "./publicSearchPagination.ts";
 import { usePublicSearch } from "./usePublicSearch.ts";
 
 type Props = {
@@ -65,6 +66,8 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
           loading={search.loadingMore}
           nextCursor={page.nextCursor}
           resultCount={page.items.length}
+          capped={page.capped}
+          maxLoaded={search.maxLoaded}
           onLoadMore={search.loadMore}
           onRestart={search.retry}
         /> : null}
@@ -90,7 +93,7 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
 }
 
 function SearchHeader({ page, query, submittedQuery, type, state, onClear, onQueryChange, onSubmit, onTypeChange }: {
-  readonly page: PublicSearchPage | null;
+  readonly page: PublicSearchViewPage | null;
   readonly query: string;
   readonly submittedQuery: string;
   readonly type: PublicCatalogSearchType;
@@ -135,16 +138,18 @@ function SearchHeader({ page, query, submittedQuery, type, state, onClear, onQue
     </View> : null}
     {page ? <View accessibilityLiveRegion="polite" style={styles.resultsHeader}>
       <View style={styles.resultHeading}><Text style={styles.resultCount}>已加载 {page.items.length} 条真实结果</Text><Text style={styles.resultMode}>公开只读</Text></View>
-      <Text style={styles.loadedScope}>当前数量和搜索建议只基于已加载结果；{page.nextCursor ? "服务端仍有更多记录。" : "已到达本次搜索末尾。"}</Text>
+      <Text style={styles.loadedScope}>当前数量和搜索建议只基于已加载结果；{page.capped ? "设备已达到本次保留上限。" : page.nextCursor ? "服务端仍有更多记录。" : "已到达本次搜索末尾。"}</Text>
       {page.suggestions.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedSuggestions}>{page.suggestions.map((suggestion) => <Pressable key={suggestion} accessibilityRole="button" accessibilityLabel={`搜索建议${suggestion}`} onPress={() => onSubmit(suggestion)} style={({ pressed }) => [styles.relatedSuggestion,pressed && styles.pressed]}><Text style={styles.relatedSuggestionText}>{suggestion}</Text></Pressable>)}</ScrollView> : null}
     </View> : null}
     {!page && submittedQuery && state === "loading" ? <Text accessibilityLiveRegion="polite" style={styles.queryScope}>正在搜索“{submittedQuery}”</Text> : null}
   </>;
 }
 
-function SearchPagination({ resultCount, nextCursor, loading, failure, onLoadMore, onRestart }: {
+function SearchPagination({ resultCount, nextCursor, capped, maxLoaded, loading, failure, onLoadMore, onRestart }: {
   readonly resultCount: number;
   readonly nextCursor: string | null;
+  readonly capped: boolean;
+  readonly maxLoaded: number;
   readonly loading: boolean;
   readonly failure: MobileApiError | null;
   readonly onLoadMore: () => void;
@@ -152,7 +157,7 @@ function SearchPagination({ resultCount, nextCursor, loading, failure, onLoadMor
 }) {
   const restart = Boolean(failure && !failure.retryable);
   return <View style={styles.pagination}>
-    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{nextCursor ? `已加载 ${resultCount} 条结果，服务端仍有更多记录。` : `已读取全部 ${resultCount} 条服务端结果。`}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 条搜索结果；重新搜索可获取最新排序。` : nextCursor ? `已加载 ${resultCount} 条结果，服务端仍有更多记录。` : `已读取全部 ${resultCount} 条服务端结果。`}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
       <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多搜索结果读取失败</Text>
       <Text style={styles.pageFailureBody}>{failure.message}</Text>
