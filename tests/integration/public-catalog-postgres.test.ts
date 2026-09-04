@@ -164,6 +164,11 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(first.reviews.next_cursor).toBeTruthy();
     const second = await service.productDetail(ids.product,first.reviews.next_cursor,"1");
     expect(second.reviews.items).toMatchObject([{ id:ids.review2 }]);
+    await expect(createPostgresCatalogReadRepository(database).readProductReviewPage(
+      ids.product,
+      { at:"2000-01-01T00:00:00.000000Z",id:"60000000-0000-4000-8000-000000000099" },
+      3,
+    )).resolves.toEqual({ items:[],summary:{ average:4.5,total:2 } });
   });
 
   it("paginates microsecond reviews without duplicates and rejects a cursor from another product",async()=>{
@@ -175,7 +180,11 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     const statements:string[]=[];
     const measuredService=createPublicCatalogService(createPostgresCatalogReadRepository(measuredDatabase(database,statements)),()=>"2026-09-04T03:00:00.000Z");
     const measuredPage=await measuredService.productDetail(pageProduct,null,"20");
-    expect(statements).toHaveLength(4);
+    expect(statements).toHaveLength(3);
+    const reviewStatement=statements.find(statement=>statement.includes("review_summary"));
+    expect(reviewStatement).toContain("left join review_page");
+    expect(reviewStatement).toContain("count(*)::text as total");
+    expect(statements.filter(statement=>statement.includes("from product_reviews"))).toHaveLength(1);
     expect(measuredPage.reviews.items).toHaveLength(20);
     const collected:string[]=[];
     let cursor:string|null=null;

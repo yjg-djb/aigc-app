@@ -80,19 +80,16 @@ export function createMemoryCatalogReadRepository(data: MemoryCatalogReadData): 
     async findProduct(productId) {
       return products.find(item => item.id === productId) || null;
     },
-    async listProductReviews(productId, cursor, limit) {
-      return reviews
-        .filter(item => item.product_id === productId)
+    async readProductReviewPage(productId, cursor, limit) {
+      const productReviews = reviews.filter(item => item.product_id === productId);
+      const items = productReviews
         .sort((left,right) => right.published_at.localeCompare(left.published_at) || right.id.localeCompare(left.id))
         .filter(item => !cursor || item.published_at < cursor.at || (item.published_at === cursor.at && item.id < cursor.id))
         .slice(0,limit);
-    },
-    async summarizeProductReviews(productId) {
-      const productReviews = reviews.filter(item => item.product_id === productId);
       const average = productReviews.length
         ? Number((productReviews.reduce((sum,item) => sum+item.rating,0)/productReviews.length).toFixed(1))
         : 0;
-      return { average,total:productReviews.length };
+      return { items,summary:{ average,total:productReviews.length } };
     },
     async search(input) {
       const query = input.query.toLocaleLowerCase("zh-CN");

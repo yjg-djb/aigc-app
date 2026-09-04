@@ -80,9 +80,16 @@ interface VariantRow {
   readonly updated_at: Date | string;
 }
 
-interface ReviewRow extends Omit<PublicProductReview, "published_at"> {
-  readonly published_at: Date | string;
-  readonly cursor_at: string;
+interface ReviewPageSnapshotRow {
+  readonly id: string | null;
+  readonly product_id: string | null;
+  readonly reviewer_name: string | null;
+  readonly rating: number | string | null;
+  readonly body: string | null;
+  readonly published_at: Date | string | null;
+  readonly cursor_at: string | null;
+  readonly average: string | null;
+  readonly total: string;
 }
 
 interface SearchRow extends Omit<SearchCandidate, "score" | "sort_at"> {
@@ -303,28 +310,40 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       return mapProduct(row, variants.get(row.id) || []);
     },
 
-    async listProductReviews(productId, cursor, limit) {
+    async readProductReviewPage(productId, cursor, limit) {
       const parameters: unknown[] = [productId,limit];
       const cursorSql = cursor
         ? "and (published_at,id) < ($3::timestamptz,$4::uuid)"
         : "";
       if (cursor) parameters.push(cursor.at,cursor.id);
-      const result = await database.query<ReviewRow>(`
-        select id,product_id,reviewer_name,rating,body,published_at,
-          to_char(published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-        from product_reviews
-        where product_id=$1 and status='active' ${cursorSql}
-        order by published_at desc,id desc limit $2
+      const result = await database.query<ReviewPageSnapshotRow>(`
+        with review_summary as (
+          select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
+          from product_reviews where product_id=$1 and status='active'
+        ), review_page as (
+          select id,product_id,reviewer_name,rating,body,published_at,
+            to_char(published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
+          from product_reviews
+          where product_id=$1 and status='active' ${cursorSql}
+          order by published_at desc,id desc limit $2
+        )
+        select page.id,page.product_id,page.reviewer_name,page.rating,page.body,page.published_at,page.cursor_at,
+          summary.average,summary.total
+        from review_summary summary left join review_page page on true
+        order by page.published_at desc nulls last,page.id desc nulls last
       `, parameters);
-      return result.rows.map(row => ({ ...row,published_at:row.cursor_at }));
-    },
-
-    async summarizeProductReviews(productId) {
-      const result = await database.query<{ average: string | null;total: string }>(`
-        select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
-        from product_reviews where product_id=$1 and status='active'
-      `, [productId]);
-      return { average:Number(result.rows[0]?.average || 0),total:Number(result.rows[0]?.total || 0) };
+      const items = result.rows.flatMap((row): readonly PublicProductReview[] => row.id === null ? [] : [{
+        id:row.id,
+        product_id:row.product_id!,
+        reviewer_name:row.reviewer_name!,
+        rating:Number(row.rating),
+        body:row.body!,
+        published_at:row.cursor_at!,
+      }]);
+      return {
+        items,
+        summary:{ average:Number(result.rows[0]?.average || 0),total:Number(result.rows[0]?.total || 0) },
+      };
     },
 
     async search(input) {

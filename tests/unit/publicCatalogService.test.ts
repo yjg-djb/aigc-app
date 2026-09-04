@@ -103,6 +103,19 @@ describe("public catalog context", () => {
 });
 
 describe("public catalog service with memory repository", () => {
+  it("returns one memory snapshot for the review page and full summary", async () => {
+    const reviews = [
+      { id:"60000000-0000-4000-8000-000000000003",product_id:productId,reviewer_name:"用户丙",rating:3,body:"一般",published_at:"2026-08-03T00:00:00.000000Z" },
+      { id:"60000000-0000-4000-8000-000000000002",product_id:productId,reviewer_name:"用户乙",rating:4,body:"不错",published_at:"2026-08-02T00:00:00.000000Z" },
+      { id:reviewId,product_id:productId,reviewer_name:"用户甲",rating:5,body:"很好",published_at:"2026-08-01T00:00:00.000000Z" },
+    ];
+    const repository=createMemoryCatalogReadRepository({ reviews });
+    const first=await repository.readProductReviewPage(productId,null,2);
+    expect(first).toEqual({ items:reviews.slice(0,2),summary:{ average:4,total:3 } });
+    const second=await repository.readProductReviewPage(productId,{ at:reviews[1]!.published_at,id:reviews[1]!.id },2);
+    expect(second).toEqual({ items:[reviews[2]],summary:{ average:4,total:3 } });
+  });
+
   it("returns stable discovery pagination without a database", async () => {
     const candidates = [
       {

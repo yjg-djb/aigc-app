@@ -124,6 +124,14 @@ export interface PublicProductReview {
   readonly published_at: string;
 }
 
+export interface PublicProductReviewPageSnapshot {
+  readonly items: readonly PublicProductReview[];
+  readonly summary: {
+    readonly average: number;
+    readonly total: number;
+  };
+}
+
 export interface SearchCursor {
   readonly scope: string;
   readonly score: number;
@@ -189,12 +197,11 @@ export interface CatalogReadRepository {
   listCategories(cursor: ProductCategoryCursor | null,limit: number): Promise<ProductCategoryPage>;
   listProducts(cursor: ProductCursor | null, limit: number): Promise<PublicProductPage>;
   findProduct(productId: string): Promise<PublicProduct | null>;
-  listProductReviews(
+  readProductReviewPage(
     productId: string,
     cursor: { readonly at: string; readonly id: string } | null,
     limit: number,
-  ): Promise<readonly PublicProductReview[]>;
-  summarizeProductReviews(productId: string): Promise<{ readonly average: number; readonly total: number }>;
+  ): Promise<PublicProductReviewPageSnapshot>;
   search(input: {
     readonly query: string;
     readonly type: SearchResourceType;

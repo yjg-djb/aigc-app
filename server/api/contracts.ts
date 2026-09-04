@@ -9,14 +9,14 @@ export interface ApiContract {
   readonly successShape: string;
 }
 
-export const API_CONTRACT_VERSION = "2026-09-04-b75";
+export const API_CONTRACT_VERSION = "2026-09-04-b76";
 
 export const apiContracts: readonly ApiContract[] = [
   { method:"GET",path:"/api/health",access:"public",successStatus:200,successShape:"HealthSnapshot" },
   { method:"GET",path:"/api/health/ready",access:"public",successStatus:200,successShape:"ReadinessSnapshot" },
   { method:"GET",path:"/api/products",access:"public",successStatus:200,successShape:"{ items: Product[]; next_cursor: string | null }" },
   { method:"GET",path:"/api/product-categories?cursor&limit",access:"public",successStatus:200,successShape:"{ items: ProductCategorySchema[]; next_cursor: string|null; has_more: boolean }" },
-  { method:"GET",path:"/api/products/:productId/detail",access:"public",successStatus:200,successShape:"ProductCommerceDetail (strict 1-20 reviews; product-bound microsecond keyset cursor)" },
+  { method:"GET",path:"/api/products/:productId/detail",access:"public",successStatus:200,successShape:"ProductCommerceDetail (strict 1-20 reviews; product-bound microsecond keyset cursor; page and summary share one database snapshot)" },
   { method:"GET",path:"/api/search",access:"public",successStatus:200,successShape:"DiscoverySearchPage" },
   { method:"GET",path:"/api/market/experience",access:"public",successStatus:200,successShape:"PublicMarketExperience" },
   { method:"GET",path:"/api/account",access:"user",successStatus:200,successShape:"AccountCenter" },
