@@ -137,6 +137,8 @@ function MarketHeader({ state, data, query, onQueryChange, onRetry }: {
               <Text style={styles.liveStatusMeta}>{data.experience.version.label}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="刷新真实市场数据" onPress={onRetry} style={({ pressed }) => [styles.liveRefresh, pressed && styles.pressed]}><Text style={styles.liveRefreshText}>刷新</Text></Pressable>
             </View>
+            <Text selectable style={styles.presentationMeta}>匿名市场栏目 GET Request ID：{data.experiencePresentationEvidence.requestId}{data.experiencePresentationEvidence.traceId ? ` · Trace ID：${data.experiencePresentationEvidence.traceId}` : ""}</Text>
+            <Text selectable style={styles.presentationMeta}>匿名商品目录 GET Request ID：{data.productPresentationEvidence.requestId}{data.productPresentationEvidence.traceId ? ` · Trace ID：${data.productPresentationEvidence.traceId}` : ""}</Text>
           </> : null}
   </>;
 }
@@ -304,6 +306,7 @@ const styles = StyleSheet.create({
   liveStatusRow: { minHeight:touchTargets.minimum,marginTop:12,borderRadius:14,backgroundColor:colors.surface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,paddingLeft:12,flexDirection:"row",alignItems:"center",gap:7 },
   liveStatusText: { ...typography.small,color:colors.ink,fontWeight:"900" },
   liveStatusMeta: { ...typography.utility,color:colors.muted,flex:1 },
+  presentationMeta: { ...typography.utility,color:colors.muted,marginTop:spacing.xs },
   liveRefresh: { minWidth:touchTargets.minimum,minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },
   liveRefreshText: { ...typography.utility,color:colors.teal,fontWeight:"900" },
   sectionHeading: { marginTop:spacing.lg,marginBottom:spacing.xs },

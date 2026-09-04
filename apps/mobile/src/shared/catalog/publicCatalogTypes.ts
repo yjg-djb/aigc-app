@@ -1,6 +1,25 @@
 export type PublicCatalogResourceType = "content" | "product" | "store" | "creator";
 export type PublicCatalogSearchType = "all" | PublicCatalogResourceType;
 
+export type PublicCatalogPresentationAuth = "none" | "optional";
+export type PublicCatalogPresentationScope =
+  | "public-product-page"
+  | "public-product-detail"
+  | "public-search"
+  | "public-market-experience";
+
+export type PublicCatalogPresentationRead<T, TAuth extends PublicCatalogPresentationAuth = PublicCatalogPresentationAuth> = {
+  readonly value: T;
+  readonly auth: TAuth;
+  readonly scope: PublicCatalogPresentationScope;
+  readonly clientRequestId: string;
+  readonly requestId: string;
+  readonly traceId: string | null;
+};
+
+export type PublicCatalogPresentationEvidence<TAuth extends PublicCatalogPresentationAuth = PublicCatalogPresentationAuth> =
+  Omit<PublicCatalogPresentationRead<unknown, TAuth>, "value">;
+
 export type PublicStore = {
   readonly id: string;
   readonly name: string;

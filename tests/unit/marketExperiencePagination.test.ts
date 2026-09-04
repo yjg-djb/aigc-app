@@ -10,6 +10,14 @@ const version = {
   id:"70000000-0000-4000-8000-000000000001",number:1,label:"八月精选",
   cacheVersion:"71000000-0000-4000-8000-000000000001",source:"database" as const,
 };
+const productPresentationEvidence = {
+  auth:"none" as const,scope:"public-product-page" as const,clientRequestId:"client-products",
+  requestId:"server-products",traceId:"trace-products",
+};
+const experiencePresentationEvidence = {
+  auth:"none" as const,scope:"public-market-experience" as const,clientRequestId:"client-market",
+  requestId:"server-market",traceId:"trace-market",
+};
 
 function experience(ids: readonly string[],nextCursor: string | null): PublicMarketExperience {
   return {
@@ -89,6 +97,8 @@ describe("mobile market experience pagination", () => {
       ],
       nextProductCursor:null,
       productsCapped:false,
+      productPresentationEvidence,
+      experiencePresentationEvidence,
     };
     const twoColumns = buildConnectedMarketRows(data,"",2);
     expect(twoColumns.map(row => row.kind)).toEqual([

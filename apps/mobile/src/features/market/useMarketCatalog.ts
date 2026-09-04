@@ -6,7 +6,7 @@ import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
-import type { PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead, PublicProduct } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { mergeMarketExperiencePages, type MarketExperienceView } from "./marketExperiencePagination.ts";
 import { mergeMarketProductPage } from "./marketProductPagination.ts";
@@ -16,6 +16,8 @@ export type ConnectedMarketData = {
   readonly products: readonly PublicProduct[];
   readonly nextProductCursor: string | null;
   readonly productsCapped: boolean;
+  readonly productPresentationEvidence: PublicCatalogPresentationEvidence<"none">;
+  readonly experiencePresentationEvidence: PublicCatalogPresentationEvidence<"none">;
 };
 
 export type MarketCatalogState =
@@ -29,6 +31,10 @@ type PageActivity = {
 };
 
 const MAX_LOADED = 100;
+
+function presentationEvidence<T>({ auth, scope, clientRequestId, requestId, traceId }: PublicCatalogPresentationRead<T, "none">): PublicCatalogPresentationEvidence<"none"> {
+  return { auth, scope, clientRequestId, requestId, traceId };
+}
 
 export function useMarketCatalog(): {
   readonly state: MarketCatalogState;
@@ -68,15 +74,17 @@ export function useMarketCatalog(): {
           details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
         });
       }
-      const [experience, productPage] = await Promise.all([
+      const [experienceRead, productRead] = await Promise.all([
         publicCatalog.getMarketExperience({ limit:20 }),
         publicCatalog.listProductPage({ limit:20 }),
       ]);
       return {
-        experience:{ ...experience,capped:false },
-        products:productPage.items,
-        nextProductCursor:productPage.nextCursor,
+        experience:{ ...experienceRead.value,capped:false },
+        products:productRead.value.items,
+        nextProductCursor:productRead.value.nextCursor,
         productsCapped:false,
+        productPresentationEvidence:presentationEvidence(productRead),
+        experiencePresentationEvidence:presentationEvidence(experienceRead),
       };
     }, ({ experience, products }) => experience.items.length === 0 && products.length === 0)
       .then((nextState) => {
@@ -105,9 +113,9 @@ export function useMarketCatalog(): {
     const owner = `${requestedScope}:${cursor}`;
     productPaginationOwner.current = owner;
     setProductPageActivity({ scope:requestedScope,loading:true,failure:null });
-    void publicCatalog.listProductPage({ cursor,limit:20 }).then((page) => {
+    void publicCatalog.listProductPage({ cursor,limit:20 }).then((read) => {
       if (scopeRef.current !== requestedScope || productPaginationOwner.current !== owner) return;
-      const merged = mergeMarketProductPage(state.data.products,cursor,page,MAX_LOADED);
+      const merged = mergeMarketProductPage(state.data.products,cursor,read.value,MAX_LOADED);
       setState((current) => {
         if (current.status !== "content" || current.data.nextProductCursor !== cursor) return current;
         return {
@@ -117,6 +125,7 @@ export function useMarketCatalog(): {
             products:merged.products,
             nextProductCursor:merged.nextCursor,
             productsCapped:merged.capped,
+            productPresentationEvidence:presentationEvidence(read),
           },
         };
       });
@@ -147,14 +156,15 @@ export function useMarketCatalog(): {
     void publicCatalog.getMarketExperience({
       cursor,limit:20,
       expectedVersion:{ id:currentExperience.version.id,cacheVersion:currentExperience.version.cacheVersion },
-    }).then((page) => {
+    }).then((read) => {
       if (scopeRef.current !== requestedScope || experiencePaginationOwner.current !== owner) return;
-      const merged = mergeMarketExperiencePages(currentExperience,cursor,page,MAX_LOADED);
+      const merged = mergeMarketExperiencePages(currentExperience,cursor,read.value,MAX_LOADED);
       setState((current) => {
         if (current.status !== "content" || current.data.experience.nextCursor !== cursor) return current;
         return { status:"content",data:{
           ...current.data,
           experience:merged,
+          experiencePresentationEvidence:presentationEvidence(read),
         } };
       });
     }).catch((error: unknown) => {

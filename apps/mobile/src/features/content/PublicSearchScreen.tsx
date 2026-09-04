@@ -139,6 +139,7 @@ function SearchHeader({ page, query, submittedQuery, type, state, onClear, onQue
     {page ? <View accessibilityLiveRegion="polite" style={styles.resultsHeader}>
       <View style={styles.resultHeading}><Text style={styles.resultCount}>已加载 {page.items.length} 条真实结果</Text><Text style={styles.resultMode}>公开只读</Text></View>
       <Text style={styles.loadedScope}>当前数量和搜索建议只基于已加载结果；{page.capped ? "设备已达到本次保留上限。" : page.nextCursor ? "服务端仍有更多记录。" : "已到达本次搜索末尾。"}</Text>
+      <Text selectable style={styles.presentationMeta}>可选身份搜索 GET Request ID：{page.presentationEvidence.requestId}{page.presentationEvidence.traceId ? ` · Trace ID：${page.presentationEvidence.traceId}` : ""}</Text>
       {page.suggestions.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relatedSuggestions}>{page.suggestions.map((suggestion) => <Pressable key={suggestion} accessibilityRole="button" accessibilityLabel={`搜索建议${suggestion}`} onPress={() => onSubmit(suggestion)} style={({ pressed }) => [styles.relatedSuggestion,pressed && styles.pressed]}><Text style={styles.relatedSuggestionText}>{suggestion}</Text></Pressable>)}</ScrollView> : null}
     </View> : null}
     {!page && submittedQuery && state === "loading" ? <Text accessibilityLiveRegion="polite" style={styles.queryScope}>正在搜索“{submittedQuery}”</Text> : null}
@@ -271,6 +272,7 @@ const styles = StyleSheet.create({
   resultCount: { ...typography.small, color: colors.muted },
   resultMode: { ...typography.label, color: colors.success },
   loadedScope: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
+  presentationMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs },
   queryScope: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: spacing.sm },
   relatedSuggestions: { gap: spacing.xs, paddingBottom: spacing.xs },
   relatedSuggestion: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },

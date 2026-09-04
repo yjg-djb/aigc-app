@@ -87,6 +87,25 @@ const publicProductFixture = {
   stores: null,
 };
 
+function catalogClient(read) {
+  let sequence = 0;
+  return {
+    async request() { throw new Error("public catalog reads must retain metadata"); },
+    async requestWithMetadata(path, options) {
+      sequence += 1;
+      return {
+        data: await read(path, options),
+        status: 200,
+        clientRequestId: `client-catalog-${sequence}`,
+        requestId: `server-catalog-${sequence}`,
+        traceId: `trace-catalog-${sequence}`,
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  };
+}
+
 const publicContentFixture = {
   id: "50000000-0000-4000-8000-000000000001",
   kind: "video",
@@ -1122,26 +1141,24 @@ test("owns idempotency and protected headers inside the network client", async (
 
 test("decodes bounded public product pages through one anonymous repository", async () => {
   const requests = [];
-  const repository = createPublicCatalogRepository({
-    async request(path, options) {
+  const repository = createPublicCatalogRepository(catalogClient(async (path, options) => {
       requests.push({ path, options });
       return { items: [publicProductFixture], next_cursor:"opaque-product-cursor" };
-    },
-  });
+  }));
 
-  const page = await repository.listProductPage({ cursor:"opaque+/cursor=",limit:20 });
+  const read = await repository.listProductPage({ cursor:"opaque+/cursor=",limit:20 });
+  const page=read.value;
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].name, "熔岩雪脊滑雪服");
   assert.deepEqual(page.items[0].deliveryDays, { minimum: 7, maximum: 14 });
   assert.equal(page.items[0].basePrice, 1280);
   assert.equal(page.nextCursor, "opaque-product-cursor");
+  assert.equal(read.auth,"none");assert.equal(read.scope,"public-product-page");assert.equal(read.requestId,"server-catalog-1");
   assert.deepEqual(requests, [{ path: "/api/products?limit=20&cursor=opaque%2B%2Fcursor%3D", options: { auth: "none" } }]);
 });
 
 test("resolves public asset paths against the configured public origin and rejects unsafe schemes", async () => {
-  const repository = createPublicCatalogRepository({
-    async request() {
-      return {
+  const repository = createPublicCatalogRepository(catalogClient(async () => ({
         items: [{
           ...publicProductFixture,
           cover_url: "/product-assets/fashion-collection/ski-lava-ridge.webp",
@@ -1157,20 +1174,16 @@ test("resolves public asset paths against the configured public origin and rejec
             stock: 8,
           }],
         }],
-      };
-    },
-  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+  })), { publicAssetOrigin: "https://staging.fcztcx.com" });
 
-  const { items:[product] } = await repository.listProductPage();
+  const { items:[product] } = (await repository.listProductPage()).value;
   assert.equal(product.coverUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
   assert.equal(product.gallery[0], "https://cdn.example.com/gallery/lava.webp");
   assert.equal(product.variants[0].imageUrl, "https://staging.fcztcx.com/product-assets/fashion-collection/ski-lava-ridge.webp");
 
-  const unsafeRepository = createPublicCatalogRepository({
-    async request() {
-      return { items: [{ ...publicProductFixture, cover_url: "data:image/png;base64,unsafe" }] };
-    },
-  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+  const unsafeRepository = createPublicCatalogRepository(catalogClient(async () => (
+    { items: [{ ...publicProductFixture, cover_url: "data:image/png;base64,unsafe" }] }
+  )), { publicAssetOrigin: "https://staging.fcztcx.com" });
   await assert.rejects(unsafeRepository.listProductPage(), (error) => {
     assert.equal(isMobileApiError(error), true);
     assert.equal(error.code, "INVALID_PUBLIC_ASSET_URL");
@@ -1180,8 +1193,7 @@ test("resolves public asset paths against the configured public origin and rejec
 
 test("normalizes public search and keeps optional identity explicit", async () => {
   const requests = [];
-  const repository = createPublicCatalogRepository({
-    async request(path, options) {
+  const repository = createPublicCatalogRepository(catalogClient(async (path, options) => {
       requests.push({ path, options });
       return {
         items: [{
@@ -1199,12 +1211,15 @@ test("normalizes public search and keeps optional identity explicit", async () =
         suggestions: [publicProductFixture.name],
         meta: { query: "熔岩 雪服", type: "product", result_count: 1, latency_bucket: "lt_100ms", authenticated: false },
       };
-    },
-  });
+  }));
 
-  const page = await repository.search({ query: "  熔岩   雪服  ", type: "product", cursor:"opaque+/cursor=",limit: 12 });
+  const read = await repository.search({ query: "  熔岩   雪服  ", type: "product", cursor:"opaque+/cursor=",limit: 12 });
+  const page = read.value;
   assert.equal(page.items[0].product.basePrice, 1280);
   assert.equal(page.nextCursor, "next-search-cursor");
+  assert.equal(read.auth, "optional");
+  assert.equal(read.scope, "public-search");
+  assert.equal(read.requestId, "server-catalog-1");
   assert.equal(requests[0].options.auth, "optional");
   assert.match(requests[0].path, /^\/api\/search\?/u);
   const searchParameters = new URL(`https://mobile.invalid${requests[0].path}`).searchParams;
@@ -1216,17 +1231,17 @@ test("normalizes public search and keeps optional identity explicit", async () =
     meta:{ query:"熔岩 雪服",type:"product",result_count:0,latency_bucket:"lt_100ms",authenticated:false },
     ...overrides,
   });
-  const mismatched = createPublicCatalogRepository({ async request() { return invalidPage({ meta:{ query:"其他",type:"product",result_count:0,latency_bucket:"lt_100ms",authenticated:false } }); } });
+  const mismatched = createPublicCatalogRepository(catalogClient(async () => invalidPage({ meta:{ query:"其他",type:"product",result_count:0,latency_bucket:"lt_100ms",authenticated:false } })));
   await assert.rejects(mismatched.search({ query:"熔岩 雪服",type:"product" }), (error) => {
     assert.equal(error.code,"DISCOVERY_SEARCH_SCOPE_MISMATCH");
     return true;
   });
-  const stalled = createPublicCatalogRepository({ async request() { return invalidPage({ next_cursor:"same-cursor" }); } });
+  const stalled = createPublicCatalogRepository(catalogClient(async () => invalidPage({ next_cursor:"same-cursor" })));
   await assert.rejects(stalled.search({ query:"熔岩 雪服",type:"product",cursor:"same-cursor" }), (error) => {
     assert.equal(error.code,"DISCOVERY_SEARCH_CURSOR_STALLED");
     return true;
   });
-  const malformedCursor = createPublicCatalogRepository({ async request() { return invalidPage({ next_cursor:"bad/cursor" }); } });
+  const malformedCursor = createPublicCatalogRepository(catalogClient(async () => invalidPage({ next_cursor:"bad/cursor" })));
   await assert.rejects(malformedCursor.search({ query:"熔岩 雪服",type:"product" }), (error) => {
     assert.equal(error.code,"INVALID_PUBLIC_API_RESPONSE");
     assert.deepEqual(error.details,{ path:"search.next_cursor" });
@@ -1246,16 +1261,14 @@ test("binds public-search continuation to session metadata and bounded strict pa
     target: { type: "product", resource_id: publicProductFixture.id },
     product: { category: "滑雪服", base_price: 1280, currency: "CNY", customizable: true },
   };
-  const repository = createPublicCatalogRepository({
-    async request() {
+  const repository = createPublicCatalogRepository(catalogClient(async () => {
       return {
         items: [result, result],
         next_cursor: null,
         suggestions: ["熔岩雪服"],
         meta: { query: "熔岩", type: "product", result_count: 2, latency_bucket: "lt_100ms", authenticated: false },
       };
-    },
-  });
+  }));
   await assert.rejects(repository.search({ query: "熔岩", type: "product", limit: 2 }), (error) => (
     isMobileApiError(error)
     && error.code === "DISCOVERY_SEARCH_PAGE_INVALID"
@@ -1268,11 +1281,12 @@ test("binds public-search continuation to session metadata and bounded strict pa
   assert.match(hook, /useMobileSession\(\)/);
   assert.match(hook, /session\.status,session\.sessionBinding/);
   assert.match(hook, /const MAX_LOADED = 100/);
-  assert.match(hook, /mergePublicSearchPages\(current\.state\.data,cursor,page,MAX_LOADED\)/);
+  assert.match(hook, /mergePublicSearchPages\(current\.state\.data,cursor,read\.value,presentationEvidence\(read\),MAX_LOADED\)/);
   assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_SCOPE_MISMATCH/);
   assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_INVALID/);
   assert.doesNotMatch(pagination, /new Map/);
   assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 条搜索结果/);
+  assert.match(screen, /可选身份搜索 GET Request ID/);
 });
 
 test("decodes the public market experience without attaching identity", async () => {
@@ -1295,8 +1309,7 @@ test("decodes the public market experience without attaching identity", async ()
     asset_url: null,
     payload: { type: "品牌", qualification_current: true },
   };
-  const repository = createPublicCatalogRepository({
-    async request(path, options) {
+  const repository = createPublicCatalogRepository(catalogClient(async (path, options) => {
       requests.push({ path, options });
       return {
         version,
@@ -1304,18 +1317,22 @@ test("decodes the public market experience without attaching identity", async ()
         next_cursor: path.includes("cursor=") ? null : "market-cursor-1",
         fallback: false,
       };
-    },
-  });
+  }));
 
-  const experience = await repository.getMarketExperience({ limit: 20 });
-  const continuation = await repository.getMarketExperience({
+  const experienceRead = await repository.getMarketExperience({ limit: 20 });
+  const experience = experienceRead.value;
+  const continuationRead = await repository.getMarketExperience({
     cursor:experience.nextCursor,
     limit:20,
     expectedVersion:{ id:experience.version.id,cacheVersion:experience.version.cacheVersion },
   });
+  const continuation = continuationRead.value;
   assert.equal(experience.version.source, "database");
   assert.equal(experience.items[0].title, "Z.D.Y LAB");
   assert.equal(continuation.nextCursor, null);
+  assert.equal(experienceRead.auth, "none");
+  assert.equal(experienceRead.scope, "public-market-experience");
+  assert.equal(continuationRead.requestId, "server-catalog-2");
   assert.equal(requests[0].options.auth, "none");
   assert.equal(requests[1].options.auth, "none");
   assert.equal(new URL(`https://mobile.invalid${requests[0].path}`).searchParams.get("limit"), "20");
@@ -1325,27 +1342,27 @@ test("decodes the public market experience without attaching identity", async ()
     assert.equal(error.code,"MARKET_EXPERIENCE_VERSION_REQUIRED");
     return true;
   });
-  const mismatched = createPublicCatalogRepository({ async request() {
-    return { version:{ ...version,cache_version:"30000000-0000-4000-8000-000000000005" },items:[item],next_cursor:null,fallback:false };
-  } });
+  const mismatched = createPublicCatalogRepository(catalogClient(async () => (
+    { version:{ ...version,cache_version:"30000000-0000-4000-8000-000000000005" },items:[item],next_cursor:null,fallback:false }
+  )));
   await assert.rejects(mismatched.getMarketExperience({
     cursor:"market-cursor-1",expectedVersion:{ id:version.id,cacheVersion:version.cache_version },
   }), (error) => {
     assert.equal(error.code,"MARKET_EXPERIENCE_VERSION_MISMATCH");
     return true;
   });
-  const stalled = createPublicCatalogRepository({ async request() {
-    return { version,items:[item],next_cursor:"market-cursor-1",fallback:false };
-  } });
+  const stalled = createPublicCatalogRepository(catalogClient(async () => (
+    { version,items:[item],next_cursor:"market-cursor-1",fallback:false }
+  )));
   await assert.rejects(stalled.getMarketExperience({
     cursor:"market-cursor-1",expectedVersion:{ id:version.id,cacheVersion:version.cache_version },
   }), (error) => {
     assert.equal(error.code,"MARKET_EXPERIENCE_CURSOR_STALLED");
     return true;
   });
-  const malformed = createPublicCatalogRepository({ async request() {
-    return { version,items:[item],next_cursor:"bad/cursor",fallback:false };
-  } });
+  const malformed = createPublicCatalogRepository(catalogClient(async () => (
+    { version,items:[item],next_cursor:"bad/cursor",fallback:false }
+  )));
   await assert.rejects(malformed.getMarketExperience(), (error) => {
     assert.equal(error.code,"INVALID_PUBLIC_API_RESPONSE");
     assert.deepEqual(error.details,{ path:"market.next_cursor" });
@@ -1354,11 +1371,9 @@ test("decodes the public market experience without attaching identity", async ()
 });
 
 test("bounds market product and experience continuation without silent overlap", async () => {
-  const productRepository = createPublicCatalogRepository({
-    async request() {
+  const productRepository = createPublicCatalogRepository(catalogClient(async () => {
       return { items:[publicProductFixture,publicProductFixture],next_cursor:null };
-    },
-  });
+  }));
   await assert.rejects(productRepository.listProductPage({ limit:2 }), (error) => (
     isMobileApiError(error)
     && error.code === "PUBLIC_PRODUCT_PAGE_INVALID"
@@ -1383,11 +1398,9 @@ test("bounds market product and experience continuation without silent overlap",
     asset_url:null,
     payload:{},
   };
-  const experienceRepository = createPublicCatalogRepository({
-    async request() {
+  const experienceRepository = createPublicCatalogRepository(catalogClient(async () => {
       return { version,items:[item,item],next_cursor:null,fallback:false };
-    },
-  });
+  }));
   await assert.rejects(experienceRepository.getMarketExperience({ limit:2 }), (error) => (
     isMobileApiError(error)
     && error.code === "MARKET_EXPERIENCE_PAGE_INVALID"
@@ -1399,13 +1412,15 @@ test("bounds market product and experience continuation without silent overlap",
   const productPagination = await readFile(new URL("../src/features/market/marketProductPagination.ts", import.meta.url), "utf8");
   const screen = await readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx", import.meta.url), "utf8");
   assert.match(hook, /const MAX_LOADED = 100/);
-  assert.match(hook, /mergeMarketProductPage\(state\.data\.products,cursor,page,MAX_LOADED\)/);
-  assert.match(hook, /mergeMarketExperiencePages\(currentExperience,cursor,page,MAX_LOADED\)/);
+  assert.match(hook, /mergeMarketProductPage\(state\.data\.products,cursor,read\.value,MAX_LOADED\)/);
+  assert.match(hook, /mergeMarketExperiencePages\(currentExperience,cursor,read\.value,MAX_LOADED\)/);
   assert.match(experiencePagination, /MARKET_EXPERIENCE_CONTINUATION_INVALID/);
   assert.match(productPagination, /MARKET_PRODUCT_CONTINUATION_INVALID/);
   assert.doesNotMatch(`${hook}\n${experiencePagination}`, /page\.items\.filter\(|new Map/);
   assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 个市场栏目/);
   assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 件商品/);
+  assert.match(screen, /匿名商品目录 GET Request ID/);
+  assert.match(screen, /匿名市场栏目 GET Request ID/);
 });
 
 test("decodes the public recommended feed through the typed optional-auth repository", async () => {
@@ -2033,12 +2048,10 @@ test("verifies complete staging public data, details, search, and image response
 
 test("rejects malformed public payloads and invalid product identifiers", async () => {
   let transportCalls = 0;
-  const repository = createPublicCatalogRepository({
-    async request() {
+  const repository = createPublicCatalogRepository(catalogClient(async () => {
       transportCalls += 1;
       return { items: [{ ...publicProductFixture, base_price: "1280" }] };
-    },
-  });
+  }));
 
   await assert.rejects(repository.listProductPage(), (error) => {
     assert.equal(isMobileApiError(error), true);
@@ -2056,9 +2069,9 @@ test("rejects malformed public payloads and invalid product identifiers", async 
     assert.equal(error.code, "PUBLIC_PRODUCT_PAGE_LIMIT_INVALID");
     return true;
   });
-  const stalledRepository = createPublicCatalogRepository({
-    async request() { return { items:[],next_cursor:"stalled-cursor" }; },
-  });
+  const stalledRepository = createPublicCatalogRepository(catalogClient(async () => (
+    { items:[],next_cursor:"stalled-cursor" }
+  )));
   await assert.rejects(stalledRepository.listProductPage({ cursor:"stalled-cursor" }), (error) => {
     assert.equal(isMobileApiError(error), true);
     assert.equal(error.code, "PUBLIC_PRODUCT_PAGE_CURSOR_STALLED");
@@ -4581,4 +4594,49 @@ test("requires auditable optional-auth metadata for every public-content present
   for(const source of [feed,detail,comments])assert.match(source,/presentationEvidence/);
   assert.match(detail,/session\.sessionBinding/);assert.match(detail,/session\.status/);
   assert.match(feedView,/最近公开列表 GET Request ID/);assert.match(detailView,/公开展示 GET Request ID/);assert.match(commentsView,/最近公开评论 GET Request ID/);
+});
+
+test("requires typed public-catalog presentation evidence and bounded product detail reviews",async()=>{
+  const review={id:"review-1",reviewer_name:"真实用户",rating:5,body:"尺码准确",published_at:"2026-09-04T01:00:00.000Z"};
+  const detail=(product=publicProductFixture,reviews={average:5,total:1,items:[review],next_cursor:null})=>({
+    product,
+    commerce:{
+      checked_at:"2026-09-04T01:01:00.000Z",
+      delivery_min_days:7,
+      delivery_max_days:14,
+      after_sales_summary:"支持质量问题售后",
+      shipping_method:"快递",
+      shipping_fee:0,
+      price_version:publicProductFixture.price_version,
+      price_updated_at:publicProductFixture.price_updated_at,
+    },
+    reviews,
+  });
+  const requests=[];
+  const repository=createPublicCatalogRepository(catalogClient(async(path,options)=>{requests.push({path,options});return detail();}));
+  const read=await repository.getProductDetail(publicProductFixture.id.toUpperCase(),{reviewLimit:6});
+  assert.equal(read.value.product.id,publicProductFixture.id);assert.equal(read.auth,"none");assert.equal(read.scope,"public-product-detail");assert.equal(read.requestId,"server-catalog-1");
+  assert.deepEqual(requests,[{path:`/api/products/${publicProductFixture.id}/detail?reviewLimit=6`,options:{auth:"none"}}]);
+
+  const invalidMetadata=createPublicCatalogRepository({
+    async request(){throw new Error("metadata-free public-catalog reads are forbidden");},
+    async requestWithMetadata(){return{data:{items:[]},status:201,clientRequestId:"client-catalog",requestId:null,traceId:"trace-catalog-invalid",idempotencyKey:null,idempotencyReplayed:null};},
+  });
+  await assert.rejects(invalidMetadata.listProductPage(),error=>isMobileApiError(error)&&error.code==="PUBLIC_CATALOG_PRESENTATION_METADATA_INVALID"&&error.status===201&&error.traceId==="trace-catalog-invalid"&&error.details.requestId===null);
+
+  const otherProduct={...publicProductFixture,id:"10000000-0000-4000-8000-000000000009"};
+  await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(otherProduct))).getProductDetail(publicProductFixture.id),error=>isMobileApiError(error)&&error.code==="PUBLIC_PRODUCT_DETAIL_TARGET_MISMATCH"&&error.traceId==="trace-catalog-1");
+  await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(publicProductFixture,{average:5,total:2,items:[review,review],next_cursor:null}))).getProductDetail(publicProductFixture.id,{reviewLimit:2}),error=>isMobileApiError(error)&&error.code==="PUBLIC_PRODUCT_REVIEW_PAGE_INVALID");
+  await assert.rejects(createPublicCatalogRepository(catalogClient(async()=>detail(publicProductFixture,{average:5,total:1,items:[review],next_cursor:"same-review-cursor"}))).getProductDetail(publicProductFixture.id,{reviewCursor:"same-review-cursor"}),error=>isMobileApiError(error)&&error.code==="PUBLIC_PRODUCT_REVIEW_CURSOR_STALLED");
+
+  const [repositorySource,market,detailView,search]=await Promise.all([
+    readFile(new URL("../src/shared/catalog/publicCatalogRepository.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/market/ConnectedMarketScreen.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/market/PublicProductDetailScreen.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/PublicSearchScreen.tsx",import.meta.url),"utf8"),
+  ]);
+  assert.match(repositorySource,/PUBLIC_CATALOG_PRESENTATION_METADATA_INVALID/);assert.match(repositorySource,/response\.status !== 200 \|\| response\.requestId === null/);
+  assert.match(repositorySource,/PUBLIC_PRODUCT_DETAIL_TARGET_MISMATCH/);assert.match(repositorySource,/PUBLIC_PRODUCT_REVIEW_PAGE_INVALID/);assert.match(repositorySource,/PUBLIC_PRODUCT_REVIEW_CURSOR_STALLED/);
+  assert.doesNotMatch(repositorySource,/client\.request<unknown>\(`\/api\/(?:products|search|market)/);
+  assert.match(market,/匿名市场栏目 GET Request ID/);assert.match(market,/匿名商品目录 GET Request ID/);assert.match(detailView,/匿名公开详情 GET Request ID/);assert.match(search,/可选身份搜索 GET Request ID/);
 });

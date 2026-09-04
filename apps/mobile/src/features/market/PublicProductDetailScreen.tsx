@@ -17,7 +17,7 @@ type Props = {
 
 export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart }: Props) {
   const detail = usePublicProductDetail(productId);
-  const title = detail.state.status === "content" ? detail.state.data.product.name : "商品详情";
+  const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
 
   return (
     <View style={styles.screen}>
@@ -28,7 +28,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
           ? <ProductDetailState title="商品详情暂时无法读取" body={detail.state.error.message} action="重新加载" onAction={detail.retry} />
           : detail.state.status === "empty"
             ? <ProductDetailState title="商品暂未发布" body="这个商品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
-            : <ProductDetailContent detail={detail.state.data} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefresh={detail.retry} />}
+            : <ProductDetailContent detail={detail.state.data.detail} requestId={detail.state.data.presentationEvidence.requestId} traceId={detail.state.data.presentationEvidence.traceId} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefresh={detail.retry} />}
     </View>
   );
 }
@@ -50,7 +50,7 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
   );
 }
 
-function ProductDetailContent({ detail, onOpenAccount, onOpenCart, onRefresh }: { readonly detail: PublicProductDetail; readonly onOpenAccount: () => void; readonly onOpenCart: () => void; readonly onRefresh: () => void }) {
+function ProductDetailContent({ detail, requestId, traceId, onOpenAccount, onOpenCart, onRefresh }: { readonly detail: PublicProductDetail;readonly requestId: string;readonly traceId: string | null;readonly onOpenAccount: () => void;readonly onOpenCart: () => void;readonly onRefresh: () => void }) {
   const { product } = detail;
   const productCart = usePublicProductCart(product);
   return (
@@ -63,6 +63,7 @@ function ProductDetailContent({ detail, onOpenAccount, onOpenCart, onRefresh }: 
       </View>
 
       <View style={styles.summaryCard}>
+        <Text selectable style={styles.presentationMeta}>匿名公开详情 GET Request ID：{requestId}{traceId ? ` · Trace ID：${traceId}` : ""}</Text>
         <View style={styles.summaryTop}>
           <View style={styles.summaryCopy}>
             <Text style={styles.eyebrow}>{product.category}{product.customizable ? " · 支持定制" : ""}</Text>
@@ -150,6 +151,7 @@ const styles = StyleSheet.create({
   heroBadge: { position: "absolute", left: spacing.md, top: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.darkGlass },
   heroBadgeText: { ...typography.label, color: colors.inverse },
   summaryCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
+  presentationMeta: { ...typography.utility, color: colors.muted, marginBottom: spacing.xs },
   summaryTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   summaryCopy: { flex: 1, minWidth: 0 },
   eyebrow: { ...typography.label, color: colors.success },

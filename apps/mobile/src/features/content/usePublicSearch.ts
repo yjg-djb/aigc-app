@@ -7,12 +7,16 @@ import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "
 import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
 import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
-import type { PublicCatalogSearchType } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicCatalogPresentationRead, PublicCatalogSearchType } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mergePublicSearchPages, type PublicSearchViewPage } from "./publicSearchPagination.ts";
 
 export type PublicSearchState = { readonly status: "idle" } | PublicReadState<PublicSearchViewPage>;
 const publicSearchIdle = { status:"idle" } as const;
 const MAX_LOADED = 100;
+
+function presentationEvidence<T>({ auth, scope, clientRequestId, requestId, traceId }: PublicCatalogPresentationRead<T, "optional">) {
+  return { auth, scope, clientRequestId, requestId, traceId };
+}
 
 export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
   readonly state: PublicSearchState;
@@ -48,8 +52,8 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
           details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
         });
       }
-      const page = await publicCatalog.search({ query, type, limit: 20 });
-      return { ...page, capped: false };
+      const read = await publicCatalog.search({ query, type, limit: 20 });
+      return { ...read.value, capped: false, presentationEvidence:presentationEvidence(read) };
     }, (page) => page.items.length === 0).then((nextState) => {
       if (active) setResult({ scope,state:nextState });
     });
@@ -70,12 +74,12 @@ export function usePublicSearch(query: string, type: PublicCatalogSearchType): {
     const owner = { scope,cursor };
     paginationOwner.current = owner;
     setPageActivity({ scope,loading:true,failure:null });
-    void publicCatalog.search({ query,type,cursor,limit:20 }).then((page) => {
+    void publicCatalog.search({ query,type,cursor,limit:20 }).then((read) => {
       if (paginationOwner.current !== owner) return;
       setResult((current) => {
         if (current.scope !== scope || current.state.status !== "content"
           || current.state.data.nextCursor !== cursor) return current;
-        return { scope,state:{ status:"content",data:mergePublicSearchPages(current.state.data,cursor,page,MAX_LOADED) } };
+        return { scope,state:{ status:"content",data:mergePublicSearchPages(current.state.data,cursor,read.value,presentationEvidence(read),MAX_LOADED) } };
       });
     }).catch((error: unknown) => {
       if (paginationOwner.current === owner) {

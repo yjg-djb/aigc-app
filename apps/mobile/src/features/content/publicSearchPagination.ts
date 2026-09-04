@@ -1,7 +1,10 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import type { PublicSearchPage, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
+import type { PublicCatalogPresentationEvidence, PublicSearchPage, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
 
-export type PublicSearchViewPage = PublicSearchPage & { readonly capped: boolean };
+export type PublicSearchViewPage = PublicSearchPage & {
+  readonly capped: boolean;
+  readonly presentationEvidence: PublicCatalogPresentationEvidence<"optional">;
+};
 
 function resultKey(item: PublicSearchResult): string {
   return `${item.type}:${item.id}`;
@@ -11,6 +14,7 @@ export function mergePublicSearchPages(
   current: PublicSearchViewPage,
   requestedCursor: string,
   page: PublicSearchPage,
+  presentationEvidence: PublicCatalogPresentationEvidence<"optional">,
   maxLoaded: number,
 ): PublicSearchViewPage {
   if (
@@ -53,5 +57,6 @@ export function mergePublicSearchPages(
     suggestions: [...new Set([...current.suggestions, ...page.suggestions])].slice(0, 20),
     meta: { ...page.meta, resultCount: Math.min(items.length, maxLoaded) },
     capped,
+    presentationEvidence,
   };
 }
