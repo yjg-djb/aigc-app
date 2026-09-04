@@ -35,7 +35,7 @@ import {
   resolveMobileAgentCategoryRelease,
 } from "../src/shared/ai/agentContractDecoder.ts";
 import { assessMobileAgentTaskGate } from "../src/shared/ai/agentContractGate.ts";
-import { decodeAiDesignSession, decodeAiDisplaySession, decodeAiGenerationJob } from "../src/shared/ai/aiDecoder.ts";
+import { decodeAiDesignSession, decodeAiDisplaySession, decodeAiGenerationBudget, decodeAiGenerationJob } from "../src/shared/ai/aiDecoder.ts";
 import { assertAiPollProgress, pollAiGeneration } from "../src/shared/ai/aiPolling.ts";
 import { createAiRepository } from "../src/shared/ai/aiRepository.ts";
 import { settlePublicRead } from "../src/shared/api/publicReadState.ts";
@@ -2113,6 +2113,14 @@ test("creates protected AI generations with explicit billing and idempotency con
   assert.equal(requests[0].options.body.billingPriceVersion, aiGenerationInput.billingPriceVersion);
   assert.equal(requests[0].options.body.sourceImageUrl, "https://assets.example.com/source.png");
   assert.deepEqual(requests[1], { path: `/api/ai/generations/${idempotencyKey}`, options: { auth: "required" } });
+});
+
+test("accepts only an internally coherent AI budget for the requested generation kind",async()=>{
+  const budget={availableCredits:100,reservedCredits:0,lifetimeChargedCredits:0,planKey:"starter",cycleEndsAt:"2026-10-01T00:00:00.000Z",dailyUsed:0,dailyLimit:20,activeCount:0,activeLimit:3,queueDepth:0,generationKind:"product",estimatedCredits:4,priceVersion:"ai-product-2026-08-v1",failurePolicy:"provider_invoked",provider:"doubao",model:"seedream-v4",canGenerate:true,blockedReason:null,refreshedAt:"2026-09-04T00:00:00.000Z"};
+  const repository=createAiRepository({async request(){return budget;}});await assert.doesNotReject(()=>repository.getBudget("product"));
+  await assert.rejects(createAiRepository({async request(){return{...budget,generationKind:"scene"};}}).getBudget("product"),(error)=>isMobileApiError(error)&&error.code==="AI_BUDGET_SCOPE_MISMATCH");
+  for(const invalidBudget of [{...budget,canGenerate:false},{...budget,availableCredits:3},{...budget,dailyUsed:20},{...budget,activeCount:3},{...budget,cycleEndsAt:budget.refreshedAt}])assert.throws(()=>decodeAiGenerationBudget(invalidBudget),(error)=>isMobileApiError(error)&&error.code==="INVALID_AI_API_RESPONSE"&&error.details.path==="budget.authority");
+  assert.deepEqual(decodeAiGenerationBudget({...budget,availableCredits:3,canGenerate:false,blockedReason:"AI_CREDITS_INSUFFICIENT"}),{...budget,availableCredits:3,canGenerate:false,blockedReason:"AI_CREDITS_INSUFFICIENT"});
 });
 
 test("rejects embedded media before transport and rejects demo jobs in production", async () => {

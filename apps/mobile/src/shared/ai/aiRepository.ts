@@ -412,7 +412,9 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
   const allowDemoMode = options.allowDemoMode ?? false;
   return {
     async getBudget(kind) {
-      return decodeAiGenerationBudget(await client.request<unknown>(`/api/ai/budget?kind=${kind}`, { auth: "required" }));
+      const authority=decodeAiGenerationBudget(await client.request<unknown>(`/api/ai/budget?kind=${kind}`, { auth: "required" }));
+      if(authority.generationKind!==kind)throw new MobileApiError({kind:"protocol",code:"AI_BUDGET_SCOPE_MISMATCH",message:"AI 预算读取结果未绑定请求类型。"});
+      return authority;
     },
     async createGeneration(kind, input, idempotencyKeyInput) {
       const idempotencyKey = uuid(idempotencyKeyInput, "生成幂等键");

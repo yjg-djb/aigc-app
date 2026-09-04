@@ -125,7 +125,7 @@ export function decodeAiGenerationJob(value: unknown, path = "generation"): AiGe
 
 export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
   const source = record(value, "budget");
-  return {
+  const budget: AiGenerationBudget = {
     availableCredits: integer(source.availableCredits, "budget.availableCredits"),
     reservedCredits: integer(source.reservedCredits, "budget.reservedCredits"),
     lifetimeChargedCredits: integer(source.lifetimeChargedCredits, "budget.lifetimeChargedCredits"),
@@ -152,6 +152,17 @@ export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
         ),
     refreshedAt: dateText(source.refreshedAt, "budget.refreshedAt"),
   };
+  const expectedBlockedReason = budget.availableCredits < budget.estimatedCredits
+    ? "AI_CREDITS_INSUFFICIENT"
+    : budget.dailyUsed >= budget.dailyLimit
+      ? "AI_DAILY_QUOTA_EXCEEDED"
+      : budget.activeCount >= budget.activeLimit
+        ? "AI_ACTIVE_LIMIT_EXCEEDED"
+        : null;
+  if (budget.blockedReason !== expectedBlockedReason || budget.canGenerate !== (expectedBlockedReason === null) || new Date(budget.cycleEndsAt).getTime() <= new Date(budget.refreshedAt).getTime()) {
+    invalid("budget.authority");
+  }
+  return budget;
 }
 
 export function decodeAiDesignSession(value: unknown): AiDesignSession {
