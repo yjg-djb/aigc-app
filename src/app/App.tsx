@@ -9,6 +9,7 @@ import { useCatalog } from "./features/catalog/useCatalog";
 import type { ProductItem } from "./features/catalog/viewModel";
 import { useCreations } from "./features/creations/useCreations";
 import { useFavorites } from "./features/favorites/useFavorites";
+import { FavoriteMutationFeedback } from "./features/favorites/FavoriteMutationFeedback";
 import { useMerchantStore } from "./features/merchant/useMerchantStore";
 import { useOrders } from "./features/orders/useOrders";
 import { DiscoverPage } from "./features/discover/DiscoverPage";
@@ -148,7 +149,7 @@ export default function App() {
     onNotice: showNotice,
     presentationDemo,
   });
-  const { savedIds, toggle: toggleSave, hasMore: favoriteHasMore, loadMore: loadMoreFavorites, pageBusy: favoritePageBusy, pageError: favoritePageError } = useFavorites({
+  const { savedIds,toggle:toggleSave,hasMore:favoriteHasMore,loadMore:loadMoreFavorites,pageBusy:favoritePageBusy,pageError:favoritePageError,busyIds:favoriteBusyIds,latestMutation:favoriteMutation,retryLatest:retryFavoriteMutation } = useFavorites({
     accountId,
     catalogLoading,
     cloudModeEnabled,
@@ -407,6 +408,7 @@ export default function App() {
               onCheckout={items => goCheckout(items as ProductItem[], "product")}
               savedIds={savedIds}
               onToggleSave={toggleSave}
+              favoriteBusy={favoriteBusyIds.has(productDetailItem.id)}
             />
           </Suspense>
         )}
@@ -419,6 +421,11 @@ export default function App() {
             onAddToCart={addToCart}
             inCart={cartIds.includes(createdProductPayload.item.id)}
           />
+        )}
+        {favoriteMutation&&(
+          <div className="absolute left-4 right-4 top-4 z-[99]">
+            <FavoriteMutationFeedback status={favoriteMutation} onRetry={()=>{void retryFavoriteMutation();}}/>
+          </div>
         )}
         {activeRouteView === "contentDetail" && contentDetail && (
           <Suspense fallback={<AsyncPageFallback label="正在载入内容详情" />}>

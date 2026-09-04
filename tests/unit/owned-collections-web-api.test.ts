@@ -1,7 +1,7 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
-const {request,requestWithMetadata}=vi.hoisted(()=>({request:vi.fn(),requestWithMetadata:vi.fn()}));
-vi.mock("../../src/app/services/httpClient",()=>({apiRequest:request,apiRequestWithMetadata:requestWithMetadata}));
+const {ApiRequestError,request,requestWithMetadata}=vi.hoisted(()=>({ApiRequestError:class ApiRequestError extends Error{status:number;code:string|null;traceId:string|null;constructor(message:string,status:number,code:string|null,traceId:string|null){super(message);this.status=status;this.code=code;this.traceId=traceId;}},request:vi.fn(),requestWithMetadata:vi.fn()}));
+vi.mock("../../src/app/services/httpClient",()=>({ApiRequestError,apiRequest:request,apiRequestWithMetadata:requestWithMetadata}));
 
 import { listCreationPage,saveCreation } from "../../src/app/features/creations/api";
 import { listFavoritePage,setFavorite } from "../../src/app/features/favorites/api";
@@ -31,11 +31,22 @@ describe("Web private collection API authority",()=>{
   });
 
   it("requires favorite receipt equality and exact authoritative reread",async()=>{
-    requestWithMetadata.mockResolvedValue({data:favorite,idempotencyKey:key,idempotencyReplayed:true});request.mockResolvedValue(favorite);
-    await expect(setFavorite(productId,true,key)).resolves.toEqual(favorite);
+    requestWithMetadata.mockResolvedValueOnce({data:favorite,status:201,requestId:"favorite-write",idempotencyKey:key,idempotencyReplayed:true}).mockResolvedValueOnce({data:favorite,status:200,requestId:"favorite-authority",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(setFavorite(productId,true,key)).resolves.toEqual({favorite,receipt:{idempotencyKey:key,replayed:true,requestId:"favorite-write"},authorityRequestId:"favorite-authority"});
     expect(requestWithMetadata.mock.calls[0]?.[1]).toMatchObject({method:"POST",headers:{"Idempotency-Key":key}});
-    expect(request).toHaveBeenCalledWith(`/api/favorites/${productId}`);
-    requestWithMetadata.mockResolvedValueOnce({data:{...favorite,active:false,created_at:null},idempotencyKey:key,idempotencyReplayed:false});
-    await expect(setFavorite(productId,true,key)).rejects.toThrow("当前意图不一致");
+    expect(requestWithMetadata).toHaveBeenNthCalledWith(2,`/api/favorites/${productId}`);
+    requestWithMetadata.mockReset();requestWithMetadata.mockResolvedValueOnce({data:{...favorite,active:false,created_at:null},status:201,requestId:"favorite-target",idempotencyKey:key,idempotencyReplayed:false});
+    await expect(setFavorite(productId,true,key)).rejects.toMatchObject({code:"FAVORITE_MUTATION_TARGET_MISMATCH",traceId:"favorite-target"});
+  });
+
+  it("rejects missing favorite HTTP and Request-ID evidence before authority",async()=>{
+    requestWithMetadata.mockResolvedValueOnce({data:favorite,status:200,requestId:null,idempotencyKey:key,idempotencyReplayed:false});
+    await expect(setFavorite(productId,true,key)).rejects.toMatchObject({code:"FAVORITE_MUTATION_RECEIPT_INVALID",status:200});
+    expect(requestWithMetadata).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires HTTP 200 plus exact authority when removing a favorite",async()=>{
+    const removed={...favorite,active:false,created_at:null};requestWithMetadata.mockResolvedValueOnce({data:removed,status:200,requestId:"favorite-delete",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:removed,status:200,requestId:"favorite-delete-authority",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(setFavorite(productId,false,key)).resolves.toMatchObject({favorite:removed,receipt:{idempotencyKey:key,replayed:false,requestId:"favorite-delete"},authorityRequestId:"favorite-delete-authority"});expect(requestWithMetadata).toHaveBeenNthCalledWith(1,`/api/favorites/${productId}`,{method:"DELETE",headers:{"Idempotency-Key":key},body:JSON.stringify({product_id:productId,idempotency_key:key})});
   });
 });

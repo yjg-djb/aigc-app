@@ -1,11 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback,useEffect,useLayoutEffect,useRef,useState } from "react";
 import { mergeCloudProductIds } from "../../utils/catalogSync";
 import { readStored } from "../../utils/localStorage";
 import type { ProductItem } from "../catalog/viewModel";
+import { publicReadFailure,type PublicReadFailure } from "../public-read/presentation";
 import { useAccountState } from "../shared/useAccountState";
-import { getFavorite, listFavoritePage, setFavorite } from "./api";
+import { listFavoritePage,setFavorite,type FavoriteMutationAuthority } from "./api";
 
 const EMPTY_SAVED_IDS = new Set<number>();
+const EMPTY_BUSY_IDS = new Set<number>();
+
+export type FavoriteMutationStatus={
+  readonly productId:number;
+  readonly productRemoteId:string;
+  readonly desired:boolean;
+  readonly key:string;
+  readonly status:"busy"|"failed"|"succeeded";
+  readonly failure:PublicReadFailure|null;
+  readonly receipt:FavoriteMutationAuthority["receipt"]|null;
+  readonly authorityRequestId:string|null;
+};
+type FavoriteMutationState={readonly scope:string;readonly busyIds:ReadonlySet<number>;readonly latest:FavoriteMutationStatus|null};
+function baseMutationState(scope:string):FavoriteMutationState{return{scope,busyIds:EMPTY_BUSY_IDS,latest:null};}
 
 type FavoritesOptions = {
   accountId: string | null;
@@ -41,12 +56,16 @@ export function useFavorites({
   const sessionRevision = useRef(0);
   const pendingIntents = useRef(new Map<string, string>());
   const busyProducts = useRef(new Set<string>());
+  const mutationScope=`${accountKey}:${cloudModeEnabled}:${hasCloudIdentity}:${presentationDemo}`;
+  const [mutationState,setMutationState]=useState<FavoriteMutationState>(()=>baseMutationState(mutationScope));
+  const [renderedMutationScope,setRenderedMutationScope]=useState(mutationScope);
+  if(renderedMutationScope!==mutationScope){setRenderedMutationScope(mutationScope);setMutationState(baseMutationState(mutationScope));}
 
   useEffect(() => {
     if (presentationDemo) window.localStorage.setItem("atelier.demo.saved", JSON.stringify([...savedIds]));
   }, [presentationDemo, savedIds]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     sessionRevision.current += 1;
     pendingIntents.current.clear();
     busyProducts.current.clear();
@@ -99,52 +118,38 @@ export function useFavorites({
     }
   }, [cloudModeEnabled, hasCloudIdentity, nextCursor, onNotice, pageBusy, pageError, presentationDemo, products, setSavedIds]);
 
-  const toggle = async (id: number) => {
-    const removing = savedIds.has(id);
-    const product = products.find(candidate => candidate.id === id);
-    if (product?.remoteId && cloudModeEnabled && hasCloudIdentity && busyProducts.current.has(product.remoteId)) {
-      onNotice("收藏状态正在确认，请稍候");
-      return;
-    }
-    setSavedIds(current => {
-      const next = new Set(current);
-      if (removing) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (!product?.remoteId || !cloudModeEnabled || !hasCloudIdentity) {
-      onNotice(removing ? "已取消收藏（仅保存在本机）" : "已加入收藏（仅保存在本机）");
-      return;
-    }
-    const remoteId = product.remoteId, desired = !removing, intent = `${remoteId}:${desired}`;
+  const executeRemote=useCallback(async(id:number,remoteId:string,desired:boolean)=>{
+    if(busyProducts.current.has(remoteId))return;
+    const intent = `${remoteId}:${desired}`;
     const currentRevision = sessionRevision.current, key = pendingIntents.current.get(intent) ?? crypto.randomUUID();
     pendingIntents.current.set(intent, key);
     busyProducts.current.add(remoteId);
+    setMutationState(current=>{const owned=current.scope===mutationScope?current:baseMutationState(mutationScope),busyIds=new Set(owned.busyIds);busyIds.add(id);return{scope:mutationScope,busyIds,latest:{productId:id,productRemoteId:remoteId,desired,key,status:"busy",failure:null,receipt:null,authorityRequestId:null}};});
     try {
-      await setFavorite(remoteId, desired, key);
+      const result=await setFavorite(remoteId, desired, key);
       if (sessionRevision.current !== currentRevision) return;
+      setSavedIds(current=>{const next=new Set(current);if(desired)next.add(id);else next.delete(id);return next;});
       pendingIntents.current.delete(intent);
-      onNotice(removing ? "已取消收藏并同步" : "已加入收藏并同步");
+      setMutationState(current=>{if(current.scope!==mutationScope)return current;const busyIds=new Set(current.busyIds);busyIds.delete(id);return{scope:mutationScope,busyIds,latest:{productId:id,productRemoteId:remoteId,desired,key,status:"succeeded",failure:null,receipt:result.receipt,authorityRequestId:result.authorityRequestId}};});
     } catch (caught) {
       if (sessionRevision.current !== currentRevision) return;
-      try {
-        const authority = await getFavorite(remoteId);
-        if (sessionRevision.current !== currentRevision) return;
-        setSavedIds(current => { const next = new Set(current); if (authority.active) next.add(id); else next.delete(id); return next; });
-        if (authority.active === desired) {
-          pendingIntents.current.delete(intent);
-          onNotice(removing ? "已确认取消收藏" : "已确认加入收藏");
-          return;
-        }
-      } catch {
-        // The same caller-owned key remains attached to this intent for an explicit retry.
-      }
-      setSavedIds(current => { const next = new Set(current); if (removing) next.add(id); else next.delete(id); return next; });
-      onNotice(caught instanceof Error ? `${caught.message}，操作已撤销，可稍后重试` : "收藏同步失败，操作已撤销，可稍后重试");
+      const failure=publicReadFailure(caught,"FAVORITE_MUTATION_WRITE_FAILED","收藏写入未获服务端权威确认，请使用同一意图重试");
+      setMutationState(current=>{if(current.scope!==mutationScope)return current;const busyIds=new Set(current.busyIds);busyIds.delete(id);return{scope:mutationScope,busyIds,latest:{productId:id,productRemoteId:remoteId,desired,key,status:"failed",failure,receipt:null,authorityRequestId:null}};});
     } finally {
       busyProducts.current.delete(remoteId);
     }
-  };
+  },[mutationScope,setSavedIds]);
 
-  return { savedIds, toggle, hasMore: nextCursor !== null, loadMore, pageBusy, pageError };
+  const toggle=useCallback(async(id:number)=>{
+    const removing=savedIds.has(id),product=products.find(candidate=>candidate.id===id);
+    if(presentationDemo){setSavedIds(current=>{const next=new Set(current);if(removing)next.delete(id);else next.add(id);return next;});onNotice(removing?"已取消收藏（仅演示本机状态）":"已加入收藏（仅演示本机状态）");return;}
+    if(!product?.remoteId){onNotice("当前商品没有可验证的服务端标识，收藏暂未开放");return;}
+    if(!cloudModeEnabled||!hasCloudIdentity){onNotice("请先登录后再收藏真实商品");return;}
+    await executeRemote(id,product.remoteId,!removing);
+  },[cloudModeEnabled,executeRemote,hasCloudIdentity,onNotice,presentationDemo,products,savedIds,setSavedIds]);
+
+  const scopedMutation=mutationState.scope===mutationScope?mutationState:baseMutationState(mutationScope);
+  const retryLatest=useCallback(()=>scopedMutation.latest?.status==="failed"?executeRemote(scopedMutation.latest.productId,scopedMutation.latest.productRemoteId,scopedMutation.latest.desired):Promise.resolve(),[executeRemote,scopedMutation.latest]);
+
+  return { savedIds,toggle,hasMore:nextCursor!==null,loadMore,pageBusy,pageError,busyIds:scopedMutation.busyIds,latestMutation:scopedMutation.latest,retryLatest };
 }

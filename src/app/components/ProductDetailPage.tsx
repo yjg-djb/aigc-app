@@ -68,6 +68,7 @@ type ProductDetailPageProps = {
   onCheckout: (items: ProductDetailItem[]) => void;
   savedIds: Set<number>;
   onToggleSave: (id: number) => void;
+  favoriteBusy:boolean;
 };
 
 function withSelectedVariant(item: ProductDetailItem, variant: ProductVariant): ProductDetailItem {
@@ -93,6 +94,7 @@ export function ProductDetailPage({
   onCheckout,
   savedIds,
   onToggleSave,
+  favoriteBusy,
 }: ProductDetailPageProps) {
   const [scene, setScene] = useState(0);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -258,7 +260,7 @@ export function ProductDetailPage({
           <ChevronLeft size={18} />
         </button>
         <div className="absolute right-4 top-12 flex gap-2">
-          <button onClick={() => onToggleSave(item.id)} aria-label={liked ? "取消收藏" : "收藏商品"} aria-pressed={liked} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-transform active:scale-90">
+          <button onClick={() => onToggleSave(item.id)} disabled={favoriteBusy} aria-busy={favoriteBusy} aria-label={favoriteBusy?"正在确认收藏状态":liked ? "取消收藏" : "收藏商品"} aria-pressed={liked} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-transform active:scale-90 disabled:opacity-60">
             <Heart size={16} className={liked ? "fill-red-500 text-red-500" : "text-gray-600"} />
           </button>
           <button type="button" disabled aria-label="商品分享暂未开放" title="商品分享暂未开放" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm backdrop-blur-sm disabled:opacity-60">
