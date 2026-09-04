@@ -16,6 +16,7 @@ import type {
   PublicContent,
   PublicContentAuthorityEvidence,
   PublicContentAuthorityRead,
+  PublicContentPresentationEvidence,
 } from "../../shared/content/publicContentTypes.ts";
 import { useContentMutationController } from "./useContentMutationController.ts";
 
@@ -41,6 +42,10 @@ function authorityEvidence(authority: CommentsAuthority): readonly PublicContent
 const PAGE_SIZE = 30;
 const MAX_LOADED = 100;
 
+type PublicContentCommentListView = PublicContentCommentView & {
+  readonly presentationEvidence: PublicContentPresentationEvidence | null;
+};
+
 export function usePublicContentComments(contentId: string, visible: boolean, acceptContent: (content: PublicContent) => void) {
   const session = useMobileSession();
   const mutation = useContentMutationController(session.sessionBinding);
@@ -49,7 +54,7 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
   const scopeRef = useRef(requestKey);
   const paginationInFlight = useRef<string | null>(null);
   const acceptedAuthorityRevision = useRef(0);
-  const [result, setResult] = useState<{ readonly key: string; readonly state: PublicReadState<PublicContentCommentView> }>({ key:requestKey,state:publicReadLoading });
+  const [result, setResult] = useState<{ readonly key: string; readonly state: PublicReadState<PublicContentCommentListView> }>({ key:requestKey,state:publicReadLoading });
   const [pageActivity, setPageActivity] = useState<{ readonly key: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ key:requestKey,loading:false,error:null });
 
   const readAuthority = useCallback(async (): Promise<CommentsAuthority> => {
@@ -67,7 +72,8 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
   const acceptAuthority = useCallback((authority: CommentsAuthority) => {
     acceptedAuthorityRevision.current += 1;
     const comments = authority.comments.value;
-    setResult({ key:requestKey,state:comments.items.length ? { status: "content", data: comments } : { status: "empty", data: comments } });
+    const data = { ...comments, presentationEvidence: null };
+    setResult({ key:requestKey,state:comments.items.length ? { status: "content", data } : { status: "empty", data } });
     setPageActivity({ key:requestKey,loading:false,error:null });
     acceptContent(authority.content.value);
   }, [acceptContent, requestKey]);
@@ -82,7 +88,11 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
     if (!visible) return undefined;
     let active = true;
     void settlePublicRead(
-      async () => ({ ...await publicContent.listComments(contentId, { limit: PAGE_SIZE }), capped: false }),
+      async () => {
+        const read = await publicContent.listComments(contentId, { limit: PAGE_SIZE });
+        const { auth, scope, clientRequestId, requestId, traceId } = read;
+        return { ...read.value, capped: false, presentationEvidence: { auth, scope, clientRequestId, requestId, traceId } };
+      },
       (page) => page.items.length === 0,
     ).then((next) => { if (active) setResult({ key:requestKey,state:next }); });
     return () => { active = false; };
@@ -107,13 +117,14 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
     const requestedScope = requestKey;
     paginationInFlight.current = requestedScope;
     setPageActivity({ key:requestedScope,loading:true,error:null });
-    void publicContent.listComments(contentId, { cursor, limit: PAGE_SIZE }).then((page) => {
+    void publicContent.listComments(contentId, { cursor, limit: PAGE_SIZE }).then((read) => {
       if (scopeRef.current !== requestedScope) return;
       assertPublicContentCommentRevision(requestedRevision, acceptedAuthorityRevision.current);
-      const merged = mergePublicContentCommentPage(state.data.items, cursor, page, MAX_LOADED);
+      const merged = mergePublicContentCommentPage(state.data.items, cursor, read.value, MAX_LOADED);
+      const { auth, scope, clientRequestId, requestId, traceId } = read;
       setResult((current) => {
         if (current.key !== requestedScope || current.state.status !== "content" || current.state.data.nextCursor !== cursor) return current;
-        return { key:requestedScope,state:{ status: "content", data: merged } };
+        return { key:requestedScope,state:{ status: "content", data: { ...merged, presentationEvidence: { auth, scope, clientRequestId, requestId, traceId } } } };
       });
     }).catch((error: unknown) => {
       if (scopeRef.current !== requestedScope) return;

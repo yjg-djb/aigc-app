@@ -61,7 +61,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
             ? <View accessibilityLiveRegion="polite" style={styles.pageState}><ActivityIndicator color={colors.ink} /><Text style={styles.pageText}>正在读取更多真实作品…</Text></View>
             : feed.loadMoreError
               ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageError}><Text style={styles.pageErrorTitle}>更多作品读取失败</Text><Text style={styles.pageText}>{feed.loadMoreError.message}</Text><Text selectable style={styles.pageMeta}>{errorMeta(feed.loadMoreError)}</Text><Pressable accessibilityHint="继续使用当前游标重新读取这一页，不会发起任何写入" accessibilityRole="button" onPress={feed.loadMore} style={({ pressed }) => [styles.pageRetry, pressed && styles.pressed]}><Text style={styles.pageRetryText}>重试本页</Text></Pressable></View>
-              : <Text accessibilityLiveRegion="polite" style={styles.endText}>{feed.state.data.capped ? `当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。` : feed.state.data.nextCursor ? "继续向下读取更多真实作品" : "已展示当前全部真实作品"}</Text>}
+              : <View><Text accessibilityLiveRegion="polite" style={styles.endText}>{feed.state.data.capped ? `当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。` : feed.state.data.nextCursor ? "继续向下读取更多真实作品" : "已展示当前全部真实作品"}</Text><Text selectable style={styles.presentationMeta}>最近公开列表 GET Request ID：{feed.state.data.presentationEvidence.requestId}{feed.state.data.presentationEvidence.traceId ? ` · Trace ID：${feed.state.data.presentationEvidence.traceId}` : ""}</Text></View>}
         />
       ) : null}
     </View>
@@ -170,5 +170,6 @@ const styles = StyleSheet.create({
   pageRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   pageRetryText: { ...typography.label, color: colors.ink },
   endText: { ...typography.small, color: colors.muted, textAlign: "center", paddingVertical: spacing.md },
+  presentationMeta: { ...typography.utility, color: colors.muted, textAlign: "center", paddingBottom: spacing.md },
   pressed: { opacity: 0.68 },
 });

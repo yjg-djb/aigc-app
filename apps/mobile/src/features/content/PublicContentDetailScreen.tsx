@@ -17,7 +17,7 @@ type Props = {
 
 export function PublicContentDetailScreen({ contentId, onBack, onContentChange, onOpenProduct }: Props) {
   const detail = usePublicContentDetail(contentId);
-  const title = detail.state.status === "content" ? detail.state.data.title : "作品详情";
+  const title = detail.state.status === "content" ? detail.state.data.content.title : "作品详情";
 
   return (
     <View style={styles.screen}>
@@ -28,7 +28,7 @@ export function PublicContentDetailScreen({ contentId, onBack, onContentChange, 
           ? <ContentDetailState title="作品详情暂时无法读取" body={detail.state.error.message} meta={errorMeta(detail.state.error)} action="重新加载" onAction={detail.retry} />
           : detail.state.status === "empty"
             ? <ContentDetailState title="作品暂未发布" body="这个作品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
-            : <ContentDetailContent content={detail.state.data} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} onOpenProduct={onOpenProduct} />}
+            : <ContentDetailContent content={detail.state.data.content} presentationRequestId={detail.state.data.presentationEvidence?.requestId ?? null} presentationTraceId={detail.state.data.presentationEvidence?.traceId ?? null} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} onOpenProduct={onOpenProduct} />}
     </View>
   );
 }
@@ -56,8 +56,10 @@ function errorMeta(error: unknown): string | null {
   return isMobileApiError(error) ? `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}` : null;
 }
 
-function ContentDetailContent({ content, onContentChange, onOpenProduct }: {
+function ContentDetailContent({ content, presentationRequestId, presentationTraceId, onContentChange, onOpenProduct }: {
   readonly content: PublicContent;
+  readonly presentationRequestId: string | null;
+  readonly presentationTraceId: string | null;
   readonly onContentChange: (content: PublicContent) => void;
   readonly onOpenProduct: (productId: string) => void;
 }) {
@@ -72,6 +74,7 @@ function ContentDetailContent({ content, onContentChange, onOpenProduct }: {
 
       <View style={styles.summaryCard}>
         <Text style={styles.eyebrow}>{content.author.name} · {formatDate(content.publishedAt)}</Text>
+        {presentationRequestId ? <Text selectable style={styles.presentationMeta}>公开展示 GET Request ID：{presentationRequestId}{presentationTraceId ? ` · Trace ID：${presentationTraceId}` : ""}</Text> : <Text accessibilityLiveRegion="polite" style={styles.presentationMeta}>当前详情已由登录后的写后权威 GET 更新；关联号见互动回执。</Text>}
         <Text accessibilityRole="header" style={styles.title}>{content.title}</Text>
         <Text style={styles.body}>{content.body || "创作者尚未补充作品说明。"}</Text>
         <View style={styles.metrics}>
@@ -152,6 +155,7 @@ const styles = StyleSheet.create({
   heroBadgeText: { ...typography.label, color: colors.inverse },
   summaryCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
   eyebrow: { ...typography.label, color: colors.success },
+  presentationMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs },
   title: { ...typography.title, color: colors.ink, marginTop: spacing.xxs },
   body: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.sm },
   metrics: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },

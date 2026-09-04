@@ -76,3 +76,20 @@ export type PublicContentAuthorityRead<T> = {
 export type PublicContentAuthorityEvidence = Omit<PublicContentAuthorityRead<unknown>, "value"> & {
   readonly page?: number;
 };
+
+export type PublicContentPresentationScope =
+  | "public-content-feed-recommend"
+  | "public-content-feed-following"
+  | "public-content-detail"
+  | "public-content-comments";
+
+export type PublicContentPresentationRead<T> = {
+  readonly value: T;
+  readonly auth: "optional";
+  readonly scope: PublicContentPresentationScope;
+  readonly clientRequestId: string;
+  readonly requestId: string;
+  readonly traceId: string | null;
+};
+
+export type PublicContentPresentationEvidence = Omit<PublicContentPresentationRead<unknown>, "value">;

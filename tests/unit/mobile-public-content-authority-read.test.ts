@@ -52,13 +52,19 @@ function metadata<T>(data: T, overrides: Partial<MobileApiResponse<T>> = {}): Mo
 
 describe("mobile public-content authority reads", () => {
   it("keeps anonymous presentation reads separate from authenticated authority reads", async () => {
-    const request = vi.fn().mockResolvedValue(content);
-    const requestWithMetadata = vi.fn().mockResolvedValue(metadata(content));
+    const request = vi.fn();
+    const requestWithMetadata = vi.fn().mockImplementation((_path: string, options: { readonly auth: string }) => Promise.resolve(metadata(content, {
+      requestId: options.auth === "optional" ? "server-presentation" : "server-authority",
+    })));
     const repository = createPublicContentRepository({ request, requestWithMetadata } as MobileApiClient, {
       publicAssetOrigin: "https://staging.example.test",
     });
 
-    await expect(repository.getContent(contentId.toUpperCase())).resolves.toMatchObject({ id: contentId });
+    await expect(repository.getContent(contentId.toUpperCase())).resolves.toMatchObject({
+      value: { id: contentId, coverUrl: "https://staging.example.test/content/cover.webp" },
+      scope: "public-content-detail",
+      requestId: "server-presentation",
+    });
     await expect(repository.getContentAuthority(contentId)).resolves.toEqual(expect.objectContaining({
       value: expect.objectContaining({ id: contentId, coverUrl: "https://staging.example.test/content/cover.webp" }),
       scope: "content-detail",
@@ -67,8 +73,36 @@ describe("mobile public-content authority reads", () => {
       traceId: "trace-authority",
     }));
 
-    expect(request).toHaveBeenCalledWith(`/api/content/creations/${contentId}`, { auth: "optional" });
+    expect(request).not.toHaveBeenCalled();
+    expect(requestWithMetadata).toHaveBeenNthCalledWith(1, `/api/content/creations/${contentId}`, { auth: "optional" });
     expect(requestWithMetadata).toHaveBeenCalledWith(`/api/content/creations/${contentId}`, { auth: "required" });
+  });
+
+  it("requires HTTP 200 and a server Request ID before decoding presentation", async () => {
+    const repository = createPublicContentRepository({
+      request: vi.fn(),
+      requestWithMetadata: vi.fn().mockResolvedValue(metadata(content, { status: 201, requestId: null })),
+    } as MobileApiClient);
+
+    await expect(repository.getContent(contentId)).rejects.toMatchObject({
+      code: "PUBLIC_CONTENT_PRESENTATION_METADATA_INVALID",
+      status: 201,
+      traceId: "trace-authority",
+      details: { expectedStatus: 200, requestId: null, scope: "public-content-detail" },
+    });
+  });
+
+  it("keeps presentation target failures distinct from authenticated authority", async () => {
+    const repository = createPublicContentRepository({
+      request: vi.fn(),
+      requestWithMetadata: vi.fn().mockResolvedValue(metadata({ ...content, id: otherContentId }, { traceId: "trace-presentation-target" })),
+    } as MobileApiClient);
+
+    await expect(repository.getContent(contentId)).rejects.toMatchObject({
+      code: "PUBLIC_CONTENT_PRESENTATION_TARGET_MISMATCH",
+      traceId: "trace-presentation-target",
+      details: { expectedContentId: contentId, receivedContentId: otherContentId },
+    });
   });
 
   it("requires HTTP 200 and a server Request ID before decoding authority", async () => {

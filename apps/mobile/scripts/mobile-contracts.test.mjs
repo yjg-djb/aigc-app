@@ -1411,19 +1411,24 @@ test("bounds market product and experience continuation without silent overlap",
 test("decodes the public recommended feed through the typed optional-auth repository", async () => {
   const requests = [];
   const repository = createPublicContentRepository({
-    async request(path, options) {
+    async request() { throw new Error("public content presentation reads must retain metadata"); },
+    async requestWithMetadata(path, options) {
       requests.push({ path, options });
-      return { items: [publicContentFixture], next_cursor: "next-page" };
+      return { data:{ items: [publicContentFixture], next_cursor: "next-page" },status:200,clientRequestId:"client-feed",requestId:"server-feed",traceId:"trace-feed",idempotencyKey:null,idempotencyReplayed:null };
     },
   }, { publicAssetOrigin: "https://staging.fcztcx.com" });
 
-  const page = await repository.listRecommended({ limit: 12 });
+  const read = await repository.listRecommended({ limit: 12 });
+  const page = read.value;
   assert.equal(page.items.length, 1);
   assert.equal(page.items[0].kind, "video");
   assert.equal(page.items[0].coverUrl, "https://staging.fcztcx.com/content-assets/snowline.webp");
   assert.equal(page.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/zdy.webp");
   assert.deepEqual(page.items[0].metrics, { likes: 1600, comments: 168, shares: 32 });
   assert.equal(page.nextCursor, "next-page");
+  assert.equal(read.scope,"public-content-feed-recommend");
+  assert.equal(read.auth,"optional");
+  assert.equal(read.requestId,"server-feed");
   assert.equal(requests[0].options.auth, "optional");
   const requestUrl = new URL(`https://mobile.invalid${requests[0].path}`);
   assert.equal(requestUrl.pathname, "/api/content/feed");
@@ -1677,17 +1682,15 @@ test("separates anonymous public-content presentation from authenticated authori
     created_at: "2026-09-04T02:00:00.000Z",
   };
   const repository = createPublicContentRepository({
-    async request(path, options) {
-      requests.push({ transport: "presentation", path, options });
-      return publicContentFixture;
-    },
+    async request() { throw new Error("public content reads must retain metadata"); },
     async requestWithMetadata(path, options) {
-      requests.push({ transport: "authority", path, options });
+      const transport=options.auth === "required" ? "authority" : "presentation";
+      requests.push({ transport, path, options });
       return {
         data: path.includes("/comments") ? { items: [comment], next_cursor: null } : publicContentFixture,
         status: 200,
         clientRequestId: "client-authority",
-        requestId: path.includes("/comments") ? "server-comments" : "server-detail",
+        requestId: transport === "presentation" ? "server-presentation" : path.includes("/comments") ? "server-comments" : "server-detail",
         traceId: "trace-authority",
         idempotencyKey: null,
         idempotencyReplayed: null,
@@ -1695,12 +1698,14 @@ test("separates anonymous public-content presentation from authenticated authori
     },
   }, { publicAssetOrigin: "https://staging.fcztcx.com" });
 
-  await repository.getContent(publicContentFixture.id);
+  const presentation=await repository.getContent(publicContentFixture.id);
   const detail = await repository.getContentAuthority(publicContentFixture.id);
   const comments = await repository.listCommentsAuthority(publicContentFixture.id, { limit: 30 });
 
   assert.equal(requests[0].transport, "presentation");
   assert.equal(requests[0].options.auth, "optional");
+  assert.equal(presentation.scope,"public-content-detail");
+  assert.equal(presentation.requestId,"server-presentation");
   for (const request of requests.slice(1)) {
     assert.equal(request.transport, "authority");
     assert.equal(request.options.auth, "required");
@@ -1726,12 +1731,10 @@ test("separates anonymous public-content presentation from authenticated authori
 
 test("bounds public-content feed continuation and fences stale pages after authority changes", async () => {
   const repository = createPublicContentRepository({
-    async request() {
-      return { items: [publicContentFixture, publicContentFixture], next_cursor: null };
-    },
     async requestWithMetadata() {
-      throw new Error("not used");
+      return {data:{ items: [publicContentFixture, publicContentFixture], next_cursor: null },status:200,clientRequestId:"client-feed",requestId:"server-feed",traceId:null,idempotencyKey:null,idempotencyReplayed:null};
     },
+    async request(){throw new Error("metadata-free reads are forbidden");},
   });
   await assert.rejects(repository.listRecommended({ limit: 2 }), (error) => (
     isMobileApiError(error)
@@ -1744,7 +1747,7 @@ test("bounds public-content feed continuation and fences stale pages after autho
   const screen = await readFile(new URL("../src/features/discover/PublicDiscoverScreen.tsx", import.meta.url), "utf8");
   assert.match(hook, /const MAX_LOADED = 100/);
   assert.match(hook, /assertPublicContentFeedRevision\(requestedAuthorityRevision, acceptedAuthorityRevision\.current\)/);
-  assert.match(hook, /mergePublicContentFeedPage\(state\.data\.items, cursor, page, MAX_LOADED\)/);
+  assert.match(hook, /mergePublicContentFeedPage\(state\.data\.items, cursor, read\.value, MAX_LOADED\)/);
   assert.match(hook, /acceptedAuthorityRevision\.current \+= 1/);
   assert.match(continuity, /PUBLIC_CONTENT_FEED_CONTINUITY_INVALID/);
   assert.match(continuity, /PUBLIC_CONTENT_FEED_PAGE_SUPERSEDED/);
@@ -1768,30 +1771,30 @@ test("routes following, reactions, and comments through typed authenticated idem
   };
   const idempotencyKey = "50000000-0000-5000-8000-000000000005";
   const repository = createPublicContentRepository({
-    async request(path, options) {
-      requests.push({ transport: "request", path, options });
-      if (path.startsWith("/api/content/feed")) return { items: [publicContentFixture], next_cursor: null };
-      if (path.includes("/comments")) return { items: [commentFixture], next_cursor: null };
-      return publicContentFixture;
-    },
+    async request() { throw new Error("public content reads must retain metadata"); },
     async requestWithMetadata(path, options) {
-      requests.push({ transport: "metadata", path, options });
-      const data = path.endsWith("/follow")
+      const mutation=options.method !== undefined;
+      requests.push({ transport: mutation ? "mutation" : "presentation", path, options });
+      const data = !mutation && path.startsWith("/api/content/feed")
+        ? { items: [publicContentFixture], next_cursor: null }
+        : !mutation && path.includes("/comments")
+          ? { items: [commentFixture], next_cursor: null }
+          : path.endsWith("/follow")
         ? { active: true }
         : path.endsWith("/reactions/like")
           ? { kind: "like", active: true }
           : options.method === "POST"
             ? commentFixture
             : { id: commentFixture.id, creation_id: publicContentFixture.id, status: "deleted" };
-      return { data, status: options.method === "POST" ? 201 : 200, clientRequestId: "mobile-test", requestId: "request-test", traceId: null, idempotencyKey: options.idempotencyKey, idempotencyReplayed: false };
+      return { data, status: options.method === "POST" ? 201 : 200, clientRequestId: "mobile-test", requestId: "request-test", traceId: null, idempotencyKey: mutation ? options.idempotencyKey : null, idempotencyReplayed: mutation ? false : null };
     },
   }, { publicAssetOrigin: "https://staging.fcztcx.com" });
 
   const following = await repository.listFollowing({ limit: 8 });
   const comments = await repository.listComments(publicContentFixture.id, { limit: 10 });
-  assert.equal(following.items.length, 1);
-  assert.equal(comments.items[0].viewerCanDelete, true);
-  assert.equal(comments.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
+  assert.equal(following.value.items.length, 1);
+  assert.equal(comments.value.items[0].viewerCanDelete, true);
+  assert.equal(comments.value.items[0].author.avatarUrl, "https://staging.fcztcx.com/avatars/commenter.webp");
   assert.equal((await repository.setFollow(publicContentFixture.author.id, true, idempotencyKey)).value, true);
   assert.equal((await repository.setReaction(publicContentFixture.id, "like", true, idempotencyKey)).value, true);
   const createdComment = await repository.createComment(publicContentFixture.id, "  真实   评论  ", null, idempotencyKey);
@@ -1802,36 +1805,40 @@ test("routes following, reactions, and comments through typed authenticated idem
   const followingUrl = new URL(`https://mobile.invalid${requests[0].path}`);
   assert.equal(followingUrl.searchParams.get("feed"), "following");
   assert.equal(requests[1].options.auth, "optional");
-  for (const request of requests.filter((item) => item.transport === "metadata")) {
+  for (const request of requests.filter((item) => item.transport === "mutation")) {
     assert.equal(request.options.auth, "required");
     assert.equal(request.options.idempotencyKey, idempotencyKey);
     assert.equal(request.options.body.idempotency_key, idempotencyKey);
   }
   assert.equal(requests.find((item) => item.path.endsWith("/follow")).options.method, "PUT");
   assert.equal(requests.find((item) => item.path.endsWith("/reactions/like")).options.method, "PUT");
-  assert.equal(requests.find((item) => item.path.includes("/comments") && item.transport === "metadata" && item.options.method === "POST").options.body.body, "真实 评论");
+  assert.equal(requests.find((item) => item.path.includes("/comments") && item.transport === "mutation" && item.options.method === "POST").options.body.body, "真实 评论");
 });
 
 test("loads one public content detail and rejects unsafe media URLs", async () => {
   const requests = [];
   const repository = createPublicContentRepository({
-    async request(path, options) {
+    async request() { throw new Error("public content reads must retain metadata"); },
+    async requestWithMetadata(path, options) {
       requests.push({ path, options });
-      return publicContentFixture;
+      return {data:publicContentFixture,status:200,clientRequestId:"client-detail",requestId:"server-detail",traceId:"trace-detail",idempotencyKey:null,idempotencyReplayed:null};
     },
   }, { publicAssetOrigin: "https://staging.fcztcx.com" });
 
-  const content = await repository.getContent(publicContentFixture.id.toUpperCase());
+  const read = await repository.getContent(publicContentFixture.id.toUpperCase());
+  const content=read.value;
   assert.equal(content.id, publicContentFixture.id);
   assert.equal(content.videoUrl, "https://cdn.example.com/content/snowline.mp4");
   assert.deepEqual(requests, [{
     path: `/api/content/creations/${publicContentFixture.id}`,
     options: { auth: "optional" },
   }]);
+  assert.equal(read.requestId,"server-detail");
 
   const unsafeRepository = createPublicContentRepository({
-    async request() {
-      return { ...publicContentFixture, cover_url: "data:image/png;base64,unsafe" };
+    async request(){throw new Error("metadata-free reads are forbidden");},
+    async requestWithMetadata() {
+      return {data:{ ...publicContentFixture, cover_url: "data:image/png;base64,unsafe" },status:200,clientRequestId:"client-unsafe",requestId:"server-unsafe",traceId:null,idempotencyKey:null,idempotencyReplayed:null};
     },
   });
   await assert.rejects(unsafeRepository.getContent(publicContentFixture.id), (error) => {
@@ -4551,4 +4558,27 @@ test("keeps public comments paginated, bounded, session-fenced, and authority ve
   assert.match(continuity,/const maxPages = Math\.ceil\(maxLoaded \/ pageSize\)/);assert.match(continuity,/PUBLIC_CONTENT_COMMENT_CONTINUITY_INVALID/);
   assert.match(view,/重试当前续页/);assert.match(view,/前 \{comments\.maxLoaded\} 条真实评论/);assert.match(view,/accessibilityLiveRegion="assertive"/);
   assert.match(feedback,/read\.page/);assert.match(feedback,/authorityKey\(read\)/);
+});
+
+test("requires auditable optional-auth metadata for every public-content presentation read",async()=>{
+  const repository=createPublicContentRepository({
+    async request(){throw new Error("metadata-free public-content reads are forbidden");},
+    async requestWithMetadata(){return{data:{items:[],next_cursor:null},status:201,clientRequestId:"client-presentation",requestId:null,traceId:"trace-presentation",idempotencyKey:null,idempotencyReplayed:null};},
+  });
+  await assert.rejects(repository.listRecommended({limit:20}),error=>isMobileApiError(error)&&error.code==="PUBLIC_CONTENT_PRESENTATION_METADATA_INVALID"&&error.status===201&&error.traceId==="trace-presentation"&&error.details.requestId===null);
+  const [repositorySource,feed,detail,comments,feedView,detailView,commentsView]=await Promise.all([
+    readFile(new URL("../src/shared/content/publicContentRepository.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/usePublicContentFeed.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/usePublicContentDetail.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/usePublicContentComments.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/discover/PublicDiscoverScreen.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/PublicContentDetailScreen.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/content/PublicContentCommentsSheet.tsx",import.meta.url),"utf8"),
+  ]);
+  assert.match(repositorySource,/PUBLIC_CONTENT_PRESENTATION_METADATA_INVALID/);assert.match(repositorySource,/response\.status !== 200 \|\| response\.requestId === null/);
+  assert.match(repositorySource,/PUBLIC_CONTENT_PRESENTATION_TARGET_MISMATCH/);
+  assert.doesNotMatch(repositorySource,/client\.request<unknown>\(`\/api\/content/);
+  for(const source of [feed,detail,comments])assert.match(source,/presentationEvidence/);
+  assert.match(detail,/session\.sessionBinding/);assert.match(detail,/session\.status/);
+  assert.match(feedView,/最近公开列表 GET Request ID/);assert.match(detailView,/公开展示 GET Request ID/);assert.match(commentsView,/最近公开评论 GET Request ID/);
 });

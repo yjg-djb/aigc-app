@@ -10,12 +10,19 @@ import {
   assertPublicContentFeedRevision,
   mergePublicContentFeedPage,
 } from "../../shared/content/publicContentFeedContinuity.ts";
-import type { PublicContent, PublicContentFeedPage } from "../../shared/content/publicContentTypes.ts";
+import type { PublicContent, PublicContentFeedPage, PublicContentPresentationEvidence, PublicContentPresentationRead } from "../../shared/content/publicContentTypes.ts";
 
 export type PublicContentFeedMode = "recommend" | "following";
-export type PublicContentFeedView = PublicContentFeedPage & { readonly capped: boolean };
+export type PublicContentFeedView = PublicContentFeedPage & {
+  readonly capped: boolean;
+  readonly presentationEvidence: PublicContentPresentationEvidence;
+};
 
 const MAX_LOADED = 100;
+
+function presentationEvidence<T>({ auth, scope, clientRequestId, requestId, traceId }: PublicContentPresentationRead<T>): PublicContentPresentationEvidence {
+  return { auth, scope, clientRequestId, requestId, traceId };
+}
 
 export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevision = 0): {
   readonly state: PublicReadState<PublicContentFeedView>;
@@ -59,10 +66,10 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
           details: { blockers: assessment.blockers.map((blocker) => blocker.code) },
         });
       }
-      const page = await (mode === "following"
+      const read = await (mode === "following"
         ? publicContent.listFollowing({ limit: 20 })
         : publicContent.listRecommended({ limit: 20 }));
-      return { ...page, capped: false };
+      return { ...read.value, capped: false, presentationEvidence: presentationEvidence(read) };
     }, (page) => page.items.length === 0).then((next) => {
       if (active) setResult({ scope,state:next });
     });
@@ -83,13 +90,13 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
     const request = mode === "following"
       ? publicContent.listFollowing({ cursor, limit: 20 })
       : publicContent.listRecommended({ cursor, limit: 20 });
-    void request.then((page) => {
+    void request.then((read) => {
       if (scopeRef.current !== requestScope) return;
       assertPublicContentFeedRevision(requestedAuthorityRevision, acceptedAuthorityRevision.current);
-      const merged = mergePublicContentFeedPage(state.data.items, cursor, page, MAX_LOADED);
+      const merged = mergePublicContentFeedPage(state.data.items, cursor, read.value, MAX_LOADED);
       setResult((current) => {
         if (current.scope !== requestScope || current.state.status !== "content" || current.state.data.nextCursor !== cursor) return current;
-        return { scope:requestScope,state:{ status: "content", data: merged } };
+        return { scope:requestScope,state:{ status: "content", data: { ...merged, presentationEvidence: presentationEvidence(read) } } };
       });
     }).catch((error: unknown) => {
       if (scopeRef.current !== requestScope) return;
