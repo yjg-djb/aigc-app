@@ -34,11 +34,13 @@ import { CREATORS, getCreatorMeta } from "./creatorFixtures";
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { UnifiedSearchPanel } from "./UnifiedSearchPanel";
 import type { DiscoverySearchResult } from "./types";
-import { recordContentShare,setContentFollow,setContentReaction } from "../content/api";
+import { recordContentShare } from "../content/api";
 import type { ContentFeedItem,ContentShareChannel } from "../content/types";
+import { usePublicContentInteractions } from "../content/usePublicContentInteractions";
 import { usePublicContentFeed } from "../content/usePublicContentFeed";
 import { PublicContentCommentsSheet } from "./PublicContentReadSections";
 import { PublicContentFeedReadControls } from "./PublicContentFeedReadControls";
+import { PublicContentInteractionFeedback } from "./PublicContentInteractionFeedback";
 
 type DiscoverDestination = "discover" | "create" | "studio" | "market" | "profile";
 type ShareKind = "product" | "scene" | "video";
@@ -93,9 +95,6 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const [followed, setFollowed] = useState<Set<number|string>>(new Set([1, 3]));
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set(["scene-gift", "video-tryon"]));
   const [savedStoryIds, setSavedStoryIds] = useState<Set<string>>(new Set(["video-snow-kit"]));
-  const [remoteLikedOverrides,setRemoteLikedOverrides]=useState<{readonly scope:string;readonly values:Readonly<Record<string,boolean>>}>({scope:readScope,values:{}});
-  const [remoteSavedOverrides,setRemoteSavedOverrides]=useState<{readonly scope:string;readonly values:Readonly<Record<string,boolean>>}>({scope:readScope,values:{}});
-  const [remoteFollowOverrides,setRemoteFollowOverrides]=useState<{readonly scope:string;readonly values:Readonly<Record<string,boolean>>}>({scope:readScope,values:{}});
   const [commentOpen, setCommentOpen] = useState<ShareItem | null>(null);
   const [localComments, setLocalComments] = useState<Record<string, string[]>>({});
   const [remoteCommentCounts,setRemoteCommentCounts]=useState<Record<string,number>>({});
@@ -180,8 +179,9 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     };
   });
 
-  const remoteFeed=usePublicContentFeed({enabled:!presentationDemoEnabled,feed,readScope});
-  const remoteStories=useMemo(()=>remoteFeed.items.map((item:ContentFeedItem):ShareItem|null=>{
+  const remoteFeed=usePublicContentFeed({enabled:!presentationDemoEnabled,feed,readScope}),interactions=usePublicContentInteractions({readScope});
+  const effectiveRemoteItems=useMemo(()=>remoteFeed.items.map(item=>interactions.authority[item.id]??item),[interactions.authority,remoteFeed.items]);
+  const remoteStories=useMemo(()=>effectiveRemoteItems.map((item:ContentFeedItem):ShareItem|null=>{
     const related=item.related_product_ids
       .map(id=>products.find(product=>product.remoteId===id)||fallbackProducts.find(product=>product.remoteId===id))
       .filter((product):product is ProductItem=>Boolean(product));
@@ -189,19 +189,17 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     if(!product||!item.cover_url)return null;
     const creator=getCreatorMeta(item.author.name);
     return{id:item.id,kind:item.kind,product,title:item.title,desc:item.body,creator:item.author.name,creatorId:item.author.id,avatarImg:item.author.avatar_url||creator.avatarImg,cover:item.cover_url,tag:item.kind==="video"?"视频创作":item.kind==="scene"?"场景灵感":"社区作品",category:product.type,price:product.price,likes:item.like_count,comments:remoteCommentCounts[item.id]??item.comment_count,height:300,videoUrl:item.video_url||undefined,relatedProductIds:related.map(value=>value.id)};
-  }).filter((item):item is ShareItem=>Boolean(item)),[fallbackProducts,products,remoteCommentCounts,remoteFeed.items]);
-  const remoteLiked=useMemo(()=>new Set(remoteFeed.items.filter(item=>item.viewer_liked).map(item=>item.id)),[remoteFeed.items]);
-  const remoteSaved=useMemo(()=>new Set(remoteFeed.items.filter(item=>item.viewer_saved).map(item=>item.id)),[remoteFeed.items]);
-  const remoteFollowed=useMemo(()=>new Set(remoteFeed.items.filter(item=>item.viewer_following).map(item=>item.author.id)),[remoteFeed.items]);
-  const override=(state:{readonly scope:string;readonly values:Readonly<Record<string,boolean>>},id:string,fallback:boolean)=>state.scope===readScope&&state.values[id]!==undefined?Boolean(state.values[id]):fallback;
-  const isLiked=(id:string)=>remoteId(id)?override(remoteLikedOverrides,id,remoteLiked.has(id)):likedIds.has(id);
-  const isSaved=(id:string)=>remoteId(id)?override(remoteSavedOverrides,id,remoteSaved.has(id)):savedStoryIds.has(id);
-  const isFollowed=(id:number|string)=>remoteId(id)?override(remoteFollowOverrides,String(id),remoteFollowed.has(String(id))):followed.has(id);
-  const setOverride=(setter:typeof setRemoteLikedOverrides,id:string,value:boolean)=>setter(current=>({scope:readScope,values:{...(current.scope===readScope?current.values:{}),[id]:value}}));
-  const clearOverride=(setter:typeof setRemoteLikedOverrides,id:string)=>setter(current=>{if(current.scope!==readScope||current.values[id]===undefined)return current;const values={...current.values};delete values[id];return{scope:readScope,values};});
-  const toggleFollow=(id:number|string)=>{if(!remoteId(id)){const active=!followed.has(id);setFollowed(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}const target=String(id),active=!isFollowed(target);setOverride(setRemoteFollowOverrides,target,active);void setContentFollow(target,active).catch(()=>clearOverride(setRemoteFollowOverrides,target));};
-  const toggleLike=(id:string)=>{if(!remoteId(id)){const active=!likedIds.has(id);setLikedIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}const active=!isLiked(id);setOverride(setRemoteLikedOverrides,id,active);void setContentReaction(id,"like",active).catch(()=>clearOverride(setRemoteLikedOverrides,id));};
-  const toggleStorySave=(id:string)=>{if(!remoteId(id)){const active=!savedStoryIds.has(id);setSavedStoryIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}const active=!isSaved(id);setOverride(setRemoteSavedOverrides,id,active);void setContentReaction(id,"save",active).catch(()=>clearOverride(setRemoteSavedOverrides,id));};
+  }).filter((item):item is ShareItem=>Boolean(item)),[effectiveRemoteItems,fallbackProducts,products,remoteCommentCounts]);
+  const remoteLiked=useMemo(()=>new Set(effectiveRemoteItems.filter(item=>item.viewer_liked).map(item=>item.id)),[effectiveRemoteItems]);
+  const remoteSaved=useMemo(()=>new Set(effectiveRemoteItems.filter(item=>item.viewer_saved).map(item=>item.id)),[effectiveRemoteItems]);
+  const remoteFollowed=useMemo(()=>new Set(effectiveRemoteItems.filter(item=>item.viewer_following).map(item=>item.author.id)),[effectiveRemoteItems]);
+  const isLiked=(id:string)=>remoteId(id)?remoteLiked.has(id):likedIds.has(id);
+  const isSaved=(id:string)=>remoteId(id)?remoteSaved.has(id):savedStoryIds.has(id);
+  const isFollowed=(id:number|string)=>remoteId(id)?interactions.followingFor(String(id),remoteFollowed.has(String(id))):followed.has(id);
+  const likeCount=(item:ShareItem)=>remoteId(item.id)?item.likes:isLiked(item.id)?item.likes+1:item.likes;
+  const toggleFollow=(id:number|string,authorityCreationId:string)=>{if(!remoteId(id)||!remoteId(authorityCreationId)){const active=!followed.has(id);setFollowed(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}void interactions.follow(String(id),authorityCreationId,!isFollowed(id));};
+  const toggleLike=(id:string)=>{if(!remoteId(id)){const active=!likedIds.has(id);setLikedIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}void interactions.react(id,"like",!isLiked(id));};
+  const toggleStorySave=(id:string)=>{if(!remoteId(id)){const active=!savedStoryIds.has(id);setSavedStoryIds(current=>{const next=new Set(current);if(active)next.add(id);else next.delete(id);return next;});return;}void interactions.react(id,"save",!isSaved(id));};
 
   const allShares = [...remoteStories, ...sceneShares, ...videoShares, ...productShares];
   const selectUnifiedSearchResult = (result: DiscoverySearchResult) => {
@@ -609,7 +607,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
             <h3 className="font-extrabold text-[13px] leading-snug line-clamp-1">{item.title}</h3>
           </button>
           <div className="mt-1.5 flex items-center justify-between gap-2">
-            <button onClick={() => toggleFollow(item.creatorId)} className="flex min-w-0 items-center gap-1.5">
+            <button onClick={() => toggleFollow(item.creatorId,item.id)} disabled={remoteId(item.creatorId)&&interactions.isBusy("follow",String(item.creatorId))} aria-busy={remoteId(item.creatorId)&&interactions.isBusy("follow",String(item.creatorId))} aria-pressed={isFollowed(item.creatorId)} className="flex min-h-11 min-w-0 items-center gap-1.5 disabled:opacity-50">
               <img src={item.avatarImg} alt={item.creator} className="w-5 h-5 rounded-full object-cover border border-border" />
               <span className="truncate text-[10px] font-semibold text-muted-foreground">{item.creator}</span>
             </button>
@@ -659,10 +657,10 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
             <Eye size={12} className="text-muted-foreground" />
           </button>
           <div className="mt-2 flex items-center justify-between">
-            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${isLiked(item.id) ? "text-red-500" : "text-muted-foreground"}`}>
-              <Heart size={12} className={isLiked(item.id) ? "fill-red-500" : ""} /> {isLiked(item.id) ? item.likes + 1 : item.likes}
+            <button onClick={() => toggleLike(item.id)} disabled={remoteId(item.id)&&interactions.isBusy("like",item.id)} aria-busy={remoteId(item.id)&&interactions.isBusy("like",item.id)} aria-pressed={isLiked(item.id)} className={`flex min-h-11 min-w-11 items-center gap-1 text-[10px] font-bold disabled:opacity-50 ${isLiked(item.id) ? "text-red-500" : "text-muted-foreground"}`}>
+              <Heart size={12} className={isLiked(item.id) ? "fill-red-500" : ""} /> {likeCount(item)}
             </button>
-            <button onClick={() => toggleFollow(item.creatorId)} className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
+            <button onClick={() => toggleFollow(item.creatorId,item.id)} disabled={remoteId(item.creatorId)&&interactions.isBusy("follow",String(item.creatorId))} aria-busy={remoteId(item.creatorId)&&interactions.isBusy("follow",String(item.creatorId))} aria-pressed={isFollowed(item.creatorId)} className="flex min-h-11 items-center gap-1.5 text-[10px] font-semibold text-muted-foreground disabled:opacity-50">
               <img src={item.avatarImg} alt={item.creator} className="w-5 h-5 rounded-full object-cover" />
               {item.creator}
             </button>
@@ -706,8 +704,8 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
             <p className="mt-1 text-[11px] leading-relaxed text-white/68 line-clamp-2">{item.desc}</p>
           </button>
           <div className="mt-2 flex items-center justify-between">
-            <button onClick={() => toggleLike(item.id)} className={`flex items-center gap-1 text-[10px] font-bold ${isLiked(item.id) ? "text-red-300" : "text-white/62"}`}>
-              <Heart size={12} className={isLiked(item.id) ? "fill-red-300" : ""} /> {formatCount(isLiked(item.id) ? item.likes + 1 : item.likes)}
+            <button onClick={() => toggleLike(item.id)} disabled={remoteId(item.id)&&interactions.isBusy("like",item.id)} aria-busy={remoteId(item.id)&&interactions.isBusy("like",item.id)} aria-pressed={isLiked(item.id)} className={`flex min-h-11 min-w-11 items-center gap-1 text-[10px] font-bold disabled:opacity-50 ${isLiked(item.id) ? "text-red-300" : "text-white/62"}`}>
+              <Heart size={12} className={isLiked(item.id) ? "fill-red-300" : ""} /> {formatCount(likeCount(item))}
             </button>
             <button onClick={() => setSheetState(nextSheetState(sheetState))} className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/78">
               上滑查看同款
@@ -834,6 +832,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                 pageBusy={remoteFeed.pageBusy}
                 pageFailure={remoteFeed.pageFailure}
               />}
+              {!presentationDemoEnabled&&interactions.latest&&<div className="pointer-events-auto absolute left-5 right-[76px] top-[148px] z-30 max-h-[220px] overflow-y-auto"><PublicContentInteractionFeedback status={interactions.latest} onRetry={()=>{void interactions.retryLatest();}}/></div>}
 
               <div
                 className="absolute right-4 z-10 flex flex-col items-center gap-3 text-white drop-shadow-[0_3px_12px_rgba(0,0,0,0.38)] transition-all duration-300 ease-out"
@@ -844,10 +843,12 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                     <img src={currentStory.avatarImg} alt={currentStory.creator} className="h-11 w-11 rounded-full border-2 border-cyan-200 object-cover shadow-sm" />
                   </button>
                   <button
-                    onClick={() => toggleFollow(currentStory.creatorId)}
-                    className="-mt-3 flex h-11 w-11 items-center justify-center transition-transform active:scale-90"
+                    onClick={() => toggleFollow(currentStory.creatorId,currentStory.id)}
+                    disabled={remoteId(currentStory.creatorId)&&interactions.isBusy("follow",String(currentStory.creatorId))}
+                    className="-mt-3 flex h-11 w-11 items-center justify-center transition-transform active:scale-90 disabled:opacity-50"
                     aria-label={isFollowingCurrentCreator ? "取消关注作者" : "关注作者"}
                     aria-pressed={isFollowingCurrentCreator}
+                    aria-busy={remoteId(currentStory.creatorId)&&interactions.isBusy("follow",String(currentStory.creatorId))}
                   >
                     <span
                       className="flex h-5 w-5 items-center justify-center rounded-full border border-white/90 shadow-sm"
@@ -857,15 +858,15 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                     </span>
                   </button>
                 </div>
-                <button onClick={() => toggleLike(currentStory.id)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label={isCurrentLiked ? "取消点赞" : "点赞"} aria-pressed={isCurrentLiked}>
+                <button onClick={() => toggleLike(currentStory.id)} disabled={remoteId(currentStory.id)&&interactions.isBusy("like",currentStory.id)} className="flex min-h-11 min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95 disabled:opacity-50" aria-label={isCurrentLiked ? "取消点赞" : "点赞"} aria-pressed={isCurrentLiked} aria-busy={remoteId(currentStory.id)&&interactions.isBusy("like",currentStory.id)}>
                   <Heart size={27} fill={isCurrentLiked ? "#F43F5E" : "#fff"} className={isCurrentLiked ? "text-rose-500" : "text-white"} />
-                  {formatCount(isCurrentLiked ? currentStory.likes + 1 : currentStory.likes)}
+                  {formatCount(likeCount(currentStory))}
                 </button>
                 <button onClick={() => openComments(currentStory)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label="查看评论">
                   <MessageSquare size={26} fill="#fff" className="text-white" />
                   {currentCommentCount}
                 </button>
-                <button onClick={() => toggleStorySave(currentStory.id)} className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95" aria-label={isCurrentSaved ? "取消收藏内容" : "收藏内容"} aria-pressed={isCurrentSaved}>
+                <button onClick={() => toggleStorySave(currentStory.id)} disabled={remoteId(currentStory.id)&&interactions.isBusy("save",currentStory.id)} className="flex min-h-11 min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95 disabled:opacity-50" aria-label={isCurrentSaved ? "取消收藏内容" : "收藏内容"} aria-pressed={isCurrentSaved} aria-busy={remoteId(currentStory.id)&&interactions.isBusy("save",currentStory.id)}>
                   <Star size={27} fill={isCurrentSaved ? "#FACC15" : "#fff"} className={isCurrentSaved ? "text-amber-300" : "text-white"} />
                   {isCurrentSaved ? "已收藏" : "收藏"}
                 </button>

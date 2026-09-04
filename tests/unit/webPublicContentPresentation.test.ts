@@ -6,7 +6,7 @@ const {ApiRequestError,apiRequest,apiRequestWithMetadata}=vi.hoisted(()=>({
 }));
 vi.mock("../../src/app/services/httpClient",()=>({ApiRequestError,apiRequest,apiRequestWithMetadata}));
 
-import { createContentComment,getPublicContent,listPublicContentComments,listPublicContentFeed } from "../../src/app/features/content/api";
+import { createContentComment,getPublicContent,listPublicContentComments,listPublicContentFeed,setContentFollow,setContentReaction } from "../../src/app/features/content/api";
 import { assertPublicContentDetail,mergePublicContentCommentPage,mergePublicContentFeedPage } from "../../src/app/features/content/publicContentPresentation";
 import type { ContentComment,ContentFeedItem } from "../../src/app/features/content/types";
 
@@ -78,5 +78,27 @@ describe("web public content presentation reads",()=>{
       .mockResolvedValueOnce(metadata({items:[],next_cursor:null},"comments-authority-2"))
       .mockResolvedValueOnce(metadata(feedItem(),"content-authority-2"));
     await expect(createContentComment(creationId,value.body,null,key)).rejects.toMatchObject({code:"CONTENT_COMMENT_MUTATION_AUTHORITY_MISMATCH",traceId:"comments-authority-2"});
+  });
+
+  it("accepts follow and reaction writes only after exact receipts and detail authority",async()=>{
+    const followKey="94000000-0000-4000-8000-000000000001",reactionKey="94000000-0000-4000-8000-000000000002";
+    apiRequestWithMetadata.mockResolvedValueOnce({...metadata({active:true},"follow-write"),idempotencyKey:followKey,idempotencyReplayed:false})
+      .mockResolvedValueOnce(metadata({...feedItem(),viewer_following:true},"follow-authority"))
+      .mockResolvedValueOnce({...metadata({kind:"save",active:true},"save-write"),idempotencyKey:reactionKey,idempotencyReplayed:true})
+      .mockResolvedValueOnce(metadata({...feedItem(),viewer_saved:true},"save-authority"));
+    await expect(setContentFollow(authorId,creationId,true,followKey)).resolves.toMatchObject({content:{viewer_following:true},receipt:{idempotencyKey:followKey,replayed:false,requestId:"follow-write"},authorityEvidence:[{requestId:"follow-authority"}]});
+    await expect(setContentReaction(creationId,"save",true,reactionKey)).resolves.toMatchObject({content:{viewer_saved:true},receipt:{idempotencyKey:reactionKey,replayed:true,requestId:"save-write"},authorityEvidence:[{requestId:"save-authority"}]});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(1,`/api/content/creators/${authorId}/follow`,{method:"PUT",headers:{"Idempotency-Key":followKey},body:JSON.stringify({active:true,idempotency_key:followKey})});
+    expect(apiRequestWithMetadata).toHaveBeenNthCalledWith(3,`/api/content/creations/${creationId}/reactions/save`,{method:"PUT",headers:{"Idempotency-Key":reactionKey},body:JSON.stringify({active:true,idempotency_key:reactionKey})});
+  });
+
+  it("keeps malformed receipts and mismatched interaction authority unconfirmed",async()=>{
+    const key="94000000-0000-4000-8000-000000000003";
+    apiRequestWithMetadata.mockResolvedValueOnce({...metadata({kind:"like",active:true},"bad-receipt"),idempotencyKey:key,idempotencyReplayed:null});
+    await expect(setContentReaction(creationId,"like",true,key)).rejects.toMatchObject({code:"CONTENT_INTERACTION_MUTATION_RECEIPT_INVALID",traceId:"bad-receipt"});
+    apiRequestWithMetadata.mockResolvedValueOnce({...metadata({active:true},"follow-write-mismatch"),idempotencyKey:key,idempotencyReplayed:false})
+      .mockResolvedValueOnce(metadata({...feedItem(),viewer_following:false},"follow-authority-mismatch"));
+    await expect(setContentFollow(authorId,creationId,true,key)).rejects.toMatchObject({code:"CONTENT_INTERACTION_MUTATION_AUTHORITY_MISMATCH",traceId:"follow-authority-mismatch"});
+    await expect(setContentReaction(creationId,"like",true,"not-a-key")).rejects.toMatchObject({code:"CONTENT_INTERACTION_INTENT_INVALID",status:0});
   });
 });
