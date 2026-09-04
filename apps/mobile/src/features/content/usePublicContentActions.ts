@@ -4,7 +4,11 @@ import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx"
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { contentMutationFingerprint } from "../../shared/content/contentMutationState.ts";
 import { publicContent } from "../../shared/content/publicContent.ts";
-import type { PublicContent, PublicContentMutationReceipt } from "../../shared/content/publicContentTypes.ts";
+import type {
+  PublicContent,
+  PublicContentAuthorityRead,
+  PublicContentMutationReceipt,
+} from "../../shared/content/publicContentTypes.ts";
 import { useContentMutationController, type ContentMutationOperation } from "./useContentMutationController.ts";
 
 type ViewerField = "liked" | "saved" | "followingAuthor";
@@ -31,18 +35,28 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
           kind: "protocol",
           code: "CONTENT_INTERACTION_RECEIPT_MISMATCH",
           message: "互动回执与请求状态不一致，当前结果尚未确认。",
+          traceId: receipt.traceId,
+          details: { requestId: receipt.requestId },
         });
       }
       return receipt;
     },
-    readAuthority: () => publicContent.getContent(content.id),
-    acceptAuthority: acceptAuthoritative,
+    readAuthority: () => publicContent.getContentAuthority(content.id),
+    authorityEvidence: ({ scope, clientRequestId, requestId, traceId }: PublicContentAuthorityRead<PublicContent>) => [{
+      scope,
+      clientRequestId,
+      requestId,
+      traceId,
+    }],
+    acceptAuthority: (authoritative) => acceptAuthoritative(authoritative.value),
     verifyAuthority: (authoritative) => {
-      if (authoritative.viewer[field] !== desired) {
+      if (authoritative.value.viewer[field] !== desired) {
         throw new MobileApiError({
           kind: "protocol",
           code: "CONTENT_AUTHORITY_MISMATCH",
           message: "互动回执与服务端权威重读不一致，当前结果尚未确认。",
+          traceId: authoritative.traceId,
+          details: { requestId: authoritative.requestId, scope: authoritative.scope },
         });
       }
     },

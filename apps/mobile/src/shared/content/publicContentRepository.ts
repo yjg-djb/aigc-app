@@ -1,5 +1,5 @@
 import type { MobileApiClient, MobileApiRequestOptions } from "../../platform/network/apiClient.ts";
-import { MobileApiError } from "../../platform/network/apiError.ts";
+import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
 import { normalizePublicAssetOrigin, normalizePublicAssetUrl } from "../api/publicAssetUrl.ts";
 import {
   decodeContentActiveReceipt,
@@ -14,6 +14,8 @@ import type {
   PublicContent,
   PublicContentComment,
   PublicContentCommentPage,
+  PublicContentAuthorityRead,
+  PublicContentAuthorityScope,
   PublicContentFeedPage,
   PublicContentMutationReceipt,
 } from "./publicContentTypes.ts";
@@ -33,7 +35,9 @@ export interface PublicContentRepository {
   listRecommended(input?: PublicContentFeedInput): Promise<PublicContentFeedPage>;
   listFollowing(input?: PublicContentFeedInput): Promise<PublicContentFeedPage>;
   getContent(contentId: string): Promise<PublicContent>;
+  getContentAuthority(contentId: string): Promise<PublicContentAuthorityRead<PublicContent>>;
   listComments(contentId: string, input?: PublicContentFeedInput): Promise<PublicContentCommentPage>;
+  listCommentsAuthority(contentId: string, input?: PublicContentFeedInput): Promise<PublicContentAuthorityRead<PublicContentCommentPage>>;
   setFollow(creatorId: string, active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
   setReaction(contentId: string, kind: "like" | "save", active: boolean, idempotencyKey: string): Promise<PublicContentMutationReceipt<boolean>>;
   createComment(contentId: string, body: string, parentId: string | null, idempotencyKey: string): Promise<PublicContentMutationReceipt<PublicContentComment>>;
@@ -68,6 +72,26 @@ function normalizedCommentBody(value: string): string {
   return body;
 }
 
+function decodedWithTrace<T>(decode: (value: unknown) => T, payload: unknown, traceId: string | null): T {
+  try {
+    return decode(payload);
+  } catch (error) {
+    if (isMobileApiError(error) && error.traceId === null && traceId !== null) {
+      throw new MobileApiError({
+        kind: error.kind,
+        code: error.code,
+        message: error.message,
+        status: error.status,
+        traceId,
+        retryable: error.retryable,
+        details: error.details,
+        cause: error,
+      });
+    }
+    throw error;
+  }
+}
+
 async function verifiedMutation<T>(
   client: MobileApiClient,
   path: string,
@@ -100,12 +124,87 @@ async function verifiedMutation<T>(
     });
   }
   return {
-    value: decode(response.data),
+    value: decodedWithTrace(decode, response.data, response.traceId),
     idempotencyKey,
     replayed: response.idempotencyReplayed,
     requestId: response.requestId,
     traceId: response.traceId,
   };
+}
+
+async function verifiedAuthorityRead<T>(
+  client: MobileApiClient,
+  path: string,
+  scope: PublicContentAuthorityScope,
+  decode: (value: unknown) => T,
+): Promise<PublicContentAuthorityRead<T>> {
+  const response = await client.requestWithMetadata<unknown>(path, { auth: "required" });
+  if (response.status !== 200 || response.requestId === null) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "PUBLIC_CONTENT_AUTHORITY_METADATA_INVALID",
+      message: "社区权威读取缺少可验证的服务端元数据。",
+      status: response.status,
+      traceId: response.traceId,
+      details: { expectedStatus: 200, requestId: response.requestId, scope },
+    });
+  }
+  return {
+    value: decodedWithTrace(decode, response.data, response.traceId),
+    scope,
+    clientRequestId: response.clientRequestId,
+    requestId: response.requestId,
+    traceId: response.traceId,
+  };
+}
+
+function validatedContentTarget(content: PublicContent, contentId: string): PublicContent {
+  if (content.id !== contentId) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "PUBLIC_CONTENT_AUTHORITY_TARGET_MISMATCH",
+      message: "作品读取结果与请求目标不一致。",
+      details: { expectedContentId: contentId, receivedContentId: content.id },
+    });
+  }
+  return content;
+}
+
+function validatedCommentPage(
+  page: PublicContentCommentPage,
+  contentId: string,
+  limit: number,
+  requestedCursor: string | null,
+): PublicContentCommentPage {
+  const seen = new Set<string>();
+  for (const comment of page.items) {
+    if (comment.creationId !== contentId) {
+      throw new MobileApiError({
+        kind: "protocol",
+        code: "PUBLIC_CONTENT_AUTHORITY_TARGET_MISMATCH",
+        message: "评论读取结果包含其他作品的数据。",
+        details: { expectedContentId: contentId, receivedContentId: comment.creationId, commentId: comment.id },
+      });
+    }
+    if (seen.has(comment.id)) {
+      throw new MobileApiError({
+        kind: "protocol",
+        code: "PUBLIC_CONTENT_COMMENT_PAGE_INVALID",
+        message: "评论读取结果包含重复记录。",
+        details: { commentId: comment.id },
+      });
+    }
+    seen.add(comment.id);
+  }
+  if (page.items.length > limit || (requestedCursor !== null && page.nextCursor === requestedCursor)) {
+    throw new MobileApiError({
+      kind: "protocol",
+      code: "PUBLIC_CONTENT_COMMENT_PAGE_INVALID",
+      message: "评论分页结果超出请求边界或游标没有推进。",
+      details: { requestedLimit: limit, receivedCount: page.items.length, requestedCursor, nextCursor: page.nextCursor },
+    });
+  }
+  return page;
 }
 
 function normalizeContentAssets(content: PublicContent, origin: string | null): PublicContent {
@@ -144,18 +243,52 @@ export function createPublicContentRepository(
     async getContent(contentIdInput) {
       const contentId = normalizedContentId(contentIdInput);
       const payload = await client.request<unknown>(`/api/content/creations/${encodeURIComponent(contentId)}`, { auth: "optional" });
-      return normalizeContentAssets(decodePublicContent(payload), publicAssetOrigin);
+      return normalizeContentAssets(validatedContentTarget(decodePublicContent(payload), contentId), publicAssetOrigin);
+    },
+
+    async getContentAuthority(contentIdInput) {
+      const contentId = normalizedContentId(contentIdInput);
+      const read = await verifiedAuthorityRead(
+        client,
+        `/api/content/creations/${encodeURIComponent(contentId)}`,
+        "content-detail",
+        (payload) => validatedContentTarget(decodePublicContent(payload), contentId),
+      );
+      return { ...read, value: normalizeContentAssets(read.value, publicAssetOrigin) };
     },
 
     async listComments(contentIdInput, input = {}) {
       const contentId = normalizedContentId(contentIdInput);
-      const parameters = new URLSearchParams({ limit: String(normalizedLimit(input.limit)) });
+      const limit = normalizedLimit(input.limit);
+      const cursor = input.cursor ?? null;
+      const parameters = new URLSearchParams({ limit: String(limit) });
       if (input.cursor) parameters.set("cursor", input.cursor);
-      const page = decodePublicContentComments(await client.request<unknown>(
+      const page = validatedCommentPage(decodePublicContentComments(await client.request<unknown>(
         `/api/content/creations/${encodeURIComponent(contentId)}/comments?${parameters.toString()}`,
         { auth: "optional" },
-      ));
-      return { ...page,items:page.items.map((comment) => normalizeCommentAssets(comment, publicAssetOrigin)) };
+      )), contentId, limit, cursor);
+      return { ...page, items: page.items.map((comment) => normalizeCommentAssets(comment, publicAssetOrigin)) };
+    },
+
+    async listCommentsAuthority(contentIdInput, input = {}) {
+      const contentId = normalizedContentId(contentIdInput);
+      const limit = normalizedLimit(input.limit);
+      const cursor = input.cursor ?? null;
+      const parameters = new URLSearchParams({ limit: String(limit) });
+      if (cursor) parameters.set("cursor", cursor);
+      const read = await verifiedAuthorityRead(
+        client,
+        `/api/content/creations/${encodeURIComponent(contentId)}/comments?${parameters.toString()}`,
+        "content-comments",
+        (payload) => validatedCommentPage(decodePublicContentComments(payload), contentId, limit, cursor),
+      );
+      return {
+        ...read,
+        value: {
+          ...read.value,
+          items: read.value.items.map((comment) => normalizeCommentAssets(comment, publicAssetOrigin)),
+        },
+      };
     },
 
     async setFollow(creatorIdInput, active, idempotencyKeyInput) {

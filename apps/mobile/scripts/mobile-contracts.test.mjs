@@ -1567,6 +1567,67 @@ test("requires a server Request ID for every public-content mutation receipt",as
   await assert.rejects(repository.setReaction(publicContentFixture.id,"like",true,key),error=>isMobileApiError(error)&&error.code==="CONTENT_IDEMPOTENCY_RECEIPT_INVALID"&&error.traceId===traceId&&error.details.requestId===null);
 });
 
+test("separates anonymous public-content presentation from authenticated authority reads", async () => {
+  const requests = [];
+  const comment = {
+    id: "52000000-0000-4000-8000-000000000100",
+    creation_id: publicContentFixture.id,
+    parent_id: null,
+    author: { id: publicContentFixture.author.id, name: "IDO 用户", avatar_url: null },
+    body: "权威评论",
+    moderation_status: "active",
+    presentation_state: "active",
+    viewer_can_delete: true,
+    created_at: "2026-09-04T02:00:00.000Z",
+  };
+  const repository = createPublicContentRepository({
+    async request(path, options) {
+      requests.push({ transport: "presentation", path, options });
+      return publicContentFixture;
+    },
+    async requestWithMetadata(path, options) {
+      requests.push({ transport: "authority", path, options });
+      return {
+        data: path.includes("/comments") ? { items: [comment], next_cursor: null } : publicContentFixture,
+        status: 200,
+        clientRequestId: "client-authority",
+        requestId: path.includes("/comments") ? "server-comments" : "server-detail",
+        traceId: "trace-authority",
+        idempotencyKey: null,
+        idempotencyReplayed: null,
+      };
+    },
+  }, { publicAssetOrigin: "https://staging.fcztcx.com" });
+
+  await repository.getContent(publicContentFixture.id);
+  const detail = await repository.getContentAuthority(publicContentFixture.id);
+  const comments = await repository.listCommentsAuthority(publicContentFixture.id, { limit: 30 });
+
+  assert.equal(requests[0].transport, "presentation");
+  assert.equal(requests[0].options.auth, "optional");
+  for (const request of requests.slice(1)) {
+    assert.equal(request.transport, "authority");
+    assert.equal(request.options.auth, "required");
+    assert.equal(request.options.idempotencyKey, undefined);
+  }
+  assert.equal(detail.scope, "content-detail");
+  assert.equal(detail.requestId, "server-detail");
+  assert.equal(comments.scope, "content-comments");
+  assert.equal(comments.requestId, "server-comments");
+
+  const actions = await readFile(new URL("../src/features/content/usePublicContentActions.ts", import.meta.url), "utf8");
+  const commentController = await readFile(new URL("../src/features/content/usePublicContentComments.ts", import.meta.url), "utf8");
+  const mutationController = await readFile(new URL("../src/features/content/useContentMutationController.ts", import.meta.url), "utf8");
+  const feedback = await readFile(new URL("../src/features/content/ContentMutationFeedbackView.tsx", import.meta.url), "utf8");
+  assert.match(actions, /publicContent\.getContentAuthority\(content\.id\)/);
+  assert.match(commentController, /publicContent\.listCommentsAuthority\(contentId, \{ limit: 30 \}\)/);
+  assert.match(commentController, /publicContent\.getContentAuthority\(contentId\)/);
+  assert.match(commentController, /authorityEvidence/);
+  assert.match(mutationController, /authorityReads = command\.authorityEvidence\(authoritative\)/);
+  assert.match(feedback, /feedback\.authorityReads\.map/);
+  assert.match(feedback, /authorityLabel\(read\.scope\)/);
+});
+
 test("routes following, reactions, and comments through typed authenticated idempotent content operations", async () => {
   const requests = [];
   const commentFixture = {
@@ -1794,7 +1855,7 @@ test("switches configured Discover to the real feed without silently falling bac
   assert.match(connected, /usePublicContentFeed\(mode, contentFeedRevision\)/);
   assert.match(feed, /publicContent\.listRecommended/);
   assert.match(feed, /publicContent\.listFollowing/);
-  assert.match(actions, /publicContent\.getContent\(content\.id\)/);
+  assert.match(actions, /publicContent\.getContentAuthority\(content\.id\)/);
   assert.match(comments, /Promise\.all/);
   assert.match(comments, /publicContent\.listComments/);
   assert.match(repository, /requestWithMetadata/);

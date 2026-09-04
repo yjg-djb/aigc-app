@@ -18,6 +18,12 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
           {feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}
           {feedback.replayed ? " · 同键重放" : " · 首次处理"}
         </Text>
+        {feedback.authorityReads.map((read) => (
+          <Text key={read.scope} selectable style={styles.meta}>
+            {authorityLabel(read.scope)}权威 GET Request ID：{read.requestId}
+            {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
+          </Text>
+        ))}
       </View>
     );
   }
@@ -39,6 +45,18 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
       <Text style={styles.title}>{feedback.message}</Text>
       <Text style={styles.body}>{recovery}</Text>
       <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
+      {feedback.authorityReads.map((read) => (
+        <Text key={read.scope} selectable style={styles.meta}>
+          本次{authorityLabel(read.scope)}权威 GET Request ID：{read.requestId}
+          {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
+        </Text>
+      ))}
+      {feedback.authorityRefreshReads.map((read) => (
+        <Text key={read.scope} selectable style={styles.meta}>
+          已采用{authorityLabel(read.scope)}权威 GET Request ID：{read.requestId}
+          {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
+        </Text>
+      ))}
       {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
       {feedback.retryPolicy === "same-key"
         ? <Pressable accessibilityHint="复用上次幂等键并重读服务端权威互动状态" accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>使用同一请求重试并核对</Text></Pressable>
@@ -47,6 +65,10 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
           : null}
     </View>
   );
+}
+
+function authorityLabel(scope: "content-detail" | "content-comments"): string {
+  return scope === "content-detail" ? "作品详情" : "评论列表";
 }
 
 const styles = StyleSheet.create({

@@ -62,3 +62,15 @@ export type PublicContentMutationReceipt<T> = {
   readonly requestId: string;
   readonly traceId: string | null;
 };
+
+export type PublicContentAuthorityScope = "content-detail" | "content-comments";
+
+export type PublicContentAuthorityRead<T> = {
+  readonly value: T;
+  readonly scope: PublicContentAuthorityScope;
+  readonly clientRequestId: string;
+  readonly requestId: string;
+  readonly traceId: string | null;
+};
+
+export type PublicContentAuthorityEvidence = Omit<PublicContentAuthorityRead<unknown>, "value">;

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createSessionBoundIdempotencyKey, type MobileMutationOperation } from "../../platform/network/idempotencyKey.ts";
 import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";
 import { classifyContentMutationFailure, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";
+import type { PublicContentAuthorityEvidence } from "../../shared/content/publicContentTypes.ts";
 
 export type ContentMutationOperation = Extract<MobileMutationOperation,
   | "content-follow"
@@ -23,12 +24,15 @@ export type ContentMutationFeedback =
       readonly requestId: string;
       readonly traceId: string | null;
       readonly replayed: boolean;
+      readonly authorityReads: readonly PublicContentAuthorityEvidence[];
     }
   | ({
       readonly status: "failure";
       readonly operation: ContentMutationOperation;
       readonly targetId: string;
+      readonly authorityReads: readonly PublicContentAuthorityEvidence[];
       readonly authorityRefreshed: boolean;
+      readonly authorityRefreshReads: readonly PublicContentAuthorityEvidence[];
       readonly authorityRefreshFailure: ContentAuthorityRefreshFailure | null;
     } & ContentMutationFailure);
 
@@ -43,6 +47,7 @@ type MutationCommand<T> = {
     readonly replayed: boolean;
   }>;
   readAuthority(): Promise<T>;
+  authorityEvidence(value: T): readonly PublicContentAuthorityEvidence[];
   acceptAuthority(value: T): void;
   verifyAuthority(value: T): void;
 };
@@ -89,6 +94,7 @@ export function useContentMutationController(sessionBinding: string | null) {
     if (inFlight.current) return "failure";
     inFlight.current = true;
     const currentBinding = sessionBinding;
+    let authorityReads: readonly PublicContentAuthorityEvidence[] = [];
     try {
       const previous = pending.current;
       const reuse = retry && previous?.command.fingerprint === command.fingerprint && previous.command.operation === command.operation;
@@ -99,6 +105,7 @@ export function useContentMutationController(sessionBinding: string | null) {
       publish({ status: "submitting", operation: command.operation, targetId: command.targetId });
       const receipt = await command.mutate(idempotencyKey);
       const authoritative = await command.readAuthority();
+      authorityReads = command.authorityEvidence(authoritative);
       command.verifyAuthority(authoritative);
       if (!mounted.current || binding.current !== currentBinding) return "failure";
       command.acceptAuthority(authoritative);
@@ -111,18 +118,21 @@ export function useContentMutationController(sessionBinding: string | null) {
         requestId: receipt.requestId,
         traceId: receipt.traceId,
         replayed: receipt.replayed,
+        authorityReads,
       });
       return "success";
     } catch (error) {
       const failure = classifyContentMutationFailure(error);
       if (failure.retryPolicy !== "same-key") pending.current = null;
       let authorityRefreshed = false;
+      let authorityRefreshReads: readonly PublicContentAuthorityEvidence[] = [];
       let authorityRefreshFailure: ContentAuthorityRefreshFailure | null = null;
       if (failure.retryPolicy === "refresh") {
         const refresh = await refreshContentMutationAuthority(command.readAuthority);
         if (refresh.status === "success") {
           if (mounted.current && binding.current === currentBinding) {
             command.acceptAuthority(refresh.authority);
+            authorityRefreshReads = command.authorityEvidence(refresh.authority);
             authorityRefreshed = true;
           }
         } else {
@@ -130,7 +140,16 @@ export function useContentMutationController(sessionBinding: string | null) {
         }
       }
       if (mounted.current && binding.current === currentBinding) {
-        publish({ status: "failure", operation: command.operation, targetId: command.targetId, authorityRefreshed, authorityRefreshFailure, ...failure });
+        publish({
+          status: "failure",
+          operation: command.operation,
+          targetId: command.targetId,
+          authorityReads,
+          authorityRefreshed,
+          authorityRefreshReads,
+          authorityRefreshFailure,
+          ...failure,
+        });
       }
       return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {
