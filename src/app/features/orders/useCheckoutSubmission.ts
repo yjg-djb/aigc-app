@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 
-import { getAddress } from "../addresses/api";
 import { listCartSnapshot } from "../cart/api";
 import { productRequiresVariantSelection, type ProductItem } from "../catalog/viewModel";
 import { apiOrderToDisplayOrder, type DisplayOrder } from "../../utils/commerce";
@@ -98,7 +97,7 @@ export function useCheckoutSubmission({accountId,catalogLoading,cloudModeEnabled
     try{
       const recovered=await recoverCurrent(sessionBindingId,expectedRevision);
       if(recovered||revision.current!==expectedRevision)return recovered;
-      const [cart,address]=await Promise.all([listCartSnapshot(),getAddress(addressId)]);
+      const [cart,address]=await Promise.all([listCartSnapshot(),import("../addresses/api").then(module=>module.getAddress(addressId))]);
       if(revision.current!==expectedRevision)return null;
       const snapshot=createCheckoutAuthoritySnapshot(cart,address,items);
       const preflight=await preflightOrder(snapshot.command);

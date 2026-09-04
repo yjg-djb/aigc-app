@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, ChevronLeft, CircleCheckBig, ShieldCheck, Truck } from "lucide-react";
 import type { ProductVariant } from "../features/catalog/types";
 import type { ApiAddress } from "../features/addresses/types";
+import type { AddressMutationStatus,AddressReadStatus } from "../features/addresses/useAddresses";
 import type { DisplayOrder } from "../utils/commerce";
 import { CheckoutAddressPicker } from "./CheckoutAddressPicker";
 
@@ -25,7 +26,7 @@ export type CheckoutPagePayload = {
   source?: string;
 };
 
-export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone, onCustomize, onCreateAddress }: {
+export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone, onCustomize, onCreateAddress, addressReadStatus, addressMutation, onRetryAddresses }: {
   payload: CheckoutPagePayload;
   fallbackItem: CheckoutProductItem;
   addresses: ApiAddress[];
@@ -33,6 +34,9 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
   onDone: (order: DisplayOrder, addressId: string, idempotencyKey: string) => Promise<boolean>;
   onCustomize: (item: CheckoutProductItem) => void;
   onCreateAddress: (input: Omit<ApiAddress, "id">) => Promise<ApiAddress>;
+  addressReadStatus?:AddressReadStatus;
+  addressMutation?:AddressMutationStatus|null;
+  onRetryAddresses?:()=>void;
 }) {
   const items = payload.items.length ? payload.items : [fallbackItem];
   const primary = items[0];
@@ -126,7 +130,7 @@ export function CheckoutPage({ payload, fallbackItem, addresses, onBack, onDone,
           </div>
         </section>
 
-        <CheckoutAddressPicker addresses={addresses} selectedId={addressId} onSelect={setSelectedAddressId} onCreate={onCreateAddress} />
+        <CheckoutAddressPicker addresses={addresses} selectedId={addressId} onSelect={setSelectedAddressId} onCreate={onCreateAddress} readStatus={addressReadStatus} mutation={addressMutation} onRetryRead={onRetryAddresses} />
 
         <section className="mb-3 rounded-[24px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
           <div className="mb-3 flex items-center gap-2">

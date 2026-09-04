@@ -177,7 +177,7 @@ export default function App() {
     onNotice: showNotice,
     presentationDemo,
   });
-  const { items: addresses, create: createCheckoutAddress } = useAddresses({
+  const { items:addresses,create:createCheckoutAddress,refresh:refreshAddresses,readStatus:addressReadStatus,latestMutation:addressMutation } = useAddresses({
     accountId,
     catalogLoading,
     cloudModeEnabled,
@@ -500,6 +500,9 @@ export default function App() {
               onDone={(order, addressId, idempotencyKey) => completeCheckout(order, checkoutPayload.items, addressId, idempotencyKey)}
               onCustomize={item => goCustomize(item as ProductItem)}
               onCreateAddress={createCheckoutAddress}
+              addressReadStatus={addressReadStatus}
+              addressMutation={addressMutation}
+              onRetryAddresses={()=>{void refreshAddresses();}}
             />
           </Suspense>
         )}
