@@ -1,5 +1,5 @@
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
-import { apiRequest, apiRequestWithMetadata } from "../../services/httpClient";
+import { ApiRequestError,apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
 import { decodeAiGuideResponse,normalizeAiGuideRequest } from "./guideContract";
 import type { AiDesignConcept, AiGenerationBudget, AiGuideResponse, DesignSessionDetail, DisplayGenerationSession, GenerateProductInput, GeneratedAsset, GenerationJobStatus, GenerateSceneInput, GuideProductInput, RecentCreativeTemplate } from "./types";
 
@@ -8,6 +8,10 @@ const GENERATION_STATUSES=new Set(["queued","processing","completed","failed","c
 function generationProtocolError(message:string,requestId:string|null):Error{return new Error(requestId?`${message}（Trace ID：${requestId}）`:message);}
 function aiIdentifier(value:string,label:string):string{const normalized=value.trim().toLowerCase();if(!UUID.test(normalized))throw new Error(`${label}无效`);return normalized;}
 function generationKey(value:string):string{return aiIdentifier(value,"AI 生成幂等键");}
+function assertGenerationMediaReferences(input:GenerateProductInput|GenerateSceneInput):void{
+  const references=[input.sourceImageUrl,input.referenceImage,...("productImageUrls" in input?input.productImageUrls??[]:[])];
+  if(references.some(reference=>typeof reference==="string"&&/^(?:data|blob):/iu.test(reference.trim())))throw new ApiRequestError("真实 AI 生成不接受未上传的本地媒体，本次未发送任何请求",0,"AI_EMBEDDED_MEDIA_FORBIDDEN",null);
+}
 function decodeGenerationJob(value:unknown,requestId:string|null):GenerationJobStatus{
   if(!value||typeof value!=="object"||Array.isArray(value))throw generationProtocolError("AI 生成权威响应格式无效",requestId);
   const source=value as Record<string,unknown>,generationId=String(source.generationId||"").trim().toLowerCase(),status=String(source.status||""),mode=String(source.mode||""),model=String(source.model||""),billing=source.billing;
@@ -21,6 +25,7 @@ async function waitForGeneration(initial:GenerationJobStatus):Promise<GeneratedA
 
 function sameBilling(left:GenerationJobStatus["billing"],right:GenerationJobStatus["billing"]):boolean{return left===null&&right===null||Boolean(left&&right&&left.estimatedCredits===right.estimatedCredits&&left.priceVersion===right.priceVersion&&left.failurePolicy===right.failurePolicy);}
 async function admitGeneration(task:"product-generation"|"display-generation",input:GenerateProductInput|GenerateSceneInput,idempotencyKey:string):Promise<GenerationJobStatus>{
+  assertGenerationMediaReferences(input);
   const key=generationKey(idempotencyKey),response=await apiRequestWithMetadata<unknown>("/api/ai/orchestrate",{method:"POST",headers:{"Idempotency-Key":key},body:JSON.stringify({task,input:{...input,idempotency_key:key}})});
   if(response.idempotencyKey!==key||response.idempotencyReplayed===null)throw generationProtocolError("AI 生成写入缺少可验证的幂等回执，当前结果尚未确认",response.requestId);
   const receipt=decodeGenerationJob(response.data,response.requestId);
@@ -37,6 +42,7 @@ export async function generateProductDesign(input: GenerateProductInput, idempot
     const queued=await admitGeneration("product-generation",input,idempotencyKey);
     return waitForGeneration(queued);
   } catch (error) {
+    if(error instanceof ApiRequestError&&error.code==="AI_EMBEDDED_MEDIA_FORBIDDEN")throw error;
     if (presentationDemoEnabled && input.sourceImageUrl) {
       return {
         generationId: `demo-${Date.now()}`,
@@ -249,6 +255,7 @@ type DisplaySessionCreateInput={workKey:string;title:string;productType:string;s
 function normalizeDisplayCreateInput(input:DisplaySessionCreateInput):DisplaySessionCreateInput{
   if(!DISPLAY_SUBJECT_KINDS.includes(input.subjectKind))throw new Error("展示主体类型无效");
   const generationSource=designRecord(input.generationInput,"展示生成参数"),generationInput={...generationSource,title:templateText(generationSource.title,"展示生成名称",160),productType:templateText(generationSource.productType,"展示生成品类",120),prompt:templateText(generationSource.prompt,"展示生成要求",5000)} as GenerateSceneInput;
+  assertGenerationMediaReferences(generationInput);
   let serialized:string;try{serialized=JSON.stringify(generationInput);}catch{throw new Error("展示生成参数无法序列化");}if(serialized.length>14*1024*1024)throw new Error("展示生成参数过大");
   return{workKey:templateText(input.workKey,"展示作品标识",200),title:templateText(input.title,"展示名称",160),productType:templateText(input.productType,"产品类型",120),subjectKind:input.subjectKind,scenePreset:templateText(input.scenePreset,"场景预设",120),generationInput};
 }

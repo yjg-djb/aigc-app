@@ -97,7 +97,6 @@ export function ProductDetailPage({
   const [scene, setScene] = useState(0);
   const [followed, setFollowed] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [shared, setShared] = useState(false);
   const {
     currentDetail:currentCommerceDetail,loadState:commerceState,loadError:commerceError,retry:retryCommerceDetail,detailRequestId,
     variantPageState,variantPageError,variantRequestId,variantPageNumber,variantHasPrevious,variantHasNext,
@@ -263,11 +262,10 @@ export function ProductDetailPage({
           <button onClick={() => onToggleSave(item.id)} aria-label={liked ? "取消收藏" : "收藏商品"} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-transform active:scale-90">
             <Heart size={16} className={liked ? "fill-red-500 text-red-500" : "text-gray-600"} />
           </button>
-          <button onClick={() => { setShared(true); window.setTimeout(() => setShared(false), 1800); }} aria-label="分享商品" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur-sm transition-transform active:scale-90">
-            <Share2 size={16} className={shared ? "text-teal-600" : "text-gray-600"} />
+          <button type="button" disabled aria-label="商品分享暂未开放" title="商品分享暂未开放" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm backdrop-blur-sm disabled:opacity-60">
+            <Share2 size={16} />
           </button>
         </div>
-        {shared && <div className="absolute right-4 top-[92px] rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-teal-700 shadow-sm">分享信息已准备</div>}
         <div className="absolute left-4 top-[96px] flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[10px] font-extrabold text-white backdrop-blur-md">
           {customizable && <Sparkles size={11} />}
           {customizable ? "AI 创作模板" : "成品设计 · 直接购买"}

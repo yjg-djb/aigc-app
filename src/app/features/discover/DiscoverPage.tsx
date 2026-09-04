@@ -34,8 +34,7 @@ import { CREATORS, getCreatorMeta } from "./creatorFixtures";
 import { presentationDemoEnabled } from "../../runtime/runtimeMode";
 import { UnifiedSearchPanel } from "./UnifiedSearchPanel";
 import type { DiscoverySearchResult } from "./types";
-import { recordContentShare } from "../content/api";
-import type { ContentFeedItem,ContentShareChannel } from "../content/types";
+import type { ContentFeedItem } from "../content/types";
 import { usePublicContentInteractions } from "../content/usePublicContentInteractions";
 import { usePublicContentFeed } from "../content/usePublicContentFeed";
 import { PublicContentCommentsSheet } from "./PublicContentReadSections";
@@ -99,7 +98,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const [localComments, setLocalComments] = useState<Record<string, string[]>>({});
   const [remoteCommentCounts,setRemoteCommentCounts]=useState<Record<string,number>>({});
   const [shareOpen, setShareOpen] = useState<ShareItem | null>(null);
-  const [shareCopied, setShareCopied] = useState(false);
+  const [sharePreviewNotice, setSharePreviewNotice] = useState(false);
   const [quickBuyItem, setQuickBuyItem] = useState<ProductItem | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [heroSheetState, setHeroSheetState] = useState<SheetState>("collapsed");
@@ -403,9 +402,9 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
   const formatCount = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : String(n);
   const nextSheetState = (state: SheetState): SheetState => state === "collapsed" ? "half" : state === "half" ? "full" : "half";
   const previousSheetState = (state: SheetState): SheetState => state === "full" ? "half" : "collapsed";
-  const openShare = (item: ShareItem) => {
+  const openContent = (item: ShareItem) => {
     if (item.kind === "product") onDetail(item.product);
-    else setShareOpen(item);
+    else onContentDetail(item);
   };
   const openComments=(item:ShareItem)=>{setHeroSheetState("collapsed");setCommentOpen(item);};
   const commentSamples = [
@@ -633,7 +632,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     const product = item.product;
     return (
       <article className="bg-card overflow-hidden shadow-sm" style={{borderRadius:18,border:SOFT_BORDER}}>
-        <button onClick={() => openShare(item)} className="relative block h-[188px] w-full text-left">
+        <button onClick={() => openContent(item)} className="relative block h-[188px] w-full text-left">
           <img src={item.cover} alt={item.title} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/64 via-black/10 to-transparent" />
           <span className="absolute left-2.5 top-2.5 rounded-full bg-white/94 px-2.5 py-1 text-[9px] font-bold text-foreground">{item.tag}</span>
@@ -644,7 +643,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
           )}
         </button>
         <div className="p-2.5">
-          <button onClick={() => openShare(item)} className="block w-full text-left">
+          <button onClick={() => openContent(item)} className="block w-full text-left">
             <h3 className="font-extrabold text-[13px] leading-snug">{item.title}</h3>
             <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground line-clamp-2">{item.desc}</p>
           </button>
@@ -687,7 +686,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
     return (
       <article className="bg-[#101827] text-white overflow-hidden shadow-sm" style={{borderRadius:18,border:"1px solid rgba(255,255,255,0.08)"}}>
         <div className="relative h-[264px] overflow-hidden">
-          <button onClick={() => openShare(item)} className="relative block h-full w-full text-left">
+          <button onClick={() => openContent(item)} className="relative block h-full w-full text-left">
             <img src={item.cover} alt={item.title} className="w-full h-full object-cover opacity-90" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/78 via-black/10 to-transparent" />
             <span className="absolute left-2.5 top-2.5 rounded-full bg-white/94 px-2.5 py-1 text-[9px] font-bold text-foreground">{item.tag}</span>
@@ -699,7 +698,7 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
           <RelatedProductSheet state={sheetState} setState={setSheetState} products={[product]} />
         </div>
         <div className="p-2.5">
-          <button onClick={() => openShare(item)} className="block w-full text-left">
+          <button onClick={() => openContent(item)} className="block w-full text-left">
             <h3 className="font-extrabold text-[13px] leading-snug">{item.title}</h3>
             <p className="mt-1 text-[11px] leading-relaxed text-white/68 line-clamp-2">{item.desc}</p>
           </button>
@@ -872,11 +871,12 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
                 </button>
                 <button
                   onClick={() => { setHeroSheetState("collapsed"); setShareOpen(currentStory); }}
-                  className="flex min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95"
-                  aria-label="分享视频"
+                  disabled={!presentationDemoEnabled}
+                  className="flex min-h-11 min-w-11 flex-col items-center gap-1 text-[12px] font-extrabold transition-transform active:scale-95 disabled:opacity-55"
+                  aria-label={presentationDemoEnabled?"打开演示分享预览":"分享暂未开放"}
                 >
                   <Share2 size={25} className="text-white" />
-                  分享
+                  {presentationDemoEnabled?"分享预览":"暂未开放"}
                 </button>
                 <button
                   onClick={() => setMusicOn(value => !value)}
@@ -942,19 +942,21 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
         commentSamples={commentSamples}
       />}
 
-      {shareOpen && (
+      {presentationDemoEnabled&&shareOpen && (
         <div className="absolute inset-0 z-50 flex items-end" style={{background:"rgba(8,12,26,0.24)"}}>
           <div className="w-full rounded-t-[26px] bg-card/98 px-5 pt-3 pb-7 shadow-[0_-20px_52px_rgba(15,23,42,0.22)] ring-1 ring-white/70 backdrop-blur-2xl">
             <span className="mx-auto mb-3 block h-1.5 w-11 rounded-full bg-slate-300" />
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[17px] font-extrabold leading-tight">分享视频</p>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{shareOpen.title} · 分享场景和同款产品</p>
+                <p className="text-[17px] font-extrabold leading-tight">分享界面预览</p>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{shareOpen.title} · 仅演示布局</p>
               </div>
-              <button onClick={() => { setShareOpen(null); setShareCopied(false); }} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-muted" aria-label="关闭分享">
+              <button onClick={() => { setShareOpen(null); setSharePreviewNotice(false); }} className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-muted" aria-label="关闭分享预览">
                 <X size={14} />
               </button>
             </div>
+
+            <p className="mb-4 rounded-xl bg-amber-50 p-3 text-[11px] font-bold leading-5 text-amber-900" role="status">演示界面，不会调用系统分享、复制、下载或服务端写入。</p>
 
             <div className="mb-4 flex items-center gap-3 rounded-[18px] bg-muted/45 p-2.5">
               <img src={shareOpen.cover} alt={shareOpen.title} className="h-16 w-16 flex-shrink-0 rounded-[14px] object-cover" />
@@ -966,21 +968,15 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
 
             <div className="grid grid-cols-4 gap-2">
               {[
-                { label:"微信", desc:"分享给好友", Icon:Share2,channel:"wechat" as ContentShareChannel },
-                { label:"海报", desc:"生成场景卡", Icon:ImageIcon,channel:"poster" as ContentShareChannel },
-                { label:"链接", desc:"复制链接", Icon:ChevronRight,channel:"link" as ContentShareChannel },
-                { label:"保存", desc:"保存视频", Icon:Download,channel:"download" as ContentShareChannel },
-              ].map(({label, desc, Icon,channel}) => (
+                { label:"微信", desc:"演示好友入口", Icon:Share2 },
+                { label:"海报", desc:"演示海报入口", Icon:ImageIcon },
+                { label:"链接", desc:"演示链接入口", Icon:ChevronRight },
+                { label:"保存", desc:"演示保存入口", Icon:Download },
+              ].map(({label, desc, Icon}) => (
                 <button
                   key={label}
-                  onClick={() => {
-                    if(remoteId(shareOpen.id))void recordContentShare(shareOpen.id,channel);
-                    if (label === "链接") {
-                      setShareCopied(true);
-                      setTimeout(() => setShareCopied(false), 1600);
-                    }
-                  }}
-                  className="rounded-[16px] bg-background p-3 text-center shadow-sm ring-1 ring-slate-200/70 transition-transform active:scale-95"
+                  onClick={() => setSharePreviewNotice(true)}
+                  className="min-h-11 rounded-[16px] bg-background p-3 text-center shadow-sm ring-1 ring-slate-200/70 transition-transform active:scale-95"
                 >
                   <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full text-white" style={{background:AG}}>
                     <Icon size={16} />
@@ -991,9 +987,9 @@ export function DiscoverPage({ products, fallbackProducts, getProductById, onNav
               ))}
             </div>
 
-            {shareCopied && (
-              <div className="mt-3 rounded-full bg-emerald-50 px-3 py-2 text-center text-[11px] font-extrabold text-emerald-700">
-                已复制分享链接
+            {sharePreviewNotice && (
+              <div className="mt-3 rounded-full bg-amber-50 px-3 py-2 text-center text-[11px] font-extrabold text-amber-800" role="status" aria-live="polite">
+                仅完成界面预览，未执行任何分享、复制、下载或计数写入
               </div>
             )}
           </div>

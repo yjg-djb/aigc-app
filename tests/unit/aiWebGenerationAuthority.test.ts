@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
+const { ApiRequestError,apiRequest, apiRequestWithMetadata } = vi.hoisted(() => ({
+  ApiRequestError:class ApiRequestError extends Error{status:number;code:string|null;traceId:string|null;constructor(message:string,status:number,code:string|null,traceId:string|null){super(message);this.status=status;this.code=code;this.traceId=traceId;}},
   apiRequest: vi.fn(),
   apiRequestWithMetadata: vi.fn(),
 }));
 
-vi.mock("../../src/app/services/httpClient", () => ({ apiRequest, apiRequestWithMetadata }));
+vi.mock("../../src/app/services/httpClient", () => ({ ApiRequestError,apiRequest, apiRequestWithMetadata }));
 
 import { analyzeDesignIntent, applyDesignCandidate, cancelDesignCandidate, cancelDisplayGenerationSession, cancelGeneration, createDesignSession, createDisplayGenerationSession, generateDesignCandidate, generateDesignStrategies, generateDisplayScene, generateProductDesign, guideProductDesign, queueDisplayGenerationAngle, recordRecentCreativeTemplate, resetDesignCandidate, retryDesignCandidate,shouldRetainGuideIntent } from "../../src/app/features/ai/api";
 
@@ -70,6 +71,14 @@ describe("Web AI generation authority", () => {
     expect(apiRequestWithMetadata).toHaveBeenCalledWith("/api/ai/orchestrate",expect.objectContaining({
       headers:{"Idempotency-Key":key},body:JSON.stringify({task:"display-generation",input:{...input,idempotency_key:key}}),
     }));
+  });
+
+  it("rejects embedded generation media before every Web AI transport",async()=>{
+    const embedded="data:image/png;base64,aW1hZ2U=";
+    await expect(generateProductDesign({...productInput,referenceImage:embedded},key)).rejects.toMatchObject({code:"AI_EMBEDDED_MEDIA_FORBIDDEN",status:0,traceId:null});
+    await expect(generateDisplayScene({title:"试穿",productType:"外套",sourceImageUrl:"blob:https://example.test/local-preview",prompt:"正面视图"},key)).rejects.toMatchObject({code:"AI_EMBEDDED_MEDIA_FORBIDDEN",status:0,traceId:null});
+    await expect(createDisplayGenerationSession({workKey:"work-one",title:"三视图",productType:"外套",subjectKind:"person",scenePreset:"studio",generationInput:{title:"外套展示",productType:"外套",sourceImageUrl:"https://assets.example.test/jacket.webp",referenceImage:embedded,prompt:"正面视图"}},key)).rejects.toMatchObject({code:"AI_EMBEDDED_MEDIA_FORBIDDEN",status:0,traceId:null});
+    expect(apiRequestWithMetadata).not.toHaveBeenCalled();
   });
 
   it("creates a display session with one caller-owned front intent and an exact authority read",async()=>{

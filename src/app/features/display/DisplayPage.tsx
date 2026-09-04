@@ -55,11 +55,9 @@ export function DisplayPage({
   const [sceneGeneratingAngles, setSceneGeneratingAngles] = useState<DisplayViewAngle[]>([]);
   const [sceneGenerating, setSceneGenerating] = useState(false);
   const [sceneError, setSceneError] = useState("");
-  const [shareStatus, setShareStatus] = useState("");
   const [matchedProductsOpen, setMatchedProductsOpen] = useState(false);
   const modelUploadRef = useRef<HTMLInputElement>(null);
   const sceneUploadRef = useRef<HTMLInputElement>(null);
-  const shareStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const generationIntents = useRef(createAiGenerationIntentRegistry()).current;
 
   const systemModels = [
@@ -418,38 +416,6 @@ export function DisplayPage({
     reader.readAsDataURL(file);
   };
 
-  const showShareStatus = (message: string) => {
-    setShareStatus(message);
-    if (shareStatusTimer.current) clearTimeout(shareStatusTimer.current);
-    shareStatusTimer.current = setTimeout(() => setShareStatus(""), 2200);
-  };
-
-  useEffect(() => () => {
-    if (shareStatusTimer.current) clearTimeout(shareStatusTimer.current);
-  }, []);
-
-  const handleSharePreview = async () => {
-    if (!primaryWork) return;
-    const title = `${primaryWork.title} · 智定意展示预览`;
-    const text = `我正在用「${previewContextLabel}」预览${previewWorks.map(work => work.title).join("、")}，当前为${displayAngleLabel}视图。`;
-    try {
-      if (navigator.share) {
-        await navigator.share({title, text, url:window.location.href});
-        showShareStatus("分享面板已打开");
-        return;
-      }
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(`${title}\n${text}\n${window.location.href}`);
-        showShareStatus("分享内容已复制");
-        return;
-      }
-      showShareStatus("当前浏览器暂不支持分享");
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      showShareStatus("分享失败，请稍后重试");
-    }
-  };
-
   const requestSceneGeneration = async (scope:string,input:Parameters<typeof generateDisplayScene>[0]) => {
     const fingerprint=fingerprintAiGeneration(scope,input),key=generationIntents.keyFor(fingerprint);
     const result=await generateDisplayScene(input,key);
@@ -649,11 +615,12 @@ export function DisplayPage({
                   <RotateCw size={15} className={sceneGeneratingAngles.some(angle => angle !== "front") ? "animate-spin" : ""} />
                 </button>
                 <button
-                  onClick={() => void handleSharePreview()}
-                  className="compact-icon-action compact-icon-tooltip-down-left flex h-9 w-9 items-center justify-center rounded-full bg-white/92 text-slate-800 shadow-sm backdrop-blur-xl"
-                  aria-label="分享当前预览"
-                  title="分享当前预览"
-                  data-tooltip="分享当前预览"
+                  type="button"
+                  disabled
+                  className="compact-icon-action compact-icon-tooltip-down-left flex h-11 w-11 items-center justify-center rounded-full bg-white/92 text-slate-500 shadow-sm backdrop-blur-xl disabled:opacity-60"
+                  aria-label="展示预览分享暂未开放"
+                  title="展示预览分享暂未开放"
+                  data-tooltip="分享暂未开放"
                 >
                   <Share2 size={15} />
                 </button>
@@ -729,15 +696,6 @@ export function DisplayPage({
                 >
                   {sceneError}
                 </button>
-              )}
-              {shareStatus && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="absolute left-1/2 top-16 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-950/82 px-4 py-2 text-[10px] font-extrabold text-white shadow-lg backdrop-blur-xl"
-                >
-                  {shareStatus}
-                </div>
               )}
           </section>
         ) : (

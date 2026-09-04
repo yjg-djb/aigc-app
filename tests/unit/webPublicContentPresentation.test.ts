@@ -6,7 +6,7 @@ const {ApiRequestError,apiRequest,apiRequestWithMetadata}=vi.hoisted(()=>({
 }));
 vi.mock("../../src/app/services/httpClient",()=>({ApiRequestError,apiRequest,apiRequestWithMetadata}));
 
-import { createContentComment,getPublicContent,listPublicContentComments,listPublicContentFeed,setContentFollow,setContentReaction } from "../../src/app/features/content/api";
+import { createContentComment,getPublicContent,listPublicContentComments,listPublicContentFeed,recordContentShare,setContentFollow,setContentReaction,submitContentReport } from "../../src/app/features/content/api";
 import { assertPublicContentDetail,mergePublicContentCommentPage,mergePublicContentFeedPage } from "../../src/app/features/content/publicContentPresentation";
 import type { ContentComment,ContentFeedItem } from "../../src/app/features/content/types";
 
@@ -100,5 +100,11 @@ describe("web public content presentation reads",()=>{
       .mockResolvedValueOnce(metadata({...feedItem(),viewer_following:false},"follow-authority-mismatch"));
     await expect(setContentFollow(authorId,creationId,true,key)).rejects.toMatchObject({code:"CONTENT_INTERACTION_MUTATION_AUTHORITY_MISMATCH",traceId:"follow-authority-mismatch"});
     await expect(setContentReaction(creationId,"like",true,"not-a-key")).rejects.toMatchObject({code:"CONTENT_INTERACTION_INTENT_INVALID",status:0});
+  });
+
+  it("fails closed before transport for deferred consumer sharing and reporting",async()=>{
+    await expect(recordContentShare(creationId,"link")).rejects.toMatchObject({code:"CONTENT_SHARE_DISABLED",status:0,traceId:null});
+    await expect(submitContentReport({resource_type:"creation",resource_id:creationId,category:"spam",details:"不得发送"})).rejects.toMatchObject({code:"CONTENT_REPORT_DISABLED",status:0,traceId:null});
+    expect(apiRequest).not.toHaveBeenCalled();expect(apiRequestWithMetadata).not.toHaveBeenCalled();
   });
 });

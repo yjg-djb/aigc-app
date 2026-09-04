@@ -32,7 +32,7 @@ export function CreatorDetailView({ item, onBack, onProduct, onContent, onCustom
           aria-label="返回">
           <ChevronLeft size={18} />
         </button>
-        <button className="absolute right-4 top-12 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 shadow-sm" aria-label="分享作者">
+        <button type="button" disabled className="absolute right-4 top-12 flex h-11 w-11 items-center justify-center rounded-full bg-white/92 shadow-sm disabled:opacity-60" aria-label="作者分享暂未开放" title="作者分享暂未开放">
           <Share2 size={16} />
         </button>
         <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">
