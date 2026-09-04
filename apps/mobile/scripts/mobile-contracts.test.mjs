@@ -4259,3 +4259,23 @@ test("renders real notification pagination, session fencing, authority rereads, 
   assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/重试同一写入意图/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试同一偏好意图/);
 });
+
+test("binds notification mutation receipts to bounded authority and visible recovery evidence",async()=>{
+  const [controller,authority,view,preferences]=await Promise.all([
+    readFile(new URL("../src/features/profile/useNotificationCenter.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/shared/notifications/notificationMutationAuthority.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/ProfileNotifications.tsx",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/NotificationPreferencesSwitches.tsx",import.meta.url),"utf8"),
+  ]);
+  assert.match(controller,/verifyNotificationReadReceipt\(command\.ids,receipt\)/);
+  assert.match(controller,/readNotificationMutationAuthority\([^;]+PAGE_SIZE,MAX_LOADED\)/s);
+  assert.match(controller,/verifyNotificationPreferenceReceipt\(command,receipt\)/);
+  assert.match(controller,/compareNotificationPreferenceAuthority\(receipt,authority\)/);
+  assert.doesNotMatch(controller,/acknowledged\.has\(item\.id\)\?\{\.\.\.item,isRead:true\}/);
+  assert.match(authority,/while \(items\.size < maxLoaded\)/);
+  assert.match(authority,/NOTIFICATION_READ_AUTHORITY_INCOMPLETE/);
+  assert.match(authority,/NOTIFICATION_PREFERENCES_AUTHORITY_STALE/);
+  assert.match(view,/已接纳回执 Request ID/);
+  assert.match(preferences,/权威重读失败/);
+  assert.match(preferences,/安全登录/);
+});

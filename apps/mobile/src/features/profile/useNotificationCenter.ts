@@ -3,14 +3,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";
 import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { MobileApiError,isMobileApiError } from "../../platform/network/apiError.ts";
+import { isMobileApiError } from "../../platform/network/apiError.ts";
+import {
+  compareNotificationPreferenceAuthority,
+  readNotificationMutationAuthority,
+  verifyNotificationPreferenceReceipt,
+  verifyNotificationReadReceipt,
+} from "../../shared/notifications/notificationMutationAuthority.ts";
 import { notifications } from "../../shared/notifications/notifications.ts";
 import type { MobileNotification, MobileNotificationPreferences } from "../../shared/notifications/notificationTypes.ts";
 
 const PAGE_SIZE=20;
 const MAX_LOADED=100;
 
-export type NotificationFailure={readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};
+export type NotificationFailure={readonly status:"authentication-required"|"offline"|"error";readonly message:string;readonly code:string;readonly traceId:string|null;readonly retryable:boolean};
+export type NotificationReceiptEvidence={readonly requestId:string;readonly traceId:string|null};
 export type NotificationCenterState=
   | {readonly status:"loading"}
   | {readonly status:"authentication-required";readonly failure:NotificationFailure}
@@ -21,16 +28,16 @@ export type NotificationCenterState=
 export type NotificationMutationState=
   | {readonly status:"idle"}
   | {readonly status:"submitting";readonly message:string}
-  | {readonly status:"success";readonly message:string}
-  | {readonly status:"error";readonly failure:NotificationFailure};
+  | {readonly status:"success";readonly message:string;readonly receipt?:NotificationReceiptEvidence}
+  | {readonly status:"error";readonly failure:NotificationFailure;readonly receipt?:NotificationReceiptEvidence;readonly authorityFailure?:NotificationFailure};
 
 type PendingRead={readonly ids:readonly string[];readonly key:string};
 type PendingPreferences={readonly value:Omit<MobileNotificationPreferences,"version"|"updatedAt">;readonly expectedVersion:number;readonly key:string};
 
 function failure(error:unknown,message:string):NotificationFailure{
   const state=classifyMobileAccountReadFailure(error,message);
-  if(state.status==="loading"||state.status==="ready")return{message,code:"NOTIFICATION_OPERATION_FAILED",traceId:null,retryable:true};
-  return{message:state.message,code:state.code,traceId:state.traceId,retryable:state.retryable};
+  if(state.status==="loading"||state.status==="ready")return{status:"error",message,code:"NOTIFICATION_OPERATION_FAILED",traceId:null,retryable:true};
+  return{status:state.status,message:state.message,code:state.code,traceId:state.traceId,retryable:state.retryable};
 }
 
 function sort(items:readonly MobileNotification[]):readonly MobileNotification[]{return[...items].sort((left,right)=>right.createdAt.localeCompare(left.createdAt)||right.id.localeCompare(left.id));}
@@ -92,19 +99,20 @@ export function useNotificationCenter(){
   const executeRead=useCallback(async(command:PendingRead)=>{
     if(readInFlight.current)return;
     const requestedScope=scope;readInFlight.current=true;readOwner.current=requestedScope;setReadMutationState({scope:requestedScope,value:{status:"submitting",message:"正在提交已读状态并重读权威通知…"}});
+    let receiptEvidence:NotificationReceiptEvidence|undefined;
     try{
       const receipt=await notifications.markRead(command.ids,command.key);
-      const authority=await notifications.listPage({limit:PAGE_SIZE});
+      verifyNotificationReadReceipt(command.ids,receipt);
+      receiptEvidence={requestId:receipt.requestId,traceId:receipt.traceId};
+      const authority=await readNotificationMutationAuthority((input)=>notifications.listPage(input),command.ids,PAGE_SIZE,MAX_LOADED);
       if(scopeRef.current!==requestedScope)return;
-      const acknowledged=new Set(receipt.value.notificationIds);
       setSnapshot(current=>{
         if(current.scope!==requestedScope||(current.state.status!=="content"&&current.state.status!=="empty"))return current;
-        const byId=new Map(current.state.items.map(item=>[item.id,acknowledged.has(item.id)?{...item,isRead:true}:item]));for(const item of authority.items)byId.set(item.id,item);
-        const items=sort([...byId.values()]).slice(0,MAX_LOADED);
-        return{...current,state:items.length?{status:"content",items,unreadCount:authority.unreadCount,nextCursor:authority.nextCursor,capped:false}:{status:"empty",items:[],unreadCount:authority.unreadCount,nextCursor:null,capped:false}};
+        const items=sort(authority.items).slice(0,MAX_LOADED);
+        return{...current,state:items.length?{status:"content",items,unreadCount:authority.unreadCount,nextCursor:authority.capped?null:authority.nextCursor,capped:authority.capped}:{status:"empty",items:[],unreadCount:authority.unreadCount,nextCursor:null,capped:false}};
       });
-      pendingRead.current=null;setReadMutationState({scope:requestedScope,value:{status:"success",message:`已确认 ${receipt.value.updatedCount} 条通知的权威已读状态。`}});
-    }catch(error:unknown){if(scopeRef.current===requestedScope)setReadMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,"通知已读状态提交失败，请保留原意图后重试。")} });}
+      pendingRead.current=null;setReadMutationState({scope:requestedScope,value:{status:"success",message:`已确认 ${command.ids.length} 条通知的权威已读状态。`,receipt:receiptEvidence}});
+    }catch(error:unknown){if(scopeRef.current===requestedScope)setReadMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,receiptEvidence?"服务端已接纳已读写入，但权威重读失败；请复用同一意图重新核对。":"通知已读状态提交失败，请保留原意图后重试。"),receipt:receiptEvidence} });}
     finally{if(readOwner.current===requestedScope){readInFlight.current=false;readOwner.current=null;}}
   },[scope]);
 
@@ -120,17 +128,24 @@ export function useNotificationCenter(){
   const executePreferences=useCallback(async(command:PendingPreferences)=>{
     if(preferenceInFlight.current)return;
     const requestedScope=scope;preferenceInFlight.current=true;preferenceOwner.current=requestedScope;setPreferenceMutationState({scope:requestedScope,value:{status:"submitting",message:"正在保存并重读通知偏好…"}});
+    let receiptEvidence:NotificationReceiptEvidence|undefined;
     try{
       const receipt=await notifications.updatePreferences(command.value,command.expectedVersion,command.key);
+      verifyNotificationPreferenceReceipt(command,receipt);
+      receiptEvidence={requestId:receipt.requestId,traceId:receipt.traceId};
       const authority=await notifications.getPreferences();
       if(scopeRef.current!==requestedScope)return;
-      if(authority.version!==receipt.value.version||authority.followEnabled!==command.value.followEnabled||authority.interactionEnabled!==command.value.interactionEnabled||authority.includeMessagePreview!==command.value.includeMessagePreview)throw new MobileApiError({kind:"protocol",code:"NOTIFICATION_PREFERENCES_AUTHORITY_MISMATCH",message:"通知偏好权威重读与写入回执不一致。",traceId:receipt.traceId});
+      const authorityState=compareNotificationPreferenceAuthority(receipt,authority);
       setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);
-      pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"success",message:"通知偏好已由服务端确认。"}});
+      pendingPreferences.current=null;
+      setPreferenceMutationState({scope:requestedScope,value:authorityState==="confirmed"
+        ?{status:"success",message:"通知偏好已由服务端确认。",receipt:receiptEvidence}
+        :{status:"error",failure:{status:"error",message:"通知偏好已在写入后继续更新，已采用最新服务端值；请确认后重新选择。",code:"NOTIFICATION_PREFERENCES_AUTHORITY_ADVANCED",traceId:receipt.traceId,retryable:false},receipt:receiptEvidence}});
     }catch(error:unknown){
       if(scopeRef.current===requestedScope&&isMobileApiError(error)&&error.code==="NOTIFICATION_PREFERENCES_VERSION_CONFLICT"){
-        try{const authority=await notifications.getPreferences();if(scopeRef.current===requestedScope){setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:{message:"通知偏好已在其他设备更新，已采用服务端值；请确认后重新选择。",code:error.code,traceId:error.traceId,retryable:false}}});}}catch(readError:unknown){if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:failure(readError,"通知偏好版本冲突且权威重读失败，请重新进入后再试。")} });}
-      }else if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,"通知偏好保存失败，请保留原意图后重试。")} });
+        const conflict=failure(error,"通知偏好已在其他设备更新。");
+        try{const authority=await notifications.getPreferences();if(scopeRef.current===requestedScope){setSnapshot(current=>current.scope===requestedScope?{...current,preferences:authority}:current);pendingPreferences.current=null;setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:{...conflict,message:"通知偏好已在其他设备更新，已采用服务端值；请确认后重新选择。",retryable:false}}});}}catch(readError:unknown){if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:conflict,authorityFailure:failure(readError,"通知偏好版本冲突且权威重读失败，请重新进入后再试。")} });}
+      }else if(scopeRef.current===requestedScope)setPreferenceMutationState({scope:requestedScope,value:{status:"error",failure:failure(error,receiptEvidence?"服务端已接纳偏好写入，但权威重读失败；请复用同一意图重新核对。":"通知偏好保存失败，请保留原意图后重试。"),receipt:receiptEvidence} });
     }
     finally{if(preferenceOwner.current===requestedScope){preferenceInFlight.current=false;preferenceOwner.current=null;}}
   },[scope]);
@@ -142,7 +157,7 @@ export function useNotificationCenter(){
   },[executePreferences,scope,session.sessionBinding,snapshot]);
   const retryPreferences=useCallback(()=>{if(pendingPreferences.current)void executePreferences(pendingPreferences.current);},[executePreferences]);
 
-  const state:NotificationCenterState=session.status==="booting"?{status:"loading"}:session.status!=="authenticated"?{status:"authentication-required",failure:{message:session.status==="unverified"?"请重新验证账号后读取真实通知。":"请先完成安全登录，再读取真实通知与偏好。",code:session.status==="unverified"?"ACCOUNT_SESSION_UNVERIFIED":"AUTHENTICATION_REQUIRED",traceId:session.traceId,retryable:false}}:snapshot.scope===scope?snapshot.state:{status:"loading"};
+  const state:NotificationCenterState=session.status==="booting"?{status:"loading"}:session.status!=="authenticated"?{status:"authentication-required",failure:{status:"authentication-required",message:session.status==="unverified"?"请重新验证账号后读取真实通知。":"请先完成安全登录，再读取真实通知与偏好。",code:session.status==="unverified"?"ACCOUNT_SESSION_UNVERIFIED":"AUTHENTICATION_REQUIRED",traceId:session.traceId,retryable:false}}:snapshot.scope===scope?snapshot.state:{status:"loading"};
   const loadingMore=loadingMoreState.scope===scope&&loadingMoreState.value,pageFailure=pageFailureState.scope===scope?pageFailureState.value:null,readMutation=readMutationState.scope===scope?readMutationState.value:{status:"idle"} as const,preferenceMutation=preferenceMutationState.scope===scope?preferenceMutationState.value:{status:"idle"} as const;
   return{session,state,preferences:snapshot.scope===scope?snapshot.preferences:null,retry,loadMore,loadingMore,pageFailure,markLoadedUnread,retryRead,readMutation,updatePreferences,retryPreferences,preferenceMutation,maxLoaded:MAX_LOADED};
 }
