@@ -1,7 +1,13 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
-const { apiRequest,apiRequestWithMetadata } = vi.hoisted(() => ({ apiRequest:vi.fn(),apiRequestWithMetadata:vi.fn() }));
-vi.mock("../../src/app/services/httpClient",() => ({ apiRequest,apiRequestWithMetadata }));
+const { ApiRequestError,apiRequest,apiRequestWithMetadata } = vi.hoisted(() => ({
+  ApiRequestError:class extends Error{
+    readonly status:number;readonly code:string|null;readonly traceId:string|null;
+    constructor(message:string,status:number,code:string|null,traceId:string|null){super(message);this.status=status;this.code=code;this.traceId=traceId;}
+  },
+  apiRequest:vi.fn(),apiRequestWithMetadata:vi.fn(),
+}));
+vi.mock("../../src/app/services/httpClient",() => ({ ApiRequestError,apiRequest,apiRequestWithMetadata }));
 
 import {
   getProductCommerceDetail,
@@ -26,6 +32,7 @@ describe("public catalog feature APIs", () => {
     apiRequest.mockReset();
     apiRequest.mockResolvedValue({ items:[] });
     apiRequestWithMetadata.mockReset();
+    apiRequestWithMetadata.mockResolvedValue({data:{},status:200,requestId:"catalog-request",idempotencyKey:null,idempotencyReplayed:null});
   });
 
   it("keeps category and product detail contracts in their feature", async () => {
@@ -34,10 +41,20 @@ describe("public catalog feature APIs", () => {
       variantCursor:"variant+/cursor=",variantLimit:20,reviewCursor:"opaque+/cursor=",reviewLimit:6,
     });
     expect(apiRequest).toHaveBeenNthCalledWith(1,"/api/product-categories?limit=20");
-    expect(apiRequest).toHaveBeenNthCalledWith(
-      2,
+    expect(apiRequestWithMetadata).toHaveBeenCalledWith(
       "/api/products/product%2Fid/detail?variantCursor=variant%2B%2Fcursor%3D&variantLimit=20&reviewCursor=opaque%2B%2Fcursor%3D&reviewLimit=6",
     );
+  });
+
+  it("requires exact anonymous product detail transport evidence",async()=>{
+    apiRequestWithMetadata.mockResolvedValueOnce({data:{},status:206,requestId:"partial-request",idempotencyKey:null,idempotencyReplayed:null})
+      .mockResolvedValueOnce({data:{},status:200,requestId:"   ",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(getProductCommerceDetail("product-1")).rejects.toMatchObject({
+      status:206,code:"PUBLIC_PRODUCT_DETAIL_PRESENTATION_METADATA_INVALID",traceId:"partial-request",
+    });
+    await expect(getProductCommerceDetail("product-1")).rejects.toMatchObject({
+      status:200,code:"PUBLIC_PRODUCT_DETAIL_PRESENTATION_METADATA_INVALID",traceId:null,
+    });
   });
 
   it("encodes discovery search and market cursors", async () => {

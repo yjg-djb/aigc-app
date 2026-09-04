@@ -205,7 +205,7 @@ test("restores a PostgreSQL-backed product detail after a direct reload", async 
       return;
     }
     if (pathname === `/api/products/${product.id}/detail`) {
-      await route.fulfill({ json:{
+      await route.fulfill({ headers:{"X-Request-Id":"e2e-product-detail-request"},json:{
         product,
         variants:{ total:0,items:[],next_cursor:null },
         commerce:{

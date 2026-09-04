@@ -1,4 +1,4 @@
-import { apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
+import { ApiRequestError,apiRequest,apiRequestWithMetadata } from "../../services/httpClient";
 import type {
   MarketApiProduct,
   MerchantProductPatch,
@@ -32,17 +32,34 @@ export async function listProductCategorySchemas(options:{cursor?:string;limit?:
   return apiRequest<ProductCategoryPage>(`/api/product-categories?${parameters.toString()}`);
 }
 
+export type PublicProductDetailPresentationRead={
+  readonly value:ProductCommerceDetail;
+  readonly auth:"none";
+  readonly scope:"public-product-detail";
+  readonly requestId:string;
+};
+
 export async function getProductCommerceDetail(
   productId: string,
   options: { variantCursor?:string;variantLimit?:number;reviewCursor?:string;reviewLimit?:number } = {},
-): Promise<ProductCommerceDetail> {
+): Promise<PublicProductDetailPresentationRead> {
   const parameters = new URLSearchParams();
   if (options.variantCursor) parameters.set("variantCursor",options.variantCursor);
   if (options.variantLimit) parameters.set("variantLimit",String(options.variantLimit));
   if (options.reviewCursor) parameters.set("reviewCursor",options.reviewCursor);
   if (options.reviewLimit) parameters.set("reviewLimit",String(options.reviewLimit));
   const query = parameters.size ? `?${parameters.toString()}` : "";
-  return apiRequest<ProductCommerceDetail>(`/api/products/${encodeURIComponent(productId)}/detail${query}`);
+  const result=await apiRequestWithMetadata<ProductCommerceDetail>(`/api/products/${encodeURIComponent(productId)}/detail${query}`);
+  const requestId=result.requestId?.trim()||null;
+  if(result.status!==200||!requestId){
+    throw new ApiRequestError(
+      "公开商品详情展示读取缺少可验证的 HTTP 200 / Request ID",
+      result.status,
+      "PUBLIC_PRODUCT_DETAIL_PRESENTATION_METADATA_INVALID",
+      requestId,
+    );
+  }
+  return{value:result.data,auth:"none",scope:"public-product-detail",requestId};
 }
 
 export async function listProductReviews(options:{status?:ProductReviewStatus;cursor?:string;limit?:number}={}):Promise<ProductReviewQueuePage>{

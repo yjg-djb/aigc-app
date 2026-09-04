@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import type { ProductVariant } from "../features/catalog/types";
 import { useProductCommerceDetail } from "../features/catalog/useProductCommerceDetail";
+import { ProductDetailFailureDetails } from "./ProductDetailFailureDetails";
+import { ProductDetailRequestEvidence } from "./ProductDetailRequestEvidence";
 import { ProductTemplateDetailIntro } from "./ProductTemplateDetailIntro";
 import { ProductReviewSection } from "./ProductReviewSection";
 
@@ -97,10 +99,10 @@ export function ProductDetailPage({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [shared, setShared] = useState(false);
   const {
-    currentDetail:currentCommerceDetail,loadState:commerceState,loadError:commerceError,retry:retryCommerceDetail,
-    variantPageState,variantPageError,variantPageNumber,variantHasPrevious,variantHasNext,
+    currentDetail:currentCommerceDetail,loadState:commerceState,loadError:commerceError,retry:retryCommerceDetail,detailRequestId,
+    variantPageState,variantPageError,variantRequestId,variantPageNumber,variantHasPrevious,variantHasNext,
     loadNextVariants:loadMoreVariants,showPreviousVariants,
-    reviewPageState,reviewPageError,reviewPageNumber,reviewHasPrevious,reviewHasNext,
+    reviewPageState,reviewPageError,reviewRequestId,reviewPageNumber,reviewHasPrevious,reviewHasNext,
     loadNextReviews,showPreviousReviews,
   }=useProductCommerceDetail(item.remoteId);
   const variants = currentCommerceDetail?.variants.items ?? item.variants ?? [];
@@ -346,11 +348,12 @@ export function ProductDetailPage({
                   );
                 })}
               </div>
+              {currentCommerceDetail&&variantRequestId&&<div className="mt-3 rounded-xl bg-slate-50 px-3 py-2"><ProductDetailRequestEvidence label="匿名规格页展示" requestId={variantRequestId}/></div>}
               {currentCommerceDetail && (variantHasPrevious || variantHasNext || variantPageState === "error") && (
                 <div className="mt-3 rounded-xl bg-slate-50 p-3" role={variantPageState === "error" ? "alert" : "status"} aria-live={variantPageState === "error" ? "assertive" : "polite"} aria-busy={variantPageState === "loading"}>
-                  <p className={`text-[10px] font-semibold ${variantPageState === "error" ? "text-rose-600" : "text-slate-500"}`}>
-                    {variantPageState === "error" ? variantPageError : `第 ${variantPageNumber} 页 · 本页 ${variants.length} 个 / 共 ${currentCommerceDetail.variants.total} 个真实规格`}
-                  </p>
+                  {variantPageState==="error"&&variantPageError
+                    ?<ProductDetailFailureDetails failure={variantPageError}/>
+                    :<p className="text-[10px] font-semibold text-slate-500">第 {variantPageNumber} 页 · 本页 {variants.length} 个 / 共 {currentCommerceDetail.variants.total} 个真实规格</p>}
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <button type="button" onClick={showPreviousVariants} disabled={!variantHasPrevious || variantPageState === "loading"} aria-label="返回上一页商品规格" className="min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">上一页规格</button>
                     <button
@@ -394,12 +397,17 @@ export function ProductDetailPage({
               <div className="flex items-center gap-1.5"><Package size={13} className="text-blue-500" /><h3 className="text-[14px] font-bold">{customizable ? "制作与服务" : "购买与服务"}</h3></div>
               <div className="flex items-center gap-1.5 rounded-xl px-2.5 py-1" style={{ background: "linear-gradient(135deg,#EEF2FF,#F0FDF4)" }}><ShieldCheck size={11} className="text-emerald-600" /><span className="text-[11px] font-bold text-emerald-700">{customizable ? "安心定制" : "正品保障"}</span></div>
             </div>
-            {item.remoteId && commerceState !== "ready" && (
-              <div className={`mb-3 flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-[10px] font-bold ${commerceState === "error" ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-500"}`} data-testid="product-commerce-status">
-                <span className="flex items-center gap-1.5">{commerceState === "loading" && <LoaderCircle size={12} className="animate-spin" />}{commerceState === "error" ? commerceError : "正在读取服务端履约承诺"}</span>
-                {commerceState === "error" && <button onClick={retryCommerceDetail} className="flex flex-shrink-0 items-center gap-1"><RefreshCw size={11} />重试</button>}
+            {item.remoteId&&commerceState!=="ready"&&(
+              <div className={`mb-3 rounded-xl px-3 py-2 ${commerceState==="error"?"bg-rose-50":"bg-slate-50"}`} data-testid="product-commerce-status" role={commerceState==="error"?"alert":"status"} aria-live={commerceState==="error"?"assertive":"polite"}>
+                <div className="flex items-start justify-between gap-3">
+                  {commerceState==="loading"
+                    ?<span className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500"><LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true"/>正在读取服务端履约承诺</span>
+                    :commerceError&&<ProductDetailFailureDetails failure={commerceError}/>}
+                  {commerceState==="error"&&<button type="button" onClick={retryCommerceDetail} className="flex min-h-11 flex-shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold text-rose-700 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"><RefreshCw size={11} aria-hidden="true"/>重试</button>}
+                </div>
               </div>
             )}
+            {item.remoteId&&commerceState==="ready"&&detailRequestId&&<div className="mb-3 rounded-xl bg-slate-50 px-3 py-2"><ProductDetailRequestEvidence label="匿名商品详情展示" requestId={detailRequestId}/></div>}
             <div className="space-y-2.5">
               {displayedProductInfo.map(([Icon, key, value]) => (
                 <div key={key} className="flex items-center gap-3"><Icon size={14} className="w-5 flex-shrink-0 text-teal-600" /><span className="w-16 flex-shrink-0 text-[12px] text-muted-foreground">{key}</span><span className="text-[12px] font-semibold text-foreground">{value}</span></div>
@@ -416,6 +424,7 @@ export function ProductDetailPage({
             total={displayedReviewTotal}
             pageState={reviewPageState}
             pageError={reviewPageError}
+            requestId={reviewRequestId}
             pageNumber={reviewPageNumber}
             hasPrevious={reviewHasPrevious}
             hasNext={reviewHasNext}

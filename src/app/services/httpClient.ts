@@ -25,7 +25,7 @@ async function recoverSession(): Promise<string | null> {
   return sessionRecoveryPromise;
 }
 
-export interface ApiResponseMetadata<T>{readonly data:T;readonly requestId:string|null;readonly idempotencyKey:string|null;readonly idempotencyReplayed:boolean|null;}
+export interface ApiResponseMetadata<T>{readonly data:T;readonly status:number;readonly requestId:string|null;readonly idempotencyKey:string|null;readonly idempotencyReplayed:boolean|null;}
 
 export class ApiRequestError extends Error {
   readonly status:number;
@@ -58,7 +58,7 @@ export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit
     throw new ApiRequestError(traceId?`${message}（Trace ID：${traceId}）`:message,response.status,code,traceId);
   }
   const replayed=response.headers.get("X-Idempotency-Replayed");
-  return{data:payload as T,requestId:response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),idempotencyKey:response.headers.get("X-Idempotency-Key"),idempotencyReplayed:replayed==="true"?true:replayed==="false"?false:null};
+  return{data:payload as T,status:response.status,requestId:response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),idempotencyKey:response.headers.get("X-Idempotency-Key"),idempotencyReplayed:replayed==="true"?true:replayed==="false"?false:null};
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {return(await apiRequestWithMetadata<T>(path,init)).data;}

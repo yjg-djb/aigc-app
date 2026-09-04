@@ -1,5 +1,7 @@
 import { LoaderCircle,MessageSquare,Star } from "lucide-react";
-import type { ProductDetailLoadState,ProductDetailPageState } from "../features/catalog/useProductCommerceDetail";
+import type { ProductDetailFailure,ProductDetailLoadState,ProductDetailPageState } from "../features/catalog/useProductCommerceDetail";
+import { ProductDetailFailureDetails } from "./ProductDetailFailureDetails";
+import { ProductDetailRequestEvidence } from "./ProductDetailRequestEvidence";
 
 export type DisplayProductReview={
   readonly id:string;
@@ -16,7 +18,8 @@ type ProductReviewSectionProps={
   readonly rating:number;
   readonly total:number;
   readonly pageState:ProductDetailPageState;
-  readonly pageError:string;
+  readonly pageError:ProductDetailFailure|null;
+  readonly requestId:string|null;
   readonly pageNumber:number;
   readonly hasPrevious:boolean;
   readonly hasNext:boolean;
@@ -25,7 +28,7 @@ type ProductReviewSectionProps={
 };
 
 export function ProductReviewSection({
-  remote,loadState,reviews,rating,total,pageState,pageError,pageNumber,
+  remote,loadState,reviews,rating,total,pageState,pageError,requestId,pageNumber,
   hasPrevious,hasNext,onPrevious,onNext,
 }:ProductReviewSectionProps){
   const paginated=remote&&(hasPrevious||hasNext||pageState==="error");
@@ -38,6 +41,7 @@ export function ProductReviewSection({
           <span className="text-[12px] font-bold">{rating}</span>
         </div>
       </div>
+      {remote&&requestId&&<div className="mb-3 rounded-xl bg-slate-50 px-3 py-2"><ProductDetailRequestEvidence label="匿名评价页展示" requestId={requestId}/></div>}
       <div className="space-y-3" aria-busy={loadState==="loading"||pageState==="loading"}>
         {reviews.map(review=>(
           <article key={review.id} className="rounded-2xl border border-border bg-card p-3.5 shadow-sm">
@@ -50,9 +54,9 @@ export function ProductReviewSection({
         {loadState==="ready"&&reviews.length===0&&<div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-[11px] font-bold text-slate-500">暂无已核验评价，评价数据不会使用虚构内容填充。</div>}
         {paginated&&(
           <div className="rounded-xl bg-slate-50 p-3" role={pageState==="error"?"alert":"status"} aria-live={pageState==="error"?"assertive":"polite"}>
-            <p className={`text-[10px] font-semibold ${pageState==="error"?"text-rose-600":"text-slate-500"}`}>
-              {pageState==="error"?pageError:`第 ${pageNumber} 页 · 本页 ${reviews.length} 条 / 共 ${total} 条真实评价`}
-            </p>
+            {pageState==="error"&&pageError
+              ?<ProductDetailFailureDetails failure={pageError}/>
+              :<p className="text-[10px] font-semibold text-slate-500">第 {pageNumber} 页 · 本页 {reviews.length} 条 / 共 {total} 条真实评价</p>}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button type="button" onClick={onPrevious} disabled={!hasPrevious||pageState==="loading"} aria-label="返回上一页商品评价" className="min-h-11 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-extrabold text-slate-700 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40">上一页评价</button>
               <button type="button" onClick={onNext} disabled={!hasNext||pageState==="loading"} aria-label={pageState==="error"?"重试当前商品评价页":"读取下一页商品评价"} className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-[11px] font-extrabold text-white active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
