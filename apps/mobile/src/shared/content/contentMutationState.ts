@@ -33,7 +33,7 @@ export function classifyContentMutationFailure(error: unknown): ContentMutationF
     if (error.kind === "network" || error.kind === "timeout") {
       return { kind: "offline", code: error.code, message: error.message, retryPolicy: "same-key", traceId: error.traceId };
     }
-    if (error.code === "CONTENT_AUTHORITY_MISMATCH") {
+    if (["CONTENT_AUTHORITY_MISMATCH", "OWNED_CONTENT_RECEIPT_SUPERSEDED", "OWNED_CONTENT_AUTHORITY_ADVANCED"].includes(error.code)) {
       return { kind: "conflict", code: error.code, message: error.message, retryPolicy: "refresh", traceId: error.traceId };
     }
     if (error.status === 409) {

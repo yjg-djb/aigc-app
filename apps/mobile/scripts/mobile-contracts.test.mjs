@@ -1759,7 +1759,7 @@ test("refreshes overtaken content interactions and surfaces authority reread fai
     readFile(new URL("../src/shared/content/contentMutationRecovery.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/shared/content/contentMutationState.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(mutationState, /error\.code === "CONTENT_AUTHORITY_MISMATCH"/);
+  assert.match(mutationState, /\["CONTENT_AUTHORITY_MISMATCH"/);
   assert.match(controller, /refreshContentMutationAuthority\(command\.readAuthority\)/);
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyContentAuthorityRefreshFailure\(error\)/);
@@ -3646,6 +3646,24 @@ test("keeps owned-publication conflict recovery exact, session-fenced, and obser
   assert.match(feedback, /重读失败：/);
   assert.match(feedback, /refreshFailure\.traceId/);
   assert.match(feedback, /refreshFailure\?\.status === "authentication-required"/);
+});
+
+test("binds owned-publication receipts to intent before accepting exact authority", async () => {
+  const [controller, authority, mutationState] = await Promise.all([
+    readFile(new URL("../src/features/publication/useOwnedContentMutationController.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/content/ownedContentMutationAuthority.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/content/contentMutationState.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(controller, /assertOwnedContentMutationReceipt\(command, receipt\.publication\)/);
+  assert.match(controller, /assertOwnedContentMutationAuthority\(receipt\.publication, authority\)/);
+  assert.match(authority, /receipt\.publicationVersion > expectedVersion/);
+  assert.match(authority, /receipt\.title === normalized\(command\.input\.title\)/);
+  assert.match(authority, /contentMutationFingerprint\(authority\) === contentMutationFingerprint\(receipt\)/);
+  assert.match(authority, /OWNED_CONTENT_RECEIPT_SUPERSEDED/);
+  assert.match(authority, /OWNED_CONTENT_AUTHORITY_ADVANCED/);
+  assert.match(authority, /OWNED_CONTENT_AUTHORITY_STALE/);
+  assert.match(authority, /OWNED_CONTENT_AUTHORITY_INCONSISTENT/);
+  assert.match(mutationState, /"OWNED_CONTENT_RECEIPT_SUPERSEDED", "OWNED_CONTENT_AUTHORITY_ADVANCED"/);
 });
 
 test("connects real profile and preference writes while keeping sensitive account actions bounded", async () => {

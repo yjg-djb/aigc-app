@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { MobileApiError } from "../../platform/network/apiError.ts";
 import { refreshContentMutationAuthority, type ContentAuthorityRefreshFailure } from "../../shared/content/contentMutationRecovery.ts";
 import { classifyContentMutationFailure, contentMutationFingerprint, type ContentMutationFailure } from "../../shared/content/contentMutationState.ts";
 import { ownedContent } from "../../shared/content/ownedContent.ts";
+import { assertOwnedContentMutationAuthority, assertOwnedContentMutationReceipt } from "../../shared/content/ownedContentMutationAuthority.ts";
 import type {
   CreateOwnedDraftInput,
   OwnedContentMutationReceipt,
@@ -59,26 +59,6 @@ async function mutate(command: MutationCommand, key: string): Promise<OwnedConte
   return ownedContent.withdraw(command.input, key);
 }
 
-function verifyAuthority(command: MutationCommand, receipt: OwnedContentMutationReceipt, authority: OwnedContentPublication): void {
-  if (authority.id !== receipt.publication.id) {
-    throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_AUTHORITY_ID_MISMATCH", message: "服务端作品标识不一致，已停止确认成功。" });
-  }
-  if (command.operation === "content-draft-create") {
-    if (authority.publicationStatus !== "draft") throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_DRAFT_STATE_MISMATCH", message: "草稿权威状态与写入回执不一致。" });
-    return;
-  }
-  const expectedVersion = command.input.expectedVersion + 1;
-  if (authority.publicationVersion !== expectedVersion) {
-    throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_VERSION_MISMATCH", message: "作品权威版本与写入回执不一致。" });
-  }
-  if (command.operation === "content-publication-withdraw" && authority.publicationStatus !== "deleted") {
-    throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_WITHDRAW_STATE_MISMATCH", message: "作品尚未进入已撤回状态。" });
-  }
-  if (command.operation === "content-publication-publish" && !["published", "pending_review"].includes(authority.publicationStatus)) {
-    throw new MobileApiError({ kind: "protocol", code: "OWNED_CONTENT_PUBLISH_STATE_MISMATCH", message: "作品尚未进入已发布或待审核状态。" });
-  }
-}
-
 function successMessage(command: MutationCommand, authority: OwnedContentPublication): string {
   if (command.operation === "content-draft-create") return "草稿已保存，并已从服务端重新读取。";
   if (command.operation === "content-publication-withdraw") return "作品已撤回，并已从服务端重新读取。";
@@ -125,8 +105,9 @@ export function useOwnedContentMutationController(input: {
     publishFeedback({ status: "submitting", operation: command.operation });
     try {
       const receipt = await mutate(command, key);
+      assertOwnedContentMutationReceipt(command, receipt.publication);
       const authority = await ownedContent.getPublication(receipt.publication.id);
-      verifyAuthority(command, receipt, authority);
+      assertOwnedContentMutationAuthority(receipt.publication, authority);
       if (!mounted.current || binding.current !== expectedBinding) return;
       input.acceptAuthority(authority);
       pending.current = null;
