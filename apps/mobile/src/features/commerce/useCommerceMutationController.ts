@@ -5,6 +5,8 @@ import {
   classifyCommerceMutationFailure,
   type CommerceMutationFailure,
 } from "../../shared/commerce/commerceMutationState.ts";
+import { refreshCommerceMutationAuthority } from "../../shared/commerce/commerceMutationRecovery.ts";
+import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
 
 export type CommerceMutationOperation =
   | "commerce-address-create"
@@ -18,7 +20,13 @@ export type CommerceMutationFeedback =
   | { readonly status: "idle" }
   | { readonly status: "submitting"; readonly operation: CommerceMutationOperation; readonly targetId: string | null }
   | { readonly status: "success"; readonly message: string; readonly operation: CommerceMutationOperation; readonly targetId: string | null }
-  | ({ readonly status: "failure"; readonly operation: CommerceMutationOperation; readonly targetId: string | null; readonly authorityRefreshed: boolean } & CommerceMutationFailure);
+  | ({
+      readonly status: "failure";
+      readonly operation: CommerceMutationOperation;
+      readonly targetId: string | null;
+      readonly authorityRefreshed: boolean;
+      readonly authorityRefreshFailure: CommerceReadFailure | null;
+    } & CommerceMutationFailure);
 
 export type CommerceMutationOutcome = "success" | "conflict-refreshed" | "failure";
 
@@ -105,19 +113,20 @@ export function useCommerceMutationController(sessionBinding: string | null) {
         retryCommand.current = null;
       }
       let authorityRefreshed = false;
+      let authorityRefreshFailure: CommerceReadFailure | null = null;
       if (failure.retryPolicy === "refresh") {
-        try {
-          const authoritative = await command.readAuthority();
+        const refresh = await refreshCommerceMutationAuthority(command.readAuthority);
+        if (refresh.status === "success") {
           if (mounted.current && binding.current === currentBinding) {
-            command.acceptAuthority(authoritative);
+            command.acceptAuthority(refresh.authority);
             authorityRefreshed = true;
           }
-        } catch {
-          authorityRefreshed = false;
+        } else {
+          authorityRefreshFailure = refresh.failure;
         }
       }
       if (mounted.current && binding.current === currentBinding) {
-        publishFeedback({ status: "failure", operation: command.operation, targetId, authorityRefreshed, ...failure });
+        publishFeedback({ status: "failure", operation: command.operation, targetId, authorityRefreshed, authorityRefreshFailure, ...failure });
       }
       return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {

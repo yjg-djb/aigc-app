@@ -16,19 +16,26 @@ export function CartMutationFeedbackView({ feedback, onAuthenticate, onRetry }: 
   const recovery = feedback.retryPolicy === "same-key"
     ? "保持操作内容不变再次点击，将复用同一幂等键。"
     : feedback.retryPolicy === "refresh"
-      ? (feedback.authorityRefreshed ? "已自动采用最新服务端购物车，请重新操作。" : "请先重新读取服务端购物车。")
+      ? (feedback.authorityRefreshed
+          ? "已自动采用最新服务端购物车，请重新操作。"
+          : feedback.authorityRefreshFailure?.status === "authentication-required"
+            ? "自动重读需要重新完成安全登录。"
+            : "自动重读失败，请先手动重新读取服务端购物车。")
       : feedback.retryPolicy === "sign-in"
         ? "请重新完成安全登录。"
         : "请修正问题后再试。";
+  const refreshFailure = feedback.authorityRefreshFailure;
+  const requiresAuthentication = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";
 
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.banner, styles.error]}>
       <Text style={styles.title}>{feedback.message}</Text>
       <Text style={styles.body}>{recovery}</Text>
       <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
+      {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
       {feedback.retryPolicy === "same-key"
         ? <Pressable accessibilityHint="复用上次幂等键并重新核对服务端购物车" accessibilityRole="button" onPress={onRetry} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>使用同一请求重试并核对</Text></Pressable>
-        : feedback.retryPolicy === "sign-in"
+        : requiresAuthentication
           ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>安全登录</Text></Pressable>
           : null}
     </View>

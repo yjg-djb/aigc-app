@@ -3540,6 +3540,24 @@ test("wires versioned address and cart writes through receipts and authoritative
   assert.doesNotMatch(`${addresses}\n${cart}\n${controller}\n${repository}`, /\bfetch\s*\(|demoOrders|mock success/i);
 });
 
+test("surfaces failed commerce conflict rereads without losing the write error", async () => {
+  const [addresses, cartFeedback, controller, recovery] = await Promise.all([
+    readFile(new URL("../src/features/commerce/AddressCenterScreen.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/commerce/CartMutationFeedback.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../src/features/commerce/useCommerceMutationController.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/shared/commerce/commerceMutationRecovery.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(controller, /refreshCommerceMutationAuthority\(command\.readAuthority\)/);
+  assert.match(controller, /authorityRefreshFailure/);
+  assert.match(recovery, /classifyCommerceReadFailure\(error\)/);
+  assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);
+  assert.match(addresses, /重读失败：/);
+  assert.match(addresses, /refreshFailure\.traceId/);
+  assert.match(cartFeedback, /重读失败：/);
+  assert.match(cartFeedback, /refreshFailure\.traceId/);
+  assert.match(`${addresses}\n${cartFeedback}`, /refreshFailure\?\.status === "authentication-required"/);
+});
+
 test("keeps viewing history responsive, reversible before clear, and locally routed", async () => {
   const routes = await readFile(new URL("../src/shared/navigation/routes.ts", import.meta.url), "utf8");
   const history = await readFile(new URL("../src/features/history/ViewingHistoryScreen.tsx", import.meta.url), "utf8");
