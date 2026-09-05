@@ -1,0 +1,54 @@
+import type { MobileSessionOperation, MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
+import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
+import type { MobileAccountCenter } from "../../shared/account/accountSessionRepository.ts";
+import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
+import type { PaymentConfirmationState } from "../../shared/payments/paymentConfirmationState.ts";
+
+const copy = zhCN.paymentStatus;
+type PaymentSession = { readonly status: MobileSessionStatus; readonly operation: MobileSessionOperation;
+  readonly sessionBinding: string | null; readonly accountRead: MobileAccountReadState; readonly account: MobileAccountCenter | null };
+
+export function paymentReadBinding(session: PaymentSession): string | null {
+  return session.status === "authenticated" && session.operation === null && session.accountRead.status === "ready"
+    && session.sessionBinding !== null && session.sessionBinding.length >= 16 && session.account !== null
+    && !["deleted", "deletion_executing"].includes(session.account.profile.accountStatus) ? session.sessionBinding : null;
+}
+
+export function presentOrderPayment(order: CommerceOrder, state: PaymentConfirmationState) {
+  const authority = state.authority;
+  const busy = ["reading", "creating", "launching", "confirming"].includes(state.phase);
+  const collected = ["paid", "refunding", "refunded"];
+  const bindingMismatch = authority !== null && (authority.order.id !== order.id || authority.order.orderNo !== order.number
+    || authority.order.currency !== order.currency || authority.order.totalMinor !== Math.round(order.total * 100)
+    || (collected.includes(order.paymentStatus) && !collected.includes(authority.order.paymentStatus))
+    || (order.paymentStatus === "refunded" && authority.order.paymentStatus !== "refunded"));
+  const payment = bindingMismatch ? null : authority?.order;
+  const unresolvedAttempt = authority?.attempts.some(attempt => ["pending", "succeeded", "partially_refunded", "refunded"].includes(attempt.status)) ?? false;
+  const needsAttention = bindingMismatch || Boolean(payment?.paymentAnomaly);
+  const status = payment?.paymentStatus;
+  let title: string = copy.unknownTitle, body: string = copy.unknownBody;
+  let tone: "neutral" | "success" | "attention" = "neutral";
+  if (needsAttention) { title = copy.attentionTitle; body = copy.attentionBody; tone = "attention"; }
+  else if (status === "paid") { title = copy.paidTitle; body = copy.paidBody; tone = "success"; }
+  else if (status === "refunding") { title = copy.refundingTitle; body = copy.refundingBody; }
+  else if (status === "refunded") { title = copy.refundedTitle; body = copy.refundedBody; }
+  else if (payment?.status === "cancelled") { title = copy.closedTitle; body = copy.closedBody; }
+  else if (unresolvedAttempt && payment) { title = copy.pendingTitle; body = copy.pendingBody; }
+  else if (status === "failed") { title = copy.failedTitle; body = copy.failedBody; }
+  else if (status === "unpaid") { title = copy.unpaidTitle; body = copy.unpaidBody; }
+  const orderChanged = payment !== undefined && payment !== null && !bindingMismatch
+    && (payment.status !== order.status || payment.paymentStatus !== order.paymentStatus);
+  return {
+    title, body, tone, busy,
+    activity: state.phase === "reading" ? copy.reading : state.phase === "confirming" ? copy.observing : null,
+    previousResult: authority !== null && (state.failure !== null || busy || state.pauseReason === "client-stopped") ? copy.previousResult : null,
+    failureBody: state.failure ? state.failure.recovery === "sign-in" ? copy.signInBody : copy.readFailure : null,
+    pauseBody: state.pauseReason === "attempt-limit" ? copy.limitBody : state.pauseReason === "client-stopped" ? copy.pauseBody : null,
+    canRead: !busy && state.phase !== "unavailable" && state.failure?.recovery !== "sign-in",
+    canObserve: !busy && state.phase !== "unavailable" && !state.failure && !needsAttention && Boolean(payment) && unresolvedAttempt
+      && (status === "unpaid" || status === "failed") && payment?.status !== "cancelled",
+    canPause: busy, orderChanged, canRefreshOrder: orderChanged || needsAttention,
+    // Native return, provider error/debug fields and SDK parameters are intentionally excluded.
+  };
+}

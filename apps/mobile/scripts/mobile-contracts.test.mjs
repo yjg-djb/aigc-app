@@ -7,6 +7,7 @@ import "./payment-contracts.test.mjs";
 import "./payment-confirmation.test.mjs";
 import "./ai-task-presentation.test.mjs";
 import "./ai-design-draft.test.mjs";
+import "./payment-presentation.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -3836,8 +3837,12 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(repository, /session_binding_id/);
   assert.doesNotMatch(`${checkoutController}\n${repository}`, /SecureStore|AsyncStorage/);
   assert.match(orderDetail, /useCommerceOrder\(orderId\)/);
-  assert.match(orderDetail, /服务端权威订单/);
-  assert.match(orderDetail, /支付能力当前未开放/);
+  assert.match(orderDetail, /<OrderPaymentStatusCard order=\{order\} onRefreshOrder=\{onRefresh\}/);
+  const paymentCard = await readFile(new URL("../src/features/commerce/OrderPaymentStatusCard.tsx", import.meta.url), "utf8");
+  const paymentHook = await readFile(new URL("../src/features/commerce/useOrderPaymentStatus.ts", import.meta.url), "utf8");
+  assert.match(paymentCard, /copy\.unavailableBody/);
+  assert.match(paymentHook, /createPaymentConfirmationController/);
+  assert.doesNotMatch(`${paymentCard}\n${paymentHook}`, /\.begin\(|\.checkProvider\(|\.retryUnconfirmed\(|\bfetch\s*\(/);
   assert.doesNotMatch(orderDetail, /demoOrders|DemoCatalogProduct|本地演示订单|预计到达/);
   assert.doesNotMatch(app, /#DEMO-PENDING|#2026-/);
   assert.doesNotMatch(`${commerce}\n${checkout}\n${checkoutSections}\n${checkoutController}\n${checkoutModel}\n${orderDetail}`, /\bfetch\s*\(|mock success/iu);

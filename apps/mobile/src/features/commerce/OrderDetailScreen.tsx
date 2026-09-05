@@ -3,7 +3,6 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import {
   commerceOrderStatusLabel,
-  commercePaymentStatusLabel,
   formatCommerceDate,
   formatCommerceMoney,
 } from "../../shared/commerce/commercePresentation.ts";
@@ -13,6 +12,8 @@ import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceOrder } from "./useCommerceReads.ts";
+import { OrderPaymentStatusCard } from "./OrderPaymentStatusCard.tsx";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 
 type Props = {
   readonly orderId: string;
@@ -55,21 +56,16 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View accessibilityLiveRegion="polite" style={styles.authorityCard}>
-        <Text style={styles.authorityTitle}>服务端权威订单</Text>
-        <Text style={styles.authorityBody}>页面每次进入都会按订单标识重新读取；支付、库存、履约与退款状态不由 App 本地推断。</Text>
+        <Text style={styles.authorityTitle}>{zhCN.paymentStatus.orderSummaryTitle}</Text>
+        <Text style={styles.authorityBody}>{zhCN.paymentStatus.orderSummaryBody}</Text>
       </View>
 
       <View style={styles.hero}>
         <View style={styles.heroIcon}><AppIcon color={colors.inverse} name={order.status === "completed" ? "check" : "cart"} size={20} /></View>
-        <View style={styles.heroCopy}><Text style={styles.heroTitle}>{commerceOrderStatusLabel[order.status]}</Text><Text style={styles.heroBody}>支付状态：{commercePaymentStatusLabel[order.paymentStatus]}</Text></View>
+        <View style={styles.heroCopy}><Text style={styles.heroTitle}>{commerceOrderStatusLabel[order.status]}</Text><Text style={styles.heroBody}>{zhCN.paymentStatus.orderSnapshot} · {formatCommerceDate(order.updatedAt)}</Text></View>
       </View>
 
-      {order.status === "pending_payment" ? (
-        <View accessibilityRole="summary" style={styles.paymentBoundary}>
-          <Text style={styles.paymentBoundaryTitle}>支付能力当前未开放</Text>
-          <Text style={styles.paymentBoundaryBody}>该订单仍保持 pending_payment / unpaid。App 不会模拟支付成功，也不会在未接入真实支付渠道前推进订单。</Text>
-        </View>
-      ) : null}
+      <OrderPaymentStatusCard order={order} onRefreshOrder={onRefresh} />
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>商品明细</Text>
@@ -113,7 +109,6 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>重新读取订单</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>查看售后边界</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: true }} disabled style={[styles.action, styles.actionDisabled]}><Text style={styles.actionDisabledText}>支付入口未开放</Text></Pressable>
       </View>
     </ScrollView>
   );
@@ -153,9 +148,6 @@ const styles = StyleSheet.create({
   heroCopy: { flex: 1, minWidth: 0 },
   heroTitle: { ...typography.heading, color: colors.inverse },
   heroBody: { ...typography.small, color: colors.inverseMuted, marginTop: spacing.xxs },
-  paymentBoundary: { borderRadius: radii.md, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.warning, padding: spacing.sm, marginTop: spacing.sm },
-  paymentBoundaryTitle: { ...typography.label, color: colors.warning, fontWeight: "900" },
-  paymentBoundaryBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, marginTop: spacing.sm, ...shadows.card },
   sectionTitle: { ...typography.heading, color: colors.ink, marginBottom: spacing.sm },
   product: { minHeight: 84, borderRadius: radii.md, backgroundColor: colors.softFill, padding: spacing.xs, flexDirection: "row", alignItems: "center", marginBottom: spacing.xs },
@@ -179,7 +171,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
   action: { flexGrow: 1, minWidth: 148, minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
   actionText: { ...typography.label, color: colors.ink },
-  actionDisabled: { backgroundColor: colors.subduedFill, borderColor: colors.line },
-  actionDisabledText: { ...typography.label, color: colors.quiet },
   pressed: { opacity: 0.65 },
 });

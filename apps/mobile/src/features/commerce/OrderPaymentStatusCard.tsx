@@ -1,0 +1,59 @@
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { paymentReadBinding, presentOrderPayment } from "./paymentStatusPresentation.ts";
+import { useOrderPaymentStatus } from "./useOrderPaymentStatus.ts";
+
+const copy = zhCN.paymentStatus;
+export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly order: CommerceOrder; readonly onRefreshOrder: () => void }) {
+  const session = useMobileSession();
+  const { fontScale, width } = useWindowDimensions();
+  const stackActions = fontScale >= 1.35 || width < 360;
+  const binding = paymentReadBinding(session);
+  const payment = useOrderPaymentStatus(order.id, binding);
+  const view = presentOrderPayment(order, payment.state);
+  if (!binding) return <View style={styles.card}><Text accessibilityRole="header" style={styles.title}>{copy.accountTitle}</Text><Text style={styles.body}>{copy.signInBody}</Text></View>;
+  return (
+    <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.label}>{copy.sectionTitle}</Text>
+      <View accessibilityLiveRegion="polite" accessibilityState={{ busy: view.busy }} style={styles.status}>
+        {view.previousResult ? <Text style={styles.meta}>{view.previousResult}</Text> : null}
+        <Text style={[styles.title, view.tone === "success" && styles.success, view.tone === "attention" && styles.attention]}>{view.title}</Text>
+        <Text style={styles.body}>{view.body}</Text>
+        {view.activity ? <Text style={styles.meta}>{view.activity}</Text> : null}
+        {view.failureBody ? <Text style={styles.failure}>{view.failureBody}</Text> : null}
+        {view.pauseBody ? <Text style={styles.meta}>{view.pauseBody}</Text> : null}
+      </View>
+      <View style={styles.actions}>
+        {view.canRead ? <Action stacked={stackActions} label={copy.read} onPress={payment.read} /> : null}
+        {view.canObserve ? <Action stacked={stackActions} label={copy.observe} onPress={payment.observe} /> : null}
+        {view.canPause ? <Action stacked={stackActions} label={copy.pause} onPress={payment.pause} /> : null}
+        {view.canRefreshOrder ? <Action stacked={stackActions} label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
+      </View>
+      {view.orderChanged ? <Text style={styles.meta}>{copy.orderChangedBody}</Text> : null}
+      <Text style={styles.boundary}>{copy.unavailableBody}</Text>
+    </View>
+  );
+}
+
+function Action({ label, onPress, stacked }: { readonly label: string; readonly onPress: () => void; readonly stacked: boolean }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.action, stacked && styles.stackedAction, pressed && styles.pressed]}><Text style={styles.actionText}>{label}</Text></Pressable>;
+}
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.sm },
+  label: { ...typography.label, color: colors.muted },
+  status: { marginTop: spacing.sm },
+  title: { ...typography.heading, color: colors.ink },
+  success: { color: colors.success }, attention: { color: colors.warning },
+  body: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
+  meta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
+  failure: { ...typography.body, color: colors.warning, marginTop: spacing.sm },
+  boundary: { ...typography.small, color: colors.muted, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: spacing.md, paddingTop: spacing.sm },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
+  action: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0, minHeight: touchTargets.minimum, borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.strongLine, borderRadius: radii.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center" },
+  stackedAction: { flexBasis: "100%" },
+  actionText: { ...typography.label, color: colors.ink, textAlign: "center" }, pressed: { opacity: 0.65 },
+});
