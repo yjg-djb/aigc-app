@@ -1,4 +1,5 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
+import { orderAuthorityFollows, sameCheckoutValue } from "../../shared/commerce/commerceOrderAuthority.ts";
 import type {
   CommerceAddress,
   CommerceCartItem,
@@ -98,10 +99,7 @@ export function assertAuthoritativeOrder(
   receiptOrder: CommerceOrder,
   authoritativeOrder: CommerceOrder,
 ): void {
-  const receiptMatches = receiptOrder.id === authoritativeOrder.id
-    && receiptOrder.updatedAt === authoritativeOrder.updatedAt
-    && receiptOrder.status === authoritativeOrder.status
-    && receiptOrder.paymentStatus === authoritativeOrder.paymentStatus;
+  const receiptMatches = orderAuthorityFollows(receiptOrder, authoritativeOrder);
   const amountMatches = authoritativeOrder.currency === preflight.currency
     && authoritativeOrder.subtotal === preflight.subtotal
     && authoritativeOrder.shippingFee === preflight.shippingFee
@@ -112,11 +110,10 @@ export function assertAuthoritativeOrder(
       && item.variantId === (input.variantId ?? null)
       && item.quantity === input.quantity
       && item.priceVersion === input.expectedPriceVersion
+      && sameCheckoutValue(item.customization, input.customization ?? {})
     )));
   if (
     !receiptMatches
-    || authoritativeOrder.status !== "pending_payment"
-    || authoritativeOrder.paymentStatus !== "unpaid"
     || !amountMatches
     || !itemsMatch
     || !addressMatches(snapshot.address, authoritativeOrder)
@@ -133,23 +130,7 @@ export function assertRecoveredAuthoritativeOrder(
   receiptOrder: CommerceOrder,
   authoritativeOrder: CommerceOrder,
 ): void {
-  const receiptLines = receiptOrder.items.map((item) => [item.productId, item.variantId, item.quantity, item.priceVersion, item.lineTotal]).sort();
-  const authoritativeLines = authoritativeOrder.items.map((item) => [item.productId, item.variantId, item.quantity, item.priceVersion, item.lineTotal]).sort();
-  const receiptAddress = receiptOrder.address ? Object.values(receiptOrder.address) : null;
-  const authoritativeAddress = authoritativeOrder.address ? Object.values(authoritativeOrder.address) : null;
-  if (
-    receiptOrder.id !== authoritativeOrder.id
-    || receiptOrder.updatedAt !== authoritativeOrder.updatedAt
-    || authoritativeOrder.status !== "pending_payment"
-    || authoritativeOrder.paymentStatus !== "unpaid"
-    || receiptOrder.subtotal !== authoritativeOrder.subtotal
-    || receiptOrder.shippingFee !== authoritativeOrder.shippingFee
-    || receiptOrder.discount !== authoritativeOrder.discount
-    || receiptOrder.total !== authoritativeOrder.total
-    || receiptOrder.currency !== authoritativeOrder.currency
-    || JSON.stringify(receiptLines) !== JSON.stringify(authoritativeLines)
-    || JSON.stringify(receiptAddress) !== JSON.stringify(authoritativeAddress)
-  ) {
+  if (!orderAuthorityFollows(receiptOrder, authoritativeOrder)) {
     throw new MobileApiError({
       kind: "protocol",
       code: "CHECKOUT_RECOVERY_AUTHORITY_MISMATCH",

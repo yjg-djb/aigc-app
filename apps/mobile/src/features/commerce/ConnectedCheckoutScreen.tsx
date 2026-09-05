@@ -101,7 +101,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
     const requestId = success.orderReceipt.requestId ?? success.orderReceipt.clientRequestId;
     return (
       <View style={styles.screen}>
-        <DetailHeader backLabel="返回购物车" title="订单已确认" subtitle="仅创建待支付订单，支付能力未开启" onBack={onBack} />
+        <DetailHeader backLabel="返回购物车" title={zhCN.checkoutConfirmation.title} subtitle={zhCN.checkoutConfirmation.subtitle} onBack={onBack} />
         <ScrollView contentContainerStyle={styles.successContent} showsVerticalScrollIndicator={false} style={styles.scroll}>
           <CheckoutSuccessSection order={success.order} requestId={requestId} replayed={success.orderReceipt.replayed} onOpenOrder={() => onOpenOrder(success.order.id)} />
         </ScrollView>

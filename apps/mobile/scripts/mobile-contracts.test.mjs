@@ -11,6 +11,7 @@ import "./payment-presentation.test.mjs";
 import "./commerce-read-session.test.mjs";
 import "./commerce-mutation-session.test.mjs";
 import "./checkout-session.test.mjs";
+import "./checkout-order-authority.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";

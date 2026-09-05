@@ -284,7 +284,7 @@ export function createCommerceRepository(
       body: checkoutBody(input),
     }, idempotencyKey, [201], decodeCommerceOrder);
     return {
-      order: normalizeOrder(assertNewOrderState(response.data)),
+      order: normalizeOrder(response.idempotencyReplayed ? response.data : assertNewOrderState(response.data)),
       clientRequestId: response.clientRequestId,
       requestId: response.requestId,
       traceId: response.traceId,
@@ -299,7 +299,7 @@ export function createCommerceRepository(
       body: { session_binding_id: uuid(sessionBindingId, "结算恢复会话") },
     }, idempotencyKey, [201], decodeCommerceOrder);
     return {
-      order: normalizeOrder(assertNewOrderState(response.data)),
+      order: normalizeOrder(response.idempotencyReplayed ? response.data : assertNewOrderState(response.data)),
       clientRequestId: response.clientRequestId,
       requestId: response.requestId,
       traceId: response.traceId,

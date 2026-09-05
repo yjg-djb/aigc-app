@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { formatCommerceDate, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
+import { commerceOrderStatusLabel, commercePaymentStatusLabel, formatCommerceDate, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 import type { CommerceAddress, CommerceCartItem, CommerceCheckoutPreflight, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 
@@ -150,20 +151,23 @@ export function CheckoutSuccessSection({ order, requestId, replayed, onOpenOrder
   readonly replayed: boolean;
   readonly onOpenOrder: () => void;
 }) {
+  const copy = zhCN.checkoutConfirmation;
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="summary" style={styles.successRoot}>
-      <View style={styles.statusMark}><Text style={styles.statusMarkText}>待支付</Text></View>
-      <Text accessibilityRole="header" style={styles.successTitle}>待支付订单已确认</Text>
-      <Text style={styles.successBody}>服务端幂等回执与权威订单重读一致。没有发起支付，也没有展示支付成功。</Text>
+      <View style={styles.statusMark}><Text style={styles.statusMarkText}>{commerceOrderStatusLabel[order.status]}</Text></View>
+      <Text accessibilityRole="header" style={styles.successTitle}>{copy.title}</Text>
+      <Text style={styles.successBody}>{copy.body}</Text>
+      {order.status === "cancelled" && ["paid", "refunding", "refunded"].includes(order.paymentStatus) ? <Text style={styles.successBody}>{copy.cancelledPayment}</Text> : null}
       <View style={styles.successCard}>
-        <Amount label="订单号" value={order.number} />
-        <Amount label="订单状态" value="pending_payment" />
-        <Amount label="支付状态" value="unpaid" />
-        {order.paymentDueAt ? <Amount label="库存保留至" value={formatCommerceDate(order.paymentDueAt)} /> : null}
-        <Amount emphasized label="订单金额" value={formatCommerceMoney(order.total, order.currency)} />
+        <Amount label={copy.number} value={order.number} />
+        <Amount label={copy.orderStatus} value={commerceOrderStatusLabel[order.status]} />
+        <Amount label={copy.paymentStatus} value={commercePaymentStatusLabel[order.paymentStatus]} />
+        {order.status === "pending_payment" && order.paymentStatus === "unpaid" && order.paymentDueAt ? <Amount label={copy.reservedUntil} value={formatCommerceDate(order.paymentDueAt)} /> : null}
+        <Amount emphasized label={copy.amount} value={formatCommerceMoney(order.total, order.currency)} />
+        <Amount label={copy.updatedAt} value={formatCommerceDate(order.updatedAt)} />
       </View>
       <Text selectable style={styles.requestId}>Request ID：{requestId}{replayed ? " · 同一幂等请求回放" : " · 首次写入"}</Text>
-      <Pressable accessibilityHint="打开刚刚从服务端重新读取并确认的订单" accessibilityRole="button" onPress={onOpenOrder} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}><Text style={styles.primaryButtonText}>查看权威订单</Text></Pressable>
+      <Pressable accessibilityHint={copy.openHint} accessibilityRole="button" onPress={onOpenOrder} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}><Text style={styles.primaryButtonText}>{copy.open}</Text></Pressable>
     </View>
   );
 }

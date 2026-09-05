@@ -4,6 +4,12 @@ export const zhCN = {
     body: "正在核对并恢复上次已确认的订单提交。会沿用原请求，不会另建一笔请求或发起付款。",
     accessibility: "正在按当前账号恢复上次确认的订单提交，沿用原请求，不会发起付款",
   },
+  checkoutConfirmation: {
+    title: "订单提交已核对", subtitle: "显示服务端当前订单记录", body: "原提交已对应到这笔订单。下面是刚刚读取的状态，本次核对不会发起付款。",
+    cancelledPayment: "订单已取消，但存在支付或退款记录。请打开订单详情核对处理进度。",
+    number: "订单号", orderStatus: "订单状态", paymentStatus: "支付状态", amount: "订单金额", reservedUntil: "待支付截止时间",
+    updatedAt: "记录更新时间", open: "查看订单详情", openHint: "查看这笔订单的支付、配送与处理进度",
+  },
   commerceReads: {
     signIn: "请先验证账号，再查看交易记录。", unavailable: "账号状态暂不可用，请前往账号设置核对。",
     offline: "暂时无法验证账号。恢复连接后重新验证，再查看交易记录。", verify: "账号需要重新验证，完成后可继续查看交易记录。",

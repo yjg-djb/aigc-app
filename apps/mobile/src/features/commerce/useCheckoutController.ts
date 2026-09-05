@@ -179,6 +179,9 @@ export function useCheckoutController(
       const orderReceipt = await commerceRepository.commitOrderSubmissionIntent(intent.idempotencyKey, pending.sessionBindingId);
       if (!isCurrent() || pendingRecovery.current?.idempotencyKey !== intent.idempotencyKey) return;
       receiptVerified = true;
+      if (intent.orderId !== null && intent.orderId !== orderReceipt.order.id) {
+        throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_RECOVERY_ORDER_BINDING_INVALID", message: "恢复回执不属于原提交记录中的订单，已停止确认。" });
+      }
       const authoritativeOrder = await commerceRepository.getOrder(orderReceipt.order.id);
       if (!isCurrent() || pendingRecovery.current?.idempotencyKey !== intent.idempotencyKey) return;
       assertRecoveredAuthoritativeOrder(orderReceipt.order, authoritativeOrder);
