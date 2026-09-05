@@ -6,6 +6,7 @@ import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { normalizedAiTaskReference, presentAiTask, resolveAiTaskSession } from "./aiTaskPresentation.ts";
 import { useAiTaskRecovery } from "./useAiTaskRecovery.ts";
+import { AiDesignDraftWorkspace } from "./AiDesignDraftWorkspace.tsx";
 
 const copy = zhCN.aiWorkspace;
 
@@ -14,6 +15,8 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
   const boundary = resolveAiTaskSession(session);
   const configured = mobileApiConfiguration.status === "configured";
   const tasks = useAiTaskRecovery(configured ? boundary.binding : null);
+  const [draftBinding, setDraftBinding] = useState<string | null>(null);
+  if (draftBinding !== null && draftBinding !== boundary.binding) setDraftBinding(null);
   const [form, setForm] = useState<{ binding: string | null; input: string; invalid: boolean }>({ binding: null, input: "", invalid: false });
   const input = form.binding === boundary.binding ? form.input : "";
   const invalid = form.binding === boundary.binding && form.invalid;
@@ -23,6 +26,10 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
     setForm({ binding: boundary.binding, input, invalid: reference === null });
     if (reference) tasks.openTask(reference);
   };
+  const openDraft = () => { tasks.pause(); setDraftBinding(boundary.binding); };
+  if (configured && boundary.binding && draftBinding === boundary.binding) {
+    return <AiDesignDraftWorkspace key={boundary.binding} binding={boundary.binding} onBack={() => setDraftBinding(null)} />;
+  }
 
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -38,6 +45,7 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
           {boundary.action ? <Action label={boundary.action === "verify" ? copy.verify : copy.openAccount} onPress={boundary.action === "verify" ? () => void session.verify() : onOpenAccount} /> : null}
         </View>
           : <>
+            {!tasks.state.generationId ? <Action label={zhCN.aiDraft.open} onPress={openDraft} secondary /> : null}
             {tasks.state.generationId ? <View accessibilityLiveRegion="polite" style={styles.card}>
               <Text style={styles.label}>{copy.statusLabel}</Text>
               <Text accessibilityRole="header" style={styles.taskTitle}>{presentation.title}</Text>
@@ -65,6 +73,7 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
                 <Action label={copy.anotherTask} onPress={() => { tasks.clear(); setForm({ binding: boundary.binding, input: "", invalid: false }); }} secondary />
               </>}
             </View>
+            {tasks.state.generationId ? <Action label={zhCN.aiDraft.open} onPress={openDraft} secondary /> : null}
           </>}
       {tasks.state.generationId ? <AvailabilityNotice /> : null}
     </ScrollView>

@@ -1,4 +1,15 @@
 export const zhCN = {
+  aiDraft: {
+    open: "设计草稿与创作说明", title: "设计草稿", body: "保存作品信息和创作说明，或打开已有草稿继续编辑。方向生成与图片创作暂未开放。",
+    back: "返回创作工作区", createTitle: "建立新的草稿", name: "作品名称", productType: "产品类型", create: "保存新草稿",
+    restoreTitle: "打开已有草稿", reference: "草稿编号", restore: "读取草稿", invalidReference: "请输入完整有效的草稿编号。",
+    prompt: "创作说明", promptPlaceholder: "描述你想表达的内容、颜色和使用场景", save: "保存创作说明", refresh: "重新读取草稿",
+    pending: "本次保存尚未确认。请保留当前页面并核对原请求，暂时不能提交另一份内容。离开或重启后可能无法自动核对这次请求。",
+    retry: "核对原保存请求", latest: "使用刚读取的版本", localConflict: "草稿已有更新。请先载入最新说明，再继续编辑。",
+    loadLatest: "载入最新说明", latestBody: "已采用最新记录；这不代表之前的保存请求已收到确认回执。",
+    saved: "当前内容已由服务端核对", reading: "正在读取草稿", writing: "正在保存并核对", readOnly: "这份草稿已进入后续阶段，当前页面只显示已保存的说明。",
+    sessionId: "草稿编号", version: "已读取版本", localOnly: "尚未保存的输入只在当前页面保留，离开后不会自动恢复。",
+  },
   checkoutRecovery: {
     title: "正在恢复上次提交",
     body: "正在核对并恢复上次已确认的订单提交。会沿用原请求，不会另建一笔请求或发起付款。",
@@ -37,7 +48,7 @@ export const zhCN = {
   },
   aiWorkspace: {
     title: "创作工作区", subtitle: "查看属于你的创作任务，随时回来继续查看进度。",
-    creationTitle: "新的创作暂未开放", creationBody: "当前可以查看已有任务。新任务提交、任务取消和结果预览将在服务开放后提供。",
+    creationTitle: "生成创作暂未开放", creationBody: "当前可以整理设计草稿和查看已有生成任务。方向生成、新生成任务、任务取消和结果预览将在服务开放后提供。",
     loadingAccount: "正在验证账号", loadingAccountBody: "完成验证后，可以读取你的创作任务。",
     signInTitle: "登录后查看创作任务", signInBody: "任务内容仅向所属账号开放。",
     verifyTitle: "请重新验证账号", verifyBody: "完成验证后再查看任务状态。",

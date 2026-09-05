@@ -13,6 +13,7 @@ import "./commerce-mutation-session.test.mjs";
 import "./checkout-session.test.mjs";
 import "./checkout-order-authority.test.mjs";
 import "./checkout-snapshot.test.mjs";
+import "./ai-design-draft-presentation.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
