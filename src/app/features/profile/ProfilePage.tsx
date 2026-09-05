@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles, Heart, ChevronRight, Settings, X, Crown, MessageSquare, Award, TrendingUp, Truck, Plus } from "lucide-react";
+import { Sparkles, Heart, Settings, X, Crown, MessageSquare, Award, TrendingUp, Plus } from "lucide-react";
 import type { ProductItem } from "../catalog/viewModel";
 import { fallbackImageForType, isValidCreationPayload } from "../creation/validation";
 import { CREATOR_SALES, MESSAGES, MY_WORKS } from "../../demo/fixtures/profile";
@@ -7,7 +7,8 @@ import type { ProfileIdentity, WorkStatus } from "./types";
 import type { MainTab } from "../../routes/routeTypes";
 import type { CreatedProductPayload } from "../creation/types";
 import type { DisplayOrder } from "../../utils/commerce";
-import { ORDER_STEPS } from "../../order";
+import { OrderListSection } from "../orders/OrderListSection";
+import type { OrderReadState } from "../orders/useOrders";
 import { AccountCenterPanel } from "./AccountCenterPanel";
 import { ContentPublicationPanel } from "../content/ContentPublicationPanel";
 import { PublicReadEvidenceList } from "../../components/PublicReadEvidenceList";
@@ -27,9 +28,9 @@ function WorkStatusBadge({ status }: { status: WorkStatus }) {
   return <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${cfg[status]}`}>{status}</span>;
 }
 
-type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;orderHasMore:boolean;orderPageBusy:boolean;orderPageError:string|null;onLoadMoreOrders:()=>void;creationHasMore:boolean;creationLoading:boolean;creationFailure:PublicReadFailure|null;creationPageBusy:boolean;creationPageFailure:PublicReadFailure|null;creationEvidence:readonly PublicReadEvidence<"required","owned-creation-page">[];creationCapped:boolean;onReloadCreations:()=>void;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
+type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;orderRead:OrderReadState;onReloadOrders:()=>void;onLoadMoreOrders:()=>void;creationHasMore:boolean;creationLoading:boolean;creationFailure:PublicReadFailure|null;creationPageBusy:boolean;creationPageFailure:PublicReadFailure|null;creationEvidence:readonly PublicReadEvidence<"required","owned-creation-page">[];creationCapped:boolean;onReloadCreations:()=>void;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
 
-export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, orderHasMore, orderPageBusy, orderPageError, onLoadMoreOrders, creationHasMore, creationLoading, creationFailure, creationPageBusy, creationPageFailure, creationEvidence, creationCapped, onReloadCreations, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
+export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, orderRead, onReloadOrders, onLoadMoreOrders, creationHasMore, creationLoading, creationFailure, creationPageBusy, creationPageFailure, creationEvidence, creationCapped, onReloadCreations, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
   const [section, setSection] = useState(initialSection);
   const [msgCat, setMsgCat]   = useState("全部");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -39,13 +40,6 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
   const [effectiveIdentity,setEffectiveIdentity] = useState(identity);
   const sections = ["作品","订单","收藏","通知"];
   const msgCats  = ["全部","订单","创作建议","作品","互动","通知","客服"];
-
-  const orderStatusCls = (s: string) =>
-    s==="已完成"||s==="已签收" ? "bg-emerald-100 text-emerald-700"
-    : s==="设计确认中" ? "bg-cyan-100 text-cyan-700"
-    : s==="已发货" ? "bg-blue-100 text-blue-700"
-    : s==="制作中"||s==="生产中" ? "bg-violet-100 text-violet-700"
-    : "bg-gray-100 text-gray-600";
 
   const filteredMsgs = msgCat === "全部" ? MESSAGES : MESSAGES.filter(m => m.cat === msgCat);
   const unreadCount  = MESSAGES.filter(m => m.unread).length;
@@ -116,8 +110,8 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-xl px-5 pb-2 border-b border-border">
         <div className="grid grid-cols-4 gap-0.5 rounded-xl bg-muted p-1">
           {sections.map((s, i) => (
-            <button key={s} onClick={() => setSection(i)}
-              className={`flex-1 py-1.5 text-[11px] font-bold rounded-[10px] transition-all relative ${section===i ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>
+            <button type="button" key={s} onClick={() => setSection(i)} aria-pressed={section === i}
+              className={`relative min-h-11 min-w-11 flex-1 rounded-[10px] py-2 text-sm font-bold text-foreground transition-colors active:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${section===i ? "bg-card shadow-sm" : "hover:bg-card"}`}>
               {s}
               {i === 3 && unreadCount > 0 && (
                 <span className="absolute -top-1 -right-0.5 w-3.5 h-3.5 rounded-full text-[8px] font-bold text-white flex items-center justify-center"
@@ -170,46 +164,7 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
         )}
 
         {/* ── 订单 Tab ── */}
-        {section === 1 && (
-          <div className="space-y-3">
-            {orders.map(order => (
-              <button key={order.id} onClick={() => onOrder(order)} className="w-full text-left">
-                <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-                  <div className="flex gap-3 p-3.5">
-                    <img src={order.img} alt={order.title} className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-border" />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-[10px] text-muted-foreground">{order.id}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${orderStatusCls(order.status)}`}>{order.status}</span>
-                      </div>
-                      <p className="font-bold text-[13px] leading-snug">{order.title}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">{order.date} · <span className="font-semibold text-foreground">{order.price}</span></p>
-                    </div>
-                    <ChevronRight size={14} className="text-muted-foreground flex-shrink-0 self-center" />
-                  </div>
-                  {/* Progress bar */}
-                  <div className="px-3.5 pb-3.5">
-                    <div className="flex items-center gap-0.5 mb-1.5">
-                      {ORDER_STEPS.map((_, j) => (
-                        <div key={j} className="h-1 flex-1 rounded-full" style={j <= order.step ? {background:AG} : {background:"#E5E7EB"}} />
-                      ))}
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-[9px] font-semibold text-slate-500">当前：{ORDER_STEPS[Math.min(order.step, ORDER_STEPS.length - 1)]}</span>
-                      <span className="text-[9px] text-muted-foreground">{Math.min(order.step + 1, ORDER_STEPS.length)} / {ORDER_STEPS.length}</span>
-                    </div>
-                  </div>
-                  {/* delivery note */}
-                  <div className="border-t border-border px-3.5 py-2.5 flex items-center gap-2">
-                    <Truck size={11} className="text-muted-foreground flex-shrink-0" />
-                    <span className="text-[11px] text-muted-foreground">{order.delivery}</span>
-                  </div>
-                </div>
-              </button>
-            ))}
-            {(orderHasMore||orderPageError)&&<div className="pt-1 text-center" aria-live="polite">{orderPageError&&<p role="alert" className="mb-2 text-[11px] text-red-600">{orderPageError}</p>}<button type="button" disabled={orderPageBusy} onClick={onLoadMoreOrders} className="min-h-11 rounded-full border border-slate-200 bg-white px-5 text-[12px] font-bold text-slate-700 disabled:opacity-50" aria-label={orderPageError?"重试加载更多订单":"加载更多订单"}>{orderPageBusy?"正在加载…":orderPageError?"重试加载":"加载更多订单"}</button></div>}
-          </div>
-        )}
+        {section === 1 && <OrderListSection orders={orders} read={orderRead} demo={includeDemoAssets} onOrder={onOrder} onReload={onReloadOrders} onLoadMore={onLoadMoreOrders} />}
 
         {/* ── 收藏 Tab ── */}
         {section === 2 && (() => {

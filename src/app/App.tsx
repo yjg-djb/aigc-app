@@ -592,9 +592,8 @@ export default function App() {
                   onNavigate={goTab}
                   savedIds={savedIds}
                   onToggleSave={toggleSave}
-                  orderHasMore={orderController.orderHasMore}
-                  orderPageBusy={orderController.orderPageBusy}
-                  orderPageError={orderController.orderPageError}
+                  orderRead={orderController.orderRead}
+                  onReloadOrders={() => void orderController.reloadOrders()}
                   onLoadMoreOrders={() => void orderController.loadMoreOrders()}
                   creationHasMore={creationHasMore}
                   creationLoading={creationLoading}

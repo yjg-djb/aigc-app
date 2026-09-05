@@ -4,7 +4,6 @@ import type {
   AdminOrderStatus,
   AdminOrderQueueItem,
   ApiOrder,
-  ApiOrderSummary,
   ApiOrderFulfillment,
   CreateOrderCommand,
   CheckoutPreflight,
@@ -23,7 +22,6 @@ function date(value:unknown,label:string):string{const result=String(value??"");
 function finite(value:unknown,label:string):number{const result=Number(value);if(!Number.isFinite(result)||result<0)throw new Error(`${label}无效`);return result;}
 function orderStatus(value:unknown):ApiOrder["status"]{const result=String(value);if(!ORDER_STATUSES.has(result))throw new Error("订单状态回执无效");return result as ApiOrder["status"];}
 function paymentStatus(value:unknown):ApiOrder["payment_status"]{const result=String(value);if(!PAYMENT_STATUSES.has(result))throw new Error("支付状态回执无效");return result as ApiOrder["payment_status"];}
-function orderSummary(value:unknown):ApiOrderSummary{const source=record(value,"订单摘要"),id=String(source.id??"").toLowerCase(),itemCount=Number(source.item_count),first=source.first_item===null?null:record(source.first_item,"订单首项");if(!UUID.test(id)||!String(source.order_no??"")||!String(source.currency??"")||!Number.isInteger(itemCount)||itemCount<0||(first&&!String(first.product_name??"")))throw new Error("订单摘要回执无效");return{id,order_no:String(source.order_no),status:orderStatus(source.status),payment_status:paymentStatus(source.payment_status),total:finite(source.total,"订单总额"),currency:String(source.currency),item_count:itemCount,first_item:first?{product_name:String(first.product_name),product_image:first.product_image==null?null:String(first.product_image)}:null,created_at:date(source.created_at,"订单创建时间"),updated_at:date(source.updated_at,"订单更新时间")};}
 function optionalText(value:unknown):string|null{return value==null?null:String(value);}
 function optionalDate(value:unknown,label:string):string|null{return value==null?null:date(value,label);}
 function orderItem(value:unknown):ApiOrder["order_items"][number]{const source=record(value,"订单商品"),id=String(source.id??"").toLowerCase(),quantity=Number(source.quantity);if(!UUID.test(id)||!String(source.product_name??"")||!Number.isInteger(quantity)||quantity<1)throw new Error("订单商品回执无效");return{id,product_id:optionalText(source.product_id),variant_id:optionalText(source.variant_id),store_id:optionalText(source.store_id),fulfillment_id:optionalText(source.fulfillment_id),product_name:String(source.product_name),product_image:optionalText(source.product_image),sku:optionalText(source.sku),unit_price:finite(source.unit_price,"订单商品单价"),quantity,customization:{...record(source.customization,"订单商品定制信息")},line_total:finite(source.line_total,"订单商品小计"),price_version:source.price_version==null?null:checkedUuid(source.price_version,"订单商品价格版本"),inventory_restored_at:optionalDate(source.inventory_restored_at,"订单商品库存恢复时间")};}
@@ -35,13 +33,7 @@ function checkoutPreflight(value:unknown):CheckoutPreflight{const source=record(
 async function verifiedOrderMutation(path:string,init:RequestInit,key:string):Promise<ApiOrder>{const result=await apiRequestWithMetadata<unknown>(path,init);if(result.idempotencyKey!==key||result.idempotencyReplayed===null)throw new Error("订单提交缺少可验证的幂等回执，请使用同一提交标识重试");return orderDetail(result.data);}
 async function verifiedIntentMutation(path:string,init:RequestInit,key:string):Promise<OrderSubmissionIntent>{const result=await apiRequestWithMetadata<unknown>(path,init);if(result.idempotencyKey!==key||result.idempotencyReplayed===null)throw new Error("结算恢复写入缺少可验证的幂等回执，请使用同一提交标识重试");const intent=submissionIntent(result.data);if(intent.idempotency_key!==key)throw new Error("结算恢复回执与提交标识不一致，请停止重试并重新读取");return intent;}
 
-export async function listOrders(options:{cursor?:string|null;limit?:number}={}): Promise<OrderQueuePage<ApiOrderSummary>> {
-  const limit=options.limit??20;if(!Number.isInteger(limit)||limit<1||limit>50)throw new Error("订单分页大小无效");
-  const query=new URLSearchParams({limit:String(limit)});if(options.cursor){if(options.cursor.length>1_000)throw new Error("订单分页游标无效");query.set("cursor",options.cursor);}
-  const source=record(await apiRequest<unknown>(`/api/orders?${query.toString()}`),"订单列表");
-  if(!Array.isArray(source.items)||source.items.length>limit||typeof source.has_more!=="boolean"||(source.next_cursor!==null&&typeof source.next_cursor!=="string")||source.has_more!==Boolean(source.next_cursor))throw new Error("订单列表回执无效");
-  return{items:source.items.map(orderSummary),next_cursor:source.next_cursor as string|null,has_more:source.has_more};
-}
+export { listOrders } from "./orderRead";
 
 export async function createOrder(input: CreateOrderCommand, idempotencyKey: string): Promise<ApiOrder> {
   const key=checkedUuid(idempotencyKey,"订单提交标识");return verifiedOrderMutation("/api/orders", {

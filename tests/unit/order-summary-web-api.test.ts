@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 
 import { beforeEach,describe,expect,it,vi } from "vitest";
 
-const {request}=vi.hoisted(()=>({request:vi.fn()}));
-vi.mock("../../src/app/services/httpClient",()=>({apiRequest:request,apiRequestWithMetadata:vi.fn()}));
+const {request,metadata}=vi.hoisted(()=>({request:vi.fn(),metadata:vi.fn()}));
+vi.mock("../../src/app/services/httpClient",async importOriginal=>({...await importOriginal<typeof import("../../src/app/services/httpClient")>(),apiRequest:request,apiRequestWithMetadata:metadata}));
 
 import { getOrder,listOrders } from "../../src/app/features/orders/api";
 
@@ -12,15 +12,16 @@ const summary={id:orderId,order_no:"OD-OWNED-1",status:"completed",payment_statu
 const detail={id:orderId,order_no:"OD-OWNED-1",status:"completed",payment_status:"paid",subtotal:120,shipping_fee:0,discount:0,total:120,currency:"CNY",note:"用户备注",addresses:null,tracking_carrier:null,tracking_no:null,created_at:timestamp,updated_at:timestamp,paid_at:timestamp,processing_at:timestamp,shipped_at:timestamp,completed_at:timestamp,cancelled_at:null,refunded_at:null,order_items:[{id:itemId,product_id:null,variant_id:null,store_id:storeId,fulfillment_id:fulfillmentId,product_name:"权威商品",product_image:null,sku:null,unit_price:60,quantity:2,customization:{},line_total:120}],order_fulfillments:[{id:fulfillmentId,order_id:orderId,store_id:storeId,store_name:"权威店铺",status:"completed",subtotal:120,tracking_carrier:null,tracking_no:null,processing_at:timestamp,shipped_at:timestamp,completed_at:timestamp,cancelled_at:null,refunded_at:null,created_at:timestamp,updated_at:timestamp}]};
 
 describe("Web owned order summary/detail authority",()=>{
-  beforeEach(()=>request.mockReset());
+  beforeEach(()=>{request.mockReset();metadata.mockReset();});
 
   it("accepts only a bounded summary page with coherent continuation metadata",async()=>{
-    request.mockResolvedValueOnce({items:[summary],next_cursor:"owned-order-cursor",has_more:true});
-    await expect(listOrders()).resolves.toEqual({items:[summary],next_cursor:"owned-order-cursor",has_more:true});
-    expect(request).toHaveBeenCalledWith("/api/orders?limit=20");
-    request.mockResolvedValueOnce({items:[detail],next_cursor:null,has_more:false});
-    await expect(listOrders()).rejects.toThrow(/订单(摘要|首项)/u);
-    request.mockResolvedValueOnce({items:[summary],next_cursor:null,has_more:true});
+    const response=(data:unknown)=>({data,status:200,requestId:"orders-read",idempotencyKey:null,idempotencyReplayed:null});
+    metadata.mockResolvedValueOnce(response({items:[summary],next_cursor:"owned-order-cursor",has_more:true}));
+    await expect(listOrders({limit:1})).resolves.toMatchObject({items:[summary],next_cursor:"owned-order-cursor",has_more:true,evidence:{auth:"required",requestId:"orders-read"}});
+    expect(metadata).toHaveBeenCalledWith("/api/orders?limit=1");
+    metadata.mockResolvedValueOnce(response({items:[detail],next_cursor:null,has_more:false}));
+    await expect(listOrders()).rejects.toThrow(/订单.*回执无效/u);
+    metadata.mockResolvedValueOnce(response({items:[summary],next_cursor:null,has_more:true}));
     await expect(listOrders()).rejects.toThrow("订单列表回执无效");
   });
 
@@ -40,9 +41,10 @@ describe("Web owned order summary/detail authority",()=>{
     const detailController=await readFile("src/app/features/orders/useOwnedOrderDetail.ts","utf8");
     const detailRoute=await readFile("src/app/features/orders/OwnedOrderDetailRoute.tsx","utf8");
     const app=await readFile("src/app/App.tsx","utf8");
-    expect(controller).toMatch(/activeAccountKey\.current!==expectedAccountKey/);
-    expect(controller).toMatch(/listOrders\(\{cursor,limit:20\}\)/);
-    expect(controller).toMatch(/additions\.filter\(item=>!known\.has/);
+    expect(controller).toMatch(/session\.current !== owner \|\| owner\.sequence !== sequence/);
+    expect(controller).toMatch(/listOrders\(\{ cursor, limit: ORDER_PAGE_LIMIT \}\)/);
+    expect(controller).toMatch(/ORDER_CONTINUATION_INVALID/);
+    expect(controller).not.toMatch(/additions\.filter/);
     expect(detailController).toMatch(/getOrder\(routeId\)/);
     expect(detailController).toMatch(/return\(\)=>\{current=false;\}/);
     expect(detailController).toMatch(/presentationDemo[\s\S]*cachedOrder[\s\S]*if\(!cloudModeEnabled\)/);
