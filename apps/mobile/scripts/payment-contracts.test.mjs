@@ -67,6 +67,8 @@ for (const [label, mutate] of [
   ["string gateway flag", value => { value.gateway.configured = "true"; }],
   ["duplicate providers", value => { value.gateway.providers.push(reference.provider); }],
   ["invalid date", value => { value.attempts[0].updatedAt = "not-a-date"; }],
+  ["rolled-over calendar date", value => { value.attempts[0].providerExpiresAt = "2026-02-30T00:00:00.000Z"; }],
+  ["control character in provider reference", value => { value.attempts[0].providerPaymentId = "synthetic\u0000reference"; }],
   ["backward attempt time", value => { value.attempts[0].updatedAt = "2025-09-06T00:00:00.000Z"; }],
 ]) {
   test(`payment decoder rejects ${label}`, () => {

@@ -11,7 +11,8 @@ function record(value: unknown, path: string): Readonly<Record<string, unknown>>
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Readonly<Record<string, unknown>> : invalid(path);
 }
 function text(value: unknown, path: string, maximum = 200): string {
-  return typeof value === "string" && value.length > 0 && value.length <= maximum && value === value.trim() ? value : invalid(path);
+  return typeof value === "string" && value.length > 0 && value.length <= maximum && value === value.trim()
+    && ![...value].some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127) ? value : invalid(path);
 }
 function nullableText(value: unknown, path: string, maximum = 200): string | null {
   return value === null ? null : text(value, path, maximum);
@@ -33,7 +34,9 @@ function minor(value: unknown, path: string): number {
 }
 function date(value: unknown, path: string): string {
   const result = text(value, path);
-  return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/u.test(result) && Number.isFinite(Date.parse(result)) ? result : invalid(path);
+  const parsed = Date.parse(result);
+  return /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/u.test(result) && Number.isFinite(parsed)
+    && new Date(parsed).toISOString().slice(0, 19) === result.slice(0, 19) ? result : invalid(path);
 }
 function nullableDate(value: unknown, path: string): string | null {
   return value === null ? null : date(value, path);
