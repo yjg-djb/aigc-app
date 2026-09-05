@@ -73,12 +73,12 @@ describe("Provider AI engine response boundaries",()=>{
     expect(createProviderAiEngine({...configuration,imageApiKey:"   "},harness([]).runtime).configured).toBe(false);
   });
 
-  it("fails configured guide parsing while retaining fallback only when text AI is unconfigured",async()=>{
+  it("fails configured guide parsing and permits unconfigured fallback only in explicit demo",async()=>{
     const textConfiguration={...configuration,textEndpoint:"https://ark.cn-beijing.volces.com/api/v3/responses",textModel:"test-text-v1",textApiKey:"test-only"},malformed=harness([json({output:[{content:[{text:"not-json"}]}]})]),configured=createProviderAiEngine(textConfiguration,malformed.runtime);
     await expect(configured.guide(input)).rejects.toMatchObject({statusCode:502,code:"AI_PROVIDER_INVALID_RESPONSE"});
     const nonObject=harness([json({output:[{content:[{text:"[]"}]}]})]),nonObjectEngine=createProviderAiEngine(textConfiguration,nonObject.runtime);
     await expect(nonObjectEngine.guide(input)).rejects.toMatchObject({code:"AI_PROVIDER_INVALID_RESPONSE"});
-    const unconfigured=createProviderAiEngine({...configuration,textApiKey:undefined},harness([]).runtime);
+    const unconfigured=createProviderAiEngine({...configuration,textApiKey:undefined,allowDemo:true},harness([]).runtime);
     await expect(unconfigured.guide(input)).resolves.toMatchObject({mode:"demo",status:"ready_to_generate"});
   });
 

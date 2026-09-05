@@ -126,7 +126,8 @@ function guideFallback(input:Readonly<Record<string,unknown>>):Record<string,unk
 
 export function createProviderAiEngine(configuration:Configuration,runtime:ProviderAiEngineDependencies=dependencies):AiProviderEngine{
   const imageProvider=requireAiImageProvider(configuration.imageProvider),imageApiKey=String(configuration.imageApiKey||"").trim(),configured=Boolean(imageApiKey),timeout=requireAiImageTimeoutMs(configuration.timeoutMs),imageModel=providerModel(configuration.imageModel,"AI 图片模型"),imageEndpoint=imageProvider==="doubao"&&configured?exactProviderEndpoint(configuration.imageEndpoint,DOUBAO_IMAGE_ENDPOINT,"豆包图片 Endpoint"):DOUBAO_IMAGE_ENDPOINT,textApiKey=String(configuration.textApiKey||"").trim(),textModel=textApiKey?providerModel(configuration.textModel,"AI 文本模型"):null,textEndpoint=textApiKey?exactProviderEndpoint(configuration.textEndpoint,DOUBAO_TEXT_ENDPOINT,"豆包文本 Endpoint"):null;
-  return{configured,provider:imageProvider,model:imageModel,guideConfigured:Boolean(textApiKey),guideProvider:textApiKey?"doubao":"demo",guideModel:textModel??"demo-fallback",
+  const guideDemoAllowed=configuration.allowDemo===true;
+  return{configured,provider:imageProvider,model:imageModel,guideConfigured:Boolean(textApiKey),guideDemoAllowed,guideProvider:textApiKey?"doubao":guideDemoAllowed?"demo":"unconfigured",guideModel:textModel??(guideDemoAllowed?"demo-fallback":"unconfigured"),
     async generate(input,kind:GenerationKind,_userId,generationId){
       if(!configured){if(!configuration.allowDemo)throw aiGenerationError("AI 图片生成服务尚未配置",503,"AI_PROVIDER_NOT_CONFIGURED");const fallback=String(input.referenceImage||input.sourceImageUrl||"");if(!fallback)throw aiGenerationError("演示生成缺少参考图片",422);return{imageUrl:fallback,storagePath:null,provider:"demo",model:"demo-fallback",mode:"demo"};}
       const prompt=kind==="scene"?`Create a realistic lifestyle scene and preserve the exact product. ${String(input.prompt)}`:`Create a production-feasible product design. ${String(input.prompt)}`;
@@ -141,7 +142,10 @@ export function createProviderAiEngine(configuration:Configuration,runtime:Provi
       const item=Array.isArray(payload.data)?payload.data[0] as Record<string,unknown>:undefined,b64=base64Image(item?.b64_json),remote=String(item?.url||""),imageUrl=b64??(remote?await privateImageData(remote,timeout,runtime):"");if(!imageUrl)throw providerFailure("AI Provider 未返回可用图片","AI_PROVIDER_INVALID_RESPONSE");return{imageUrl,storagePath:`database://ai_generation_jobs/${generationId}`,provider:"openai",model:imageModel,mode:"live"};
     },
     async guide(input){
-      if(!textApiKey||!textEndpoint||!textModel)return normalizeAiGuideResult(guideFallback(input),"demo");
+      if(!textApiKey||!textEndpoint||!textModel){
+        if(!guideDemoAllowed)throw aiGenerationError("AI 文字引导服务尚未配置",503,"AI_GUIDE_NOT_CONFIGURED");
+        return normalizeAiGuideResult(guideFallback(input),"demo");
+      }
       const response=await runtime.fetch(textEndpoint,{method:"POST",headers:{Authorization:`Bearer ${textApiKey}`,"Content-Type":"application/json"},body:JSON.stringify({model:textModel,input:[{role:"user",content:[{type:"input_text",text:`请作为产品共创设计师，根据以下 JSON 用中文给出简洁设计引导。只返回 JSON，必须包含 status、reply、nextQuestion、missingFields、brief、concepts、generationPrompt：${JSON.stringify(input)}`}]}],thinking:{type:"disabled"},max_output_tokens:1800,store:false}),redirect:"error",signal:AbortSignal.timeout(Math.min(timeout,60_000))}),payload=await providerPayload(response);
       if(!response.ok)throw Object.assign(new Error(String((payload.error as Record<string,unknown>|undefined)?.message||"AI guide failed")),{statusCode:response.status,code:"AI_PROVIDER_FAILED"});
       const output=Array.isArray(payload.output)?payload.output:[],text=output.flatMap(item=>Array.isArray((item as Record<string,unknown>).content)?(item as Record<string,unknown>).content as Record<string,unknown>[]:[]).map(item=>String(item.text||"")).join("").trim();if(text.length>128*1024)throw providerFailure("AI 文本 Provider 引导结果过大","AI_PROVIDER_INVALID_RESPONSE");let result:unknown;try{result=JSON.parse(text);}catch{throw providerFailure("AI 文本 Provider 返回了无法解析的引导结果","AI_PROVIDER_INVALID_RESPONSE");}return normalizeAiGuideResult(result,"live",payload.id);
