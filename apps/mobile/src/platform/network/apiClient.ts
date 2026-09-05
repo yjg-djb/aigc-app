@@ -1,6 +1,7 @@
 import { isMobileApiSessionRecoveryError, type MobileApiSessionProvider } from "../auth/sessionContract.ts";
 import type { MobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "./apiError.ts";
+import { createMobileRequestLifetime } from "./requestLifetime.ts";
 
 export type MobileApiMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type MobileApiAuthMode = "none" | "optional" | "required";
@@ -14,7 +15,7 @@ export type MobileApiRequestOptions = {
   readonly replayPolicy?: "never" | "safe-read";
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
-  /** Local lifecycle fence, checked after token acquisition and before every network attempt. Never sent on the wire. */
+  /** Local lifecycle fence around token/recovery, network attempts and response decoding. Never sent on the wire. */
   readonly assertSessionBinding?: () => void;
 };
 
@@ -146,7 +147,12 @@ function validatedIdempotencyKey(value: string | undefined): string | undefined 
 
 async function parsedResponse(response: Response): Promise<unknown> {
   if (response.status === 204 || response.status === 205) return undefined;
-  const serialized = await response.text();
+  let serialized: string;
+  try {
+    serialized = await response.text();
+  } catch (cause) {
+    throw new MobileApiError({ kind: "network", code: "RESPONSE_BODY_READ_FAILED", message: "响应内容读取中断，请检查网络后重试。", retryable: true, cause });
+  }
   if (!serialized.trim()) return undefined;
   try {
     return JSON.parse(serialized) as unknown;
@@ -271,6 +277,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
   }
 
   async function requestWithMetadata<T>(path: string, requestOptions: MobileApiRequestOptions = {}): Promise<MobileApiResponse<T>> {
+    requestOptions = { ...requestOptions };
     requestOptions.assertSessionBinding?.();
     if (options.configuration.status === "unavailable") {
       throw new MobileApiError({
@@ -315,42 +322,16 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     }
 
     const timeoutMs = validatedTimeout(requestOptions.timeoutMs ?? options.configuration.timeoutMs, options.configuration.timeoutMs);
-    const initialToken = await accessToken(options.sessionProvider, auth);
     const url = `${options.configuration.baseUrl}${validatedPath(path)}`;
+    const lifetime = createMobileRequestLifetime({ timeoutMs, signal: requestOptions.signal, assertSessionBinding: requestOptions.assertSessionBinding });
 
     async function send(token: string | null): Promise<Response> {
-      requestOptions.assertSessionBinding?.();
-      const controller = new AbortController();
-      let timedOut = false;
-      const cancel = () => controller.abort();
-      requestOptions.signal?.addEventListener("abort", cancel, { once: true });
-      if (requestOptions.signal?.aborted) controller.abort();
-      const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, timeoutMs);
       try {
         const attemptHeaders = new Headers(headers);
         if (token) attemptHeaders.set("Authorization", `Bearer ${token}`);
-        return await fetchImplementation(url, { method, headers: attemptHeaders, body, signal: controller.signal });
+        return await lifetime.wait(() => fetchImplementation(url, { method, headers: attemptHeaders, body, signal: lifetime.signal }));
       } catch (cause) {
-        if (timedOut) {
-          throw new MobileApiError({
-            kind: "timeout",
-            code: "REQUEST_TIMEOUT",
-            message: "请求超时，请检查网络后重试。",
-            retryable: true,
-            cause,
-          });
-        }
-        if (requestOptions.signal?.aborted) {
-          throw new MobileApiError({
-            kind: "cancelled",
-            code: "REQUEST_CANCELLED",
-            message: "请求已取消。",
-            cause,
-          });
-        }
+        if (cause instanceof MobileApiError) throw cause;
         throw new MobileApiError({
           kind: "network",
           code: "NETWORK_UNAVAILABLE",
@@ -358,33 +339,37 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
           retryable: true,
           cause,
         });
-      } finally {
-        clearTimeout(timer);
-        requestOptions.signal?.removeEventListener("abort", cancel);
       }
     }
 
-    let response = await send(initialToken);
-    requestOptions.assertSessionBinding?.();
-    if (
-      response.status === 401
-      && auth !== "none"
-      && options.sessionProvider
-      && canReplayAfterAuthentication(method, idempotencyKey, requestOptions.replayPolicy)
-    ) {
-      const recoveredToken = await recoverAccessToken();
-      if (recoveredToken) response = await send(recoveredToken);
+    try {
+      const initialToken = await lifetime.wait(() => accessToken(options.sessionProvider, auth));
+      let response = await send(initialToken);
+      lifetime.assertActive();
+      if (
+        response.status === 401
+        && auth !== "none"
+        && options.sessionProvider
+        && canReplayAfterAuthentication(method, idempotencyKey, requestOptions.replayPolicy)
+      ) {
+        const recoveredToken = await lifetime.wait(recoverAccessToken);
+        if (recoveredToken) response = await send(recoveredToken);
+      }
+      if (!response.ok) await lifetime.wait(() => throwResponseError(response));
+      const data = await lifetime.wait(() => parsedResponse(response)) as T;
+      lifetime.assertActive();
+      return {
+        data,
+        status: response.status,
+        clientRequestId,
+        requestId: safeText(response.headers.get("X-Request-Id")),
+        traceId: safeText(response.headers.get("X-Trace-Id")),
+        idempotencyKey: safeText(response.headers.get("X-Idempotency-Key")),
+        idempotencyReplayed: idempotencyReplayHeader(response),
+      };
+    } finally {
+      lifetime.dispose();
     }
-    if (!response.ok) await throwResponseError(response);
-    return {
-      data: await parsedResponse(response) as T,
-      status: response.status,
-      clientRequestId,
-      requestId: safeText(response.headers.get("X-Request-Id")),
-      traceId: safeText(response.headers.get("X-Trace-Id")),
-      idempotencyKey: safeText(response.headers.get("X-Idempotency-Key")),
-      idempotencyReplayed: idempotencyReplayHeader(response),
-    };
   }
 
   async function request<T>(path: string, requestOptions: MobileApiRequestOptions = {}): Promise<T> {
