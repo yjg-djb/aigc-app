@@ -22,6 +22,7 @@ export type AiPollOptions = {
   readonly wait: (delayMs: number) => Promise<void>;
   readonly signal: AbortSignal;
   readonly maximumPolls?: number;
+  readonly onProgress?: (job: AiGenerationJob) => void;
 };
 
 function pollAuthorityInvalid(reason: string): never {
@@ -63,7 +64,9 @@ export async function pollAiGeneration(options: AiPollOptions): Promise<AiPollOu
   let job = options.initialJob;
   if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
   if (isAiGenerationTerminal(job.status)) return { status: "terminal", job };
-  const maximumPolls = Math.min(120, Math.max(1, Math.trunc(options.maximumPolls ?? 30)));
+  const requestedPolls = options.maximumPolls ?? 30;
+  if (!Number.isFinite(requestedPolls)) pollAuthorityInvalid("poll-limit-invalid");
+  const maximumPolls = Math.min(120, Math.max(1, Math.trunc(requestedPolls)));
   for (let attempt = 0; attempt < maximumPolls; attempt += 1) {
     if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
     await options.wait(nextAiPollDelay(attempt));
@@ -71,6 +74,7 @@ export async function pollAiGeneration(options: AiPollOptions): Promise<AiPollOu
     const loaded = await options.load();
     if (options.signal.aborted) return { status: "paused", reason: "client-stopped", job };
     job = assertAiPollProgress(job, loaded);
+    options.onProgress?.(job);
     if (isAiGenerationTerminal(job.status)) return { status: "terminal", job };
   }
   return { status: "paused", reason: "attempt-limit", job };

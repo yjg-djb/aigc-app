@@ -3,6 +3,8 @@ import { MobileApiError } from "./apiError.ts";
 let mutationSequence = 0;
 
 export type MobileMutationOperation =
+  | "ai-generation-create"
+  | "ai-generation-cancel"
   | "account-profile"
   | "account-preferences"
   | "commerce-address-create"

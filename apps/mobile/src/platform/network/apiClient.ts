@@ -14,6 +14,8 @@ export type MobileApiRequestOptions = {
   readonly replayPolicy?: "never" | "safe-read";
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
+  /** Local lifecycle fence, checked after token acquisition and before every network attempt. Never sent on the wire. */
+  readonly assertSessionBinding?: () => void;
 };
 
 export type MobileApiClientMetadata = {
@@ -260,6 +262,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
   }
 
   async function requestWithMetadata<T>(path: string, requestOptions: MobileApiRequestOptions = {}): Promise<MobileApiResponse<T>> {
+    requestOptions.assertSessionBinding?.();
     if (options.configuration.status === "unavailable") {
       throw new MobileApiError({
         kind: "configuration",
@@ -307,6 +310,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     const url = `${options.configuration.baseUrl}${validatedPath(path)}`;
 
     async function send(token: string | null): Promise<Response> {
+      requestOptions.assertSessionBinding?.();
       const controller = new AbortController();
       let timedOut = false;
       const cancel = () => controller.abort();
@@ -352,6 +356,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     }
 
     let response = await send(initialToken);
+    requestOptions.assertSessionBinding?.();
     if (
       response.status === 401
       && auth !== "none"
