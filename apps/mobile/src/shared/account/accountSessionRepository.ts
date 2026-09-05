@@ -267,11 +267,11 @@ function decodeAccountCenter(value: unknown): MobileAccountCenter {
 export function createAccountSessionRepository(client: MobileApiClient): MobileAccountSessionRepository {
   async function verify(): Promise<VerifiedMobileAccount> {
     const response = await client.requestWithMetadata<unknown>("/api/account", { auth: "required" });
-    if (!response.requestId) {
+    if (response.status !== 200 || !response.requestId) {
       throw new MobileApiError({
         kind: "protocol",
-        code: "ACCOUNT_REQUEST_ID_MISSING",
-        message: "账号接口缺少可审计 Request ID，未确认登录验证成功。",
+        code: response.status === 200 ? "ACCOUNT_REQUEST_ID_MISSING" : "ACCOUNT_READ_METADATA_INVALID",
+        message: "账号接口未返回可核对的 200 与 Request ID，未确认登录验证成功。",
         status: response.status,
         traceId: response.traceId,
       });

@@ -18,6 +18,7 @@ import "./ai-design-create-recovery.test.mjs";
 import "./ai-design-list.test.mjs";
 import "./account-write-scope.test.mjs";
 import "./account-edit-session.test.mjs";
+import "./mobile-session-lifecycle.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -4143,9 +4144,10 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.doesNotMatch(continuationStore, /AsyncStorage|console\./);
   assert.match(provider, /registerMobileApiSessionProvider\(mobileOidcAdapter\)/);
   assert.match(provider, /\? "unverified" :/);
-  assert.match(provider, /verifyMobileAccount\(\)/);
+  assert.match(provider, /scope\.repository\.verify\(\)/);
+  assert.match(provider, /lifecycle\.own\(lease, cleanup\)/);
   assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account", \{ auth: "required" \}\)/);
-  assert.match(wiredRepository, /createAccountSessionRepository\(mobileApi\)/);
+  assert.match(wiredRepository, /createAccountWriteScope\(\{ client: mobileApi, sessionBinding, readSummary \}\)/);
   assert.match(repository, /ACCOUNT_REQUEST_ID_MISSING/);
   assert.match(repository, /decodeAccountCenter/);
   assert.match(account, /useMobileSession\(\)/);

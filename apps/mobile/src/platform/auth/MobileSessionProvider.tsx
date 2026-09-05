@@ -8,7 +8,6 @@ import {
 } from "../../shared/account/accountSessionRepository.ts";
 import {
   createMobileAccountWriteScope,
-  verifyMobileAccount,
 } from "../../shared/account/mobileAccountSessionRepository.ts";
 import { registerMobileApiSessionProvider } from "../../shared/api/mobileApi.ts";
 import { MobileApiError, isMobileApiError } from "../network/apiError.ts";
@@ -23,6 +22,7 @@ import {
   describeMobileSessionError,
   mobileOidcAdapter,
 } from "./mobileOidcAdapter.ts";
+import { createMobileSessionLifecycle } from "./mobileSessionLifecycle.ts";
 
 registerMobileApiSessionProvider(mobileOidcAdapter);
 
@@ -71,8 +71,11 @@ const initialState: MobileSessionState = {
 
 const MobileSessionContext = createContext<MobileSessionContextValue | null>(null);
 
-async function verifiedState(summary: SessionSummary, operation: MobileSessionOperation): Promise<MobileSessionState> {
-  const verified = await verifyMobileAccount();
+async function verifiedState(summary: SessionSummary, operation: MobileSessionOperation, own: (cleanup: () => void) => void): Promise<MobileSessionState> {
+  if (!summary.present || !summary.sessionBinding || summary.sessionBinding.length < 16) throw new MobileApiError({ kind: "authentication", code: "AUTHENTICATION_REQUIRED", message: "请先完成安全登录后再验证账号。" });
+  const scope = createMobileAccountWriteScope(summary.sessionBinding, () => mobileOidcAdapter.readSummary());
+  own(() => scope.dispose());
+  const verified = await scope.repository.verify();
   return {
     status: "authenticated",
     operation,
@@ -95,6 +98,7 @@ function isAccountVersionConflict(error: unknown): boolean {
 
 export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MobileSessionState>(initialState);
+  const identityLifecycle = useRef(createMobileSessionLifecycle());
   const mutationInFlight = useRef<object | null>(null);
   const [writeRevision, setWriteRevision] = useState(0);
   const [writeScope, setWriteScope] = useState<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
@@ -108,12 +112,15 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   }, [writeBinding, writeRevision]);
 
   useEffect(() => {
-    let active = true;
+    const lifecycle = identityLifecycle.current; lifecycle.mount();
+    const lease = lifecycle.begin("bootstrap")!;
+    const active = () => lifecycle.current(lease);
     void (async () => {
       try {
         const summary = await mobileOidcAdapter.readSummary();
+        if (!active()) return;
         if (!summary.present) {
-          if (active) setState({
+          if (active()) setState({
             ...initialState,
             status: "signed-out",
             accountRead: mobileAccountAuthenticationRequired(),
@@ -122,11 +129,12 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
           return;
         }
         try {
-          const verified = await verifiedState(summary, null);
-          if (active) setState(verified);
+          const verified = await verifiedState(summary, null, cleanup => lifecycle.own(lease, cleanup));
+          if (active()) setState(verified);
         } catch (error) {
-          if (active) {
+          if (active()) {
             const retained = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
+            if (!active()) return;
             const message = describeMobileSessionError(error);
             setState({
               ...initialState,
@@ -141,7 +149,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
           }
         }
       } catch (error) {
-        if (active) {
+        if (active()) {
           const message = describeMobileSessionError(error);
           setState({
             ...initialState,
@@ -150,15 +158,18 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
             message,
           });
         }
-      }
+      } finally { lifecycle.finish(lease); }
     })();
-    return () => { active = false; };
+    return () => lifecycle.unmount();
   }, []);
 
   const runVerifiedOperation = useCallback(async (
-    operation: Exclude<MobileSessionOperation, "sign-out" | null>,
+    operation: "sign-in" | "verify" | "refresh",
     prepare: () => Promise<SessionSummary>,
   ) => {
+    const lifecycle = identityLifecycle.current, lease = lifecycle.begin(operation);
+    if (!lease) return;
+    const active = () => lifecycle.current(lease);
     writeScopeRef.current?.dispose();
     writeScopeRef.current = null; mutationInFlight.current = null;
     setWriteRevision(value => value + 1);
@@ -171,11 +182,15 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     let summary: SessionSummary | null = null;
     try {
       summary = await prepare();
-      setState(await verifiedState(summary, null));
+      if (!active()) return;
+      const verified = await verifiedState(summary, null, cleanup => lifecycle.own(lease, cleanup));
+      if (active()) setState(verified);
     } catch (error) {
+      if (!active()) return;
       const currentSummary = await mobileOidcAdapter.readSummary().catch(
         (): SessionSummary => summary ?? { present: false, expiresAt: null, sessionBinding: null },
       );
+      if (!active()) return;
       const message = describeMobileSessionError(error);
       setState({
         ...initialState,
@@ -185,7 +200,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         accountRead: classifyMobileAccountReadFailure(error, message),
         message,
       });
-    }
+    } finally { lifecycle.finish(lease); }
   }, []);
 
   const signIn = useCallback(async () => {
@@ -201,12 +216,16 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   }, [runVerifiedOperation]);
 
   const signOut = useCallback(async () => {
+    const lifecycle = identityLifecycle.current, lease = lifecycle.begin("sign-out");
+    if (!lease) return;
+    const active = () => lifecycle.current(lease);
     writeScopeRef.current?.dispose();
     writeScopeRef.current = null; mutationInFlight.current = null;
     setWriteRevision(value => value + 1);
     setState((current) => ({ ...current, operation: "sign-out", message: "正在结束远端会话并撤销凭据…" }));
     try {
       const result = await mobileOidcAdapter.signOut();
+      if (!active()) return;
       setState({
         ...initialState,
         status: "signed-out",
@@ -216,18 +235,24 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
           : "本机没有需要结束的登录会话。",
       });
     } catch (error) {
+      if (!active()) return;
       const summary = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
+      if (!active()) return;
       const message = describeMobileSessionError(error);
-      setState((current) => ({
-        ...current,
-        status: summary.present ? (current.account ? "authenticated" : "unverified") : "error",
+      setState((current) => {
+        const retainedAccount = summary.present && current.sessionBinding === summary.sessionBinding ? current.account : null;
+        return { ...current,
+        status: summary.present ? (retainedAccount ? "authenticated" : "unverified") : "error",
         operation: null,
+        account: retainedAccount,
+        requestId: retainedAccount ? current.requestId : null,
+        traceId: retainedAccount ? current.traceId : null,
         expiresAt: summary.expiresAt,
         sessionBinding: summary.sessionBinding,
-        accountRead: current.account ? current.accountRead : classifyMobileAccountReadFailure(error, message),
+        accountRead: retainedAccount && current.accountRead.status === "ready" ? current.accountRead : classifyMobileAccountReadFailure(error, message),
         message,
-      }));
-    }
+      }; });
+    } finally { lifecycle.finish(lease); }
   }, []);
 
   const runAccountMutation = useCallback(async (
