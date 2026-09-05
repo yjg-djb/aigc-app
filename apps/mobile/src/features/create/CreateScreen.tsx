@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { creationUsesLocalPreview } from "./aiTaskPresentation.ts";
+import { ConnectedCreateScreen } from "./ConnectedCreateScreen.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
@@ -35,7 +38,11 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-export function CreateScreen({ onComplete }: { onComplete: () => void }) {
+export function CreateScreen({ onComplete, onOpenAccount }: { onComplete: () => void; onOpenAccount: () => void }) {
+  return creationUsesLocalPreview(mobileApiConfiguration) ? <LocalCreatePreview onComplete={onComplete} /> : <ConnectedCreateScreen onOpenAccount={onOpenAccount} />;
+}
+
+function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();

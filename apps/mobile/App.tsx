@@ -296,7 +296,7 @@ function ConsumerApp() {
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create"
-      ? <CreateScreen onComplete={() => pushRoute("created-product")} />
+      ? <CreateScreen onComplete={() => pushRoute("created-product")} onOpenAccount={() => pushRoute("account-center")} />
       : activeEntry === "studio"
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")} />
         : activeEntry === "market"
