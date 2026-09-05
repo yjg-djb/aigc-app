@@ -189,6 +189,24 @@ async function withCurrentApi(run: (context: {
 }
 
 describe("current mobile/API payload contract (real routes, services, HTTP and serializers; synthetic storage/identity)", () => {
+  it("returns structured 400 responses for invalid account versions over real loopback HTTP without mutating authority",async()=>{
+    await withCurrentApi(async({client,account,responses})=>{
+      const before=await account.verify();
+      for(const version of [undefined,0,1.5,"1"]) {
+        for(const kind of ["profile","preferences","cancel"] as const) {
+          const key=randomUUID();
+          await expect(client.request(kind==="cancel"?`/api/account/deletion/${randomUUID()}`:`/api/account/${kind}`,{
+            method:kind==="cancel"?"DELETE":"PATCH",auth:"required",idempotencyKey:key,
+            body:{expected_version:version,idempotency_key:key,display_name:"不应写入",bio:null,avatar_url:null,
+              auto_save_creations:false,publish_public_by_default:false,personalized_recommendations:false,analytics_consent:true,discoverable_profile:false},
+          })).rejects.toMatchObject({status:400,code:"ACCOUNT_VERSION_INVALID"});
+        }
+      }
+      expect((await account.verify()).account).toEqual(before.account);
+      expect(responses.filter(item=>item.status===400)).toHaveLength(12);
+      expect(responses.filter(item=>item.status===400).every(item=>item.key==="")).toBe(true);
+    });
+  });
   it("verifies account profile/preferences receipts then authoritative GET, including replay and stale versions", async () => {
     await withCurrentApi(async ({ account, responses, switchAccount }) => {
       const before = await account.verify();

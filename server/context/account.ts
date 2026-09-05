@@ -148,13 +148,20 @@ function requiredBoolean(value: unknown, label: string): boolean {
   return value;
 }
 
+export function requireAccountUpdateVersion(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1 || value >= Number.MAX_SAFE_INTEGER) {
+    throw accountError("更新版本无效，请重新载入最新资料",400,"ACCOUNT_VERSION_INVALID");
+  }
+  return value;
+}
+
 export function normalizeAccountProfileInput(body: Record<string,unknown>): AccountProfileInput {
   const avatarUrl = boundedText(body.avatar_url,"头像地址",2048);
   if (avatarUrl && !HTTPS_URL_PATTERN.test(avatarUrl)) {
     throw accountError("头像必须使用安全的 HTTPS 地址",400,"ACCOUNT_AVATAR_URL_INVALID");
   }
   return {
-    expected_version:Math.max(1,Math.trunc(Number(body.expected_version || 0))),
+    expected_version:requireAccountUpdateVersion(body.expected_version),
     display_name:boundedText(body.display_name,"昵称",40,true) || "用户",
     bio:boundedText(body.bio,"个人简介",160),
     avatar_url:avatarUrl,
@@ -164,7 +171,7 @@ export function normalizeAccountProfileInput(body: Record<string,unknown>): Acco
 
 export function normalizeAccountPreferencesInput(body: Record<string,unknown>): AccountPreferencesInput {
   return {
-    expected_version:Math.max(1,Math.trunc(Number(body.expected_version || 0))),
+    expected_version:requireAccountUpdateVersion(body.expected_version),
     auto_save_creations:requiredBoolean(body.auto_save_creations,"自动保存"),
     publish_public_by_default:requiredBoolean(body.publish_public_by_default,"默认公开"),
     personalized_recommendations:requiredBoolean(body.personalized_recommendations,"个性化推荐"),
