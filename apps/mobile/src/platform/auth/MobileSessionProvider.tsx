@@ -23,6 +23,7 @@ import {
   mobileOidcAdapter,
 } from "./mobileOidcAdapter.ts";
 import { createMobileSessionLifecycle } from "./mobileSessionLifecycle.ts";
+import { assertAccountEditable, canEditAccount } from "../../shared/account/accountEditingPolicy.ts";
 
 registerMobileApiSessionProvider(mobileOidcAdapter);
 
@@ -104,6 +105,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const [writeScope, setWriteScope] = useState<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
   const writeScopeRef = useRef<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
   const writeBinding = state.status === "authenticated" && state.accountRead.status === "ready"
+    && canEditAccount(state.account?.profile.accountStatus)
     && (state.operation === null || state.operation === "update-profile" || state.operation === "update-preferences") ? state.sessionBinding : null;
   useLayoutEffect(() => {
     const scope = writeBinding ? createMobileAccountWriteScope(writeBinding, () => mobileOidcAdapter.readSummary()) : null;
@@ -384,6 +386,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         message: "请先验证真实账号后再保存资料。",
       });
     }
+    assertAccountEditable(state.account.profile.accountStatus);
     const command = { ...input };
     return runAccountMutation("update-profile", state.sessionBinding, writeScope, () => writeScope!.repository.updateProfile(command));
   }, [runAccountMutation, state.account, state.sessionBinding, state.status, writeScope]);
@@ -396,6 +399,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         message: "请先验证真实账号后再保存偏好。",
       });
     }
+    assertAccountEditable(state.account.profile.accountStatus);
     const command = { ...input };
     return runAccountMutation("update-preferences", state.sessionBinding, writeScope, () => writeScope!.repository.updatePreferences(command));
   }, [runAccountMutation, state.account, state.sessionBinding, state.status, writeScope]);

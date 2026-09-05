@@ -13,6 +13,9 @@ export const zhCN = {
     deletionStatus: { scheduled: "等待处理", executing: "正在注销", cancelled: "申请已撤销", completed: "注销已完成", failed: "注销处理失败" },
   },
   accountWrites: {
+    deletionExecuting: "账号正在注销，本页已停止资料与偏好编辑。请更新申请记录，核对处理进度与之前的保存结果。",
+    accountDeleted: "服务端显示账号已注销，本页不能继续修改资料或偏好。请更新记录确认状态，或退出当前会话。",
+    accountStateUnknown: "尚未取得可编辑的账号状态，请重新验证账号。",
     unconfirmed: "上次保存尚未确认。已保留原内容、版本和请求，请核对原保存结果。",
     versionConflict: "服务器记录已更新。请采用服务端值后，再编辑并保存。",
     pending: "原保存请求尚未确认，暂时不能修改或放弃内容。重试会使用同一份内容和请求。",

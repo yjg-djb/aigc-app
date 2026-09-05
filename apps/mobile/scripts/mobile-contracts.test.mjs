@@ -25,6 +25,7 @@ import "./credential-operation-coordinator.test.mjs";
 import "./request-lifetime.test.mjs";
 import "./access-session-recovery.test.mjs";
 import "./account-rights.test.mjs";
+import "./account-editing-policy.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";

@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from "react";
 
 import { classifyMobileAccountMutationFailure, type MobileAccountMutationFailure } from "../../platform/auth/accountMutationState.ts";
 import { createAccountEditSession } from "../../shared/account/accountEditSession.ts";
+import { canEditAccount } from "../../shared/account/accountEditingPolicy.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import type {
   MobileAccountCenter,
@@ -120,6 +121,8 @@ function validateProfile(draft: AccountProfileDraft): AccountProfileErrors {
 }
 
 export function useAccountWriteController(input: UseAccountWriteControllerInput) {
+  const editingAllowed = canEditAccount(input.account.profile.accountStatus);
+  const disabled = input.disabled || !editingAllowed;
   const [storedProfile, setStoredProfile] = useState<SourcedDraft<AccountProfileDraft>>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false }));
   const [storedPreferences, setStoredPreferences] = useState<SourcedDraft<AccountPreferencesDraft>>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false }));
   const [profileFeedbackState, setProfileFeedbackState] = useState<BoundFeedback>(() => ({ sessionBinding: input.sessionBinding, value: { status: "idle" } }));
@@ -127,8 +130,10 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
   const [storedProfileErrors, setStoredProfileErrors] = useState<SourcedErrors>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} }));
   const [scope, setScope] = useState<{ binding: string | null; session: ReturnType<typeof createAccountEditSession> } | null>(null);
   const [stateBinding, setStateBinding] = useState(input.sessionBinding);
-  if (stateBinding !== input.sessionBinding) {
+  const [stateEditingAllowed, setStateEditingAllowed] = useState(editingAllowed);
+  if (stateBinding !== input.sessionBinding || stateEditingAllowed !== editingAllowed) {
     setStateBinding(input.sessionBinding);
+    setStateEditingAllowed(editingAllowed);
     setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false });
     setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false });
     setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} });
@@ -139,8 +144,8 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
     const session = createAccountEditSession(input.sessionBinding ?? "");
     setScope({ binding: input.sessionBinding, session });
     return () => session.dispose();
-  }, [input.sessionBinding]);
-  useLayoutEffect(() => { scope?.session.setEnabled(!input.disabled); }, [scope, input.disabled]);
+  }, [input.sessionBinding, editingAllowed]);
+  useLayoutEffect(() => { scope?.session.setEnabled(!disabled); }, [scope, disabled]);
   const session = scope?.binding === input.sessionBinding && scope.session.isActive() ? scope.session : null;
   const profileState = storedProfile.sessionBinding !== input.sessionBinding || (!storedProfile.dirty && storedProfile.sourceVersion !== input.account.profile.version)
     ? { sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false }
@@ -263,7 +268,7 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
     profileErrors,
     profileFeedback,
     preferencesFeedback,
-    disabled: input.disabled || session === null,
+    disabled: disabled || session === null,
     editingLocked: pendingKind !== null,
     pendingKind,
     profileConflict,

@@ -9,6 +9,7 @@ import type {
 } from "../../shared/account/accountSessionRepository.ts";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
+import { accountEditingRestriction } from "../../shared/account/accountEditingPolicy.ts";
 import {
   useAccountWriteController,
   type AccountPreferenceField,
@@ -25,6 +26,7 @@ type AccountWriteSectionsProps = {
 
 export function AccountWriteSections(props: AccountWriteSectionsProps) {
   const controller = useAccountWriteController(props);
+  const restriction = accountEditingRestriction(props.account.profile.accountStatus);
   const profileSubmitting = controller.profileFeedback.status === "submitting";
   const preferencesSubmitting = controller.preferencesFeedback.status === "submitting";
   const busy = controller.disabled || profileSubmitting || preferencesSubmitting;
@@ -43,6 +45,7 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
 
   return (
     <>
+      {restriction ? <View accessibilityLiveRegion="polite" style={styles.feedback}><Text style={styles.feedbackTitle}>{restriction}</Text></View> : null}
       {controller.editingLocked ? <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.pendingFeedback]}><Text style={styles.feedbackTitle}>{zhCN.accountWrites.pending}</Text><Text style={styles.feedbackMeta}>{zhCN.accountWrites.localOnly}</Text></View> : null}
       <WriteSection
         title="公开资料"
