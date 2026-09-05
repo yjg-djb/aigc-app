@@ -8,6 +8,7 @@ import "./payment-confirmation.test.mjs";
 import "./ai-task-presentation.test.mjs";
 import "./ai-design-draft.test.mjs";
 import "./payment-presentation.test.mjs";
+import "./commerce-read-session.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -3689,15 +3690,15 @@ test("reads protected cart and orders through one client and normalizes trusted 
 
 test("drops commerce read results when the protected session binding changes", async () => {
   const source = await readFile(new URL("../src/features/commerce/useCommerceReads.ts", import.meta.url), "utf8");
-  assert.match(source, /const expectedSessionBinding = session\.sessionBinding/);
-  assert.match(source, /expectedSessionBinding !== session\.sessionBinding/);
+  assert.match(source, /createSessionBoundCommerceReadRepository/);
+  assert.match(source, /resolveCommerceReadSession/);
   assert.match(source, /return \(\) => \{ active = false; \}/);
   assert.match(source, /isMobileApiError\(error\) && error\.status === 404/);
-  assert.match(source, /type BoundReadState/);
-  assert.match(source, /boundState\.requestKey === requestKey/);
-  assert.match(source, /paginationInFlight/);
+  assert.match(source, /type BoundRead/);
+  assert.match(source, /bound\.key === key/);
+  assert.match(source, /inFlight\.current !== ticket/);
   assert.match(source, /listOrderPage\(\{ cursor, limit: 20 \}\)/);
-  assert.match(source, /page\.items\.filter\(\(item\) => !known\.has\(item\.id\)\)/);
+  assert.match(source, /page\.items\.filter\(item => !known\.has\(item\.id\)\)/);
   assert.doesNotMatch(source, /demo|fallback|\bfetch\s*\(/i);
 });
 

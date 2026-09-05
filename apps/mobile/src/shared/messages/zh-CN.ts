@@ -1,4 +1,9 @@
 export const zhCN = {
+  commerceReads: {
+    signIn: "请先验证账号，再查看交易记录。", unavailable: "账号状态暂不可用，请前往账号设置核对。",
+    offline: "暂时无法验证账号。恢复连接后重新验证，再查看交易记录。", verify: "账号需要重新验证，完成后可继续查看交易记录。",
+    invalidPage: "订单列表更新异常，请重新读取列表。",
+  },
   paymentStatus: {
     sectionTitle: "支付进度", accountTitle: "验证账号后查看支付进度", signInBody: "请先完成账号验证，再核对这笔订单。",
     unknownTitle: "支付状态尚未确认", unknownBody: "读取完成后显示这笔订单的支付状态。",

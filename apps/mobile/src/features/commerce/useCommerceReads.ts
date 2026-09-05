@@ -1,184 +1,115 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { isMobileApiError } from "../../platform/network/apiError.ts";
-import { commerceRepository } from "../../shared/commerce/commerce.ts";
-import {
-  classifyCommerceReadFailure,
-  commerceAuthenticationRequired,
-  type CommerceReadState,
-} from "../../shared/commerce/commerceReadState.ts";
-import type { CommerceAddress, CommerceCartSnapshot, CommerceOrder, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
+import { isMobileApiError, MobileApiError } from "../../platform/network/apiError.ts";
+import { mobileApi } from "../../shared/api/mobileApi.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { classifyCommerceReadFailure, type CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
+import { createSessionBoundCommerceReadRepository, type CommerceReadRepository } from "../../shared/commerce/commerceSessionRepository.ts";
+import type { CommerceAddress, CommerceCartSnapshot, CommerceOrderPage } from "../../shared/commerce/commerceTypes.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 
-type CommerceCollection = readonly CommerceAddress[] | CommerceCartSnapshot | CommerceOrderPage;
-type BoundReadState<T> = { readonly requestKey: string; readonly value: CommerceReadState<T> };
+type ReadScope<T> = { readonly repository: CommerceReadRepository; readonly active: () => boolean; readonly accept: (value: T) => void };
+type BoundRead<T> = { readonly key: string; readonly scope: ReadScope<T> | null; readonly value: CommerceReadState<T> };
+const publicAssetOrigin = mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined;
 
-function collectionIsEmpty(value: CommerceCollection): boolean {
-  return Array.isArray(value) ? value.length === 0 : (value as CommerceCartSnapshot).items.length === 0;
-}
-
-function useCommerceCollection<T extends CommerceCollection>(
-  read: () => Promise<T>,
-): { readonly state: CommerceReadState<T>; readonly retry: () => void; readonly acceptAuthoritative: (data: T) => void } {
+/** One screen-local lifetime per verified account, resource and retry. Old callbacks retain a closed scope. */
+function useCommerceRead<T>(read: (repository: CommerceReadRepository) => Promise<T>, resource: string, isEmpty: (value: T) => boolean, notFoundIsEmpty = false) {
   const session = useMobileSession();
+  const boundary = resolveCommerceReadSession(session);
+  const binding = boundary.binding;
   const [attempt, setAttempt] = useState(0);
-  const [boundState, setBoundState] = useState<BoundReadState<T>>({ requestKey: "", value: { status: "loading" } });
-  const requestKey = `${session.sessionBinding ?? "no-session"}:${attempt}`;
-  let boundaryState: CommerceReadState<T> | null = null;
-  if (session.status === "booting") boundaryState = { status: "loading" };
-  else if (session.status === "error") boundaryState = {
-    status: "error",
-    code: "COMMERCE_SESSION_UNAVAILABLE",
-    message: session.message || "安全会话当前不可用，请先检查账号中心。",
-    retryable: false,
-    traceId: null,
-  };
-  else if (session.status !== "authenticated") boundaryState = commerceAuthenticationRequired(
-    session.status === "unverified"
-      ? "本机凭据尚未重新验证，请先完成验号。"
-      : "请先完成安全登录，再读取真实交易数据。",
-  );
-  else if (!session.sessionBinding) boundaryState = {
-    status: "error",
-    code: "COMMERCE_SESSION_BINDING_MISSING",
-    message: "安全会话缺少账号绑定，已停止读取交易数据。",
-    retryable: false,
-    traceId: null,
-  };
+  const key = `${binding ?? "closed"}:${resource}:${attempt}`;
+  const [bound, setBound] = useState<BoundRead<T>>({ key: "", scope: null, value: { status: "loading" } });
+  if (bound.key !== key) setBound({ key, scope: null, value: { status: "loading" } });
 
-  useEffect(() => {
-    if (session.status !== "authenticated" || !session.sessionBinding) return undefined;
-
-    let active = true;
-    const expectedSessionBinding = session.sessionBinding;
-    void read()
-      .then((data) => {
-        if (!active || expectedSessionBinding !== session.sessionBinding) return;
-        setBoundState({ requestKey, value: collectionIsEmpty(data) ? { status: "empty" } : { status: "content", data } });
-      })
-      .catch((error: unknown) => {
-        if (active && expectedSessionBinding === session.sessionBinding) {
-          setBoundState({ requestKey, value: classifyCommerceReadFailure(error) });
-        }
-      });
+  useLayoutEffect(() => {
+    if (!binding) return undefined;
+    let active = true, revision = 0;
+    const repository = createSessionBoundCommerceReadRepository(mobileApi, binding, () => active ? binding : null, { publicAssetOrigin });
+    const content = (data: T): CommerceReadState<T> => isEmpty(data) ? { status: "empty" } : { status: "content", data };
+    const scope: ReadScope<T> = { repository, active: () => active, accept(data) {
+      if (!active) return;
+      revision++;
+      setBound(current => current.scope === scope ? { ...current, value: content(data) } : current);
+    } };
+    setBound({ key, scope, value: { status: "loading" } });
+    void read(repository).then(data => {
+      if (active && revision === 0) setBound({ key, scope, value: content(data) });
+    }).catch((error: unknown) => {
+      if (active && revision === 0) setBound({ key, scope, value: notFoundIsEmpty && isMobileApiError(error) && error.status === 404
+        ? { status: "empty" } : classifyCommerceReadFailure(error) });
+    });
     return () => { active = false; };
-  }, [read, requestKey, session.sessionBinding, session.status]);
+  }, [binding, key, read, isEmpty, notFoundIsEmpty]);
 
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  const acceptAuthoritative = useCallback((data: T) => {
-    setBoundState({ requestKey, value: collectionIsEmpty(data) ? { status: "empty" } : { status: "content", data } });
-  }, [requestKey]);
-  const state = boundaryState ?? (boundState.requestKey === requestKey ? boundState.value : { status: "loading" });
-  return { state, retry, acceptAuthoritative };
+  const retry = useCallback(() => {
+    if (boundary.verifyOnRetry) { void session.verify(); return; }
+    setAttempt(value => value + 1);
+  }, [boundary.verifyOnRetry, session.verify]);
+  const scope = bound.key === key && binding ? bound.scope : null;
+  const acceptAuthoritative = useCallback((data: T) => { scope?.accept(data); }, [scope]);
+  const state: CommerceReadState<T> = boundary.state ?? (bound.key === key ? bound.value : { status: "loading" });
+  return { state, retry, acceptAuthoritative, scope };
 }
 
-const readAddresses = () => commerceRepository.listAddresses();
-const readOrderPage = () => commerceRepository.listOrderPage({ limit: 20 });
-const readCart = () => commerceRepository.listCartSnapshot();
+const readAddresses = (repository: CommerceReadRepository) => repository.listAddresses();
+const readCart = (repository: CommerceReadRepository) => repository.listCartSnapshot();
+const readOrders = (repository: CommerceReadRepository) => repository.listOrderPage({ limit: 20 });
+const addressesEmpty = (value: readonly CommerceAddress[]) => value.length === 0;
+const cartEmpty = (value: CommerceCartSnapshot) => value.items.length === 0;
+const ordersEmpty = (value: CommerceOrderPage) => value.items.length === 0;
+const neverEmpty = () => false;
 
 export function useCommerceAddresses() {
-  return useCommerceCollection(readAddresses);
+  const { state, retry, acceptAuthoritative } = useCommerceRead(readAddresses, "addresses", addressesEmpty);
+  return { state, retry, acceptAuthoritative };
 }
-
-export function useCommerceOrders() {
-  const firstPage = useCommerceCollection(readOrderPage);
-  const paginationInFlight = useRef<string | null>(null);
-  const [pageActivity, setPageActivity] = useState<{
-    readonly cursor: string | null;
-    readonly loading: boolean;
-    readonly failure: ReturnType<typeof classifyCommerceReadFailure> | null;
-  }>({ cursor: null, loading: false, failure: null });
-  const currentCursor = firstPage.state.status === "content" ? firstPage.state.data.nextCursor : null;
-  const loadingMore = Boolean(currentCursor && pageActivity.cursor === currentCursor && pageActivity.loading);
-  const loadMoreFailure = currentCursor && pageActivity.cursor === currentCursor ? pageActivity.failure : null;
-  const loadMore = useCallback(() => {
-    if (firstPage.state.status !== "content" || !firstPage.state.data.nextCursor || paginationInFlight.current) return;
-    const currentPage = firstPage.state.data;
-    const cursor = currentPage.nextCursor;
-    paginationInFlight.current = cursor;
-    setPageActivity({ cursor, loading: true, failure: null });
-    void commerceRepository.listOrderPage({ cursor, limit: 20 }).then((page) => {
-      if (paginationInFlight.current !== cursor) return;
-      const known = new Set(currentPage.items.map((item) => item.id));
-      firstPage.acceptAuthoritative({
-        items: [...currentPage.items, ...page.items.filter((item) => !known.has(item.id))],
-        nextCursor: page.nextCursor,
-      });
-    }).catch((error: unknown) => {
-      if (paginationInFlight.current === cursor) {
-        setPageActivity({ cursor, loading: false, failure: classifyCommerceReadFailure(error) });
-      }
-    }).finally(() => {
-      if (paginationInFlight.current === cursor) paginationInFlight.current = null;
-      setPageActivity((current) => current.cursor === cursor ? { ...current, loading: false } : current);
-    });
-  }, [firstPage]);
-  const retry = useCallback(() => {
-    paginationInFlight.current = null;
-    setPageActivity({ cursor: null, loading: false, failure: null });
-    firstPage.retry();
-  }, [firstPage]);
-  return { state: firstPage.state, retry, loadMore, loadingMore, loadMoreFailure };
-}
-
 export function useCommerceCart() {
-  return useCommerceCollection(readCart);
+  const { state, retry, acceptAuthoritative } = useCommerceRead(readCart, "cart", cartEmpty);
+  return { state, retry, acceptAuthoritative };
+}
+export function useCommerceOrder(orderId: string) {
+  const read = useCallback((repository: CommerceReadRepository) => repository.getOrder(orderId), [orderId]);
+  const { state, retry } = useCommerceRead(read, `order:${orderId}`, neverEmpty, true);
+  return { state, retry };
 }
 
-export function useCommerceOrder(orderId: string): {
-  readonly state: CommerceReadState<CommerceOrder>;
-  readonly retry: () => void;
-} {
-  const session = useMobileSession();
-  const [attempt, setAttempt] = useState(0);
-  const [boundState, setBoundState] = useState<BoundReadState<CommerceOrder>>({ requestKey: "", value: { status: "loading" } });
-  const requestKey = `${session.sessionBinding ?? "no-session"}:${orderId}:${attempt}`;
-  let boundaryState: CommerceReadState<CommerceOrder> | null = null;
-  if (session.status === "booting") boundaryState = { status: "loading" };
-  else if (session.status === "error") boundaryState = {
-    status: "error",
-    code: "COMMERCE_SESSION_UNAVAILABLE",
-    message: session.message || "安全会话当前不可用，请先检查账号中心。",
-    retryable: false,
-    traceId: null,
-  };
-  else if (session.status !== "authenticated") boundaryState = commerceAuthenticationRequired(
-    session.status === "unverified"
-      ? "本机凭据尚未重新验证，请先完成验号。"
-      : "请先完成安全登录，再读取真实订单。",
-  );
-  else if (!session.sessionBinding) boundaryState = {
-    status: "error",
-    code: "COMMERCE_SESSION_BINDING_MISSING",
-    message: "安全会话缺少账号绑定，已停止读取订单。",
-    retryable: false,
-    traceId: null,
-  };
+type PageTicket = { readonly scope: ReadScope<CommerceOrderPage>; readonly cursor: string };
+export function useCommerceOrders() {
+  const firstPage = useCommerceRead(readOrders, "orders", ordersEmpty);
+  const inFlight = useRef<PageTicket | null>(null);
+  const seenCursors = useRef(new Set<string>());
+  const [activity, setActivity] = useState<{ readonly ticket: PageTicket | null; readonly loading: boolean; readonly failure: ReturnType<typeof classifyCommerceReadFailure> | null }>({ ticket: null, loading: false, failure: null });
+  const scope = firstPage.scope;
+  useLayoutEffect(() => {
+    inFlight.current = null; seenCursors.current = new Set();
+    return () => { if (inFlight.current?.scope === scope) inFlight.current = null; };
+  }, [scope]);
 
-  useEffect(() => {
-    if (session.status !== "authenticated" || !session.sessionBinding) return undefined;
-    let active = true;
-    const expectedSessionBinding = session.sessionBinding;
-    void commerceRepository.getOrder(orderId)
-      .then((data) => {
-        if (active && expectedSessionBinding === session.sessionBinding) {
-          setBoundState({ requestKey, value: { status: "content", data } });
-        }
-      })
-      .catch((error: unknown) => {
-        if (active && expectedSessionBinding === session.sessionBinding) {
-          setBoundState({
-            requestKey,
-            value: isMobileApiError(error) && error.status === 404
-              ? { status: "empty" }
-              : classifyCommerceReadFailure(error),
-          });
-        }
-      });
-    return () => { active = false; };
-  }, [orderId, requestKey, session.sessionBinding, session.status]);
-
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  const state = boundaryState ?? (boundState.requestKey === requestKey ? boundState.value : { status: "loading" });
-  return { state, retry };
+  const loadMore = useCallback(() => {
+    if (!scope?.active() || firstPage.state.status !== "content" || !firstPage.state.data.nextCursor || inFlight.current) return;
+    const currentPage = firstPage.state.data;
+    const cursor = currentPage.nextCursor!;
+    const ticket = { scope, cursor };
+    inFlight.current = ticket; setActivity({ ticket, loading: true, failure: null });
+    void scope.repository.listOrderPage({ cursor, limit: 20 }).then(page => {
+      if (!scope.active() || inFlight.current !== ticket) return;
+      if (page.nextCursor && (page.nextCursor === cursor || seenCursors.current.has(page.nextCursor))) {
+        throw new MobileApiError({ kind: "protocol", code: "COMMERCE_ORDER_CURSOR_CYCLE", message: zhCN.commerceReads.invalidPage });
+      }
+      seenCursors.current.add(cursor);
+      const known = new Set(currentPage.items.map(item => item.id));
+      scope.accept({ items: [...currentPage.items, ...page.items.filter(item => !known.has(item.id))], nextCursor: page.nextCursor });
+    }).catch((error: unknown) => {
+      if (scope.active() && inFlight.current === ticket) setActivity({ ticket, loading: false, failure: classifyCommerceReadFailure(error) });
+    }).finally(() => {
+      if (inFlight.current !== ticket) return;
+      inFlight.current = null;
+      setActivity(current => current.ticket === ticket ? { ...current, loading: false } : current);
+    });
+  }, [scope, firstPage.state]);
+  const activityMatches = activity.ticket?.scope === scope;
+  return { state: firstPage.state, retry: firstPage.retry, loadMore, loadingMore: activityMatches && activity.loading,
+    loadMoreFailure: activityMatches ? activity.failure : null };
 }
