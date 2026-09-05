@@ -107,8 +107,12 @@ export function accountError(message: string, statusCode = 400, code = "ACCOUNT_
   return Object.assign(new Error(message),{ statusCode,code,expose:true });
 }
 
+export function isAccountEditableStatus(status: unknown): boolean {
+  return status === "active" || status === "deletion_scheduled";
+}
+
 export function assertAccountEditableStatus(status: unknown): void {
-  if (status !== "active" && status !== "deletion_scheduled") {
+  if (!isAccountEditableStatus(status)) {
     throw accountError("当前账号状态不允许修改资料或偏好，请重新读取账号状态",409,"ACCOUNT_WRITE_UNAVAILABLE");
   }
 }

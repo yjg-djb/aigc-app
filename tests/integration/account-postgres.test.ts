@@ -29,12 +29,12 @@ function waitForStage<T>(stage:Promise<T>,operation:Promise<unknown>):Promise<T>
   return Promise.race([stage,operation.then(()=>{ throw new Error("Transaction completed before its expected lock barrier"); })]);
 }
 
-function observeLifecycleLock(database:Database,observe:(phase:"before"|"after",pid:number)=>Promise<void>):Database {
+function observeLifecycleLock(database:Database,observe:(phase:"before"|"after",pid:number)=>Promise<void>,matches=(statement:string)=>statement==="select account_status from profiles where id=$1 for update"):Database {
   return {
     ...database,
     run:operation=>database.run(transaction=>operation({
       async query<Row extends object>(statement:string,parameters?:readonly unknown[]) {
-        const lifecycleLock=statement==="select account_status from profiles where id=$1 for update";
+        const lifecycleLock=matches(statement);
         const pid=lifecycleLock?(await transaction.query<{pid:number}>("select pg_backend_pid() as pid")).rows[0]!.pid:0;
         if (lifecycleLock) await observe("before",pid);
         const result=await transaction.query<Row>(statement,parameters);
@@ -118,6 +118,105 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
     `,[accountId]);
     return result.rows[0];
   }
+
+  async function identitySnapshot(accountId:string) {
+    return (await database.query<{state:unknown}>(`
+      select jsonb_build_object(
+        'profile',(select to_jsonb(p) from profiles p where id=$1),
+        'preferences',(select to_jsonb(p) from account_preferences p where user_id=$1),
+        'roles',(select jsonb_agg(to_jsonb(r) order by role) from account_roles r where user_id=$1)
+      ) as state
+    `,[accountId])).rows[0]!.state;
+  }
+
+  function changedIdentity(accountId:string):IdentityPrincipal {
+    return { ...buyerA,accountId,subject:accountId,email:"updated-identity@example.test",displayName:"身份同步昵称",avatarUrl:"https://assets.example.test/avatar.png",role:"merchant" };
+  }
+
+  it.each(["deletion_executing","deleted"])("keeps terminal identity data and roles unchanged during service access: %s",async status=>{
+    const { accountId,repository }=await newAccount();
+    await database.query("update profiles set account_status=$2,email=null,display_name='',avatar_url=null where id=$1",[accountId,status]);
+    await database.query("update account_roles set active=false where user_id=$1",[accountId]);
+    const before=await identitySnapshot(accountId);
+    const principal=changedIdentity(accountId);
+    await expect(service.getCenter(principal)).resolves.toMatchObject({ profile:{ account_status:status,display_name:"",avatar_url:null } });
+    await expect(service.updateProfile(principal,{ expected_version:1,display_name:"不应写入",bio:null,avatar_url:null,idempotency_key:crypto.randomUUID() })).rejects.toMatchObject({ code:"ACCOUNT_WRITE_UNAVAILABLE" });
+    await repository.ensureIdentity(principal);
+    expect(await identitySnapshot(accountId)).toEqual(before);
+    expect(await mutationCounts(accountId)).toEqual({ events:0,receipts:0 });
+  });
+
+  it.each(["deletion_executing","deleted"])("does not recreate removed preferences from a terminal identity: %s",async status=>{
+    const { accountId }=await newAccount();
+    await database.query("update profiles set account_status=$2 where id=$1",[accountId,status]);
+    await database.query("delete from account_preferences where user_id=$1",[accountId]);
+    const before=await identitySnapshot(accountId);
+    await expect(service.getCenter(changedIdentity(accountId))).rejects.toMatchObject({ code:"ACCOUNT_PROFILE_NOT_FOUND" });
+    expect(await identitySnapshot(accountId)).toEqual(before);
+  });
+
+  it.each(["active","deletion_scheduled"])("preserves identity synchronization and roles for editable state %s",async status=>{
+    const { accountId }=await newAccount();
+    await database.query("update profiles set account_status=$2,display_name='',avatar_url=null where id=$1",[accountId,status]);
+    const principal=changedIdentity(accountId);
+    await expect(service.getCenter(principal)).resolves.toMatchObject({ profile:{ account_status:status,display_name:principal.displayName,avatar_url:principal.avatarUrl,version:1 } });
+    expect((await database.query<{email:string}>("select email from profiles where id=$1",[accountId])).rows[0]?.email).toBe(principal.email);
+    expect((await database.query<{role:string;active:boolean}>("select role,active from account_roles where user_id=$1 order by role",[accountId])).rows).toEqual([{role:"consumer",active:false},{role:"merchant",active:true}]);
+  });
+
+  it("does not synchronize identity after a competing terminal transition commits",async()=>{
+    const { accountId }=await newAccount();
+    const statusLocked=deferred<void>(),releaseStatus=deferred<void>(),identityPid=deferred<number>();
+    const transition=database.run(async transaction=>{
+      await transaction.query("update profiles set account_status='deleted',email=null,display_name='',avatar_url=null where id=$1",[accountId]);
+      await transaction.query("update account_roles set active=false where user_id=$1",[accountId]);
+      statusLocked.resolve();await releaseStatus.promise;
+    });
+    const transitionResult=Promise.allSettled([transition]);
+    let synchronizing:Promise<void>|undefined;
+    try {
+      await waitForStage(statusLocked.promise,transition);
+      const observed=createPostgresAccountRepository(observeLifecycleLock(database,async(phase,pid)=>{
+        if (phase==="before") identityPid.resolve(pid);
+      },statement=>statement.trimStart().startsWith("insert into profiles(")));
+      synchronizing=observed.ensureIdentity(changedIdentity(accountId));
+      const settled=Promise.allSettled([synchronizing]);
+      const pid=await waitForStage(identityPid.promise,synchronizing);
+      await expect.poll(async()=> (await database.query<{blocked:boolean}>("select cardinality(pg_blocking_pids($1))>0 as blocked",[pid])).rows[0]?.blocked,{timeout:3000}).toBe(true);
+      releaseStatus.resolve();await transition;await synchronizing;await settled;
+      expect((await database.query("select account_status,email,display_name,avatar_url from profiles where id=$1",[accountId])).rows[0]).toEqual({ account_status:"deleted",email:null,display_name:"",avatar_url:null });
+      expect((await database.query("select role,active from account_roles where user_id=$1",[accountId])).rows).toEqual([{role:"consumer",active:false}]);
+    } finally {
+      releaseStatus.resolve();await Promise.allSettled([transitionResult,synchronizing]);
+    }
+  });
+
+  it("holds the identity profile lock until preference and role synchronization commit",async()=>{
+    const { accountId }=await newAccount();
+    const identityLocked=deferred<void>(),releaseIdentity=deferred<void>(),statusPid=deferred<number>();
+    const observed=createPostgresAccountRepository(observeLifecycleLock(database,async phase=>{
+      if (phase==="after") { identityLocked.resolve();await releaseIdentity.promise; }
+    },statement=>statement.trimStart().startsWith("insert into profiles(")));
+    const synchronizing=observed.ensureIdentity(changedIdentity(accountId));
+    const identityResult=Promise.allSettled([synchronizing]);
+    let transition:Promise<void>|undefined;
+    try {
+      await waitForStage(identityLocked.promise,synchronizing);
+      transition=database.run(async transaction=>{
+        statusPid.resolve((await transaction.query<{pid:number}>("select pg_backend_pid() as pid")).rows[0]!.pid);
+        await transaction.query("update profiles set account_status='deleted',email=null,display_name='',avatar_url=null where id=$1",[accountId]);
+        await transaction.query("update account_roles set active=false where user_id=$1",[accountId]);
+      });
+      const settled=Promise.allSettled([transition]);
+      const pid=await waitForStage(statusPid.promise,transition);
+      await expect.poll(async()=> (await database.query<{blocked:boolean}>("select cardinality(pg_blocking_pids($1))>0 as blocked",[pid])).rows[0]?.blocked,{timeout:3000}).toBe(true);
+      releaseIdentity.resolve();await synchronizing;await transition;await settled;
+      expect((await database.query("select account_status,email,display_name,avatar_url from profiles where id=$1",[accountId])).rows[0]).toEqual({ account_status:"deleted",email:null,display_name:"",avatar_url:null });
+      expect((await database.query("select role,active from account_roles where user_id=$1 order by role",[accountId])).rows).toEqual([{role:"consumer",active:false},{role:"merchant",active:false}]);
+    } finally {
+      releaseIdentity.resolve();await Promise.allSettled([identityResult,transition]);
+    }
+  });
 
   for (const kind of ["profile","preferences"] as const) {
     it.each(["deletion_executing","deleted"])(`rejects new ${kind} writes in %s without mutation or receipt`,async status=>{

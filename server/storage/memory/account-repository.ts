@@ -1,6 +1,7 @@
 import {
   accountError,
   assertAccountEditableStatus,
+  isAccountEditableStatus,
   type AccountCenter,
   type AccountDeletionRequest,
   type AccountPreferences,
@@ -44,7 +45,8 @@ export function createMemoryAccountRepository(): AccountRepository {
   return {
     async ensureIdentity(principal) {
       if (accounts.has(principal.accountId)) {
-        requireRecord(principal.accountId).principal = principal;
+        const record = requireRecord(principal.accountId);
+        if (isAccountEditableStatus(record.center.profile.account_status)) record.principal = principal;
         return;
       }
       const preferences: AccountPreferences = {

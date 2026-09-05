@@ -156,7 +156,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
   return {
     async ensureIdentity(principal) {
       await database.run(async transaction => {
-        await transaction.query(`
+        const synchronized = await transaction.query<{ readonly id: string }>(`
           insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url)
           values($1,$2,$3,$4,$5,$6)
           on conflict(id) do update set
@@ -166,7 +166,12 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
             display_name=case when profiles.display_name='' then excluded.display_name else profiles.display_name end,
             avatar_url=coalesce(profiles.avatar_url,excluded.avatar_url),
             updated_at=now()
+          where profiles.account_status in ('active','deletion_scheduled')
+          returning id
         `,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);
+        // Retain terminal tombstones as readable state. An old identity token must
+        // not refill scrubbed profile data, recreate preferences or activate roles.
+        if (!synchronized.rows[0]) return;
         await transaction.query(`
           insert into account_preferences(user_id) values($1)
           on conflict(user_id) do nothing

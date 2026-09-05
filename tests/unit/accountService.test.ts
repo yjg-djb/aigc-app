@@ -10,6 +10,15 @@ function principal(accountId: string,email: string,role: IdentityPrincipal["role
 }
 
 describe("account service boundary",()=>{
+  it.each([false,true])("retains current identity-role synchronization for editable memory accounts (cooling off: %s)",async coolingOff=>{
+    const repository=createMemoryAccountRepository();
+    const buyer=principal(crypto.randomUUID(),"identity@example.test");
+    await repository.ensureIdentity(buyer);
+    if (coolingOff) await repository.requestDeletion(buyer.accountId,crypto.randomUUID(),"initial-deletion");
+    await repository.ensureIdentity({ ...buyer,role:"admin" });
+    await expect(repository.requestDeletion(buyer.accountId,crypto.randomUUID(),"new-deletion")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_PRIVILEGED_ACCOUNT" });
+    expect((await repository.getCenter(buyer.accountId)).profile.account_status).toBe(coolingOff?"deletion_scheduled":"active");
+  });
   it.each(["active","deletion_scheduled"])("allows explicit editing in %s",status=>{
     expect(()=>assertAccountEditableStatus(status)).not.toThrow();
   });
