@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import "./ai-task-controller.test.mjs";
+import "./profile-presentation.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -4041,7 +4042,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(provider, /检测到其他设备的更新，已重读服务端/);
   assert.match(provider, /currentSummary\.sessionBinding !== expectedSessionBinding/);
   assert.match(provider, /code: "ACCOUNT_SESSION_CHANGED"/);
-  assert.match(profile, /通知偏好由服务端保存；创作预览仅在本机/);
+  assert.match(profile, /accountCopy\.preferencesBody/);
+  assert.doesNotMatch(profile, /autoSaveEnabled|setPublicByDefault/);
   assert.match(profile, /<LocalPreviewNotice/);
   assert.doesNotMatch(copy, /登录成功|授权成功|绑定成功|注销成功|退出成功/);
   assert.doesNotMatch(copy, /\bfetch\s*\(/);

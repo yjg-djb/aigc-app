@@ -1,4 +1,23 @@
 export const zhCN = {
+  profileAccount: {
+    loadingName: "正在验证账号", loadingBody: "完成验证后显示你的资料和个人内容。",
+    signedOutName: "登录后查看个人主页", signedOutBody: "查看自己的作品、订单和通知。",
+    unverifiedName: "账号需要重新验证", unverifiedBody: "验证完成前暂不显示个人资料。",
+    offlineName: "账号资料暂时无法连接", offlineBody: "请恢复网络后重新验证账号。",
+    errorName: "账号资料暂不可用", errorBody: "请重新验证账号或前往账号设置查看详情。",
+    unnamed: "未设置昵称", signedIn: "已登录", deletionScheduled: "账号已申请注销",
+    verify: "重新验证", openAccount: "账号设置", avatar: "个人头像", avatarFallback: "个人头像占位",
+    works: "我的作品", worksUnknown: "作品数量尚未读取", worksLoaded: "已加载 {count} 件作品，还有更多",
+    worksTotal: "共 {count} 件作品", ordersValue: "查看", ordersHint: "打开我的订单，读取最新订单列表",
+    savedUnavailable: "暂不可用", savedUnavailableTitle: "收藏列表尚未接入",
+    savedUnavailableBody: "这里暂时无法显示账号收藏，已收藏的内容不会因此被清除。",
+    localSaved: "本地收藏预览", localSavedHint: "仅查看本机样例收藏，不代表账号收藏",
+    notificationUnknown: "通知，未读数量尚未读取", notificationCount: "通知，{count} 条未读",
+    protectedBody: "完成账号验证后查看个人内容。", preferencesTitle: "创作偏好",
+    preferencesBody: "在账号设置中管理自动保存和作品默认可见性。",
+    settingsSubtitle: "账号与通知偏好", addressesBody: "管理收货人、地址与默认地址",
+    profileHint: "打开账号资料、偏好、隐私与安全设置",
+  },
   brand: { name: "IDO", slogan: "享你所想", sloganEn: "MAKE IDEAS REAL" },
   boundaries: {
     localPreviewTitle: "本地设计预览",
@@ -8,7 +27,7 @@ export const zhCN = {
     localCommerce: "商品与结算为本地演示，不会创建真实订单或发起支付",
     localMarket: "收藏、加购和购物车数量只保存在当前预览，不会同步到账号或服务器",
     localStudio: "试穿选择、展示效果和购物车操作均为本地预览，不会提交真实 AI 任务或订单",
-    localProfile: "头像摘要、收藏与消息仍为本地预览；账号资料与个人作品通过独立真实页面读取，不会混用成功状态",
+    localProfile: "这里展示的是本机样例收藏，不会写入账号收藏；个人资料、作品、订单和通知均需验证账号后读取",
     localCreator: "关注状态只保存在当前预览，不会同步到账号或通知创作者",
   },
   navigation: {
@@ -116,7 +135,7 @@ export const zhCN = {
         { value: "3", label: "收藏" },
       ],
       tabs: ["作品", "订单", "收藏", "通知"],
-      worksTitle: "6 件作品",
+      worksTitle: "我的作品",
       create: "新建创作",
       works: [
         { title: "夜航几何机能外套", meta: "服装 · 三层防水机能尼龙" },

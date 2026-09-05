@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
-import { demoOrders } from "../../shared/catalog/demoOrders";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -15,9 +15,10 @@ import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitch
 import { ProfileNotifications } from "./ProfileNotifications.tsx";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
+import { profileUnreadCount, profileWorkCount, resolveProfileIdentity } from "./profilePresentation.ts";
 
 const copy = zhCN.entries.profile;
-const avatar = require("../../../assets/ido-auth-original.png");
+const accountCopy = zhCN.profileAccount;
 
 const profileWorks = [
   { id: "shell", title: "夜航几何机能外套", meta: "服装 · 三层防水机能尼龙", status: "已发布", image: require("../../../assets/technical-shell-black.webp") },
@@ -47,11 +48,16 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [activeTab, setActiveTab] = useState(initialTab);
   const [settingsVisible, setSettingsVisible] = useState(false);
-  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
-  const [publicByDefault, setPublicByDefault] = useState(false);
-  const unreadCount = notificationCenter.state.status === "content" || notificationCenter.state.status === "empty" ? notificationCenter.state.unreadCount : 0;
+  const identity = resolveProfileIdentity(ownedWorks.session);
+  const identityReady = identity.status === "ready";
+  const stackedIdentity = layoutPolicy.isLargeText || identity.name.length > 16;
+  const unread = profileUnreadCount(notificationCenter.state, identityReady);
+  const unreadCount = unread.count;
+  const allowLocalPreview = mobileApiConfiguration.status === "unavailable";
   const savedWorks = profileWorks.filter((work) => savedIds.includes(work.id));
-  const ownedWorkCount = ownedWorks.state.status === "content" || ownedWorks.state.status === "empty" ? ownedWorks.state.items.length : null;
+  const ownedWorkCount = profileWorkCount(ownedWorks.state, identityReady);
+  const statValues = [ownedWorkCount.value, accountCopy.ordersValue, allowLocalPreview ? String(savedWorks.length) : "—"];
+  const statLabels = [ownedWorkCount.label, accountCopy.ordersHint, allowLocalPreview ? accountCopy.localSavedHint : accountCopy.savedUnavailableTitle];
   const selectSection = (index: number) => {
     if (index === 1) {
       onOpenOrders();
@@ -63,30 +69,30 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   return (
     <>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.profileRow}>
-          <View style={styles.avatarWrap}>
-            <Image source={avatar} style={styles.avatar} />
-            <View style={styles.sparkBadge}><Text style={styles.sparkBadgeText}>✦</Text></View>
+        <View style={[styles.profileRow, stackedIdentity && styles.profileRowStacked]}>
+          <ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} />
+          <View accessibilityLiveRegion={identity.status === "offline" || identity.status === "error" ? "assertive" : "polite"} accessibilityRole={identity.status === "offline" || identity.status === "error" ? "alert" : undefined} style={[styles.identity, stackedIdentity && styles.identityStacked]}>
+            <Text accessibilityRole="header" style={styles.name}>{identity.name}</Text>
+            <Text style={styles.account}>{identity.description}</Text>
           </View>
-          <View style={styles.identity}>
-            <Text style={styles.name}>{copy.name}</Text>
-            <Text style={styles.account}>{copy.account}</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`消息，${unreadCount} 条未读`} onPress={() => setActiveTab(3)} style={styles.headerButton}>
-              <Text style={styles.headerButtonText}>▱</Text>{unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
+          <View style={[styles.headerActions, stackedIdentity && styles.headerActionsStacked]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => setActiveTab(3)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+              <AppIcon name="comment" color={colors.ink} size={20} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={styles.headerButton}><SettingsGlyph /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><SettingsGlyph /></Pressable>
           </View>
         </View>
 
-        <LocalPreviewNotice message={zhCN.boundaries.localProfile} style={styles.previewBoundary} />
+        <View accessibilityLiveRegion="polite" style={styles.identityAction}>
+          {identity.status === "loading" ? <ActivityIndicator accessibilityLabel={accountCopy.loadingName} color={colors.info} /> : null}
+          {identity.action ? <Pressable accessibilityRole="button" accessibilityHint={identity.action === "account" ? accountCopy.profileHint : accountCopy.unverifiedBody} accessibilityState={{ busy: ownedWorks.session.busy, disabled: ownedWorks.session.busy }} disabled={ownedWorks.session.busy} onPress={identity.action === "account" ? onOpenAccount : () => void ownedWorks.session.verify()} style={({ pressed }) => [styles.manageButton, ownedWorks.session.busy && styles.disabled, pressed && !ownedWorks.session.busy && styles.pressed]}><Text style={styles.manageButtonText}>{identity.action === "account" ? accountCopy.openAccount : accountCopy.verify}</Text></Pressable> : null}
+        </View>
 
         <View style={styles.stats}>
           {copy.stats.map((stat, index) => (
-            <Pressable key={stat.label} accessibilityRole="button" onPress={() => selectSection(index)} style={[styles.stat, index > 0 && styles.statDivider]}>
-              <Text style={styles.statValue}>{index === 0 ? ownedWorkCount ?? "—" : index === 1 ? demoOrders.length : index === 2 ? savedWorks.length : stat.value}</Text>
-              <Text style={styles.statLabel}>{stat.label}</Text>
+            <Pressable key={stat.label} accessibilityRole="button" accessibilityLabel={statLabels[index]} onPress={() => selectSection(index)} style={({ pressed }) => [styles.stat, index > 0 && styles.statDivider, pressed && styles.pressed]}>
+              <Text style={styles.statValue}>{statValues[index]}</Text>
+              <Text style={styles.statLabel}>{index === 2 && allowLocalPreview ? accountCopy.localSaved : stat.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -98,10 +104,10 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
               accessibilityRole="tab"
               accessibilityState={{ selected: activeTab === index }}
               onPress={() => selectSection(index)}
-              style={[styles.tab, activeTab === index && styles.tabActive]}
+              style={({ pressed }) => [styles.tab, activeTab === index && styles.tabActive, pressed && styles.pressed]}
             >
               <Text style={[styles.tabText, activeTab === index && styles.tabTextActive]}>{tab}</Text>
-              {index === 3 && unreadCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
+              {index === 3 && unreadCount !== null && unreadCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
           ))}
         </View>
@@ -111,24 +117,26 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <View style={styles.worksHeader}>
               <SectionHeading title={copy.worksTitle} />
               <View style={styles.workActions}>
-                <Pressable accessibilityRole="button" onPress={onOpenPublishing} style={styles.manageButton}><Text style={styles.manageButtonText}>发布管理</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.manageButton, pressed && styles.pressed]}><Text style={styles.manageButtonText}>发布管理</Text></Pressable>
                 <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={({ pressed }) => [styles.createButton, pressed && styles.pressed]}><View style={styles.buttonLabel}><AppIcon color={colors.ink} name="plus" size={14} /><Text style={styles.createButtonText}>{copy.create}</Text></View></Pressable>
               </View>
             </View>
-            <ProfileOwnedWorks busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={() => void ownedWorks.session.signIn()} state={ownedWorks.state} />
+            {identityReady ? <ProfileOwnedWorks busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={() => void ownedWorks.session.signIn()} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
           </>
         ) : null}
 
-        {activeTab === 2 ? (
+        {activeTab === 2 && allowLocalPreview ? (
           <>
-            <View style={styles.worksHeader}><SectionHeading title={`${savedWorks.length} 件收藏`} /></View>
+            <LocalPreviewNotice message={zhCN.boundaries.localProfile} style={styles.previewBoundary} />
+            <View style={styles.worksHeader}><SectionHeading title={`${accountCopy.localSaved} · ${savedWorks.length}`} /></View>
             {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><AppIcon color={colors.muted} name="favorite" size={25} /></View><Text style={styles.emptyTitle}>还没有收藏</Text><Text style={styles.emptyBody}>在首页或市场收藏喜欢的产品，{`\n`}它们就会出现在这里。</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={({ pressed }) => [styles.emptyAction, pressed && styles.pressed]}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
           </>
         ) : null}
+        {activeTab === 2 && !allowLocalPreview ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
 
         {activeTab === 3 ? (
           <View style={styles.notificationsSection}>
-            <ProfileNotifications controller={notificationCenter} />
+            {identityReady ? <ProfileNotifications controller={notificationCenter} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
           </View>
         ) : null}
       </ScrollView>
@@ -140,26 +148,28 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <View style={styles.sheetHandle} />
             <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
               <View style={styles.settingsHeader}>
-                <View><Text style={styles.settingsTitle}>偏好设置</Text><Text style={styles.settingsSubtitle}>通知偏好由服务端保存；创作预览仅在本机</Text></View>
+                <View style={styles.settingCopy}><Text style={styles.settingsTitle}>偏好设置</Text><Text style={styles.settingsSubtitle}>{accountCopy.settingsSubtitle}</Text></View>
                 <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setSettingsVisible(false)} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={16} /></Pressable>
               </View>
-              <View style={styles.accountCard}><Image source={avatar} style={styles.accountAvatar} /><View style={styles.accountCopy}><Text style={styles.accountName}>{copy.name}</Text><Text style={styles.accountMeta}>{copy.account}</Text></View></View>
-              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-              <Pressable accessibilityHint="打开真实收货地址管理" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>收货地址</Text><Text style={styles.accountCenterBody}>真实服务端地址、幂等写入与版本冲突保护</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-              <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
-              <NotificationPreferencesSwitches controller={notificationCenter} />
-              {[
-                { label: "自动保存创作", description: "编辑时持续保存草稿", value: autoSaveEnabled, toggle: () => setAutoSaveEnabled((value) => !value) },
-                { label: "作品默认公开", description: "发布时允许社区浏览", value: publicByDefault, toggle: () => setPublicByDefault((value) => !value) },
-              ].map((item) => (
-                <Pressable key={item.label} accessibilityRole="switch" accessibilityState={{ checked: item.value }} onPress={item.toggle} style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingLabel}>{item.label}</Text><Text style={styles.settingDescription}>{item.description}</Text></View><View style={[styles.switchTrack, item.value && styles.switchTrackActive]}><View style={[styles.switchThumb, item.value && styles.switchThumbActive]} /></View></Pressable>
-              ))}
+              <View style={styles.accountCard}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /><View style={styles.accountCopy}><Text style={styles.accountName}>{identity.name}</Text><Text style={styles.accountMeta}>{identity.description}</Text></View></View>
+              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint="打开真实收货地址管理" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>收货地址</Text><Text style={styles.accountCenterBody}>{accountCopy.addressesBody}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              {identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null}
+              <Pressable accessibilityRole="button" accessibilityHint={accountCopy.profileHint} onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{accountCopy.preferencesTitle}</Text><Text style={styles.accountCenterBody}>{accountCopy.preferencesBody}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
             </ScrollView>
           </View>
         </View>
       </Modal>
     </>
   );
+}
+
+function ProfileAvatar({ url }: { readonly url: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return url && !failed
+    ? <Image accessibilityLabel={accountCopy.avatar} source={{ uri: url }} onError={() => setFailed(true)} style={styles.avatar} />
+    : <View accessibilityLabel={accountCopy.avatarFallback} accessibilityRole="image" style={styles.avatarPlaceholder}><View style={styles.avatarHead} /><View style={styles.avatarShoulders} /></View>;
 }
 
 function WorkGrid({ works, onCustomize, onToggleSave }: { works: readonly (typeof profileWorks)[number][]; onCustomize?: () => void; onToggleSave?: (id: string) => void }) {
@@ -200,18 +210,21 @@ function SettingsGlyph() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingTop: 18, paddingBottom: 20, backgroundColor: colors.canvas },
-  profileRow: { flexDirection: "row", alignItems: "center" },
+  profileRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  profileRowStacked: { flexDirection: "column", alignItems: "stretch" },
+  identityAction: { marginTop: spacing.sm, alignItems: "flex-start", minHeight: touchTargets.minimum },
   previewBoundary: { marginTop: spacing.sm },
-  avatarWrap: { width: 58, height: 58 },
   avatar: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
-  sparkBadge: { position: "absolute", right: -1, bottom: -1, width: 19, height: 19, borderRadius: 7, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.canvas, alignItems: "center", justifyContent: "center" },
-  sparkBadgeText: { color: colors.inverse, fontSize: 10, lineHeight: 11 },
-  identity: { flex: 1, minWidth: 0, marginLeft: 11 },
-  name: { fontSize: 20, lineHeight: 26, color: colors.ink, fontWeight: "900" },
+  avatarPlaceholder: { width: 56, height: 56, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
+  avatarHead: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.muted },
+  avatarShoulders: { width: 26, height: 13, borderTopLeftRadius: 13, borderTopRightRadius: 13, backgroundColor: colors.muted },
+  identity: { flex: 1, minWidth: 140 },
+  identityStacked: { flex: 0, minWidth: 0, width: "100%" },
+  name: { ...typography.title, color: colors.ink },
   account: { ...typography.small, color: colors.info, marginTop: 1 },
-  headerActions: { flexDirection: "row", gap: 6 },
+  headerActions: { flexDirection: "row", gap: spacing.sm, marginLeft: "auto" },
+  headerActionsStacked: { position: "absolute", right: 0, top: 0 },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
-  headerButtonText: { color: colors.ink, fontSize: 17, lineHeight: 20 },
   settingsGlyph: { width: 20, height: 20 },
   settingsGlyphLine: { position: "absolute", left: 2, right: 2, height: 2, borderRadius: 1, backgroundColor: colors.ink },
   settingsGlyphLineTop: { top: 4 },
@@ -223,20 +236,20 @@ const styles = StyleSheet.create({
   settingsGlyphKnobBottom: { left: 7, top: 12.5 },
   headerBadge: { position: "absolute", top: -4, right: -2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   headerBadgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
-  stats: { minHeight: 76, marginTop: 16, borderRadius: 18, backgroundColor: colors.surface, flexDirection: "row", overflow: "hidden", ...shadows.card },
-  stat: { flex: 1, alignItems: "center", justifyContent: "center" },
+  stats: { minHeight: 76, marginTop: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", flexWrap: "wrap", overflow: "hidden", ...shadows.card },
+  stat: { flexGrow: 1, flexBasis: 96, minHeight: 76, padding: spacing.xs, alignItems: "center", justifyContent: "center" },
   statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
   statValue: { fontSize: 20, lineHeight: 25, color: colors.ink, fontWeight: "900" },
-  statLabel: { ...typography.small, color: colors.secondaryInk, marginTop: 2 },
+  statLabel: { ...typography.small, color: colors.secondaryInk, marginTop: 2, textAlign: "center" },
   tabs: { minHeight: 46, marginHorizontal: -spacing.lg, marginTop: 14, borderRadius: 0, backgroundColor: colors.softFill, paddingHorizontal: spacing.lg, paddingVertical: 4, flexDirection: "row" },
-  tab: { flex: 1, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  tab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs },
   tabActive: { backgroundColor: colors.surface, ...shadows.card },
   tabText: { ...typography.small, color: colors.muted, fontWeight: "600" },
   tabTextActive: { color: colors.ink, fontWeight: "800" },
   tabBadge: { position: "absolute", top: -8, right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   tabBadgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
-  worksHeader: { minHeight: 64, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  workActions: { flexDirection: "row", alignItems: "center", gap: 7 },
+  worksHeader: { minHeight: 64, paddingVertical: spacing.sm, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  workActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   manageButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
   manageButtonText: { ...typography.label, color: colors.secondaryInk, fontWeight: "900" },
   createButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 13, alignItems: "center", justifyContent: "center" },
@@ -289,9 +302,8 @@ const styles = StyleSheet.create({
   settingsHeader: { minHeight: 66, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   settingsTitle: { ...typography.title, color: colors.ink },
   settingsSubtitle: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   accountCard: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  accountAvatar: { width: 42, height: 42, borderRadius: 13 },
   accountCopy: { flex: 1, marginLeft: 10 },
   accountName: { ...typography.small, color: colors.ink, fontWeight: "900" },
   accountMeta: { ...typography.utility, color: colors.muted, marginTop: 2 },
@@ -301,12 +313,6 @@ const styles = StyleSheet.create({
   accountCenterBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
   rowPressed: { backgroundColor: colors.softFill },
   pressed: { opacity: 0.68 },
-  settingRow: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 13, marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  disabled: { opacity: 0.45 },
   settingCopy: { flex: 1, minWidth: 0 },
-  settingLabel: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  settingDescription: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  switchTrack: { width: 42, height: 25, borderRadius: 13, backgroundColor: colors.subduedFill, padding: 4 },
-  switchTrackActive: { backgroundColor: colors.teal },
-  switchThumb: { width: 17, height: 17, borderRadius: 9, backgroundColor: colors.surface, ...shadows.card },
-  switchThumbActive: { transform: [{ translateX: 17 }] },
 });
