@@ -33,6 +33,7 @@ export function useAiDesignDraft(binding: string | null) {
     saveIntent: (prompt: string) => current()?.saveIntent(prompt),
     refresh: () => current()?.refresh(),
     retryUnconfirmed: () => current()?.retryUnconfirmed(),
+    readUnconfirmedCreation: () => current()?.readUnconfirmedCreation(),
     useLatestVersion: () => current()?.useLatestVersion() ?? false,
   };
 }

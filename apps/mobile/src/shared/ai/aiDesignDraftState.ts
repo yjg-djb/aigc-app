@@ -10,7 +10,7 @@ export type AiDesignDraftState = {
   readonly pending: { readonly operation: "create" | "intent"; readonly key: string; readonly expectedVersion: number | null } | null;
   readonly canRetryUnconfirmed: boolean;
   readonly canUseLatestVersion: boolean;
-  readonly lastResolution: "receipt-verified" | "using-latest-authority" | null;
+  readonly lastResolution: "receipt-verified" | "creation-lookup-verified" | "using-latest-authority" | null;
   readonly failure: AiTaskFailure | null;
 };
 

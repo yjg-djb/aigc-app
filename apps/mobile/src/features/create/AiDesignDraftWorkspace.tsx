@@ -33,6 +33,7 @@ export function AiDesignDraftWorkspace({ binding, onBack }: { readonly binding: 
       {state.failure ? <Text accessibilityRole="alert" style={styles.error}>{state.failure.message}</Text> : null}
       {state.pending ? <View accessibilityLiveRegion="polite" style={styles.card}>
         <Text style={styles.body}>{copy.pending}</Text>
+        {view.canReadCreation ? <Action label={copy.readCreation} onPress={() => void draft.readUnconfirmedCreation()} /> : null}
         {view.canRetry ? <Action label={copy.retry} onPress={() => void draft.retryUnconfirmed()} /> : null}
         {view.canUseLatest ? <Action label={copy.latest} onPress={() => { if (draft.useLatestVersion()) loadAuthority(); }} secondary /> : null}
       </View> : null}
@@ -44,7 +45,7 @@ export function AiDesignDraftWorkspace({ binding, onBack }: { readonly binding: 
         <Text style={styles.small}>{editor.prompt.length} / 5000</Text>
         {localConflict ? <><Text accessibilityRole="alert" style={styles.body}>{copy.localConflict}</Text><Action label={copy.loadLatest} onPress={loadAuthority} disabled={view.busy || state.pending !== null} secondary /></> : null}
         {!view.canSave && !view.busy && !state.pending && state.phase === "ready" ? <Text style={styles.body}>{copy.readOnly}</Text> : null}
-        {state.lastResolution === "using-latest-authority" ? <Text style={styles.body}>{copy.latestBody}</Text> : !editor.dirty && state.lastResolution === "receipt-verified" ? <Text style={styles.body}>{copy.saved}</Text> : null}
+        {state.lastResolution === "using-latest-authority" ? <Text style={styles.body}>{copy.latestBody}</Text> : !editor.dirty && state.lastResolution !== null ? <Text style={styles.body}>{copy.saved}</Text> : null}
         <Action label={copy.save} onPress={() => void draft.saveIntent(editor.prompt)} disabled={!view.canSave || !editor.dirty || localConflict || !editor.prompt.trim() || editor.prompt.length > 5000} />
         <Action label={copy.refresh} onPress={() => void draft.refresh()} disabled={!view.canRefresh} secondary />
       </View> : !state.sessionId ? <>

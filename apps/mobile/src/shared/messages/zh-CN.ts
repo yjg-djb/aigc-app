@@ -5,7 +5,7 @@ export const zhCN = {
     restoreTitle: "打开已有草稿", reference: "草稿编号", restore: "读取草稿", invalidReference: "请输入完整有效的草稿编号。",
     prompt: "创作说明", promptPlaceholder: "描述你想表达的内容、颜色和使用场景", save: "保存创作说明", refresh: "重新读取草稿",
     pending: "本次保存尚未确认。请保留当前页面并核对原请求，暂时不能提交另一份内容。离开或重启后可能无法自动核对这次请求。",
-    retry: "核对原保存请求", latest: "使用刚读取的版本", localConflict: "草稿已有更新。请先载入最新说明，再继续编辑。",
+    retry: "核对原保存请求", readCreation: "读取这次保存结果", latest: "使用刚读取的版本", localConflict: "草稿已有更新。请先载入最新说明，再继续编辑。",
     loadLatest: "载入最新说明", latestBody: "已采用最新记录；这不代表之前的保存请求已收到确认回执。",
     saved: "当前内容已由服务端核对", reading: "正在读取草稿", writing: "正在保存并核对", readOnly: "这份草稿已进入后续阶段，当前页面只显示已保存的说明。",
     sessionId: "草稿编号", version: "已读取版本", localOnly: "尚未保存的输入只在当前页面保留，离开后不会自动恢复。",

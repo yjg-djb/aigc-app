@@ -116,6 +116,16 @@ export function createPostgresAiGenerationRepository(database:Database):AiGenera
     await tx.query("insert into ai_design_session_create_receipts(idempotency_key,user_id,session_id,result_template,result_manufacturing_profile,request_fingerprint) values($1::uuid,$2::uuid,$3::uuid,$4::jsonb,$5::jsonb,$6)",[idempotencyKey,userId,row.id,JSON.stringify(input.template),JSON.stringify(input.manufacturingProfile),requestFingerprint]);return{session:designSession(row),replayed:false};
   });},
   async getDesignSession(userId,sessionId){const row=first(await database.query<Row>("select * from ai_design_sessions where id=$1::uuid and user_id=$2::uuid",[sessionId,userId]));return row?designSession(row):null;},
+  async getDesignSessionByCreateKey(userId,idempotencyKey){
+    const row=first(await database.query<Row>(`select s.*,r.request_fingerprint as create_fingerprint,r.result_template as create_template,r.result_manufacturing_profile as create_profile
+      from ai_design_session_create_receipts r join ai_design_sessions s on s.id=r.session_id and s.user_id=r.user_id
+      where r.user_id=$1::uuid and r.idempotency_key=$2::uuid`,[userId,idempotencyKey]));
+    if(!row)return null;
+    if(generationFingerprint({template:object(row.template),manufacturingProfile:object(row.manufacturing_profile)})!==String(row.create_fingerprint)
+      ||generationFingerprint(object(row.template))!==generationFingerprint(object(row.create_template))
+      ||generationFingerprint(object(row.manufacturing_profile))!==generationFingerprint(object(row.create_profile)))throw aiGenerationError("设计会话创建回执与权威状态不一致",409,"AI_DESIGN_SESSION_CREATE_RECEIPT_INVALID");
+    return designSession(row);
+  },
   updateDesignIntent(userId,sessionId,intent,expectedVersion,idempotencyKey,requestFingerprint){return database.run(async tx=>{
     await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`ai-design-intent:${userId}:${idempotencyKey}`]);
     const receipt=first(await tx.query<Row>("select * from ai_design_intent_receipts where user_id=$1::uuid and idempotency_key=$2::uuid for update",[userId,idempotencyKey]));

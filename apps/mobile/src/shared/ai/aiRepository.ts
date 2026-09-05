@@ -4,7 +4,7 @@ import { mutateDesignApply } from "./aiDesignApplyMutation.ts";
 import { mutateDesignCancel } from "./aiDesignCancelMutation.ts";
 import { mutateDesignIntent } from "./aiDesignIntentMutation.ts";
 import { mutateDesignReset } from "./aiDesignResetMutation.ts";
-import { mutateDesignSessionCreate } from "./aiDesignSessionCreateMutation.ts";
+import { mutateDesignSessionCreate, readDesignSessionCreation } from "./aiDesignSessionCreateMutation.ts";
 import { mutateDesignStrategies } from "./aiDesignStrategiesMutation.ts";
 import { mutateDisplayCancel } from "./aiDisplayCancelMutation.ts";
 import { mutateGenerationCancel } from "./aiGenerationCancelMutation.ts";
@@ -41,6 +41,7 @@ export interface AiRepository {
   getGeneration(generationId: string): Promise<AiGenerationJob>;
   requestGenerationCancellation(generationId: string, expectedStatus: "queued" | "running", expectedAttemptCount: number, idempotencyKey: string): Promise<AiGenerationJob>;
   createDesignSession(input: AiDesignSessionInput, idempotencyKey: string): Promise<AiDesignSession>;
+  readDesignSessionCreation(input: AiDesignSessionInput, idempotencyKey: string): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
   analyzeDesignIntent(sessionId: string, input: AiDesignIntentInput, idempotencyKey: string): Promise<AiDesignSession>;
   generateDesignStrategies(sessionId: string, input: AiDesignStrategiesInput, idempotencyKey: string): Promise<AiDesignSession>;
@@ -403,6 +404,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
       return mutateGenerationCancel(client, generationId, expectedStatus, expectedAttemptCount, idempotencyKeyInput, allowDemoMode);
     },
     async createDesignSession(input, idempotencyKey) { return liveDesignSession(await mutateDesignSessionCreate(client, input, idempotencyKey), allowDemoMode); },
+    async readDesignSessionCreation(input, idempotencyKey) { return liveDesignSession(await readDesignSessionCreation(client, input, idempotencyKey), allowDemoMode); },
     async getDesignSession(sessionId) {
       const target = uuid(sessionId, "设计会话"), authority = liveDesignSession(decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(target)}`, { auth: "required" })), allowDemoMode);
       if (authority.id !== target) throw new MobileApiError({ kind:"protocol",code:"AI_DESIGN_SESSION_READ_TARGET_MISMATCH",message:"设计会话读取结果未绑定请求目标。" });

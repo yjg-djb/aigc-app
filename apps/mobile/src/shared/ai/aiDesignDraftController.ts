@@ -46,17 +46,17 @@ export function createAiDesignDraftController(options: AiDesignDraftOptions) {
     command = next;
     state = { ...state, pending: { operation: next.operation, key: next.key, expectedVersion: next.operation === "intent" ? next.input.expectedVersion : null }, canRetryUnconfirmed: false, canUseLatestVersion: false, lastResolution: null };
   }
-  function accept(session: AiDesignSession, receiptVerified: boolean) {
+  function accept(session: AiDesignSession, commandVerified: boolean, resolution: "receipt-verified" | "creation-lookup-verified" = "receipt-verified") {
     assertAiDesignDraftProgress(state.session, session);
     if (state.sessionId && session.id !== state.sessionId) throw new MobileApiError({ kind: "protocol", code: "AI_DESIGN_SESSION_READ_TARGET_MISMATCH", message: "返回的设计会话不属于当前目标。" });
-    if (receiptVerified) command = null;
+    if (commandVerified) command = null;
     const canUseLatestVersion = command?.operation === "intent" && session.version > command.input.expectedVersion;
-    publish({ ...state, sessionId: session.id, session, pending: receiptVerified ? null : state.pending,
+    publish({ ...state, sessionId: session.id, session, pending: commandVerified ? null : state.pending,
       phase: canUseLatestVersion ? "conflict" : command ? "unconfirmed" : "ready",
-      canUseLatestVersion, canRetryUnconfirmed: receiptVerified ? false : state.canRetryUnconfirmed,
-      lastResolution: receiptVerified ? "receipt-verified" : state.lastResolution, failure: receiptVerified || !command ? null : state.failure });
+      canUseLatestVersion, canRetryUnconfirmed: commandVerified ? false : state.canRetryUnconfirmed,
+      lastResolution: commandVerified ? resolution : state.lastResolution, failure: commandVerified || !command ? null : state.failure });
   }
-  async function run(load: () => Promise<AiDesignSession>, writing: boolean): Promise<AiDesignDraftOutcome> {
+  async function run(load: () => Promise<AiDesignSession>, writing: boolean, creationLookup = false): Promise<AiDesignDraftOutcome> {
     if (!validSession() || busy) return "blocked";
     busy = true; const ticket = ++epoch;
     publish({ ...state, phase: writing ? "writing" : "reading", canUseLatestVersion: false });
@@ -64,7 +64,7 @@ export function createAiDesignDraftController(options: AiDesignDraftOptions) {
       if (!current(ticket)) return "discarded";
       const session = await load();
       if (!current(ticket)) return "discarded";
-      accept(session, writing);
+      accept(session, writing || creationLookup, creationLookup ? "creation-lookup-verified" : "receipt-verified");
       return current(ticket) ? command ? "unconfirmed" : "ready" : "discarded";
     } catch (error) {
       if (!current(ticket)) return "discarded";
@@ -119,6 +119,11 @@ export function createAiDesignDraftController(options: AiDesignDraftOptions) {
     retryUnconfirmed(): Promise<AiDesignDraftOutcome> {
       if (!validSession() || busy || !command || !state.canRetryUnconfirmed) return Promise.resolve("blocked");
       return execute(command);
+    },
+    readUnconfirmedCreation(): Promise<AiDesignDraftOutcome> {
+      if (!validSession() || busy || command?.operation !== "create") return Promise.resolve("blocked");
+      const pending = command;
+      return run(() => repository.readDesignSessionCreation(pending.input, pending.key), false, true);
     },
     /** Explicitly use a newer GET state. This does not assert that the old command received a valid receipt. */
     useLatestVersion(): boolean {

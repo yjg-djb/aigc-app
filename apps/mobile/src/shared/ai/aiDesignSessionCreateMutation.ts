@@ -25,3 +25,15 @@ export async function mutateDesignSessionCreate(client:MobileApiClient,inputValu
   const receipt=verifyInput(decodeAiDesignSession(response.data),input,!replayed,"AI_DESIGN_SESSION_CREATE_RECEIPT_INVALID",response.traceId),authority=verifyInput(decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(receipt.id)}`,{auth:"required"})),input,false,"AI_DESIGN_SESSION_CREATE_AUTHORITY_MISMATCH",response.traceId);
   if(!sameJson(authority,receipt))throw protocolError("AI_DESIGN_SESSION_CREATE_AUTHORITY_MISMATCH","设计会话权威状态与创建回执不一致，请保留当前意图并重试读取。",response.traceId);return authority;
 }
+
+/** Read the original creation receipt and its current owned session without replaying a POST. */
+export async function readDesignSessionCreation(client:MobileApiClient,inputValue:AiDesignSessionInput,idempotencyKeyValue:string):Promise<AiDesignSession>{
+  const idempotencyKey=uuid(idempotencyKeyValue),input=normalizeAiDesignSessionInput(inputValue);
+  const response=await client.requestWithMetadata<unknown>(`/api/ai/design/sessions/by-idempotency/${encodeURIComponent(idempotencyKey)}`,{auth:"required"});
+  const data=response.data;
+  if(response.status!==200||!response.requestId||!data||typeof data!=="object"||Array.isArray(data)
+    ||!("idempotencyKey" in data)||data.idempotencyKey!==idempotencyKey||!("session" in data)){
+    throw protocolError("AI_DESIGN_CREATE_LOOKUP_INVALID","原保存请求的查询结果无法核对，请保留当前请求。",response.traceId);
+  }
+  return verifyInput(decodeAiDesignSession(data.session),input,false,"AI_DESIGN_CREATE_LOOKUP_INPUT_MISMATCH",response.traceId);
+}

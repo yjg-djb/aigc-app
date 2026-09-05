@@ -10,6 +10,7 @@ export function presentAiDesignDraft(state: AiDesignDraftState) {
     canSave: state.phase === "ready" && state.pending === null && canEditAiDesignDraft(state.session),
     canRefresh: !busy && state.sessionId !== null,
     canRetry: !busy && state.canRetryUnconfirmed,
+    canReadCreation: !busy && state.pending?.operation === "create",
     canUseLatest: !busy && state.canUseLatestVersion,
     title: typeof state.session?.template.title === "string" ? state.session.template.title : "",
     version: state.session?.version ?? null,

@@ -100,6 +100,7 @@ export interface AiGenerationRepository{
   heartbeat(workerId:string,event:"idle"|"processed"|"failed",releaseSha:string|null):Promise<void>;
   createDesignSession(userId:string,input:DesignSessionCreateInput,idempotencyKey:string,requestFingerprint:string):Promise<DesignSessionCreateResult>;
   getDesignSession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
+  getDesignSessionByCreateKey(userId:string,idempotencyKey:string):Promise<Record<string,unknown>|null>;
   updateDesignIntent(userId:string,sessionId:string,intent:Readonly<Record<string,unknown>>,expectedVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignIntentUpdateResult>;
   updateDesignStrategies(userId:string,sessionId:string,strategies:readonly Readonly<Record<string,unknown>>[],expectedVersion:number,idempotencyKey:string,requestFingerprint:string,intentFingerprint:string):Promise<DesignStrategiesUpdateResult>;
   admitDesignGeneration(userId:string,sessionId:string,expectedVersion:number,strategy:Readonly<Record<string,unknown>>,requestFingerprint:string,admission:GenerationAdmission):Promise<DesignGenerationAdmissionResult>;
