@@ -1,3 +1,4 @@
+import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
@@ -22,6 +23,7 @@ import "./mobile-session-lifecycle.test.mjs";
 import "./credential-session-store.test.mjs";
 import "./credential-operation-coordinator.test.mjs";
 import "./request-lifetime.test.mjs";
+import "./access-session-recovery.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -1046,7 +1048,7 @@ test("fails before transport when the production API or secure session is unavai
 test("injects auth centrally and keeps 401 recovery single-flight for replay-safe reads", async () => {
   let recoverCalls = 0;
   const observedHeaders = [];
-  const sessionProvider = {
+  const sessionProvider = syntheticSessionProvider({
     async readAccessToken() {
       return "expired-access-token";
     },
@@ -1055,7 +1057,7 @@ test("injects auth centrally and keeps 401 recovery single-flight for replay-saf
       await new Promise((resolve) => setTimeout(resolve, 5));
       return "fresh-access-token";
     },
-  };
+  });
   const client = createMobileApiClient({
     configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
     metadata: { platform: "ios", version: "0.1.0" },
@@ -1095,14 +1097,14 @@ test("preserves transient refresh failures while mapping definitive rejection to
   const createClient = (recoveryError) => createMobileApiClient({
     configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
     metadata: { platform: "android", version: "0.1.0" },
-    sessionProvider: {
+    sessionProvider: syntheticSessionProvider({
       async readAccessToken() {
         return "expired-access-token";
       },
       async recoverAccessToken() {
         throw recoveryError;
       },
-    },
+    }),
     fetchImplementation: async () => new Response(JSON.stringify({ code: "UNAUTHORIZED" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
@@ -1144,7 +1146,7 @@ test("never replays an unsafe write without an idempotency key", async () => {
   const client = createMobileApiClient({
     configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
     metadata: { platform: "android", version: "0.1.0" },
-    sessionProvider: {
+    sessionProvider: syntheticSessionProvider({
       async readAccessToken() {
         return "expired-access-token";
       },
@@ -1152,7 +1154,7 @@ test("never replays an unsafe write without an idempotency key", async () => {
         recoverCalls += 1;
         return "fresh-access-token";
       },
-    },
+    }),
     fetchImplementation: async () => {
       transportCalls += 1;
       return new Response(JSON.stringify({
@@ -2183,7 +2185,7 @@ test("allows an explicitly read-only POST to recover authentication once", async
   const client = createMobileApiClient({
     configuration: resolveMobileApiConfiguration({ apiBaseUrl: "https://api.example.com" }),
     metadata: { platform: "ios", version: "0.1.0" },
-    sessionProvider: {
+    sessionProvider: syntheticSessionProvider({
       async readAccessToken() {
         return "expired-access-token";
       },
@@ -2191,7 +2193,7 @@ test("allows an explicitly read-only POST to recover authentication once", async
         recoverCalls += 1;
         return "fresh-access-token";
       },
-    },
+    }),
     fetchImplementation: async (_url, init) => {
       transportCalls += 1;
       const token = new Headers(init?.headers).get("Authorization");

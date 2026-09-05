@@ -1,3 +1,4 @@
+import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSessionBoundCommerceMutationRepository } from "../src/shared/commerce/commerceSessionRepository.ts";
@@ -30,7 +31,7 @@ for (const switchAt of ["access-token", "response", "recovery"]) {
   test(`actual HTTP mutation does not use another account during ${switchAt}`, async () => {
     let current = binding, sends = 0, recoveries = 0;
     const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "synthetic" },
-      sessionProvider: { async readAccessToken() { if (switchAt === "access-token") current = null; return "synthetic-token"; }, async recoverAccessToken() { recoveries++; current = null; return "synthetic-other-token"; } },
+      sessionProvider: syntheticSessionProvider({ async readAccessToken() { if (switchAt === "access-token") current = null; return "synthetic-token"; }, async recoverAccessToken() { recoveries++; current = null; return "synthetic-other-token"; } }),
       async fetchImplementation() { sends++; if (switchAt === "response") current = null; return new Response("{}", { status: 401 }); },
     });
     const repository = createSessionBoundCommerceMutationRepository(client, binding, () => current);

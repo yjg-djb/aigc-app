@@ -1,3 +1,4 @@
+import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createCredentialOperationCoordinator } from "../src/platform/auth/credentialOperationCoordinator.ts";
@@ -73,6 +74,6 @@ for (const scenario of [
   { code: "SESSION_READ_FAILED", kind: "authentication", retryable: false, sessionInvalidated: true, expected: "authentication" },
 ]) test(`API token reads preserve ${scenario.code} without inventing invalidation`, async () => {
   let sent = 0;
-  const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "test" }, createRequestId: () => "synthetic-request", sessionProvider: { readAccessToken: async () => { throw Object.assign(new Error("Synthetic identity state"), scenario); }, recoverAccessToken: async () => null }, fetchImplementation: async () => { sent++; return new Response("{}"); } });
+  const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "test" }, createRequestId: () => "synthetic-request", sessionProvider: syntheticSessionProvider({ readAccessToken: async () => { throw Object.assign(new Error("Synthetic identity state"), scenario); }, recoverAccessToken: async () => null }), fetchImplementation: async () => { sent++; return new Response("{}"); } });
   await assert.rejects(client.request("/api/account"), error => error.code === scenario.code && error.kind === scenario.expected && error.retryable === scenario.retryable); assert.equal(sent, 0);
 });

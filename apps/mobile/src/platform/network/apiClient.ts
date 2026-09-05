@@ -1,4 +1,4 @@
-import { isMobileApiSessionRecoveryError, type MobileApiSessionProvider } from "../auth/sessionContract.ts";
+import { isMobileApiSessionRecoveryError, type MobileApiAccessSession, type MobileApiSessionProvider } from "../auth/sessionContract.ts";
 import type { MobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "./apiError.ts";
 import { createMobileRequestLifetime } from "./requestLifetime.ts";
@@ -201,7 +201,16 @@ function idempotencyReplayHeader(response: Response): boolean | null {
   });
 }
 
-async function accessToken(provider: MobileApiSessionProvider | undefined, auth: MobileApiAuthMode): Promise<string | null> {
+function capturedAccessSession(value: MobileApiAccessSession | null): MobileApiAccessSession | null {
+  if (value === null) return null;
+  if (!value || typeof value.accessToken !== "string" || !value.accessToken
+    || typeof value.sessionBinding !== "string" || value.sessionBinding.length < 16 || value.sessionBinding.length > 512) {
+    throw new MobileApiError({ kind: "protocol", code: "ACCESS_SESSION_INVALID", message: "安全会话未提供有效的请求归属。" });
+  }
+  return Object.freeze({ accessToken: value.accessToken, sessionBinding: value.sessionBinding });
+}
+
+async function accessSession(provider: MobileApiSessionProvider | undefined, auth: MobileApiAuthMode): Promise<MobileApiAccessSession | null> {
   if (auth === "none") return null;
   if (!provider) {
     if (auth === "required") {
@@ -214,15 +223,15 @@ async function accessToken(provider: MobileApiSessionProvider | undefined, auth:
     return null;
   }
   try {
-    const token = await provider.readAccessToken();
-    if (auth === "required" && !token) {
+    const session = capturedAccessSession(await provider.readAccessSession());
+    if (auth === "required" && !session) {
       throw new MobileApiError({
         kind: "authentication",
         code: "AUTHENTICATION_REQUIRED",
         message: "请先登录后再继续。",
       });
     }
-    return token;
+    return session;
   } catch (error) {
     if (error instanceof MobileApiError) throw error;
     if (isMobileApiSessionRecoveryError(error)) {
@@ -244,20 +253,25 @@ async function accessToken(provider: MobileApiSessionProvider | undefined, auth:
 }
 
 export function createMobileApiClient(options: CreateMobileApiClientOptions): MobileApiClient {
-  let recoveryPromise: Promise<string | null> | null = null;
+  let recovery: { readonly binding: string; readonly result: Promise<MobileApiAccessSession | null> } | null = null;
   const fetchImplementation = options.fetchImplementation ?? fetch;
   const createRequestId = options.createRequestId ?? defaultRequestId;
 
-  async function recoverAccessToken(): Promise<string | null> {
-    if (!options.sessionProvider) return null;
-    if (!recoveryPromise) {
-      recoveryPromise = options.sessionProvider.recoverAccessToken().finally(() => {
-        recoveryPromise = null;
-      });
+  async function recoverAccessSession(expected: MobileApiAccessSession): Promise<MobileApiAccessSession | null> {
+    const provider = options.sessionProvider;
+    if (!provider) return null;
+    if (!recovery || recovery.binding !== expected.sessionBinding) {
+      const ticket = { binding: expected.sessionBinding, result: Promise.resolve().then(() => provider.recoverAccessSession(expected)) };
+      recovery = ticket;
+      const finish = () => { if (recovery === ticket) recovery = null; };
+      void ticket.result.then(finish, finish);
     }
     try {
-      return await recoveryPromise;
+      const result = capturedAccessSession(await recovery.result);
+      if (result && result.sessionBinding !== expected.sessionBinding) throw new MobileApiError({ kind: "authentication", code: "REQUEST_SESSION_CHANGED", message: "请求所属的安全会话已变化，请重新验证。" });
+      return result;
     } catch (error) {
+      if (error instanceof MobileApiError) throw error;
       if (isMobileApiSessionRecoveryError(error)) {
         throw new MobileApiError({
           kind: error.sessionInvalidated ? "authentication" : error.kind === "network" ? "network" : "server",
@@ -325,10 +339,18 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     const url = `${options.configuration.baseUrl}${validatedPath(path)}`;
     const lifetime = createMobileRequestLifetime({ timeoutMs, signal: requestOptions.signal, assertSessionBinding: requestOptions.assertSessionBinding });
 
-    async function send(token: string | null): Promise<Response> {
+    async function assertCapturedSession(expected: MobileApiAccessSession | null): Promise<void> {
+      const current = await lifetime.wait(() => accessSession(options.sessionProvider, auth === "none" ? "none" : "optional"));
+      if ((current?.sessionBinding ?? null) !== (expected?.sessionBinding ?? null)) {
+        throw new MobileApiError({ kind: "authentication", code: "REQUEST_SESSION_CHANGED", message: "请求所属的安全会话已变化，请重新验证。" });
+      }
+    }
+
+    async function send(session: MobileApiAccessSession | null): Promise<Response> {
+      await assertCapturedSession(session);
       try {
         const attemptHeaders = new Headers(headers);
-        if (token) attemptHeaders.set("Authorization", `Bearer ${token}`);
+        if (session) attemptHeaders.set("Authorization", `Bearer ${session.accessToken}`);
         return await lifetime.wait(() => fetchImplementation(url, { method, headers: attemptHeaders, body, signal: lifetime.signal }));
       } catch (cause) {
         if (cause instanceof MobileApiError) throw cause;
@@ -343,20 +365,23 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     }
 
     try {
-      const initialToken = await lifetime.wait(() => accessToken(options.sessionProvider, auth));
-      let response = await send(initialToken);
+      const initialSession = await lifetime.wait(() => accessSession(options.sessionProvider, auth));
+      let response = await send(initialSession);
       lifetime.assertActive();
+      await assertCapturedSession(initialSession);
       if (
         response.status === 401
         && auth !== "none"
         && options.sessionProvider
+        && initialSession
         && canReplayAfterAuthentication(method, idempotencyKey, requestOptions.replayPolicy)
       ) {
-        const recoveredToken = await lifetime.wait(recoverAccessToken);
-        if (recoveredToken) response = await send(recoveredToken);
+        const recoveredSession = await lifetime.wait(() => recoverAccessSession(initialSession));
+        if (recoveredSession) response = await send(recoveredSession);
       }
       if (!response.ok) await lifetime.wait(() => throwResponseError(response));
       const data = await lifetime.wait(() => parsedResponse(response)) as T;
+      await assertCapturedSession(initialSession);
       lifetime.assertActive();
       return {
         data,

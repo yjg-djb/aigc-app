@@ -13,9 +13,14 @@ export type MobileApiSessionRecoveryError = Error & {
   readonly sessionInvalidated: boolean;
 };
 
+export type MobileApiAccessSession = {
+  readonly accessToken: string;
+  readonly sessionBinding: string;
+};
+
 export interface MobileApiSessionProvider {
-  readAccessToken(): Promise<string | null>;
-  recoverAccessToken(): Promise<string | null>;
+  readAccessSession(): Promise<MobileApiAccessSession | null>;
+  recoverAccessSession(expected: MobileApiAccessSession): Promise<MobileApiAccessSession | null>;
 }
 
 export type MobileApiSessionRegistration = {

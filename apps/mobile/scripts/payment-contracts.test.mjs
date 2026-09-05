@@ -1,3 +1,4 @@
+import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decodePaymentAttempt, decodePaymentAuthorityRead } from "../src/shared/payments/paymentDecoder.ts";
@@ -196,7 +197,7 @@ test("payment API session fence runs after token acquisition and prevents cross-
   const client = createMobileApiClient({
     configuration: { status: "configured", baseUrl: "https://synthetic.example.test", timeoutMs: 1000 },
     metadata: { platform: "ios", version: "synthetic" },
-    sessionProvider: { async readAccessToken() { activeBinding = "synthetic-other-session"; return "synthetic-token"; } },
+    sessionProvider: syntheticSessionProvider({ async readAccessToken() { activeBinding = "synthetic-other-session"; return "synthetic-token"; } }),
     async fetchImplementation() { fetches++; throw new Error("must not fetch"); },
   });
   const repository = createPaymentRepository(client, binding, () => activeBinding);
@@ -236,7 +237,7 @@ test("payment repository and real server routes agree on wire shape, receipt and
   const client = createMobileApiClient({
     configuration: { status: "configured", baseUrl: "https://synthetic.example.test", timeoutMs: 1000 },
     metadata: { platform: "ios", version: "synthetic" },
-    sessionProvider: { async readAccessToken() { return "synthetic-token"; } },
+    sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-token"; } }),
     async fetchImplementation(url, options) {
       const headers = new Headers({ "Content-Type": "application/json" });
       const response = { setHeader(name, value) { headers.set(name, value); } };

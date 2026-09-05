@@ -1,3 +1,4 @@
+import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createAccountWriteScope } from "../src/shared/account/accountWriteScope.ts";
@@ -62,7 +63,7 @@ test("scope preserves caller keys and inputs for explicit ambiguous retries", as
 test("send-time API fence prevents a PATCH after disposal while awaiting credentials", async () => {
   let releaseToken, sends = 0;
   const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "synthetic" },
-    sessionProvider: { readAccessToken: () => new Promise(resolve => { releaseToken = resolve; }) }, fetchImplementation: async () => { sends++; throw new Error("must not send"); } });
+    sessionProvider: syntheticSessionProvider({ readAccessToken: () => new Promise(resolve => { releaseToken = resolve; }) }), fetchImplementation: async () => { sends++; throw new Error("must not send"); } });
   const scope = createAccountWriteScope({ client, sessionBinding: binding, readSummary: async () => ({ present: true, sessionBinding: binding }) });
   const pending = scope.repository.updateProfile(profileInput); await new Promise(resolve => setImmediate(resolve)); scope.dispose(); releaseToken("synthetic-token");
   await assert.rejects(pending); assert.equal(sends, 0);

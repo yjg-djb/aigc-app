@@ -28,7 +28,7 @@ import {
 } from "./credentialStore.ts";
 import { mobileOidcConfiguration } from "./oidcContract.ts";
 import { createCredentialOperationCoordinator } from "./credentialOperationCoordinator.ts";
-import type { MobileApiSessionProvider, MobileSessionRecoveryFailureKind } from "./sessionContract.ts";
+import type { MobileApiAccessSession, MobileApiSessionProvider, MobileSessionRecoveryFailureKind } from "./sessionContract.ts";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -232,6 +232,21 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     return this.operations.changeIdentity(() => this.performSignIn());
   }
 
+  async readAccessSession(): Promise<MobileApiAccessSession | null> {
+    const session = await this.operations.observe(() => readSession());
+    return session ? Object.freeze({ accessToken: session.accessToken, sessionBinding: session.sessionBinding }) : null;
+  }
+
+  async recoverAccessSession(expected: MobileApiAccessSession): Promise<MobileApiAccessSession | null> {
+    const captured = { accessToken: expected.accessToken, sessionBinding: expected.sessionBinding };
+    const current = await this.readAccessSession();
+    if (!current || current.sessionBinding !== captured.sessionBinding) throw supersededSession();
+    if (current.accessToken !== captured.accessToken) return current;
+    const recovered = await this.operations.recover(() => this.performRecovery(captured));
+    if (!recovered || recovered.summary.sessionBinding !== captured.sessionBinding) throw supersededSession();
+    return Object.freeze({ accessToken: recovered.accessToken, sessionBinding: captured.sessionBinding });
+  }
+
   private async performSignIn(): Promise<StoredMobileSessionSummary> {
     await requireCredentialStorage();
     const configuration = configuredOidc();
@@ -286,9 +301,17 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     return (await this.operations.recover(() => this.performRecovery()))?.accessToken ?? null;
   }
 
-  private async performRecovery(): Promise<{ readonly accessToken: string; readonly summary: StoredMobileSessionSummary } | null> {
+  private async performRecovery(expected?: MobileApiAccessSession): Promise<{ readonly accessToken: string; readonly summary: StoredMobileSessionSummary } | null> {
     const previous = await readSession();
+    if (expected && (!previous || previous.sessionBinding !== expected.sessionBinding)) throw supersededSession();
     if (!previous) return null;
+    if (expected && previous.accessToken !== expected.accessToken) {
+      return { accessToken: previous.accessToken, summary: {
+        present: true,
+        sessionBinding: previous.sessionBinding,
+        expiresAt: previous.expiresIn === null ? null : new Date((previous.issuedAt + previous.expiresIn) * 1_000).toISOString(),
+      } };
+    }
     const configuration = configuredOidc();
     const discovery = await loadVerifiedDiscovery();
     let tokenResponse: TokenResponse;

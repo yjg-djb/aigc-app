@@ -1,3 +1,4 @@
+import { syntheticSessionProvider } from "./synthetic-session-provider.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createAiTaskController } from "../src/shared/ai/aiTaskController.ts";
@@ -377,7 +378,7 @@ test("AI controller drives the actual typed client and repository over synthetic
   const client = createMobileApiClient({
     configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 },
     metadata: { platform: "android", version: "synthetic" },
-    sessionProvider: { async readAccessToken() { return "synthetic-access-token"; }, async recoverAccessToken() { assert.fail("no recovery"); } },
+    sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-access-token"; }, async recoverAccessToken() { assert.fail("no recovery"); } }),
     async fetchImplementation(url, options) {
       requests.push({ url, options });
       const post = options.method === "POST";
@@ -404,10 +405,10 @@ for (const switchAt of ["access-token", "response", "recovery"]) {
     const client = createMobileApiClient({
       configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 },
       metadata: { platform: "ios", version: "synthetic" },
-      sessionProvider: {
+      sessionProvider: syntheticSessionProvider({
         async readAccessToken() { if (switchAt === "access-token") currentBinding = "synthetic-account-b-session"; return "synthetic-token"; },
         async recoverAccessToken() { recoveries++; currentBinding = "synthetic-account-b-session"; return "synthetic-new-token"; },
-      },
+      }),
       async fetchImplementation() {
         sends++;
         if (switchAt === "response") currentBinding = "synthetic-account-b-session";
@@ -428,7 +429,7 @@ test("AI HTTP session fence permits same-session 401 recovery with the original 
   const client = createMobileApiClient({
     configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 },
     metadata: { platform: "ios", version: "synthetic" },
-    sessionProvider: { async readAccessToken() { return "synthetic-token"; }, async recoverAccessToken() { return "synthetic-refreshed-token"; } },
+    sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-token"; }, async recoverAccessToken() { return "synthetic-refreshed-token"; } }),
     async fetchImplementation(_url, options) {
       sends++;
       if (options.method === "POST") {
