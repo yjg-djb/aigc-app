@@ -27,6 +27,7 @@ import {
   type StoredSessionMatch,
 } from "./credentialStore.ts";
 import { mobileOidcConfiguration } from "./oidcContract.ts";
+import { createCredentialOperationCoordinator } from "./credentialOperationCoordinator.ts";
 import type { MobileApiSessionProvider, MobileSessionRecoveryFailureKind } from "./sessionContract.ts";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -56,6 +57,7 @@ export type MobileSessionErrorCode =
   | "SESSION_MISSING"
   | "SESSION_READ_FAILED"
   | "SESSION_SUPERSEDED"
+  | "SESSION_OPERATION_IN_PROGRESS"
   | "REFRESH_FAILED"
   | "REFRESH_REJECTED"
   | "CREDENTIAL_WRITE_FAILED"
@@ -91,7 +93,7 @@ function configuredOidc() {
   return mobileOidcConfiguration;
 }
 
-function supersededSession(cause: StoredSessionConflictError): MobileSessionError {
+function supersededSession(cause?: StoredSessionConflictError): MobileSessionError {
   return new MobileSessionError("SESSION_SUPERSEDED", "本机会话已发生变化，旧操作未修改当前凭据，请重新读取账号状态。", {
     cause,
     kind: "authentication",
@@ -200,8 +202,17 @@ async function readSession(): Promise<StoredMobileSession | null> {
 }
 
 class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
+  private readonly operations = createCredentialOperationCoordinator<{
+    readonly accessToken: string;
+    readonly summary: StoredMobileSessionSummary;
+  } | null>({
+    busy: () => new MobileSessionError("SESSION_OPERATION_IN_PROGRESS", "登录或退出正在处理，请完成后重试账号请求。", { kind: "server", retryable: true }),
+    superseded: () => supersededSession(),
+  });
+
   async readAccessToken(): Promise<string | null> {
-    return (await readSession())?.accessToken ?? null;
+    const session = await this.operations.observe(() => readSession());
+    return session?.accessToken ?? null;
   }
 
   async readSummary(): Promise<StoredMobileSessionSummary> {
@@ -217,7 +228,11 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     }
   }
 
-  async signIn(): Promise<StoredMobileSessionSummary> {
+  signIn(): Promise<StoredMobileSessionSummary> {
+    return this.operations.changeIdentity(() => this.performSignIn());
+  }
+
+  private async performSignIn(): Promise<StoredMobileSessionSummary> {
     await requireCredentialStorage();
     const configuration = configuredOidc();
     const discovery = await loadVerifiedDiscovery();
@@ -268,6 +283,10 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   async recoverAccessToken(): Promise<string | null> {
+    return (await this.operations.recover(() => this.performRecovery()))?.accessToken ?? null;
+  }
+
+  private async performRecovery(): Promise<{ readonly accessToken: string; readonly summary: StoredMobileSessionSummary } | null> {
     const previous = await readSession();
     if (!previous) return null;
     const configuration = configuredOidc();
@@ -297,8 +316,8 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
 
     try {
       const session = storedSessionFromTokenResponse(tokenResponse, previous.sessionBinding, previous);
-      await writeStoredMobileSession(session, previous);
-      return session.accessToken;
+      const summary = await writeStoredMobileSession(session, previous);
+      return { accessToken: session.accessToken, summary };
     } catch (cause) {
       if (cause instanceof StoredSessionConflictError) throw supersededSession(cause);
       throw new MobileSessionError("CREDENTIAL_WRITE_FAILED", "刷新后的凭据无法安全写入，本机未保留不完整会话，请重新登录。", {
@@ -310,15 +329,19 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   async refresh(): Promise<StoredMobileSessionSummary> {
-    const accessToken = await this.recoverAccessToken();
-    if (!accessToken) throw new MobileSessionError("SESSION_MISSING", "安全存储中没有可刷新的登录会话。 ", {
+    const recovered = await this.operations.recover(() => this.performRecovery());
+    if (!recovered) throw new MobileSessionError("SESSION_MISSING", "安全存储中没有可刷新的登录会话。 ", {
       kind: "authentication",
       sessionInvalidated: true,
     });
-    return this.readSummary();
+    return recovered.summary;
   }
 
-  async signOut(): Promise<MobileSessionOperationResult> {
+  signOut(): Promise<MobileSessionOperationResult> {
+    return this.operations.changeIdentity(() => this.performSignOut());
+  }
+
+  private async performSignOut(): Promise<MobileSessionOperationResult> {
     const session = await readSession();
     if (!session) {
       await clearMatchingSession(null);
@@ -377,7 +400,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   async clearLocalSession(): Promise<void> {
-    await clearStoredMobileSession();
+    await this.operations.changeIdentity(() => clearStoredMobileSession());
   }
 }
 

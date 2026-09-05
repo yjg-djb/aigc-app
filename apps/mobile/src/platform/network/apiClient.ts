@@ -219,6 +219,15 @@ async function accessToken(provider: MobileApiSessionProvider | undefined, auth:
     return token;
   } catch (error) {
     if (error instanceof MobileApiError) throw error;
+    if (isMobileApiSessionRecoveryError(error)) {
+      throw new MobileApiError({
+        kind: error.sessionInvalidated ? "authentication" : error.kind === "network" ? "network" : "server",
+        code: error.code,
+        message: error.message,
+        retryable: error.retryable,
+        cause: error,
+      });
+    }
     throw new MobileApiError({
       kind: "authentication",
       code: "SESSION_READ_FAILED",

@@ -20,6 +20,7 @@ import "./account-write-scope.test.mjs";
 import "./account-edit-session.test.mjs";
 import "./mobile-session-lifecycle.test.mjs";
 import "./credential-session-store.test.mjs";
+import "./credential-operation-coordinator.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -4131,7 +4132,8 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(adapter, /TokenTypeHint\.RefreshToken/);
   assert.match(adapter, /error instanceof TokenError && error\.code === "invalid_grant"/);
   assert.match(adapter, /会话刷新暂时失败，本机凭据仍保留/);
-  assert.match(adapter, /await clearStoredMobileSession\(\)/);
+  assert.match(adapter, /this\.operations\.changeIdentity\(\(\) => clearStoredMobileSession\(\)\)/);
+  assert.match(adapter, /this\.operations\.recover\(\(\) => this\.performRecovery\(\)\)/);
   assert.doesNotMatch(adapter, /clientSecret|console\.|\bfetch\s*\(/);
   assert.match(store, /expo-secure-store/);
   assert.match(store, /WHEN_UNLOCKED_THIS_DEVICE_ONLY/);
