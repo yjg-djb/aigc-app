@@ -1,5 +1,7 @@
 import {
   accountError,
+  assertAccountDeletionCancellable,
+  assertAccountDeletionRequestable,
   assertAccountEditableStatus,
   isAccountEditableStatus,
   type AccountCenter,
@@ -114,6 +116,7 @@ export function createMemoryAccountRepository(): AccountRepository {
       const existing = replay<AccountDeletionRequest>(record,"deletion.request",idempotencyKey,fingerprint);
       if (existing) return existing;
       if (record.principal.role === "admin") throw accountError("请先撤销平台权限，再注销账号",409,"ACCOUNT_DELETION_PRIVILEGED_ACCOUNT");
+      assertAccountDeletionRequestable(record.center.profile.account_status,record.center.deletion?.status === "scheduled" || record.center.deletion?.status === "executing");
       const requestedAt = now();
       const deletion: AccountDeletionRequest = { id:crypto.randomUUID(),status:"scheduled",version:1,requested_at:requestedAt,scheduled_for:new Date(Date.now()+7*86_400_000).toISOString(),cancelled_at:null };
       record.center = { ...record.center,deletion,profile:{ ...record.center.profile,account_status:"deletion_scheduled",updated_at:requestedAt } };
@@ -124,6 +127,7 @@ export function createMemoryAccountRepository(): AccountRepository {
       const record = requireRecord(accountId);
       const existing = replay<AccountDeletionRequest>(record,"deletion.cancel",idempotencyKey,fingerprint);
       if (existing) return existing;
+      assertAccountDeletionCancellable(record.center.profile.account_status);
       const current = record.center.deletion;
       if (!current || current.id !== requestId || current.version !== expectedVersion || current.status !== "scheduled") {
         throw accountError("注销申请状态已变化，请重新载入",409,"ACCOUNT_DELETION_NOT_CANCELLABLE");

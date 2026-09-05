@@ -10,6 +10,46 @@ function principal(accountId: string,email: string,role: IdentityPrincipal["role
 }
 
 describe("account service boundary",()=>{
+  it("rejects a second deletion intent while preserving its original request receipt",async()=>{
+    const repository=createMemoryAccountRepository();
+    const buyer=principal(crypto.randomUUID(),"deletion@example.test");
+    await repository.ensureIdentity(buyer);
+    const key=crypto.randomUUID();
+    const deletion=await repository.requestDeletion(buyer.accountId,key,"original");
+    const before=await repository.getCenter(buyer.accountId);
+    await expect(repository.requestDeletion(buyer.accountId,crypto.randomUUID(),"new")).rejects.toMatchObject({ statusCode:409,code:"ACCOUNT_DELETION_NOT_REQUESTABLE" });
+    await expect(repository.requestDeletion(buyer.accountId,key,"original")).resolves.toEqual(deletion);
+    await expect(repository.requestDeletion(buyer.accountId,key,"changed")).rejects.toMatchObject({ code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
+    expect(await repository.getCenter(buyer.accountId)).toEqual(before);
+  });
+
+  it("replays old deletion and cancellation receipts without changing the current lifecycle",async()=>{
+    const repository=createMemoryAccountRepository();
+    const buyer=principal(crypto.randomUUID(),"replay@example.test");
+    await repository.ensureIdentity(buyer);
+    const requestKey=crypto.randomUUID(),cancelKey=crypto.randomUUID();
+    const first=await repository.requestDeletion(buyer.accountId,requestKey,"request");
+    const cancelled=await repository.cancelDeletion(buyer.accountId,first.id,1,cancelKey,"cancel");
+    await expect(repository.requestDeletion(buyer.accountId,requestKey,"request")).resolves.toEqual(first);
+    expect((await repository.getCenter(buyer.accountId)).profile.account_status).toBe("active");
+    const next=await repository.requestDeletion(buyer.accountId,crypto.randomUUID(),"next");
+    const before=await repository.getCenter(buyer.accountId);
+    await expect(repository.cancelDeletion(buyer.accountId,first.id,1,cancelKey,"cancel")).resolves.toEqual(cancelled);
+    await expect(repository.cancelDeletion(buyer.accountId,first.id,1,crypto.randomUUID(),"stale")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" });
+    expect(await repository.getCenter(buyer.accountId)).toEqual(before);
+    expect(before.deletion?.id).toBe(next.id);
+  });
+
+  it("does not cancel another account's scheduled request",async()=>{
+    const repository=createMemoryAccountRepository();
+    const buyer=principal(crypto.randomUUID(),"owner@example.test"),other=principal(crypto.randomUUID(),"other@example.test");
+    await repository.ensureIdentity(buyer);await repository.ensureIdentity(other);
+    const deletion=await repository.requestDeletion(buyer.accountId,crypto.randomUUID(),"owner");
+    await repository.requestDeletion(other.accountId,crypto.randomUUID(),"other");
+    const before=await repository.getCenter(other.accountId);
+    await expect(repository.cancelDeletion(other.accountId,deletion.id,1,crypto.randomUUID(),"foreign")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" });
+    expect(await repository.getCenter(other.accountId)).toEqual(before);
+  });
   it.each([false,true])("retains current identity-role synchronization for editable memory accounts (cooling off: %s)",async coolingOff=>{
     const repository=createMemoryAccountRepository();
     const buyer=principal(crypto.randomUUID(),"identity@example.test");

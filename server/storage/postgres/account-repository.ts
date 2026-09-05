@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
   accountError,
+  assertAccountDeletionCancellable,
+  assertAccountDeletionRequestable,
   assertAccountEditableStatus,
   type AccountDataExport,
   type AccountDeletionRequest,
@@ -112,7 +114,7 @@ async function lockAction(transaction: QueryExecutor, accountId: string, action:
   await transaction.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`${accountId}:${action}:${key}`]);
 }
 
-async function lockEditableAccount(transaction: QueryExecutor, accountId: string): Promise<void> {
+async function lockAccountStatus(transaction: QueryExecutor, accountId: string): Promise<unknown> {
   // Hold the lifecycle row through the preference/profile write and its receipt.
   // A concurrent status transition must happen entirely before or after this command.
   const result = await transaction.query<{ readonly account_status: unknown }>(
@@ -120,7 +122,11 @@ async function lockEditableAccount(transaction: QueryExecutor, accountId: string
   );
   const profile = result.rows[0];
   if (!profile) throw accountError("账号资料不存在",404,"ACCOUNT_PROFILE_NOT_FOUND");
-  assertAccountEditableStatus(profile.account_status);
+  return profile.account_status;
+}
+
+async function lockEditableAccount(transaction: QueryExecutor, accountId: string): Promise<void> {
+  assertAccountEditableStatus(await lockAccountStatus(transaction,accountId));
 }
 
 async function existingAction<T>(transaction: QueryExecutor, accountId: string, action: string, key: string, fingerprint: string): Promise<T | null> {
@@ -337,6 +343,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await lockAction(transaction,accountId,"deletion.request",idempotencyKey);
         const replay = await existingAction<AccountDeletionRequest>(transaction,accountId,"deletion.request",idempotencyKey,fingerprint);
         if (replay) return replay;
+        const accountStatus = await lockAccountStatus(transaction,accountId);
         const forbidden = await transaction.query<{ readonly reason: string }>(`
           select 'privileged' as reason where exists(
             select 1 from account_roles where user_id=$1 and role='admin' and active
@@ -351,6 +358,10 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         if (forbidden.rows[0]?.reason === "store_owner") {
           throw accountError("请先完成店铺移交或关闭店铺，再注销账号",409,"ACCOUNT_DELETION_STORE_OWNER");
         }
+        const activeRequest = await transaction.query(
+          "select id from account_deletion_requests where user_id=$1 and status in ('scheduled','executing') limit 1",[accountId],
+        );
+        assertAccountDeletionRequestable(accountStatus,Boolean(activeRequest.rows[0]));
         const subjectHash = createHash("sha256").update(accountId).digest("hex");
         const result = await transaction.query<DeletionRow>(`
           insert into account_deletion_requests(user_id,subject_hash,scheduled_for)
@@ -373,6 +384,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await lockAction(transaction,accountId,"deletion.cancel",idempotencyKey);
         const replay = await existingAction<AccountDeletionRequest>(transaction,accountId,"deletion.cancel",idempotencyKey,fingerprint);
         if (replay) return replay;
+        assertAccountDeletionCancellable(await lockAccountStatus(transaction,accountId));
         const result = await transaction.query<DeletionRow>(`
           update account_deletion_requests set status='cancelled',version=version+1,cancelled_at=now(),updated_at=now()
           where id=$1 and user_id=$2 and status='scheduled' and version=$3
@@ -380,7 +392,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         `,[requestId,accountId,expectedVersion]);
         const row = result.rows[0];
         if (!row) throw accountError("注销申请状态已变化，请重新载入",409,"ACCOUNT_DELETION_NOT_CANCELLABLE");
-        await transaction.query("update profiles set account_status='active',updated_at=now() where id=$1",[accountId]);
+        await transaction.query("update profiles set account_status='active',updated_at=now() where id=$1 and account_status='deletion_scheduled'",[accountId]);
         const response = mapDeletion(row);
         await recordEvent(transaction,accountId,"deletion.cancelled",{ request_id:response.id });
         await rememberAction(transaction,accountId,"deletion.cancel",idempotencyKey,fingerprint,response);

@@ -117,6 +117,18 @@ export function assertAccountEditableStatus(status: unknown): void {
   }
 }
 
+export function assertAccountDeletionRequestable(status: unknown, hasActiveRequest: boolean): void {
+  if (status !== "active" || hasActiveRequest) {
+    throw accountError("当前账号已有注销进度或状态已变化，请重新载入",409,"ACCOUNT_DELETION_NOT_REQUESTABLE");
+  }
+}
+
+export function assertAccountDeletionCancellable(status: unknown): void {
+  if (status !== "deletion_scheduled") {
+    throw accountError("注销申请状态已变化，请重新载入",409,"ACCOUNT_DELETION_NOT_CANCELLABLE");
+  }
+}
+
 export function requireAccountUuid(value: unknown, label = "请求标识"): string {
   const normalized = String(value || "").trim().toLowerCase();
   if (!UUID_PATTERN.test(normalized)) throw accountError(`${label}无效`,400,"ACCOUNT_ID_INVALID");

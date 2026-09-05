@@ -133,6 +133,139 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
     return { ...buyerA,accountId,subject:accountId,email:"updated-identity@example.test",displayName:"身份同步昵称",avatarUrl:"https://assets.example.test/avatar.png",role:"merchant" };
   }
 
+  it.each(["deletion_executing","deleted"])("rejects new deletion and cancellation commands in %s even with a stale scheduled request",async status=>{
+    const { accountId,repository }=await newAccount();
+    const deletion=await repository.requestDeletion(accountId,crypto.randomUUID(),"request");
+    await database.query("update profiles set account_status=$2 where id=$1",[accountId,status]);
+    const before=await repository.getCenter(accountId);
+    await expect(repository.requestDeletion(accountId,crypto.randomUUID(),"another")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_REQUESTABLE" });
+    await expect(repository.cancelDeletion(accountId,deletion.id,1,crypto.randomUUID(),"cancel")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" });
+    expect(await repository.getCenter(accountId)).toEqual(before);
+    expect(await mutationCounts(accountId)).toEqual({ events:1,receipts:1 });
+  });
+
+  it("fails closed when an active profile still has a scheduled deletion row",async()=>{
+    const { accountId,repository }=await newAccount();
+    await repository.requestDeletion(accountId,crypto.randomUUID(),"first");
+    await database.query("update profiles set account_status='active' where id=$1",[accountId]);
+    const before=await repository.getCenter(accountId);
+    await expect(repository.requestDeletion(accountId,crypto.randomUUID(),"second")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_REQUESTABLE" });
+    expect(await repository.getCenter(accountId)).toEqual(before);
+    expect(await mutationCounts(accountId)).toEqual({ events:1,receipts:1 });
+  });
+
+  it("does not cancel a scheduled request unless the profile is also scheduled",async()=>{
+    const { accountId,repository }=await newAccount();
+    const deletion=await repository.requestDeletion(accountId,crypto.randomUUID(),"first");
+    await database.query("update profiles set account_status='active' where id=$1",[accountId]);
+    const before=await repository.getCenter(accountId);
+    await expect(repository.cancelDeletion(accountId,deletion.id,1,crypto.randomUUID(),"cancel")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" });
+    expect(await repository.getCenter(accountId)).toEqual(before);
+  });
+
+  it("serializes competing new deletion keys into one request and one explicit conflict",async()=>{
+    const { accountId,repository }=await newAccount();
+    const outcomes=await Promise.allSettled([repository.requestDeletion(accountId,crypto.randomUUID(),"a"),repository.requestDeletion(accountId,crypto.randomUUID(),"b")]);
+    expect(outcomes.filter(item=>item.status==="fulfilled")).toHaveLength(1);
+    expect(outcomes.find(item=>item.status==="rejected")).toMatchObject({ reason:{ statusCode:409,code:"ACCOUNT_DELETION_NOT_REQUESTABLE" } });
+    expect((await database.query("select id from account_deletion_requests where user_id=$1",[accountId])).rows).toHaveLength(1);
+    expect((await repository.getCenter(accountId)).profile.account_status).toBe("deletion_scheduled");
+    expect(await mutationCounts(accountId)).toEqual({ events:1,receipts:1 });
+  });
+
+  it("serializes competing cancellation keys without a second state change",async()=>{
+    const { accountId,repository }=await newAccount();
+    const deletion=await repository.requestDeletion(accountId,crypto.randomUUID(),"request");
+    const outcomes=await Promise.allSettled([repository.cancelDeletion(accountId,deletion.id,1,crypto.randomUUID(),"a"),repository.cancelDeletion(accountId,deletion.id,1,crypto.randomUUID(),"b")]);
+    expect(outcomes.filter(item=>item.status==="fulfilled")).toHaveLength(1);
+    expect(outcomes.find(item=>item.status==="rejected")).toMatchObject({ reason:{ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" } });
+    expect(await repository.getCenter(accountId)).toMatchObject({ profile:{account_status:"active"},deletion:{status:"cancelled",version:2} });
+    expect(await mutationCounts(accountId)).toEqual({ events:2,receipts:2 });
+  });
+
+  it("keeps historical deletion and cancellation replays separate from the current request",async()=>{
+    const { accountId,repository }=await newAccount();
+    const requestKey=crypto.randomUUID(),cancelKey=crypto.randomUUID();
+    const first=await repository.requestDeletion(accountId,requestKey,"request");
+    const cancelled=await repository.cancelDeletion(accountId,first.id,1,cancelKey,"cancel");
+    await expect(repository.requestDeletion(accountId,requestKey,"request")).resolves.toEqual(first);
+    expect((await repository.getCenter(accountId)).profile.account_status).toBe("active");
+    const next=await repository.requestDeletion(accountId,crypto.randomUUID(),"next");
+    const before=await repository.getCenter(accountId);
+    await expect(repository.cancelDeletion(accountId,first.id,1,cancelKey,"cancel")).resolves.toEqual(cancelled);
+    await expect(repository.cancelDeletion(accountId,first.id,1,crypto.randomUUID(),"stale")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" });
+    await expect(repository.cancelDeletion(accountId,first.id,1,cancelKey,"changed")).rejects.toMatchObject({ code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
+    expect(await repository.getCenter(accountId)).toEqual(before);
+    expect(before.deletion?.id).toBe(next.id);
+    expect(await mutationCounts(accountId)).toEqual({ events:3,receipts:3 });
+  });
+
+  it("keeps foreign cancellation requests isolated even if both accounts are scheduled",async()=>{
+    const owner=await newAccount(),other=await newAccount();
+    const deletion=await owner.repository.requestDeletion(owner.accountId,crypto.randomUUID(),"owner");
+    await other.repository.requestDeletion(other.accountId,crypto.randomUUID(),"other");
+    const before=await other.repository.getCenter(other.accountId);
+    await expect(other.repository.cancelDeletion(other.accountId,deletion.id,1,crypto.randomUUID(),"foreign")).rejects.toMatchObject({ code:"ACCOUNT_DELETION_NOT_CANCELLABLE" });
+    expect(await other.repository.getCenter(other.accountId)).toEqual(before);
+    expect(await mutationCounts(other.accountId)).toEqual({ events:1,receipts:1 });
+  });
+
+  for (const action of ["request","cancel"] as const) {
+    it(`rejects ${action} deletion after a competing terminal transition wins the profile lock`,async()=>{
+      const { accountId,repository }=await newAccount();
+      const deletion=action==="cancel"?await repository.requestDeletion(accountId,crypto.randomUUID(),"initial"):null;
+      const statusLocked=deferred<void>(),releaseStatus=deferred<void>(),commandPid=deferred<number>();
+      const transition=database.run(async transaction=>{
+        await transaction.query("update profiles set account_status='deletion_executing' where id=$1",[accountId]);
+        statusLocked.resolve();await releaseStatus.promise;
+      });
+      const transitionResult=Promise.allSettled([transition]);
+      let command:Promise<unknown>|undefined;
+      try {
+        await waitForStage(statusLocked.promise,transition);
+        const observed=createPostgresAccountRepository(observeLifecycleLock(database,async(phase,pid)=>{ if(phase==="before")commandPid.resolve(pid); }));
+        command=deletion?observed.cancelDeletion(accountId,deletion.id,1,crypto.randomUUID(),"cancel"):observed.requestDeletion(accountId,crypto.randomUUID(),"new");
+        const settled=Promise.allSettled([command]);
+        const pid=await waitForStage(commandPid.promise,command);
+        await expect.poll(async()=> (await database.query<{blocked:boolean}>("select cardinality(pg_blocking_pids($1))>0 as blocked",[pid])).rows[0]?.blocked,{timeout:3000}).toBe(true);
+        releaseStatus.resolve();await transition;
+        await expect(command).rejects.toMatchObject({ code:deletion?"ACCOUNT_DELETION_NOT_CANCELLABLE":"ACCOUNT_DELETION_NOT_REQUESTABLE" });
+        await settled;
+        expect((await repository.getCenter(accountId)).profile.account_status).toBe("deletion_executing");
+        expect(await mutationCounts(accountId)).toEqual(deletion?{events:1,receipts:1}:{events:0,receipts:0});
+      } finally {
+        releaseStatus.resolve();await Promise.allSettled([transitionResult,command]);
+      }
+    });
+  }
+
+  it("commits cancellation before a later conditional execution can claim the scheduled account",async()=>{
+    const { accountId,repository }=await newAccount();
+    const deletion=await repository.requestDeletion(accountId,crypto.randomUUID(),"initial");
+    const cancelLocked=deferred<void>(),releaseCancel=deferred<void>(),statusPid=deferred<number>();
+    const observed=createPostgresAccountRepository(observeLifecycleLock(database,async phase=>{
+      if(phase==="after"){cancelLocked.resolve();await releaseCancel.promise;}
+    }));
+    const cancelling=observed.cancelDeletion(accountId,deletion.id,1,crypto.randomUUID(),"cancel");
+    const cancelResult=Promise.allSettled([cancelling]);
+    let transition:Promise<number>|undefined;
+    try {
+      await waitForStage(cancelLocked.promise,cancelling);
+      transition=database.run(async transaction=>{
+        statusPid.resolve((await transaction.query<{pid:number}>("select pg_backend_pid() as pid")).rows[0]!.pid);
+        return (await transaction.query("update profiles set account_status='deletion_executing' where id=$1 and account_status='deletion_scheduled'",[accountId])).rowCount;
+      });
+      const settled=Promise.allSettled([transition]);
+      const pid=await waitForStage(statusPid.promise,transition);
+      await expect.poll(async()=> (await database.query<{blocked:boolean}>("select cardinality(pg_blocking_pids($1))>0 as blocked",[pid])).rows[0]?.blocked,{timeout:3000}).toBe(true);
+      releaseCancel.resolve();await cancelling;await expect(transition).resolves.toBe(0);await settled;
+      expect(await repository.getCenter(accountId)).toMatchObject({profile:{account_status:"active"},deletion:{status:"cancelled",version:2}});
+      expect(await mutationCounts(accountId)).toEqual({events:2,receipts:2});
+    } finally {
+      releaseCancel.resolve();await Promise.allSettled([cancelResult,transition]);
+    }
+  });
+
   it.each(["deletion_executing","deleted"])("keeps terminal identity data and roles unchanged during service access: %s",async status=>{
     const { accountId,repository }=await newAccount();
     await database.query("update profiles set account_status=$2,email=null,display_name='',avatar_url=null where id=$1",[accountId,status]);
