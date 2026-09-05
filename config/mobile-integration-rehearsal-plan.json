@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "status": "preparation_only",
+  "sourceCheckpoint": "2aed2ee082bcd91263de98333de8c486fd15d91b",
+  "recordedBaseline": {
+    "releaseSha": "b2b4c00e132dc374b3c27021161b7279e19e21ab",
+    "schemaId": "0011_legacy_data_continuity",
+    "evidencePath": "docs/design/IDO消费者移动端-staging业务验收记录-2026-08-27.md"
+  },
+  "target": {
+    "schemaId": "0093_ai_generation_job_state_authority",
+    "apiContractVersion": "2026-09-05-b80",
+    "migrationCount": 93,
+    "manifestSha256": "760907e21216e153bca97419a7d419b08b27be205feee6a28a5d0367261f9777"
+  },
+  "constraints": {
+    "databaseExecutionAllowed": false,
+    "remoteAccessAllowed": false,
+    "deploymentAllowed": false,
+    "nativeChangesAllowed": false,
+    "easAllowed": false,
+    "realAiTrafficAllowed": false,
+    "paymentRefundActivationAllowed": false
+  },
+  "migrationGroups": [
+    { "id": "checkout-content-payment-foundation", "from": 12, "through": 19, "review": "结算价格/版本、发布幂等、支付事实与提交恢复；支付仍关闭" },
+    { "id": "settlement-refund-recovery", "from": 20, "through": 38, "review": "售后结算分页、批量边界、财务不可变证据、退款库存和租约恢复" },
+    { "id": "observability-rollups", "from": 39, "through": 41, "review": "观测幂等、分钟/日汇总、历史覆盖与回填上限" },
+    { "id": "catalog-governance", "from": 42, "through": 56, "review": "分类授权、商家治理、规格与库存、运营订单权限和回执" },
+    { "id": "owned-collections-notifications", "from": 57, "through": 62, "review": "通知回执、账号集合与结算容量、售后写入及消息读取" },
+    { "id": "ai-authority-closed", "from": 63, "through": 93, "review": "关闭能力的设计/展示会话、任务/人工操作回执、来源/租约/状态约束；不得跳过共享schema迁移" }
+  ],
+  "requiredRehearsals": [
+    { "id": "baseline-ledger-and-backup", "status": "pending", "requirement": "核对0011原始ledger/checksum、备份元数据与旧release绑定；不将Git SQL相同冒充远端数据证据" },
+    { "id": "fresh-schema", "status": "pending", "requirement": "隔离空PostgreSQL16库完整0001–0093，逐项ledger/checksum核验" },
+    { "id": "legacy-data-upgrade", "status": "pending", "requirement": "0011代表性合成历史数据完整升级82项，包含旧多角度展示、集合超限、回填与状态边界" },
+    { "id": "negative-atomicity", "status": "pending", "requirement": "注入前中后段历史数据负例，核验整批事务失败不留下部分DDL、数据或ledger" },
+    { "id": "replay-and-concurrency", "status": "pending", "requirement": "同库并发迁移与重复执行、checksum冲突；证明锁及幂等，不只单元记录SQL" },
+    { "id": "backup-restore", "status": "pending", "requirement": "pg_dump/pg_restore到另一隔离库并以旧release核验恢复，不能用镜像tag回退替代" },
+    { "id": "cross-version-contracts", "status": "pending", "requirement": "当前mobile与当前server API/schema严格组合测试，旧客户端/旧二进制有明确拒绝或兼容边界" },
+    { "id": "all-postgres-suites-isolated", "status": "pending", "requirement": "仓库所有16套PG合同各用独立空库，工具/用例清单完整且不得吞错或使用共享脏夹具" }
+  ]
+}
