@@ -1,0 +1,94 @@
+/** Reviewed inventory: discovery must match exactly before Docker is touched. */
+export const POSTGRES_VERIFICATION_POLICY = Object.freeze({
+  protocol: "owned-local-container-per-suite-database-v1",
+  image: "postgres:16",
+  ownerLabel: "io.ido.postgres-verification",
+  // Intentional inventory review is required when tests are added/removed; .only cannot masquerade as a full run.
+  expectedTests: [4, 12, 4, 8, 12, 20, 13, 12, 23, 6, 18, 4, 13, 11, 7, 8],
+  suites: [
+    "tests/integration/postgres-runtime.test.ts",
+    "tests/integration/public-catalog-postgres.test.ts",
+    "tests/integration/account-postgres.test.ts",
+    "tests/integration/merchant-catalog-postgres.test.ts",
+    "tests/integration/product-governance-postgres.test.ts",
+    "tests/integration/ai-generation-postgres.test.ts",
+    "tests/integration/commerce-postgres.test.ts",
+    "tests/integration/content-community-postgres.test.ts",
+    "tests/integration/after-sales-settlement-postgres.test.ts",
+    "tests/integration/platform-governance-postgres.test.ts",
+    "tests/integration/observability-postgres.test.ts",
+    "tests/integration/notification-postgres.test.ts",
+    "tests/integration/payment-authority-postgres.test.ts",
+    "tests/integration/refund-inventory-authority-postgres.test.ts",
+    "tests/integration/refund-inventory-compensation-postgres.test.ts",
+    "tests/integration/refund-inventory-operations-postgres.test.ts",
+  ],
+} as const);
+
+export function validatePostgresInventory(discovered: readonly string[]): boolean {
+  const expected: readonly string[] = POSTGRES_VERIFICATION_POLICY.suites;
+  return new Set(discovered).size === expected.length && discovered.length === expected.length
+    && discovered.every(file => expected.includes(file));
+}
+
+/** Only OS/tool lookup variables cross the boundary, never caller DB/provider configuration. */
+export function isolatedProcessEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const allowed = new Set(["path", "systemroot", "windir", "comspec", "pathext", "temp", "tmp", "tmpdir",
+    "userprofile", "appdata", "localappdata", "home"]);
+  return Object.fromEntries(Object.entries(source).filter(([key, value]) => allowed.has(key.toLowerCase()) && value !== undefined));
+}
+
+export function localDockerEndpoint(value: unknown): string {
+  if (typeof value !== "string" || !["npipe:////./pipe/dockerDesktopLinuxEngine", "npipe:////./pipe/docker_engine",
+    "unix:///var/run/docker.sock"].includes(value)) throw new Error("DOCKER_ENDPOINT_NOT_LOCAL");
+  return value;
+}
+
+export function postgresSuiteDatabase(index: number): string {
+  if (!Number.isInteger(index) || index < 0 || index >= POSTGRES_VERIFICATION_POLICY.suites.length) throw new Error("SUITE_INDEX_INVALID");
+  // Runtime deliberately verifies this name; all other suites get separate databases.
+  return index === 0 ? "aigc_app_test" : `ido_contract_${String(index).padStart(2, "0")}`;
+}
+
+export type OwnedContainer = { id: string; name: string; executionId: string; imageId: string };
+export function assertOwnedContainer(value: unknown, owned: OwnedContainer): void {
+  const item = value as { Id?: unknown; Name?: unknown; Image?: unknown; Config?: { Labels?: Record<string, unknown> };
+    HostConfig?: { Binds?: unknown; Tmpfs?: Record<string, unknown> }; Mounts?: { Type?: unknown; Destination?: unknown }[] };
+  if (!item || !/^[a-f0-9]{64}$/u.test(owned.id) || !/^ido-pg-[a-f0-9-]{36}$/u.test(owned.name)
+    || item.Id !== owned.id || item.Name !== `/${owned.name}` || item.Image !== owned.imageId
+    || item.Config?.Labels?.[POSTGRES_VERIFICATION_POLICY.ownerLabel] !== owned.executionId
+    || !Array.isArray(item.Mounts) || item.Mounts.some(mount => mount.Type !== "tmpfs" || mount.Destination !== "/var/lib/postgresql/data")
+    || !item.HostConfig?.Tmpfs?.["/var/lib/postgresql/data"]
+    || (item.HostConfig.Binds !== null && (!Array.isArray(item.HostConfig.Binds) || item.HostConfig.Binds.length !== 0))) {
+    throw new Error("CONTAINER_OWNERSHIP_UNVERIFIED");
+  }
+}
+
+export function verifiedLoopbackPort(value: unknown): number {
+  const ports = value as { HostIp?: unknown; HostPort?: unknown }[];
+  if (!Array.isArray(ports) || ports.length !== 1 || ports[0]?.HostIp !== "127.0.0.1"
+    || typeof ports[0].HostPort !== "string" || !/^[1-9][0-9]{0,4}$/u.test(ports[0].HostPort)) throw new Error("POSTGRES_PORT_NOT_LOOPBACK");
+  const port = Number(ports[0].HostPort);
+  if (port > 65535) throw new Error("POSTGRES_PORT_NOT_LOOPBACK");
+  return port;
+}
+
+export function summarizePostgresSuite(value: unknown, expectedAbsoluteFile: string, expectedTests: number) {
+  const report = value as { success?: unknown; numTotalTests?: unknown; numPassedTests?: unknown; numFailedTests?: unknown;
+    numPendingTests?: unknown; numTodoTests?: unknown; testResults?: { name?: unknown; status?: unknown; assertionResults?: { status?: unknown }[] }[] };
+  const normalize = (file: string) => file.replaceAll("\\", "/");
+  const file = report?.testResults?.[0], assertions = file?.assertionResults;
+  const valid = report?.success === true && Array.isArray(report.testResults) && report.testResults.length === 1
+    && typeof file?.name === "string" && normalize(file.name) === normalize(expectedAbsoluteFile) && file.status === "passed"
+    && Number.isSafeInteger(expectedTests) && expectedTests > 0
+    && Array.isArray(assertions) && assertions.length === expectedTests && assertions.every(item => item.status === "passed")
+    && report.numTotalTests === assertions.length && report.numPassedTests === assertions.length
+    && report.numFailedTests === 0 && report.numPendingTests === 0 && report.numTodoTests === 0;
+  const count = (n: unknown) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  // Ordinals locate failed assertions without persisting test names, messages, stack traces or SQL/credentials.
+  const failedAssertionPositions = Array.isArray(assertions) ? assertions.slice(0, 10_000)
+    .flatMap((item, index) => item.status === "passed" ? [] : [index + 1]) : [];
+  return { passed: valid, testsPassed: count(report?.numPassedTests), testsFailed: count(report?.numFailedTests),
+    testsSkipped: count(report?.numPendingTests) + count(report?.numTodoTests), failedAssertionPositions,
+    errorCode: valid ? null : "SUITE_REPORT_NOT_ALL_PASSED" };
+}

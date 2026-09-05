@@ -69,19 +69,36 @@ describe("static integration preparation is complete without granting execution"
     expect(report.inventory.find(item => item.id.startsWith("0089_"))?.failureCodes).toContain("AI_DISPLAY_ANGLE_RECEIPT_BACKFILL_VERSION_INVALID");
     expect(report.pendingRehearsals).toHaveLength(8);
     expect(report.compatibility).toMatchObject({ mobileApiVersion: "2026-09-05-b80", mobileSchemaVersion: plan.target.schemaId, serverApiVersion: "2026-09-05-b80",
-      releaseVerifierSchema: "0010_observability_release", listedPostgresSuites: 11, discoveredPostgresSuites: 16 });
-    expect(report.compatibility.omittedSuites).toEqual(["notification-postgres.test.ts", "payment-authority-postgres.test.ts",
-      "refund-inventory-authority-postgres.test.ts", "refund-inventory-compensation-postgres.test.ts", "refund-inventory-operations-postgres.test.ts"]);
+      releaseVerifierSchema: null, releaseVerifierMode: "independent-candidate-v2", runnerIsolationMarkersPresent: true,
+      staticMarkersOnly: true, listedPostgresSuites: 16, discoveredPostgresSuites: 16 });
+    expect(report.compatibility.omittedSuites).toEqual([]);
     expect(report.blockers).not.toContain("MOBILE_SERVER_API_CONTRACT_MISMATCH");
     expect(report.blockers).not.toContain("MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH");
-    expect(report.blockers).toContain("RELEASE_VERIFIER_SCHEMA_MISMATCH");
+    expect(report.blockers).not.toContain("RELEASE_VERIFIER_CANDIDATE_BINDING_MISSING");
     expect(report.blockers).toContain("DATABASE_REHEARSALS_NOT_EXECUTED");
     expect(JSON.stringify(report)).not.toContain("create table");
   });
 
   it("does not confuse missing source markers with compatible versions", () => {
-    const result = inspectCompatibility({ baselineEvidence: "", mobileRuntime: "", releaseVerifier: "", postgresRunner: "", postgresSuites: ["commerce-postgres.test.ts"] }, plan.target.schemaId, API_CONTRACT_VERSION);
-    expect(result.blockers).toEqual(["MOBILE_SERVER_API_CONTRACT_MISMATCH", "MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH", "RELEASE_VERIFIER_SCHEMA_MISMATCH", "POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE"]);
+    const result = inspectCompatibility({ baselineEvidence: "", mobileRuntime: "", releaseVerifier: "", postgresRunner: "", postgresPolicy: "", postgresSuites: ["commerce-postgres.test.ts"] }, plan.target.schemaId, API_CONTRACT_VERSION);
+    expect(result.blockers).toEqual(["MOBILE_SERVER_API_CONTRACT_MISMATCH", "MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH",
+      "RELEASE_VERIFIER_CANDIDATE_BINDING_MISSING", "POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE", "POSTGRES_RUNNER_ISOLATION_PROTOCOL_MISSING"]);
+  });
+
+  it("detects absent tooling, inventory drift and shared teardown without treating source markers as execution", async () => {
+    const sources = await readIntegrationSources();
+    for (const [override, code] of [
+      [{ releaseVerifier: "databaseSchemaVersion === '0093_ai_generation_job_state_authority'" }, "RELEASE_VERIFIER_CANDIDATE_BINDING_MISSING"],
+      [{ postgresPolicy: "" }, "POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE"],
+      [{ postgresRunner: "" }, "POSTGRES_RUNNER_ISOLATION_PROTOCOL_MISSING"],
+      [{ postgresSuites: [...sources.postgresSuites, "future-postgres.test.ts"] }, "POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE"],
+      [{ postgresRunner: sources.postgresRunner + "\ndocker compose down --volumes" }, "POSTGRES_RUNNER_SHARED_COMPOSE_LIFECYCLE"],
+    ] as const) {
+      const report = await buildIntegrationInventory(plan, { ...sources, ...override });
+      expect(report.blockers).toContain(code);
+      expect(report.deploymentReady).toBe(false);
+      expect(report.liveChecksPerformed).toBe(false);
+    }
   });
 
   it("detects independently pinned mobile API/schema drift without accepting deployment", async () => {

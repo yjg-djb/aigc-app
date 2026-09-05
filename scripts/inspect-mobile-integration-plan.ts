@@ -20,7 +20,7 @@ type Group = { readonly id: string; readonly from: number; readonly through: num
 type MigrationInventory = { readonly id: string; readonly checksum: string; readonly group: string;
   readonly signals: readonly string[]; readonly failureCodes: readonly string[] };
 type SourceInputs = { readonly baselineEvidence: string; readonly mobileRuntime: string; readonly releaseVerifier: string;
-  readonly postgresRunner: string; readonly postgresSuites: readonly string[] };
+  readonly postgresRunner: string; readonly postgresPolicy: string; readonly postgresSuites: readonly string[] };
 
 function record(value: unknown): Readonly<Record<string, unknown>> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Readonly<Record<string, unknown>> : {};
@@ -74,15 +74,26 @@ export function inspectCompatibility(sources: SourceInputs, targetSchema: string
   const mobileApiVersion = /apiContractVersion\s*:\s*["']([^"']+)["']/u.exec(sources.mobileRuntime)?.[1] ?? null;
   const mobileSchemaVersion = /databaseSchemaVersion\s*:\s*["']([^"']+)["']/u.exec(sources.mobileRuntime)?.[1] ?? null;
   const releaseVerifierSchema = /databaseSchemaVersion\s*===\s*["']([^"']+)["']/u.exec(sources.releaseVerifier)?.[1] ?? null;
-  const listed = new Set([...sources.postgresRunner.matchAll(/tests\/integration\/([a-z0-9-]+\.test\.ts)/gu)].map(match => match[1]));
+  // These are static implementation markers, not a substitute for verifier/runner behavioral tests.
+  const releaseVerifierMode = /export const RELEASE_EVIDENCE_SCHEMA_VERSION = 2;/u.test(sources.releaseVerifier)
+    && /export function validateReleaseEvidence\(value, expectedCandidate\)/u.test(sources.releaseVerifier)
+    ? "independent-candidate-v2" : null;
+  const isolatedRunner = sources.postgresPolicy.includes('protocol: "owned-local-container-per-suite-database-v1"')
+    && sources.postgresRunner.includes('"verify-postgres-isolated.ts"')
+    && sources.postgresRunner.includes("runPostgresVerification(")
+    && sources.postgresRunner.includes("assertOwnedContainer(await inspect(owned.id), owned)")
+    && sources.postgresRunner.includes("validatePostgresInventory(input.discoveredSuites)");
+  const listed = new Set([...sources.postgresPolicy.matchAll(/tests\/integration\/([a-z0-9-]+\.test\.ts)/gu)].map(match => match[1]));
   const omittedSuites = sources.postgresSuites.filter(path => !listed.has(path)).sort();
   const blockers = [];
   if (mobileApiVersion !== apiVersion) blockers.push("MOBILE_SERVER_API_CONTRACT_MISMATCH");
   if (mobileSchemaVersion !== targetSchema) blockers.push("MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH");
-  if (releaseVerifierSchema !== targetSchema) blockers.push("RELEASE_VERIFIER_SCHEMA_MISMATCH");
+  if (!releaseVerifierMode || releaseVerifierSchema !== null) blockers.push("RELEASE_VERIFIER_CANDIDATE_BINDING_MISSING");
   if (omittedSuites.length > 0) blockers.push("POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE");
+  if (!isolatedRunner) blockers.push("POSTGRES_RUNNER_ISOLATION_PROTOCOL_MISSING");
   if (/docker\s+compose[^\r\n]*down/iu.test(sources.postgresRunner)) blockers.push("POSTGRES_RUNNER_SHARED_COMPOSE_LIFECYCLE");
-  return { mobileApiVersion, mobileSchemaVersion, serverApiVersion: apiVersion, releaseVerifierSchema, targetSchema,
+  return { mobileApiVersion, mobileSchemaVersion, serverApiVersion: apiVersion, releaseVerifierSchema, releaseVerifierMode,
+    runnerIsolationMarkersPresent: isolatedRunner, staticMarkersOnly: true, targetSchema,
     discoveredPostgresSuites: sources.postgresSuites.length, listedPostgresSuites: sources.postgresSuites.filter(path => listed.has(path)).length,
     omittedSuites, blockers };
 }
@@ -133,13 +144,16 @@ export async function buildIntegrationInventory(value: unknown, sources: SourceI
 }
 
 export async function readIntegrationSources(root = REPO_ROOT): Promise<SourceInputs> {
-  const [baselineEvidence, mobileRuntime, releaseVerifier, postgresRunner, files] = await Promise.all([
+  const [baselineEvidence, mobileRuntime, releaseVerifier, runnerEntry, runnerCli, runnerCore, postgresPolicy, files] = await Promise.all([
     readFile(resolve(root, "docs/design/IDO消费者移动端-staging业务验收记录-2026-08-27.md"), "utf8"),
     readFile(resolve(root, "apps/mobile/src/shared/api/runtimeCompatibility.ts"), "utf8"),
     readFile(resolve(root, "scripts/verify-release-evidence.mjs"), "utf8"),
-    readFile(resolve(root, "scripts/verify-postgres.ps1"), "utf8"), readdir(resolve(root, "tests/integration")),
+    readFile(resolve(root, "scripts/verify-postgres.ps1"), "utf8"),
+    readFile(resolve(root, "scripts/verify-postgres-isolated.ts"), "utf8"),
+    readFile(resolve(root, "scripts/postgres-verification-runner.ts"), "utf8"),
+    readFile(resolve(root, "scripts/postgres-verification-policy.ts"), "utf8"), readdir(resolve(root, "tests/integration")),
   ]);
-  return { baselineEvidence, mobileRuntime, releaseVerifier, postgresRunner,
+  return { baselineEvidence, mobileRuntime, releaseVerifier, postgresPolicy, postgresRunner: [runnerEntry, runnerCli, runnerCore].join("\n"),
     postgresSuites: files.filter(file => file.endsWith("-postgres.test.ts") || file === "postgres-runtime.test.ts").sort() };
 }
 
@@ -154,8 +168,8 @@ async function main() {
     `${report.recordedBaselineSchema} -> ${report.targetSchema}: ${report.pendingMigrationCount} 项待演练，${report.groups.length} 个审查分组。`,
     `Mobile API: ${report.compatibility.mobileApiVersion}; Server API: ${report.compatibility.serverApiVersion}`,
     `Mobile schema: ${report.compatibility.mobileSchemaVersion}; Target schema: ${report.targetSchema}`,
-    `发布证据工具 schema: ${report.compatibility.releaseVerifierSchema}`,
-    `旧PG脚本覆盖: ${report.compatibility.listedPostgresSuites}/${report.compatibility.discoveredPostgresSuites}; 遗漏: ${report.compatibility.omittedSuites.join(", ")}`,
+    `发布证据工具模式: ${report.compatibility.releaseVerifierMode}; 只检查源码标记，不签署候选证据。`,
+    `PG清单覆盖: ${report.compatibility.listedPostgresSuites}/${report.compatibility.discoveredPostgresSuites}; 遗漏: ${report.compatibility.omittedSuites.join(", ")}`,
     `未关闭阻断: ${report.blockers.join(", ")}`, "退出码0仅表示清单结构/源码指纹一致，不表示演练或发布通过。", "",
   ].join("\n"));
 }
