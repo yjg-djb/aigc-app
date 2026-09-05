@@ -68,11 +68,12 @@ describe("static integration preparation is complete without granting execution"
     expect(report.inventory).toHaveLength(82);
     expect(report.inventory.find(item => item.id.startsWith("0089_"))?.failureCodes).toContain("AI_DISPLAY_ANGLE_RECEIPT_BACKFILL_VERSION_INVALID");
     expect(report.pendingRehearsals).toHaveLength(8);
-    expect(report.compatibility).toMatchObject({ mobileApiVersion: "2026-08-13-b13", serverApiVersion: "2026-09-05-b80",
+    expect(report.compatibility).toMatchObject({ mobileApiVersion: "2026-09-05-b80", mobileSchemaVersion: plan.target.schemaId, serverApiVersion: "2026-09-05-b80",
       releaseVerifierSchema: "0010_observability_release", listedPostgresSuites: 11, discoveredPostgresSuites: 16 });
     expect(report.compatibility.omittedSuites).toEqual(["notification-postgres.test.ts", "payment-authority-postgres.test.ts",
       "refund-inventory-authority-postgres.test.ts", "refund-inventory-compensation-postgres.test.ts", "refund-inventory-operations-postgres.test.ts"]);
-    expect(report.blockers).toContain("MOBILE_SERVER_API_CONTRACT_MISMATCH");
+    expect(report.blockers).not.toContain("MOBILE_SERVER_API_CONTRACT_MISMATCH");
+    expect(report.blockers).not.toContain("MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH");
     expect(report.blockers).toContain("RELEASE_VERIFIER_SCHEMA_MISMATCH");
     expect(report.blockers).toContain("DATABASE_REHEARSALS_NOT_EXECUTED");
     expect(JSON.stringify(report)).not.toContain("create table");
@@ -80,7 +81,19 @@ describe("static integration preparation is complete without granting execution"
 
   it("does not confuse missing source markers with compatible versions", () => {
     const result = inspectCompatibility({ baselineEvidence: "", mobileRuntime: "", releaseVerifier: "", postgresRunner: "", postgresSuites: ["commerce-postgres.test.ts"] }, plan.target.schemaId, API_CONTRACT_VERSION);
-    expect(result.blockers).toEqual(["MOBILE_SERVER_API_CONTRACT_MISMATCH", "RELEASE_VERIFIER_SCHEMA_MISMATCH", "POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE"]);
+    expect(result.blockers).toEqual(["MOBILE_SERVER_API_CONTRACT_MISMATCH", "MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH", "RELEASE_VERIFIER_SCHEMA_MISMATCH", "POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE"]);
+  });
+
+  it("detects independently pinned mobile API/schema drift without accepting deployment", async () => {
+    const sources = await readIntegrationSources();
+    for (const [before, after, blocker] of [
+      [API_CONTRACT_VERSION, "2026-08-13-b13", "MOBILE_SERVER_API_CONTRACT_MISMATCH"],
+      [plan.target.schemaId, "0011_legacy_data_continuity", "MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH"],
+    ]) {
+      const report = await buildIntegrationInventory(plan, { ...sources, mobileRuntime: sources.mobileRuntime.replace(before, after) });
+      expect(report.blockers).toContain(blocker);
+      expect(report.deploymentReady).toBe(false);
+    }
   });
 
   it("labels static patterns as signals including function bodies, not execution outcomes", () => {

@@ -71,16 +71,18 @@ export function validateIntegrationPlan(value: unknown, migrations: readonly Pos
 }
 
 export function inspectCompatibility(sources: SourceInputs, targetSchema: string, apiVersion: string) {
-  const mobileApiVersion = /MOBILE_EXPECTED_API_CONTRACT_VERSION\s*=\s*["']([^"']+)["']/u.exec(sources.mobileRuntime)?.[1] ?? null;
+  const mobileApiVersion = /apiContractVersion\s*:\s*["']([^"']+)["']/u.exec(sources.mobileRuntime)?.[1] ?? null;
+  const mobileSchemaVersion = /databaseSchemaVersion\s*:\s*["']([^"']+)["']/u.exec(sources.mobileRuntime)?.[1] ?? null;
   const releaseVerifierSchema = /databaseSchemaVersion\s*===\s*["']([^"']+)["']/u.exec(sources.releaseVerifier)?.[1] ?? null;
   const listed = new Set([...sources.postgresRunner.matchAll(/tests\/integration\/([a-z0-9-]+\.test\.ts)/gu)].map(match => match[1]));
   const omittedSuites = sources.postgresSuites.filter(path => !listed.has(path)).sort();
   const blockers = [];
   if (mobileApiVersion !== apiVersion) blockers.push("MOBILE_SERVER_API_CONTRACT_MISMATCH");
+  if (mobileSchemaVersion !== targetSchema) blockers.push("MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH");
   if (releaseVerifierSchema !== targetSchema) blockers.push("RELEASE_VERIFIER_SCHEMA_MISMATCH");
   if (omittedSuites.length > 0) blockers.push("POSTGRES_RUNNER_SUITE_COVERAGE_INCOMPLETE");
   if (/docker\s+compose[^\r\n]*down/iu.test(sources.postgresRunner)) blockers.push("POSTGRES_RUNNER_SHARED_COMPOSE_LIFECYCLE");
-  return { mobileApiVersion, serverApiVersion: apiVersion, releaseVerifierSchema, targetSchema,
+  return { mobileApiVersion, mobileSchemaVersion, serverApiVersion: apiVersion, releaseVerifierSchema, targetSchema,
     discoveredPostgresSuites: sources.postgresSuites.length, listedPostgresSuites: sources.postgresSuites.filter(path => listed.has(path)).length,
     omittedSuites, blockers };
 }
@@ -133,7 +135,7 @@ export async function buildIntegrationInventory(value: unknown, sources: SourceI
 export async function readIntegrationSources(root = REPO_ROOT): Promise<SourceInputs> {
   const [baselineEvidence, mobileRuntime, releaseVerifier, postgresRunner, files] = await Promise.all([
     readFile(resolve(root, "docs/design/IDO消费者移动端-staging业务验收记录-2026-08-27.md"), "utf8"),
-    readFile(resolve(root, "apps/mobile/src/shared/api/runtimeReadinessRepository.ts"), "utf8"),
+    readFile(resolve(root, "apps/mobile/src/shared/api/runtimeCompatibility.ts"), "utf8"),
     readFile(resolve(root, "scripts/verify-release-evidence.mjs"), "utf8"),
     readFile(resolve(root, "scripts/verify-postgres.ps1"), "utf8"), readdir(resolve(root, "tests/integration")),
   ]);
@@ -151,6 +153,7 @@ async function main() {
     "静态计划检查通过；未执行 SQL、未连接远端、不可部署。",
     `${report.recordedBaselineSchema} -> ${report.targetSchema}: ${report.pendingMigrationCount} 项待演练，${report.groups.length} 个审查分组。`,
     `Mobile API: ${report.compatibility.mobileApiVersion}; Server API: ${report.compatibility.serverApiVersion}`,
+    `Mobile schema: ${report.compatibility.mobileSchemaVersion}; Target schema: ${report.targetSchema}`,
     `发布证据工具 schema: ${report.compatibility.releaseVerifierSchema}`,
     `旧PG脚本覆盖: ${report.compatibility.listedPostgresSuites}/${report.compatibility.discoveredPostgresSuites}; 遗漏: ${report.compatibility.omittedSuites.join(", ")}`,
     `未关闭阻断: ${report.blockers.join(", ")}`, "退出码0仅表示清单结构/源码指纹一致，不表示演练或发布通过。", "",

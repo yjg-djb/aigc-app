@@ -11,6 +11,7 @@ export type RuntimeHealthSnapshot = {
   };
   readonly apiContractVersion: string;
   readonly releaseSha: string | null;
+  readonly expectedSchemaVersion: string | null;
 };
 
 export type RuntimeDependencySnapshot = {
@@ -18,6 +19,8 @@ export type RuntimeDependencySnapshot = {
   readonly status: string;
   readonly inFlightRequests: number;
   readonly releaseSha: string | null;
+  readonly expectedSchemaVersion: string | null;
+  readonly databaseSchemaVersion: string | null;
   readonly schemaCompatible: boolean | null;
   readonly workerReleaseCompatible: boolean | null;
 };
@@ -49,4 +52,13 @@ export type RuntimeReadinessAssessment =
 export type RuntimeReadinessSnapshots = {
   readonly health: RuntimeHealthSnapshot;
   readonly readiness: RuntimeDependencySnapshot;
+  readonly evidence: {
+    readonly health: RuntimeProbeEvidence;
+    readonly readiness: RuntimeProbeEvidence;
+  };
+};
+
+export type RuntimeProbeEvidence = {
+  readonly requestId: string;
+  readonly traceId: string | null;
 };

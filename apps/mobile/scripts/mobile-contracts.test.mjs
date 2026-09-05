@@ -326,15 +326,18 @@ const runtimeHealthFixture = {
   ok: true,
   runtimeMode: "staging",
   configured: { postgres: true, identity: true, image: true },
-  apiContractVersion: "2026-08-13-b13",
-  releaseSha: "release-20260823",
+  apiContractVersion: "2026-09-05-b80",
+  releaseSha: "a".repeat(40),
+  expectedSchemaVersion: "0093_ai_generation_job_state_authority",
 };
 
 const runtimeReadinessFixture = {
   ok: true,
   status: "ready",
   inFlightRequests: 0,
-  releaseSha: "release-20260823",
+  releaseSha: "a".repeat(40),
+  expectedSchemaVersion: "0093_ai_generation_job_state_authority",
+  databaseSchemaVersion: "0093_ai_generation_job_state_authority",
   schemaCompatible: true,
   workerReleaseCompatible: true,
 };
@@ -933,18 +936,60 @@ test("reports exact runtime blockers instead of treating a health response as pr
 test("loads both runtime probes anonymously through the single API client", async () => {
   const requests = [];
   const repository = createRuntimeReadinessRepository({
-    async request(path, options) {
+    async requestWithMetadata(path, options) {
       requests.push({ path, options });
-      return path.endsWith("/ready") ? runtimeReadinessFixture : runtimeHealthFixture;
+      return { data: path.endsWith("/ready") ? runtimeReadinessFixture : runtimeHealthFixture,
+        status: 200, requestId: path.endsWith("/ready") ? "ready-request-001" : "health-request-001", traceId: "probe-trace-001" };
     },
   });
   const snapshots = await repository.getSnapshots();
   assert.equal(snapshots.health.runtimeMode, "staging");
   assert.equal(snapshots.readiness.status, "ready");
+  assert.deepEqual(snapshots.evidence, {
+    health: { requestId: "health-request-001", traceId: "probe-trace-001" },
+    readiness: { requestId: "ready-request-001", traceId: "probe-trace-001" },
+  });
   assert.deepEqual(requests, [
     { path: "/api/health", options: { auth: "none" } },
     { path: "/api/health/ready", options: { auth: "none" } },
   ]);
+});
+
+test("runtime compatibility requires the independently pinned API, all exact schema claims and matching full releases", () => {
+  const current = { health: decodeRuntimeHealth(runtimeHealthFixture), readiness: decodeRuntimeDependency(runtimeReadinessFixture) };
+  const cases = [
+    { ...current, health: { ...current.health, apiContractVersion: "2026-08-13-b13" } },
+    { ...current, health: { ...current.health, expectedSchemaVersion: null } },
+    { ...current, readiness: { ...current.readiness, expectedSchemaVersion: "0011_legacy_data_continuity" } },
+    { ...current, readiness: { ...current.readiness, databaseSchemaVersion: null } },
+    { ...current, readiness: { ...current.readiness, schemaCompatible: null } },
+    { ...current, health: { ...current.health, releaseSha: "not-a-release" }, readiness: { ...current.readiness, releaseSha: "not-a-release" } },
+    { ...current, readiness: { ...current.readiness, releaseSha: "b".repeat(40) } },
+  ];
+  for (const snapshots of cases) {
+    for (const scope of ["public-read", "protected-core", "ai"]) assert.equal(assessRuntimeReadiness(snapshots, scope).status, "blocked");
+  }
+  assert.throws(() => decodeRuntimeHealth({ ...runtimeHealthFixture, apiContractVersion: ` ${runtimeHealthFixture.apiContractVersion}` }), MobileApiError);
+  assert.throws(() => decodeRuntimeDependency({ ...runtimeReadinessFixture, inFlightRequests: Number.MAX_SAFE_INTEGER + 1 }), MobileApiError);
+});
+
+test("runtime probe transport and decode failures retain safe source evidence without accepting partial readiness", async () => {
+  for (const overrides of [{ status: 201 }, { requestId: null }, { requestId: "invalid id" }, { data: { ok: "true" } }]) {
+    const repository = createRuntimeReadinessRepository({
+      async requestWithMetadata(path) {
+        return { status: 200, requestId: "runtime-probe-001", traceId: "runtime-trace-001",
+          data: path.endsWith("/ready") ? runtimeReadinessFixture : runtimeHealthFixture, ...overrides };
+      },
+    });
+    await assert.rejects(repository.getSnapshots(), (error) => {
+      assert.ok(error instanceof MobileApiError);
+      assert.equal(error.code, "INVALID_RUNTIME_READINESS_RESPONSE");
+      assert.equal(error.traceId, "runtime-trace-001");
+      assert.ok(["health", "readiness"].includes(error.details.probe));
+      assert.equal(error.details.requestId, "requestId" in overrides ? null : "runtime-probe-001");
+      return true;
+    });
+  }
 });
 
 test("fails before transport when the production API or secure session is unavailable", async () => {
@@ -2040,6 +2085,12 @@ test("refreshes overtaken content interactions and surfaces authority reread fai
 test("verifies complete staging public data, details, search, and image responses without writes", async () => {
   const verifier = await readFile(new URL("./verify-app-staging.mjs", import.meta.url), "utf8");
 
+  assert.match(verifier, /createRuntimeReadinessRepository\(createMobileApiClient\(/);
+  assert.match(verifier, /runtimeRepository\.getSnapshots\(\)/);
+  assert.match(verifier, /runtimeProbeEvidence: evidence/);
+  assert.match(verifier, /formatStagingVerificationError\(error\)/);
+  assert.match(verifier, /new MobileApiError\(\{ kind: "protocol", code: first\.code/);
+  assert.doesNotMatch(verifier, /request\("\/api\/health(?:\/ready)?"\)/);
   assert.match(verifier, /\/api\/market\/experience\?limit=40/);
   assert.match(verifier, /request\("\/api\/products\?limit=20"\)/);
   assert.match(verifier, /\/api\/search\?q=/);

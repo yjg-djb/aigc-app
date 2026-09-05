@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import { formatStagingVerificationError } from "./staging-verification-error.ts";
 
 import {
-  MOBILE_EXPECTED_API_CONTRACT_VERSION,
   assessRuntimeReadiness,
-  decodeRuntimeDependency,
-  decodeRuntimeHealth,
+  createRuntimeReadinessRepository,
 } from "../src/shared/api/runtimeReadinessRepository.ts";
+import { createMobileApiClient } from "../src/platform/network/apiClient.ts";
+import { MobileApiError } from "../src/platform/network/apiError.ts";
 import {
   decodePublicMarketExperience,
   decodePublicProductDetail,
@@ -62,9 +63,13 @@ async function verifyPublicAsset(assetUrl) {
 }
 
 async function verify() {
-  const [healthResponse, readinessResponse, marketResponse, productsResponse, searchResponse, contentFeedResponse, protectedResponse] = await Promise.all([
-    request("/api/health"),
-    request("/api/health/ready"),
+  const runtimeRepository = createRuntimeReadinessRepository(createMobileApiClient({
+    configuration: { status: "configured", baseUrl: baseUrl.href.replace(/\/$/u, ""), timeoutMs },
+    metadata: { platform: "unknown", version: "read-only-staging-verifier" },
+    fetchImplementation: (input, options) => fetch(input, { ...options, redirect: "error" }),
+  }));
+  const [snapshots, marketResponse, productsResponse, searchResponse, contentFeedResponse, protectedResponse] = await Promise.all([
+    runtimeRepository.getSnapshots(),
     request("/api/market/experience?limit=40"),
     request("/api/products?limit=20"),
     request(`/api/search?q=${encodeURIComponent("滑雪服")}&type=all&limit=20`),
@@ -72,38 +77,31 @@ async function verify() {
     request("/api/account"),
   ]);
 
-  assert.equal(healthResponse.status, 200, `/api/health returned HTTP ${healthResponse.status}.`);
-  assert.equal(readinessResponse.status, 200, `/api/health/ready returned HTTP ${readinessResponse.status}.`);
   assert.equal(marketResponse.status, 200, `/api/market/experience returned HTTP ${marketResponse.status}.`);
   assert.equal(productsResponse.status, 200, `/api/products returned HTTP ${productsResponse.status}.`);
   assert.equal(searchResponse.status, 200, `/api/search returned HTTP ${searchResponse.status}.`);
   assert.equal(contentFeedResponse.status, 200, `/api/content/feed returned HTTP ${contentFeedResponse.status}.`);
 
-  const [healthPayload, readinessPayload, marketPayload, productsPayload, searchPayload, contentFeedPayload] = await Promise.all([
-    healthResponse.json(),
-    readinessResponse.json(),
+  const [marketPayload, productsPayload, searchPayload, contentFeedPayload] = await Promise.all([
     marketResponse.json(),
     productsResponse.json(),
     searchResponse.json(),
     contentFeedResponse.json(),
   ]);
 
-  const health = decodeRuntimeHealth(healthPayload);
-  const readiness = decodeRuntimeDependency(readinessPayload);
+  const { health, readiness, evidence } = snapshots;
   const market = decodePublicMarketExperience(marketPayload);
   const products = decodePublicProductList(productsPayload);
   const search = decodePublicSearchPage(searchPayload);
   const contentFeed = decodePublicContentFeed(contentFeedPayload);
-  const assessment = assessRuntimeReadiness({ health, readiness }, "public-read");
+  const assessment = assessRuntimeReadiness(snapshots, "public-read");
 
-  assert.equal(
-    health.apiContractVersion,
-    MOBILE_EXPECTED_API_CONTRACT_VERSION,
-    "App staging API contract does not match the mobile client.",
-  );
   if (assessment.status === "blocked") {
-    const codes = assessment.blockers.map((blocker) => blocker.code).join(", ");
-    throw new Error(`App staging public-read gate is blocked: ${codes}.`);
+    const first = assessment.blockers[0];
+    const probe = ["SCHEMA_NOT_VERIFIED", "RELEASE_SHA_MISSING", "RUNTIME_NOT_READY"].includes(first.code) ? "readiness" : "health";
+    throw new MobileApiError({ kind: "protocol", code: first.code, message: first.message,
+      status: 200, traceId: evidence[probe].traceId,
+      details: { probe, requestId: evidence[probe].requestId } });
   }
   assert.equal(protectedResponse.status, 401, "Anonymous access to /api/account must return HTTP 401.");
   assert.ok(protectedResponse.headers.get("x-request-id"), "Gateway response is missing X-Request-Id.");
@@ -139,6 +137,9 @@ async function verify() {
     releaseSha: health.releaseSha,
     runtimeMode: health.runtimeMode,
     schemaCompatible: readiness.schemaCompatible,
+    expectedSchemaVersion: health.expectedSchemaVersion,
+    databaseSchemaVersion: readiness.databaseSchemaVersion,
+    runtimeProbeEvidence: evidence,
     publicRead: assessment.status,
     anonymousAccountStatus: protectedResponse.status,
     marketVersion: market.version.number,
@@ -156,6 +157,6 @@ async function verify() {
 try {
   await verify();
 } catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
+  console.error(JSON.stringify(formatStagingVerificationError(error)));
   process.exitCode = 1;
 }

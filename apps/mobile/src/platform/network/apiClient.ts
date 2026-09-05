@@ -54,6 +54,7 @@ type ErrorPayload = {
 
 const PROTECTED_HEADERS = new Set(["authorization", "cookie", "idempotency-key", "x-request-id"]);
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{8,128}$/u;
+const SERVER_REQUEST_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$/u;
 let requestSequence = 0;
 
 function defaultRequestId(): string {
@@ -149,12 +150,14 @@ async function parsedResponse(response: Response): Promise<unknown> {
     return JSON.parse(serialized) as unknown;
   } catch (cause) {
     if (!response.ok) return {};
+    const requestId = safeText(response.headers.get("X-Request-Id"));
     throw new MobileApiError({
       kind: "protocol",
       code: "INVALID_JSON_RESPONSE",
       message: "服务返回了无法识别的数据。",
       status: response.status,
       traceId: response.headers.get("X-Trace-Id"),
+      details: { requestId: requestId && SERVER_REQUEST_ID.test(requestId) ? requestId : null },
       cause,
     });
   }
