@@ -21,7 +21,7 @@ export function executeVerificationCommand(command: Command): Promise<CommandRes
   });
 }
 
-async function provenance(): Promise<Provenance> {
+export async function provenance(): Promise<Provenance> {
   const git = async (args: readonly string[]) => {
     const result = await executeVerificationCommand({ executable: "git", args, env: isolatedProcessEnvironment(process.env), timeoutMs: 30_000 });
     if (result.code !== 0) throw new Error("SOURCE_PROVENANCE_UNAVAILABLE");

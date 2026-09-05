@@ -2,11 +2,14 @@ import { resolve } from "node:path";
 import { POSTGRES_VERIFICATION_POLICY as POLICY, assertOwnedContainer, isolatedProcessEnvironment, localDockerEndpoint,
   postgresSuiteDatabase, summarizePostgresSuite, validatePostgresInventory, verifiedLoopbackPort } from "./postgres-verification-policy.ts";
 import type { OwnedContainer } from "./postgres-verification-policy.ts";
+import { createRehearsalAccess } from "./postgres-rehearsal-access.ts";
+import type { RehearsalAccess } from "./postgres-rehearsal-access.ts";
 
 export type Command = { executable: string; args: readonly string[]; env: NodeJS.ProcessEnv; timeoutMs: number };
 export type CommandResult = { code: number; stdout: string };
 export type RunnerIO = { command(command: Command): Promise<CommandResult>; persist(report: PostgresRunReport): Promise<void>;
-  verifySource(): Promise<boolean>; cancelled(): boolean; progress(message: string): void };
+  verifySource(): Promise<boolean>; cancelled(): boolean; progress(message: string): void;
+  runRehearsal?(access: RehearsalAccess): Promise<void> };
 export type Provenance = { sourceCheckpoint: string; workingTreeDirty: boolean; sourceSha256: string;
   apiContractVersion: string; databaseSchemaVersion: string; migrationManifestSha256: string };
 type SuiteResult = { file: string; databaseName: string; passed: boolean; testsPassed: number; testsFailed: number;
@@ -14,7 +17,8 @@ type SuiteResult = { file: string; databaseName: string; passed: boolean; testsP
 export type PostgresRunReport = Provenance & { schemaVersion: 1; scope: "local-postgres-contracts"; executionId: string;
   status: "running" | "passed" | "failed"; startedAt: string; completedAt: string | null; deploymentReady: false;
   protocol: string; postgresqlVersion: string | null; imageId: string | null; containerName: string;
-  suites: SuiteResult[]; errors: string[]; cleanup: { status: "not-created" | "pending" | "removed" | "retained";
+  suites: SuiteResult[]; errors: string[]; rehearsal: "not-requested" | "pending" | "passed" | "failed";
+  cleanup: { status: "not-created" | "pending" | "removed" | "retained";
     containerId: string | null; verifiedAbsent: boolean; errorCode: string | null } };
 export type RunnerInput = { root: string; nodeExecutable: string; vitestCli: string; executionId: string; password: string;
   discoveredSuites: readonly string[]; provenance: Provenance; environment: NodeJS.ProcessEnv };
@@ -26,7 +30,7 @@ const CODES = new Set(["DOCKER_ENDPOINT_NOT_LOCAL", "CONTAINER_OWNERSHIP_UNVERIF
   "DOCKER_IMAGE_UNAVAILABLE", "DOCKER_IMAGE_INVALID", "DOCKER_CREATE_FAILED", "DOCKER_CREATE_ID_INVALID",
   "DOCKER_INSPECT_FAILED", "DOCKER_START_FAILED", "POSTGRES_NOT_READY", "POSTGRES_VERSION_MISMATCH", "POSTGRES_DATABASE_CREATE_FAILED",
   "SUITE_EXECUTION_FAILED", "SUITE_REPORT_NOT_ALL_PASSED", "SUITE_REPORT_INVALID", "DOCKER_REMOVE_FAILED", "DOCKER_ABSENCE_UNVERIFIED",
-  "EVIDENCE_WRITE_FAILED", "SOURCE_CHANGED_DURING_RUN", "SOURCE_VERIFICATION_FAILED", "RUNNER_UNEXPECTED_FAILURE"]);
+  "EVIDENCE_WRITE_FAILED", "SOURCE_CHANGED_DURING_RUN", "SOURCE_VERIFICATION_FAILED", "RUNNER_UNEXPECTED_FAILURE", "REHEARSAL_FAILED"]);
 function errorCode(cause: unknown): string {
   return cause instanceof Error && CODES.has(cause.message) ? cause.message : "RUNNER_UNEXPECTED_FAILURE";
 }
@@ -36,6 +40,7 @@ export async function runPostgresVerification(input: RunnerInput, io: RunnerIO):
   const report: PostgresRunReport = { ...input.provenance, schemaVersion: 1, scope: "local-postgres-contracts",
     executionId: input.executionId, status: "running", startedAt: new Date().toISOString(), completedAt: null, deploymentReady: false,
     protocol: POLICY.protocol, postgresqlVersion: null, imageId: null, containerName: `ido-pg-${input.executionId}`, suites: [], errors: [],
+    rehearsal: io.runRehearsal ? "pending" : "not-requested",
     cleanup: { status: "not-created", containerId: null, verifiedAbsent: false, errorCode: null } };
   const env = isolatedProcessEnvironment(input.environment);
   let endpoint: string | null = null, owned: OwnedContainer | null = null, createAttempted = false;
@@ -120,6 +125,15 @@ export async function runPostgresVerification(input: RunnerInput, io: RunnerIO):
       if (!suite.passed) report.errors.push(suite.errorCode ?? "SUITE_REPORT_NOT_ALL_PASSED");
       // Failure in one suite does not contaminate another suite's empty database.
     }
+    if (io.runRehearsal && report.suites.every(suite => suite.passed)) {
+      const capability = createRehearsalAccess({ verify: async () => {
+        checkCancelled(); assertOwnedContainer(await inspect(id), owned!);
+      }, exec: (args, code) => requireDocker(["exec", id, ...args], code, {}, 60_000) }, { password: input.password, port });
+      try { await io.runRehearsal(capability.access); report.rehearsal = "passed"; }
+      catch { report.rehearsal = "failed"; throw new Error("REHEARSAL_FAILED"); }
+      finally { capability.close(); }
+      await save();
+    }
   } catch (cause) { report.errors.push(errorCode(cause)); }
   finally {
     if (createAttempted) {
@@ -129,11 +143,18 @@ export async function runPostgresVerification(input: RunnerInput, io: RunnerIO):
     }
     try { if (!await io.verifySource()) report.errors.push("SOURCE_CHANGED_DURING_RUN"); }
     catch { report.errors.push("SOURCE_VERIFICATION_FAILED"); }
+    if (io.cancelled()) report.errors.push("RUN_CANCELLED");
     report.errors = [...new Set(report.errors)];
     report.status = report.errors.length === 0 && report.suites.length === POLICY.suites.length
-      && report.suites.every(suite => suite.passed) && report.cleanup.verifiedAbsent ? "passed" : "failed";
+      && report.suites.every(suite => suite.passed) && ["not-requested", "passed"].includes(report.rehearsal)
+      && report.cleanup.verifiedAbsent ? "passed" : "failed";
     report.completedAt = new Date().toISOString();
     try { await save(); } catch { report.status = "failed"; report.errors.push("EVIDENCE_WRITE_FAILED"); }
+    // Cancellation can arrive while the asynchronous final evidence write is in flight.
+    if (io.cancelled() && !report.errors.includes("RUN_CANCELLED")) {
+      report.status = "failed"; report.errors.push("RUN_CANCELLED");
+      try { await save(); } catch { report.errors.push("EVIDENCE_WRITE_FAILED"); }
+    }
   }
   return report;
 }

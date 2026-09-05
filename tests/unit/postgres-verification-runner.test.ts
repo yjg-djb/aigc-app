@@ -159,6 +159,44 @@ describe("PostgreSQL verification policy", () => {
 });
 
 describe("owned PostgreSQL verification runner (injected I/O only)", () => {
+  it.each(["rehearsal", "source-verification", "final-persist"])("rejects cancellation during final %s work after all suites pass", async phase => {
+    let cancelled = false;
+    const test = fixture({ cancelled: () => cancelled });
+    if (phase === "rehearsal") test.io.runRehearsal = async () => { cancelled = true; };
+    if (phase === "source-verification") test.io.verifySource = async () => { cancelled = true; return true; };
+    const persist = test.io.persist;
+    test.io.persist = async report => {
+      if (phase === "final-persist" && report.status === "passed") cancelled = true;
+      await persist(report);
+    };
+    const report = await runPostgresVerification(input, test.io);
+    expect(report).toMatchObject({ status: "failed", errors: ["RUN_CANCELLED"], cleanup: { verifiedAbsent: true } });
+    expect(test.snapshots.at(-1)?.status).toBe("failed");
+  });
+  it("runs an internal rehearsal only after all suites, closes access and includes its outcome in cleanup evidence", async () => {
+    const test = fixture();
+    let savedAccess: Parameters<NonNullable<RunnerIO["runRehearsal"]>>[0] | undefined;
+    test.io.runRehearsal = async access => {
+      expect(test.state.suiteCalls).toBe(16); savedAccess = access;
+      expect(await access.createDatabase("ido_rehearsal_positive")).toMatch(/127\.0\.0\.1:55499\/ido_rehearsal_positive$/u);
+    };
+    const report = await runPostgresVerification(input, test.io);
+    expect(report).toMatchObject({ status: "passed", rehearsal: "passed", cleanup: { verifiedAbsent: true } });
+    await expect(savedAccess!.createDatabase("ido_rehearsal_fresh")).rejects.toThrow("REHEARSAL_ACCESS_CLOSED");
+  });
+  it("fails and cleans up when a rehearsal rejects, retaining no raw SQL/credential error", async () => {
+    const test = fixture(); test.io.runRehearsal = async () => { throw new Error("private-query-or-credentials"); };
+    const report = await runPostgresVerification(input, test.io);
+    expect(report).toMatchObject({ status: "failed", rehearsal: "failed", errors: ["REHEARSAL_FAILED"], cleanup: { verifiedAbsent: true } });
+    expect(JSON.stringify(report)).not.toContain("private-query");
+  });
+  it("does not start a rehearsal when any required PostgreSQL suite fails", async () => {
+    const test = fixture({ override: command => command.executable === input.nodeExecutable ? { code: 1, stdout: "" } : undefined });
+    let invoked = false; test.io.runRehearsal = async () => { invoked = true; };
+    const report = await runPostgresVerification(input, test.io);
+    expect(invoked).toBe(false); expect(report.status).toBe("failed"); expect(report.rehearsal).toBe("pending");
+    expect(report.cleanup.verifiedAbsent).toBe(true);
+  });
   it("runs all 16 suites in empty distinct databases and records verified cleanup without enabling release", async () => {
     const test = fixture(), report = await runPostgresVerification(input, test.io);
     expect(report).toMatchObject({ status: "passed", deploymentReady: false, postgresqlVersion: "160010", errors: [],
