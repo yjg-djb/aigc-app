@@ -8,10 +8,10 @@ import type {
   VerifiedMobileAccountMutation,
 } from "../../shared/account/accountSessionRepository.ts";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 import {
   useAccountWriteController,
   type AccountPreferenceField,
-  type AccountProfileField,
   type AccountWriteFeedback,
 } from "./useAccountWriteController.ts";
 
@@ -27,8 +27,9 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
   const controller = useAccountWriteController(props);
   const profileSubmitting = controller.profileFeedback.status === "submitting";
   const preferencesSubmitting = controller.preferencesFeedback.status === "submitting";
-  const profileDisabled = controller.disabled || profileSubmitting;
-  const preferencesDisabled = controller.disabled || preferencesSubmitting;
+  const busy = controller.disabled || profileSubmitting || preferencesSubmitting;
+  const profileDisabled = busy || controller.editingLocked;
+  const preferencesDisabled = busy || controller.editingLocked;
   const displayNameRef = useRef<TextInput>(null);
   const bioRef = useRef<TextInput>(null);
   const avatarUrlRef = useRef<TextInput>(null);
@@ -42,11 +43,13 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
 
   return (
     <>
+      {controller.editingLocked ? <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.pendingFeedback]}><Text style={styles.feedbackTitle}>{zhCN.accountWrites.pending}</Text><Text style={styles.feedbackMeta}>{zhCN.accountWrites.localOnly}</Text></View> : null}
       <WriteSection
         title="公开资料"
         subtitle={`真实服务端资料 · 版本 ${props.account.profile.version} · 保存后强制重读`}
       >
         <WriteFeedbackView feedback={controller.profileFeedback} />
+        {controller.profileConflict && controller.pendingKind !== "profile" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.conflict}</Text> : null}
         <WriteField
           error={controller.profileErrors.displayName}
           inputRef={displayNameRef}
@@ -82,8 +85,10 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
           onChangeText={(value) => controller.changeProfile("avatarUrl", value)}
         />
         <ActionButtons
-          dirty={controller.profileDirty}
-          disabled={profileDisabled}
+          dirty={controller.profileDirty || controller.pendingKind === "profile"}
+          disabled={busy || controller.pendingKind === "preferences"}
+          locked={controller.editingLocked}
+          conflict={controller.profileConflict && controller.pendingKind !== "profile"}
           feedback={controller.profileFeedback}
           onRestore={controller.restoreProfile}
           onSubmit={() => void submitProfile()}
@@ -96,14 +101,17 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
         subtitle={`真实服务端偏好 · 版本 ${props.account.preferences.version} · 不做乐观成功`}
       >
         <WriteFeedbackView feedback={controller.preferencesFeedback} />
-        <PreferenceToggle field="autoSaveCreations" label="自动保存创作" description="编辑过程中持续保存草稿" controller={controller} disabled={preferencesDisabled} />
+        {controller.preferencesConflict && controller.pendingKind !== "preferences" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.preferencesConflict}</Text> : null}
+        <PreferenceToggle field="autoSaveCreations" label="自动保存创作" description={zhCN.accountWrites.autoSave} controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="publishPublicByDefault" label="作品默认公开" description="发布时默认允许社区浏览" controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="discoverableProfile" label="允许搜索我的主页" description="其他用户可以通过搜索找到你" controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="personalizedRecommendations" label="个性化推荐" description="根据浏览和收藏调整推荐内容" controller={controller} disabled={preferencesDisabled} />
         <PreferenceToggle field="analyticsConsent" label="匿名统计" description="默认关闭；开启后只发送非敏感使用指标" controller={controller} disabled={preferencesDisabled} />
         <ActionButtons
-          dirty={controller.preferencesDirty}
-          disabled={preferencesDisabled}
+          dirty={controller.preferencesDirty || controller.pendingKind === "preferences"}
+          disabled={busy || controller.pendingKind === "profile"}
+          locked={controller.editingLocked}
+          conflict={controller.preferencesConflict && controller.pendingKind !== "preferences"}
           feedback={controller.preferencesFeedback}
           onRestore={controller.restorePreferences}
           onSubmit={() => void controller.submitPreferences()}
@@ -178,15 +186,18 @@ function PreferenceToggle({ field, label, description, controller, disabled }: {
   );
 }
 
-function ActionButtons({ dirty, disabled, feedback, submitLabel, onSubmit, onRestore }: {
+function ActionButtons({ dirty, disabled, locked, conflict, feedback, submitLabel, onSubmit, onRestore }: {
   readonly dirty: boolean;
   readonly disabled: boolean;
+  readonly locked: boolean;
+  readonly conflict: boolean;
   readonly feedback: AccountWriteFeedback;
   readonly submitLabel: string;
   readonly onSubmit: () => void;
   readonly onRestore: () => void;
 }) {
-  const submitDisabled = disabled || !dirty;
+  const submitDisabled = disabled || !dirty || conflict;
+  const restoreDisabled = disabled || locked;
   const retryingSameRequest = feedback.status === "failure" && feedback.retryPolicy === "same-key";
   const label = retryingSameRequest ? "使用同一请求重试" : feedback.status === "failure" && feedback.retryPolicy === "new-key"
     ? "确认后重新保存"
@@ -208,10 +219,10 @@ function ActionButtons({ dirty, disabled, feedback, submitLabel, onSubmit, onRes
         <Pressable
           accessibilityHint="放弃当前未提交的修改，恢复最近一次服务端读取值"
           accessibilityRole="button"
-          accessibilityState={{ disabled }}
-          disabled={disabled}
+          accessibilityState={{ disabled: restoreDisabled }}
+          disabled={restoreDisabled}
           onPress={onRestore}
-          style={({ pressed }) => [styles.restoreButton, disabled && styles.controlDisabled, pressed && !disabled && styles.controlPressed]}
+          style={({ pressed }) => [styles.restoreButton, restoreDisabled && styles.controlDisabled, pressed && !restoreDisabled && styles.controlPressed]}
         >
           <Text style={styles.restoreButtonText}>采用服务端值</Text>
         </Pressable>
@@ -231,10 +242,10 @@ function WriteFeedbackView({ feedback }: { readonly feedback: AccountWriteFeedba
       </View>
     );
   }
-  const recovery = feedback.kind === "conflict"
-    ? "当前输入仍保留；已重读到新版本时，请确认后重新保存。"
-    : feedback.retryPolicy === "same-key"
-      ? "当前结果未确认；未修改内容时，重试会复用同一幂等键。"
+  const recovery = feedback.retryPolicy === "same-key"
+    ? zhCN.accountWrites.pending
+    : feedback.kind === "conflict"
+      ? zhCN.accountWrites.versionConflict
       : feedback.kind === "authentication-required"
         ? "请重新登录并完成账号验证。"
         : "请修正问题后再试。";
@@ -272,6 +283,7 @@ const styles = StyleSheet.create({
   restoreButton: { minHeight: 48, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   restoreButtonText: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   feedback: { borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing.sm },
+  pendingFeedback: { borderColor: colors.strongLine, backgroundColor: colors.infoSoft },
   feedbackSuccess: { borderColor: colors.teal, backgroundColor: colors.infoSoft },
   feedbackOffline: { borderColor: colors.strongLine, backgroundColor: colors.infoSoft },
   feedbackError: { borderColor: colors.rose, backgroundColor: colors.roseSoft },

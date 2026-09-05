@@ -17,6 +17,7 @@ import "./ai-design-draft-presentation.test.mjs";
 import "./ai-design-create-recovery.test.mjs";
 import "./ai-design-list.test.mjs";
 import "./account-write-scope.test.mjs";
+import "./account-edit-session.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -4050,11 +4051,11 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(writes, /保存后强制重读/);
   assert.match(writes, /使用同一请求重试/);
   assert.match(writes, /采用服务端值/);
-  assert.match(controller, /createSessionBoundFingerprintIdempotencyKey/);
-  assert.match(controller, /pending\.current\.sessionBinding === sessionBinding/);
+  assert.match(controller, /createAccountEditSession/);
+  assert.match(controller, /session\.begin\("profile"/);
   assert.match(controller, /storedProfile\.sessionBinding !== input\.sessionBinding/);
   assert.match(controller, /!storedProfile\.dirty && storedProfile\.sourceVersion !== input\.account\.profile\.version/);
-  assert.match(controller, /retryPolicy !== "same-key"/);
+  assert.match(controller, /failure\.retryPolicy === "same-key"/);
   assert.match(repository, /expected_version/);
   assert.match(repository, /idempotency_key/);
   assert.match(repository, /client\.requestWithMetadata<unknown>\("\/api\/account\/profile"/);

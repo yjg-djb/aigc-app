@@ -1,7 +1,8 @@
-import { useRef, useState, type MutableRefObject } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { classifyMobileAccountMutationFailure, type MobileAccountMutationFailure } from "../../platform/auth/accountMutationState.ts";
-import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { createAccountEditSession } from "../../shared/account/accountEditSession.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 import type {
   MobileAccountCenter,
   MobileAccountPreferencesUpdate,
@@ -37,12 +38,6 @@ export type AccountWriteFeedback =
       readonly accountRequestId: string;
     }
   | ({ readonly status: "failure" } & MobileAccountMutationFailure);
-
-type PendingOperation = {
-  readonly fingerprint: string;
-  readonly idempotencyKey: string;
-  readonly sessionBinding: string | null;
-};
 
 type SourcedDraft<T> = {
   readonly sessionBinding: string | null;
@@ -124,30 +119,29 @@ function validateProfile(draft: AccountProfileDraft): AccountProfileErrors {
   return errors;
 }
 
-function operationKey(
-  pending: MutableRefObject<PendingOperation | null>,
-  fingerprint: string,
-  sessionBinding: string | null,
-  operation: "account-profile" | "account-preferences",
-): string {
-  if (pending.current?.fingerprint === fingerprint && pending.current.sessionBinding === sessionBinding) return pending.current.idempotencyKey;
-  const idempotencyKey = createSessionBoundFingerprintIdempotencyKey(sessionBinding, operation, fingerprint);
-  pending.current = { fingerprint, idempotencyKey, sessionBinding };
-  return idempotencyKey;
-}
-
-function failedFeedback(error: unknown): AccountWriteFeedback {
-  return { status: "failure", ...classifyMobileAccountMutationFailure(error) };
-}
-
 export function useAccountWriteController(input: UseAccountWriteControllerInput) {
   const [storedProfile, setStoredProfile] = useState<SourcedDraft<AccountProfileDraft>>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false }));
   const [storedPreferences, setStoredPreferences] = useState<SourcedDraft<AccountPreferencesDraft>>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false }));
   const [profileFeedbackState, setProfileFeedbackState] = useState<BoundFeedback>(() => ({ sessionBinding: input.sessionBinding, value: { status: "idle" } }));
   const [preferencesFeedbackState, setPreferencesFeedbackState] = useState<BoundFeedback>(() => ({ sessionBinding: input.sessionBinding, value: { status: "idle" } }));
   const [storedProfileErrors, setStoredProfileErrors] = useState<SourcedErrors>(() => ({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} }));
-  const pendingProfile = useRef<PendingOperation | null>(null);
-  const pendingPreferences = useRef<PendingOperation | null>(null);
+  const [scope, setScope] = useState<{ binding: string | null; session: ReturnType<typeof createAccountEditSession> } | null>(null);
+  const [stateBinding, setStateBinding] = useState(input.sessionBinding);
+  if (stateBinding !== input.sessionBinding) {
+    setStateBinding(input.sessionBinding);
+    setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false });
+    setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false });
+    setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} });
+    setProfileFeedbackState({ sessionBinding: input.sessionBinding, value: { status: "idle" } });
+    setPreferencesFeedbackState({ sessionBinding: input.sessionBinding, value: { status: "idle" } });
+  }
+  useLayoutEffect(() => {
+    const session = createAccountEditSession(input.sessionBinding ?? "");
+    setScope({ binding: input.sessionBinding, session });
+    return () => session.dispose();
+  }, [input.sessionBinding]);
+  useLayoutEffect(() => { scope?.session.setEnabled(!input.disabled); }, [scope, input.disabled]);
+  const session = scope?.binding === input.sessionBinding && scope.session.isActive() ? scope.session : null;
   const profileState = storedProfile.sessionBinding !== input.sessionBinding || (!storedProfile.dirty && storedProfile.sourceVersion !== input.account.profile.version)
     ? { sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false }
     : storedProfile;
@@ -163,8 +157,12 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
   const preferencesFeedback = preferencesFeedbackState.sessionBinding === input.sessionBinding ? preferencesFeedbackState.value : { status: "idle" } as const;
   const setProfileFeedback = (value: AccountWriteFeedback) => setProfileFeedbackState({ sessionBinding: input.sessionBinding, value });
   const setPreferencesFeedback = (value: AccountWriteFeedback) => setPreferencesFeedbackState({ sessionBinding: input.sessionBinding, value });
+  const pendingKind = session?.pendingKind() ?? null;
+  const profileConflict = profileDirty && profileState.sourceVersion !== input.account.profile.version;
+  const preferencesConflict = preferencesDirty && preferencesState.sourceVersion !== input.account.preferences.version;
 
   const changeProfile = (field: AccountProfileField, value: string) => {
+    if (!session?.canEdit()) return;
     const next = { ...profile, [field]: value };
     setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: next, dirty: !sameProfile(next, profileDraft(input.account)) });
     setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: { ...profileErrors, [field]: undefined } });
@@ -172,29 +170,32 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
   };
 
   const blurProfile = (field: AccountProfileField) => {
+    if (!session?.canEdit()) return;
     setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: { ...profileErrors, [field]: validateProfileField(field, profile[field]) } });
   };
 
   const restoreProfile = () => {
+    if (!session?.canEdit()) return;
     setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(input.account), dirty: false });
     setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} });
     setProfileFeedback({ status: "idle" });
-    pendingProfile.current = null;
   };
 
   const togglePreference = (field: AccountPreferenceField) => {
+    if (!session?.canEdit()) return;
     const next = { ...preferences, [field]: !preferences[field] };
     setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: preferencesState.sourceVersion, value: next, dirty: !samePreferences(next, preferencesDraft(input.account)) });
     setPreferencesFeedback({ status: "idle" });
   };
 
   const restorePreferences = () => {
+    if (!session?.canEdit()) return;
     setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(input.account), dirty: false });
     setPreferencesFeedback({ status: "idle" });
-    pendingPreferences.current = null;
   };
 
   const submitProfile = async () => {
+    if (!session?.canSubmit("profile") || !profileDirty && !pendingKind || profileConflict && pendingKind !== "profile") return null;
     const errors = validateProfile(profile);
     setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: profileState.sourceVersion, value: errors });
     const firstInvalidField = (["displayName", "bio", "avatarUrl"] as const).find((field) => Boolean(errors[field]));
@@ -209,15 +210,14 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
       });
       return firstInvalidField;
     }
-    const expectedVersion = input.account.profile.version;
-    const fingerprint = JSON.stringify({ expectedVersion, ...profile });
+    const attempt = session.begin("profile", { ...profile, expectedVersion: profileState.sourceVersion });
+    if (!attempt || attempt.command.kind !== "profile") return null;
     try {
-      const idempotencyKey = operationKey(pendingProfile, fingerprint, input.sessionBinding, "account-profile");
       setProfileFeedback({ status: "submitting" });
-      const result = await input.updateProfile({ ...profile, expectedVersion, idempotencyKey });
-      setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: profileDraft(result.account), dirty: false });
-      setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: input.account.profile.version, value: {} });
-      pendingProfile.current = null;
+      const result = await input.updateProfile(attempt.command.input);
+      if (!session.settle(attempt, "verified")) return null;
+      setStoredProfile({ sessionBinding: input.sessionBinding, sourceVersion: result.account.profile.version, value: profileDraft(result.account), dirty: false });
+      setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: result.account.profile.version, value: {} });
       setProfileFeedback({
         status: "success",
         message: "公开资料已保存，并已从服务端重新读取。",
@@ -226,22 +226,22 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
       });
       return null;
     } catch (error) {
-      const feedback = failedFeedback(error);
-      if (feedback.status === "failure" && feedback.retryPolicy !== "same-key") pendingProfile.current = null;
-      setProfileFeedback(feedback);
+      const failure = classifyMobileAccountMutationFailure(error);
+      if (!session.settle(attempt, failure.retryPolicy === "same-key" ? "unconfirmed" : "rejected")) return null;
+      setProfileFeedback({ status: "failure", ...failure, ...(session.pendingKind() ? { retryPolicy: "same-key", message: zhCN.accountWrites.unconfirmed } as const : {}) });
       return null;
     }
   };
 
   const submitPreferences = async () => {
-    const expectedVersion = input.account.preferences.version;
-    const fingerprint = JSON.stringify({ expectedVersion, ...preferences });
+    if (!session?.canSubmit("preferences") || !preferencesDirty && !pendingKind || preferencesConflict && pendingKind !== "preferences") return;
+    const attempt = session.begin("preferences", { ...preferences, expectedVersion: preferencesState.sourceVersion });
+    if (!attempt || attempt.command.kind !== "preferences") return;
     try {
-      const idempotencyKey = operationKey(pendingPreferences, fingerprint, input.sessionBinding, "account-preferences");
       setPreferencesFeedback({ status: "submitting" });
-      const result = await input.updatePreferences({ ...preferences, expectedVersion, idempotencyKey });
-      setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: input.account.preferences.version, value: preferencesDraft(result.account), dirty: false });
-      pendingPreferences.current = null;
+      const result = await input.updatePreferences(attempt.command.input);
+      if (!session.settle(attempt, "verified")) return;
+      setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: result.account.preferences.version, value: preferencesDraft(result.account), dirty: false });
       setPreferencesFeedback({
         status: "success",
         message: "隐私与创作偏好已保存，并已从服务端重新读取。",
@@ -249,9 +249,9 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
         accountRequestId: result.requestId,
       });
     } catch (error) {
-      const feedback = failedFeedback(error);
-      if (feedback.status === "failure" && feedback.retryPolicy !== "same-key") pendingPreferences.current = null;
-      setPreferencesFeedback(feedback);
+      const failure = classifyMobileAccountMutationFailure(error);
+      if (!session.settle(attempt, failure.retryPolicy === "same-key" ? "unconfirmed" : "rejected")) return;
+      setPreferencesFeedback({ status: "failure", ...failure, ...(session.pendingKind() ? { retryPolicy: "same-key", message: zhCN.accountWrites.unconfirmed } as const : {}) });
     }
   };
 
@@ -263,7 +263,11 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
     profileErrors,
     profileFeedback,
     preferencesFeedback,
-    disabled: input.disabled,
+    disabled: input.disabled || session === null,
+    editingLocked: pendingKind !== null,
+    pendingKind,
+    profileConflict,
+    preferencesConflict,
     changeProfile,
     blurProfile,
     restoreProfile,
