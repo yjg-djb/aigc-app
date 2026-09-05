@@ -5,6 +5,7 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { normalizedAiTaskReference } from "./aiTaskPresentation.ts";
 import { presentAiDesignDraft } from "./aiDesignDraftPresentation.ts";
 import { useAiDesignDraft } from "./useAiDesignDraft.ts";
+import { AiDesignSavedList } from "./AiDesignSavedList.tsx";
 
 const copy = zhCN.aiDraft;
 type Editor = { readonly id: string | null; readonly version: number | null; readonly prompt: string; readonly dirty: boolean };
@@ -49,6 +50,7 @@ export function AiDesignDraftWorkspace({ binding, onBack }: { readonly binding: 
         <Action label={copy.save} onPress={() => void draft.saveIntent(editor.prompt)} disabled={!view.canSave || !editor.dirty || localConflict || !editor.prompt.trim() || editor.prompt.length > 5000} />
         <Action label={copy.refresh} onPress={() => void draft.refresh()} disabled={!view.canRefresh} secondary />
       </View> : !state.sessionId ? <>
+        <AiDesignSavedList binding={binding} disabled={!view.canCreate} onOpen={id => void draft.restore(id)} />
         <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>{copy.createTitle}</Text>
           <Field label={copy.name} value={name} onChange={setName} disabled={!view.canCreate} maximum={161} />
           <Text style={styles.small}>{name.length} / 160</Text>

@@ -1,5 +1,6 @@
 
 import type { IdentityPrincipal } from "../../context/account.ts";
+import { designSummary, encodeDesignListCursor } from "../../context/ai-design-list.ts";
 import { aiGuideOperationsView,normalizeAiGuideResult,type AiGuideCommand,type AiGuideResult } from "../../context/ai-guide.ts";
 import {
   adminGenerationOperationsView,
@@ -125,6 +126,20 @@ export function createPostgresAiGenerationRepository(database:Database):AiGenera
       ||generationFingerprint(object(row.template))!==generationFingerprint(object(row.create_template))
       ||generationFingerprint(object(row.manufacturing_profile))!==generationFingerprint(object(row.create_profile)))throw aiGenerationError("设计会话创建回执与权威状态不一致",409,"AI_DESIGN_SESSION_CREATE_RECEIPT_INVALID");
     return designSession(row);
+  },
+  async listDesignSessions(query){
+    const parameters:unknown[]=[query.userId],where=["r.user_id=$1::uuid"];
+    if(query.cursor){parameters.push(query.cursor.at,query.cursor.key);where.push("(r.created_at,r.idempotency_key)<($2::timestamptz,$3::uuid)");}
+    parameters.push(query.limit+1);
+    const rows=(await database.query<Row>(`select s.id,s.template->>'title' as title,s.template->>'productType' as product_type,s.status,s.version,s.updated_at,
+      to_char(r.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at,r.idempotency_key,
+      (s.template=r.result_template and s.manufacturing_profile=r.result_manufacturing_profile) as creation_consistent
+      from ai_design_session_create_receipts r join ai_design_sessions s on s.id=r.session_id and s.user_id=r.user_id
+      where ${where.join(" and ")} order by r.created_at desc,r.idempotency_key desc limit $${parameters.length}`,parameters)).rows;
+    const selected=rows.slice(0,query.limit),last=selected.at(-1);
+    const items=selected.map(row=>{if(row.creation_consistent!==true)throw aiGenerationError("草稿摘要与创建记录不一致",409,"AI_DESIGN_SUMMARY_INVALID");
+      return designSummary({id:row.id,title:row.title,productType:row.product_type,status:row.status,version:row.version,createdAt:row.created_at,updatedAt:iso(row.updated_at)});});
+    return{items,nextCursor:rows.length>query.limit&&last?encodeDesignListCursor(last.created_at,last.idempotency_key,query.userId):null};
   },
   updateDesignIntent(userId,sessionId,intent,expectedVersion,idempotencyKey,requestFingerprint){return database.run(async tx=>{
     await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`ai-design-intent:${userId}:${idempotencyKey}`]);

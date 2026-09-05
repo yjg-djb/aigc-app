@@ -1,4 +1,10 @@
 export const zhCN = {
+  aiDraftList: {
+    title: "已保存的草稿", body: "按创建时间显示本版本保存的草稿。其他草稿仍可通过编号打开。",
+    read: "查看已保存草稿", refresh: "返回最新草稿", loading: "正在读取草稿列表…", empty: "当前没有可显示的草稿。", page: "第", next: "下一页", open: "打开草稿",
+    version: "版本", updated: "更新于", limit: "已浏览 10 页。可返回最新草稿，或通过编号打开其他草稿。",
+    status: { active: "草稿进行中", completed: "流程已结束", failed: "流程失败", abandoned: "已结束使用" },
+  },
   aiDraft: {
     open: "设计草稿与创作说明", title: "设计草稿", body: "保存作品信息和创作说明，或打开已有草稿继续编辑。方向生成与图片创作暂未开放。",
     back: "返回创作工作区", createTitle: "建立新的草稿", name: "作品名称", productType: "产品类型", create: "保存新草稿",

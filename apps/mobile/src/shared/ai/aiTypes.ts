@@ -81,6 +81,12 @@ export type AiDesignSessionInput = {
   readonly template: Readonly<Record<string, unknown>>;
   readonly manufacturingProfile?: Readonly<Record<string, unknown>>;
 };
+export type AiDesignSessionSummary = {
+  readonly id: string; readonly title: string; readonly productType: string;
+  readonly status: "active" | "completed" | "failed" | "abandoned";
+  readonly version: number; readonly createdAt: string; readonly updatedAt: string;
+};
+export type AiDesignSessionPage = { readonly items: readonly AiDesignSessionSummary[]; readonly nextCursor: string | null };
 
 export type AiDesignGenerationInput = {
   readonly strategyId: string;

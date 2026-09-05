@@ -1,4 +1,5 @@
 import type { MobileApiClient } from "../../platform/network/apiClient.ts";
+import { readDesignSessionPage } from "./aiDesignList.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { mutateDesignApply } from "./aiDesignApplyMutation.ts";
 import { mutateDesignCancel } from "./aiDesignCancelMutation.ts";
@@ -18,6 +19,7 @@ import {
 } from "./aiDecoder.ts";
 import type {
   AiDesignSession,
+  AiDesignSessionPage,
   AiDesignSessionInput,
   AiDesignApplyInput,
   AiDesignCancelInput,
@@ -43,6 +45,7 @@ export interface AiRepository {
   createDesignSession(input: AiDesignSessionInput, idempotencyKey: string): Promise<AiDesignSession>;
   readDesignSessionCreation(input: AiDesignSessionInput, idempotencyKey: string): Promise<AiDesignSession>;
   getDesignSession(sessionId: string): Promise<AiDesignSession>;
+  listDesignSessions(input?: { readonly cursor?: string | null; readonly limit?: number; readonly signal?: AbortSignal }): Promise<AiDesignSessionPage>;
   analyzeDesignIntent(sessionId: string, input: AiDesignIntentInput, idempotencyKey: string): Promise<AiDesignSession>;
   generateDesignStrategies(sessionId: string, input: AiDesignStrategiesInput, idempotencyKey: string): Promise<AiDesignSession>;
   generateDesignCandidate(
@@ -405,6 +408,7 @@ export function createAiRepository(client: MobileApiClient, options: CreateAiRep
     },
     async createDesignSession(input, idempotencyKey) { return liveDesignSession(await mutateDesignSessionCreate(client, input, idempotencyKey), allowDemoMode); },
     async readDesignSessionCreation(input, idempotencyKey) { return liveDesignSession(await readDesignSessionCreation(client, input, idempotencyKey), allowDemoMode); },
+    async listDesignSessions(input) { return readDesignSessionPage(client, input); },
     async getDesignSession(sessionId) {
       const target = uuid(sessionId, "设计会话"), authority = liveDesignSession(decodeAiDesignSession(await client.request<unknown>(`/api/ai/design/sessions/${encodeURIComponent(target)}`, { auth: "required" })), allowDemoMode);
       if (authority.id !== target) throw new MobileApiError({ kind:"protocol",code:"AI_DESIGN_SESSION_READ_TARGET_MISMATCH",message:"设计会话读取结果未绑定请求目标。" });

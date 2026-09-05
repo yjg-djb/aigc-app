@@ -34,6 +34,10 @@ export interface DesignIntentUpdateResult{readonly session:Record<string,unknown
 export interface DesignStrategiesUpdateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
 export interface DesignSessionCreateInput{readonly template:Readonly<Record<string,unknown>>;readonly manufacturingProfile:Readonly<Record<string,unknown>>;}
 export interface DesignSessionCreateResult{readonly session:Record<string,unknown>;readonly replayed:boolean;}
+export interface AiDesignListCursor{readonly at:string;readonly key:string;}
+export interface AiDesignListQuery{readonly userId:string;readonly limit:number;readonly cursor:AiDesignListCursor|null;}
+export interface AiDesignSessionSummary{readonly id:string;readonly title:string;readonly productType:string;readonly status:"active"|"completed"|"failed"|"abandoned";readonly version:number;readonly createdAt:string;readonly updatedAt:string;}
+export interface AiDesignSessionPage{readonly items:readonly AiDesignSessionSummary[];readonly nextCursor:string|null;}
 export interface DisplaySessionCreateInput{readonly workKey:string;readonly title:string;readonly productType:string;readonly subjectKind:"person"|"vehicle"|"device"|"sport"|"scene";readonly scenePreset:string;readonly generationInput:Readonly<Record<string,unknown>>;}
 export interface TemplateUsageInput{readonly templateKey:string;readonly templateTitle:string;readonly productType:string;readonly sourceType:string;readonly previewUrl:string|null;}
 export interface TemplateUsage extends TemplateUsageInput{readonly useCount:number;readonly lastUsedAt:string;}
@@ -101,6 +105,7 @@ export interface AiGenerationRepository{
   createDesignSession(userId:string,input:DesignSessionCreateInput,idempotencyKey:string,requestFingerprint:string):Promise<DesignSessionCreateResult>;
   getDesignSession(userId:string,sessionId:string):Promise<Record<string,unknown>|null>;
   getDesignSessionByCreateKey(userId:string,idempotencyKey:string):Promise<Record<string,unknown>|null>;
+  listDesignSessions(query:AiDesignListQuery):Promise<AiDesignSessionPage>;
   updateDesignIntent(userId:string,sessionId:string,intent:Readonly<Record<string,unknown>>,expectedVersion:number,idempotencyKey:string,requestFingerprint:string):Promise<DesignIntentUpdateResult>;
   updateDesignStrategies(userId:string,sessionId:string,strategies:readonly Readonly<Record<string,unknown>>[],expectedVersion:number,idempotencyKey:string,requestFingerprint:string,intentFingerprint:string):Promise<DesignStrategiesUpdateResult>;
   admitDesignGeneration(userId:string,sessionId:string,expectedVersion:number,strategy:Readonly<Record<string,unknown>>,requestFingerprint:string,admission:GenerationAdmission):Promise<DesignGenerationAdmissionResult>;
