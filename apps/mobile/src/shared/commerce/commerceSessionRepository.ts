@@ -4,6 +4,7 @@ import { createCommerceRepository, type CommerceRepository, type CreateCommerceR
 
 export type CommerceReadRepository = Pick<CommerceRepository, "listAddresses" | "listCartSnapshot" | "listOrderPage" | "getOrder">;
 export type CommerceMutationRepository = Pick<CommerceRepository, "listAddresses" | "listCartSnapshot" | "createAddress" | "updateAddress" | "deleteAddress" | "addCartItem" | "updateCartItem" | "removeCartItem">;
+export type CommerceCheckoutRepository = Pick<CommerceRepository, "listAddresses" | "listCartSnapshot" | "preflightWithMetadata" | "getCurrentOrderSubmissionIntent" | "prepareOrderSubmissionIntent" | "commitOrderSubmissionIntent" | "consumeOrderSubmissionIntent" | "getOrder">;
 
 /** Narrow read capability with a fence at token acquisition, actual send, response and every follow-up leg. */
 export function createSessionBoundCommerceReadRepository(
@@ -21,6 +22,24 @@ export function createSessionBoundCommerceMutationRepository(
   return { listAddresses: repository.listAddresses, listCartSnapshot: repository.listCartSnapshot,
     createAddress: repository.createAddress, updateAddress: repository.updateAddress, deleteAddress: repository.deleteAddress,
     addCartItem: repository.addCartItem, updateCartItem: repository.updateCartItem, removeCartItem: repository.removeCartItem };
+}
+
+export function createSessionBoundCommerceCheckoutRepository(
+  client: MobileApiClient, binding: string, currentBinding: () => string | null, configuration: CreateCommerceRepositoryOptions = {},
+): CommerceCheckoutRepository {
+  const repository = createCommerceRepository(sessionClient(client, binding, currentBinding, false), configuration);
+  return { listAddresses: repository.listAddresses, listCartSnapshot: repository.listCartSnapshot,
+    preflightWithMetadata: repository.preflightWithMetadata, prepareOrderSubmissionIntent: repository.prepareOrderSubmissionIntent,
+    commitOrderSubmissionIntent: repository.commitOrderSubmissionIntent, consumeOrderSubmissionIntent: repository.consumeOrderSubmissionIntent,
+    getOrder: repository.getOrder,
+    async getCurrentOrderSubmissionIntent(sessionBindingId) {
+      const intent = await repository.getCurrentOrderSubmissionIntent(sessionBindingId);
+      if (intent && (intent.sessionBindingId !== sessionBindingId.trim().toLowerCase()
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(intent.idempotencyKey)
+        || intent.status === "consumed")) throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_RECOVERY_INTENT_BINDING_INVALID", message: "恢复记录与当前结算会话不一致，请重新读取。" });
+      return intent;
+    },
+  };
 }
 
 function sessionClient(client: MobileApiClient, binding: string, currentBinding: () => string | null, readOnly: boolean): MobileApiClient {

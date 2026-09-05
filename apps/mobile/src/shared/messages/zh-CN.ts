@@ -1,4 +1,9 @@
 export const zhCN = {
+  checkoutRecovery: {
+    title: "正在恢复上次提交",
+    body: "正在核对并恢复上次已确认的订单提交。会沿用原请求，不会另建一笔请求或发起付款。",
+    accessibility: "正在按当前账号恢复上次确认的订单提交，沿用原请求，不会发起付款",
+  },
   commerceReads: {
     signIn: "请先验证账号，再查看交易记录。", unavailable: "账号状态暂不可用，请前往账号设置核对。",
     offline: "暂时无法验证账号。恢复连接后重新验证，再查看交易记录。", verify: "账号需要重新验证，完成后可继续查看交易记录。",

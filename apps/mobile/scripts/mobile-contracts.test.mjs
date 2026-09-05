@@ -10,6 +10,7 @@ import "./ai-design-draft.test.mjs";
 import "./payment-presentation.test.mjs";
 import "./commerce-read-session.test.mjs";
 import "./commerce-mutation-session.test.mjs";
+import "./checkout-session.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -3807,10 +3808,12 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkoutController, /createSessionBoundIdempotencyKey\(sessionBinding, "commerce-order-create"\)/);
   assert.match(checkoutController, /createSessionBoundFingerprintIdempotencyKey\(sessionBinding, "commerce-order-create", "checkout-submission-recovery-v1"\)/);
   assert.match(checkoutController, /pendingCreate\.current/);
-  assert.match(checkoutController, /if \(pendingCreate\.current \|\| pendingRecovery\.current \|\| state\.status !== "preflight-ready"/);
+  assert.match(checkoutController, /pendingCreate\.current \|\| pendingRecovery\.current \|\| state\.status !== "preflight-ready"/);
   assert.match(checkoutController, /preflightInFlight\.current/);
   assert.match(checkoutController, /lastPreflight\.current = snapshot;[\s\S]*publish\(\{ status: "preflighting" \}\)/);
-  assert.match(checkoutController, /if \(!mounted\.current\) return/);
+  assert.match(checkoutController, /if \(!isCurrent\(\)\) return/);
+  assert.match(checkoutController, /createSessionBoundCommerceCheckoutRepository/);
+  assert.match(checkoutController, /recoveryStarted\.current === scope/);
   assert.match(checkoutController, /const \[hasPendingCreate, setHasPendingCreate\] = useState\(Boolean\(sessionBinding\)\)/);
   assert.doesNotMatch(checkoutController, /binding\.current = sessionBinding/);
   assert.match(checkoutController, /pendingCreate\.current\?\.idempotencyKey !== pending\.idempotencyKey/);

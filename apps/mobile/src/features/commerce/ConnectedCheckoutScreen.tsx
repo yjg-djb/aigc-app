@@ -17,6 +17,7 @@ import {
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCheckoutController } from "./useCheckoutController.ts";
 import { useCommerceAddresses, useCommerceCart } from "./useCommerceReads.ts";
+import { zhCN } from "../../shared/messages/zh-CN.ts";
 
 type Props = {
   readonly onBack: () => void;
@@ -155,7 +156,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
           <Text style={styles.boundaryTitle}>支付边界保持关闭</Text>
           <Text style={styles.boundaryBody}>本流程只核对地址、库存、价格和购物车版本；成功后订单仍为待支付/未支付，不调用任何支付 SDK。</Text>
         </View>
-        {checkout.state.status === "recovering" ? <View accessible accessibilityLabel="正在恢复上次结算提交，仅查询当前账号与会话绑定的服务端恢复记录" accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>正在恢复上次提交</Text><Text style={styles.recoveryBody}>仅查询当前账号与会话绑定的服务端恢复记录；不会创建新幂等键或重复发送另一份结算载荷。</Text></View></View> : null}
+        {checkout.state.status === "recovering" ? <View accessible accessibilityLabel={zhCN.checkoutRecovery.accessibility} accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>{zhCN.checkoutRecovery.title}</Text><Text style={styles.recoveryBody}>{zhCN.checkoutRecovery.body}</Text></View></View> : null}
         <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onSelect={(id) => { invalidatePreflight(); setSelectedAddressId(id); }} />
         <CheckoutCartVersionSection items={cartItems} selectedIds={selectedPriceVersionIds} cartVersionSelected={cartVersionSelected} disabled={controlsLocked} onToggleCartVersion={() => { invalidatePreflight(); setCartVersionSelected((current) => !current); }} onToggleItem={togglePriceVersion} />
         {checkout.state.status === "preflight-ready" ? (
