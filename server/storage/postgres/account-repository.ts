@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
   accountError,
+  assertAccountEditableStatus,
   type AccountDataExport,
   type AccountDeletionRequest,
   type AccountPreferences,
@@ -111,6 +112,17 @@ async function lockAction(transaction: QueryExecutor, accountId: string, action:
   await transaction.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`${accountId}:${action}:${key}`]);
 }
 
+async function lockEditableAccount(transaction: QueryExecutor, accountId: string): Promise<void> {
+  // Hold the lifecycle row through the preference/profile write and its receipt.
+  // A concurrent status transition must happen entirely before or after this command.
+  const result = await transaction.query<{ readonly account_status: unknown }>(
+    "select account_status from profiles where id=$1 for update",[accountId],
+  );
+  const profile = result.rows[0];
+  if (!profile) throw accountError("账号资料不存在",404,"ACCOUNT_PROFILE_NOT_FOUND");
+  assertAccountEditableStatus(profile.account_status);
+}
+
 async function existingAction<T>(transaction: QueryExecutor, accountId: string, action: string, key: string, fingerprint: string): Promise<T | null> {
   const result = await transaction.query<IdempotencyRow>(`
     select request_fingerprint,response_payload
@@ -213,6 +225,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await lockAction(transaction,accountId,"profile.update",input.idempotency_key);
         const replay = await existingAction<AccountProfile>(transaction,accountId,"profile.update",input.idempotency_key,fingerprint);
         if (replay) return { item:replay,replayed:true };
+        await lockEditableAccount(transaction,accountId);
         const result = await transaction.query<ProfileRow>(`
           update profiles set display_name=$3,bio=$4,avatar_url=$5,
             profile_version=profile_version+1,updated_at=now()
@@ -234,6 +247,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
         await lockAction(transaction,accountId,"preferences.update",input.idempotency_key);
         const replay = await existingAction<AccountPreferences>(transaction,accountId,"preferences.update",input.idempotency_key,fingerprint);
         if (replay) return { item:replay,replayed:true };
+        await lockEditableAccount(transaction,accountId);
         const result = await transaction.query<PreferenceRow>(`
           update account_preferences set auto_save_creations=$3,publish_public_by_default=$4,
             personalized_recommendations=$5,analytics_consent=$6,discoverable_profile=$7,

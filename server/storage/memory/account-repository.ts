@@ -1,5 +1,6 @@
 import {
   accountError,
+  assertAccountEditableStatus,
   type AccountCenter,
   type AccountDeletionRequest,
   type AccountPreferences,
@@ -64,6 +65,7 @@ export function createMemoryAccountRepository(): AccountRepository {
       const record = requireRecord(accountId);
       const existing = replay<AccountCenter["profile"]>(record,"profile.update",input.idempotency_key,fingerprint);
       if (existing) return { item:existing,replayed:true };
+      assertAccountEditableStatus(record.center.profile.account_status);
       if (record.center.profile.version !== input.expected_version) throw accountError("个人资料已在其他设备更新，请重新载入",409,"ACCOUNT_PROFILE_VERSION_CONFLICT");
       const profile = { ...record.center.profile,display_name:input.display_name,bio:input.bio,avatar_url:input.avatar_url,version:input.expected_version+1,updated_at:now() };
       record.center = { ...record.center,profile };
@@ -74,6 +76,7 @@ export function createMemoryAccountRepository(): AccountRepository {
       const record = requireRecord(accountId);
       const existing = replay<AccountPreferences>(record,"preferences.update",input.idempotency_key,fingerprint);
       if (existing) return { item:existing,replayed:true };
+      assertAccountEditableStatus(record.center.profile.account_status);
       if (record.center.preferences.version !== input.expected_version) throw accountError("偏好已在其他设备更新，请重新载入",409,"ACCOUNT_PREFERENCES_VERSION_CONFLICT");
       const preferences: AccountPreferences = { ...input,version:input.expected_version+1,updated_at:now() };
       const mutable = preferences as AccountPreferences & { expected_version?: number; idempotency_key?: string };

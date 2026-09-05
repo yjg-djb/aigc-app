@@ -178,7 +178,7 @@ async function withCurrentApi(run: (context: {
     if (!address || typeof address === "string") throw new Error("Missing isolated TCP listener");
     const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${address.port}`, timeoutMs: 2000 },
       metadata: { platform: "android", version: "current-api-contract" },
-      sessionProvider: { readAccessToken: async () => `fixture-${activePrincipal.accountId}`, recoverAccessToken: async () => null } });
+      sessionProvider: { readAccessSession: async () => ({ accessToken:`fixture-${activePrincipal.accountId}`,sessionBinding:activePrincipal.accountId }), recoverAccessSession: async () => null } });
     await run({ client, account: createAccountSessionRepository(client), commerce: createCommerceRepository(client),
       publications: createOwnedContentRepository(client), publicContent: createPublicContentRepository(client), responses,
       switchAccount() { activePrincipal = other; } });

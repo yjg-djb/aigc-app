@@ -1,6 +1,6 @@
 import { describe,expect,it } from "vitest";
 
-import { requirePlatformAdmin,type IdentityPrincipal } from "../../server/context/account.ts";
+import { assertAccountEditableStatus,requirePlatformAdmin,type IdentityPrincipal } from "../../server/context/account.ts";
 import { createAccountService } from "../../server/orchestration/account-service.ts";
 import { createMemoryAccountRepository } from "../../server/storage/memory/account-repository.ts";
 
@@ -10,6 +10,28 @@ function principal(accountId: string,email: string,role: IdentityPrincipal["role
 }
 
 describe("account service boundary",()=>{
+  it.each(["active","deletion_scheduled"])("allows explicit editing in %s",status=>{
+    expect(()=>assertAccountEditableStatus(status)).not.toThrow();
+  });
+
+  it.each(["deletion_executing","deleted","unknown","",null,undefined,0,{}])("fails closed for non-editable account state %j",status=>{
+    expect(()=>assertAccountEditableStatus(status)).toThrowError(expect.objectContaining({ statusCode:409,code:"ACCOUNT_WRITE_UNAVAILABLE" }));
+  });
+
+  it("keeps cooling-off profile and preferences editable with original receipt replay",async()=>{
+    const service=createAccountService(createMemoryAccountRepository());
+    const buyer=principal(crypto.randomUUID(),"cooling@example.test");
+    await service.requestDeletion(buyer,{ idempotency_key:crypto.randomUUID() });
+    const profileInput={ expected_version:1,display_name:"冷静期修改",bio:null,avatar_url:null,idempotency_key:crypto.randomUUID() };
+    const preferencesInput={ expected_version:1,auto_save_creations:false,publish_public_by_default:false,personalized_recommendations:false,analytics_consent:true,discoverable_profile:false,idempotency_key:crypto.randomUUID() };
+    const profile=await service.updateProfile(buyer,profileInput);
+    const preferences=await service.updatePreferences(buyer,preferencesInput);
+    expect(profile).toMatchObject({ replayed:false,item:{ version:2,account_status:"deletion_scheduled" } });
+    expect(preferences).toMatchObject({ replayed:false,item:{ version:2,analytics_consent:true } });
+    await expect(service.updateProfile(buyer,profileInput)).resolves.toEqual({ ...profile,replayed:true });
+    await expect(service.updatePreferences(buyer,preferencesInput)).resolves.toEqual({ ...preferences,replayed:true });
+    await expect(service.updatePreferences(buyer,{ ...preferencesInput,idempotency_key:crypto.randomUUID() })).rejects.toMatchObject({ code:"ACCOUNT_PREFERENCES_VERSION_CONFLICT" });
+  });
   it("isolates account profiles and keeps updates idempotent",async()=>{
     const service=createAccountService(createMemoryAccountRepository());
     const buyerA=principal("11111111-1111-4111-8111-111111111111","a@example.test");

@@ -107,6 +107,12 @@ export function accountError(message: string, statusCode = 400, code = "ACCOUNT_
   return Object.assign(new Error(message),{ statusCode,code,expose:true });
 }
 
+export function assertAccountEditableStatus(status: unknown): void {
+  if (status !== "active" && status !== "deletion_scheduled") {
+    throw accountError("当前账号状态不允许修改资料或偏好，请重新读取账号状态",409,"ACCOUNT_WRITE_UNAVAILABLE");
+  }
+}
+
 export function requireAccountUuid(value: unknown, label = "请求标识"): string {
   const normalized = String(value || "").trim().toLowerCase();
   if (!UUID_PATTERN.test(normalized)) throw accountError(`${label}无效`,400,"ACCOUNT_ID_INVALID");

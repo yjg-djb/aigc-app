@@ -30,7 +30,7 @@ type SeenRequest = { readonly path: string; readonly authorization: string | nul
 type Harness = {
   readonly repository: ReturnType<typeof createRuntimeReadinessRepository>;
   readonly seen: SeenRequest[];
-  readonly session: { readonly readAccessToken: ReturnType<typeof vi.fn>; readonly recoverAccessToken: ReturnType<typeof vi.fn> };
+  readonly session: { readonly readAccessSession: ReturnType<typeof vi.fn>; readonly recoverAccessSession: ReturnType<typeof vi.fn> };
 };
 
 /** Real HTTP routing/serialization and mobile transport; dependency facts are synthetic, never database evidence. */
@@ -70,7 +70,7 @@ async function withHarness(input: HarnessInput, verify: (harness: Harness) => Pr
     if (!address || typeof address === "string") throw new Error("Exclusive loopback fixture did not bind");
     const baseUrl = `http://127.0.0.1:${address.port}`;
     const seen: SeenRequest[] = [];
-    const session = { readAccessToken: vi.fn(async () => "synthetic-must-not-be-sent"), recoverAccessToken: vi.fn(async () => null) };
+    const session = { readAccessSession: vi.fn(async () => ({ accessToken: "synthetic-must-not-be-sent", sessionBinding: "synthetic-compatibility-session" })), recoverAccessSession: vi.fn(async () => null) };
     let sequence = 0;
     const client = createMobileApiClient({
       configuration: { status: "configured", baseUrl, timeoutMs: 2_000 },
@@ -130,8 +130,8 @@ describe("mobile runtime compatibility through real loopback routes with synthet
       ]) });
       expect(seen).toHaveLength(2);
       expect(seen.every(item => item.status === 200 && item.authorization === null)).toBe(true);
-      expect(session.readAccessToken).not.toHaveBeenCalled();
-      expect(session.recoverAccessToken).not.toHaveBeenCalled();
+      expect(session.readAccessSession).not.toHaveBeenCalled();
+      expect(session.recoverAccessSession).not.toHaveBeenCalled();
     });
   });
 
@@ -171,7 +171,7 @@ describe("mobile runtime compatibility through real loopback routes with synthet
     await withHarness({ dependencyReady: false }, async ({ repository, seen, session }) => {
       await expect(repository.getSnapshots()).rejects.toMatchObject({ status: 503, traceId: requestIds[readinessPath], retryable: true });
       expect(seen.some(item => item.path === readinessPath && item.status === 503)).toBe(true);
-      expect(session.recoverAccessToken).not.toHaveBeenCalled();
+      expect(session.recoverAccessSession).not.toHaveBeenCalled();
     });
   });
 
