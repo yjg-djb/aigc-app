@@ -1,37 +1,21 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
-import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { AccountWriteSections } from "./AccountWriteSections.tsx";
+import { AccountRightsSection } from "./AccountRightsSection.tsx";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
-  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
-  const [exportState, setExportState] = useState<"idle" | "preparing">("idle");
-  const [deletePhrase, setDeletePhrase] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const flash = (message: string) => {
-    setNotice(message);
-    scheduleTimeout("notice", () => setNotice(""), 2200);
-  };
-  const dismissNotice = () => { cancelTimeout("notice"); setNotice(""); };
-  const requestExport = () => {
-    setExportState("preparing");
-    flash("数据副本界面已就绪；真实任务需由账号服务创建");
-  };
 
   return (
     <View style={styles.screen}>
       <DetailHeader backLabel="我的" title="账号与隐私" subtitle="公开资料、隐私偏好、安全与账号数据" onBack={onBack} />
-      {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={({ pressed }) => [styles.notice, pressed && styles.controlPressed]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.scopeBanner}><Text style={styles.scopeEyebrow}>REAL SESSION · REAL PROFILE/PREFERENCES</Text><Text style={styles.scopeTitle}>账号资料与偏好已接真实 Staging</Text><Text style={styles.scopeBody}>登录、读取、资料与偏好保存均走真实服务端；成功前必须校验写入回执并重新读取权威账号。导出、MFA 与注销仍未接写操作，不会伪造服务端成功。</Text></View>
+        <View style={styles.scopeBanner}><Text style={styles.scopeEyebrow}>{zhCN.accountOverview.eyebrow}</Text><Text style={styles.scopeTitle}>{zhCN.accountOverview.title}</Text><Text style={styles.scopeBody}>{zhCN.accountOverview.body}</Text></View>
 
         <Section title={zhCN.accountSession.title} subtitle={zhCN.accountSession.subtitle}>
           {pendingDestination ? (
@@ -72,22 +56,14 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               updateProfile={session.updateProfile}
             />
 
-            <Section title="数据副本" subtitle="导出任务创建后 24 小时内可下载">
-              <View style={styles.infoRow}><View><Text style={styles.infoLabel}>最新导出任务</Text><Text style={styles.infoBody}>{exportState === "preparing" ? "准备中 · 演示状态" : `服务端只读记录 ${session.account.exportCount} 项`}</Text></View><Text style={styles.infoFormat}>JSON</Text></View>
-              <Pressable accessibilityRole="button" onPress={requestExport} style={({ pressed }) => [styles.secondaryButton, pressed && styles.controlPressed]}><Text style={styles.secondaryButtonText}>{exportState === "preparing" ? "刷新任务状态" : "申请账号数据副本"}</Text></Pressable>
-            </Section>
-
-            <Section title="密码与双重验证" subtitle="密码、TOTP 和恢复设置由身份中心管理">
-              <ActionRow title="密码与登录设备" description="查看登录会话并修改密码" action="前往身份中心" onPress={() => flash("身份中心尚未接入当前开发构建")} />
-              <ActionRow title="双重验证 MFA" description="管理验证器与恢复方式" action="管理" onPress={() => flash("MFA 必须由身份服务完成，App 不读取验证器密钥")} />
-              <ActionRow title="登录会话" description="真实登录、刷新与退出统一由上方安全会话区域处理" action="查看上方" onPress={() => flash("请使用页面上方的真实安全会话操作")} />
-            </Section>
-
-            <Section danger title="注销账号" subtitle="真实申请进入 7 天冷静期，期间可以撤销">
-              <Text style={styles.deleteHelp}>输入“注销账号”后才能继续。店主或管理员需要先完成权限移交。</Text>
-              <TextInput accessibilityHint="输入页面提示的四个汉字后才会启用申请按钮" accessibilityLabel="注销确认文字" value={deletePhrase} onChangeText={setDeletePhrase} placeholder="请输入：注销账号" placeholderTextColor={colors.quiet} style={styles.input} />
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: deletePhrase !== "注销账号" }} disabled={deletePhrase !== "注销账号"} onPress={() => flash("注销确认界面已验证；当前未向服务端提交申请")} style={({ pressed }) => [styles.dangerButton, deletePhrase !== "注销账号" && styles.buttonDisabled, pressed && deletePhrase === "注销账号" && styles.controlPressed]}><Text style={styles.dangerButtonText}>申请注销账号</Text></Pressable>
-            </Section>
+            <AccountRightsSection
+              account={session.account}
+              current={session.status === "authenticated" && session.accountRead.status === "ready"}
+              busy={session.busy}
+              canRefresh={session.status === "authenticated" || session.status === "unverified"}
+              onRefresh={() => void session.verify()}
+            />
+            <Section title={zhCN.accountOverview.securityTitle} subtitle={zhCN.accountOverview.securityBody} />
           </>
         ) : null}
       </ScrollView>
@@ -95,12 +71,8 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
   );
 }
 
-function Section({ title, subtitle, danger = false, children }: { title: string; subtitle: string; danger?: boolean; children: React.ReactNode }) {
-  return <View style={[styles.section, danger && styles.dangerSection]}><Text style={[styles.sectionTitle, danger && styles.dangerTitle]}>{title}</Text><Text style={styles.sectionSubtitle}>{subtitle}</Text><View style={styles.sectionBody}>{children}</View></View>;
-}
-
-function ActionRow({ title, description, action, onPress }: { title: string; description: string; action: string; onPress: () => void }) {
-  return <Pressable accessibilityHint={description} accessibilityLabel={`${title}，${action}`} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.actionRow, pressed && styles.rowPressed]}><View style={styles.rowCopy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowDescription}>{description}</Text></View><Text style={styles.actionText}>{action}</Text></Pressable>;
+function Section({ title, subtitle, children }: { title: string; subtitle: string; children?: React.ReactNode }) {
+  return <View style={styles.section}><Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text><Text style={styles.sectionSubtitle}>{subtitle}</Text>{children ? <View style={styles.sectionBody}>{children}</View> : null}</View>;
 }
 
 function sessionStatusLabel(status: MobileSessionStatus): string {
@@ -175,8 +147,6 @@ function SessionButton({ label, disabled, onPress }: { label: string; disabled: 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 13 },
-  notice: { position: "absolute", top: 78, left: spacing.lg, right: spacing.lg, zIndex: 20, minHeight: 42, borderRadius: radii.pill, backgroundColor: colors.darkGlass, paddingHorizontal: 15, alignItems: "center", justifyContent: "center" },
-  noticeText: { ...typography.small, color: colors.inverse, fontWeight: "800", textAlign: "center" },
   scopeBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: 16 },
   scopeEyebrow: { ...typography.utility, color: colors.inverseQuiet },
   scopeTitle: { ...typography.heading, color: colors.inverse, marginTop: 4 },
@@ -190,7 +160,7 @@ const styles = StyleSheet.create({
   sessionValue: { ...typography.utility, color: colors.rose, flex: 1.7, fontWeight: "800", textAlign: "right" },
   sessionValuePositive: { color: colors.teal },
   sessionActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  sessionButton: { width: "48.5%", minHeight: 46, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 9 },
+  sessionButton: { width: "48.5%", minHeight: 48, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 9 },
   sessionButtonDisabled: { backgroundColor: colors.subduedFill },
   sessionButtonPressed: { opacity: 0.76 },
   sessionButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
@@ -208,27 +178,8 @@ const styles = StyleSheet.create({
   readStateActionPressed: { opacity: 0.7 },
   readStateActionText: { ...typography.label, color: colors.inverse },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: 15, ...shadows.card },
-  dangerSection: { borderWidth: 1, borderColor: "rgba(225,29,72,0.18)" },
   sectionTitle: { ...typography.heading, color: colors.ink },
-  dangerTitle: { color: colors.rose },
   sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: 3 },
   sectionBody: { marginTop: 13, gap: 10 },
-  input: { minHeight: 46, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 13, ...typography.body, color: colors.ink },
-  secondaryButton: { minHeight: 44, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  secondaryButtonText: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
-  rowCopy: { flex: 1, minWidth: 0 },
-  rowTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  rowDescription: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  infoRow: { minHeight: 54, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  infoLabel: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  infoBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  infoFormat: { ...typography.label, color: colors.info, borderRadius: radii.pill, backgroundColor: colors.infoSoft, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs },
-  actionRow: { minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: 10 },
-  actionText: { ...typography.label, color: colors.info, maxWidth: 100, textAlign: "right" },
-  deleteHelp: { ...typography.small, color: colors.muted },
-  dangerButton: { minHeight: 46, borderRadius: radii.md, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center" },
-  dangerButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
-  controlPressed: { opacity: 0.7 },
-  rowPressed: { backgroundColor: colors.raisedSurface },
   buttonDisabled: { opacity: 0.35 },
 });

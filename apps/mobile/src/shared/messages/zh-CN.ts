@@ -1,4 +1,17 @@
 export const zhCN = {
+  accountOverview: {
+    eyebrow: "账号与隐私", title: "管理你的账号信息", body: "查看账号资料、隐私偏好与申请记录。保存后会重新读取最新状态。数据副本、下载、注销和身份中心管理入口暂未开放。",
+    securityTitle: "密码与双重验证", securityBody: "密码、验证器和登录设备由身份中心管理。管理入口暂未开放；当前可用的登录、刷新和退出操作位于本页上方。",
+  },
+  accountRights: {
+    title: "数据副本与注销记录", body: "以下记录来自最近一次账号读取。最多显示 5 条近期数据副本和最近一条注销申请。",
+    refresh: "更新申请记录", refreshing: "正在更新账号记录…", stale: "这些是上次读取的记录。请重新验证账号，确认最新进度。",
+    exportsTitle: "近期数据副本", exportsEmpty: "本次读取没有返回数据副本记录。", exportLabel: "数据副本", exportUnavailable: "数据副本申请与下载入口暂未开放。文件生成状态不代表已经下载到本机。",
+    deletionTitle: "最近注销申请", deletionEmpty: "本次读取没有返回注销申请。", deletionUnavailable: "注销申请与撤销入口暂未开放。计划处理时间不代表注销已完成，请更新记录确认进度。",
+    requested: "申请时间", completed: "生成时间", expires: "标注有效期至", scheduled: "计划处理时间", cancelled: "撤销时间", size: "文件大小", identifier: "记录编号", version: "记录版本", unknown: "未提供", bytes: "字节", utc: "UTC",
+    exportStatus: { pending: "等待生成", processing: "正在生成", ready: "文件已生成", failed: "生成失败", cancelled: "申请已取消", expired: "文件已过期" },
+    deletionStatus: { scheduled: "等待处理", executing: "正在注销", cancelled: "申请已撤销", completed: "注销已完成", failed: "注销处理失败" },
+  },
   accountWrites: {
     unconfirmed: "上次保存尚未确认。已保留原内容、版本和请求，请核对原保存结果。",
     versionConflict: "服务器记录已更新。请采用服务端值后，再编辑并保存。",

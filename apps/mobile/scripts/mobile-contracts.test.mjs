@@ -24,6 +24,7 @@ import "./credential-session-store.test.mjs";
 import "./credential-operation-coordinator.test.mjs";
 import "./request-lifetime.test.mjs";
 import "./access-session-recovery.test.mjs";
+import "./account-rights.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -3754,7 +3755,7 @@ test("uses owned scalable icons and visible pressed feedback on P1 account and c
 
   assert.match(icons, /importantForAccessibility="no-hide-descendants"/);
   assert.match(accountWrites, /style=\{\(\{ pressed \}\) => \[styles\.toggleRow, disabled && styles\.controlDisabled, pressed && !disabled && styles\.controlPressed\]\}/);
-  assert.match(account, /styles\.controlPressed/);
+  assert.match(account, /pressed && !disabled && styles\.sessionButtonPressed/);
   assert.match(accountWrites, /accessibilityRole="switch"/);
   for (const source of [discover, market, commerce, profile]) {
     assert.match(source, /<AppIcon/);
@@ -4047,11 +4048,10 @@ test("connects real profile and preference writes while keeping sensitive accoun
   const capability = await readFile(new URL("../src/platform/runtime/capabilityResult.ts", import.meta.url), "utf8");
   const copy = `${account}\n${writes}\n${controller}\n${profile}`;
 
-  assert.match(account, /REAL SESSION · REAL PROFILE\/PREFERENCES/);
-  assert.match(account, /账号资料与偏好已接真实 Staging/);
-  assert.match(account, /不会伪造服务端成功/);
-  assert.match(account, /导出、MFA 与注销仍未接写操作/);
-  assert.match(account, /当前未向服务端提交申请/);
+  assert.match(account, /zhCN\.accountOverview\.body/);
+  assert.match(account, /<AccountRightsSection/);
+  assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
+  assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
   assert.match(account, /远端退出并清除/);
   assert.match(account, /Request ID/);
   assert.match(writes, /保存后强制重读/);
@@ -4331,14 +4331,15 @@ test("keeps remaining local write states visibly bounded and clears preview time
 
 test("cancels keyed local preview timers on replacement, route change, dismiss, and unmount", async () => {
   const hook = await readFile(new URL("../src/shared/lifecycle/useManagedTimeouts.ts", import.meta.url), "utf8");
+  const account = await readFile(new URL("../src/features/account/AccountCenterScreen.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(account, /useManagedTimeouts|setTimeout|scheduleTimeout/);
   const timedSources = await Promise.all([
-    "../src/features/account/AccountCenterScreen.tsx",
     "../src/features/create/CreateScreen.tsx",
     "../src/features/creation/CreationFlowScreen.tsx",
     "../src/features/studio/StudioScreen.tsx",
   ].map((path) => readFile(new URL(path, import.meta.url), "utf8")));
-  const create = timedSources[1];
-  const creation = timedSources[2];
+  const create = timedSources[0];
+  const creation = timedSources[1];
 
   assert.match(hook, /new Map<string, ManagedTimer>/);
   assert.match(hook, /if \(currentTimer !== undefined\) clearTimeout\(currentTimer\)/);

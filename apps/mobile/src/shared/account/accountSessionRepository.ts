@@ -1,5 +1,6 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { MobileApiClient, MobileApiResponse } from "../../platform/network/apiClient.ts";
+import { decodeAccountRights, type MobileAccountDeletion, type MobileAccountExport } from "./accountRights.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
@@ -27,6 +28,8 @@ export type MobileAccountCenter = {
   readonly preferences: MobileAccountPreferences;
   readonly exportCount: number;
   readonly hasDeletionRequest: boolean;
+  readonly exports: readonly MobileAccountExport[];
+  readonly deletion: MobileAccountDeletion | null;
 };
 
 export type VerifiedMobileAccount = {
@@ -227,40 +230,13 @@ function decodePreferences(value: unknown): MobileAccountPreferences {
 
 function decodeAccountCenter(value: unknown): MobileAccountCenter {
   const center = record(value, "账号中心");
-  if (!Array.isArray(center.exports)) throw protocolError("账号导出列表格式无效。 ");
-  for (const [index, exportValue] of center.exports.entries()) {
-    const exportRecord = record(exportValue, `账号导出记录 ${index + 1}`);
-    stringValue(exportRecord.id, "导出标识");
-    const exportStatus = stringValue(exportRecord.status, "导出状态");
-    if (!(["pending", "processing", "ready", "failed", "cancelled", "expired"] as const).includes(exportStatus as "pending")) {
-      throw protocolError("账号导出状态格式无效。 ");
-    }
-    if (exportRecord.format !== "json") throw protocolError("账号导出格式无效。 ");
-    stringValue(exportRecord.requested_at, "导出申请时间");
-    nullableString(exportRecord.completed_at, "导出完成时间");
-    nullableString(exportRecord.expires_at, "导出过期时间");
-    if (exportRecord.size_bytes !== null && (!Number.isInteger(exportRecord.size_bytes) || Number(exportRecord.size_bytes) < 0)) {
-      throw protocolError("账号导出文件大小格式无效。 ");
-    }
-    nullableString(exportRecord.error_code, "导出错误码");
-  }
-  if (center.deletion !== null) {
-    const deletion = record(center.deletion, "账号注销申请");
-    stringValue(deletion.id, "注销申请标识");
-    const deletionStatus = stringValue(deletion.status, "注销申请状态");
-    if (!(["scheduled", "executing", "cancelled", "completed", "failed"] as const).includes(deletionStatus as "scheduled")) {
-      throw protocolError("账号注销申请状态格式无效。 ");
-    }
-    positiveInteger(deletion.version, "注销申请版本");
-    stringValue(deletion.requested_at, "注销申请时间");
-    stringValue(deletion.scheduled_for, "计划注销时间");
-    nullableString(deletion.cancelled_at, "注销取消时间");
-  }
+  const rights = decodeAccountRights(center.exports, center.deletion);
   return {
     profile: decodeProfile(center.profile),
     preferences: decodePreferences(center.preferences),
-    exportCount: center.exports.length,
-    hasDeletionRequest: center.deletion !== null,
+    exportCount: rights.exports.length,
+    hasDeletionRequest: rights.deletion !== null,
+    ...rights,
   };
 }
 
