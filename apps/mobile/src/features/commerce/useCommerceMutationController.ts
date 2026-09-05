@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import {
@@ -7,6 +7,9 @@ import {
 } from "../../shared/commerce/commerceMutationState.ts";
 import { refreshCommerceMutationAuthority } from "../../shared/commerce/commerceMutationRecovery.ts";
 import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
+import { mobileApi } from "../../shared/api/mobileApi.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { createSessionBoundCommerceMutationRepository, type CommerceMutationRepository } from "../../shared/commerce/commerceSessionRepository.ts";
 
 export type CommerceMutationOperation =
   | "commerce-address-create"
@@ -46,8 +49,8 @@ type MutationCommand<T> = {
   readonly operation: CommerceMutationOperation;
   readonly targetId?: string | null;
   readonly successMessage: string;
-  mutate(idempotencyKey: string): Promise<void>;
-  readAuthority(): Promise<T>;
+  mutate(idempotencyKey: string, repository: CommerceMutationRepository): Promise<void>;
+  readAuthority(repository: CommerceMutationRepository): Promise<T>;
   acceptAuthority(value: T): void;
   verifyAuthority(value: T): void;
 };
@@ -56,36 +59,50 @@ export function useCommerceMutationController(sessionBinding: string | null) {
   const [boundFeedback, setBoundFeedback] = useState<BoundFeedback>(() => ({ sessionBinding, value: { status: "idle" } }));
   const pending = useRef<PendingOperation | null>(null);
   const retryCommand = useRef<MutationCommand<unknown> | null>(null);
-  const inFlight = useRef(false);
+  const inFlight = useRef<object | null>(null);
   const mounted = useRef(true);
   const binding = useRef(sessionBinding);
+  const lifetime = useRef(0);
+  const [scope, setScope] = useState<{ readonly binding: string | null; readonly lifetime: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    mounted.current = true;
+    lifetime.current++;
+    setScope({ binding: sessionBinding, lifetime: lifetime.current });
     binding.current = sessionBinding;
     pending.current = null;
     retryCommand.current = null;
+    inFlight.current = null;
+    setBoundFeedback({ sessionBinding, value: { status: "idle" } });
+    return () => { mounted.current = false; lifetime.current++; binding.current = null; pending.current = null; retryCommand.current = null; };
   }, [sessionBinding]);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
 
   const publishFeedback = useCallback((value: CommerceMutationFeedback) => {
     setBoundFeedback({ sessionBinding, value });
   }, [sessionBinding]);
 
   const reset = useCallback(() => {
+    if (!scope || scope.lifetime !== lifetime.current || inFlight.current || pending.current || retryCommand.current) return false;
     pending.current = null;
     retryCommand.current = null;
     publishFeedback({ status: "idle" });
-  }, [publishFeedback]);
+    return true;
+  }, [publishFeedback, scope]);
 
-  const execute = useCallback(async <T,>(command: MutationCommand<T>): Promise<CommerceMutationOutcome> => {
-    if (inFlight.current) return "failure";
-    inFlight.current = true;
+  const executeCommand = useCallback(async <T,>(command: MutationCommand<T>, retrying: boolean): Promise<CommerceMutationOutcome> => {
+    if (inFlight.current || !mounted.current || !sessionBinding || sessionBinding.length < 16 || binding.current !== sessionBinding
+      || !scope || scope.binding !== sessionBinding || scope.lifetime !== lifetime.current
+      || (pending.current !== null && (!retrying || retryCommand.current !== command))) return "failure";
+    const ticket = {};
+    inFlight.current = ticket;
     const targetId = command.targetId ?? null;
     const currentBinding = sessionBinding;
+    const currentLifetime = lifetime.current;
+    const isCurrent = () => mounted.current && binding.current === currentBinding && lifetime.current === currentLifetime;
+    const repository = createSessionBoundCommerceMutationRepository(mobileApi, currentBinding, () => isCurrent() ? currentBinding : null, {
+      publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined,
+    });
+    let receiptVerified = false;
     try {
       const previous = pending.current;
       const createLike = command.operation === "commerce-address-create" || command.operation === "commerce-cart-add";
@@ -97,17 +114,25 @@ export function useCommerceMutationController(sessionBinding: string | null) {
       pending.current = { fingerprint: command.fingerprint, idempotencyKey, operation: command.operation };
       retryCommand.current = command as unknown as MutationCommand<unknown>;
       publishFeedback({ status: "submitting", operation: command.operation, targetId });
-      await command.mutate(idempotencyKey);
-      const authoritative = await command.readAuthority();
+      if (!isCurrent()) return "failure";
+      await command.mutate(idempotencyKey, repository);
+      if (!isCurrent()) return "failure";
+      receiptVerified = true;
+      const authoritative = await command.readAuthority(repository);
+      if (!isCurrent()) return "failure";
       command.verifyAuthority(authoritative);
-      if (!mounted.current || binding.current !== currentBinding) return "failure";
+      if (!isCurrent()) return "failure";
       command.acceptAuthority(authoritative);
+      if (!isCurrent()) return "failure";
       pending.current = null;
       retryCommand.current = null;
       publishFeedback({ status: "success", message: command.successMessage, operation: command.operation, targetId });
       return "success";
     } catch (error) {
-      const failure = classifyCommerceMutationFailure(error);
+      if (!isCurrent()) return "failure";
+      const classified = classifyCommerceMutationFailure(error);
+      const failure = receiptVerified && classified.retryPolicy === "none"
+        ? { ...classified, retryPolicy: "same-key" as const } : classified;
       if (failure.retryPolicy !== "same-key") {
         pending.current = null;
         retryCommand.current = null;
@@ -115,29 +140,33 @@ export function useCommerceMutationController(sessionBinding: string | null) {
       let authorityRefreshed = false;
       let authorityRefreshFailure: CommerceReadFailure | null = null;
       if (failure.retryPolicy === "refresh") {
-        const refresh = await refreshCommerceMutationAuthority(command.readAuthority);
+        const refresh = await refreshCommerceMutationAuthority(() => command.readAuthority(repository));
+        if (!isCurrent()) return "failure";
         if (refresh.status === "success") {
-          if (mounted.current && binding.current === currentBinding) {
+          if (isCurrent()) {
             command.acceptAuthority(refresh.authority);
+            if (!isCurrent()) return "failure";
             authorityRefreshed = true;
           }
         } else {
           authorityRefreshFailure = refresh.failure;
         }
       }
-      if (mounted.current && binding.current === currentBinding) {
+      if (isCurrent()) {
         publishFeedback({ status: "failure", operation: command.operation, targetId, authorityRefreshed, authorityRefreshFailure, ...failure });
       }
       return authorityRefreshed ? "conflict-refreshed" : "failure";
     } finally {
-      inFlight.current = false;
+      if (inFlight.current === ticket) inFlight.current = null;
     }
-  }, [publishFeedback, sessionBinding]);
+  }, [publishFeedback, sessionBinding, scope]);
+
+  const execute = useCallback(<T,>(command: MutationCommand<T>) => executeCommand(command, false), [executeCommand]);
 
   const retry = useCallback(async (): Promise<CommerceMutationOutcome> => {
     const command = retryCommand.current;
-    return command ? execute(command) : "failure";
-  }, [execute]);
+    return command ? executeCommand(command, true) : "failure";
+  }, [executeCommand]);
 
   const feedback: CommerceMutationFeedback = boundFeedback.sessionBinding === sessionBinding
     ? boundFeedback.value

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { commerceRepository } from "../../shared/commerce/commerce.ts";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { assertCartDeletionAuthority, assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
@@ -17,7 +17,7 @@ import { useCommerceMutationController } from "./useCommerceMutationController.t
 export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly onBack: () => void; readonly onCheckout: () => void; readonly onMarket: () => void }) {
   const session = useMobileSession();
   const cart = useCommerceCart();
-  const mutation = useCommerceMutationController(session.sessionBinding);
+  const mutation = useCommerceMutationController(resolveCommerceReadSession(session).binding);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
 
   return (
@@ -59,8 +59,8 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       operation: "commerce-cart-update",
       targetId: item.id,
       successMessage: `数量已更新为 ${quantity}，并完成服务端权威重读。`,
-      mutate: async (key) => { written = await commerceRepository.updateCartItem(item.id, { quantity, customization: item.customization }, item.updatedAt, key); },
-      readAuthority: () => commerceRepository.listCartSnapshot(),
+      mutate: async (key, commerceRepository) => { written = await commerceRepository.updateCartItem(item.id, { quantity, customization: item.customization }, item.updatedAt, key); },
+      readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
       verifyAuthority: (authoritative) => assertCartMutationAuthority({
         productId: item.productId,
@@ -77,8 +77,8 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       operation: "commerce-cart-delete",
       targetId: item.id,
       successMessage: "商品已移出购物车，并完成服务端权威重读。",
-      mutate: (key) => commerceRepository.removeCartItem(item.id, item.updatedAt, key),
-      readAuthority: () => commerceRepository.listCartSnapshot(),
+      mutate: (key, commerceRepository) => commerceRepository.removeCartItem(item.id, item.updatedAt, key),
+      readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
       verifyAuthority: (authoritative) => assertCartDeletionAuthority(item.id, authoritative),
     });

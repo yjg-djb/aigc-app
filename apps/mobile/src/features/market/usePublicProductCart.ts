@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
-import { commerceRepository } from "../../shared/commerce/commerce.ts";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceCartItem } from "../../shared/commerce/commerceTypes.ts";
@@ -16,7 +16,7 @@ function sameLine(item: CommerceCartItem, productId: string, variantId: string |
 export function usePublicProductCart(product: PublicProduct) {
   const session = useMobileSession();
   const cart = useCommerceCart();
-  const mutation = useCommerceMutationController(session.sessionBinding);
+  const mutation = useCommerceMutationController(resolveCommerceReadSession(session).binding);
   const [selection, setSelection] = useState<{ readonly productId: string; readonly variantId: string | null }>({ productId: product.id, variantId: null });
   const selectedVariantId = selection.productId === product.id ? selection.variantId : null;
   const selectedVariant = product.variants.find((variant) => variant.id === selectedVariantId) ?? null;
@@ -41,8 +41,8 @@ export function usePublicProductCart(product: PublicProduct) {
       operation: "commerce-cart-add",
       targetId: `${product.id}:${targetVariantId ?? "base"}`,
       successMessage: "商品已加入购物车，并完成服务端权威重读。",
-      mutate: async (key) => { written = await commerceRepository.addCartItem(input, key); },
-      readAuthority: () => commerceRepository.listCartSnapshot(),
+      mutate: async (key, commerceRepository) => { written = await commerceRepository.addCartItem(input, key); },
+      readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
       acceptAuthority: cart.acceptAuthoritative,
       verifyAuthority: (authoritative) => assertCartMutationAuthority({
         productId: product.id,

@@ -9,6 +9,7 @@ import "./ai-task-presentation.test.mjs";
 import "./ai-design-draft.test.mjs";
 import "./payment-presentation.test.mjs";
 import "./commerce-read-session.test.mjs";
+import "./commerce-mutation-session.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -1979,7 +1980,7 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(cartHook, /useCommerceCart\(\)/);
   assert.match(cartHook, /operation: "commerce-cart-add"/);
   assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
-  assert.match(cartHook, /readAuthority: \(\) => commerceRepository\.listCartSnapshot\(\)/);
+  assert.match(cartHook, /readAuthority: \(commerceRepository\) => commerceRepository\.listCartSnapshot\(\)/);
   assert.match(cartHook, /assertCartMutationAuthority/);
   assert.match(cartHook, /variantId: targetVariantId/);
   assert.match(cartHook, /customization: \{\}/);
@@ -3870,7 +3871,9 @@ test("wires versioned address and cart writes through receipts and authoritative
   assert.match(controller, /createSessionBoundFingerprintIdempotencyKey/);
   assert.match(controller, /retryCommand/);
   assert.match(controller, /inFlight\.current/);
-  assert.match(controller, /command\.readAuthority\(\)/);
+  assert.match(controller, /command\.readAuthority\(repository\)/);
+  assert.match(controller, /createSessionBoundCommerceMutationRepository/);
+  assert.doesNotMatch(`${addresses}\n${cart}`, /import \{ commerceRepository \}/);
   assert.match(controller, /failure\.retryPolicy === "refresh"/);
   assert.match(addresses, /assertAddressMutationAuthority/);
   assert.match(addresses, /assertAddressDeletionAuthority/);
@@ -3893,7 +3896,7 @@ test("surfaces failed commerce conflict rereads without losing the write error",
     readFile(new URL("../src/features/commerce/useCommerceMutationController.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/shared/commerce/commerceMutationRecovery.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(controller, /refreshCommerceMutationAuthority\(command\.readAuthority\)/);
+  assert.match(controller, /refreshCommerceMutationAuthority\(\(\) => command\.readAuthority\(repository\)\)/);
   assert.match(controller, /authorityRefreshFailure/);
   assert.match(recovery, /classifyCommerceReadFailure\(error\)/);
   assert.doesNotMatch(`${controller}\n${recovery}`, /catch \{\s*authorityRefreshed = false;/);

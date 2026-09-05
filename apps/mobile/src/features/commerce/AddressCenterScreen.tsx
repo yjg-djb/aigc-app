@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentProps, type Ref, type RefObject } from 
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { commerceRepository } from "../../shared/commerce/commerce.ts";
+import { resolveCommerceReadSession } from "../../shared/commerce/commerceReadSession.ts";
 import { assertAddressDeletionAuthority, assertAddressMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceAddress, CommerceAddressInput } from "../../shared/commerce/commerceTypes.ts";
@@ -64,10 +64,14 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
 export function AddressCenterScreen({ onBack }: { readonly onBack: () => void }) {
   const session = useMobileSession();
   const addresses = useCommerceAddresses();
-  const mutation = useCommerceMutationController(session.sessionBinding);
+  const mutation = useCommerceMutationController(resolveCommerceReadSession(session).binding);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [errors, setErrors] = useState<Readonly<Partial<Record<AddressField, string>>>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editorBinding, setEditorBinding] = useState(session.sessionBinding);
+  if (editorBinding !== session.sessionBinding) {
+    setEditorBinding(session.sessionBinding); setEditor(null); setErrors({}); setConfirmDeleteId(null);
+  }
   const firstInput = useRef<TextInput>(null);
   const phoneInput = useRef<TextInput>(null);
   const detailInput = useRef<TextInput>(null);
@@ -113,12 +117,12 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       operation: base ? "commerce-address-update" : "commerce-address-create",
       targetId: base?.id ?? null,
       successMessage: base ? "收货地址已保存，并完成服务端权威重读。" : "收货地址已创建，并完成服务端权威重读。",
-      mutate: async (key) => {
+      mutate: async (key, commerceRepository) => {
         written = base
           ? await commerceRepository.updateAddress(base.id, input, base.updatedAt, key)
           : await commerceRepository.createAddress(input, key);
       },
-      readAuthority: () => commerceRepository.listAddresses(),
+      readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
       acceptAuthority: addresses.acceptAuthoritative,
       verifyAuthority: (items) => assertAddressMutationAuthority(input, written, items, base ? "update" : "create"),
     });
@@ -131,8 +135,8 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       operation: "commerce-address-delete",
       targetId: address.id,
       successMessage: "收货地址已删除，并完成服务端权威重读。",
-      mutate: (key) => commerceRepository.deleteAddress(address.id, address.updatedAt, key),
-      readAuthority: () => commerceRepository.listAddresses(),
+      mutate: (key, commerceRepository) => commerceRepository.deleteAddress(address.id, address.updatedAt, key),
+      readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
       acceptAuthority: addresses.acceptAuthoritative,
       verifyAuthority: (items) => assertAddressDeletionAuthority(address.id, items),
     });
