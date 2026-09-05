@@ -21,8 +21,10 @@ import {
   readStoredMobileSession,
   readStoredMobileSessionSummary,
   writeStoredMobileSession,
+  StoredSessionConflictError,
   type StoredMobileSession,
   type StoredMobileSessionSummary,
+  type StoredSessionMatch,
 } from "./credentialStore.ts";
 import { mobileOidcConfiguration } from "./oidcContract.ts";
 import type { MobileApiSessionProvider, MobileSessionRecoveryFailureKind } from "./sessionContract.ts";
@@ -53,6 +55,7 @@ export type MobileSessionErrorCode =
   | "TOKEN_EXCHANGE_FAILED"
   | "SESSION_MISSING"
   | "SESSION_READ_FAILED"
+  | "SESSION_SUPERSEDED"
   | "REFRESH_FAILED"
   | "REFRESH_REJECTED"
   | "CREDENTIAL_WRITE_FAILED"
@@ -86,6 +89,23 @@ function configuredOidc() {
     throw new MobileSessionError("AUTH_CONFIGURATION_UNAVAILABLE", mobileOidcConfiguration.message, { kind: "configuration" });
   }
   return mobileOidcConfiguration;
+}
+
+function supersededSession(cause: StoredSessionConflictError): MobileSessionError {
+  return new MobileSessionError("SESSION_SUPERSEDED", "本机会话已发生变化，旧操作未修改当前凭据，请重新读取账号状态。", {
+    cause,
+    kind: "authentication",
+    sessionInvalidated: false,
+  });
+}
+
+async function clearMatchingSession(expected: StoredSessionMatch | null): Promise<void> {
+  try {
+    await clearStoredMobileSession(expected);
+  } catch (cause) {
+    if (cause instanceof StoredSessionConflictError) throw supersededSession(cause);
+    throw cause;
+  }
 }
 
 function verifiedProviderEndpoint(value: string | undefined, name: string, issuer: string): string {
@@ -261,7 +281,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       }, discovery);
     } catch (error) {
       if (error instanceof TokenError && error.code === "invalid_grant") {
-        await clearStoredMobileSession();
+        await clearMatchingSession(previous);
         throw new MobileSessionError("REFRESH_REJECTED", "登录会话已失效，本机旧凭据已清理，请重新登录。", {
           cause: error,
           kind: "authentication",
@@ -277,9 +297,10 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
 
     try {
       const session = storedSessionFromTokenResponse(tokenResponse, previous.sessionBinding, previous);
-      await writeStoredMobileSession(session);
+      await writeStoredMobileSession(session, previous);
       return session.accessToken;
     } catch (cause) {
+      if (cause instanceof StoredSessionConflictError) throw supersededSession(cause);
       throw new MobileSessionError("CREDENTIAL_WRITE_FAILED", "刷新后的凭据无法安全写入，本机未保留不完整会话，请重新登录。", {
         cause,
         kind: "authentication",
@@ -300,7 +321,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   async signOut(): Promise<MobileSessionOperationResult> {
     const session = await readSession();
     if (!session) {
-      await clearStoredMobileSession();
+      await clearMatchingSession(null);
       return {
         summary: { present: false, expiresAt: null, sessionBinding: null },
         browserSessionEnded: null,
@@ -347,7 +368,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       throw new MobileSessionError("LOGOUT_FAILED", "身份服务未确认 Refresh Token 撤销，本机会话仍保留以便重试。 ", { kind: "server", retryable: true });
     }
 
-    await clearStoredMobileSession();
+    await clearMatchingSession(session);
     return {
       summary: { present: false, expiresAt: null, sessionBinding: null },
       browserSessionEnded,

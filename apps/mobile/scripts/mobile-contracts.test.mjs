@@ -19,6 +19,7 @@ import "./ai-design-list.test.mjs";
 import "./account-write-scope.test.mjs";
 import "./account-edit-session.test.mjs";
 import "./mobile-session-lifecycle.test.mjs";
+import "./credential-session-store.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -4102,9 +4103,10 @@ test("renders explicit account loading, 401, offline, error, retry, and accessib
 });
 
 test("routes approved OIDC and SecureStore only through the platform adapter and formal provider", async () => {
-  const [adapter, store, continuationStore, provider, repository, wiredRepository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
+  const [adapter, store, storeCore, continuationStore, provider, repository, wiredRepository, account, app, apiClient, mobileApi, packageJson, appConfig, eas] = await Promise.all([
     readFile(new URL("../src/platform/auth/mobileOidcAdapter.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/credentialStore.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/platform/auth/credentialSessionStore.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/protectedLinkContinuationStore.ts", import.meta.url), "utf8"),
     readFile(new URL("../src/platform/auth/MobileSessionProvider.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/shared/account/accountSessionRepository.ts", import.meta.url), "utf8"),
@@ -4133,10 +4135,17 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.doesNotMatch(adapter, /clientSecret|console\.|\bfetch\s*\(/);
   assert.match(store, /expo-secure-store/);
   assert.match(store, /WHEN_UNLOCKED_THIS_DEVICE_ONLY/);
-  assert.match(store, /ACCESS_TOKEN_KEY/);
-  assert.match(store, /REFRESH_TOKEN_KEY/);
-  assert.match(store, /if \(!serializedMetadata\) \{\s*await clearSessionKeys\(\)/);
-  assert.doesNotMatch(store, /AsyncStorage|console\.|JSON\.stringify\(session\)/);
+  assert.match(store, /const store = createCredentialSessionStore\(/);
+  for (const operation of ["getItemAsync", "setItemAsync", "deleteItemAsync"]) {
+    assert.match(store, new RegExp(`SecureStore\\.${operation}\\([^\\n]+secureOptions\\)`));
+  }
+  assert.match(storeCore, /ACCESS_TOKEN_KEY/);
+  assert.match(storeCore, /REFRESH_TOKEN_KEY/);
+  assert.match(storeCore, /if \(!serializedMetadata\) \{\s*await clearSessionKeys\(\)/);
+  assert.doesNotMatch(store + storeCore, /AsyncStorage|console\.|JSON\.stringify\(session\)/);
+  assert.match(adapter, /await writeStoredMobileSession\(session, previous\)/);
+  assert.match(adapter, /await clearMatchingSession\(previous\)/);
+  assert.match(adapter, /await clearMatchingSession\(session\)/);
   assert.match(continuationStore, /PENDING_PROTECTED_LINK_KEY/);
   assert.match(continuationStore, /consumeProtectedLinkContinuation/);
   assert.match(continuationStore, /removeStoredContinuation\(\)/);
