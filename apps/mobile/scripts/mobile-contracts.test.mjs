@@ -6,6 +6,7 @@ import "./profile-presentation.test.mjs";
 import "./payment-contracts.test.mjs";
 import "./payment-confirmation.test.mjs";
 import "./ai-task-presentation.test.mjs";
+import "./ai-design-draft.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";

@@ -5,6 +5,8 @@ let mutationSequence = 0;
 export type MobileMutationOperation =
   | "ai-generation-create"
   | "ai-generation-cancel"
+  | "ai-design-session-create"
+  | "ai-design-intent"
   | "account-profile"
   | "account-preferences"
   | "commerce-address-create"
