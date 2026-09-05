@@ -10,7 +10,7 @@ const buyerB:IdentityPrincipal={...buyerA,accountId:"a2000000-0000-4000-8000-000
 const admin:IdentityPrincipal={...buyerA,accountId:"a3000000-0000-4000-8000-000000000003",subject:"admin",email:"admin@example.test",displayName:"管理员",role:"admin",assuranceLevel:"aal2"};
 const input={title:"纪念吊坠",productType:"首饰",prompt:"保留吊坠结构，使用银色和蓝色材质细节",referenceImage:"data:image/png;base64,aW1hZ2U="};
 
-function engine(generate:AiProviderEngine["generate"]):AiProviderEngine{return{configured:true,provider:"test",model:"test-image-v1",generate,guide:async()=>({mode:"test",status:"ready_to_generate"})};}
+function engine(generate:AiProviderEngine["generate"]):AiProviderEngine{return{configured:true,designDemoAllowed:true,provider:"test",model:"test-image-v1",generate,guide:async()=>({mode:"test",status:"ready_to_generate"})};}
 const successEngine=engine(async(_input,_kind,_userId,generationId)=>({imageUrl:`https://assets.test/${generationId}.webp`,storagePath:`private/${generationId}.webp`,provider:"test",model:"test-image-v1",mode:"live",providerRequestId:`request-${generationId}`}));
 
 describe("AI generation service",()=>{
