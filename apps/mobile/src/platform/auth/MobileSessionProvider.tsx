@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   type MobileAccountCenter,
@@ -7,8 +7,7 @@ import {
   type VerifiedMobileAccountMutation,
 } from "../../shared/account/accountSessionRepository.ts";
 import {
-  updateMobileAccountPreferences,
-  updateMobileAccountProfile,
+  createMobileAccountWriteScope,
   verifyMobileAccount,
 } from "../../shared/account/mobileAccountSessionRepository.ts";
 import { registerMobileApiSessionProvider } from "../../shared/api/mobileApi.ts";
@@ -96,7 +95,17 @@ function isAccountVersionConflict(error: unknown): boolean {
 
 export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<MobileSessionState>(initialState);
-  const mutationInFlight = useRef(false);
+  const mutationInFlight = useRef<object | null>(null);
+  const [writeRevision, setWriteRevision] = useState(0);
+  const [writeScope, setWriteScope] = useState<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
+  const writeScopeRef = useRef<ReturnType<typeof createMobileAccountWriteScope> | null>(null);
+  const writeBinding = state.status === "authenticated" && state.accountRead.status === "ready"
+    && (state.operation === null || state.operation === "update-profile" || state.operation === "update-preferences") ? state.sessionBinding : null;
+  useLayoutEffect(() => {
+    const scope = writeBinding ? createMobileAccountWriteScope(writeBinding, () => mobileOidcAdapter.readSummary()) : null;
+    writeScopeRef.current = scope; setWriteScope(scope);
+    return () => { scope?.dispose(); if (writeScopeRef.current === scope) { writeScopeRef.current = null; mutationInFlight.current = null; } };
+  }, [writeBinding, writeRevision]);
 
   useEffect(() => {
     let active = true;
@@ -150,6 +159,9 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     operation: Exclude<MobileSessionOperation, "sign-out" | null>,
     prepare: () => Promise<SessionSummary>,
   ) => {
+    writeScopeRef.current?.dispose();
+    writeScopeRef.current = null; mutationInFlight.current = null;
+    setWriteRevision(value => value + 1);
     setState((current) => ({
       ...current,
       operation,
@@ -189,6 +201,9 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   }, [runVerifiedOperation]);
 
   const signOut = useCallback(async () => {
+    writeScopeRef.current?.dispose();
+    writeScopeRef.current = null; mutationInFlight.current = null;
+    setWriteRevision(value => value + 1);
     setState((current) => ({ ...current, operation: "sign-out", message: "正在结束远端会话并撤销凭据…" }));
     try {
       const result = await mobileOidcAdapter.signOut();
@@ -218,8 +233,10 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const runAccountMutation = useCallback(async (
     operation: "update-profile" | "update-preferences",
     expectedSessionBinding: string,
+    scope: ReturnType<typeof createMobileAccountWriteScope> | null,
     mutate: () => Promise<VerifiedMobileAccountMutation>,
   ): Promise<VerifiedMobileAccountMutation> => {
+    if (!scope?.isActive() || writeScopeRef.current !== scope) throw new MobileApiError({ kind: "authentication", code: "ACCOUNT_SESSION_CHANGED", message: "账号保存所属的会话已结束，请重新验证。" });
     if (mutationInFlight.current) {
       throw new MobileApiError({
         kind: "configuration",
@@ -227,13 +244,15 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         message: "另一个账号保存操作仍在进行，请等待其完成。",
       });
     }
-    mutationInFlight.current = true;
+    const ticket = {}; mutationInFlight.current = ticket;
+    const current = () => scope.isActive() && writeScopeRef.current === scope && mutationInFlight.current === ticket;
     setState((current) => ({
       ...current,
       operation,
       message: operation === "update-profile" ? "正在保存资料并重读服务端…" : "正在保存偏好并重读服务端…",
     }));
     try {
+      await scope.assertSession();
       const result = await mutate();
       const currentSummary = await mobileOidcAdapter.readSummary().catch((cause): never => {
         throw new MobileApiError({
@@ -244,12 +263,14 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         });
       });
       if (!currentSummary.present || currentSummary.sessionBinding !== expectedSessionBinding) {
+        scope.dispose();
         throw new MobileApiError({
           kind: "authentication",
           code: "ACCOUNT_SESSION_CHANGED",
           message: "保存期间安全会话已经结束或切换；已丢弃迟到的账号结果，请重新验证。",
         });
       }
+      if (!current()) throw new MobileApiError({ kind: "authentication", code: "ACCOUNT_SESSION_CHANGED", message: "已丢弃旧会话的账号保存结果。" });
       setState((current) => ({
         ...current,
         status: "authenticated",
@@ -264,9 +285,16 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
       }));
       return result;
     } catch (error) {
+      if (!current()) {
+        // A local credential mismatch closes this scope. It cannot clear a replacement identity operation.
+        if (writeScopeRef.current === scope && mutationInFlight.current === ticket) setState(previous => previous.sessionBinding === expectedSessionBinding
+          ? { ...initialState, status: "unverified", accountRead: mobileAccountAuthenticationRequired(), message: "安全会话已变化，账号保存尚未确认，请重新验证。" } : previous);
+        throw error;
+      }
       if (isAccountVersionConflict(error)) {
         try {
-          const verified = await verifyMobileAccount();
+          const verified = await scope.repository.verify();
+          if (!current()) throw error;
           setState((current) => ({
             ...current,
             status: "authenticated",
@@ -278,6 +306,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
             message: "检测到其他设备的更新，已重读服务端；当前输入尚未提交。",
           }));
         } catch (reconcileError) {
+          if (!current()) throw reconcileError;
           const message = describeMobileSessionError(reconcileError);
           setState((current) => ({
             ...current,
@@ -299,6 +328,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         const summary = await mobileOidcAdapter.readSummary().catch(
           (): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }),
         );
+        if (!current()) throw error;
         setState({
           ...initialState,
           status: summary.present ? "unverified" : "signed-out",
@@ -317,7 +347,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
       }
       throw error;
     } finally {
-      mutationInFlight.current = false;
+      if (mutationInFlight.current === ticket) mutationInFlight.current = null;
     }
   }, []);
 
@@ -329,8 +359,9 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         message: "请先验证真实账号后再保存资料。",
       });
     }
-    return runAccountMutation("update-profile", state.sessionBinding, () => updateMobileAccountProfile(input));
-  }, [runAccountMutation, state.account, state.sessionBinding, state.status]);
+    const command = { ...input };
+    return runAccountMutation("update-profile", state.sessionBinding, writeScope, () => writeScope!.repository.updateProfile(command));
+  }, [runAccountMutation, state.account, state.sessionBinding, state.status, writeScope]);
 
   const updatePreferences = useCallback(async (input: MobileAccountPreferencesUpdate) => {
     if (state.status !== "authenticated" || !state.account || !state.sessionBinding) {
@@ -340,8 +371,9 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         message: "请先验证真实账号后再保存偏好。",
       });
     }
-    return runAccountMutation("update-preferences", state.sessionBinding, () => updateMobileAccountPreferences(input));
-  }, [runAccountMutation, state.account, state.sessionBinding, state.status]);
+    const command = { ...input };
+    return runAccountMutation("update-preferences", state.sessionBinding, writeScope, () => writeScope!.repository.updatePreferences(command));
+  }, [runAccountMutation, state.account, state.sessionBinding, state.status, writeScope]);
 
   const value = useMemo<MobileSessionContextValue>(() => ({
     ...state,
