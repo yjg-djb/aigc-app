@@ -18,7 +18,8 @@ const wire = { id: uuid(1), order_no: "SYNTHETIC-ORDER", status: "pending_paymen
 const order = decodeCommerceOrder(wire);
 const input = { addressId: uuid(8), expectedCartVersion: uuid(9), items: [{ productId: uuid(4), variantId: null, quantity: 1, expectedPriceVersion: uuid(7), customization: wire.order_items[0].customization }] };
 const snapshot = { address: { ...order.address, id: uuid(8), isDefault: false, createdAt: time, updatedAt: time }, input, cartVersion: uuid(9), cartItems: [] };
-const preflight = { ready: true, subtotal: 188, shippingFee: 0, total: 188, currency: "CNY" };
+const preflight = { ready: true, subtotal: 188, shippingFee: 0, total: 188, currency: "CNY",
+  lines: [{ productId: uuid(4), variantId: null, unitPrice: 188, lineTotal: 188 }] };
 const progressed = (status, paymentStatus) => ({ ...order, status, paymentStatus, updatedAt: later });
 
 for (const [status, paymentStatus] of [["paid", "paid"], ["processing", "paid"], ["shipped", "paid"], ["completed", "paid"], ["cancelled", "unpaid"], ["cancelled", "paid"], ["refunded", "refunded"]]) {

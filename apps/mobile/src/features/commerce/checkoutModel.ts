@@ -1,5 +1,6 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import { orderAuthorityFollows, sameCheckoutValue } from "../../shared/commerce/commerceOrderAuthority.ts";
+import { captureCommerceSnapshot, checkoutMoneyMinor } from "../../shared/commerce/commerceSnapshot.ts";
 import type {
   CommerceAddress,
   CommerceCartItem,
@@ -46,7 +47,7 @@ export function createCheckoutSnapshot(
       };
     }),
   };
-  return { address, cartItems: [...cartItems], cartVersion: cart.version, input };
+  return captureCommerceSnapshot({ address, cartItems: [...cartItems], cartVersion: cart.version, input });
 }
 
 export function assertCheckoutAuthority(
@@ -74,11 +75,25 @@ export function assertCheckoutPreflight(
   if (preflight.lines.length !== snapshot.input.items.length) {
     throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_LINE_MISMATCH", message: "预检行数与购物车快照不一致，已停止创建订单。" });
   }
+  const selections = new Set<string>(), lineKeys = new Set<string>();
+  let subtotal = 0, shippingFee = 0;
   for (const input of snapshot.input.items) {
+    const selection = `${input.productId}:${input.variantId ?? "base"}`;
+    if (selections.has(selection)) throw conflict("CHECKOUT_DUPLICATE_LINE", "同一商品规格不能重复预检。");
+    selections.add(selection);
     const line = preflight.lines.find((item) => item.productId === input.productId && item.variantId === (input.variantId ?? null));
     if (!line || line.status !== "ready" || line.quantity !== input.quantity || line.priceVersion !== input.expectedPriceVersion) {
       throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_VERSION_MISMATCH", message: "预检回执与已选择的商品或价格版本不一致，已停止创建订单。" });
     }
+    const unit = checkoutMoneyMinor(line.unitPrice), total = checkoutMoneyMinor(line.lineTotal), shipping = checkoutMoneyMinor(line.shippingFee);
+    if (lineKeys.has(line.key) || unit === null || total === null || shipping === null || unit * line.quantity !== total) {
+      throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_AMOUNT_MISMATCH", message: "预检商品金额明细不一致，已停止创建订单。" });
+    }
+    lineKeys.add(line.key); subtotal += total; shippingFee += shipping;
+  }
+  if (!Number.isSafeInteger(subtotal + shippingFee) || checkoutMoneyMinor(preflight.subtotal) !== subtotal
+    || checkoutMoneyMinor(preflight.shippingFee) !== shippingFee || checkoutMoneyMinor(preflight.total) !== subtotal + shippingFee) {
+    throw new MobileApiError({ kind: "protocol", code: "CHECKOUT_PREFLIGHT_AMOUNT_MISMATCH", message: "预检金额合计不一致，已停止创建订单。" });
   }
 }
 
@@ -100,10 +115,12 @@ export function assertAuthoritativeOrder(
   authoritativeOrder: CommerceOrder,
 ): void {
   const receiptMatches = orderAuthorityFollows(receiptOrder, authoritativeOrder);
+  const sameAmount = (left: number, right: number) => checkoutMoneyMinor(left) !== null && checkoutMoneyMinor(left) === checkoutMoneyMinor(right);
   const amountMatches = authoritativeOrder.currency === preflight.currency
-    && authoritativeOrder.subtotal === preflight.subtotal
-    && authoritativeOrder.shippingFee === preflight.shippingFee
-    && authoritativeOrder.total === preflight.total;
+    && sameAmount(authoritativeOrder.subtotal, preflight.subtotal)
+    && sameAmount(authoritativeOrder.shippingFee, preflight.shippingFee)
+    && sameAmount(authoritativeOrder.total, preflight.total)
+    && authoritativeOrder.discount === 0;
   const itemsMatch = authoritativeOrder.items.length === snapshot.input.items.length
     && snapshot.input.items.every((input) => authoritativeOrder.items.some((item) => (
       item.productId === input.productId
@@ -111,12 +128,15 @@ export function assertAuthoritativeOrder(
       && item.quantity === input.quantity
       && item.priceVersion === input.expectedPriceVersion
       && sameCheckoutValue(item.customization, input.customization ?? {})
+      && preflight.lines.some(line => line.productId === item.productId && line.variantId === item.variantId
+        && line.unitPrice !== null && line.lineTotal !== null && sameAmount(item.unitPrice, line.unitPrice) && sameAmount(item.lineTotal, line.lineTotal))
     )));
   if (
     !receiptMatches
     || !amountMatches
     || !itemsMatch
     || !addressMatches(snapshot.address, authoritativeOrder)
+    || authoritativeOrder.note !== (snapshot.input.note?.trim() ?? "")
   ) {
     throw new MobileApiError({
       kind: "protocol",

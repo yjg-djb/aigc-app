@@ -12,6 +12,7 @@ import "./commerce-read-session.test.mjs";
 import "./commerce-mutation-session.test.mjs";
 import "./checkout-session.test.mjs";
 import "./checkout-order-authority.test.mjs";
+import "./checkout-snapshot.test.mjs";
 
 import { PRODUCT_ENTRIES } from "../src/platform/navigation/contract.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "../src/platform/navigation/deepLinkPolicy.ts";
@@ -2500,7 +2501,7 @@ test("locks authoritative cart and price versions before accepting a pending unp
     () => assertCheckoutAuthority(snapshot, { items: [cartItem], version: "30000000-0000-4000-8000-000000000002" }, [address]),
     (error) => isMobileApiError(error) && error.code === "CHECKOUT_CART_VERSION_CONFLICT",
   );
-  const order = decodeCommerceOrder(orderApiFixture);
+  const order = decodeCommerceOrder({ ...orderApiFixture, note: "" });
   assert.doesNotThrow(() => assertAuthoritativeOrder(snapshot, preflight, order, order));
   assert.throws(
     () => assertAuthoritativeOrder(snapshot, preflight, order, { ...order, paymentStatus: "paid" }),
@@ -3811,7 +3812,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkoutController, /pendingCreate\.current/);
   assert.match(checkoutController, /pendingCreate\.current \|\| pendingRecovery\.current \|\| state\.status !== "preflight-ready"/);
   assert.match(checkoutController, /preflightInFlight\.current/);
-  assert.match(checkoutController, /lastPreflight\.current = snapshot;[\s\S]*publish\(\{ status: "preflighting" \}\)/);
+  assert.match(checkoutController, /const captured = captureCommerceSnapshot\(snapshot\);[\s\S]*lastPreflight\.current = captured/);
   assert.match(checkoutController, /if \(!isCurrent\(\)\) return/);
   assert.match(checkoutController, /createSessionBoundCommerceCheckoutRepository/);
   assert.match(checkoutController, /recoveryStarted\.current === scope/);

@@ -8,6 +8,7 @@ import { createSessionBoundCommerceCheckoutRepository, type CommerceCheckoutRepo
 import type { CommerceOrderReceipt, CommercePreflightReceipt } from "../../shared/commerce/commerceRepository.ts";
 import { classifyCommerceMutationFailure, type CommerceMutationFailure } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
+import { captureCommerceSnapshot } from "../../shared/commerce/commerceSnapshot.ts";
 import {
   assertAuthoritativeOrder,
   assertCheckoutAuthority,
@@ -124,13 +125,14 @@ export function useCheckoutController(
       preflightInFlight.current = null;
       return;
     }
-    lastPreflight.current = snapshot;
     publish({ status: "preflighting" });
     try {
-      const receipt = await commerceRepository.preflightWithMetadata(snapshot.input);
+      const captured = captureCommerceSnapshot(snapshot);
+      lastPreflight.current = captured;
+      const receipt = captureCommerceSnapshot(await commerceRepository.preflightWithMetadata(captured.input));
       if (!isCurrent()) return;
-      assertCheckoutPreflight(snapshot, receipt.preflight);
-      publish({ status: "preflight-ready", snapshot, receipt });
+      assertCheckoutPreflight(captured, receipt.preflight);
+      publish({ status: "preflight-ready", snapshot: captured, receipt });
     } catch (error) {
       if (!isCurrent()) return;
       const failure = classifyCommerceMutationFailure(error);
