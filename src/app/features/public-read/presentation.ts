@@ -1,6 +1,6 @@
 import { ApiRequestError, type ApiResponseMetadata } from "../../services/httpClient";
 
-export type PublicReadAuth = "none" | "optional";
+export type PublicReadAuth = "none" | "optional" | "required";
 
 export type PublicReadEvidence<
   Auth extends PublicReadAuth = PublicReadAuth,

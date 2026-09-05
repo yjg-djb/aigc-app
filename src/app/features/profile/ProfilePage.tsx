@@ -10,6 +10,9 @@ import type { DisplayOrder } from "../../utils/commerce";
 import { ORDER_STEPS } from "../../order";
 import { AccountCenterPanel } from "./AccountCenterPanel";
 import { ContentPublicationPanel } from "../content/ContentPublicationPanel";
+import { PublicReadEvidenceList } from "../../components/PublicReadEvidenceList";
+import { PublicReadFailureDetails } from "../../components/PublicReadFailureDetails";
+import type { PublicReadEvidence,PublicReadFailure } from "../public-read/presentation";
 
 const AG = "linear-gradient(135deg,#090909 0%,#242424 100%)";
 
@@ -24,9 +27,9 @@ function WorkStatusBadge({ status }: { status: WorkStatus }) {
   return <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${cfg[status]}`}>{status}</span>;
 }
 
-type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;orderHasMore:boolean;orderPageBusy:boolean;orderPageError:string|null;onLoadMoreOrders:()=>void;creationHasMore:boolean;creationPageBusy:boolean;creationPageError:string|null;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
+type ProfilePageProps={orders:DisplayOrder[];createdProducts:CreatedProductPayload[];products:ProductItem[];initialSection:number;onOrder:(order:DisplayOrder)=>void;onCustomize:(item:ProductItem)=>void;onNavigate:(tab:MainTab)=>void;savedIds:Set<number>;onToggleSave:(id:number)=>void;orderHasMore:boolean;orderPageBusy:boolean;orderPageError:string|null;onLoadMoreOrders:()=>void;creationHasMore:boolean;creationLoading:boolean;creationFailure:PublicReadFailure|null;creationPageBusy:boolean;creationPageFailure:PublicReadFailure|null;creationEvidence:readonly PublicReadEvidence<"required","owned-creation-page">[];creationCapped:boolean;onReloadCreations:()=>void;onLoadMoreCreations:()=>void;favoriteHasMore:boolean;favoritePageBusy:boolean;favoritePageError:string|null;onLoadMoreFavorites:()=>void;identity:ProfileIdentity;includeDemoAssets:boolean;onSignOut:()=>void};
 
-export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, orderHasMore, orderPageBusy, orderPageError, onLoadMoreOrders, creationHasMore, creationPageBusy, creationPageError, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
+export function ProfilePage({ orders, createdProducts, products, initialSection, onOrder, onCustomize, onNavigate, savedIds, onToggleSave, orderHasMore, orderPageBusy, orderPageError, onLoadMoreOrders, creationHasMore, creationLoading, creationFailure, creationPageBusy, creationPageFailure, creationEvidence, creationCapped, onReloadCreations, onLoadMoreCreations, favoriteHasMore, favoritePageBusy, favoritePageError, onLoadMoreFavorites, identity, includeDemoAssets, onSignOut }: ProfilePageProps) {
   const [section, setSection] = useState(initialSection);
   const [msgCat, setMsgCat]   = useState("全部");
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -158,7 +161,11 @@ export function ProfilePage({ orders, createdProducts, products, initialSection,
                 </div>
               ))}
             </div>
-            {(creationHasMore||creationPageError)&&<div className="mt-4 text-center" aria-live="polite">{creationPageError&&<p role="alert" className="mb-2 text-[11px] text-red-600">{creationPageError}</p>}<button type="button" disabled={creationPageBusy} onClick={onLoadMoreCreations} className="min-h-11 rounded-full border border-slate-200 bg-white px-5 text-[12px] font-bold text-slate-700 disabled:opacity-50" aria-label={creationPageError?"重试加载更多作品":"加载更多作品"}>{creationPageBusy?"正在加载…":creationPageError?"重试加载":"加载更多"}</button></div>}
+            {!includeDemoAssets&&creationFailure&&<div role="alert" className="mt-4 space-y-2 rounded-2xl bg-rose-50 p-3 text-left text-[11px] text-rose-900"><p className="font-extrabold">账号作品尚未获得权威读取。</p><PublicReadFailureDetails failure={creationFailure}/><button type="button" disabled={creationLoading} onClick={onReloadCreations} className="min-h-11 rounded-full bg-rose-900 px-4 font-extrabold text-white disabled:opacity-50">{creationLoading?"正在读取…":"重新读取作品"}</button></div>}
+            {!includeDemoAssets&&creationEvidence.length>0&&<div className="mt-4"><PublicReadEvidenceList evidence={creationEvidence} label="账号作品"/></div>}
+            {!includeDemoAssets&&creationCapped&&<p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-[11px] font-semibold text-amber-900">为控制内存，本次最多展示 100 件作品；请重新进入后按最新顺序查看。</p>}
+            {!includeDemoAssets&&(creationHasMore||creationPageFailure)&&<div className="mt-4 text-center" aria-live="polite">{creationPageFailure&&<div role="alert" className="mb-2 rounded-2xl bg-rose-50 p-3 text-left text-[11px] text-rose-900"><PublicReadFailureDetails failure={creationPageFailure}/></div>}<button type="button" disabled={creationPageBusy} onClick={onLoadMoreCreations} className="min-h-11 rounded-full border border-slate-200 bg-white px-5 text-[12px] font-bold text-slate-700 disabled:opacity-50" aria-label={creationPageFailure?"使用同一游标重试加载更多作品":"加载更多作品"}>{creationPageBusy?"正在加载…":creationPageFailure?"使用同一游标重试":"加载更多"}</button></div>}
+            {!includeDemoAssets&&<p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{creationLoading?"正在读取账号作品":creationPageBusy?"正在加载更多账号作品":creationFailure?.message||creationPageFailure?.message||(!creationHasMore&&creationEvidence.length>0?"账号作品已全部加载":"")}</p>}
           </div>
         )}
 

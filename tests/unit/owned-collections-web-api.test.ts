@@ -14,20 +14,32 @@ describe("Web private collection API authority",()=>{
   beforeEach(()=>{request.mockReset();requestWithMetadata.mockReset();});
 
   it("decodes bounded creation and favorite continuation pages",async()=>{
-    request.mockResolvedValueOnce({items:[creation],next_cursor:"bmV4dA",has_more:true}).mockResolvedValueOnce({items:[favorite],next_cursor:null,has_more:false});
-    await expect(listCreationPage("Y3VycmVudA",17)).resolves.toEqual({items:[creation],nextCursor:"bmV4dA"});
+    requestWithMetadata.mockResolvedValueOnce({data:{items:[creation],next_cursor:"bmV4dA",has_more:true},status:200,requestId:"creation-page",idempotencyKey:null,idempotencyReplayed:null});request.mockResolvedValueOnce({items:[favorite],next_cursor:null,has_more:false});
+    await expect(listCreationPage("Y3VycmVudA",1)).resolves.toEqual({items:[creation],nextCursor:"bmV4dA",evidence:{auth:"required",scope:"owned-creation-page",requestId:"creation-page"}});
     await expect(listFavoritePage(null,19)).resolves.toEqual({items:[favorite],nextCursor:null});
-    expect(request.mock.calls[0]?.[0]).toBe("/api/creations?limit=17&cursor=Y3VycmVudA");
-    expect(request.mock.calls[1]?.[0]).toBe("/api/favorites?limit=19");
+    expect(requestWithMetadata.mock.calls[0]?.[0]).toBe("/api/creations?limit=1&cursor=Y3VycmVudA");
+    expect(request.mock.calls[0]?.[0]).toBe("/api/favorites?limit=19");
   });
 
   it("requires a matching creation receipt before exact authoritative reread",async()=>{
-    requestWithMetadata.mockResolvedValue({data:creation,idempotencyKey:key,idempotencyReplayed:false,requestId:"request",traceId:null});request.mockResolvedValue(creation);
-    await expect(saveCreation(creation.payload,key)).resolves.toEqual(creation);
+    requestWithMetadata.mockResolvedValueOnce({data:creation,status:201,idempotencyKey:key,idempotencyReplayed:false,requestId:"creation-write"}).mockResolvedValueOnce({data:creation,status:200,idempotencyKey:null,idempotencyReplayed:null,requestId:"creation-authority"});
+    await expect(saveCreation(creation.payload,key)).resolves.toEqual({creation,receipt:{idempotencyKey:key,replayed:false,requestId:"creation-write"},authorityRequestId:"creation-authority"});
     expect(requestWithMetadata.mock.calls[0]?.[1]).toMatchObject({method:"POST",headers:{"Idempotency-Key":key}});
-    expect(request).toHaveBeenCalledWith(`/api/creations/${creationId}`);
-    requestWithMetadata.mockResolvedValueOnce({data:creation,idempotencyKey:null,idempotencyReplayed:null});
-    await expect(saveCreation(creation.payload,key)).rejects.toThrow("幂等回执");
+    expect(requestWithMetadata).toHaveBeenNthCalledWith(2,`/api/creations/${creationId}`);
+    requestWithMetadata.mockReset();requestWithMetadata.mockResolvedValueOnce({data:creation,status:201,idempotencyKey:null,idempotencyReplayed:null,requestId:"missing-key"});
+    await expect(saveCreation(creation.payload,key)).rejects.toMatchObject({code:"CREATION_MUTATION_RECEIPT_INVALID",traceId:"missing-key"});
+  });
+
+  it("rejects creation pages and writes without exact HTTP or Request-ID evidence",async()=>{
+    requestWithMetadata.mockResolvedValueOnce({data:{items:[],next_cursor:null,has_more:false},status:206,requestId:"partial-page",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(listCreationPage()).rejects.toMatchObject({code:"CREATION_PAGE_READ_EVIDENCE_INVALID",traceId:"partial-page"});
+    requestWithMetadata.mockResolvedValueOnce({data:creation,status:201,requestId:null,idempotencyKey:key,idempotencyReplayed:false});
+    await expect(saveCreation(creation.payload,key)).rejects.toMatchObject({code:"CREATION_MUTATION_RECEIPT_INVALID"});
+  });
+
+  it("rejects a creation authority payload that differs from the caller intent",async()=>{
+    requestWithMetadata.mockResolvedValueOnce({data:creation,status:201,requestId:"creation-write",idempotencyKey:key,idempotencyReplayed:false}).mockResolvedValueOnce({data:{...creation,payload:{story:"changed"}},status:200,requestId:"creation-authority",idempotencyKey:null,idempotencyReplayed:null});
+    await expect(saveCreation(creation.payload,key)).rejects.toMatchObject({code:"CREATION_MUTATION_AUTHORITY_MISMATCH",traceId:"creation-authority"});
   });
 
   it("requires favorite receipt equality and exact authoritative reread",async()=>{

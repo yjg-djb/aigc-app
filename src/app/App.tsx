@@ -19,7 +19,6 @@ import { DisplayPage } from "./features/display/DisplayPage";
 import { ProductionCheckView } from "./features/production/ProductionCheckView";
 import { AsyncPageFallback } from "./components/AsyncPageFallback";
 import { getMarketMeta } from "./features/marketplace/model";
-import { ProfilePage } from "./features/profile/ProfilePage";
 import type { ProfileIdentity } from "./features/profile/types";
 import { PRODUCTS, productById } from "./demo/fixtures/catalog";
 import {
@@ -60,6 +59,8 @@ const ContentDetailView = lazy(() => import("./features/discover/DetailViews").t
 const CreatorDetailView = lazy(() => import("./features/discover/DetailViews").then(module => ({ default:module.CreatorDetailView })));
 const CartAuthorityFeedback = lazy(() => import("./features/cart/CartAuthorityFeedback").then(module => ({ default:module.CartAuthorityFeedback })));
 const FavoriteMutationFeedback = lazy(() => import("./features/favorites/FavoriteMutationFeedback").then(module => ({ default:module.FavoriteMutationFeedback })));
+const CreationAuthorityFeedback = lazy(() => import("./features/creations/CreationAuthorityFeedback").then(module => ({ default:module.CreationAuthorityFeedback })));
+const ProfilePage=lazy(()=>import("./features/profile/ProfilePage").then(module=>({default:module.ProfilePage})));
 
 // ── App root ──────────────────────────────────────────────────────────────────
 export default function App() {
@@ -169,7 +170,7 @@ export default function App() {
     presentationDemo,
     products: catalogProducts,
   });
-  const { items: createdProducts, save: saveCreatedProduct, hasMore: creationHasMore, loadMore: loadMoreCreations, pageBusy: creationPageBusy, pageError: creationPageError } = useCreations({
+  const { items:createdProducts,save:saveCreatedProduct,hasMore:creationHasMore,loadMore:loadMoreCreations,loading:creationLoading,failure:creationFailure,pageBusy:creationPageBusy,pageFailure:creationPageFailure,evidence:creationEvidence,capped:creationCapped,reload:reloadCreations,latestMutation:creationMutation,retryLatest:retryCreationMutation } = useCreations({
     accountId,
     cloudModeEnabled,
     enabled: dataEnabled,
@@ -428,8 +429,9 @@ export default function App() {
             inCart={cartIds.includes(createdProductPayload.item.id)}
           />
         )}
-        {(favoriteMutation||cartMutation||cartReadStatus.busy||cartReadStatus.failure)&&(
+        {(creationMutation||favoriteMutation||cartMutation||cartReadStatus.busy||cartReadStatus.failure)&&(
           <div className="absolute left-4 right-4 top-4 z-[99] space-y-2">
+            {creationMutation&&<Suspense fallback={null}><CreationAuthorityFeedback status={creationMutation} onRetry={()=>{void retryCreationMutation();}}/></Suspense>}
             {favoriteMutation&&<Suspense fallback={null}><FavoriteMutationFeedback status={favoriteMutation} onRetry={()=>{void retryFavoriteMutation();}}/></Suspense>}
             <Suspense fallback={null}><CartAuthorityFeedback mutation={cartMutation} readStatus={cartReadStatus} onRetryMutation={()=>{void retryCartMutation();}} onRetryRead={()=>{void cart.refresh();}}/></Suspense>
           </div>
@@ -579,7 +581,7 @@ export default function App() {
                 /></Suspense>
               )}
               {tab === "profile" && (
-                <ProfilePage
+                <Suspense fallback={<AsyncPageFallback label="正在载入个人中心"/>}><ProfilePage
                   key={`profile-${profileInitialSection}`}
                   orders={orders}
                   createdProducts={createdProducts}
@@ -595,8 +597,13 @@ export default function App() {
                   orderPageError={orderController.orderPageError}
                   onLoadMoreOrders={() => void orderController.loadMoreOrders()}
                   creationHasMore={creationHasMore}
+                  creationLoading={creationLoading}
+                  creationFailure={creationFailure}
                   creationPageBusy={creationPageBusy}
-                  creationPageError={creationPageError}
+                  creationPageFailure={creationPageFailure}
+                  creationEvidence={creationEvidence}
+                  creationCapped={creationCapped}
+                  onReloadCreations={() => void reloadCreations()}
                   onLoadMoreCreations={() => void loadMoreCreations()}
                   favoriteHasMore={favoriteHasMore}
                   favoritePageBusy={favoritePageBusy}
@@ -605,7 +612,7 @@ export default function App() {
                   identity={profileIdentity}
                   includeDemoAssets={presentationDemo}
                   onSignOut={() => void handleSignOut()}
-                />
+                /></Suspense>
               )}
             </div>
             <BottomNav active={tab} onNavigate={goTab} cartCount={cartItems.reduce((sum, item) => sum + (item.quantity ?? 1), 0)} />
