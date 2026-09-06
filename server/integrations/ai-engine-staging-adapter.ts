@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { aiGenerationError,requireAiUuid } from "../context/ai-generation.ts";
 import { captureCreativeAgentCommand,normalizeCreativeAgentTask,requireCreativeAgentId,type CreativeAgentTask } from "./creative-agent-task.ts";
 
@@ -11,6 +12,7 @@ type AgentContract={
   readonly capabilities:{readonly create:true;readonly query:true;readonly cancel:false;readonly resume:false};
 };
 export interface AiEngineStagingAdapter{
+  readonly submissionScope:string|null;
   contract():Promise<AgentContract>;
   createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
   task(taskId:string):Promise<CreativeAgentTask>;
@@ -33,7 +35,7 @@ function upstreamError(status:number):Error{
 export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch):AiEngineStagingAdapter{
   const isEnabled=enabled(environment.AI_ENGINE_ENABLED);
   if(enabled(environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED))throw aiGenerationError("Creative Agent staging 禁止真实用户流量",500,"AI_ENGINE_TRAFFIC_GATE_INVALID");
-  if(!isEnabled){return{async contract(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
+  if(!isEnabled){return{submissionScope:null,async contract(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
 
   const contractVersion=String(environment.AI_ENGINE_CONTRACT_VERSION||DEFAULT_CONTRACT_VERSION).trim();
   const releaseScope=String(environment.AI_ENGINE_RELEASE_SCOPE||DEFAULT_RELEASE_SCOPE).trim();
@@ -43,6 +45,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
   try{base=new URL(String(environment.AI_ENGINE_BASE_URL||""));}catch{throw aiGenerationError("AI_ENGINE_BASE_URL 配置无效",500,"AI_ENGINE_CONFIGURATION_INVALID");}
   if(base.protocol!=="https:"||base.search||base.hash)throw aiGenerationError("AI_ENGINE_BASE_URL 必须是无查询参数的 HTTPS 地址",500,"AI_ENGINE_CONFIGURATION_INVALID");
   const baseUrl=base.toString().replace(/\/$/u,"");
+  const submissionScope=createHash("sha256").update(JSON.stringify({baseUrl,contractVersion,releaseScope})).digest("hex");
 
   async function request(path:string,init:RequestInit={}):Promise<unknown>{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -74,6 +77,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
   }
 
   return{
+    submissionScope,
     contract,
     async createTask(userId:string,input:Record<string,unknown>){
       const command=captureCreativeAgentCommand(userId,input);

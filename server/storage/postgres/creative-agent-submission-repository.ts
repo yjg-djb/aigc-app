@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { agentSubmissionError,captureAgentFence,requireAgentScope,type AgentSubmission,type AgentSubmissionRepository } from "../../context/creative-agent-submission.ts";
+import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
+import type { Database,QueryExecutor } from "../../core/database.ts";
+
+interface Row {
+  generation_id:string;user_id:string;project_id:string;scope_hash:string;idempotency_key:string;
+  request_body:string;request_fingerprint:string;state:AgentSubmission["state"];dispatch_token:string|null;task_id:string|null;
+  created_at:Date;updated_at:Date;
+}
+const map=(row:Row):AgentSubmission=>Object.freeze({generationId:row.generation_id,userId:row.user_id,projectId:row.project_id,
+  scopeHash:row.scope_hash,idempotencyKey:row.idempotency_key,requestBody:row.request_body,requestFingerprint:row.request_fingerprint,
+  state:row.state,dispatchToken:row.dispatch_token,taskId:row.task_id,createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString()});
+
+async function owned(tx:QueryExecutor,userId:string,generationId:string,lock=false):Promise<AgentSubmission|null> {
+  const row=(await tx.query<Row>(`select * from ai_agent_submissions where generation_id=$1::uuid and user_id=$2::uuid${lock?" for update":""}`,[generationId,userId])).rows[0];
+  return row?map(row):null;
+}
+async function lockJob(tx:QueryExecutor,fence:GenerationAttemptFence):Promise<string> {
+  const job=(await tx.query<{project_id:string|null;valid:boolean}>(`select project_id,
+    status='processing' and attempt_count=$3 and lease_owner=$4 and lease_until>clock_timestamp() as valid
+    from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid for update`,[fence.generationId,fence.userId,fence.attemptCount,fence.workerId])).rows[0];
+  if(!job) throw agentSubmissionError("AI_AGENT_GENERATION_NOT_FOUND",404);
+  if(!job.valid || !job.project_id) throw agentSubmissionError("AI_AGENT_LEASE_INVALID");
+  return job.project_id;
+}
+async function uniqueConflict<T>(operation:()=>Promise<T>):Promise<T> {
+  try{return await operation();}
+  catch(error){
+    if(error!==null && typeof error==="object" && "code" in error && error.code==="23505") throw agentSubmissionError("AI_AGENT_BINDING_CONFLICT");
+    throw error;
+  }
+}
+
+export function createPostgresAgentSubmissionRepository(database:Database):AgentSubmissionRepository {
+  return {
+    prepare(value,command) {
+      const fence=captureAgentFence(value),captured=Object.freeze({...command,scopeHash:requireAgentScope(command.scopeHash)});
+      return uniqueConflict(()=>database.run(async tx=>{
+        const projectId=await lockJob(tx,fence);
+        await tx.query(`insert into ai_agent_submissions(generation_id,user_id,project_id,scope_hash,idempotency_key,request_body,request_fingerprint,state)
+          values($1::uuid,$2::uuid,$3::uuid,$4,$5::uuid,$6,$7,'prepared') on conflict(generation_id) do nothing`,
+          [fence.generationId,fence.userId,projectId,captured.scopeHash,captured.idempotencyKey,captured.requestBody,captured.requestFingerprint]);
+        const record=await owned(tx,fence.userId,fence.generationId,true);
+        if(!record || record.scopeHash!==captured.scopeHash || record.idempotencyKey!==captured.idempotencyKey
+          || record.requestFingerprint!==captured.requestFingerprint || record.requestBody!==captured.requestBody)
+          throw agentSubmissionError("AI_AGENT_COMMAND_CONFLICT");
+        return record;
+      }));
+    },
+    claim(value,scope) {
+      const fence=captureAgentFence(value),scopeHash=requireAgentScope(scope);
+      return database.run(async tx=>{
+        await lockJob(tx,fence);
+        const record=await owned(tx,fence.userId,fence.generationId,true);
+        if(!record) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
+        if(record.scopeHash!==scopeHash) throw agentSubmissionError("AI_AGENT_SCOPE_CONFLICT");
+        if(record.state!=="prepared") return {submission:record,dispatchToken:null};
+        const token=randomUUID();
+        const row=(await tx.query<Row>(`update ai_agent_submissions set state='dispatching',dispatch_token=$3::uuid,dispatch_attempt=$4,dispatch_worker=$5
+          where generation_id=$1::uuid and user_id=$2::uuid and state='prepared' returning *`,[fence.generationId,fence.userId,token,fence.attemptCount,fence.workerId])).rows[0];
+        if(!row) throw agentSubmissionError("AI_AGENT_DISPATCH_CONFLICT");
+        return {submission:map(row),dispatchToken:token};
+      });
+    },
+    find(userId,generationId){return owned(database,userId,generationId);},
+    bind(userId,generationId,token,taskId) {
+      return uniqueConflict(()=>database.run(async tx=>{
+        const record=await owned(tx,userId,generationId,true);
+        if(!record) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
+        if(record.dispatchToken!==token || record.state==="prepared") throw agentSubmissionError("AI_AGENT_DISPATCH_CONFLICT");
+        if(record.state==="bound") {
+          if(record.taskId!==taskId) throw agentSubmissionError("AI_AGENT_TASK_CONFLICT");
+          return record;
+        }
+        const row=(await tx.query<Row>("update ai_agent_submissions set state='bound',task_id=$3::uuid where generation_id=$1::uuid and user_id=$2::uuid returning *",[generationId,userId,taskId])).rows[0];
+        if(!row) throw agentSubmissionError("AI_AGENT_BINDING_CONFLICT");
+        return map(row);
+      }));
+    },
+    markUnknown(userId,generationId,token) {
+      return database.run(async tx=>{
+        const record=await owned(tx,userId,generationId,true);
+        if(!record) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
+        if(record.dispatchToken!==token || record.state==="prepared") throw agentSubmissionError("AI_AGENT_DISPATCH_CONFLICT");
+        if(record.state==="bound" || record.state==="outcome_unknown") return record;
+        const row=(await tx.query<Row>("update ai_agent_submissions set state='outcome_unknown' where generation_id=$1::uuid and user_id=$2::uuid returning *",[generationId,userId])).rows[0];
+        if(!row) throw agentSubmissionError("AI_AGENT_BINDING_CONFLICT");
+        return map(row);
+      });
+    },
+  };
+}

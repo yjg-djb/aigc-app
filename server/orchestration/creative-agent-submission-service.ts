@@ -1,0 +1,37 @@
+import { agentSubmissionError,captureAgentFence,captureAgentSubmission,requireAgentScope,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
+import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
+import type { GenerationAttemptFence } from "../context/ai-generation.ts";
+
+export function createCreativeAgentSubmissionService(repository:AgentSubmissionRepository,port:AgentSubmissionPort) {
+  const scopeHash=requireAgentScope(port.submissionScope);
+  return {
+    async submit(value:GenerationAttemptFence,input:Record<string,unknown>) {
+      const fence=captureAgentFence(value),command=captureAgentSubmission(scopeHash,fence.userId,input);
+      await repository.prepare(fence,command);
+      const claimed=await repository.claim(fence,scopeHash);
+      if(!claimed.dispatchToken) return {submission:claimed.submission,dispatched:false};
+      // Dispatch always uses the committed bytes, never the caller's still-mutable object.
+      const body:Record<string,unknown>=JSON.parse(claimed.submission.requestBody);
+      try {
+        const task=await port.createTask(fence.userId,{...body,idempotency_key:claimed.submission.idempotencyKey});
+        const submission=await repository.bind(fence.userId,fence.generationId,claimed.dispatchToken,requireCreativeAgentId(task.taskId,"Agent 任务"));
+        return {submission,dispatched:true};
+      } catch {
+        // Transport or receipt-write failure cannot prove that an external task was not created.
+        await repository.markUnknown(fence.userId,fence.generationId,claimed.dispatchToken);
+        throw agentSubmissionError("AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",503);
+      }
+    },
+    async recover(userId:string,generationId:string) {
+      const owner=requireCreativeAgentId(userId,"用户"),id=requireCreativeAgentId(generationId,"生成任务");
+      const submission=await repository.find(owner,id);
+      if(!submission) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
+      if(submission.scopeHash!==scopeHash) throw agentSubmissionError("AI_AGENT_SCOPE_CONFLICT");
+      if(!submission.taskId) return {submission,task:null};
+      const task=await port.task(submission.taskId);
+      if(requireCreativeAgentId(task.taskId,"Agent 任务")!==submission.taskId) throw agentSubmissionError("AI_AGENT_TASK_CONFLICT",502);
+      // Observation only: no local completion, credit settlement or artifact import.
+      return {submission,task};
+    },
+  };
+}
