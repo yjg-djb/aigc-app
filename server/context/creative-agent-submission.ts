@@ -10,6 +10,17 @@ export interface AgentSubmission extends AgentSubmissionCommand {
   readonly generationId:string;readonly userId:string;readonly projectId:string;readonly state:AgentSubmissionState;
   readonly dispatchToken:string|null;readonly taskId:string|null;readonly createdAt:string;readonly updatedAt:string;
 }
+export interface AgentRecoveryOptions {
+  readonly signal?:AbortSignal;
+  readonly previousSubmission?:AgentSubmission;
+}
+export function captureAgentRecoverySubmission(value:AgentSubmission,owner:string,id:string,previous?:AgentSubmission):AgentSubmission {
+  const submission=Object.freeze({...value});
+  if(submission.userId!==owner||submission.generationId!==id)throw agentSubmissionError("AI_AGENT_OBSERVATION_IDENTITY_CONFLICT",502);
+  const fields=["generationId","userId","projectId","scopeHash","idempotencyKey","requestBody","requestFingerprint","dispatchToken","taskId","createdAt"] as const;
+  if(previous&&fields.some(field=>submission[field]!==previous[field]))throw agentSubmissionError("AI_AGENT_OBSERVATION_IDENTITY_CONFLICT",502);
+  return submission;
+}
 export interface AgentSubmissionRepository {
   prepare(fence:GenerationAttemptFence,command:AgentSubmissionCommand):Promise<AgentSubmission>;
   claim(fence:GenerationAttemptFence,scopeHash:string):Promise<{readonly submission:AgentSubmission;readonly dispatchToken:string|null}>;
@@ -20,7 +31,7 @@ export interface AgentSubmissionRepository {
 export interface AgentSubmissionPort {
   readonly submissionScope:string|null;
   createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
-  task(taskId:string):Promise<CreativeAgentTask>;
+  task(taskId:string,signal?:AbortSignal):Promise<CreativeAgentTask>;
 }
 export function agentSubmissionError(code:string,status=409):Error {
   return aiGenerationError("创作任务提交状态需要核对",status,code);

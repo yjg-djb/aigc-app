@@ -16,7 +16,7 @@ export interface AiEngineStagingAdapter{
   readonly submissionScope:string|null;
   contract():Promise<AgentContract>;
   createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
-  task(taskId:string):Promise<CreativeAgentTask>;
+  task(taskId:string,signal?:AbortSignal):Promise<CreativeAgentTask>;
   control(taskId:string,action:CreativeAgentAction):Promise<never>;
 }
 
@@ -66,7 +66,12 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
       const response=await request("/production/tasks",{method:"POST",headers:{"Idempotency-Key":command.idempotencyKey},body:command.body});
       return normalizeCreativeAgentTask(response);
     },
-    async task(taskId:string){const expectedTaskId=requireCreativeAgentId(taskId,"Agent 任务");await contract();return normalizeCreativeAgentTask(await request(`/tasks/${encodeURIComponent(expectedTaskId)}`),expectedTaskId);},
+    async task(taskId:string,signal?:AbortSignal){
+      const expectedTaskId=requireCreativeAgentId(taskId,"Agent 任务");signal?.throwIfAborted();
+      await contract();signal?.throwIfAborted();
+      const response=await request(`/tasks/${encodeURIComponent(expectedTaskId)}`);signal?.throwIfAborted();
+      return normalizeCreativeAgentTask(response,expectedTaskId);
+    },
     async control(taskId:string,action:CreativeAgentAction):Promise<never>{requireAiUuid(taskId,"Agent 任务");throw aiGenerationError(`Creative Agent staging 不支持${action==="cancel"?"取消":"恢复"}任务`,501,"AI_ENGINE_CAPABILITY_UNAVAILABLE");},
   };
 }

@@ -18,13 +18,13 @@ export function registerCreativeAgentSubmissionContracts():void {
     let database:Database,repository:AgentSubmissionRepository;
     const owner="f6000000-0000-4000-8000-000000000001",otherOwner="f6000000-0000-4000-8000-000000000002",project="f6000000-0000-4000-8000-000000000003";
     const environment={AI_ENGINE_ENABLED:"true",AI_ENGINE_BASE_URL:"https://agent.example.test/api/v1",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false"};
-    function transport(options:{loseReply?:boolean;taskId?:string;queryId?:string;baseUrl?:string}={}) {
+    function transport(options:{loseReply?:boolean;taskId?:string;queryId?:string;baseUrl?:string;queryStatus?:"queued"|"processing"|"completed"|"failed"}={}) {
       const calls:{path:string;method:string;body:string|null}[]=[],externalId=options.taskId??randomUUID();
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_BASE_URL:options.baseUrl??environment.AI_ENGINE_BASE_URL},async(url,init)=>{
         const path=new URL(String(url)).pathname;calls.push({path,method:init?.method??"GET",body:typeof init?.body==="string"?init.body:null});
         if(path.endsWith("manifest"))return new Response(JSON.stringify({contract_version:"1.0.0",release_scope:"pre_integration_only",real_user_traffic_allowed:false}));
         if(init?.method==="POST" && options.loseReply) throw new TypeError("synthetic lost create response");
-        return new Response(JSON.stringify({task_id:init?.method==="POST"?externalId:options.queryId??externalId,status:init?.method==="POST"?"queued":"completed",result:{opaque:"synthetic"}}));
+        return new Response(JSON.stringify({task_id:init?.method==="POST"?externalId:options.queryId??externalId,status:init?.method==="POST"?"queued":options.queryStatus??"completed",result:{opaque:"synthetic"}}));
       });
       return {adapter,calls,externalId,posts:()=>calls.filter(call=>call.method==="POST")};
     }
@@ -193,6 +193,48 @@ export function registerCreativeAgentSubmissionContracts():void {
       await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[fence.generationId]);
       await expect(repository.bind(owner,fence.generationId,claim.dispatchToken!,wire.externalId)).resolves.toMatchObject({state:"bound"});
       expect((await database.query<{expired:boolean;status:string}>("select lease_until<now() as expired,status from ai_generation_jobs where id=$1::uuid",[fence.generationId])).rows[0]).toEqual({expired:true,status:"processing"});
+    });
+    it("observes the bound original task through a new connection without completing or settling it",async()=>{
+      const {fence,wire,body}=await prepared();
+      await createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body);
+      const before=await repository.find(owner,fence.generationId);
+      const snapshot=async()=>({
+        job:(await database.query("select * from ai_generation_jobs where id=$1::uuid",[fence.generationId])).rows,
+        reservations:(await database.query("select * from ai_credit_reservations where generation_id=$1::uuid",[fence.generationId])).rows,
+        costs:(await database.query("select * from ai_generation_cost_events where generation_id=$1::uuid",[fence.generationId])).rows,
+        account:(await database.query("select * from ai_credit_accounts where user_id=$1::uuid",[owner])).rows,
+      });
+      const state=await snapshot(),reconnected=createPostgresDatabase({connectionString:databaseUrl!}),fresh=transport({taskId:wire.externalId});
+      try {
+        const service=createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(reconnected),fresh.adapter);
+        await expect(service.observe(owner,fence.generationId)).resolves.toMatchObject({reason:"terminal_observed",readCount:1,observation:{submission:before,task:{taskId:wire.externalId,status:"completed"}}});
+        expect(fresh.calls.map(call=>[call.method,call.path])).toEqual([["GET","/api/v1/mobile-contract/manifest"],["GET",`/api/v1/tasks/${wire.externalId}`]]);
+      }finally{await reconnected.close();}
+      expect(await snapshot()).toEqual(state);await expect(repository.find(owner,fence.generationId)).resolves.toEqual(before);
+    });
+    it("observes persisted unknown submission without an upstream call or state change",async()=>{
+      const fence=await job(),wire=transport({loseReply:true});
+      await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,input())).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN"});
+      const before=await repository.find(owner,fence.generationId),reconnected=createPostgresDatabase({connectionString:databaseUrl!}),fresh=transport();
+      try {
+        const service=createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(reconnected),fresh.adapter);
+        await expect(service.observe(owner,fence.generationId)).resolves.toMatchObject({reason:"submission_unknown",readCount:1,observation:{submission:before,task:null}});
+        expect(fresh.calls).toHaveLength(0);
+      }finally{await reconnected.close();}
+      await expect(repository.find(owner,fence.generationId)).resolves.toEqual(before);
+    });
+    it("does not allow an observer to read another owner's bound task",async()=>{
+      const {fence,wire,body}=await prepared();await createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body);
+      const fresh=transport({taskId:wire.externalId});
+      await expect(createCreativeAgentSubmissionService(repository,fresh.adapter).observe(otherOwner,fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_NOT_FOUND",statusCode:404});
+      expect(fresh.calls).toHaveLength(0);
+    });
+    it("limits repeated original-task reads without creating or rewriting a submission",async()=>{
+      const {fence,wire,body}=await prepared();await createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body);
+      const before=await repository.find(owner,fence.generationId),fresh=transport({taskId:wire.externalId,queryStatus:"processing"});
+      await expect(createCreativeAgentSubmissionService(repository,fresh.adapter).observe(owner,fence.generationId,{maxReads:3,intervalMs:1})).resolves.toMatchObject({reason:"read_limit",readCount:3,observation:{task:{status:"processing"}}});
+      expect(fresh.calls.filter(call=>call.path.endsWith(wire.externalId))).toHaveLength(3);expect(fresh.posts()).toHaveLength(0);
+      await expect(repository.find(owner,fence.generationId)).resolves.toEqual(before);
     });
   });
 }
