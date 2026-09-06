@@ -6,6 +6,7 @@ import { createWechatpayPaymentFactVerifier, createWechatpayPaymentReference } f
 import { createWechatpayNotificationFixture } from "./wechatpay-notification.ts";
 import { createWechatpayQueryFixture } from "./wechatpay-query.ts";
 import { createWechatpayOrderQuery } from "../../server/integrations/wechatpay-order-query.ts";
+import { createWechatpayQueryScheduler } from "../../server/orchestration/wechatpay-query-scheduler.ts";
 
 export function registerWechatpayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   const fixture = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(fixture.options);
@@ -89,5 +90,43 @@ export function registerWechatpayPaymentContracts(context: () => { database: Dat
     const fact = await query.queryPayment({ localPaymentId: prepared.reference.localPaymentId, orderId: target.orderId, provider: "wechatpay", providerPaymentId: prepared.reference.providerPaymentId, amountMinor: 10000, currency: "CNY" });
     expect(await repository.applyProviderFact(fact)).toMatchObject({ applied: false, outcome: "amount_mismatch" });
     expect((await database.query("select payment_status,payment_anomaly from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "unpaid", payment_anomaly: "amount_mismatch" });
+  });
+  it("runs persisted WeChat jobs through HTTP, preserves unknown outcomes, then settles a signed success", async () => {
+    const { database, repository } = context(), target = await order(), prepared = await intent(target.orderId), queryFixture = createWechatpayQueryFixture();
+    const due = async () => (await database.query<{ id: string }>("update payment_query_jobs set next_attempt_at=now()-interval '2 days' where payment_id=$1::uuid returning id", [prepared.reference.localPaymentId])).rows[0]!.id;
+    const jobId = await due(); let phase = "NOTPAY", calls = 0;
+    const runner = createWechatpayQueryScheduler(repository, { ...queryFixture.options, timeoutMs: 5000,
+      fetcher: async (url, init) => {
+        calls++; expect(url).toBe(`https://api.mch.weixin.qq.com/v3/pay/transactions/out-trade-no/${prepared.reference.outTradeNo}?mchid=1900000001`);
+        expect(init.method).toBe("GET"); expect(init).not.toHaveProperty("body");
+        if (phase === "NETWORK_ERROR") throw new Error("private network diagnostic");
+        const signed = queryFixture.response(queryFixture.transaction(prepared.reference.outTradeNo, phase));
+        const response = new Response(signed.rawBody, { status: 200, headers: signed.headers }); Object.defineProperty(response, "url", { value: url }); return response;
+      } });
+    expect(await runner.processNext("wechat-query-fixture", 60)).toMatchObject({ claimed: true, jobId, status: "retry_wait", outcome: "pending" });
+    phase = "NETWORK_ERROR"; await due();
+    expect(await runner.processNext("wechat-query-fixture", 60)).toMatchObject({ claimed: true, jobId, status: "retry_wait", outcome: null, errorCode: "WECHATPAY_ORDER_QUERY_UNCONFIRMED" });
+    expect((await database.query("select payment_status from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "unpaid" });
+    expect((await database.query("select status from payments where id=$1::uuid", [prepared.reference.localPaymentId])).rows[0]).toEqual({ status: "pending" });
+    const failed = (await database.query<{ last_error_message: string; last_error_retryable: boolean }>("select last_error_message,last_error_retryable from payment_query_jobs where id=$1::uuid", [jobId])).rows[0]!;
+    expect(failed.last_error_retryable).toBe(true); expect(failed.last_error_message).not.toContain("private");
+    phase = "SUCCESS"; await due();
+    expect(await runner.processNext("wechat-query-fixture", 60)).toMatchObject({ claimed: true, jobId, status: "completed", outcome: "succeeded", errorCode: null });
+    expect(calls).toBe(3);
+    expect((await database.query("select payment_status from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "paid" });
+    expect((await database.query("select status,attempt_count,lease_owner from payment_query_jobs where id=$1::uuid", [jobId])).rows[0]).toEqual({ status: "completed", attempt_count: 3, lease_owner: null });
+  });
+  it("keeps a scheduled query pending when its signed response belongs to another order", async () => {
+    const { database, repository } = context(), target = await order(), prepared = await intent(target.orderId), queryFixture = createWechatpayQueryFixture();
+    const jobId = (await database.query<{ id: string }>("update payment_query_jobs set next_attempt_at=now()-interval '3 days' where payment_id=$1::uuid returning id", [prepared.reference.localPaymentId])).rows[0]!.id;
+    let calls = 0;
+    const runner = createWechatpayQueryScheduler(repository, { ...queryFixture.options, timeoutMs: 5000, fetcher: async url => {
+      calls++; const signed = queryFixture.response(queryFixture.transaction(createWechatpayPaymentReference(queryFixture.options.merchantId, randomUUID()).outTradeNo));
+      const response = new Response(signed.rawBody, { status: 200, headers: signed.headers }); Object.defineProperty(response, "url", { value: url }); return response;
+    } });
+    expect(await runner.processNext("wechat-query-foreign", 60)).toMatchObject({ jobId, status: "retry_wait", errorCode: "WECHATPAY_ORDER_QUERY_UNCONFIRMED" });
+    expect(calls).toBe(1);
+    expect((await database.query("select payment_status from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "unpaid" });
+    expect((await database.query("select id from payment_provider_events where payment_id=$1::uuid", [prepared.reference.localPaymentId])).rows).toHaveLength(0);
   });
 }

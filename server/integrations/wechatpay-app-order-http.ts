@@ -1,13 +1,10 @@
 import { createHash } from "node:crypto";
-import { isUint8Array } from "node:util/types";
+import { readWechatpayHttpResponse } from "./wechatpay-http-response.ts";
 import { paymentError } from "../context/payment.ts";
 import type { WechatpaySignedAppOrder } from "./wechatpay-app-order.ts";
 import type { WechatpayAppOrderResponse } from "./wechatpay-app-order-exchange.ts";
 
 const PATH = "/v3/pay/transactions/app";
-const URL = `https://api.mch.weixin.qq.com${PATH}`;
-const MAX_RESPONSE_BYTES = 1_048_576;
-const MAX_CHUNKS = 4096;
 
 export interface WechatpayAppOrderHttpOptions {
   /** Explicit trusted server fetch implementation; no environment lookup or automatic activation. */
@@ -42,51 +39,6 @@ export function createWechatpayAppOrderHttpTransport(options: WechatpayAppOrderH
       throw paymentError("微信下单HTTP命令无效或发送窗口失效，尚未发送", 409, "WECHATPAY_APP_ORDER_NOT_SENT");
     }
     const headers = Object.freeze({ Authorization: authorization, Accept: "application/json", "Content-Type": "application/json" });
-    const controller = new AbortController(), deadlineAt = performance.now() + timeoutMs;
-    let stopped = false, reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
-    let rejectStopped!: (error: Error) => void;
-    const interrupted = new Promise<never>((_resolve, reject) => { rejectStopped = reject; });
-    function cancel(bodyToCancel?: ReadableStream<Uint8Array> | null): void {
-      // Cleanup is best effort and must never replace the primary error or extend the deadline.
-      try { void (reader ? reader.cancel() : bodyToCancel?.cancel())?.catch(() => undefined); } catch { /* best effort */ }
-    }
-    function stop(): void {
-      if (stopped) return;
-      stopped = true; rejectStopped(unknownOutcome()); controller.abort(); cancel();
-    }
-    function check(): void { if (stopped || performance.now() >= deadlineAt) throw unknownOutcome(); }
-    signal?.addEventListener("abort", stop, { once: true });
-    const timer = setTimeout(stop, timeoutMs);
-    const reading = (async (): Promise<WechatpayAppOrderResponse> => {
-      check();
-      const response = await fetcher(URL, { method: "POST", headers, body, redirect: "error", credentials: "omit", cache: "no-store", signal: controller.signal });
-      try {
-        check();
-        if (response.redirected || response.url !== URL || !Number.isInteger(response.status)
-          || response.status < 200 || response.status > 599 || !response.body) throw unknownOutcome();
-        const declared = response.headers.get("content-length");
-        if (declared !== null && (!/^(?:0|[1-9][0-9]*)$/u.test(declared) || Number(declared) > MAX_RESPONSE_BYTES)) throw unknownOutcome();
-        // Fetch may combine duplicate headers with commas. The exchange's strict header grammar rejects these.
-        const responseHeaders = Object.freeze(Object.fromEntries([...response.headers.entries()].filter(([name]) =>
-          ["wechatpay-timestamp", "wechatpay-nonce", "wechatpay-serial", "wechatpay-signature", "wechatpay-signature-type"].includes(name))));
-        reader = response.body.getReader();
-        const chunks: Buffer[] = [];
-        let size = 0, count = 0;
-        while (true) {
-          check();
-          const item = await reader.read();
-          check();
-          if (item.done) break;
-          if (!isUint8Array(item.value) || ++count > MAX_CHUNKS || (size += item.value.byteLength) > MAX_RESPONSE_BYTES) throw unknownOutcome();
-          chunks.push(Buffer.from(item.value));
-        }
-        if (size === 0) throw unknownOutcome();
-        return Object.freeze({ statusCode: response.status, rawBody: Buffer.concat(chunks, size), headers: responseHeaders });
-      } catch (error) { cancel(response.body); throw error; }
-      finally { reader?.releaseLock(); reader = undefined; }
-    })();
-    try { return await Promise.race([reading, interrupted]); }
-    catch { controller.abort(); cancel(); throw unknownOutcome(); }
-    finally { stopped = true; clearTimeout(timer); signal?.removeEventListener("abort", stop); }
+    return readWechatpayHttpResponse({ fetcher, timeoutMs }, PATH, { method: "POST", headers, body }, unknownOutcome, signal);
   };
 }

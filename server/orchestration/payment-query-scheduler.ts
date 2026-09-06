@@ -21,7 +21,9 @@ function delaySeconds(attemptCount:number,providerPending:boolean):number{
   return Math.min(ceiling,base*(2**Math.max(0,Math.min(attemptCount-1,6))));
 }
 
-export function createPaymentQueryScheduler(repository:PaymentRepository,gateway:PaymentGateway){
+export type PaymentQueryGateway = Pick<PaymentGateway, "configured" | "state" | "supports" | "queryPayment">;
+
+export function createPaymentQueryScheduler(repository:PaymentRepository,gateway:PaymentQueryGateway){
   return{
     async processNext(workerIdValue:unknown,leaseSecondsValue:unknown=60):Promise<PaymentQueryRunResult>{
       if(!gateway.configured||!gateway.state.configured)return{gatewayConfigured:false,claimed:false,jobId:null,status:null,outcome:null,errorCode:null};

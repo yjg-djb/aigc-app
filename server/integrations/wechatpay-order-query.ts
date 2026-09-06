@@ -21,7 +21,7 @@ export interface WechatpayOrderQueryOptions extends WechatpayNotificationSignatu
   readonly merchantPrivateKeyPem: string;
   readonly nonce?: () => string;
   /** Trusted direct GET transport must enforce fixed HTTPS origin, timeout and response limits. */
-  readonly transport: (command: WechatpaySignedOrderQuery) => Promise<WechatpayAppOrderResponse>;
+  readonly transport: (command: WechatpaySignedOrderQuery, signal?: AbortSignal) => Promise<WechatpayAppOrderResponse>;
 }
 function invalid(): Error { return paymentError("微信查单输入或配置无效", 400, "WECHATPAY_ORDER_QUERY_INVALID"); }
 function unconfirmed(): Error { return paymentError("微信查单未取得可用权威结果", 502, "WECHATPAY_ORDER_QUERY_UNCONFIRMED", true); }
@@ -61,7 +61,8 @@ export function createWechatpayOrderQuery(options: WechatpayOrderQueryOptions) {
   const transport = options.transport, now = options.now ?? Date.now, nextNonce = options.nonce ?? (() => randomBytes(16).toString("hex"));
   const verifier = createWechatpayNotificationSignatureVerifier(options);
   return Object.freeze({
-    async queryPayment(input: ProviderPaymentQuery): Promise<VerifiedPaymentFact> {
+    async queryPayment(input: ProviderPaymentQuery, signal?: AbortSignal): Promise<VerifiedPaymentFact> {
+      if (signal?.aborted) throw unconfirmed();
       if (!input) throw invalid();
       const { localPaymentId, orderId, provider, providerPaymentId, amountMinor, currency } = input;
       const reference = parseWechatpayPaymentReference(merchantId, providerPaymentId);
@@ -77,7 +78,7 @@ export function createWechatpayOrderQuery(options: WechatpayOrderQueryOptions) {
       const command: WechatpaySignedOrderQuery = Object.freeze({ method: "GET", path, body: "", reference, request, signedAt: new Date(milliseconds).toISOString(),
         headers: Object.freeze({ Accept: "application/json", Authorization: `WECHATPAY2-SHA256-RSA2048 mchid="${merchantId}",nonce_str="${nonce}",timestamp="${timestamp}",serial_no="${serial}",signature="${signature}"` }) });
       try {
-        const response = await transport(command);
+        const response = await transport(command, signal);
         if (!response || response.statusCode !== 200) throw unconfirmed();
         const signed = verifier.verifyNotification({ provider: "wechatpay", rawBody: response.rawBody, headers: response.headers });
         const transaction = object(JSON.parse(signed.body));
