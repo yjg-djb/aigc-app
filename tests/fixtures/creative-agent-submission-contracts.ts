@@ -44,6 +44,30 @@ export function registerCreativeAgentSubmissionContracts():void {
       await repository.prepare(fence,command);
       return {fence,wire,body,command};
     }
+    async function afterJobLock<T>(fence:GenerationAttemptFence,expire:boolean,operation:(peer:AgentSubmissionRepository)=>Promise<T>) {
+      const applicationName=`agent-lock-${randomUUID()}`,peer=createPostgresDatabase({connectionString:databaseUrl!,applicationName,maxConnections:1});
+      let pending:Promise<{value:T;error?:never}|{error:unknown;value?:never}>|undefined;
+      try {
+        await peer.query("set lock_timeout='5s'");
+        await database.query("update ai_generation_jobs set lease_until=clock_timestamp()+interval '2 seconds' where id=$1::uuid",[fence.generationId]);
+        await database.run(async tx=>{
+          await tx.query("select id from ai_generation_jobs where id=$1::uuid for update",[fence.generationId]);
+          pending=operation(createPostgresAgentSubmissionRepository(peer)).then(value=>({value}),error=>({error}));
+          let blocked=false;
+          for(let attempt=0;attempt<150;attempt++){
+            const waiting=(await database.query<{started_live:boolean}>(`select a.query_start<j.lease_until as started_live
+              from pg_stat_activity a join ai_generation_jobs j on j.id=$2::uuid
+              where a.application_name=$1 and a.wait_event_type='Lock' and cardinality(pg_blocking_pids(a.pid))>0`,[applicationName,fence.generationId])).rows[0];
+            if(waiting){expect(waiting.started_live).toBe(true);blocked=true;break;}
+            await new Promise(resolve=>setTimeout(resolve,10));
+          }
+          expect(blocked).toBe(true);
+          if(expire)await tx.query("select pg_sleep(greatest(0,extract(epoch from lease_until-clock_timestamp()))::double precision+0.05) from ai_generation_jobs where id=$1::uuid",[fence.generationId]);
+        });
+        if(!pending)throw new Error("Agent lock operation did not start");
+        return await pending;
+      } finally {await pending;await peer.close();}
+    }
     beforeAll(async()=>{
       database=createPostgresDatabase({connectionString:databaseUrl!});repository=createPostgresAgentSubmissionRepository(database);
       await applyPostgresMigrations(database,[...postgresSchemaMigrations,candidate,observationCandidate]);
@@ -100,6 +124,31 @@ export function registerCreativeAgentSubmissionContracts():void {
       await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[fence.generationId]);
       await expect(service.submit(fence,input())).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect(wire.calls).toHaveLength(0);
     });
+    it("rejects first preparation when a live lease expires while waiting for the job lock",async()=>{
+      const fence=await job(),wire=transport(),body=input();
+      const result=await afterJobLock(fence,true,peer=>createCreativeAgentSubmissionService(peer,wire.adapter).submit(fence,body));
+      expect(result.error).toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toBeNull();expect(wire.calls).toHaveLength(0);
+    },15000);
+    it("rejects original preparation replay after expiry during job lock contention",async()=>{
+      const {fence,command}=await prepared(),before=await repository.find(owner,fence.generationId);
+      const result=await afterJobLock(fence,true,peer=>peer.prepare(fence,command));
+      expect(result.error).toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toEqual(before);
+    },15000);
+    it("maps lease expiry during claim lock contention before attempting the dispatch transition",async()=>{
+      const {fence,command}=await prepared(),before=await repository.find(owner,fence.generationId);
+      const result=await afterJobLock(fence,true,peer=>peer.claim(fence,command.scopeHash));
+      expect(result.error).toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toEqual(before);
+    },15000);
+    it("still grants one dispatch when the contended job lock is released with a live lease",async()=>{
+      const {fence,command}=await prepared();
+      const result=await afterJobLock(fence,false,peer=>peer.claim(fence,command.scopeHash));
+      expect(result.error).toBeUndefined();expect(result.value?.dispatchToken).toEqual(expect.any(String));
+      expect(result.value?.submission.state).toBe("dispatching");
+      await expect(repository.claim(fence,command.scopeHash)).resolves.toMatchObject({dispatchToken:null});
+    },15000);
     it("checks lease authority again between prepare and dispatch claim",async()=>{
       const {fence,wire}=await prepared();
       await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[fence.generationId]);

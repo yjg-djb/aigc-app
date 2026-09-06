@@ -18,9 +18,12 @@ async function owned(tx:QueryExecutor,userId:string,generationId:string,lock=fal
   return row?map(row):null;
 }
 async function lockJob(tx:QueryExecutor,fence:GenerationAttemptFence):Promise<string> {
-  const job=(await tx.query<{project_id:string|null;valid:boolean}>(`select project_id,
-    status='processing' and attempt_count=$3 and lease_owner=$4 and lease_until>clock_timestamp() as valid
-    from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid for update`,[fence.generationId,fence.userId,fence.attemptCount,fence.workerId])).rows[0];
+  // Evaluate the lease after acquiring the row lock; time spent waiting cannot retain an earlier valid result.
+  const job=(await tx.query<{project_id:string|null;valid:boolean}>(`with locked as materialized (
+    select project_id,status,attempt_count,lease_owner,lease_until
+    from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid for update
+    ) select project_id,status='processing' and attempt_count=$3 and lease_owner=$4 and lease_until>clock_timestamp() as valid from locked`,
+    [fence.generationId,fence.userId,fence.attemptCount,fence.workerId])).rows[0];
   if(!job) throw agentSubmissionError("AI_AGENT_GENERATION_NOT_FOUND",404);
   if(!job.valid || !job.project_id) throw agentSubmissionError("AI_AGENT_LEASE_INVALID");
   return job.project_id;
