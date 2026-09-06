@@ -17,7 +17,9 @@ export async function readWechatpayHttpResponse(
 ): Promise<WechatpayAppOrderResponse> {
   if (signal?.aborted || !Number.isInteger(options.timeoutMs) || options.timeoutMs < 10 || options.timeoutMs > 5000
     || !(init.method === "POST" && path === "/v3/pay/transactions/app"
-      || init.method === "GET" && /^\/v3\/pay\/transactions\/out-trade-no\/[0-9a-f]{32}\?mchid=[0-9]{1,32}$/u.test(path))) throw failure();
+      || init.method === "GET" && /^\/v3\/pay\/transactions\/out-trade-no\/[0-9a-f]{32}\?mchid=[0-9]{1,32}$/u.test(path)
+      || init.method === "POST" && path === "/v3/refund/domestic/refunds"
+      || init.method === "GET" && /^\/v3\/refund\/domestic\/refunds\/[0-9a-f]{32}$/u.test(path))) throw failure();
   const url = `https://api.mch.weixin.qq.com${path}`, { fetcher, timeoutMs } = options;
   const MAX_RESPONSE_BYTES = 1_048_576, MAX_CHUNKS = 4096;
   const controller = new AbortController(), deadlineAt = performance.now() + timeoutMs;
