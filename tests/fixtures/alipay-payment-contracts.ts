@@ -4,6 +4,8 @@ import { paymentFingerprint, type PaymentRepository } from "../../server/context
 import type { Database } from "../../server/core/database.ts";
 import { alipayReference } from "../../server/integrations/alipay-app-order.ts";
 import { createAlipayPaymentNotificationVerifier } from "../../server/integrations/alipay-payment-notification.ts";
+import { createAlipayOrderQuery } from "../../server/integrations/alipay-order-query.ts";
+import { alipayQueryBody, alipayQueryResponse } from "./alipay-query.ts";
 import { alipayVerifierOptions } from "./alipay-app.ts";
 import { alipayNotification, alipayNotificationFields } from "./alipay-notification.ts";
 
@@ -26,6 +28,48 @@ export function registerAlipayPaymentContracts(context: () => { database: Databa
   function request(outTradeNo: string, overrides: Record<string, string> = {}) {
     return alipayNotification(alipayNotificationFields({ out_trade_no: outTradeNo, total_amount: "100.00", notify_id: randomUUID(), gmt_create: china(Date.now() - 120000), gmt_payment: china(Date.now() - 60000), notify_time: china(Date.now()), ...overrides }));
   }
+  function query(reference: ReturnType<typeof alipayReference>, orderId: string, overrides: Record<string, unknown> = {}) {
+    const client = createAlipayOrderQuery({ ...options, transport: async () => alipayQueryResponse(JSON.stringify(alipayQueryBody({ out_trade_no: reference.outTradeNo, total_amount: "100.00", send_pay_date: china(Date.now() - 60000), ...overrides }))) });
+    return client.queryPayment({ provider: "alipay", providerPaymentId: reference.providerPaymentId, localPaymentId: reference.localPaymentId, orderId, amountMinor: 10000, currency: "CNY" });
+  }
+  it("Alipay pending query then success and notification confirm one payment without repeated fulfillment", async () => {
+    const { database, repository } = context(), order = await target(), reference = await intent(order.orderId);
+    expect(await repository.applyProviderFact(await query(reference, order.orderId, { trade_status: "WAIT_BUYER_PAY", trade_no: undefined, send_pay_date: undefined }))).toMatchObject({ outcome: "pending" });
+    expect((await database.query("select payment_status from orders where id=$1::uuid", [order.orderId])).rows[0]?.payment_status).toBe("unpaid");
+    expect(await repository.applyProviderFact(await query(reference, order.orderId))).toMatchObject({ applied: true, outcome: "succeeded" });
+    const before = (await database.query("select status,version,paid_at from orders where id=$1::uuid", [order.orderId])).rows;
+    expect(await repository.applyProviderFact(verifier.verifyWebhook(request(reference.outTradeNo)))).toMatchObject({ applied: false, outcome: "succeeded" });
+    expect((await database.query("select status,version,paid_at from orders where id=$1::uuid", [order.orderId])).rows).toEqual(before);
+    expect((await database.query("select count(*)::text as count from commerce_outbox where event_key=$1", [`payment.confirmed:${reference.localPaymentId}`])).rows[0]?.count).toBe("1");
+  });
+  it("Alipay queried amount mismatch is quarantined using authenticated actual money", async () => {
+    const { database, repository } = context(), order = await target(), reference = await intent(order.orderId);
+    expect(await repository.applyProviderFact(await query(reference, order.orderId, { total_amount: "99.99" }))).toMatchObject({ applied: false, outcome: "amount_mismatch" });
+    expect((await database.query("select status from order_fulfillments where id=$1::uuid", [order.fulfillmentId])).rows[0]?.status).toBe("pending_payment");
+    expect((await database.query("select amount_minor::text,verification_method from payment_provider_events where payment_id=$1::uuid", [reference.localPaymentId])).rows[0]).toEqual({ amount_minor: "9999", verification_method: "provider_query" });
+  });
+  it("Alipay not-found and ambiguous CLOSED queries leave the original attempt pending with no invented fact", async () => {
+    const { database } = context(), order = await target(), reference = await intent(order.orderId);
+    await expect(query(reference, order.orderId, { code: "40004", sub_code: "ACQ.TRADE_NOT_EXIST" })).rejects.toMatchObject({ code: "ALIPAY_ORDER_QUERY_UNCONFIRMED" });
+    await expect(query(reference, order.orderId, { trade_status: "TRADE_CLOSED", send_pay_date: undefined })).rejects.toMatchObject({ code: "ALIPAY_ORDER_QUERY_REVIEW_REQUIRED" });
+    expect((await database.query("select status from payments where id=$1::uuid", [reference.localPaymentId])).rows[0]?.status).toBe("pending");
+    expect((await database.query("select id from payment_provider_events where payment_id=$1::uuid", [reference.localPaymentId])).rows).toHaveLength(0);
+  });
+  it("Alipay query after notification preserves refunded terminal state and does not repeat fulfillment", async () => {
+    const { database, repository } = context(), order = await target(), reference = await intent(order.orderId);
+    await repository.applyProviderFact(verifier.verifyWebhook(request(reference.outTradeNo)));
+    await database.query("update payments set status='refunded' where id=$1::uuid", [reference.localPaymentId]);
+    const before = (await database.query("select status,version from order_fulfillments where id=$1::uuid", [order.fulfillmentId])).rows;
+    expect(await repository.applyProviderFact(await query(reference, order.orderId))).toMatchObject({ applied: false, outcome: "succeeded" });
+    expect((await database.query("select status from payments where id=$1::uuid", [reference.localPaymentId])).rows[0]?.status).toBe("refunded");
+    expect((await database.query("select status,version from order_fulfillments where id=$1::uuid", [order.fulfillmentId])).rows).toEqual(before);
+  });
+  it("Alipay signed response for another stored payment cannot cross-bind the queried attempt", async () => {
+    const { database } = context(), first = await target(), second = await target(), a = await intent(first.orderId), b = await intent(second.orderId);
+    await expect(query(a, first.orderId, { out_trade_no: b.outTradeNo })).rejects.toMatchObject({ code: "ALIPAY_ORDER_QUERY_UNCONFIRMED" });
+    expect((await database.query("select status from payments where id=any($1::uuid[])", [[a.localPaymentId, b.localPaymentId]])).rows).toEqual([{ status: "pending" }, { status: "pending" }]);
+    expect((await database.query("select id from payment_provider_events where payment_id=any($1::uuid[])", [[a.localPaymentId, b.localPaymentId]])).rows).toHaveLength(0);
+  });
   it("Alipay success and re-encoded retry pay/fulfill once and persist only de-identified evidence", async () => {
     const { database, repository } = context(), order = await target(), reference = await intent(order.orderId), input = request(reference.outTradeNo, { buyer_id: "private-buyer" });
     const fact = verifier.verifyWebhook(input);
