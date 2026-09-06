@@ -88,6 +88,12 @@ function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+export function validateWechatpayRefundReason(reason: string): string {
+  if (typeof reason !== "string" || !reason || reason !== reason.trim() || Buffer.byteLength(reason) > 80
+    || Buffer.from(reason).toString("utf8") !== reason || [...reason].some(value => value.codePointAt(0)! < 32 || value.codePointAt(0) === 127)) throw invalid();
+  return reason;
+}
+
 /** Offline preparation. One local refund UUID defines one merchant refund number across retries/restarts. */
 export function createWechatpayRefundSigner(options: WechatpayRefundSignerOptions) {
   if (!options || typeof options.merchantId !== "string" || !/^[0-9]{1,32}$/u.test(options.merchantId)
@@ -111,8 +117,7 @@ export function createWechatpayRefundSigner(options: WechatpayRefundSignerOption
     let reference;
     try { reference = parseWechatpayPaymentReference(merchantId, providerPaymentId); } catch { throw invalid(); }
     if (reference.localPaymentId !== localPaymentId) throw invalid();
-    if (reason !== undefined && (typeof reason !== "string" || !reason || reason !== reason.trim() || Buffer.byteLength(reason) > 80
-      || Buffer.from(reason).toString("utf8") !== reason || [...reason].some(value => value.codePointAt(0)! < 32 || value.codePointAt(0) === 127))) throw invalid();
+    if (reason !== undefined) validateWechatpayRefundReason(reason);
     const request = Object.freeze({ localRefundId, localPaymentId, orderId, providerPaymentId, transactionId, totalMinor, refundMinor, currency,
       ...(expectedRefundId === undefined ? {} : { expectedRefundId }) });
     const outRefundNo = localRefundId.replaceAll("-", ""), path = method === "POST" ? PATH : `${PATH}/${outRefundNo}`;
