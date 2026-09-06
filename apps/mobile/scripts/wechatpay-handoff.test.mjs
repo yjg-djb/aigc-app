@@ -208,3 +208,72 @@ test("WeChat read cannot replace the already confirmed attempt even with an inte
   assert.equal(await h.controller.begin("wechatpay"), "paused");
   assert.equal(h.controller.getState().failure.code, "INVALID_WECHATPAY_ACTION"); assert.equal(h.launches.length, 0); assert.equal(h.count("refresh"), 0);
 });
+
+const finishMicrotasks = async () => { for (let n = 0; n < 80; n++) await Promise.resolve(); };
+test("payment foreground recovery waits for background handoff to stop and queries once without a second launch", async () => {
+  const entered = deferred(), native = deferred();
+  const h = harness({ launch: () => { entered.resolve(); return native.promise; } });
+  const running = h.controller.begin("wechatpay"); await entered.promise;
+  h.controller.setAppActive(false); assert.equal(await running, "discarded");
+  assert.equal(h.count("refresh"), 0); assert.equal(await h.controller.begin("wechatpay"), "blocked");
+  h.setPaid(); h.controller.setAppActive(true); h.controller.setAppActive(true); await finishMicrotasks();
+  assert.equal(h.controller.getState().phase, "settled"); assert.equal(h.count("refresh"), 1);
+  assert.equal(h.count("create"), 1); assert.equal(h.count("action"), 1); assert.equal(h.launches.length, 1);
+  native.resolve({ status: "returned" }); await finishMicrotasks(); assert.equal(h.count("refresh"), 1);
+});
+test("payment synchronous native background/foreground queues confirmation until the original operation completes", async () => {
+  const h = harness({ launch: (_input, current) => {
+    current.controller.setAppActive(false); current.setPaid(); current.controller.setAppActive(true); return { status: "returned" };
+  } });
+  assert.equal(await h.controller.begin("wechatpay"), "discarded"); await finishMicrotasks();
+  assert.equal(h.count("refresh"), 1); assert.equal(h.controller.getState().phase, "settled"); assert.equal(h.launches.length, 1);
+});
+test("payment background before native dispatch must recover only by GET", async () => {
+  const h = harness({ publish: (state, current) => { if (state.phase === "launching") current.controller.setAppActive(false); } });
+  assert.equal(await h.controller.begin("wechatpay"), "discarded"); assert.equal(h.launches.length, 0);
+  const before = h.events.length; h.controller.setAppActive(true); await finishMicrotasks();
+  assert.deepEqual(h.events.slice(before).map(v => v.kind), ["intent", "authority"]);
+  assert.equal(h.count("refresh"), 0); assert.equal(h.count("create"), 1);
+});
+test("payment returns during creation wait for its response then recover the same reference without launch", async () => {
+  const entered = deferred(), response = deferred();
+  const h = harness({ write: async result => { entered.resolve(); await response.promise; return result; } });
+  const running = h.controller.begin("wechatpay"); await entered.promise;
+  h.controller.setAppActive(false); h.controller.setAppActive(true); response.resolve();
+  assert.equal(await running, "discarded"); await finishMicrotasks();
+  assert.equal(h.count("create"), 1); assert.equal(h.count("action"), 0); assert.equal(h.count("refresh"), 0);
+  assert.equal(h.controller.getState().creationUnconfirmed, false); assert.equal(h.launches.length, 0);
+});
+test("payment mounted in background performs no request until active, then reads once", async () => {
+  const h = harness(); h.controller.setAppActive(false);
+  assert.equal(await h.controller.load(), "blocked"); assert.equal(await h.controller.begin("wechatpay"), "blocked");
+  assert.equal(h.events.length, 0); h.controller.setAppActive(true); await finishMicrotasks();
+  assert.deepEqual(h.events.map(v => v.kind), ["authority"]);
+});
+test("payment creation response received in background cannot start recovery requests until foreground", async () => {
+  const entered = deferred(), response = deferred();
+  const h = harness({ write: async result => { entered.resolve(); await response.promise; return result; } });
+  const running = h.controller.begin("wechatpay"); await entered.promise;
+  h.controller.setAppActive(false); response.resolve(); assert.equal(await running, "discarded");
+  assert.deepEqual(h.events.map(v => v.kind), ["authority", "create"]);
+  h.controller.setAppActive(true); await finishMicrotasks();
+  assert.deepEqual(h.events.map(v => v.kind), ["authority", "create", "intent", "authority"]);
+  assert.equal(h.launches.length, 0);
+});
+for (const mode of ["switch", "dispose", "manual-stop"]) test(`payment ${mode} prevents a queued return query`, async () => {
+  const entered = deferred(), native = deferred();
+  const h = harness({ launch: () => { entered.resolve(); return native.promise; } });
+  const running = h.controller.begin("wechatpay"); await entered.promise; h.controller.setAppActive(false); await running;
+  if (mode === "switch") h.switchSession(); else if (mode === "dispose") h.controller.dispose(); else h.controller.pause();
+  h.controller.setAppActive(true); await finishMicrotasks(); native.resolve({ status: "returned" });
+  assert.equal(h.count("refresh"), 0); assert.equal(h.launches.length, 1);
+});
+test("payment failed foreground query is not replayed by another foreground cycle", async () => {
+  const entered = deferred(), native = deferred();
+  const h = harness({ launch: () => { entered.resolve(); return native.promise; },
+    read: (kind, value) => { if (kind === "refresh") throw new Error("Synthetic lost return query"); return value; } });
+  const running = h.controller.begin("wechatpay"); await entered.promise; h.controller.setAppActive(false); await running;
+  h.controller.setAppActive(true); await finishMicrotasks(); assert.equal(h.controller.getState().failure.recovery, "read");
+  h.controller.setAppActive(false); h.setPaid(); h.controller.setAppActive(true); await finishMicrotasks();
+  assert.equal(h.count("refresh"), 1); assert.equal(h.controller.getState().phase, "settled"); native.resolve({ status: "returned" });
+});

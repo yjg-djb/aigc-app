@@ -112,3 +112,41 @@ test("observation and manual read controls respect busy, session error and pause
   assert.equal(view({}, { pauseReason: "attempt-limit" }).pauseBody, copy.limitBody);
   assert.equal(view({}, { pauseReason: "client-stopped" }).pauseBody, copy.pauseBody);
 });
+
+const readyState = { ...initialPaymentConfirmationState, phase: "paused", authority: { ...authority,
+  order: { ...authority.order, paymentDueAt: "2026-09-06T03:00:00.000Z" }, gateway: { configured: true, providers: ["wechatpay"] } } };
+const readiness = { available: true, now: Date.parse("2026-09-06T01:00:00.000Z") };
+test("payment entry requires native admission, matching unpaid authority and complete attempt history", () => {
+  assert.equal(presentOrderPayment(order, readyState, readiness).canBegin, true);
+  for (const state of [
+    { ...readyState, reference: { provider: "wechatpay" } }, { ...readyState, creationUnconfirmed: true },
+    { ...readyState, failure: { recovery: "read" } }, { ...readyState, phase: "creating" },
+    { ...readyState, authority: { ...readyState.authority, hasMoreAttempts: true } },
+    { ...readyState, authority: { ...readyState.authority, attempts: [{ status: "pending" }] } },
+    { ...readyState, authority: { ...readyState.authority, order: { ...readyState.authority.order, totalMinor: 1 } } },
+  ]) assert.equal(presentOrderPayment(order, state, readiness).canBegin, false);
+  assert.equal(presentOrderPayment(order, readyState).canBegin, false);
+  assert.equal(presentOrderPayment(order, readyState, { ...readiness, now: Date.parse("2026-09-06T03:00:00Z") }).canBegin, false);
+});
+test("payment entry keeps closed capability visible but disabled with an explanation", () => {
+  const result = presentOrderPayment(order, readyState);
+  assert.equal(result.showPay, true); assert.equal(result.canBegin, false); assert.equal(result.launchBody, copy.unavailableBody);
+});
+test("payment creation and launch have explicit progress without a misleading stop-observation action", () => {
+  for (const [phase, activity] of [["creating", copy.creating], ["launching", copy.launching]]) {
+    const result = presentOrderPayment(order, { ...readyState, phase }, readiness);
+    assert.equal(result.activity, activity); assert.equal(result.canBegin, false); assert.equal(result.canPause, false);
+  }
+});
+test("payment same-key retry is limited to an unconfirmed original WeChat creation", () => {
+  const state = { ...readyState, reference: { provider: "wechatpay" }, creationUnconfirmed: true, canRetryUnconfirmed: true, failure: { recovery: "same-key" } };
+  assert.equal(presentOrderPayment(order, state, readiness).canRetry, true);
+  for (const change of [{ creationUnconfirmed: false }, { canRetryUnconfirmed: false }, { reference: { provider: "alipay" } }, { phase: "reading" }, { failure: { recovery: "sign-in" } }]) {
+    assert.equal(presentOrderPayment(order, { ...state, ...change }, readiness).canRetry, false);
+  }
+  assert.equal(presentOrderPayment(order, state).canRetry, false);
+});
+test("payment capability failure still allows authoritative reread", () => {
+  const result = presentOrderPayment(order, { ...readyState, phase: "unavailable", failure: { recovery: "read" } });
+  assert.equal(result.canRead, true); assert.equal(result.failureBody, copy.unavailableBody);
+});

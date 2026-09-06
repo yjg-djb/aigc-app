@@ -13,7 +13,7 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
   const stackActions = fontScale >= 1.35 || width < 360;
   const binding = paymentReadBinding(session);
   const payment = useOrderPaymentStatus(order.id, binding);
-  const view = presentOrderPayment(order, payment.state);
+  const view = presentOrderPayment(order, payment.state, { available: payment.wechatpayAvailable });
   if (!binding) return <View style={styles.card}><Text accessibilityRole="header" style={styles.title}>{copy.accountTitle}</Text><Text style={styles.body}>{copy.signInBody}</Text></View>;
   return (
     <View style={styles.card}>
@@ -27,19 +27,24 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
         {view.pauseBody ? <Text style={styles.meta}>{view.pauseBody}</Text> : null}
       </View>
       <View style={styles.actions}>
+        {view.showPay ? <Action primary stacked={stackActions} disabled={!view.canBegin} label={copy.payWechat} onPress={payment.begin} /> : null}
+        {view.canRetry ? <Action stacked={stackActions} label={copy.retryOriginal} onPress={payment.retry} /> : null}
         {view.canRead ? <Action stacked={stackActions} label={copy.read} onPress={payment.read} /> : null}
         {view.canObserve ? <Action stacked={stackActions} label={copy.observe} onPress={payment.observe} /> : null}
         {view.canPause ? <Action stacked={stackActions} label={copy.pause} onPress={payment.pause} /> : null}
         {view.canRefreshOrder ? <Action stacked={stackActions} label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
       </View>
       {view.orderChanged ? <Text style={styles.meta}>{copy.orderChangedBody}</Text> : null}
-      <Text style={styles.boundary}>{copy.unavailableBody}</Text>
+      {view.showPay && view.launchBody !== view.failureBody ? <Text style={styles.boundary}>{view.launchBody}</Text> : null}
     </View>
   );
 }
 
-function Action({ label, onPress, stacked }: { readonly label: string; readonly onPress: () => void; readonly stacked: boolean }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.action, stacked && styles.stackedAction, pressed && styles.pressed]}><Text style={styles.actionText}>{label}</Text></Pressable>;
+function Action({ label, onPress, stacked, disabled = false, primary = false }: { readonly label: string; readonly onPress: () => void; readonly stacked: boolean; readonly disabled?: boolean; readonly primary?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={disabled ? undefined : onPress}
+    style={({ pressed }) => [styles.action, primary && !disabled && styles.primaryAction, disabled && styles.disabledAction, stacked && styles.stackedAction, pressed && !disabled && styles.pressed]}>
+    <Text style={[styles.actionText, primary && !disabled && styles.primaryText, disabled && styles.disabledText]}>{label}</Text>
+  </Pressable>;
 }
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.sm },
@@ -51,9 +56,11 @@ const styles = StyleSheet.create({
   meta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
   failure: { ...typography.body, color: colors.warning, marginTop: spacing.sm },
   boundary: { ...typography.small, color: colors.muted, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: spacing.md, paddingTop: spacing.sm },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
   action: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0, minHeight: touchTargets.minimum, borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.strongLine, borderRadius: radii.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center" },
   stackedAction: { flexBasis: "100%" },
+  primaryAction: { backgroundColor: colors.ink }, primaryText: { color: colors.inverse },
+  disabledAction: { backgroundColor: colors.softFill }, disabledText: { color: colors.muted },
   actionText: { ...typography.label, color: colors.ink, textAlign: "center" }, pressed: { opacity: 0.65 },
 });

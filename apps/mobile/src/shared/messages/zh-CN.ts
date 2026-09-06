@@ -75,6 +75,12 @@ export const zhCN = {
     read: "重新核对支付", observe: "持续查看结果", pause: "停止自动查看", refreshOrder: "更新订单详情",
     orderChangedBody: "支付记录已有变化，更新订单详情后可查看对应的订单与配送进度。",
     unavailableBody: "当前版本暂不支持发起付款，可以核对已有订单的支付进度。",
+    payWechat: "微信支付", retryOriginal: "继续原支付请求",
+    creating: "正在确认支付请求，请勿重复操作", launching: "正在打开微信，返回后将核对支付结果",
+    launchBody: "将打开微信完成付款。请在微信中核对金额，返回后会自动确认订单。",
+    returnBody: "已有支付请求。请核对原订单的结果，避免重复付款。",
+    notReadyBody: "请先核对订单和支付记录，确认可以继续后再付款。",
+    creationUnknownBody: "原支付请求尚未确认。请先重新核对；继续时会沿用原请求，不会新建另一笔支付。",
     orderSnapshot: "订单详情记录", orderSummaryTitle: "订单与配送", orderSummaryBody: "重新打开或刷新页面后，订单与配送记录会更新。",
   },
   aiWorkspace: {

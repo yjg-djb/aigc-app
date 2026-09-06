@@ -47,10 +47,12 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
   }
   let state: PaymentConfirmationState = initialPaymentConfirmationState;
   let disposed = false, busy = false, epoch = 0;
+  let appActive = true, nativeReturnPending = false;
+  let foregroundRecovery: "read" | "refresh" | null = null;
   let observation: AbortController | null = null;
   const listeners = new Set<() => void>();
   const adapter = options.adapter ?? physicalPaymentAdapter;
-  const repository = createPaymentRepository(options.client, options.sessionBinding, () => disposed ? null : options.currentSessionBinding());
+  const repository = createPaymentRepository(options.client, options.sessionBinding, () => disposed || !appActive ? null : options.currentSessionBinding());
   const wechatpay = options.wechatpay ? Object.freeze({ ...options.wechatpay }) : null;
   const actions = wechatpay ? createWechatpayActionRepository(options.client, repository, {
     ...wechatpay, sessionBinding: options.sessionBinding,
@@ -103,7 +105,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     return "paused";
   }
   async function run(operation: (ticket: number, signal: AbortSignal) => Promise<PaymentConfirmationOutcome>): Promise<PaymentConfirmationOutcome> {
-    if (!validSession() || busy) return "blocked";
+    if (!validSession() || busy || !appActive) return "blocked";
     busy = true;
     const ticket = ++epoch;
     const abort = new AbortController(); observation = abort;
@@ -118,6 +120,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     } finally {
       busy = false;
       if (epoch === ticket) observation = null;
+      recoverForeground();
     }
   }
   function unavailable(code: string): PaymentConfirmationOutcome {
@@ -170,10 +173,11 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     }
     if (!current(ticket)) return "discarded";
     const returned = await waitForNativeReturn(
-      launch,
+      () => { nativeReturnPending = true; return launch(); },
       nativeReturnTimeoutMs, signal,
     );
     if (!current(ticket)) return "discarded";
+    nativeReturnPending = false;
     publish({ ...state, phase: "confirming", lastReturn: returned });
     if (!current(ticket)) return "discarded";
     const authority = await repository.refresh(options.orderId);
@@ -197,7 +201,49 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     });
   }
 
+  function checkProvider(): Promise<PaymentConfirmationOutcome> {
+    return run(async (ticket, signal) => {
+      publish({ ...state, phase: "reading" });
+      if (!current(ticket)) return "discarded";
+      const authority = await repository.refresh(options.orderId);
+      if (!current(ticket)) return "discarded";
+      return observe(authority, ticket, signal);
+    });
+  }
+  function load(): Promise<PaymentConfirmationOutcome> {
+    return run(async ticket => {
+      publish({ ...state, phase: "reading" });
+      if (!current(ticket)) return "discarded";
+      const recovered = state.reference ? await repository.recoverIntent(state.reference) : null;
+      const authority = recovered?.authority ?? await repository.getAuthority(options.orderId);
+      if (!current(ticket)) return "discarded";
+      accept(authority, recovered ?? undefined);
+      if (!current(ticket)) return "discarded";
+      return state.phase === "settled" ? "settled" : pause(authority.order.paymentAnomaly ? "attention-required" : null);
+    });
+  }
+  function recoverForeground(): void {
+    if (!appActive || busy || !foregroundRecovery || !validSession()) return;
+    const recovery = foregroundRecovery; foregroundRecovery = null; nativeReturnPending = false;
+    // Only a handoff actually dispatched by this controller authorizes a return query.
+    // Every other foreground restoration is an original-reference GET, never creation or launch.
+    void (recovery === "refresh" ? checkProvider() : load());
+  }
+  function stopObservation(): void {
+    epoch++; observation?.abort();
+    publish({ ...state, phase: "paused", pauseReason: "client-stopped", canRetryUnconfirmed: (state.creationUnconfirmed && state.phase === "creating") || state.canRetryUnconfirmed });
+  }
+
   return {
+    providerAvailable(provider: string): boolean { return validSession() && nativeAvailable(provider); },
+    setAppActive(active: boolean): void {
+      if (!validSession() || appActive === active) return;
+      appActive = active;
+      if (!active) {
+        foregroundRecovery = nativeReturnPending ? "refresh" : "read";
+        if (state.phase !== "settled") stopObservation();
+      } else recoverForeground();
+    },
     getState(): PaymentConfirmationState { validSession(); return state; },
     getRecoveryReference(): PaymentRecoveryReference | null {
       return validSession() && state.reference ? { sessionBinding: options.sessionBinding, intent: { ...state.reference }, creationUnconfirmed: state.creationUnconfirmed } : null;
@@ -206,17 +252,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       if (validSession()) listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    load(): Promise<PaymentConfirmationOutcome> {
-      return run(async ticket => {
-        publish({ ...state, phase: "reading" });
-        if (!current(ticket)) return "discarded";
-        const authority = await repository.getAuthority(options.orderId);
-        if (!current(ticket)) return "discarded";
-        accept(authority);
-        if (!current(ticket)) return "discarded";
-        return state.phase === "settled" ? "settled" : pause(authority.order.paymentAnomaly ? "attention-required" : null);
-      });
-    },
+    load,
     begin(provider: string): Promise<PaymentConfirmationOutcome> {
       if (!validSession() || busy || state.reference) return Promise.resolve("blocked");
       return run(async (ticket, signal) => {
@@ -251,22 +287,14 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       return resume();
     },
     resume,
-    checkProvider(): Promise<PaymentConfirmationOutcome> {
-      return run(async (ticket, signal) => {
-        publish({ ...state, phase: "reading" });
-        if (!current(ticket)) return "discarded";
-        const authority = await repository.refresh(options.orderId);
-        if (!current(ticket)) return "discarded";
-        return observe(authority, ticket, signal);
-      });
-    },
+    checkProvider,
     pause(): void {
       if (!validSession() || state.phase === "settled") return;
-      epoch++; observation?.abort();
-      publish({ ...state, phase: "paused", pauseReason: "client-stopped", canRetryUnconfirmed: (state.creationUnconfirmed && state.phase === "creating") || state.canRetryUnconfirmed });
+      foregroundRecovery = null; nativeReturnPending = false;
+      stopObservation();
     },
     dispose(): void {
-      disposed = true; epoch++; observation?.abort(); observation = null;
+      disposed = true; epoch++; observation?.abort(); observation = null; foregroundRecovery = null; nativeReturnPending = false;
       state = initialPaymentConfirmationState; listeners.clear();
     },
   };
