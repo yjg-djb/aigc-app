@@ -590,6 +590,27 @@ export function registerCreativeAgentSubmissionContracts():void {
       finally{await fresh.close();}
       expect(wire.calls).toEqual(["GET /api/v1/mobile-contract/manifest",`GET /api/v1/tasks/${data.wire.externalId}`]);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
     });
+    it("stops an attempt after the real authority precheck without contacting upstream or recording progress",async()=>{
+      const data=await boundObservation(),controller=new AbortController(),wire=transport({taskId:data.wire.externalId});
+      const stopping:AgentSubmissionRepository={...repository,async assertAttempt(fence){await repository.assertAttempt(fence);controller.abort();}};
+      await expect(createCreativeAgentSubmissionService(stopping,wire.adapter).observeAttempt(data.fence,{signal:controller.signal})).rejects.toMatchObject({name:"AbortError"});
+      expect(wire.calls).toHaveLength(0);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();await expect(repository.find(owner,data.fence.generationId)).resolves.toMatchObject({state:"bound",taskId:data.wire.externalId});
+    });
+    it("aborts the worker's active GET without writing and allows a later explicit observation",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing"),wire=stalledReadTransport(data.wire.externalId),controller=new AbortController(),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      const stopped=expect(service.observeAttempt(data.fence,{signal:controller.signal})).rejects.toMatchObject({name:"AbortError"});await wire.started;controller.abort();await stopped;
+      expect(wire.signal()?.aborted).toBe(true);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+      await expect(service.observeAttempt(data.fence)).resolves.toMatchObject({recorded:{status:"completed",version:2,taskId:data.wire.externalId}});
+      expect(wire.calls).toEqual(["GET /api/v1/mobile-contract/manifest",`GET /api/v1/tasks/${data.wire.externalId}`,`GET /api/v1/tasks/${data.wire.externalId}`]);
+    });
+    it("returns the real committed observation when cancellation arrives after persistence",async()=>{
+      const data=await boundObservation(),controller=new AbortController();
+      const stopping:AgentSubmissionRepository={...repository,async recordObservation(...args){const saved=await repository.recordObservation(...args);controller.abort();return saved;}};
+      const result=await createCreativeAgentSubmissionService(stopping,data.wire.adapter).observeAttempt(data.fence,{signal:controller.signal});
+      expect(controller.signal.aborted).toBe(true);expect(result.recorded).toMatchObject({status:"completed",version:1,taskId:data.wire.externalId});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(result.recorded);
+      expect((await database.query<{status:string;provider_invoked:boolean}>("select status,provider_invoked from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]).toEqual({status:"processing",provider_invoked:false});
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{

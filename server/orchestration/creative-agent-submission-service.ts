@@ -1,4 +1,4 @@
-import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
+import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,type AgentAttemptObservationOptions,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
@@ -66,11 +66,15 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
     },
   };
   return {...service,observe:createCreativeAgentObserver(service.recover),
-    async observeAttempt(value:GenerationAttemptFence){
-      const fence=captureAgentFence(value);
+    async observeAttempt(value:GenerationAttemptFence,options:AgentAttemptObservationOptions={}){
+      const fence=captureAgentFence(value),signal=options.signal;
+      signal?.throwIfAborted();
       await repository.assertAttempt(fence);
-      const observation=await service.recover(fence.userId,fence.generationId);
+      signal?.throwIfAborted();
+      const observation=await service.recover(fence.userId,fence.generationId,{signal});
+      signal?.throwIfAborted();
       if(!observation.task)return {observation,recorded:null};
+      // Once recording starts, await its authoritative acknowledgement or failure; a late local stop cannot undo a commit.
       const recorded=await repository.recordObservation(fence,scopeHash,observation.task);
       // External progress evidence only; local completion and credit settlement still require their own authority.
       return {observation,recorded};

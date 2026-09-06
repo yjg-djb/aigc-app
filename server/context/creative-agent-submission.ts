@@ -14,6 +14,9 @@ export interface AgentRecoveryOptions {
   readonly signal?:AbortSignal;
   readonly previousSubmission?:AgentSubmission;
 }
+export interface AgentAttemptObservationOptions {
+  readonly signal?:AbortSignal;
+}
 export interface AgentTaskObservation {
   readonly generationId:string;readonly userId:string;readonly scopeHash:string;readonly taskId:string;
   readonly status:CreativeAgentTask["status"];readonly attemptCount:number;readonly workerId:string;
