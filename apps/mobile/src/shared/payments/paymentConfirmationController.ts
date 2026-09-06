@@ -5,6 +5,8 @@ import { physicalPaymentAdapter, type PhysicalPaymentAdapter } from "../../platf
 import { createPaymentRepository } from "./paymentRepository.ts";
 import { assertPaymentAttemptProgress, assertPaymentAuthorityProgress, initialPaymentConfirmationState, paymentConfirmationFailure, paymentIsSettled, type PaymentConfirmationState, type PaymentReturnObservation } from "./paymentConfirmationState.ts";
 import type { PaymentAuthorityRead, PaymentIntentReference, RecoveredPaymentIntent } from "./paymentTypes.ts";
+import { createWechatpayActionRepository } from "./wechatpayActionRepository.ts";
+import { decodeWechatpayAction, type WechatpayActionRead } from "./wechatpayActionDecoder.ts";
 
 export type PaymentConfirmationOutcome = "settled" | "paused" | "blocked" | "discarded";
 /** Reference-only handoff for the repository/storage owner. No provider parameters or authoritative facts. */
@@ -19,6 +21,8 @@ export type PaymentConfirmationOptions = {
   readonly sessionBinding: string;
   readonly currentSessionBinding: () => string | null;
   readonly adapter?: PhysicalPaymentAdapter;
+  /** Explicit candidate wiring; neither configuration nor this controller grants native admission. */
+  readonly wechatpay?: { readonly appId: string; readonly merchantId: string };
   readonly maximumPolls?: number;
   readonly nativeReturnTimeoutMs?: number;
   readonly wait?: (delayMs: number, signal: AbortSignal) => Promise<void>;
@@ -47,6 +51,15 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
   const listeners = new Set<() => void>();
   const adapter = options.adapter ?? physicalPaymentAdapter;
   const repository = createPaymentRepository(options.client, options.sessionBinding, () => disposed ? null : options.currentSessionBinding());
+  const wechatpay = options.wechatpay ? Object.freeze({ ...options.wechatpay }) : null;
+  const actions = wechatpay ? createWechatpayActionRepository(options.client, repository, {
+    ...wechatpay, sessionBinding: options.sessionBinding,
+    currentSessionBinding: () => disposed || observation?.signal.aborted ? null : options.currentSessionBinding(), now: options.now,
+  }) : null;
+  function nativeAvailable(provider: string): boolean {
+    return (provider !== "wechatpay" || (actions !== null && typeof adapter.launchWechatpay === "function"))
+      && adapter.availability(provider).status === "available";
+  }
 
   function publish(next: PaymentConfirmationState) {
     state = next;
@@ -127,11 +140,37 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       || attempt.status !== "pending" || !attempt.providerPaymentId || !Number.isFinite(now)
       || recovered.authority.order.paymentDueAt === null || Date.parse(recovered.authority.order.paymentDueAt) <= now
       || (attempt.providerExpiresAt !== null && Date.parse(attempt.providerExpiresAt) <= now)) return pause("intent-not-launchable");
-    if (adapter.availability(reference.provider).status !== "available") return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
+    if (!nativeAvailable(reference.provider)) return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
+    let action: WechatpayActionRead | null = null;
+    if (reference.provider === "wechatpay" && actions) {
+      action = await actions.read(reference);
+      if (!current(ticket)) return "discarded";
+      if (action.status !== "ready") {
+        const authority = await repository.getAuthority(options.orderId);
+        if (!current(ticket)) return "discarded";
+        return observe(authority, ticket, signal);
+      }
+    }
     publish({ ...state, phase: "launching" });
     if (!current(ticket)) return "discarded";
+    // Subscribers and elapsed reads may change admission/session/time. Check at the actual handoff boundary.
+    const availableAtHandoff = nativeAvailable(reference.provider);
+    if (!current(ticket)) return "discarded";
+    if (!availableAtHandoff) return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
+    const input = { productKind: "physical-order" as const, orderId: options.orderId, attemptId: attempt.id, provider: reference.provider };
+    const checked = action && wechatpay ? decodeWechatpayAction(action, {
+      ...wechatpay, orderId: options.orderId, attemptId: attempt.id, providerPaymentId: attempt.providerPaymentId,
+    }, (options.now ?? Date.now)()) : null;
+    let launch = () => adapter.launch(input);
+    if (reference.provider === "wechatpay") {
+      const launchWechatpay = adapter.launchWechatpay;
+      if (checked?.status !== "ready" || typeof launchWechatpay !== "function") return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
+      const handoff = Object.freeze({ ...input, provider: "wechatpay" as const, action: checked.action });
+      launch = () => launchWechatpay.call(adapter, handoff);
+    }
+    if (!current(ticket)) return "discarded";
     const returned = await waitForNativeReturn(
-      () => adapter.launch({ productKind: "physical-order", orderId: options.orderId, attemptId: attempt.id, provider: reference.provider }),
+      launch,
       nativeReturnTimeoutMs, signal,
     );
     if (!current(ticket)) return "discarded";
@@ -193,7 +232,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
         // An existing or truncated intent history cannot authorize another payment creation.
         if (authority.hasMoreAttempts || authority.attempts.some(item => item.status === "pending")) return pause("intent-not-launchable");
         if (!authority.gateway.configured || !authority.gateway.providers.includes(provider)) return unavailable("PAYMENT_PROVIDER_UNAVAILABLE");
-        if (adapter.availability(provider).status !== "available") return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
+        if (!nativeAvailable(provider)) return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
         const reference = { orderId: options.orderId, provider, idempotencyKey: createSessionBoundIdempotencyKey(options.sessionBinding, "payment-intent-create") };
         state = { ...state, reference };
         return createAndLaunch(reference, ticket, signal);
@@ -203,7 +242,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       if (!validSession() || busy || !state.reference || !state.creationUnconfirmed || !state.canRetryUnconfirmed
         || (state.authority && (paymentIsSettled(state.authority) || state.authority.order.paymentAnomaly))) return Promise.resolve("blocked");
       const reference = state.reference;
-      if (adapter.availability(reference.provider).status !== "available") return Promise.resolve(unavailable("PAYMENT_NATIVE_UNAVAILABLE"));
+      if (!nativeAvailable(reference.provider)) return Promise.resolve(unavailable("PAYMENT_NATIVE_UNAVAILABLE"));
       return run((ticket, signal) => createAndLaunch(reference, ticket, signal));
     },
     restore(recovery: PaymentRecoveryReference): Promise<PaymentConfirmationOutcome> {

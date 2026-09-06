@@ -1,15 +1,6 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-
-export type WechatpayAppAction = {
-  readonly version: 1;
-  readonly type: "wechatpay_app";
-  readonly localPaymentId: string;
-  readonly orderId: string;
-  readonly providerPaymentId: string;
-  readonly issuedAt: string;
-  readonly expiresAt: string;
-  readonly parameters: Readonly<{ appId: string; partnerId: string; prepayId: string; packageValue: "Sign=WXPay"; nonceStr: string; timeStamp: string; sign: string }>;
-};
+import type { WechatpayAppAction } from "../../platform/payments/wechatpayAppAction.ts";
+export type { WechatpayAppAction } from "../../platform/payments/wechatpayAppAction.ts";
 export type WechatpayActionRead = { readonly status: "ready"; readonly action: WechatpayAppAction }
   | { readonly status: "reconciliation_required"; readonly action: null };
 export type WechatpayActionBinding = {

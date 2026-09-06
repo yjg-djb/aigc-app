@@ -1,5 +1,6 @@
 import type { CapabilityUnavailable } from "../runtime/capabilityResult.ts";
 import { unavailableCapability } from "../runtime/capabilityResult.ts";
+import type { WechatpayAppAction } from "./wechatpayAppAction.ts";
 
 /** A server-owned physical order reference. Digital credits/membership need a separate strategy. */
 export type PhysicalPaymentLaunch = {
@@ -17,6 +18,8 @@ export type PhysicalPaymentReturn =
 export interface PhysicalPaymentAdapter {
   availability(provider: string): CapabilityUnavailable | { readonly status: "available" };
   launch(reference: PhysicalPaymentLaunch): Promise<PhysicalPaymentReturn>;
+  /** A reference-only adapter cannot authorize WeChat handoff. Implement only after SDK admission. */
+  launchWechatpay?(input: PhysicalPaymentLaunch & { readonly provider: "wechatpay"; readonly action: WechatpayAppAction }): Promise<PhysicalPaymentReturn>;
 }
 
 /** SDK registry is spike-required. No SDK imports, fallback deep links or success simulation. */
