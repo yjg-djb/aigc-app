@@ -27,6 +27,7 @@ export function captureAgentRecoverySubmission(value:AgentSubmission,owner:strin
   return submission;
 }
 export interface AgentSubmissionRepository {
+  assertAttempt(fence:GenerationAttemptFence):Promise<void>;
   prepare(fence:GenerationAttemptFence,command:AgentSubmissionCommand):Promise<AgentSubmission>;
   claim(fence:GenerationAttemptFence,scopeHash:string):Promise<{readonly submission:AgentSubmission;readonly dispatchToken:string|null}>;
   find(userId:string,generationId:string):Promise<AgentSubmission|null>;

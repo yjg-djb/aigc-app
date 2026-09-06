@@ -67,7 +67,9 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
   };
   return {...service,observe:createCreativeAgentObserver(service.recover),
     async observeAttempt(value:GenerationAttemptFence){
-      const fence=captureAgentFence(value),observation=await service.recover(fence.userId,fence.generationId);
+      const fence=captureAgentFence(value);
+      await repository.assertAttempt(fence);
+      const observation=await service.recover(fence.userId,fence.generationId);
       if(!observation.task)return {observation,recorded:null};
       const recorded=await repository.recordObservation(fence,scopeHash,observation.task);
       // External progress evidence only; local completion and credit settlement still require their own authority.

@@ -38,6 +38,11 @@ async function uniqueConflict<T>(operation:()=>Promise<T>):Promise<T> {
 
 export function createPostgresAgentSubmissionRepository(database:Database):AgentSubmissionRepository {
   return {
+    assertAttempt(value){
+      const fence=captureAgentFence(value);
+      // Release this short authority check before any upstream call; recording still validates the fence again.
+      return database.run(async tx=>{await lockJob(tx,fence);});
+    },
     recordObservation:(fence,scope,task)=>recordAgentObservation(database,fence,scope,task),
     findObservation:(userId,generationId)=>findAgentObservation(database,userId,generationId),
     prepare(value,command) {

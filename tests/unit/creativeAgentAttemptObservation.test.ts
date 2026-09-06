@@ -10,18 +10,35 @@ const submission=():AgentSubmission=>({...captureAgentSubmission(scope,owner,{pr
 const task=():CreativeAgentTask=>({taskId,status:"completed",providerStatus:"completed",result:{opaque:"not owned media"},error:null,createdAt:null,updatedAt:null});
 const recorded:AgentTaskObservation={...fence(),scopeHash:scope,taskId,status:"completed",version:1,createdAt:"2026-09-06T02:00:00Z",observedAt:"2026-09-06T02:00:00Z"};
 function harness(){
-  const find=vi.fn(async()=>submission()),query=vi.fn(async()=>task()),record=vi.fn(async()=>recorded);
+  const verify=vi.fn(async()=>{}),find=vi.fn(async()=>submission()),query=vi.fn(async()=>task()),record=vi.fn(async()=>recorded);
   const forbidden=vi.fn(async():Promise<never>=>{throw new Error("not an observation operation");});
-  const repository:AgentSubmissionRepository={find,recordObservation:record,findObservation:vi.fn(async()=>null),prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
+  const repository:AgentSubmissionRepository={assertAttempt:verify,find,recordObservation:record,findObservation:vi.fn(async()=>null),prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
   const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:forbidden,task:query,createTask:forbidden});
-  return{service,find,query,record,forbidden};
+  return{service,verify,find,query,record,forbidden};
 }
 describe("Creative Agent attempt observation orchestration",()=>{
+  it("verifies the current attempt before any recovery and still checks the write fence",async()=>{
+    const h=harness(),events:string[]=[];h.verify.mockImplementation(async()=>{events.push("verify");});h.find.mockImplementation(async()=>{events.push("find");return submission();});h.query.mockImplementation(async()=>{events.push("query");return task();});h.record.mockImplementation(async()=>{events.push("record");return recorded;});
+    await h.service.observeAttempt(fence());expect(events).toEqual(["verify","find","query","record"]);expect(h.verify).toHaveBeenCalledExactlyOnceWith(fence());expect(h.record).toHaveBeenCalledWith(fence(),scope,task());
+  });
+  it("stops before recovery when the current-attempt check fails",async()=>{
+    const h=harness(),error=new Error("synthetic stale worker");h.verify.mockRejectedValue(error);
+    await expect(h.service.observeAttempt(fence())).rejects.toBe(error);expect(h.find).not.toHaveBeenCalled();expect(h.query).not.toHaveBeenCalled();expect(h.record).not.toHaveBeenCalled();
+  });
+  it("captures the attempt before waiting for its precheck",async()=>{
+    const h=harness();let release!:()=>void;h.verify.mockImplementation(()=>new Promise<void>(resolve=>{release=resolve;}));
+    const original={...fence()},pending=h.service.observeAttempt(original);original.attemptCount=9;original.workerId="changed";
+    expect(h.verify).toHaveBeenCalledWith(fence());release();await pending;expect(h.record).toHaveBeenCalledWith(fence(),scope,task());
+  });
+  it("leaves owner-only historical and live recovery independent of worker leases",async()=>{
+    const h=harness();h.verify.mockRejectedValue(new Error("worker verification forbidden for owner reads"));
+    await h.service.checkpoint(owner,id);await h.service.recover(owner,id);await h.service.observe(owner,id);expect(h.verify).not.toHaveBeenCalled();expect(h.record).not.toHaveBeenCalled();
+  });
   it("captures the original fence before waiting for recovery",async()=>{
-    const h=harness();let release!:(value:AgentSubmission)=>void;
-    h.find.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));
+    const h=harness();let release!:(value:AgentSubmission)=>void,ready!:()=>void;const started=new Promise<void>(resolve=>{ready=resolve;});
+    h.find.mockImplementation(()=>new Promise(resolve=>{release=resolve;ready();}));
     const original={...fence()},pending=h.service.observeAttempt(original);
-    original.attemptCount=2;original.workerId="new-worker";original.userId=project;release(submission());
+    original.attemptCount=2;original.workerId="new-worker";original.userId=project;await started;release(submission());
     await expect(pending).resolves.toMatchObject({recorded});
     expect(h.record).toHaveBeenCalledWith(fence(),scope,task());expect(h.forbidden).not.toHaveBeenCalled();
   });

@@ -15,7 +15,7 @@ function harness(statuses:CreativeAgentTask["status"][]=["queued"],override?:Age
   let index=0;
   const find=vi.fn(async()=>record()),query=vi.fn(async()=>task(statuses[Math.min(index++,statuses.length-1)]!));
   const forbidden=vi.fn(async():Promise<never>=>{throw new Error("Observation cannot dispatch or write");});
-  const repository:AgentSubmissionRepository={find,prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden,recordObservation:forbidden,findObservation:vi.fn(async()=>null)};
+  const repository:AgentSubmissionRepository={assertAttempt:forbidden,find,prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden,recordObservation:forbidden,findObservation:vi.fn(async()=>null)};
   const port:AgentSubmissionPort={submissionScope:scope,preflightSubmission:forbidden,createTask:forbidden,task:query};
   const service=createCreativeAgentSubmissionService(repository,override??port);
   return{service,find,query,forbidden};

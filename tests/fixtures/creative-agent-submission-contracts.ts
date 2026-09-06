@@ -409,6 +409,26 @@ export function registerCreativeAgentSubmissionContracts():void {
       mutableFence.workerId="changed";mutableFence.attemptCount=2;mutableTask.status="failed";mutableTask.taskId=randomUUID();
       await expect(pending).resolves.toMatchObject({status:"processing",taskId:data.wire.externalId,attemptCount:1,workerId:data.fence.workerId});
     });
+    it("rejects stale worker attempts before any upstream call and preserves owner-only recovery",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing"),wire=transport({taskId:data.wire.externalId}),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      for(const fence of [{...data.fence,workerId:"old-worker"},{...data.fence,attemptCount:2},{...data.fence,userId:otherOwner}])await expect(service.observeAttempt(fence)).rejects.toThrow();
+      await database.query("update ai_generation_jobs set lease_until=clock_timestamp()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);
+      await expect(service.observeAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect(wire.calls).toHaveLength(0);
+      await expect(service.recover(owner,data.fence.generationId)).resolves.toMatchObject({task:{taskId:data.wire.externalId,status:"completed"}});expect(wire.posts()).toHaveLength(0);
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+    });
+    it("rejects an attempt expiring while its precheck waits for the job lock without issuing a GET",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing"),wire=transport({taskId:data.wire.externalId});
+      const result=await afterJobLock(data.fence,true,peer=>createCreativeAgentSubmissionService(peer,wire.adapter).observeAttempt(data.fence));
+      expect(result.error).toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect(wire.calls).toHaveLength(0);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+    },15000);
+    it("still rejects a queried result when a new worker takes over after the precheck",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing");let queries=0;
+      const port={...data.wire.adapter,async task(){queries++;await database.query("update ai_generation_jobs set attempt_count=2,lease_owner='replacement-worker',lease_until=clock_timestamp()+interval '5 minutes' where id=$1::uuid",[data.fence.generationId]);return data.observation("completed");}};
+      await expect(createCreativeAgentSubmissionService(repository,port).observeAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect(queries).toBe(1);
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+      await expect(repository.recordObservation({...data.fence,attemptCount:2,workerId:"replacement-worker"},data.wire.adapter.submissionScope!,data.observation("completed"))).resolves.toMatchObject({status:"completed",version:2,attemptCount:2,workerId:"replacement-worker"});
+    });
     it("rejects a late queried result if its lease expires before persistence",async()=>{
       const data=await boundObservation();
       const port={submissionScope:data.wire.adapter.submissionScope,preflightSubmission:data.wire.adapter.preflightSubmission,createTask:data.wire.adapter.createTask,async task(){await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);return data.observation("completed");}};

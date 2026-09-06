@@ -16,7 +16,7 @@ function harness(){
   const bind=vi.fn(async()=>{events.push("bind");return row("bound");});
   const unknown=vi.fn(async()=>{events.push("unknown");return row("outcome_unknown");});
   const forbidden=vi.fn(async():Promise<never>=>{throw new Error("unexpected observation operation");});
-  const repository:AgentSubmissionRepository={prepare,claim,bind,markUnknown:unknown,find:forbidden,recordObservation:forbidden,findObservation:forbidden};
+  const repository:AgentSubmissionRepository={assertAttempt:forbidden,prepare,claim,bind,markUnknown:unknown,find:forbidden,recordObservation:forbidden,findObservation:forbidden};
   const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:preflight,createTask:create,task:forbidden});
   return{events,prepare,preflight,claim,create,bind,unknown,service};
 }

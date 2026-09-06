@@ -11,7 +11,7 @@ function harness(state:AgentSubmission["state"]="dispatching"){
   const find=vi.fn(async():Promise<AgentSubmission|null>=>submission()).mockResolvedValueOnce(submission(state));
   const history=vi.fn(async():Promise<AgentTaskObservation|null>=>stored()),query=vi.fn(async()=>task);
   const forbidden=vi.fn(async():Promise<never>=>{throw new Error("read must not write or create");});
-  const repository:AgentSubmissionRepository={find,findObservation:history,recordObservation:forbidden,prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
+  const repository:AgentSubmissionRepository={assertAttempt:forbidden,find,findObservation:history,recordObservation:forbidden,prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
   return{find,history,query,forbidden,service:createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:forbidden,createTask:forbidden,task:query})};
 }
 describe("Creative Agent binding committed between checkpoint reads",()=>{
