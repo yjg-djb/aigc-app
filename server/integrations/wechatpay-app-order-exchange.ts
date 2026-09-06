@@ -80,6 +80,7 @@ export function createWechatpayAppOrderExchange(options: WechatpayAppOrderExchan
         }
       }
       return Object.freeze({
+        command,
         execute(): Promise<WechatpayAppOrderReceipt> {
           // Assign before invoking injected code, including reentrant or concurrent callers.
           // Success AND failure are memoized for this handle only, not across restarts/handles.

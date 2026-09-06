@@ -7,8 +7,10 @@ import { createWechatpayNotificationFixture } from "./wechatpay-notification.ts"
 import { createWechatpayQueryFixture } from "./wechatpay-query.ts";
 import { createWechatpayOrderQuery } from "../../server/integrations/wechatpay-order-query.ts";
 import { createWechatpayQueryScheduler } from "../../server/orchestration/wechatpay-query-scheduler.ts";
+import { registerWechatpayPrepayContracts } from "./wechatpay-prepay-contracts.ts";
 
 export function registerWechatpayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
+  registerWechatpayPrepayContracts(context, order);
   const fixture = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(fixture.options);
   async function order() {
     const { database, userId, storeId } = context(), orderId = randomUUID(), fulfillmentId = randomUUID();
