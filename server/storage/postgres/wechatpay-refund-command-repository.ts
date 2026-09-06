@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
-import type { WechatpayRefundCheckpoint, WechatpayRefundCommandRepository, WechatpayRefundPrepared } from "../../context/wechatpay-refund-command.ts";
+import type { WechatpayRefundCheckpoint, WechatpayRefundCommandRepository, WechatpayRefundPrepared, WechatpayRefundPolicy } from "../../context/wechatpay-refund-command.ts";
 import type { WechatpayRefundObservation } from "../../integrations/wechatpay-refund.ts";
 import { createWechatpayPaymentReference } from "../../integrations/wechatpay-payment-fact.ts";
 
@@ -74,12 +74,7 @@ async function validate(tx: QueryExecutor, prepared: WechatpayRefundPrepared) {
   if (!stored || digest(stored) !== digest(prepared) || digest(state.request) !== digest(prepared.request)) throw fail();
   return state;
 }
-/** Candidate journal in existing append-only financial evidence; no migration, worker activation or settlement. */
-export function createPostgresWechatpayRefundCommandRepository(database: Database): WechatpayRefundCommandRepository {
-  return {
-    prepare(refundId, policyInput) {
-      const policy = structuredClone(policyInput);
-      return database.run(async tx => {
+export async function prepareWechatpayRefundCommandTx(tx: QueryExecutor, refundId: string, policy: WechatpayRefundPolicy): Promise<WechatpayRefundCheckpoint> {
         const state = await locked(tx, refundId, policy.merchantId);
         const existing = await evidence(tx, refundId, "prepared");
         const content = { version: 1 as const, refundId, paymentFactId: existing ? String(existing.paymentFactId) : state.factId, request: state.request, policy };
@@ -87,11 +82,19 @@ export function createPostgresWechatpayRefundCommandRepository(database: Databas
         if (existing) { if (digest(existing) !== digest(prepared)) throw fail(); }
         else {
           if (state.refund.provider_refund_id) throw fail();
-          const role = (await tx.query("select user_id from account_roles where user_id=$1::uuid and role='admin' and active=true", [state.refund.requested_by])).rows;
+          const role = (await tx.query("select r.user_id from account_roles r join profiles p on p.id=r.user_id where r.user_id=$1::uuid and r.role='admin' and r.active=true and p.account_status='active' for share of r,p", [state.refund.requested_by])).rows;
           if (!role.length) throw fail("WECHATPAY_REFUND_APPROVAL_UNAVAILABLE");
           await insert(tx, state, "prepared", "wechatpay_candidate_prepared", prepared, prepared.fingerprint);
         }
         return checkpoint(tx, prepared);
+}
+/** Candidate journal in existing append-only financial evidence; no migration, worker activation or settlement. */
+export function createPostgresWechatpayRefundCommandRepository(database: Database): WechatpayRefundCommandRepository {
+  return {
+    prepare(refundId, policyInput) {
+      const policy = structuredClone(policyInput);
+      return database.run(async tx => {
+        return prepareWechatpayRefundCommandTx(tx, refundId, policy);
       });
     },
     claim(input) {
@@ -99,7 +102,7 @@ export function createPostgresWechatpayRefundCommandRepository(database: Databas
       return database.run(async tx => {
         const state = await validate(tx, prepared), current = await checkpoint(tx, prepared);
         if (current.dispatched) return { claimed: false, checkpoint: current };
-        if (state.refund.provider_refund_id || !(await tx.query("select user_id from account_roles where user_id=$1::uuid and role='admin' and active=true", [state.refund.requested_by])).rows.length) throw fail("WECHATPAY_REFUND_APPROVAL_UNAVAILABLE");
+        if (state.refund.provider_refund_id || !(await tx.query("select r.user_id from account_roles r join profiles p on p.id=r.user_id where r.user_id=$1::uuid and r.role='admin' and r.active=true and p.account_status='active' for share of r,p", [state.refund.requested_by])).rows.length) throw fail("WECHATPAY_REFUND_APPROVAL_UNAVAILABLE");
         await insert(tx, state, "dispatched", "wechatpay_candidate_dispatched", { fingerprint: prepared.fingerprint }, prepared.fingerprint);
         return { claimed: true, checkpoint: { ...current, dispatched: true } };
       });
@@ -122,7 +125,7 @@ export function createPostgresWechatpayRefundCommandRepository(database: Databas
           || (["SUCCESS", "CLOSED"].includes(previous.status) && observation.status !== previous.status)
           || (previous.status === "ABNORMAL" && observation.status === "PROCESSING")
           || (previous.status === "SUCCESS" && (observation.channel !== previous.channel || observation.succeededAt !== previous.succeededAt)))) throw fail();
-        const suffix = `observation:${observation.signatureKeyId}:${observation.observedAt}:${observation.payloadHash}`;
+        const suffix = `observation:${kind}:${observation.signatureKeyId}:${observation.observedAt}:${observation.payloadHash}`;
         const replay = await evidence(tx, prepared.refundId, suffix);
         if (replay) { if (digest(replay.observation) !== digest(observation)) throw fail(); return current; }
         const revision = current.revision + 1;

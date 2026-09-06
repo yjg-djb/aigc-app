@@ -58,7 +58,7 @@ export function registerWechatpayRefundCommandContracts(context: () => { databas
   it("concurrent services serialize one dispatch and subsequent observations", async () => {
     const s = await setup(); await Promise.all([s.service().run(s.refundId), s.service().run(s.refundId)]);
     expect(s.calls.filter(method => method === "POST")).toHaveLength(1); expect(s.calls.filter(method => method === "GET")).toHaveLength(1);
-    expect((await s.store.prepare(s.refundId, s.policy)).revision).toBe(1);
+    expect((await s.store.prepare(s.refundId, s.policy)).revision).toBe(2);
   });
   it("rejects changed policy or approved amount before another channel request", async () => {
     const s = await setup(); await s.service().run(s.refundId);
