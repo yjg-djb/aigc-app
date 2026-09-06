@@ -54,6 +54,30 @@ describe("Creative Agent preflight before dispatch ownership",()=>{
     const h=harness();h.bind.mockRejectedValue(new Error("synthetic bind failure"));
     await expect(h.service.submit(fence(),input())).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN"});expect(h.unknown).toHaveBeenCalledOnce();expect(h.create).toHaveBeenCalledOnce();
   });
+  it("preserves the original dispatch failure in the unknown outcome error",async()=>{
+    const h=harness(),failure=new Error("synthetic private transport diagnostic");h.create.mockRejectedValue(failure);
+    await expect(h.service.submit(fence(),input())).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",statusCode:503,recoveryWriteFailed:false,cause:failure});
+    expect(h.create).toHaveBeenCalledOnce();expect(h.unknown).toHaveBeenCalledExactlyOnceWith(owner,id,token);
+  });
+  it.each(["create","bind"] as const)("preserves both failures when %s and the recovery write fail",async phase=>{
+    const h=harness(),primary=new Error("synthetic private primary"),secondary=new Error("synthetic private SQL diagnostic");h[phase].mockRejectedValue(primary);h.unknown.mockRejectedValue(secondary);
+    const error=await h.service.submit(fence(),input()).catch((value:unknown)=>value);
+    expect(error).toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",statusCode:503,recoveryWriteFailed:true});
+    expect(error).toBeInstanceOf(Error);const cause=(error as Error).cause;
+    expect(cause).toBeInstanceOf(AggregateError);expect((cause as AggregateError).errors).toEqual([primary,secondary]);
+    expect(JSON.stringify(error)).not.toContain("private");expect(Object.keys(error as object)).not.toContain("cause");
+    expect(h.create).toHaveBeenCalledOnce();expect(h.unknown).toHaveBeenCalledOnce();
+  });
+  it.each([null,undefined,"synthetic rejection"])("retains non-Error recovery rejection %# without treating it as a successful write",async secondary=>{
+    const h=harness(),primary=new Error("synthetic create failure");h.create.mockRejectedValue(primary);h.unknown.mockRejectedValue(secondary);
+    const error=await h.service.submit(fence(),input()).catch((value:unknown)=>value);
+    expect(error).toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",recoveryWriteFailed:true});expect(((error as Error).cause as AggregateError).errors).toEqual([primary,secondary]);
+  });
+  it("classifies invalid stored JSON after dispatch ownership without calling create",async()=>{
+    const h=harness();h.claim.mockResolvedValue({submission:{...row("dispatching"),requestBody:"{"},dispatchToken:token});
+    await expect(h.service.submit(fence(),input())).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",recoveryWriteFailed:false,cause:expect.any(SyntaxError)});
+    expect(h.create).not.toHaveBeenCalled();expect(h.unknown).toHaveBeenCalledOnce();
+  });
   it("uses the original fence, key and body after a delayed preflight",async()=>{
     const h=harness();let ready!:()=>void,release!:()=>void;
     const waiting=new Promise<void>(resolve=>{ready=resolve;});h.preflight.mockImplementation(()=>{ready();return new Promise<void>(resolve=>{release=resolve;});});

@@ -224,7 +224,9 @@ export function registerCreativeAgentSubmissionContracts():void {
     it("retains the dispatch marker and surfaces failure when recording uncertainty also fails",async()=>{
       const fence=await job(),wire=transport({loseReply:true}),body=input();
       const failure=new Error("synthetic uncertainty persistence failure"),broken:AgentSubmissionRepository={...repository,async markUnknown(){throw failure;}};
-      await expect(createCreativeAgentSubmissionService(broken,wire.adapter).submit(fence,body)).rejects.toBe(failure);
+      const error=await createCreativeAgentSubmissionService(broken,wire.adapter).submit(fence,body).catch((value:unknown)=>value);
+      expect(error).toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",statusCode:503,recoveryWriteFailed:true});
+      expect(((error as Error).cause as AggregateError).errors[1]).toBe(failure);
       await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"dispatching",taskId:null});
       await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body)).resolves.toMatchObject({dispatched:false});expect(wire.posts()).toHaveLength(1);
     });
@@ -234,6 +236,45 @@ export function registerCreativeAgentSubmissionContracts():void {
         run:operation=>database.run(async tx=>{await operation(tx);throw new Error("synthetic transaction rollback");})};
       await expect(createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(failing),wire.adapter).submit(fence,input())).rejects.toThrow("synthetic transaction rollback");
       await expect(repository.find(owner,fence.generationId)).resolves.toBeNull();expect(wire.calls).toHaveLength(0);
+    });
+    function rollingBackAgentRepository(failure:Error):AgentSubmissionRepository{
+      const rollback:Database={query:database.query.bind(database),health:database.health.bind(database),close:database.close.bind(database),
+        run:operation=>database.run(async tx=>{await operation(tx);throw failure;})};
+      return createPostgresAgentSubmissionRepository(rollback);
+    }
+    it("keeps dispatch uncertainty and prevents resending after the recovery write actually rolls back",async()=>{
+      const fence=await job(),wire=transport({loseReply:true}),body=input(),failure=new Error("synthetic recovery rollback");
+      const rollback=rollingBackAgentRepository(failure),broken:AgentSubmissionRepository={...repository,markUnknown:rollback.markUnknown};
+      const error=await createCreativeAgentSubmissionService(broken,wire.adapter).submit(fence,body).catch((value:unknown)=>value);
+      expect(error).toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",recoveryWriteFailed:true});
+      expect(((error as Error).cause as AggregateError).errors).toEqual([expect.objectContaining({code:"AI_ENGINE_UNAVAILABLE"}),failure]);
+      const saved=await repository.find(owner,fence.generationId);expect(saved).toMatchObject({state:"dispatching",taskId:null,dispatchToken:expect.any(String)});
+      const fresh=createPostgresDatabase({connectionString:databaseUrl!}),freshWire=transport();
+      try{
+        const service=createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),freshWire.adapter);
+        await expect(service.submit(fence,body)).resolves.toMatchObject({dispatched:false,submission:saved});
+        await expect(service.recover(owner,fence.generationId)).resolves.toMatchObject({submission:saved,task:null});expect(freshWire.calls).toHaveLength(0);
+      }finally{await fresh.close();}
+      expect(wire.posts()).toHaveLength(1);
+    });
+    it("retains both transaction rollback causes and can later bind only the original dispatch receipt",async()=>{
+      const fence=await job(),wire=transport(),body=input(),bindFailure=new Error("synthetic bind rollback"),recoveryFailure=new Error("synthetic unknown rollback");
+      const broken:AgentSubmissionRepository={...repository,bind:rollingBackAgentRepository(bindFailure).bind,markUnknown:rollingBackAgentRepository(recoveryFailure).markUnknown};
+      const error=await createCreativeAgentSubmissionService(broken,wire.adapter).submit(fence,body).catch((value:unknown)=>value);
+      expect(error).toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",recoveryWriteFailed:true});expect(((error as Error).cause as AggregateError).errors).toEqual([bindFailure,recoveryFailure]);
+      const saved=await repository.find(owner,fence.generationId);expect(saved).toMatchObject({state:"dispatching",taskId:null});
+      await expect(repository.bind(owner,fence.generationId,randomUUID(),wire.externalId)).rejects.toMatchObject({code:"AI_AGENT_DISPATCH_CONFLICT"});
+      await expect(repository.bind(owner,fence.generationId,saved!.dispatchToken!,wire.externalId)).resolves.toMatchObject({state:"bound",taskId:wire.externalId});
+      await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body)).resolves.toMatchObject({dispatched:false});expect(wire.posts()).toHaveLength(1);
+    });
+    it("does not downgrade a committed binding when only its acknowledgement was lost",async()=>{
+      const fence=await job(),wire=transport(),body=input(),failure=new Error("synthetic lost bind acknowledgement");
+      const broken:AgentSubmissionRepository={...repository,async bind(...args){await repository.bind(...args);throw failure;}};
+      await expect(createCreativeAgentSubmissionService(broken,wire.adapter).submit(fence,body)).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",recoveryWriteFailed:false,cause:failure});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"bound",taskId:wire.externalId});
+      const service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      await expect(service.recover(owner,fence.generationId)).resolves.toMatchObject({task:{taskId:wire.externalId,status:"completed"}});
+      await expect(service.submit(fence,body)).resolves.toMatchObject({dispatched:false});expect(wire.posts()).toHaveLength(1);
     });
     it("does not allow SQL NULL semantics to admit missing command identity",async()=>{
       const fence=await job(),wire=transport(),body=JSON.stringify({creative:{text:"missing owner"}}),hash=createHash("sha256").update(body).digest("hex");

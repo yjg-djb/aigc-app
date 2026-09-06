@@ -44,6 +44,12 @@ export interface AgentSubmissionPort {
 export function agentSubmissionError(code:string,status=409):Error {
   return aiGenerationError("创作任务提交状态需要核对",status,code);
 }
+export function agentSubmissionOutcomeUnknown(cause:unknown,recoveryFailure?:{readonly cause:unknown}):Error {
+  const error=Object.assign(agentSubmissionError("AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",503),{recoveryWriteFailed:recoveryFailure!==undefined});
+  // Keep both diagnostics available internally without serializing provider/SQL details as public error fields.
+  Object.defineProperty(error,"cause",{value:recoveryFailure?new AggregateError([cause,recoveryFailure.cause],"Agent submission and recovery write failed"):cause,configurable:true,writable:true});
+  return error;
+}
 export function requireAgentScope(value:unknown):string {
   if(typeof value!=="string" || !/^[a-f0-9]{64}$/u.test(value)) throw agentSubmissionError("AI_AGENT_SCOPE_INVALID",503);
   return value;

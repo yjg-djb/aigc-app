@@ -1,4 +1,4 @@
-import { agentSubmissionError,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
+import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
@@ -33,15 +33,16 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
       const claimed=await repository.claim(fence,scopeHash);
       if(!claimed.dispatchToken) return {submission:claimed.submission,dispatched:false};
       // Dispatch always uses the committed bytes, never the caller's still-mutable object.
-      const body:Record<string,unknown>=JSON.parse(claimed.submission.requestBody);
       try {
+        const body:Record<string,unknown>=JSON.parse(claimed.submission.requestBody);
         const task=await port.createTask(fence.userId,{...body,idempotency_key:claimed.submission.idempotencyKey});
         const submission=await repository.bind(fence.userId,fence.generationId,claimed.dispatchToken,requireCreativeAgentId(task.taskId,"Agent 任务"));
         return {submission,dispatched:true};
-      } catch {
+      } catch(cause) {
         // Transport or receipt-write failure cannot prove that an external task was not created.
-        await repository.markUnknown(fence.userId,fence.generationId,claimed.dispatchToken);
-        throw agentSubmissionError("AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN",503);
+        try{await repository.markUnknown(fence.userId,fence.generationId,claimed.dispatchToken);}
+        catch(recoveryCause){throw agentSubmissionOutcomeUnknown(cause,{cause:recoveryCause});}
+        throw agentSubmissionOutcomeUnknown(cause);
       }
     },
     async recover(userId:string,generationId:string,options:AgentRecoveryOptions={}) {
