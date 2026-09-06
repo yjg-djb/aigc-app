@@ -58,6 +58,17 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
     try{return await pending;}catch(error){if(verifiedContract===pending)verifiedContract=undefined;throw error;}
   }
 
+  async function waitForReadContract(signal?:AbortSignal):Promise<void>{
+    signal?.throwIfAborted();
+    if(!signal){await contract();return;}
+    let onAbort!:()=>void;
+    const cancelled=new Promise<never>((_resolve,reject)=>{onAbort=()=>reject(signal.reason);});
+    signal.addEventListener("abort",onAbort,{once:true});
+    try{await Promise.race([contract(),cancelled]);signal.throwIfAborted();}
+    finally{signal.removeEventListener("abort",onAbort);}
+    // Only this caller stops waiting. Shared verification retains its own timeout and cache lifecycle.
+  }
+
   return{
     submissionScope,
     contract,
@@ -70,7 +81,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
     },
     async task(taskId:string,signal?:AbortSignal){
       const expectedTaskId=requireCreativeAgentId(taskId,"Agent 任务");signal?.throwIfAborted();
-      await contract();signal?.throwIfAborted();
+      await waitForReadContract(signal);signal?.throwIfAborted();
       const response=await request(`/tasks/${encodeURIComponent(expectedTaskId)}`,{signal});signal?.throwIfAborted();
       return normalizeCreativeAgentTask(response,expectedTaskId);
     },

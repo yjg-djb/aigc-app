@@ -26,9 +26,9 @@ describe("Creative Agent task GET transport cancellation",()=>{
     const checked=expect(adapter.task(taskId,controller.signal)).rejects.toBe(reason);await started.promise;controller.abort(reason);await vi.advanceTimersByTimeAsync(0);expect(vi.getTimerCount()).toBe(0);await checked;
   });
   it("leaves another task read on the same adapter running",async()=>{
-    clock();const controller=new AbortController(),first=deferred<Response>(),second=deferred<Response>(),started=deferred<void>();let reads=0;const signals:(AbortSignal|null|undefined)[]=[];
-    const adapter=createAiEngineStagingAdapter(environment,async(url,init)=>{if(String(url).endsWith("manifest"))return json(manifest);signals.push(init?.signal);if(++reads===2)started.resolve();return reads===1?first.promise:second.promise;});
-    const stopped=expect(adapter.task(taskId,controller.signal)).rejects.toMatchObject({name:"AbortError"}),other=adapter.task(taskId);await started.promise;controller.abort();
+    clock();const controller=new AbortController(),first=deferred<Response>(),second=deferred<Response>(),firstStarted=deferred<void>(),started=deferred<void>();let reads=0;const signals:(AbortSignal|null|undefined)[]=[];
+    const adapter=createAiEngineStagingAdapter(environment,async(url,init)=>{if(String(url).endsWith("manifest"))return json(manifest);signals.push(init?.signal);if(++reads===1)firstStarted.resolve();if(reads===2)started.resolve();return reads===1?first.promise:second.promise;});
+    const stopped=expect(adapter.task(taskId,controller.signal)).rejects.toMatchObject({name:"AbortError"});await firstStarted.promise;const other=adapter.task(taskId);await started.promise;controller.abort();
     await vi.advanceTimersByTimeAsync(0);expect(signals[0]?.aborted).toBe(true);expect(signals[1]?.aborted).toBe(false);await stopped;
     second.resolve(json({task_id:taskId,status:"completed"}));await expect(other).resolves.toMatchObject({status:"completed"});expect(vi.getTimerCount()).toBe(0);
   });
@@ -41,11 +41,11 @@ describe("Creative Agent task GET transport cancellation",()=>{
   it("cleans up the caller listener after a successful GET",async()=>{
     clock();const controller=new AbortController(),remove=vi.spyOn(controller.signal,"removeEventListener");
     const adapter=createAiEngineStagingAdapter(environment,async url=>json(String(url).endsWith("manifest")?manifest:{task_id:taskId,status:"queued"}));
-    await adapter.task(taskId,controller.signal);expect(remove).toHaveBeenCalledExactlyOnceWith("abort",expect.any(Function));expect(vi.getTimerCount()).toBe(0);
+    await adapter.task(taskId,controller.signal);expect(remove).toHaveBeenCalledTimes(2);expect(remove).toHaveBeenCalledWith("abort",expect.any(Function));expect(vi.getTimerCount()).toBe(0);
   });
   it("keeps timeout as the first failure when the caller aborts later",async()=>{
     clock();const controller=new AbortController(),ready=deferred<void>(),remove=vi.spyOn(controller.signal,"removeEventListener");
     const adapter=createAiEngineStagingAdapter(environment,async url=>{if(String(url).endsWith("manifest"))return json(manifest);ready.resolve();return new Promise<Response>(()=>undefined);});
-    const checked=expect(adapter.task(taskId,controller.signal)).rejects.toMatchObject({code:"AI_ENGINE_TIMEOUT"});await ready.promise;await vi.advanceTimersByTimeAsync(1000);controller.abort();await checked;expect(remove).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);
+    const checked=expect(adapter.task(taskId,controller.signal)).rejects.toMatchObject({code:"AI_ENGINE_TIMEOUT"});await ready.promise;await vi.advanceTimersByTimeAsync(1000);controller.abort();await checked;expect(remove).toHaveBeenCalledTimes(2);expect(vi.getTimerCount()).toBe(0);
   });
 });

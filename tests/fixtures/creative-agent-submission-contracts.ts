@@ -541,6 +541,35 @@ export function registerCreativeAgentSubmissionContracts():void {
       controller.abort();await first;expect(wire.signal()?.aborted).toBe(true);expect(wire.calls).toHaveLength(3);
       await expect(repository.find(owner,data.fence.generationId)).resolves.toMatchObject({state:"bound",taskId:data.wire.externalId});await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
     });
+    function delayedManifestTransport(taskId:string){
+      let ready!:()=>void,release!:()=>void,signal:AbortSignal|null|undefined;
+      const started=new Promise<void>(resolve=>{ready=resolve;}),gate=new Promise<void>(resolve=>{release=resolve;}),calls:string[]=[];
+      const adapter=createAiEngineStagingAdapter(environment,async(url,init)=>{
+        calls.push(`${init?.method??"GET"} ${new URL(String(url)).pathname}`);
+        if(String(url).endsWith("manifest")){signal=init?.signal;ready();await gate;return new Response(JSON.stringify({contract_version:"1.0.0",release_scope:"pre_integration_only",real_user_traffic_allowed:false}));}
+        return new Response(JSON.stringify({task_id:taskId,status:"completed"}));
+      });
+      return{adapter,started,release,calls,signal:()=>signal};
+    }
+    it("releases a cancelled direct recovery before shared manifest completion while another recovery continues",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing"),wire=delayedManifestTransport(data.wire.externalId),controller=new AbortController(),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      let failure:unknown;const stopped=service.recover(owner,data.fence.generationId,{signal:controller.signal}).catch(error=>{failure=error;});await wire.started;
+      const other=service.recover(owner,data.fence.generationId);
+      try{controller.abort();await new Promise<void>(resolve=>setImmediate(resolve));expect(failure).toMatchObject({name:"AbortError"});expect(wire.signal()?.aborted).toBe(false);expect(wire.calls).toHaveLength(1);}
+      finally{wire.release();await stopped;}
+      await expect(other).resolves.toMatchObject({task:{taskId:data.wire.externalId,status:"completed"}});
+      expect(wire.calls).toEqual(["GET /api/v1/mobile-contract/manifest",`GET /api/v1/tasks/${data.wire.externalId}`]);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+    });
+    it("keeps late shared verification reusable after an observation window expires during preflight",async()=>{
+      const data=await boundObservation(),wire=delayedManifestTransport(data.wire.externalId),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      const pending=service.observe(owner,data.fence.generationId,{timeoutMs:1000});await wire.started;
+      try{await expect(pending).resolves.toMatchObject({reason:"deadline",readCount:1,observation:null});expect(wire.signal()?.aborted).toBe(false);expect(wire.calls).toHaveLength(1);}
+      finally{wire.release();}
+      const fresh=createPostgresDatabase({connectionString:databaseUrl!});
+      try{await expect(createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),wire.adapter).recover(owner,data.fence.generationId)).resolves.toMatchObject({task:{taskId:data.wire.externalId,status:"completed"}});}
+      finally{await fresh.close();}
+      expect(wire.calls).toEqual(["GET /api/v1/mobile-contract/manifest",`GET /api/v1/tasks/${data.wire.externalId}`]);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{
