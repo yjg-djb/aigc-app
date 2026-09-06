@@ -611,6 +611,30 @@ export function registerCreativeAgentSubmissionContracts():void {
       await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(result.recorded);
       expect((await database.query<{status:string;provider_invoked:boolean}>("select status,provider_invoked from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]).toEqual({status:"processing",provider_invoked:false});
     });
+    it("persists each bounded watch step through a fresh connection until the original task becomes terminal",async()=>{
+      const data=await boundObservation(),statuses=["queued","processing","completed"] as const,options:{taskId:string;queryStatus:typeof statuses[number]}={taskId:data.wire.externalId,queryStatus:"queued"},wire=transport(options),fresh=createPostgresDatabase({connectionString:databaseUrl!});let index=0;
+      const port={...wire.adapter,async task(taskId:string,signal?:AbortSignal){const task=await wire.adapter.task(taskId,signal);options.queryStatus=statuses[Math.min(++index,2)]!;return task;}};
+      try{
+        const result=await createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),port).watchAttempt(data.fence,{intervalMs:1});
+        expect(result).toMatchObject({reason:"terminal_observed",readCount:3,latest:{recorded:{taskId:data.wire.externalId,status:"completed",version:3}}});
+        await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(result.latest?.recorded);expect(wire.posts()).toHaveLength(0);expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(3);
+      }finally{await fresh.close();}
+    });
+    it("retains a committed watch acknowledgement when a stop arrives after the first write",async()=>{
+      const data=await boundObservation(),controller=new AbortController(),wire=transport({taskId:data.wire.externalId,queryStatus:"processing"});
+      const stopping:AgentSubmissionRepository={...repository,async recordObservation(...args){const saved=await repository.recordObservation(...args);controller.abort();return saved;}};
+      const result=await createCreativeAgentSubmissionService(stopping,wire.adapter).watchAttempt(data.fence,{signal:controller.signal,intervalMs:1});
+      expect(result).toMatchObject({reason:"aborted",readCount:1,latest:{recorded:{status:"processing",version:1}}});await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(result.latest?.recorded);
+      expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);expect(wire.posts()).toHaveLength(0);
+    });
+    it("rejects the next watch step before GET after a worker takeover and permits the current worker to resume",async()=>{
+      const data=await boundObservation(),wire=transport({taskId:data.wire.externalId,queryStatus:"processing"});
+      const replaced:AgentSubmissionRepository={...repository,async recordObservation(...args){const saved=await repository.recordObservation(...args);await database.query("update ai_generation_jobs set attempt_count=2,lease_owner='watch-replacement',lease_until=clock_timestamp()+interval '5 minutes' where id=$1::uuid",[data.fence.generationId]);return saved;}};
+      await expect(createCreativeAgentSubmissionService(replaced,wire.adapter).watchAttempt(data.fence,{intervalMs:1})).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toMatchObject({status:"processing",version:1,attemptCount:1});expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);
+      const current=transport({taskId:data.wire.externalId});
+      await expect(createCreativeAgentSubmissionService(repository,current.adapter).watchAttempt({...data.fence,attemptCount:2,workerId:"watch-replacement"},{intervalMs:1})).resolves.toMatchObject({reason:"terminal_observed",readCount:1,latest:{recorded:{status:"completed",version:2,attemptCount:2}}});expect(current.posts()).toHaveLength(0);
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{

@@ -2,6 +2,7 @@ import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,ca
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
+import { createCreativeAgentAttemptWatcher } from "./creative-agent-attempt-watch.ts";
 import { assertAgentObservedProgress,captureAgentCheckpoint,captureAgentCheckpointBinding } from "../context/creative-agent-checkpoint.ts";
 
 export function createCreativeAgentSubmissionService(repository:AgentSubmissionRepository,port:AgentSubmissionPort) {
@@ -65,8 +66,7 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
       return readCheckpoint(requireCreativeAgentId(userId,"用户"),requireCreativeAgentId(generationId,"生成任务"));
     },
   };
-  return {...service,observe:createCreativeAgentObserver(service.recover),
-    async observeAttempt(value:GenerationAttemptFence,options:AgentAttemptObservationOptions={}){
+  async function observeAttempt(value:GenerationAttemptFence,options:AgentAttemptObservationOptions={}){
       const fence=captureAgentFence(value),signal=options.signal;
       signal?.throwIfAborted();
       await repository.assertAttempt(fence);
@@ -78,6 +78,6 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
       const recorded=await repository.recordObservation(fence,scopeHash,observation.task);
       // External progress evidence only; local completion and credit settlement still require their own authority.
       return {observation,recorded};
-    },
-  };
+  }
+  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt:createCreativeAgentAttemptWatcher(observeAttempt)};
 }
