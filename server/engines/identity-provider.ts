@@ -10,6 +10,8 @@ import type {
 interface JwtHeader {
   readonly alg?: string;
   readonly kid?: string;
+  readonly crit?: unknown;
+  readonly b64?: unknown;
 }
 
 interface JwtClaims {
@@ -61,7 +63,9 @@ function identityError(message = "登录状态无效或已过期",code = "AUTHEN
 
 function decodeSegment<T>(segment: string): T {
   try {
-    return JSON.parse(Buffer.from(segment,"base64url").toString("utf8")) as T;
+    const value: unknown = JSON.parse(Buffer.from(segment,"base64url").toString("utf8"));
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw identityError();
+    return value as T;
   } catch {
     throw identityError();
   }
@@ -79,15 +83,18 @@ function accountIdForSubject(subject: string): string {
 }
 
 function resolveRole(claims: JwtClaims): AccountRole {
-  const role = String(claims.app_metadata?.role || "").toLowerCase();
-  const realmRoles = new Set(claims.realm_access?.roles?.map(value => String(value).toLowerCase()) ?? []);
+  const roleValue = claims.app_metadata?.role;
+  const role = typeof roleValue === "string" ? roleValue.toLowerCase() : "";
+  const roles = claims.realm_access?.roles;
+  const realmRoles = new Set(Array.isArray(roles) ? roles.filter((value): value is string => typeof value === "string").map(value => value.toLowerCase()) : []);
   if (role === "admin" || realmRoles.has("admin")) return "admin";
   if (role === "merchant" || realmRoles.has("merchant")) return "merchant";
   return "consumer";
 }
 
 function resolveAal(claims: JwtClaims): AuthenticatorAssuranceLevel {
-  const explicit = String(claims.aal || claims.acr || "").toLowerCase();
+  const value = claims.aal || claims.acr;
+  const explicit = typeof value === "string" || typeof value === "number" && Number.isFinite(value) ? String(value).toLowerCase() : "";
   if (["2","aal2","gold"].includes(explicit)) return "aal2";
   const methods = Array.isArray(claims.amr) ? claims.amr : [];
   if (methods.some(item => ["otp","totp","mfa","hwk"].includes(resolveMethodName(item)?.toLowerCase() || ""))) return "aal2";
@@ -110,8 +117,14 @@ function resolveMethods(value: unknown,authenticationTime: unknown): readonly Au
   });
 }
 
-function audienceMatches(actual: JwtClaims["aud"], expected: string): boolean {
-  return Array.isArray(actual) ? actual.includes(expected) : actual === expected;
+function audienceMatches(actual: unknown, expected: string): boolean {
+  return Array.isArray(actual)
+    ? actual.length > 0 && actual.every(value => typeof value === "string" && value.length > 0) && actual.includes(expected)
+    : typeof actual === "string" && actual === expected;
+}
+
+function isNumericDate(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
 }
 
 function verifyJwtSignature(algorithm: string, signingInput: string, signature: Buffer, key: ReturnType<typeof createPublicKey>): boolean {
@@ -129,6 +142,9 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
   const fetcher = options.fetch || globalThis.fetch;
   const cacheTtlMs = options.cacheTtlMs ?? 300_000;
   const clockToleranceSeconds = options.clockToleranceSeconds ?? 30;
+  if (!Number.isFinite(clockToleranceSeconds) || clockToleranceSeconds < 0) {
+    throw identityError("身份时间校验配置无效","IDENTITY_CONFIGURATION_INVALID",503);
+  }
   let cache: { readonly expiresAt: number; readonly keys: readonly Jwk[] } | null = null;
 
   async function loadKeys(force = false): Promise<readonly Jwk[]> {
@@ -150,12 +166,14 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       const token = String(value || "").match(/^Bearer\s+([^\s]+)$/iu)?.[1];
       if (!token) throw identityError("请先登录");
       const parts = token.split(".");
-      if (parts.length !== 3) throw identityError();
+      if (parts.length !== 3 || parts.some(part => !/^[A-Za-z0-9_-]+$/u.test(part))) throw identityError();
       const header = decodeSegment<JwtHeader>(parts[0] || "");
       const claims = decodeSegment<JwtClaims>(parts[1] || "");
-      const algorithm = String(header.alg || "");
-      const keyId = String(header.kid || "");
+      const algorithm = typeof header.alg === "string" ? header.alg : "";
+      const keyId = typeof header.kid === "string" ? header.kid : "";
       if (!keyId || !["RS256","ES256","EdDSA"].includes(algorithm)) throw identityError();
+      // This JWT consumer implements no critical JOSE extensions or detached payloads.
+      if (header.crit !== undefined || header.b64 !== undefined && header.b64 !== true) throw identityError();
       let keys = await loadKeys();
       let jwk = keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
       if (!jwk) {
@@ -171,12 +189,13 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       );
       if (!valid) throw identityError();
       const now = Math.floor(Date.now()/1000);
-      if (claims.iss?.replace(/\/+$/u,"") !== issuer
+      if (typeof claims.iss !== "string" || claims.iss.replace(/\/+$/u,"") !== issuer
         || !audienceMatches(claims.aud,options.audience)
-        || !claims.sub
-        || !claims.exp
-        || claims.exp < now-clockToleranceSeconds
-        || Number(claims.nbf || 0) > now+clockToleranceSeconds) throw identityError();
+        || typeof claims.sub !== "string" || !claims.sub
+        || claims.account_id !== undefined && (typeof claims.account_id !== "string" || !claims.account_id)
+        || !isNumericDate(claims.exp) || claims.exp <= now-clockToleranceSeconds
+        || claims.nbf !== undefined && (!isNumericDate(claims.nbf) || claims.nbf > now+clockToleranceSeconds)
+        || claims.iat !== undefined && (!isNumericDate(claims.iat) || claims.iat > now+clockToleranceSeconds)) throw identityError();
       return {
         accountId:accountIdForSubject(claims.account_id || claims.sub),
         subject:claims.sub,
