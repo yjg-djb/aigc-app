@@ -1,7 +1,7 @@
 import { afterEach,describe,expect,it,vi } from "vitest";
 import { captureAgentSubmission,type AgentSubmission,type AgentTaskObservation } from "../../server/context/creative-agent-submission.ts";
 import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
-import { createCreativeAgentAttemptWatcher } from "../../server/orchestration/creative-agent-attempt-watch.ts";
+import { createCreativeAgentAttemptWatcher,type AgentAttemptWatchOptions } from "../../server/orchestration/creative-agent-attempt-watch.ts";
 const owner="a6000000-0000-4000-8000-000000000001",id="a6000000-0000-4000-8000-000000000002",project="a6000000-0000-4000-8000-000000000003",taskId="a6000000-0000-4000-8000-000000000004",scope="a".repeat(64);
 const fence=()=>({generationId:id,userId:owner,attemptCount:1,workerId:"original-worker"});
 function value(status:CreativeAgentTask["status"]="processing",version=1){
@@ -10,7 +10,7 @@ function value(status:CreativeAgentTask["status"]="processing",version=1){
   const recorded:AgentTaskObservation={...fence(),scopeHash:scope,taskId,status,version,createdAt:"2026-09-06T02:00:00Z",observedAt:"2026-09-06T02:01:00Z"};
   return{observation:{submission,task:task as CreativeAgentTask|null},recorded:recorded as AgentTaskObservation|null};
 }
-function clock(){vi.useFakeTimers({toFake:["setTimeout","clearTimeout"]});}
+function clock(){vi.useFakeTimers({toFake:["setTimeout","clearTimeout","performance"]});}
 afterEach(()=>vi.useRealTimers());
 describe("Creative Agent bounded persisted attempt watch",()=>{
   it.each(["completed","failed"] as const)("records sequential progress until %s",async terminal=>{
@@ -54,6 +54,43 @@ describe("Creative Agent bounded persisted attempt watch",()=>{
   it("captures fence and watch options before the first awaited observation",async()=>{
     clock();let release!:(next:ReturnType<typeof value>)=>void;const read=vi.fn().mockImplementationOnce(()=>new Promise(resolve=>{release=resolve;})).mockResolvedValue(value());
     const original=fence(),options={maxReads:2,intervalMs:10},pending=createCreativeAgentAttemptWatcher(read)(original,options);original.workerId="changed";options.maxReads=1;options.intervalMs=1000;release(value());await vi.advanceTimersByTimeAsync(10);
-    await expect(pending).resolves.toMatchObject({reason:"read_limit",readCount:2});expect(read).toHaveBeenNthCalledWith(2,fence(),{signal:undefined});
+    await expect(pending).resolves.toMatchObject({reason:"read_limit",readCount:2});expect(read).toHaveBeenNthCalledWith(2,fence(),{signal:expect.any(AbortSignal)});
+  });
+  it("ends backoff at the deadline with the last durable acknowledgement",async()=>{
+    clock();const read=vi.fn(async()=>value()),pending=createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs:25,intervalMs:100});
+    await vi.advanceTimersByTimeAsync(25);await expect(pending).resolves.toMatchObject({reason:"deadline",readCount:1,latest:{recorded:{version:1}}});expect(read).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);
+  });
+  it("keeps a late successful write after the deadline and makes no next call",async()=>{
+    clock();let release!:(next:ReturnType<typeof value>)=>void;let signal:AbortSignal|undefined;const read=vi.fn((_fence,options)=>{signal=options.signal;return new Promise<ReturnType<typeof value>>(resolve=>{release=resolve;});});
+    const pending=createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs:25});let settled=false;void pending.then(()=>{settled=true;});
+    await vi.advanceTimersByTimeAsync(25);expect(signal?.aborted).toBe(true);expect(settled).toBe(false);release(value("completed"));
+    await expect(pending).resolves.toMatchObject({reason:"deadline",readCount:1,latest:{recorded:{status:"completed"}}});expect(read).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);
+  });
+  it.each([false,true])("preserves a late write failure, including the deadline error itself (%s)",async sameReason=>{
+    clock();let reject!:(error:unknown)=>void;let signal:AbortSignal|undefined;const failure=new Error("synthetic write failure"),read=vi.fn((_fence,options)=>{signal=options.signal;return new Promise<ReturnType<typeof value>>((_resolve,fail)=>{reject=fail;});});
+    const pending=createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs:25}),checked=expect(pending).rejects.toSatisfy((error:unknown)=>error===(sameReason?signal?.reason:failure));
+    await vi.advanceTimersByTimeAsync(25);reject(sameReason?signal?.reason:failure);await checked;expect(read).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);
+  });
+  it("cancels an active read with the deadline error and propagates it",async()=>{
+    clock();const read=vi.fn((_fence,options)=>new Promise<ReturnType<typeof value>>((_resolve,reject)=>options.signal.addEventListener("abort",()=>reject(options.signal.reason),{once:true})));
+    const checked=expect(createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs:25})).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_DEADLINE"});await vi.advanceTimersByTimeAsync(25);await checked;expect(read).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);
+  });
+  it.each(["aborted","deadline"] as const)("retains the first stop cause when %s happens first",async first=>{
+    clock();const controller=new AbortController(),reason=new Error("caller stop");let release!:(next:ReturnType<typeof value>)=>void;let signal:AbortSignal|undefined;
+    const read=vi.fn((_fence,options)=>{signal=options.signal;return new Promise<ReturnType<typeof value>>(resolve=>{release=resolve;});}),pending=createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs:25,signal:controller.signal});
+    if(first==="aborted")controller.abort(reason);await vi.advanceTimersByTimeAsync(25);controller.abort(reason);release(value());
+    await expect(pending).resolves.toMatchObject({reason:first});if(first==="aborted")expect(signal?.reason).toBe(reason);else expect(signal?.reason).toMatchObject({code:"AI_AGENT_OBSERVATION_DEADLINE"});expect(vi.getTimerCount()).toBe(0);
+  });
+  it("captures the timeout and clears resources when a terminal result arrives early",async()=>{
+    clock();const controller=new AbortController(),remove=vi.spyOn(controller.signal,"removeEventListener");let release!:(next:ReturnType<typeof value>)=>void;
+    const read=vi.fn(()=>new Promise<ReturnType<typeof value>>(resolve=>{release=resolve;})),options={timeoutMs:25,signal:controller.signal},pending=createCreativeAgentAttemptWatcher(read)(fence(),options);options.timeoutMs=1;
+    await vi.advanceTimersByTimeAsync(2);release(value("completed"));await expect(pending).resolves.toMatchObject({reason:"terminal_observed"});expect(remove).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);
+  });
+  it("checks the monotonic deadline even before a delayed timer callback can run",async()=>{
+    clock();const read=vi.fn(async()=>{vi.advanceTimersByTime(0);vi.spyOn(performance,"now").mockReturnValue(100);return value();});
+    try{await expect(createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs:25})).resolves.toMatchObject({reason:"deadline",readCount:1});expect(read).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);}finally{vi.restoreAllMocks();}
+  });
+  it.each([0,60_001,1.5,NaN,Infinity,null])("rejects invalid timeout %s before observing",async timeoutMs=>{
+    const read=vi.fn();await expect(createCreativeAgentAttemptWatcher(read)(fence(),{timeoutMs} as unknown as AgentAttemptWatchOptions)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_OPTIONS_INVALID"});expect(read).not.toHaveBeenCalled();
   });
 });

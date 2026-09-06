@@ -635,6 +635,29 @@ export function registerCreativeAgentSubmissionContracts():void {
       const current=transport({taskId:data.wire.externalId});
       await expect(createCreativeAgentSubmissionService(repository,current.adapter).watchAttempt({...data.fence,attemptCount:2,workerId:"watch-replacement"},{intervalMs:1})).resolves.toMatchObject({reason:"terminal_observed",readCount:1,latest:{recorded:{status:"completed",version:2,attemptCount:2}}});expect(current.posts()).toHaveLength(0);
     });
+    it("expires an active watch GET without changing durable progress and permits explicit recovery",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing"),wire=stalledReadTransport(data.wire.externalId),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      await expect(service.watchAttempt(data.fence,{timeoutMs:1000})).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_DEADLINE"});
+      expect(wire.signal()?.aborted).toBe(true);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+      await expect(service.watchAttempt(data.fence)).resolves.toMatchObject({reason:"terminal_observed",readCount:1,latest:{recorded:{status:"completed",version:2}}});
+      expect(wire.calls).toEqual(["GET /api/v1/mobile-contract/manifest",`GET /api/v1/tasks/${data.wire.externalId}`,`GET /api/v1/tasks/${data.wire.externalId}`]);
+    });
+    it.each([false,true])("preserves the actual persisted watch outcome after its deadline (lost receipt: %s)",async lostReceipt=>{
+      const data=await boundObservation(),wire=transport({taskId:data.wire.externalId});let signal:AbortSignal|undefined;
+      const port={...wire.adapter,async task(taskId:string,currentSignal?:AbortSignal){signal=currentSignal;return wire.adapter.task(taskId,currentSignal);}};
+      const delayed:AgentSubmissionRepository={...repository,async recordObservation(...args){
+        const saved=await repository.recordObservation(...args);
+        if(!signal!.aborted)await new Promise<void>(resolve=>signal!.addEventListener("abort",()=>resolve(),{once:true}));
+        if(lostReceipt)throw signal!.reason;
+        return saved;
+      }};
+      const pending=createCreativeAgentSubmissionService(delayed,port).watchAttempt(data.fence,{timeoutMs:1000});
+      if(lostReceipt)await expect(pending).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_DEADLINE"});
+      else await expect(pending).resolves.toMatchObject({reason:"deadline",readCount:1,latest:{recorded:{status:"completed",version:1}}});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toMatchObject({status:"completed",version:1,taskId:data.wire.externalId});
+      expect(wire.posts()).toHaveLength(0);expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);
+      expect((await database.query<{status:string;provider_invoked:boolean}>("select status,provider_invoked from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]).toEqual({status:"processing",provider_invoked:false});
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{
