@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { paymentError, type ProviderIntentRequest } from "../context/payment.ts";
 import type { WechatpayPrepayRecovery, WechatpayPrepayRepository } from "../context/wechatpay-prepay.ts";
+import { wechatpayPrepayContextHash } from "../context/wechatpay-prepay.ts";
 import { createWechatpayAppOrderExchange, type WechatpayAppOrderExchangeOptions } from "../integrations/wechatpay-app-order-exchange.ts";
 
 function result(recovery: WechatpayPrepayRecovery) {
@@ -13,12 +13,12 @@ function result(recovery: WechatpayPrepayRecovery) {
  * A durable dispatch claim is never reclaimed for another POST, even after a crash before sending. */
 export function createWechatpayPrepayService(repository: WechatpayPrepayRepository, options: WechatpayAppOrderExchangeOptions) {
   const exchange = createWechatpayAppOrderExchange(options);
-  const context = [options.merchantId, options.appId, options.notifyUrl], merchantId = options.merchantId;
+  const { merchantId, appId, notifyUrl } = options;
   return Object.freeze({
     async create(userId: string, fingerprint: string, input: ProviderIntentRequest, description: string) {
       const request = Object.freeze({ ...input });
       const scope = Object.freeze({ userId, fingerprint, request, merchantId,
-        contextHash: createHash("sha256").update(JSON.stringify([...context, description])).digest("hex") });
+        contextHash: wechatpayPrepayContextHash(merchantId, appId, notifyUrl, description) });
       const existing = await repository.recover(scope);
       if (existing) return result(existing);
       const handle = exchange.prepareExchange(request, description);

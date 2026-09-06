@@ -3,6 +3,7 @@ import { isDate } from "node:util/types";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { paymentError } from "../../context/payment.ts";
 import type { WechatpayPrepayJournal, WechatpayPrepayRepository, WechatpayPrepayScope } from "../../context/wechatpay-prepay.ts";
+import type { WechatpayAppActionRepository } from "../../context/wechatpay-app-action.ts";
 import { createWechatpayPaymentReference } from "../../integrations/wechatpay-payment-fact.ts";
 
 type Row = Record<string, unknown>;
@@ -46,8 +47,20 @@ function recovery(state: Awaited<ReturnType<typeof locked>>, journal: WechatpayP
 
 /** Uses the existing private payments.metadata column (schema0093). No candidate migration or secrets.
  * Only this candidate writes the namespaced journal; public payment mappings omit metadata. */
-export function createPostgresWechatpayPrepayRepository(database: Database): WechatpayPrepayRepository {
+export function createPostgresWechatpayPrepayRepository(database: Database): WechatpayPrepayRepository & WechatpayAppActionRepository {
   return {
+    readAction(scope, issue) {
+      const captured = structuredClone(scope);
+      return database.run(async tx => {
+        const state = await locked(tx, captured), journal = state.journal;
+        if (!journal || !recovery(state, journal).receiptUsable) return null;
+        const receipt = journal.receipt!;
+        if (!sameRequest(receipt.request, captured.request) || !sameReference(receipt.reference, state.reference)
+          || receipt.requestBodySha256 !== journal.commandHash) throw conflict();
+        // Only the trusted synchronous signer runs while both authority rows remain locked.
+        return issue(structuredClone(receipt));
+      });
+    },
     recover(scope) {
       const captured = structuredClone(scope);
       return database.run(async tx => { const state = await locked(tx, captured); return state.journal ? recovery(state, state.journal) : null; });

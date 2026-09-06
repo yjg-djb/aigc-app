@@ -1,9 +1,10 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomUUID, verify } from "node:crypto";
 import { expect, it, vi } from "vitest";
 import { paymentFingerprint, type PaymentRepository } from "../../server/context/payment.ts";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresWechatpayPrepayRepository } from "../../server/storage/postgres/wechatpay-prepay-repository.ts";
 import { createWechatpayPrepayService } from "../../server/orchestration/wechatpay-prepay-service.ts";
+import { createWechatpayAppActionService } from "../../server/orchestration/wechatpay-app-action-service.ts";
 import { createWechatpayAppOrderExchange } from "../../server/integrations/wechatpay-app-order-exchange.ts";
 import { createWechatpayAppOrderHttpTransport } from "../../server/integrations/wechatpay-app-order-http.ts";
 import { createWechatpayPaymentFactVerifier, createWechatpayPaymentReference } from "../../server/integrations/wechatpay-payment-fact.ts";
@@ -30,6 +31,71 @@ export function registerWechatpayPrepayContracts(
     const read = async () => (await database.query("select status,provider_payment_id,client_action,metadata from payments where id=$1::uuid", [request.localPaymentId])).rows[0];
     return { ...target, database, repository, userId, request, fingerprint, fixture, store, options, description, scope, reference, read };
   }
+  it("reads a fresh independently verified APP action from durable evidence without persisting SDK credentials", async () => {
+    const s = await setup();
+    await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    const before = await s.read(), stored = (await s.store.recover(s.scope))!.journal;
+    const read = () => createWechatpayAppActionService(createPostgresWechatpayPrepayRepository(s.database), s.options).read(s.userId, s.fingerprint, s.request, s.description);
+    const first = await read(), second = await read();
+    expect(first.status).toBe("ready"); expect(second.status).toBe("ready");
+    if (first.status !== "ready" || second.status !== "ready") throw new Error("Expected a ready action");
+    const p = first.action.parameters;
+    expect(verify("RSA-SHA256", Buffer.from(`${p.appId}\n${p.timeStamp}\n${p.nonceStr}\n${p.prepayId}\n`), s.fixture.merchantPublicKey, Buffer.from(p.sign, "base64"))).toBe(true);
+    expect(p.prepayId).toBe(stored.receipt!.prepayId); expect(p.nonceStr).not.toBe(second.action.parameters.nonceStr);
+    expect(Date.parse(first.action.expiresAt)).toBeLessThanOrEqual(Date.parse(stored.receipt!.expiresAt));
+    expect(await s.read()).toEqual(before); expect((await s.read())!.client_action).toEqual({});
+    expect((await s.store.recover(s.scope))!.journal).toEqual(stored);
+  });
+  it("does not issue an APP action for absent or uncertain prepay receipts", async () => {
+    const s = await setup(), nonce = vi.fn(() => "1".repeat(32)), service = createWechatpayAppActionService(s.store, { ...s.options, nonce });
+    expect(await service.read(s.userId, s.fingerprint, s.request, s.description)).toEqual({ status: "reconciliation_required", action: null });
+    const handle = createWechatpayAppOrderExchange(s.options).prepareExchange(s.request, s.description);
+    await s.store.begin(s.scope, handle.command);
+    expect(await service.read(s.userId, s.fingerprint, s.request, s.description)).toEqual({ status: "reconciliation_required", action: null });
+    expect(nonce).not.toHaveBeenCalled(); expect((await s.store.recover(s.scope))!.journal.receipt).toBeNull();
+  });
+  it("checks owner, original key, amount and AppID context before any APP signing callback", async () => {
+    const s = await setup(); await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    const nonce = vi.fn(() => "1".repeat(32)), service = createWechatpayAppActionService(s.store, { ...s.options, nonce });
+    await expect(service.read(randomUUID(), s.fingerprint, s.request, s.description)).rejects.toThrow();
+    await expect(service.read(s.userId, s.fingerprint, { ...s.request, idempotencyKey: randomUUID() }, s.description)).rejects.toThrow();
+    await expect(service.read(s.userId, s.fingerprint, { ...s.request, amountMinor: 1 }, s.description)).rejects.toThrow();
+    await expect(service.read(s.userId, s.fingerprint, s.request, "Changed description")).rejects.toThrow();
+    await expect(createWechatpayAppActionService(s.store, { ...s.options, nonce, appId: "wxOtherApp" }).read(s.userId, s.fingerprint, s.request, s.description)).rejects.toThrow();
+    expect(nonce).not.toHaveBeenCalled();
+  });
+  it("withholds APP parameters after authenticated payment and after the original deadline", async () => {
+    const s = await setup(); await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    const notification = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(notification.options);
+    await s.repository.applyProviderFact(verifier.verifyWebhook(notification.request({ outTradeNo: s.reference.outTradeNo, eventId: s.request.localPaymentId })));
+    expect(await createWechatpayAppActionService(s.store, s.options).read(s.userId, s.fingerprint, s.request, s.description)).toEqual({ status: "reconciliation_required", action: null });
+    const expired = await setup(); await createWechatpayPrepayService(expired.store, expired.options).create(expired.userId, expired.fingerprint, expired.request, expired.description);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse(expired.request.expiresAt!) + 1);
+    try { expect(await createWechatpayAppActionService(expired.store, expired.options).read(expired.userId, expired.fingerprint, expired.request, expired.description)).toEqual({ status: "reconciliation_required", action: null }); }
+    finally { clock.mockRestore(); }
+  });
+  it("waits for current authority locks and refuses signing when a pending attempt becomes failed", async () => {
+    const s = await setup(); await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    let announce!: () => void, release!: () => void;
+    const acquired = new Promise<void>(resolve => { announce = resolve; }), released = new Promise<void>(resolve => { release = resolve; });
+    const updating = s.database.run(async tx => {
+      await tx.query("select id from payments where id=$1::uuid for update", [s.request.localPaymentId]);
+      await tx.query("select id from orders where id=$1::uuid for update", [s.orderId]);
+      announce(); await released;
+      await tx.query("update payments set status='failed' where id=$1::uuid", [s.request.localPaymentId]);
+    });
+    await acquired;
+    const nonce = vi.fn(() => "1".repeat(32)), reading = createWechatpayAppActionService(s.store, { ...s.options, nonce }).read(s.userId, s.fingerprint, s.request, s.description);
+    release(); await updating;
+    expect(await reading).toEqual({ status: "reconciliation_required", action: null }); expect(nonce).not.toHaveBeenCalled();
+  });
+  it("rejects a journal receipt substituted from another attempt before producing APP credentials", async () => {
+    const s = await setup(); await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    await s.database.query("update payments set metadata=jsonb_set(metadata,'{wechatpay_prepay,receipt,request,localPaymentId}',to_jsonb($2::text)) where id=$1::uuid", [s.request.localPaymentId, randomUUID()]);
+    const nonce = vi.fn(() => "1".repeat(32));
+    await expect(createWechatpayAppActionService(s.store, { ...s.options, nonce }).read(s.userId, s.fingerprint, s.request, s.description)).rejects.toMatchObject({ code: "WECHATPAY_PREPAY_CONFLICT" });
+    expect(nonce).not.toHaveBeenCalled();
+  });
   it("persists a verified prepay receipt through bounded HTTP and replays after service recreation without leaking it", async () => {
     const s = await setup(); let calls = 0;
     const options = { ...s.options, transport: createWechatpayAppOrderHttpTransport({ timeoutMs: 5000, fetcher: async (url, init) => {
