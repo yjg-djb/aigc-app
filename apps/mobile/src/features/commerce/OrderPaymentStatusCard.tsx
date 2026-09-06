@@ -13,7 +13,9 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
   const stackActions = fontScale >= 1.35 || width < 360;
   const binding = paymentReadBinding(session);
   const payment = useOrderPaymentStatus(order.id, binding);
-  const view = presentOrderPayment(order, payment.state, { available: payment.wechatpayAvailable });
+  const wechat = presentOrderPayment(order, payment.state, { available: payment.wechatpayAvailable, provider: "wechatpay" });
+  const alipay = presentOrderPayment(order, payment.state, { available: payment.alipayAvailable, provider: "alipay" });
+  const view = payment.state.reference?.provider === "alipay" || (!payment.state.reference && !payment.wechatpayAvailable && payment.alipayAvailable) ? alipay : wechat;
   if (!binding) return <View style={styles.card}><Text accessibilityRole="header" style={styles.title}>{copy.accountTitle}</Text><Text style={styles.body}>{copy.signInBody}</Text></View>;
   return (
     <View style={styles.card}>
@@ -27,7 +29,10 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
         {view.pauseBody ? <Text style={styles.meta}>{view.pauseBody}</Text> : null}
       </View>
       <View style={styles.actions}>
-        {view.showPay ? <Action primary stacked={stackActions} disabled={!view.canBegin} label={copy.payWechat} onPress={payment.begin} /> : null}
+        {view.showPay ? <>
+          <Action primary stacked={stackActions} disabled={!wechat.canBegin} label={payment.wechatpayAvailable ? copy.payWechat : `${copy.payWechat} · ${copy.channelUnavailable}`} onPress={() => payment.begin("wechatpay")} />
+          <Action stacked={stackActions} disabled={!alipay.canBegin} label={payment.alipayAvailable ? copy.payAlipay : `${copy.payAlipay} · ${copy.channelUnavailable}`} onPress={() => payment.begin("alipay")} />
+        </> : null}
         {view.canRetry ? <Action stacked={stackActions} label={copy.retryOriginal} onPress={payment.retry} /> : null}
         {view.canRead ? <Action stacked={stackActions} label={copy.read} onPress={payment.read} /> : null}
         {view.canObserve ? <Action stacked={stackActions} label={copy.observe} onPress={payment.observe} /> : null}

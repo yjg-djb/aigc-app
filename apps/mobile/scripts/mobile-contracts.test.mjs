@@ -3864,7 +3864,8 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(orderDetail, /<OrderPaymentStatusCard order=\{order\} onRefreshOrder=\{onRefresh\}/);
   const paymentCard = await readFile(new URL("../src/features/commerce/OrderPaymentStatusCard.tsx", import.meta.url), "utf8");
   const paymentHook = await readFile(new URL("../src/features/commerce/useOrderPaymentStatus.ts", import.meta.url), "utf8");
-  assert.match(paymentCard, /disabled=\{!view\.canBegin\}/);
+  assert.match(paymentCard, /disabled=\{!wechat\.canBegin\}/);
+  assert.match(paymentCard, /disabled=\{!alipay\.canBegin\}/);
   assert.match(paymentHook, /createPaymentConfirmationController/);
   assert.doesNotMatch(`${paymentCard}\n${paymentHook}`, /\.checkProvider\(|\bfetch\s*\(/);
   assert.doesNotMatch(orderDetail, /demoOrders|DemoCatalogProduct|本地演示订单|预计到达/);

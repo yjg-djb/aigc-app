@@ -15,8 +15,9 @@ export function paymentReadBinding(session: PaymentSession): string | null {
     && !["deleted", "deletion_executing"].includes(session.account.profile.accountStatus) ? session.sessionBinding : null;
 }
 
-export function presentOrderPayment(order: CommerceOrder, state: PaymentConfirmationState, launch: { readonly available: boolean; readonly now?: number } = { available: false }) {
+export function presentOrderPayment(order: CommerceOrder, state: PaymentConfirmationState, launch: { readonly available: boolean; readonly provider?: "wechatpay" | "alipay"; readonly now?: number } = { available: false }) {
   const authority = state.authority;
+  const provider = launch.provider ?? "wechatpay";
   const busy = ["reading", "creating", "launching", "confirming"].includes(state.phase);
   const collected = ["paid", "refunding", "refunded"];
   const bindingMismatch = authority !== null && (authority.order.id !== order.id || authority.order.orderNo !== order.number
@@ -42,16 +43,16 @@ export function presentOrderPayment(order: CommerceOrder, state: PaymentConfirma
   const now = launch.now ?? Date.now();
   const launchableOrder = !needsAttention && payment?.status === "pending_payment" && status === "unpaid" && payment.currency === "CNY"
     && payment.paymentDueAt !== null && Number.isFinite(now) && Date.parse(payment.paymentDueAt) > now
-    && authority?.gateway.configured && authority.gateway.providers.includes("wechatpay");
+    && authority?.gateway.configured && authority.gateway.providers.includes(provider);
   const canBegin = Boolean(launch.available && launchableOrder && !busy && !state.failure && !state.reference
     && !state.creationUnconfirmed && !authority?.hasMoreAttempts && !unresolvedAttempt);
-  const canRetry = Boolean(launch.available && launchableOrder && !busy && state.reference?.provider === "wechatpay"
+  const canRetry = Boolean(launch.available && launchableOrder && !busy && state.reference?.provider === provider
     && state.creationUnconfirmed && state.canRetryUnconfirmed && state.failure?.recovery !== "sign-in");
   return {
     title, body, tone, busy, canBegin, canRetry,
     showPay: order.status === "pending_payment" && order.paymentStatus === "unpaid" && (!payment || (payment.status === "pending_payment" && status === "unpaid")),
-    launchBody: !launch.available ? copy.unavailableBody : state.creationUnconfirmed ? copy.creationUnknownBody : state.reference ? copy.returnBody : canBegin ? copy.launchBody : copy.notReadyBody,
-    activity: state.phase === "reading" ? copy.reading : state.phase === "creating" ? copy.creating : state.phase === "launching" ? copy.launching : state.phase === "confirming" ? copy.observing : null,
+    launchBody: !launch.available ? copy.unavailableBody : state.creationUnconfirmed ? copy.creationUnknownBody : state.reference ? copy.returnBody : canBegin ? provider === "alipay" ? copy.launchAlipayBody : copy.launchBody : copy.notReadyBody,
+    activity: state.phase === "reading" ? copy.reading : state.phase === "creating" ? copy.creating : state.phase === "launching" ? (state.reference?.provider ?? provider) === "alipay" ? copy.launchingAlipay : copy.launching : state.phase === "confirming" ? copy.observing : null,
     previousResult: authority !== null && (state.failure !== null || busy || state.pauseReason === "client-stopped") ? copy.previousResult : null,
     failureBody: state.failure ? state.failure.recovery === "sign-in" ? copy.signInBody : state.creationUnconfirmed ? copy.creationUnknownBody : state.phase === "unavailable" ? copy.unavailableBody : copy.readFailure : null,
     pauseBody: state.pauseReason === "attempt-limit" ? copy.limitBody : state.pauseReason === "client-stopped" ? copy.pauseBody : null,

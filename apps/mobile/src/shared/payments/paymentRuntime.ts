@@ -2,4 +2,4 @@ import { physicalPaymentAdapter } from "../../platform/payments/physicalPaymentA
 import type { PaymentConfirmationOptions } from "./paymentConfirmationController.ts";
 
 /** Composition boundary remains closed until native admission and candidate environment acceptance. */
-export const paymentRuntime: Pick<PaymentConfirmationOptions, "adapter" | "wechatpay"> = Object.freeze({ adapter: physicalPaymentAdapter });
+export const paymentRuntime: Pick<PaymentConfirmationOptions, "adapter" | "wechatpay" | "alipay"> = Object.freeze({ adapter: physicalPaymentAdapter });

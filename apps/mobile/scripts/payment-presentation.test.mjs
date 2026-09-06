@@ -150,3 +150,38 @@ test("payment capability failure still allows authoritative reread", () => {
   const result = presentOrderPayment(order, { ...readyState, phase: "unavailable", failure: { recovery: "read" } });
   assert.equal(result.canRead, true); assert.equal(result.failureBody, copy.unavailableBody);
 });
+
+const bothReady = { ...readyState, authority: { ...readyState.authority, gateway: { configured: true, providers: ["wechatpay", "alipay"] } } };
+for (const provider of ["wechatpay", "alipay"]) {
+  test(`${provider} entry requires its own native and server admission`, () => {
+    const own = { ...readiness, provider };
+    assert.equal(presentOrderPayment(order, bothReady, own).canBegin, true);
+    assert.equal(presentOrderPayment(order, bothReady, { ...own, available: false }).canBegin, false);
+    const other = provider === "alipay" ? "wechatpay" : "alipay";
+    assert.equal(presentOrderPayment(order, { ...bothReady, authority: { ...bothReady.authority, gateway: { configured: true, providers: [other] } } }, own).canBegin, false);
+  });
+  test(`${provider} original recovery cannot be retried through the other channel`, () => {
+    const state = { ...bothReady, reference: { provider }, creationUnconfirmed: true, canRetryUnconfirmed: true, failure: { recovery: "same-key" } };
+    for (const selected of ["wechatpay", "alipay"]) {
+      const result = presentOrderPayment(order, state, { ...readiness, provider: selected });
+      assert.equal(result.canRetry, selected === provider);
+      assert.equal(result.canBegin, false);
+    }
+  });
+  test(`${provider} handoff presents the actual original channel and hides private parameters`, () => {
+    const result = presentOrderPayment(order, { ...bothReady, phase: "launching", reference: { provider, orderString: "private-credential" } }, { ...readiness, provider });
+    assert.equal(result.activity, provider === "alipay" ? copy.launchingAlipay : copy.launching);
+    assert.equal(result.canBegin, false); assert.equal(result.canRetry, false);
+    assert.equal(JSON.stringify(result).includes("private-credential"), false);
+    assert.equal(presentOrderPayment(order, bothReady, { ...readiness, provider }).launchBody, provider === "alipay" ? copy.launchAlipayBody : copy.launchBody);
+  });
+}
+for (const status of ["paid", "refunding", "refunded"]) {
+  test(`Alipay ${status} authority closes both payment entries despite a native cancellation`, () => {
+    const state = { ...bothReady, lastReturn: "cancelled", authority: { ...bothReady.authority, order: { ...bothReady.authority.order, paymentStatus: status } } };
+    for (const provider of ["wechatpay", "alipay"]) {
+      const result = presentOrderPayment(order, state, { ...readiness, provider });
+      assert.equal(result.canBegin, false); assert.equal(result.showPay, false);
+    }
+  });
+}
