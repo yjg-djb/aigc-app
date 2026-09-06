@@ -1,0 +1,67 @@
+import { randomUUID } from "node:crypto";
+import { expect, it } from "vitest";
+import { paymentFingerprint, type PaymentRepository } from "../../server/context/payment.ts";
+import type { Database } from "../../server/core/database.ts";
+import { createWechatpayPaymentFactVerifier, createWechatpayPaymentReference } from "../../server/integrations/wechatpay-payment-fact.ts";
+import { createWechatpayNotificationFixture } from "./wechatpay-notification.ts";
+
+export function registerWechatpayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
+  const fixture = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(fixture.options);
+  async function order() {
+    const { database, userId, storeId } = context(), orderId = randomUUID(), fulfillmentId = randomUUID();
+    await database.query(`insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint,payment_due_at)
+      values($1::uuid,$2,$3::uuid,'pending_payment','unpaid',100,100,'CNY',$4::uuid,$5,now()+interval '30 minutes')`, [orderId, `WX-${orderId}`, userId, randomUUID(), "a".repeat(64)]);
+    await database.query(`insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1::uuid,$2::uuid,$3::uuid,'Synthetic WeChat Store','pending_payment',100)`, [fulfillmentId, orderId, storeId]);
+    return { orderId, fulfillmentId };
+  }
+  async function intent(orderId: string) {
+    const { repository, userId } = context(), input = { provider: "wechatpay" }, key = randomUUID(), fingerprint = paymentFingerprint({ orderId, ...input });
+    const reserved = await repository.reserveIntent(userId, orderId, input, key, fingerprint);
+    const reference = createWechatpayPaymentReference(fixture.options.merchantId, reserved.attempt.id);
+    await repository.completeIntent(userId, reserved.attempt.id, key, fingerprint, { provider: "wechatpay", providerPaymentId: reference.providerPaymentId, clientAction: { prepayId: "synthetic-prepay" }, expiresAt: reserved.order.paymentDueAt });
+    return { reference, key, fingerprint };
+  }
+  it("applies an authenticated WeChat notification once and preserves stable intent recovery", async () => {
+    const { database, repository, userId } = context(), target = await order(), prepared = await intent(target.orderId);
+    const input = fixture.request({ outTradeNo: prepared.reference.outTradeNo, eventId: "EV-wechat-success", payerTotalMinor: 8000 });
+    const fact = verifier.verifyWebhook(input);
+    expect(await repository.applyProviderFact(fact)).toMatchObject({ applied: true, replayed: false, outcome: "succeeded", orderId: target.orderId });
+    const before = (await database.query("select status,version,paid_at from orders where id=$1::uuid", [target.orderId])).rows;
+    expect(await repository.applyProviderFact(verifier.verifyWebhook(input))).toMatchObject({ applied: false, replayed: true, outcome: "succeeded" });
+    expect((await database.query("select status,version,paid_at from orders where id=$1::uuid", [target.orderId])).rows).toEqual(before);
+    const recovered = await repository.intentByIdempotencyKey(userId, target.orderId, prepared.key);
+    expect(recovered).toMatchObject({ id: prepared.reference.localPaymentId, providerPaymentId: prepared.reference.providerPaymentId, status: "succeeded" });
+    const rows = (await database.query<{ amount_minor: string; metadata: Record<string, unknown> }>("select amount_minor,metadata from payment_provider_events where payment_id=$1::uuid", [prepared.reference.localPaymentId])).rows;
+    expect(rows).toHaveLength(1); expect(Number(rows[0]!.amount_minor)).toBe(10_000);
+    expect(rows[0]!.metadata).toMatchObject({ payer_total_minor: 8000, transaction_id: "4200000000000000000000000001" });
+  });
+  it("records actual WeChat amount mismatch without paying or fulfilling the order", async () => {
+    const { database, repository } = context(), target = await order(), prepared = await intent(target.orderId);
+    const fact = verifier.verifyWebhook(fixture.request({ outTradeNo: prepared.reference.outTradeNo, eventId: "EV-wechat-mismatch", totalMinor: 9999 }));
+    expect(await repository.applyProviderFact(fact)).toMatchObject({ applied: false, outcome: "amount_mismatch", orderId: target.orderId });
+    expect((await database.query("select payment_status,payment_anomaly from orders where id=$1::uuid", [target.orderId])).rows[0]).toMatchObject({ payment_status: "unpaid", payment_anomaly: "amount_mismatch" });
+    expect((await database.query("select status from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows[0]).toEqual({ status: "pending_payment" });
+    expect((await database.query<{ amount_minor: string }>("select amount_minor from payment_provider_events where payment_id=$1::uuid", [prepared.reference.localPaymentId])).rows.map(row => Number(row.amount_minor))).toEqual([9999]);
+  });
+  it("keeps a verified but unknown WeChat reference orphaned with no invented local binding", async () => {
+    const { database, repository } = context(), reference = createWechatpayPaymentReference(fixture.options.merchantId, randomUUID());
+    const fact = verifier.verifyWebhook(fixture.request({ outTradeNo: reference.outTradeNo, eventId: "EV-wechat-orphan" }));
+    expect(await repository.applyProviderFact(fact)).toEqual({ applied: false, replayed: false, outcome: "orphaned", orderId: null });
+    expect((await database.query("select id from payments where id=$1::uuid", [reference.localPaymentId])).rows).toHaveLength(0);
+    expect((await database.query("select payment_id,order_id,outcome from payment_provider_events where provider='wechatpay' and provider_event_id=$1", [fact.providerEventId])).rows[0]).toEqual({ payment_id: null, order_id: null, outcome: "orphaned" });
+  });
+  it("rejects a signed foreign merchant before any fact reaches the local payment repository", async () => {
+    const { database } = context(), target = await order(), prepared = await intent(target.orderId);
+    expect(() => verifier.verifyWebhook(fixture.request({ outTradeNo: prepared.reference.outTradeNo, merchantId: "1900000002", eventId: "EV-wechat-foreign" }))).toThrowError(expect.objectContaining({ code: "WECHATPAY_NOTIFICATION_MERCHANT_MISMATCH" }));
+    expect((await database.query("select status from payments where id=$1::uuid", [prepared.reference.localPaymentId])).rows[0]).toEqual({ status: "pending" });
+    expect((await database.query("select id from payment_provider_events where payment_id=$1::uuid", [prepared.reference.localPaymentId])).rows).toHaveLength(0);
+  });
+  it("keeps two attempts distinct and records duplicate payment without repeating fulfillment", async () => {
+    const { database, repository } = context(), target = await order(), first = await intent(target.orderId), second = await intent(target.orderId);
+    expect(first.reference.outTradeNo).not.toBe(second.reference.outTradeNo);
+    expect(await repository.applyProviderFact(verifier.verifyWebhook(fixture.request({ outTradeNo: first.reference.outTradeNo, eventId: "EV-wechat-first" })))).toMatchObject({ applied: true, outcome: "succeeded" });
+    const before = (await database.query("select status,version from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows;
+    expect(await repository.applyProviderFact(verifier.verifyWebhook(fixture.request({ outTradeNo: second.reference.outTradeNo, eventId: "EV-wechat-second", transactionId: "4200000000000000000000000002" })))).toMatchObject({ applied: false, outcome: "duplicate_succeeded" });
+    expect((await database.query("select status,version from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows).toEqual(before);
+  });
+}
