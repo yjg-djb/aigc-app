@@ -121,6 +121,9 @@ export function createPostgresWechatpayRefundCommandRepository(database: Databas
           || !Number.isFinite(Date.parse(observation.observedAt))
           || !/^[a-f0-9]{64}$/u.test(observation.payloadHash)) throw fail();
         const previous = current.observation;
+        const noticeIds = (await tx.query<{ provider_refund_id: string }>(`select distinct metadata->'notification'->>'providerRefundId' as provider_refund_id
+          from payment_refund_events where refund_id=$1::uuid and event_type='wechatpay_refund_notification' and signature_verified=true limit 2`, [prepared.refundId])).rows;
+        if (noticeIds.length > 1 || (noticeIds.length === 1 && noticeIds[0]!.provider_refund_id !== observation.providerRefundId)) throw fail();
         if (previous && (previous.providerRefundId !== observation.providerRefundId || observation.observedAt < previous.observedAt
           || (["SUCCESS", "CLOSED"].includes(previous.status) && observation.status !== previous.status)
           || (previous.status === "ABNORMAL" && observation.status === "PROCESSING")

@@ -11,7 +11,7 @@ import { createWechatpayRefundCommandService } from "../../server/orchestration/
 import { createWechatpayRefundBusinessService } from "../../server/orchestration/wechatpay-refund-business-service.ts";
 import { createWechatpayQueryFixture } from "./wechatpay-query.ts";
 
-export function registerWechatpayRefundBusinessContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }, order: () => Promise<{ orderId: string; fulfillmentId: string }>) {
+export function createWechatpayRefundBusinessFixture(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }, order: () => Promise<{ orderId: string; fulfillmentId: string }>) {
   async function setup(type = "refund_only", amount = 50, collect = true) {
     const { database, repository, userId, storeId } = context(), target = await order(), f = createWechatpayQueryFixture();
     const key = randomUUID(), fingerprint = paymentFingerprint({ orderId: target.orderId, provider: "wechatpay" });
@@ -45,9 +45,14 @@ export function registerWechatpayRefundBusinessContracts(context: () => { databa
     const service = () => createWechatpayRefundBusinessService(business, runner(), options, "Synthetic refund");
     const intent = randomUUID(), prepare = () => service().prepare(principal, saleId, intent);
     const stock = async () => Number((await database.query("select stock from product_variants where id=$1::uuid", [variantId])).rows[0]!.stock);
-    return { database, business, runner, service, prepare, principal, intent, saleId, adminId, variantId, itemId, paymentId: reserved.attempt.id, ...target, calls, stock,
+    return { database, business, runner, service, prepare, options, principal, intent, saleId, adminId, variantId, itemId, paymentId: reserved.attempt.id, ...target, calls, stock,
       state: (value: string) => { status = value; }, channel: (value: string) => { channel = value; }, lose: () => { lost = true; } };
   }
+  return setup;
+}
+
+export function registerWechatpayRefundBusinessContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }, order: () => Promise<{ orderId: string; fulfillmentId: string }>) {
+  const setup = createWechatpayRefundBusinessFixture(context, order);
   it("atomically authorizes an approved refund with frozen items, receipt and preparation without network dispatch", async () => {
     const s = await setup(), auth = await s.prepare(); expect(auth.replayed).toBe(false); expect(s.calls).toEqual([]);
     expect((await s.database.query("select status,amount,inventory_expected_item_count from payment_refunds where id=$1::uuid", [auth.refundId])).rows[0]).toEqual({ status: "processing", amount: "50.00", inventory_expected_item_count: 1 });

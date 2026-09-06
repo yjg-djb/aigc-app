@@ -11,12 +11,14 @@ import { registerWechatpayPrepayContracts } from "./wechatpay-prepay-contracts.t
 import { registerWechatpayCandidateContracts } from "./wechatpay-candidate-contracts.ts";
 import { registerWechatpayRefundCommandContracts } from "./wechatpay-refund-command-contracts.ts";
 import { registerWechatpayRefundBusinessContracts } from "./wechatpay-refund-business-contracts.ts";
+import { registerWechatpayRefundNotificationContracts } from "./wechatpay-refund-notification-contracts.ts";
 
 export function registerWechatpayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   registerWechatpayPrepayContracts(context, order);
   registerWechatpayCandidateContracts(context, order);
   registerWechatpayRefundCommandContracts(context, order);
   registerWechatpayRefundBusinessContracts(context, order);
+  registerWechatpayRefundNotificationContracts(context, order);
   const fixture = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(fixture.options);
   async function order() {
     const { database, userId, storeId } = context(), orderId = randomUUID(), fulfillmentId = randomUUID();
