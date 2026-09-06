@@ -5,6 +5,7 @@ import test from "node:test";
 import "./ai-task-controller.test.mjs";
 import "./profile-presentation.test.mjs";
 import "./payment-contracts.test.mjs";
+import "./wechatpay-action.test.mjs";
 import "./payment-confirmation.test.mjs";
 import "./ai-task-presentation.test.mjs";
 import "./ai-design-draft.test.mjs";

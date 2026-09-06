@@ -5,6 +5,7 @@ import type { Database } from "../../server/core/database.ts";
 import { createPostgresWechatpayPrepayRepository } from "../../server/storage/postgres/wechatpay-prepay-repository.ts";
 import { createWechatpayPrepayService } from "../../server/orchestration/wechatpay-prepay-service.ts";
 import { createWechatpayAppActionService } from "../../server/orchestration/wechatpay-app-action-service.ts";
+import { createWechatpayAppActionReader } from "../../server/orchestration/wechatpay-app-action-reader.ts";
 import { createWechatpayAppOrderExchange } from "../../server/integrations/wechatpay-app-order-exchange.ts";
 import { createWechatpayAppOrderHttpTransport } from "../../server/integrations/wechatpay-app-order-http.ts";
 import { createWechatpayPaymentFactVerifier, createWechatpayPaymentReference } from "../../server/integrations/wechatpay-payment-fact.ts";
@@ -31,6 +32,22 @@ export function registerWechatpayPrepayContracts(
     const read = async () => (await database.query("select status,provider_payment_id,client_action,metadata from payments where id=$1::uuid", [request.localPaymentId])).rows[0];
     return { ...target, database, repository, userId, request, fingerprint, fixture, store, options, description, scope, reference, read };
   }
+  it("rebuilds candidate action reads from the real owned key and authoritative order without client amounts", async () => {
+    const s = await setup(); await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    const reader = createWechatpayAppActionReader(s.repository, createWechatpayAppActionService(s.store, s.options), () => s.description);
+    const principal = { accountId: s.userId, subject: "synthetic", issuer: "synthetic", email: null, displayName: "Synthetic", avatarUrl: null, role: "consumer" as const, assuranceLevel: null, authenticationMethods: [] };
+    const result = await reader.read(principal, s.orderId, s.request.idempotencyKey);
+    expect(result).toMatchObject({ status: "ready", action: { localPaymentId: s.request.localPaymentId, orderId: s.orderId, providerPaymentId: s.reference.providerPaymentId } });
+    await expect(reader.read({ ...principal, accountId: randomUUID() }, s.orderId, s.request.idempotencyKey)).rejects.toMatchObject({ code: "PAYMENT_INTENT_NOT_FOUND" });
+    await expect(reader.read(principal, s.orderId, randomUUID())).rejects.toMatchObject({ code: "PAYMENT_INTENT_NOT_FOUND" });
+  });
+  it("refuses candidate action reads when the server description policy no longer matches creation", async () => {
+    const s = await setup(); await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
+    const principal = { accountId: s.userId, subject: "synthetic", issuer: "synthetic", email: null, displayName: "Synthetic", avatarUrl: null, role: "consumer" as const, assuranceLevel: null, authenticationMethods: [] };
+    const reader = createWechatpayAppActionReader(s.repository, createWechatpayAppActionService(s.store, s.options), () => "Changed description");
+    await expect(reader.read(principal, s.orderId, s.request.idempotencyKey)).rejects.toMatchObject({ code: "WECHATPAY_PREPAY_CONFLICT" });
+    expect((await s.read())!.client_action).toEqual({});
+  });
   it("reads a fresh independently verified APP action from durable evidence without persisting SDK credentials", async () => {
     const s = await setup();
     await createWechatpayPrepayService(s.store, s.options).create(s.userId, s.fingerprint, s.request, s.description);
