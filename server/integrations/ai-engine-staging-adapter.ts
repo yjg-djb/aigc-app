@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { aiGenerationError,requireAiUuid } from "../context/ai-generation.ts";
 import { captureCreativeAgentCommand,normalizeCreativeAgentTask,requireCreativeAgentId,type CreativeAgentTask } from "./creative-agent-task.ts";
+import { createCreativeAgentRequest } from "./creative-agent-http.ts";
 
 type FetchLike=typeof fetch;
 type CreativeAgentAction="cancel"|"resume";
@@ -24,13 +25,6 @@ const DEFAULT_RELEASE_SCOPE="pre_integration_only";
 function object(value:unknown):Record<string,unknown>{return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};}
 function enabled(value:unknown):boolean{return /^(1|true|yes)$/iu.test(String(value||"").trim());}
 function stagingDisabled():Error{return aiGenerationError("Creative Agent staging 未启用",503,"AI_ENGINE_DISABLED");}
-function upstreamError(status:number):Error{
-  if(status===404)return aiGenerationError("Creative Agent 任务不存在",404,"AI_ENGINE_TASK_NOT_FOUND");
-  if(status===400||status===409||status===422)return aiGenerationError("Creative Agent 拒绝了请求",422,"AI_ENGINE_REQUEST_REJECTED");
-  if(status===401||status===403)return aiGenerationError("Creative Agent 服务认证失败",502,"AI_ENGINE_AUTH_FAILED");
-  if(status===429)return aiGenerationError("Creative Agent 暂时限流",503,"AI_ENGINE_RATE_LIMITED");
-  return aiGenerationError("Creative Agent 服务暂时不可用",502,"AI_ENGINE_UPSTREAM_FAILED");
-}
 
 export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch):AiEngineStagingAdapter{
   const isEnabled=enabled(environment.AI_ENGINE_ENABLED);
@@ -43,37 +37,24 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
   const timeoutMs=Math.max(1000,Math.min(60_000,Number(environment.AI_ENGINE_TIMEOUT_MS||15_000)||15_000));
   let base:URL;
   try{base=new URL(String(environment.AI_ENGINE_BASE_URL||""));}catch{throw aiGenerationError("AI_ENGINE_BASE_URL 配置无效",500,"AI_ENGINE_CONFIGURATION_INVALID");}
-  if(base.protocol!=="https:"||base.search||base.hash)throw aiGenerationError("AI_ENGINE_BASE_URL 必须是无查询参数的 HTTPS 地址",500,"AI_ENGINE_CONFIGURATION_INVALID");
+  if(base.protocol!=="https:"||base.search||base.hash||base.username||base.password)throw aiGenerationError("AI_ENGINE_BASE_URL 必须是不含凭据、查询参数或片段的 HTTPS 地址",500,"AI_ENGINE_CONFIGURATION_INVALID");
   const baseUrl=base.toString().replace(/\/$/u,"");
   const submissionScope=createHash("sha256").update(JSON.stringify({baseUrl,contractVersion,releaseScope})).digest("hex");
 
-  async function request(path:string,init:RequestInit={}):Promise<unknown>{
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
-    const headers=new Headers(init.headers);headers.set("Accept","application/json");
-    if(init.body)headers.set("Content-Type","application/json");
-    if(token)headers.set("Authorization",`Bearer ${token}`);
-    try{
-      const response=await fetchImpl(`${baseUrl}${path}`,{...init,headers,signal:controller.signal});
-      if(!response.ok)throw upstreamError(response.status);
-      const text=await response.text();
-      try{return text?JSON.parse(text):{};}catch{throw aiGenerationError("Creative Agent 返回了无效 JSON",502,"AI_ENGINE_INVALID_RESPONSE");}
-    }catch(error){
-      if(error instanceof Error&&"statusCode" in error)throw error;
-      if(error instanceof Error&&error.name==="AbortError")throw aiGenerationError("Creative Agent 请求超时",504,"AI_ENGINE_TIMEOUT");
-      throw aiGenerationError("无法连接 Creative Agent",502,"AI_ENGINE_UNAVAILABLE");
-    }finally{clearTimeout(timer);}
-  }
+  const request=createCreativeAgentRequest({baseUrl,token,timeoutMs,fetcher:fetchImpl});
 
   let verifiedContract:Promise<AgentContract>|undefined;
   async function contract():Promise<AgentContract>{
-    verifiedContract??=(async()=>{
+    if(verifiedContract)return verifiedContract;
+    const pending=(async():Promise<AgentContract>=>{
       const manifest=object(await request("/mobile-contract/manifest"));
-      if(String(manifest.contract_version)!==contractVersion||String(manifest.release_scope)!==releaseScope||manifest.real_user_traffic_allowed!==false){
+      if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope||manifest.real_user_traffic_allowed!==false){
         throw aiGenerationError("Creative Agent 合同与 staging 门禁不匹配",502,"AI_ENGINE_CONTRACT_MISMATCH");
       }
-      return{contractVersion,schemaVersion:contractVersion,releaseScope,realUserTrafficAllowed:false,capabilities:{create:true,query:true,cancel:false,resume:false}};
+      return Object.freeze({contractVersion,schemaVersion:contractVersion,releaseScope,realUserTrafficAllowed:false,capabilities:Object.freeze({create:true,query:true,cancel:false,resume:false})});
     })();
-    return verifiedContract;
+    verifiedContract=pending;
+    try{return await pending;}catch(error){if(verifiedContract===pending)verifiedContract=undefined;throw error;}
   }
 
   return{
