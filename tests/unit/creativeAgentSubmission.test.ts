@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { describe,expect,it,vi } from "vitest";
-import { captureAgentFence,captureAgentSubmission } from "../../server/context/creative-agent-submission.ts";
+import { captureAgentFence,captureAgentSubmission,restoreAgentSubmissionInput,type AgentSubmission } from "../../server/context/creative-agent-submission.ts";
 import { createAiEngineStagingAdapter } from "../../server/integrations/ai-engine-staging-adapter.ts";
 
 const environment={AI_ENGINE_ENABLED:"true",AI_ENGINE_BASE_URL:"https://agent.example.test/api/v1",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false"};
@@ -34,5 +35,23 @@ describe("Creative Agent durable command identity",()=>{
     const adapter=createAiEngineStagingAdapter({AI_ENGINE_ENABLED:"false",AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED:"false"});
     expect(adapter.submissionScope).toBeNull();
     expect(()=>captureAgentSubmission("",user,{project_id:project,idempotency_key:key,creative:{text:"x"}})).toThrow(expect.objectContaining({code:"AI_AGENT_SCOPE_INVALID"}));
+  });
+});
+describe("Creative Agent persisted command restoration",()=>{
+  const input=()=>({project_id:project,idempotency_key:key,creative:{text:"original",colors:["blue"]},image:{size:"synthetic"},presentation:{style:"synthetic"},skip_presentation:true});
+  const row=():AgentSubmission=>({...captureAgentSubmission("a".repeat(64),user,input()),generationId:key,userId:user,projectId:project,state:"prepared",taskId:null,dispatchToken:null,createdAt:"2026-09-06T02:00:00Z",updatedAt:"2026-09-06T02:00:00Z"});
+  it("restores the exact original command including optional fields without sharing decoded objects",()=>{
+    const stored=row(),restored=restoreAgentSubmissionInput(stored);expect(restored).toEqual({...input(),user_id:user});expect(Object.isFrozen(restored)).toBe(true);expect(captureAgentSubmission(stored.scopeHash,user,restored)).toMatchObject({requestBody:stored.requestBody,requestFingerprint:stored.requestFingerprint,idempotencyKey:key});expect(restoreAgentSubmissionInput(stored).creative).not.toBe(restored.creative);
+  });
+  it.each(["","{","null","[]"," ".repeat(256*1024+1)])("rejects malformed or oversized stored JSON %#",requestBody=>{
+    expect(()=>restoreAgentSubmissionInput({...row(),requestBody})).toThrow(expect.objectContaining({code:"AI_AGENT_COMMAND_CONFLICT"}));
+  });
+  it.each([{userId:project},{projectId:user},{requestFingerprint:"f".repeat(64)},{idempotencyKey:"bad-key"},{scopeHash:""}])("rejects identity or fingerprint mismatch %#",change=>{
+    expect(()=>restoreAgentSubmissionInput({...row(),...change})).toThrow(expect.objectContaining({code:"AI_AGENT_COMMAND_CONFLICT"}));
+  });
+  it.each(["space","duplicate","extra"] as const)("does not repair a noncanonical %s command",kind=>{
+    const stored=row(),requestBody=kind==="space"?` ${stored.requestBody}`:kind==="duplicate"?stored.requestBody.replace('{',`{"user_id":"${user}",`):stored.requestBody.replace('{','{"extra":true,');
+    const requestFingerprint=createHash("sha256").update(requestBody).digest("hex");
+    expect(()=>restoreAgentSubmissionInput({...stored,requestBody,requestFingerprint})).toThrow(expect.objectContaining({code:"AI_AGENT_COMMAND_CONFLICT"}));
   });
 });

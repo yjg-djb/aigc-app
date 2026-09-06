@@ -1,4 +1,4 @@
-import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,type AgentAttemptObservationOptions,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
+import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,restoreAgentSubmissionInput,type AgentAttemptObservationOptions,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
@@ -90,5 +90,14 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
     const watch=await watchAttempt(fence,watchOptions);
     return Object.freeze({submission,dispatched:submitted.dispatched,watch});
   }
-  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt,submitAndWatchAttempt};
+  async function resumeStoredAttempt(value:GenerationAttemptFence,options:AgentAttemptWatchOptions={}){
+    const fence=captureAgentFence(value),watchOptions=captureAgentAttemptWatchOptions(options),signal=watchOptions.signal;
+    signal?.throwIfAborted();
+    await repository.assertAttempt(fence);
+    const checkpoint=await readCheckpoint(fence.userId,fence.generationId,signal);
+    const input=restoreAgentSubmissionInput(checkpoint.submission);
+    // Reuse the exact persisted command. Submission rechecks the current fence and command under the job lock.
+    return submitAndWatchAttempt(fence,input,watchOptions);
+  }
+  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt,submitAndWatchAttempt,resumeStoredAttempt};
 }

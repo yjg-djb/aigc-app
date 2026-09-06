@@ -688,6 +688,34 @@ export function registerCreativeAgentSubmissionContracts():void {
       await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"bound",taskId:wire.externalId});await expect(repository.findObservation(owner,fence.generationId)).resolves.toBeNull();
       const recovered=transport({taskId:wire.externalId});await expect(createCreativeAgentSubmissionService(repository,recovered.adapter).submitAndWatchAttempt(fence,body)).resolves.toMatchObject({dispatched:false,watch:{reason:"terminal_observed",latest:{recorded:{status:"completed",version:1}}}});expect(wire.posts()).toHaveLength(1);expect(recovered.posts()).toHaveLength(0);
     });
+    it("restores a prepared command through a new worker and connection without caller input",async()=>{
+      const data=await prepared(),fresh=createPostgresDatabase({connectionString:databaseUrl!}),wire=transport();
+      await database.query("update ai_generation_jobs set attempt_count=2,lease_owner='stored-replacement',lease_until=clock_timestamp()+interval '5 minutes' where id=$1::uuid",[data.fence.generationId]);
+      try{
+        const result=await createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),wire.adapter).resumeStoredAttempt({...data.fence,attemptCount:2,workerId:"stored-replacement"});
+        expect(result).toMatchObject({dispatched:true,submission:{idempotencyKey:data.command.idempotencyKey,requestBody:data.command.requestBody,requestFingerprint:data.command.requestFingerprint},watch:{reason:"terminal_observed",latest:{recorded:{attemptCount:2,workerId:"stored-replacement",status:"completed"}}}});expect(wire.posts()).toHaveLength(1);expect(wire.posts()[0]!.body).toBe(data.command.requestBody);
+      }finally{await fresh.close();}
+    });
+    it("restores a bound task for a replacement worker without repeating its create",async()=>{
+      const data=await boundObservation();await data.record("processing");const fresh=createPostgresDatabase({connectionString:databaseUrl!}),wire=transport({taskId:data.wire.externalId});
+      await database.query("update ai_generation_jobs set attempt_count=2,lease_owner='stored-replacement',lease_until=clock_timestamp()+interval '5 minutes' where id=$1::uuid",[data.fence.generationId]);
+      try{
+        await expect(createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),wire.adapter).resumeStoredAttempt({...data.fence,attemptCount:2,workerId:"stored-replacement"})).resolves.toMatchObject({dispatched:false,submission:{taskId:data.wire.externalId},watch:{reason:"terminal_observed",latest:{recorded:{status:"completed",version:2,attemptCount:2}}}});expect(wire.posts()).toHaveLength(0);
+      }finally{await fresh.close();}
+      expect((await database.query<{status:string;provider_invoked:boolean}>("select status,provider_invoked from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]).toEqual({status:"processing",provider_invoked:false});
+    });
+    it("restores an unknown submission through a fresh connection without querying or creating upstream",async()=>{
+      const fence=await job(),wire=transport({loseReply:true});await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,input())).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN"});
+      const fresh=createPostgresDatabase({connectionString:databaseUrl!}),recovered=transport();
+      try{await expect(createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),recovered.adapter).resumeStoredAttempt(fence)).resolves.toMatchObject({dispatched:false,submission:{state:"outcome_unknown",taskId:null},watch:{reason:"submission_unknown",latest:{recorded:null}}});expect(recovered.calls).toHaveLength(0);}
+      finally{await fresh.close();}
+      expect(wire.posts()).toHaveLength(1);
+    });
+    it("rechecks the lease after restoring the command before preparing a dispatch",async()=>{
+      const data=await prepared();const expiring:AgentSubmissionRepository={...repository,async find(...args){const found=await repository.find(...args);await database.query("update ai_generation_jobs set lease_until=clock_timestamp()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);return found;}};
+      await expect(createCreativeAgentSubmissionService(expiring,data.wire.adapter).resumeStoredAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      expect(data.wire.calls).toHaveLength(0);await expect(repository.find(owner,data.fence.generationId)).resolves.toMatchObject({state:"prepared",dispatchToken:null,requestBody:data.command.requestBody});
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{

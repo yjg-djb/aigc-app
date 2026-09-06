@@ -20,9 +20,10 @@ function harness(state:AgentSubmission["state"]="prepared"){
   const unknown=vi.fn(async()=>{current={...current,state:"outcome_unknown"};return current;});
   const verify=vi.fn(async()=>{events.push("verify");}),query=vi.fn(async()=>{events.push("query");return task("completed");});
   const record=vi.fn(async(value:GenerationAttemptFence,_scope:string,observed:CreativeAgentTask)=>{events.push("record");saved={...value,scopeHash:scope,taskId,status:observed.status,version:1,createdAt:current.createdAt,observedAt:current.createdAt};return saved;});
-  const repository:AgentSubmissionRepository={prepare,claim,bind,markUnknown:unknown,assertAttempt:verify,find:async()=>current,findObservation:async()=>saved,recordObservation:record};
+  const find=vi.fn(async():Promise<AgentSubmission|null>=>current);
+  const repository:AgentSubmissionRepository={prepare,claim,bind,markUnknown:unknown,assertAttempt:verify,find,findObservation:async()=>saved,recordObservation:record};
   const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:preflight,createTask:create,task:query});
-  return{service,events,prepare,preflight,claim,create,bind,unknown,verify,query,record,task};
+  return{service,events,prepare,preflight,claim,create,bind,unknown,verify,query,record,task,find};
 }
 afterEach(()=>vi.useRealTimers());
 describe("Creative Agent submission followed by persisted observation",()=>{
@@ -75,5 +76,42 @@ describe("Creative Agent submission followed by persisted observation",()=>{
     vi.useFakeTimers({toFake:["setTimeout","clearTimeout","performance"]});const h=harness();let release!:(value:CreativeAgentTask)=>void;
     h.create.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));const pending=h.service.submitAndWatchAttempt(fence(),input(),{timeoutMs:25});await vi.advanceTimersByTimeAsync(1000);expect(h.create).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0);release(h.task("queued"));
     await expect(pending).resolves.toMatchObject({watch:{reason:"terminal_observed"}});expect(vi.getTimerCount()).toBe(0);
+  });
+});
+describe("Creative Agent worker continuation from the stored command",()=>{
+  it("restores the original prepared body and key before dispatch and observation",async()=>{
+    const h=harness();await expect(h.service.resumeStoredAttempt(fence())).resolves.toMatchObject({dispatched:true,watch:{reason:"terminal_observed"}});
+    expect(h.prepare).toHaveBeenCalledExactlyOnceWith(fence(),captureAgentSubmission(scope,owner,input()));expect(h.create).toHaveBeenCalledExactlyOnceWith(owner,{user_id:owner,project_id:project,creative:{text:"original"},idempotency_key:id});expect(h.verify).toHaveBeenCalledTimes(2);
+  });
+  it.each(["bound","dispatching","outcome_unknown"] as const)("continues stored %s without another create",async state=>{
+    const h=harness(state);await expect(h.service.resumeStoredAttempt(fence())).resolves.toMatchObject({dispatched:false,watch:{reason:state==="bound"?"terminal_observed":"submission_unknown"}});expect(h.create).not.toHaveBeenCalled();expect(h.preflight).not.toHaveBeenCalled();
+  });
+  it("refuses a missing stored command instead of preparing an invented one",async()=>{
+    const h=harness();h.find.mockResolvedValue(null);await expect(h.service.resumeStoredAttempt(fence())).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_NOT_FOUND"});expect(h.prepare).not.toHaveBeenCalled();expect(h.create).not.toHaveBeenCalled();
+  });
+  it("rejects stale authority before reading any persisted command",async()=>{
+    const h=harness(),failure=new Error("synthetic stale fence");h.verify.mockRejectedValue(failure);await expect(h.service.resumeStoredAttempt(fence())).rejects.toBe(failure);expect(h.find).not.toHaveBeenCalled();expect(h.prepare).not.toHaveBeenCalled();
+  });
+  it("rejects invalid observation options before checking authority",async()=>{
+    const h=harness();await expect(h.service.resumeStoredAttempt(fence(),{timeoutMs:0})).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_OPTIONS_INVALID"});expect(h.verify).not.toHaveBeenCalled();expect(h.prepare).not.toHaveBeenCalled();
+  });
+  it.each(["before","authority","read"] as const)("stops at %s without starting submission",async phase=>{
+    const h=harness(),controller=new AbortController();
+    if(phase==="before")controller.abort();
+    if(phase==="authority")h.verify.mockImplementation(async()=>{controller.abort();});
+    if(phase==="read"){const read=h.find.getMockImplementation()!;h.find.mockImplementation(async()=>{const row=await read();controller.abort();return row;});}
+    await expect(h.service.resumeStoredAttempt(fence(),{signal:controller.signal})).rejects.toMatchObject({name:"AbortError"});expect(h.prepare).not.toHaveBeenCalled();expect(h.create).not.toHaveBeenCalled();if(phase!=="read")expect(h.find).not.toHaveBeenCalled();
+  });
+  it("rejects a corrupt persisted fingerprint before prepare or upstream work",async()=>{
+    const h=harness(),row=await h.find();h.find.mockResolvedValue({...row!,requestFingerprint:"f".repeat(64)});
+    await expect(h.service.resumeStoredAttempt(fence())).rejects.toMatchObject({code:"AI_AGENT_COMMAND_CONFLICT"});expect(h.prepare).not.toHaveBeenCalled();expect(h.preflight).not.toHaveBeenCalled();
+  });
+  it("preserves a command conflict detected by preparation after the initial read",async()=>{
+    const h=harness(),failure=new Error("synthetic changed command");h.prepare.mockRejectedValue(failure);await expect(h.service.resumeStoredAttempt(fence())).rejects.toBe(failure);expect(h.create).not.toHaveBeenCalled();expect(h.unknown).not.toHaveBeenCalled();
+  });
+  it("captures the fence and options before the initial authority wait",async()=>{
+    const h=harness();let release!:()=>void;h.verify.mockImplementationOnce(()=>new Promise<void>(resolve=>{release=resolve;}));
+    const attempt={...fence()},options={maxReads:1,timeoutMs:1000},pending=h.service.resumeStoredAttempt(attempt,options);attempt.workerId="changed";options.maxReads=0;options.timeoutMs=0;release();
+    await pending;expect(h.prepare).toHaveBeenCalledWith(fence(),captureAgentSubmission(scope,owner,input()));expect(h.record).toHaveBeenCalledWith(fence(),scope,h.task("completed"));
   });
 });

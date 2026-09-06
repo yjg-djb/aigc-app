@@ -68,3 +68,18 @@ export function captureAgentSubmission(scopeHash:string,userId:string,input:Reco
   return Object.freeze({scopeHash:requireAgentScope(scopeHash),idempotencyKey:command.idempotencyKey,requestBody:command.body,
     requestFingerprint:createHash("sha256").update(command.body).digest("hex")});
 }
+export function restoreAgentSubmissionInput(submission:AgentSubmission):Readonly<Record<string,unknown>> {
+  try{
+    if(typeof submission.requestBody!=="string"||Buffer.byteLength(submission.requestBody,"utf8")>256*1024)throw new Error("invalid stored body");
+    const body:unknown=JSON.parse(submission.requestBody);
+    if(!body||typeof body!=="object"||Array.isArray(body))throw new Error("invalid stored command");
+    const input:Record<string,unknown>={...body,idempotency_key:submission.idempotencyKey};
+    const command=captureAgentSubmission(submission.scopeHash,submission.userId,input);
+    if(command.requestBody!==submission.requestBody||command.requestFingerprint!==submission.requestFingerprint
+      ||command.idempotencyKey!==submission.idempotencyKey||input.project_id!==submission.projectId)throw new Error("stored command mismatch");
+    return Object.freeze(input);
+  }catch{
+    // A corrupt persisted command is never repaired or dispatched from partially decoded data.
+    throw agentSubmissionError("AI_AGENT_COMMAND_CONFLICT");
+  }
+}
