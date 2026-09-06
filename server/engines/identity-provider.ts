@@ -1,4 +1,5 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
+import { createIdentityKeySetLoader } from "./identity-jwks.ts";
 
 import type {
   AccountRole,
@@ -33,15 +34,6 @@ interface JwtClaims {
   readonly acr?: string | number;
   readonly amr?: unknown;
   readonly realm_access?: { readonly roles?: readonly string[] };
-}
-
-interface JwkSet {
-  readonly keys?: readonly Jwk[];
-}
-
-interface Jwk extends Record<string,unknown> {
-  readonly kid?: string;
-  readonly alg?: string;
 }
 
 export interface IdentityProvider {
@@ -145,20 +137,7 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
   if (!Number.isFinite(clockToleranceSeconds) || clockToleranceSeconds < 0) {
     throw identityError("身份时间校验配置无效","IDENTITY_CONFIGURATION_INVALID",503);
   }
-  let cache: { readonly expiresAt: number; readonly keys: readonly Jwk[] } | null = null;
-
-  async function loadKeys(force = false): Promise<readonly Jwk[]> {
-    if (!force && cache && cache.expiresAt > Date.now()) return cache.keys;
-    const response = await fetcher(jwksUrl,{ headers:{ Accept:"application/json" } }).catch(() => {
-      throw identityError("身份签名密钥暂时不可用","IDENTITY_PROVIDER_UNAVAILABLE",503);
-    });
-    if (!response.ok) throw identityError("身份签名密钥暂时不可用","IDENTITY_PROVIDER_UNAVAILABLE",503);
-    const payload = await response.json() as JwkSet;
-    const keys = Array.isArray(payload.keys) ? payload.keys : [];
-    if (!keys.length) throw identityError("身份签名密钥暂时不可用","IDENTITY_PROVIDER_UNAVAILABLE",503);
-    cache = { keys,expiresAt:Date.now()+cacheTtlMs };
-    return keys;
-  }
+  const keySets = createIdentityKeySetLoader({url:jwksUrl,fetcher,cacheTtlMs});
 
   return {
     async authenticate(authorization) {
@@ -174,11 +153,11 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       if (!keyId || !["RS256","ES256","EdDSA"].includes(algorithm)) throw identityError();
       // This JWT consumer implements no critical JOSE extensions or detached payloads.
       if (header.crit !== undefined || header.b64 !== undefined && header.b64 !== true) throw identityError();
-      let keys = await loadKeys();
-      let jwk = keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
-      if (!jwk) {
-        keys = await loadKeys(true);
-        jwk = keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
+      const initial = await keySets.read();
+      let jwk = initial.snapshot.keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
+      if (!jwk && initial.fromCache) {
+        const refreshed = await keySets.refresh(initial.snapshot);
+        jwk = refreshed.keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
       }
       if (!jwk) throw identityError();
       const valid = verifyJwtSignature(
