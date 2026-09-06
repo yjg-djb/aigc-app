@@ -325,5 +325,52 @@ export function registerCreativeAgentSubmissionContracts():void {
       await expect(createCreativeAgentSubmissionService(repository,port).observeAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
       await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
     });
+    it("rejects live regression against a terminal checkpoint after creating a fresh service and database connection",async()=>{
+      const data=await boundObservation(),saved=await data.record("completed"),fresh=createPostgresDatabase({connectionString:databaseUrl!}),wire=transport({taskId:data.wire.externalId,queryStatus:"processing"});
+      try{
+        const service=createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),wire.adapter);
+        await expect(service.recover(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+        expect(wire.posts()).toHaveLength(0);
+      }finally{await fresh.close();}
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+    });
+    it("returns a labelled persisted checkpoint through a new connection without contacting an unavailable upstream",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing"),fresh=createPostgresDatabase({connectionString:databaseUrl!});let queries=0;
+      const port={submissionScope:data.wire.adapter.submissionScope,createTask:data.wire.adapter.createTask,async task():Promise<CreativeAgentTask>{queries++;throw new Error("synthetic upstream outage");}};
+      try{
+        const checkpoint=await createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),port).checkpoint(owner,data.fence.generationId);
+        expect(checkpoint).toMatchObject({source:"persisted_observation",recorded:saved});expect(queries).toBe(0);
+      }finally{await fresh.close();}
+    });
+    it("rejects a response overtaken by a durable progress write while the GET was pending",async()=>{
+      const data=await boundObservation();await data.record("queued");
+      const port={submissionScope:data.wire.adapter.submissionScope,createTask:data.wire.adapter.createTask,async task(){await data.record("completed");return data.observation("processing");}};
+      await expect(createCreativeAgentSubmissionService(repository,port).recover(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toMatchObject({status:"completed",version:2});
+    });
+    it("returns live progress ahead of its checkpoint without implicitly recording or completing it",async()=>{
+      const data=await boundObservation(),saved=await data.record("queued"),before=(await database.query("select * from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows;
+      await expect(createCreativeAgentSubmissionService(repository,data.wire.adapter).recover(owner,data.fence.generationId)).resolves.toMatchObject({task:{status:"completed"}});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);
+      expect((await database.query("select * from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows).toEqual(before);
+    });
+    it("keeps contradictory live success separate from a persisted failed observation",async()=>{
+      const data=await boundObservation(),saved=await data.record("failed"),service=createCreativeAgentSubmissionService(repository,data.wire.adapter);
+      await expect(service.recover(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+      await expect(service.checkpoint(owner,data.fence.generationId)).resolves.toMatchObject({source:"persisted_observation",recorded:saved});
+    });
+    it("hides foreign checkpoints and rejects reading a saved record under a different endpoint scope",async()=>{
+      const data=await boundObservation();await data.record("processing");
+      const wire=transport({taskId:data.wire.externalId}),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      await expect(service.checkpoint(otherOwner,data.fence.generationId)).rejects.toMatchObject({statusCode:404});expect(wire.calls).toHaveLength(0);
+      const changed=transport({baseUrl:"https://different.example.test/api/v1"});
+      await expect(createCreativeAgentSubmissionService(repository,changed.adapter).checkpoint(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_SCOPE_CONFLICT"});expect(changed.calls).toHaveLength(0);
+    });
+    it("uses durable progress as the floor of a newly started bounded observer",async()=>{
+      const data=await boundObservation();await data.record("completed");
+      const wire=transport({taskId:data.wire.externalId,queryStatus:"queued"});
+      await expect(createCreativeAgentSubmissionService(repository,wire.adapter).observe(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+      expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);expect(wire.posts()).toHaveLength(0);
+    });
   });
 }

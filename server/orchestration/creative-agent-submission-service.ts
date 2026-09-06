@@ -2,6 +2,7 @@ import { agentSubmissionError,captureAgentFence,captureAgentRecoverySubmission,c
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
+import { assertAgentObservedProgress,captureAgentCheckpoint } from "../context/creative-agent-checkpoint.ts";
 
 export function createCreativeAgentSubmissionService(repository:AgentSubmissionRepository,port:AgentSubmissionPort) {
   const scopeHash=requireAgentScope(port.submissionScope);
@@ -32,12 +33,26 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
       if(!found) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
       const submission=captureAgentRecoverySubmission(found,owner,id,previous);
       if(submission.scopeHash!==scopeHash) throw agentSubmissionError("AI_AGENT_SCOPE_CONFLICT");
+      const priorRecord=await repository.findObservation(owner,id);
+      signal?.throwIfAborted();
+      const before=captureAgentCheckpoint(submission,priorRecord);
       if(!submission.taskId) return {submission,task:null};
-      const task=await port.task(submission.taskId,signal);
+      const task=Object.freeze({...await port.task(submission.taskId,signal)});
       signal?.throwIfAborted();
       if(requireCreativeAgentId(task.taskId,"Agent 任务")!==submission.taskId) throw agentSubmissionError("AI_AGENT_TASK_CONFLICT",502);
+      const latestRecord=await repository.findObservation(owner,id);
+      signal?.throwIfAborted();
+      const after=captureAgentCheckpoint(submission,latestRecord,before);
+      assertAgentObservedProgress(after.recorded?.status,task.status);
       // Observation only: no local completion, credit settlement or artifact import.
       return {submission,task};
+    },
+    async checkpoint(userId:string,generationId:string){
+      const owner=requireCreativeAgentId(userId,"用户"),id=requireCreativeAgentId(generationId,"生成任务"),found=await repository.find(owner,id);
+      if(!found)throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
+      const submission=captureAgentRecoverySubmission(found,owner,id);
+      if(submission.scopeHash!==scopeHash)throw agentSubmissionError("AI_AGENT_SCOPE_CONFLICT");
+      return captureAgentCheckpoint(submission,await repository.findObservation(owner,id));
     },
   };
   return {...service,observe:createCreativeAgentObserver(service.recover),
