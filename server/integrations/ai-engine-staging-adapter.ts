@@ -1,4 +1,5 @@
 import { aiGenerationError,requireAiUuid } from "../context/ai-generation.ts";
+import { captureCreativeAgentCommand,normalizeCreativeAgentTask,requireCreativeAgentId,type CreativeAgentTask } from "./creative-agent-task.ts";
 
 type FetchLike=typeof fetch;
 type CreativeAgentAction="cancel"|"resume";
@@ -11,8 +12,8 @@ type AgentContract={
 };
 export interface AiEngineStagingAdapter{
   contract():Promise<AgentContract>;
-  createTask(userId:string,input:Record<string,unknown>):Promise<unknown>;
-  task(taskId:string):Promise<unknown>;
+  createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
+  task(taskId:string):Promise<CreativeAgentTask>;
   control(taskId:string,action:CreativeAgentAction):Promise<never>;
 }
 
@@ -27,15 +28,6 @@ function upstreamError(status:number):Error{
   if(status===401||status===403)return aiGenerationError("Creative Agent 服务认证失败",502,"AI_ENGINE_AUTH_FAILED");
   if(status===429)return aiGenerationError("Creative Agent 暂时限流",503,"AI_ENGINE_RATE_LIMITED");
   return aiGenerationError("Creative Agent 服务暂时不可用",502,"AI_ENGINE_UPSTREAM_FAILED");
-}
-function normalizeTask(value:unknown):Record<string,unknown>{
-  const envelope=object(value),source=object(envelope.task||envelope.data||envelope);
-  const taskId=requireAiUuid(source.task_id||source.taskId||source.id,"Agent 任务");
-  const providerStatus=String(source.status||"").toLowerCase();
-  const statuses:Record<string,string>={queued:"queued",pending:"queued",running:"processing",processing:"processing",completed:"completed",succeeded:"completed",failed:"failed",error:"failed"};
-  const status=statuses[providerStatus];
-  if(!status)throw aiGenerationError("Creative Agent 返回了未知任务状态",502,"AI_ENGINE_INVALID_RESPONSE");
-  return{taskId,status,providerStatus,result:source.result??source.output??null,error:source.error??null,createdAt:source.created_at??source.createdAt??null,updatedAt:source.updated_at??source.updatedAt??null};
 }
 
 export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch):AiEngineStagingAdapter{
@@ -84,14 +76,12 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
   return{
     contract,
     async createTask(userId:string,input:Record<string,unknown>){
+      const command=captureCreativeAgentCommand(userId,input);
       await contract();
-      const upstreamUserId=requireAiUuid(userId,"用户"),projectId=requireAiUuid(input.project_id||input.projectId,"项目"),idempotencyKey=requireAiUuid(input.idempotency_key,"幂等键"),creative=object(input.creative);
-      if(!Object.keys(creative).length)throw aiGenerationError("创意任务内容不能为空");
-      const payload={user_id:upstreamUserId,project_id:projectId,creative,...(input.image===undefined?{}:{image:object(input.image)}),...(input.presentation===undefined?{}:{presentation:object(input.presentation)}),...(input.skip_presentation===undefined?{}:{skip_presentation:Boolean(input.skip_presentation)})};
-      const response=await request("/production/tasks",{method:"POST",headers:{"Idempotency-Key":idempotencyKey},body:JSON.stringify(payload)});
-      return normalizeTask(response);
+      const response=await request("/production/tasks",{method:"POST",headers:{"Idempotency-Key":command.idempotencyKey},body:command.body});
+      return normalizeCreativeAgentTask(response);
     },
-    async task(taskId:string){await contract();return normalizeTask(await request(`/tasks/${encodeURIComponent(requireAiUuid(taskId,"Agent 任务"))}`));},
+    async task(taskId:string){const expectedTaskId=requireCreativeAgentId(taskId,"Agent 任务");await contract();return normalizeCreativeAgentTask(await request(`/tasks/${encodeURIComponent(expectedTaskId)}`),expectedTaskId);},
     async control(taskId:string,action:CreativeAgentAction):Promise<never>{requireAiUuid(taskId,"Agent 任务");throw aiGenerationError(`Creative Agent staging 不支持${action==="cancel"?"取消":"恢复"}任务`,501,"AI_ENGINE_CAPABILITY_UNAVAILABLE");},
   };
 }
