@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { agentSubmissionError,captureAgentFence,requireAgentScope,type AgentSubmission,type AgentSubmissionRepository } from "../../context/creative-agent-submission.ts";
+import { agentSubmissionError,captureAgentFence,requireAgentLeaseSeconds,requireAgentScope,type AgentSubmission,type AgentSubmissionRepository } from "../../context/creative-agent-submission.ts";
 import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { findAgentObservation,recordAgentObservation } from "./creative-agent-observation-repository.ts";
@@ -38,6 +38,23 @@ async function uniqueConflict<T>(operation:()=>Promise<T>):Promise<T> {
 
 export function createPostgresAgentSubmissionRepository(database:Database):AgentSubmissionRepository {
   return {
+    renewAttempt(value,scope,seconds){
+      const fence=captureAgentFence(value),scopeHash=requireAgentScope(scope),leaseSeconds=requireAgentLeaseSeconds(seconds);
+      return database.run(async tx=>{
+        await lockJob(tx,fence);
+        const submission=await owned(tx,fence.userId,fence.generationId);
+        if(!submission)throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
+        if(submission.scopeHash!==scopeHash)throw agentSubmissionError("AI_AGENT_SCOPE_CONFLICT");
+        // Check again at the update after any intervening database wait; never revive or shorten a lease.
+        const row=(await tx.query<{lease_until:Date}>(`update ai_generation_jobs
+          set lease_until=greatest(lease_until,clock_timestamp()+$5*interval '1 second'),updated_at=clock_timestamp()
+          where id=$1::uuid and user_id=$2::uuid and status='processing' and attempt_count=$3
+            and lease_owner=$4 and lease_until>clock_timestamp() returning lease_until`,
+          [fence.generationId,fence.userId,fence.attemptCount,fence.workerId,leaseSeconds])).rows[0];
+        if(!row)throw agentSubmissionError("AI_AGENT_LEASE_INVALID");
+        return Object.freeze({...fence,leaseUntil:row.lease_until.toISOString()});
+      });
+    },
     assertAttempt(value){
       const fence=captureAgentFence(value);
       // Release this short authority check before any upstream call; recording still validates the fence again.

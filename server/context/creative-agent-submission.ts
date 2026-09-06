@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { aiGenerationError,requireAiWorkerId,type GenerationAttemptFence } from "./ai-generation.ts";
+import { AI_GENERATION_MAX_LEASE_SECONDS,aiGenerationError,requireAiWorkerId,type GenerationAttemptFence } from "./ai-generation.ts";
 import { captureCreativeAgentCommand,requireCreativeAgentId,type CreativeAgentTask } from "./creative-agent-task.ts";
 
 export type AgentSubmissionState="prepared"|"dispatching"|"outcome_unknown"|"bound";
@@ -22,6 +22,11 @@ export interface AgentTaskObservation {
   readonly status:CreativeAgentTask["status"];readonly attemptCount:number;readonly workerId:string;
   readonly version:number;readonly createdAt:string;readonly observedAt:string;
 }
+export interface AgentAttemptLease extends GenerationAttemptFence {readonly leaseUntil:string}
+export function requireAgentLeaseSeconds(value:number):number {
+  if(!Number.isSafeInteger(value)||value<1||value>AI_GENERATION_MAX_LEASE_SECONDS)throw agentSubmissionError("AI_AGENT_LEASE_SECONDS_INVALID",400);
+  return value;
+}
 export function captureAgentRecoverySubmission(value:AgentSubmission,owner:string,id:string,previous?:AgentSubmission):AgentSubmission {
   const submission=Object.freeze({...value});
   if(submission.userId!==owner||submission.generationId!==id)throw agentSubmissionError("AI_AGENT_OBSERVATION_IDENTITY_CONFLICT",502);
@@ -30,6 +35,7 @@ export function captureAgentRecoverySubmission(value:AgentSubmission,owner:strin
   return submission;
 }
 export interface AgentSubmissionRepository {
+  renewAttempt(fence:GenerationAttemptFence,scopeHash:string,leaseSeconds:number):Promise<AgentAttemptLease>;
   assertAttempt(fence:GenerationAttemptFence):Promise<void>;
   prepare(fence:GenerationAttemptFence,command:AgentSubmissionCommand):Promise<AgentSubmission>;
   claim(fence:GenerationAttemptFence,scopeHash:string):Promise<{readonly submission:AgentSubmission;readonly dispatchToken:string|null}>;

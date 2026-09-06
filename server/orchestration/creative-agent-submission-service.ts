@@ -1,6 +1,6 @@
-import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentScope,restoreAgentSubmissionInput,type AgentAttemptObservationOptions,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
+import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentLeaseSeconds,requireAgentScope,restoreAgentSubmissionInput,type AgentAttemptObservationOptions,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
-import type { GenerationAttemptFence } from "../context/ai-generation.ts";
+import { AI_GENERATION_DEFAULT_LEASE_SECONDS,type GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
 import { captureAgentAttemptWatchOptions,createCreativeAgentAttemptWatcher,type AgentAttemptWatchOptions } from "./creative-agent-attempt-watch.ts";
 import { assertAgentObservedProgress,captureAgentCheckpoint,captureAgentCheckpointBinding } from "../context/creative-agent-checkpoint.ts";
@@ -99,5 +99,8 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
     // Reuse the exact persisted command. Submission rechecks the current fence and command under the job lock.
     return submitAndWatchAttempt(fence,input,watchOptions);
   }
-  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt,submitAndWatchAttempt,resumeStoredAttempt};
+  function renewAttempt(value:GenerationAttemptFence,leaseSeconds=AI_GENERATION_DEFAULT_LEASE_SECONDS){
+    return repository.renewAttempt(captureAgentFence(value),scopeHash,requireAgentLeaseSeconds(leaseSeconds));
+  }
+  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt,submitAndWatchAttempt,resumeStoredAttempt,renewAttempt};
 }

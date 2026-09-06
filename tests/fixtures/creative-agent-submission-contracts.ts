@@ -7,6 +7,7 @@ import { createAiEngineStagingAdapter } from "../../server/integrations/ai-engin
 import { createCreativeAgentSubmissionService } from "../../server/orchestration/creative-agent-submission-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
+import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { creativeAgentSubmissionCandidateMigration as candidate } from "../../server/storage/postgres/creative-agent-submission-candidate.ts";
 import { creativeAgentObservationCandidateMigration as observationCandidate } from "../../server/storage/postgres/creative-agent-observation-candidate.ts";
 import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
@@ -716,6 +717,40 @@ export function registerCreativeAgentSubmissionContracts():void {
       await expect(createCreativeAgentSubmissionService(expiring,data.wire.adapter).resumeStoredAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
       expect(data.wire.calls).toHaveLength(0);await expect(repository.find(owner,data.fence.generationId)).resolves.toMatchObject({state:"prepared",dispatchToken:null,requestBody:data.command.requestBody});
     });
+    it("extends an active Agent lease with a database receipt without changing task or observation facts",async()=>{
+      const data=await boundObservation(),saved=await data.record("processing");await database.query("update ai_generation_jobs set lease_until=clock_timestamp()+interval '60 seconds' where id=$1::uuid",[data.fence.generationId]);
+      const facts=async()=>(await database.query<{facts:unknown}>("select to_jsonb(j)-'lease_until'-'updated_at' as facts from ai_generation_jobs j where id=$1::uuid",[data.fence.generationId])).rows[0]!.facts,before=await facts(),calls=data.wire.calls.length;
+      const result=await createCreativeAgentSubmissionService(repository,data.wire.adapter).renewAttempt(data.fence);
+      expect(result).toMatchObject(data.fence);expect(Object.isFrozen(result)).toBe(true);
+      const persisted=(await database.query<{lease_until:Date;valid:boolean}>("select lease_until,lease_until>clock_timestamp()+interval '295 seconds' as valid from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]!;
+      expect(persisted.valid).toBe(true);expect(persisted.lease_until.toISOString()).toBe(result.leaseUntil);
+      expect(await facts()).toEqual(before);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(saved);expect(data.wire.calls).toHaveLength(calls);
+    });
+    it("does not shorten an already longer lease",async()=>{
+      const data=await prepared();const before=(await database.query<{lease_until:Date}>("update ai_generation_jobs set lease_until=clock_timestamp()+interval '600 seconds' where id=$1::uuid returning lease_until",[data.fence.generationId])).rows[0]!.lease_until.toISOString();
+      await expect(repository.renewAttempt(data.fence,data.wire.adapter.submissionScope!,30)).resolves.toMatchObject({leaseUntil:before});expect(data.wire.calls).toHaveLength(0);
+    });
+    it.each(["expired","cancel_requested"] as const)("does not revive a %s attempt by renewal",async mode=>{
+      const data=await prepared();
+      if(mode==="expired")await database.query("update ai_generation_jobs set lease_until=clock_timestamp()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);
+      else {
+        await database.query("insert into ai_credit_reservations(generation_id,user_id,attempt_count,credits,price_version,status) select id,user_id,attempt_count,estimated_credits,billing_price_version,'reserved' from ai_generation_jobs where id=$1::uuid",[data.fence.generationId]);
+        await createPostgresAiGenerationRepository(database).requestCancellation(owner,data.fence.generationId,"processing",1,randomUUID(),createHash("sha256").update("synthetic renewal cancellation").digest("hex"));
+      }
+      const read=async()=>(await database.query<{lease_until:Date}>("select lease_until from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]!.lease_until.toISOString(),before=await read();
+      await expect(repository.renewAttempt(data.fence,data.wire.adapter.submissionScope!,300)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect(await read()).toBe(before);expect(data.wire.calls).toHaveLength(0);
+    });
+    it.each([{workerId:"other-worker"},{attemptCount:2}])("rejects renewal with a mismatched attempt fence %#",async changed=>{
+      const data=await prepared();await expect(repository.renewAttempt({...data.fence,...changed},data.wire.adapter.submissionScope!,300)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect(data.wire.calls).toHaveLength(0);
+    });
+    it.each(["missing","scope"] as const)("rejects renewal with %s Agent association",async mode=>{
+      const data=await prepared(),fence=mode==="missing"?await job():data.fence,scope=mode==="scope"?"f".repeat(64):data.wire.adapter.submissionScope!;
+      await expect(repository.renewAttempt(fence,scope,300)).rejects.toMatchObject({code:mode==="missing"?"AI_AGENT_SUBMISSION_NOT_FOUND":"AI_AGENT_SCOPE_CONFLICT"});expect(data.wire.calls).toHaveLength(0);
+    });
+    it("does not renew a lease that expires while waiting for its job lock",async()=>{
+      const data=await prepared(),result=await afterJobLock(data.fence,true,peer=>peer.renewAttempt(data.fence,data.wire.adapter.submissionScope!,300));
+      expect(result.error).toMatchObject({code:"AI_AGENT_LEASE_INVALID"});expect((await database.query<{expired:boolean}>("select lease_until<clock_timestamp() as expired from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]!.expired).toBe(true);expect(data.wire.calls).toHaveLength(0);
+    },15000);
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{

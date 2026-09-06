@@ -12,7 +12,7 @@ const recorded:AgentTaskObservation={...fence(),scopeHash:scope,taskId,status:"c
 function harness(){
   const verify=vi.fn(async()=>{}),find=vi.fn(async()=>submission()),query=vi.fn(async()=>task()),record=vi.fn(async()=>recorded);
   const forbidden=vi.fn(async():Promise<never>=>{throw new Error("not an observation operation");});
-  const repository:AgentSubmissionRepository={assertAttempt:verify,find,recordObservation:record,findObservation:vi.fn(async()=>null),prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
+  const repository:AgentSubmissionRepository={renewAttempt:forbidden,assertAttempt:verify,find,recordObservation:record,findObservation:vi.fn(async()=>null),prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
   const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:forbidden,task:query,createTask:forbidden});
   return{service,verify,find,query,record,forbidden};
 }

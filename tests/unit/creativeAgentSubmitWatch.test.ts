@@ -21,9 +21,10 @@ function harness(state:AgentSubmission["state"]="prepared"){
   const verify=vi.fn(async()=>{events.push("verify");}),query=vi.fn(async()=>{events.push("query");return task("completed");});
   const record=vi.fn(async(value:GenerationAttemptFence,_scope:string,observed:CreativeAgentTask)=>{events.push("record");saved={...value,scopeHash:scope,taskId,status:observed.status,version:1,createdAt:current.createdAt,observedAt:current.createdAt};return saved;});
   const find=vi.fn(async():Promise<AgentSubmission|null>=>current);
-  const repository:AgentSubmissionRepository={prepare,claim,bind,markUnknown:unknown,assertAttempt:verify,find,findObservation:async()=>saved,recordObservation:record};
+  const renew=vi.fn<AgentSubmissionRepository["renewAttempt"]>(async value=>({...value,leaseUntil:"2026-09-06T02:05:00Z"}));
+  const repository:AgentSubmissionRepository={renewAttempt:renew,prepare,claim,bind,markUnknown:unknown,assertAttempt:verify,find,findObservation:async()=>saved,recordObservation:record};
   const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:preflight,createTask:create,task:query});
-  return{service,events,prepare,preflight,claim,create,bind,unknown,verify,query,record,task,find};
+  return{service,events,prepare,preflight,claim,create,bind,unknown,verify,query,record,task,find,renew};
 }
 afterEach(()=>vi.useRealTimers());
 describe("Creative Agent submission followed by persisted observation",()=>{
@@ -113,5 +114,27 @@ describe("Creative Agent worker continuation from the stored command",()=>{
     const h=harness();let release!:()=>void;h.verify.mockImplementationOnce(()=>new Promise<void>(resolve=>{release=resolve;}));
     const attempt={...fence()},options={maxReads:1,timeoutMs:1000},pending=h.service.resumeStoredAttempt(attempt,options);attempt.workerId="changed";options.maxReads=0;options.timeoutMs=0;release();
     await pending;expect(h.prepare).toHaveBeenCalledWith(fence(),captureAgentSubmission(scope,owner,input()));expect(h.record).toHaveBeenCalledWith(fence(),scope,h.task("completed"));
+  });
+});
+describe("Creative Agent explicit attempt lease renewal",()=>{
+  it("renews only the current fence and configured scope using the existing default duration",async()=>{
+    const h=harness();await expect(h.service.renewAttempt(fence())).resolves.toEqual({...fence(),leaseUntil:"2026-09-06T02:05:00Z"});expect(h.renew).toHaveBeenCalledExactlyOnceWith(fence(),scope,300);expect(h.events).toEqual([]);expect(h.find).not.toHaveBeenCalled();
+  });
+  it.each([1,900])("accepts the explicit duration boundary %s",async seconds=>{
+    const h=harness();await h.service.renewAttempt(fence(),seconds);expect(h.renew).toHaveBeenCalledExactlyOnceWith(fence(),scope,seconds);
+  });
+  it.each([0,-1,901,1.5,NaN,Infinity,"30",null,true])("rejects invalid renewal duration %s before calling storage",seconds=>{
+    const h=harness();expect(()=>h.service.renewAttempt(fence(),seconds as number)).toThrow(expect.objectContaining({code:"AI_AGENT_LEASE_SECONDS_INVALID"}));expect(h.renew).not.toHaveBeenCalled();
+  });
+  it("captures the fence before a renewal write awaits its actual receipt",async()=>{
+    const h=harness();let release!:(value:Awaited<ReturnType<AgentSubmissionRepository["renewAttempt"]>>)=>void;
+    h.renew.mockImplementation(()=>new Promise(resolve=>{release=resolve;}));const attempt={...fence()},pending=h.service.renewAttempt(attempt,60);attempt.workerId="changed";attempt.attemptCount=2;release({...fence(),leaseUntil:"2026-09-06T02:01:00Z"});
+    await expect(pending).resolves.toMatchObject(fence());expect(h.renew).toHaveBeenCalledExactlyOnceWith(fence(),scope,60);expect(Object.isFrozen(h.renew.mock.calls[0]![0])).toBe(true);
+  });
+  it("preserves renewal failure without retrying or changing submission state",async()=>{
+    const h=harness(),failure=new Error("synthetic lost renewal receipt");h.renew.mockRejectedValue(failure);await expect(h.service.renewAttempt(fence())).rejects.toBe(failure);expect(h.renew).toHaveBeenCalledOnce();expect(h.unknown).not.toHaveBeenCalled();expect(h.events).toEqual([]);
+  });
+  it("does not implicitly renew during submission, observation or stored continuation",async()=>{
+    const h=harness();await h.service.submitAndWatchAttempt(fence(),input());await h.service.resumeStoredAttempt(fence());expect(h.renew).not.toHaveBeenCalled();
   });
 });
