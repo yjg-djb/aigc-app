@@ -12,6 +12,7 @@ import { registerWechatpayCandidateContracts } from "./wechatpay-candidate-contr
 import { registerWechatpayRefundCommandContracts } from "./wechatpay-refund-command-contracts.ts";
 import { registerWechatpayRefundBusinessContracts } from "./wechatpay-refund-business-contracts.ts";
 import { registerWechatpayRefundNotificationContracts } from "./wechatpay-refund-notification-contracts.ts";
+import { registerWechatpayRefundCandidateContracts } from "./wechatpay-refund-candidate-contracts.ts";
 
 export function registerWechatpayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   registerWechatpayPrepayContracts(context, order);
@@ -19,6 +20,7 @@ export function registerWechatpayPaymentContracts(context: () => { database: Dat
   registerWechatpayRefundCommandContracts(context, order);
   registerWechatpayRefundBusinessContracts(context, order);
   registerWechatpayRefundNotificationContracts(context, order);
+  registerWechatpayRefundCandidateContracts(context, order);
   const fixture = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(fixture.options);
   async function order() {
     const { database, userId, storeId } = context(), orderId = randomUUID(), fulfillmentId = randomUUID();

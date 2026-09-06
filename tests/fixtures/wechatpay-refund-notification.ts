@@ -2,8 +2,8 @@ import { createCipheriv, generateKeyPairSync, randomBytes, sign } from "node:cry
 import type { ProviderWebhookRequest } from "../../server/context/payment.ts";
 
 const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
-export function createWechatpayRefundNotificationFixture(now = Date.now()) {
-  const key = randomBytes(32), merchantId = "1900000001", keyId = "PUB_KEY_ID_3000000001";
+export function createWechatpayRefundNotificationFixture(now = Date.now(), merchantId = "1900000001", keyId = "PUB_KEY_ID_3000000001") {
+  const key = randomBytes(32);
   const options = { merchantId, apiV3Key: key, now: () => now, trustedKeys: [{ keyId, publicKeyPem: rsa.publicKey.export({ type: "spki", format: "pem" }).toString() }] };
   function signed(rawBody: Buffer, signedAt = now): ProviderWebhookRequest {
     const timestamp = String(Math.floor(signedAt / 1000)), nonce = "synthetic-refund-signature";

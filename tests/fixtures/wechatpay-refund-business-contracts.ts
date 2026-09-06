@@ -12,8 +12,8 @@ import { createWechatpayRefundBusinessService } from "../../server/orchestration
 import { createWechatpayQueryFixture } from "./wechatpay-query.ts";
 
 export function createWechatpayRefundBusinessFixture(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }, order: () => Promise<{ orderId: string; fulfillmentId: string }>) {
-  async function setup(type = "refund_only", amount = 50, collect = true) {
-    const { database, repository, userId, storeId } = context(), target = await order(), f = createWechatpayQueryFixture();
+  async function setup(type = "refund_only", amount = 50, collect = true, merchantId = "1900000001") {
+    const { database, repository, userId, storeId } = context(), target = await order(), f = createWechatpayQueryFixture(merchantId);
     const key = randomUUID(), fingerprint = paymentFingerprint({ orderId: target.orderId, provider: "wechatpay" });
     const reserved = await repository.reserveIntent(userId, target.orderId, { provider: "wechatpay" }, key, fingerprint);
     const reference = createWechatpayPaymentReference(f.options.merchantId, reserved.attempt.id);
