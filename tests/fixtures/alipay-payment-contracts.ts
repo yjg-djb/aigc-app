@@ -8,12 +8,14 @@ import { createAlipayOrderQuery } from "../../server/integrations/alipay-order-q
 import { alipayQueryBody, alipayQueryResponse } from "./alipay-query.ts";
 import { registerAlipayQuerySchedulerContracts } from "./alipay-query-scheduler-contracts.ts";
 import { registerAlipayOrderContracts } from "./alipay-order-contracts.ts";
+import { registerAlipayActionReaderContracts } from "./alipay-action-reader-contracts.ts";
 import { alipayVerifierOptions } from "./alipay-app.ts";
 import { alipayNotification, alipayNotificationFields } from "./alipay-notification.ts";
 
 export function registerAlipayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   registerAlipayQuerySchedulerContracts(context, target, intent);
   registerAlipayOrderContracts(context, target);
+  registerAlipayActionReaderContracts(context, target);
   const options = { ...alipayVerifierOptions(), now: Date.now }, verifier = createAlipayPaymentNotificationVerifier(options);
   const china = (ms: number) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19).replace("T", " ");
   async function target() {
