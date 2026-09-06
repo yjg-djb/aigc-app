@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { agentSubmissionError,captureAgentFence,requireAgentScope,type AgentSubmission,type AgentSubmissionRepository } from "../../context/creative-agent-submission.ts";
 import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
 import type { Database,QueryExecutor } from "../../core/database.ts";
+import { findAgentObservation,recordAgentObservation } from "./creative-agent-observation-repository.ts";
 
 interface Row {
   generation_id:string;user_id:string;project_id:string;scope_hash:string;idempotency_key:string;
@@ -34,6 +35,8 @@ async function uniqueConflict<T>(operation:()=>Promise<T>):Promise<T> {
 
 export function createPostgresAgentSubmissionRepository(database:Database):AgentSubmissionRepository {
   return {
+    recordObservation:(fence,scope,task)=>recordAgentObservation(database,fence,scope,task),
+    findObservation:(userId,generationId)=>findAgentObservation(database,userId,generationId),
     prepare(value,command) {
       const fence=captureAgentFence(value),captured=Object.freeze({...command,scopeHash:requireAgentScope(command.scopeHash)});
       return uniqueConflict(()=>database.run(async tx=>{

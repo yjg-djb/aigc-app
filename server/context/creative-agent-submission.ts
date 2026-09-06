@@ -14,6 +14,11 @@ export interface AgentRecoveryOptions {
   readonly signal?:AbortSignal;
   readonly previousSubmission?:AgentSubmission;
 }
+export interface AgentTaskObservation {
+  readonly generationId:string;readonly userId:string;readonly scopeHash:string;readonly taskId:string;
+  readonly status:CreativeAgentTask["status"];readonly attemptCount:number;readonly workerId:string;
+  readonly version:number;readonly createdAt:string;readonly observedAt:string;
+}
 export function captureAgentRecoverySubmission(value:AgentSubmission,owner:string,id:string,previous?:AgentSubmission):AgentSubmission {
   const submission=Object.freeze({...value});
   if(submission.userId!==owner||submission.generationId!==id)throw agentSubmissionError("AI_AGENT_OBSERVATION_IDENTITY_CONFLICT",502);
@@ -27,6 +32,8 @@ export interface AgentSubmissionRepository {
   find(userId:string,generationId:string):Promise<AgentSubmission|null>;
   bind(userId:string,generationId:string,dispatchToken:string,taskId:string):Promise<AgentSubmission>;
   markUnknown(userId:string,generationId:string,dispatchToken:string):Promise<AgentSubmission>;
+  recordObservation(fence:GenerationAttemptFence,scopeHash:string,task:CreativeAgentTask):Promise<AgentTaskObservation>;
+  findObservation(userId:string,generationId:string):Promise<AgentTaskObservation|null>;
 }
 export interface AgentSubmissionPort {
   readonly submissionScope:string|null;

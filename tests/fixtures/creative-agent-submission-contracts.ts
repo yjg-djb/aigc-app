@@ -8,6 +8,8 @@ import { createCreativeAgentSubmissionService } from "../../server/orchestration
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
 import { creativeAgentSubmissionCandidateMigration as candidate } from "../../server/storage/postgres/creative-agent-submission-candidate.ts";
+import { creativeAgentObservationCandidateMigration as observationCandidate } from "../../server/storage/postgres/creative-agent-observation-candidate.ts";
+import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
 
@@ -44,7 +46,7 @@ export function registerCreativeAgentSubmissionContracts():void {
     }
     beforeAll(async()=>{
       database=createPostgresDatabase({connectionString:databaseUrl!});repository=createPostgresAgentSubmissionRepository(database);
-      await applyPostgresMigrations(database,[...postgresSchemaMigrations,candidate]);
+      await applyPostgresMigrations(database,[...postgresSchemaMigrations,candidate,observationCandidate]);
       await database.query("insert into profiles(id,display_name) values($1::uuid,'Synthetic Agent owner'),($2::uuid,'Other synthetic owner')",[owner,otherOwner]);
     });
     afterAll(async()=>{await database?.close();});
@@ -52,8 +54,9 @@ export function registerCreativeAgentSubmissionContracts():void {
     it("applies and replays the candidate without changing the frozen runtime manifest",async()=>{
       expect(postgresSchemaMigrations).toHaveLength(93);
       expect(postgresSchemaMigrations.at(-1)?.id).toBe("0093_ai_generation_job_state_authority");
-      await expect(applyPostgresMigrations(database,[...postgresSchemaMigrations,candidate])).resolves.toMatchObject({applied:[]});
+      await expect(applyPostgresMigrations(database,[...postgresSchemaMigrations,candidate,observationCandidate])).resolves.toMatchObject({applied:[]});
       expect((await database.query<{checksum:string}>("select checksum from app_schema_migrations where id=$1",[candidate.id])).rows[0]?.checksum).toBe(candidate.checksum);
+      expect((await database.query<{checksum:string}>("select checksum from app_schema_migrations where id=$1",[observationCandidate.id])).rows[0]?.checksum).toBe(observationCandidate.checksum);
     });
     it("retains exact prepared bytes and fingerprint across a new database connection",async()=>{
       const {fence,command}=await prepared();
@@ -235,6 +238,92 @@ export function registerCreativeAgentSubmissionContracts():void {
       await expect(createCreativeAgentSubmissionService(repository,fresh.adapter).observe(owner,fence.generationId,{maxReads:3,intervalMs:1})).resolves.toMatchObject({reason:"read_limit",readCount:3,observation:{task:{status:"processing"}}});
       expect(fresh.calls.filter(call=>call.path.endsWith(wire.externalId))).toHaveLength(3);expect(fresh.posts()).toHaveLength(0);
       await expect(repository.find(owner,fence.generationId)).resolves.toEqual(before);
+    });
+    async function boundObservation(){
+      const data=await prepared();await createCreativeAgentSubmissionService(repository,data.wire.adapter).submit(data.fence,data.body);
+      const observation=(status:CreativeAgentTask["status"]):CreativeAgentTask=>({taskId:data.wire.externalId,status,providerStatus:status,result:{opaque:"not stored"},error:null,createdAt:null,updatedAt:null});
+      return {...data,observation,record:(status:CreativeAgentTask["status"])=>repository.recordObservation(data.fence,data.wire.adapter.submissionScope!,observation(status))};
+    }
+    it("persists external progress across a new connection without storing opaque artifacts or completing the job",async()=>{
+      const {fence,wire}=await boundObservation(),before=(await database.query("select * from ai_generation_jobs where id=$1::uuid",[fence.generationId])).rows;
+      const result=await createCreativeAgentSubmissionService(repository,wire.adapter).observeAttempt(fence);
+      expect(result.recorded).toMatchObject({status:"completed",version:1,taskId:wire.externalId,attemptCount:1,workerId:fence.workerId});
+      const fresh=createPostgresDatabase({connectionString:databaseUrl!});
+      try{await expect(createPostgresAgentSubmissionRepository(fresh).findObservation(owner,fence.generationId)).resolves.toEqual(result.recorded);}finally{await fresh.close();}
+      expect((await database.query("select * from ai_generation_jobs where id=$1::uuid",[fence.generationId])).rows).toEqual(before);
+      const stored=(await database.query("select * from ai_agent_observations where generation_id=$1::uuid",[fence.generationId])).rows[0];
+      expect(Object.keys(stored!).sort()).toEqual(["generation_id","user_id","scope_hash","task_id","status","attempt_count","worker_id","version","created_at","observed_at"].sort());
+    });
+    it("advances progress once and makes identical same-attempt observations read-only",async()=>{
+      const data=await boundObservation(),first=await data.record("queued");expect(first.version).toBe(1);
+      await expect(data.record("queued")).resolves.toEqual(first);
+      const next=await data.record("processing");expect(next.version).toBe(2);
+      const terminal=await data.record("completed");expect(terminal.version).toBe(3);expect(terminal.createdAt).toBe(first.createdAt);
+      await expect(data.record("completed")).resolves.toEqual(terminal);
+    });
+    it("serializes concurrent equal observations without duplicate revisions",async()=>{
+      const data=await boundObservation();
+      const results=await Promise.all(Array.from({length:8},()=>data.record("processing")));
+      expect(results.every(row=>row.version===1)).toBe(true);expect(new Set(results.map(row=>row.observedAt)).size).toBe(1);
+    });
+    it("rejects persisted regression and contradictory terminal states",async()=>{
+      const data=await boundObservation();await data.record("processing");
+      await expect(data.record("queued")).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+      const terminal=await data.record("completed");
+      for(const status of ["queued","processing","failed"] as const)await expect(data.record(status)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(terminal);
+    });
+    it("rejects wrong worker, attempt and expired lease including identical status replay",async()=>{
+      const data=await boundObservation(),first=await data.record("queued"),scope=data.wire.adapter.submissionScope!;
+      for(const changed of [{...data.fence,workerId:"foreign-worker"},{...data.fence,attemptCount:2}])await expect(repository.recordObservation(changed,scope,data.observation("processing"))).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);
+      await expect(data.record("queued")).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(first);
+    });
+    it("allows a new current attempt to retain the same task but rejects the old worker",async()=>{
+      const data=await boundObservation(),first=await data.record("processing");
+      await database.query("update ai_generation_jobs set attempt_count=2,lease_owner='next-agent-worker',lease_until=now()+interval '5 minutes' where id=$1::uuid",[data.fence.generationId]);
+      const next=await repository.recordObservation({...data.fence,attemptCount:2,workerId:"next-agent-worker"},data.wire.adapter.submissionScope!,data.observation("processing"));
+      expect(next).toMatchObject({version:2,taskId:first.taskId,status:first.status,attemptCount:2,workerId:"next-agent-worker"});
+      await expect(data.record("completed")).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+    });
+    it("hides another owner's observation and rejects substituted owner, scope or task ID",async()=>{
+      const data=await boundObservation();await data.record("queued");
+      await expect(repository.findObservation(otherOwner,data.fence.generationId)).resolves.toBeNull();
+      await expect(repository.recordObservation({...data.fence,userId:otherOwner},data.wire.adapter.submissionScope!,data.observation("queued"))).rejects.toMatchObject({statusCode:404});
+      await expect(repository.recordObservation(data.fence,"f".repeat(64),data.observation("queued"))).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_IDENTITY_CONFLICT"});
+      await expect(repository.recordObservation(data.fence,data.wire.adapter.submissionScope!,{...data.observation("queued"),taskId:randomUUID()})).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_IDENTITY_CONFLICT"});
+    });
+    it("does not record an unbound submission",async()=>{
+      const {fence,wire}=await prepared();
+      const result=await createCreativeAgentSubmissionService(repository,wire.adapter).observeAttempt(fence);
+      expect(result.recorded).toBeNull();expect(wire.calls).toHaveLength(0);
+      await expect(repository.findObservation(owner,fence.generationId)).resolves.toBeNull();
+    });
+    it("keeps database guards effective for direct SQL regression, identity mutation, version bypass and deletion",async()=>{
+      const data=await boundObservation(),record=await data.record("processing");
+      for(const assignment of ["status='queued',version=version+1","version=version+2","task_id='f6100000-0000-4000-8000-000000000003',version=version+1","created_at=now()-interval '1 day',version=version+1","worker_id='wrong',version=version+1"])
+        await expect(database.query(`update ai_agent_observations set ${assignment} where generation_id=$1::uuid`,[data.fence.generationId])).rejects.toThrow(/AI_AGENT_OBSERVATION_/u);
+      await expect(database.query("delete from ai_agent_observations where generation_id=$1::uuid",[data.fence.generationId])).rejects.toThrow(/AI_AGENT_OBSERVATION_IMMUTABLE/u);
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(record);
+    });
+    it("rolls back an observation write when the enclosing transaction fails",async()=>{
+      const data=await boundObservation();
+      const failing:Database={query:database.query.bind(database),health:database.health.bind(database),close:database.close.bind(database),run:operation=>database.run(async tx=>{await operation(tx);throw new Error("synthetic observation rollback");})};
+      await expect(createPostgresAgentSubmissionRepository(failing).recordObservation(data.fence,data.wire.adapter.submissionScope!,data.observation("completed"))).rejects.toThrow("synthetic observation rollback");
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
+    });
+    it("captures fence, scope and normalized status before transaction awaits and never reads opaque artifacts",async()=>{
+      const data=await boundObservation(),mutableFence={...data.fence},mutableTask={...data.observation("processing")};
+      Object.defineProperty(mutableTask,"result",{get(){throw new Error("opaque artifact must not be read");}});
+      const pending=repository.recordObservation(mutableFence,data.wire.adapter.submissionScope!,mutableTask);
+      mutableFence.workerId="changed";mutableFence.attemptCount=2;mutableTask.status="failed";mutableTask.taskId=randomUUID();
+      await expect(pending).resolves.toMatchObject({status:"processing",taskId:data.wire.externalId,attemptCount:1,workerId:data.fence.workerId});
+    });
+    it("rejects a late queried result if its lease expires before persistence",async()=>{
+      const data=await boundObservation();
+      const port={submissionScope:data.wire.adapter.submissionScope,createTask:data.wire.adapter.createTask,async task(){await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);return data.observation("completed");}};
+      await expect(createCreativeAgentSubmissionService(repository,port).observeAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
     });
   });
 }
