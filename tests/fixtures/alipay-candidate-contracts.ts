@@ -1,3 +1,6 @@
+import { createPaymentConfirmationController } from "../../apps/mobile/src/shared/payments/paymentConfirmationController.ts";
+import type { PhysicalPaymentLaunch, PhysicalPaymentReturn } from "../../apps/mobile/src/platform/payments/physicalPaymentAdapter.ts";
+import type { AlipayAppAction } from "../../apps/mobile/src/platform/payments/alipayAppAction.ts";
 import { randomUUID } from "node:crypto";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
@@ -20,7 +23,7 @@ async function call(candidate: AlipayPaymentCandidate, principal: IdentityPrinci
   if (Buffer.isBuffer(body)) req.push(body); else if (body !== undefined) req.push(Buffer.from(JSON.stringify(body))); req.push(null);
   let payload: unknown;
   const route = createAlipayPaymentCandidateRoutes({ candidate, authenticate: async () => { if (req.headers.authorization !== "Bearer synthetic") throw new Error("Synthetic auth required"); return principal; }, readJsonBody: async () => body, send: (_res, code, value) => { res.statusCode = code; payload = value; } });
-  try { expect(await route({ req, res, url: new URL(path, "https://candidate.example.test") })).toBe(true); expect(res.getHeader("Cache-Control")).toBe("no-store, private"); return { status: res.statusCode, payload: payload ?? end.mock.calls[0]?.[0], contentType: res.getHeader("Content-Type") }; }
+  try { expect(await route({ req, res, url: new URL(path, "https://candidate.example.test") })).toBe(true); expect(res.getHeader("Cache-Control")).toBe("no-store, private"); return { status: res.statusCode, payload: payload ?? end.mock.calls[0]?.[0], contentType: res.getHeader("Content-Type"), ...(res.hasHeader("X-Idempotency-Key") ? { receipt: { "X-Idempotency-Key": String(res.getHeader("X-Idempotency-Key")), "X-Idempotency-Replayed": String(res.getHeader("X-Idempotency-Replayed")) } } : {}) }; }
   finally { req.destroy(); }
 }
 
@@ -101,5 +104,86 @@ export function registerAlipayCandidateContracts(context: () => { database: Data
     expect(await mobile.read(reference)).toEqual(await s.read()); expect(paths).toHaveLength(5); expect(paths.filter(path => path.endsWith("/alipay-app-action"))).toHaveLength(1);
     await s.candidate.service.refresh(s.principal, s.orderId);
     expect(await mobile.read(reference)).toEqual({ status: "reconciliation_required", action: null }); expect(paths.filter(path => path.endsWith("/alipay-app-action"))).toHaveLength(1);
+  });
+  async function mobile(s: Awaited<ReturnType<typeof setup>>, behavior: { hold?: boolean; loseReceipt?: boolean; switchOnAction?: boolean; returned?: "returned" | "cancelled" | "unknown" } = {}) {
+    let session: string | null = "synthetic-complete-alipay-session", candidate = s.candidate, lost = false;
+    const binding = session, requests: { path: string; method: string; key: string | null }[] = [], snapshots: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const launch = vi.fn(async (input: PhysicalPaymentLaunch & { provider: "alipay"; action: AlipayAppAction }): Promise<PhysicalPaymentReturn> => {
+      expect(input.action.orderId).toBe(s.orderId);
+      if (behavior.hold) await gate; return { status: behavior.returned ?? "returned" };
+    });
+    const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://candidate.example.test", timeoutMs: 5000 }, metadata: { platform: "ios", version: "synthetic" },
+      sessionProvider: { async readAccessSession() { return session ? { accessToken: "synthetic", sessionBinding: session } : null; }, async recoverAccessSession() { throw new Error("Unexpected recovery"); } },
+      async fetchImplementation(url, init) {
+        const path = new URL(String(url)).pathname, method = init?.method ?? "GET", headers = new Headers(init?.headers), key = headers.get("idempotency-key");
+        requests.push({ path, method, key });
+        const result = await call(candidate, s.principal, path, method, init?.body ? JSON.parse(String(init.body)) : undefined, Object.fromEntries(headers));
+        if (behavior.loseReceipt && !lost && method === "POST" && path.endsWith("/payment-intents")) { lost = true; throw new TypeError("Synthetic response lost after commit"); }
+        if (behavior.switchOnAction && path.endsWith("/alipay-app-action")) session = "synthetic-other-account-session";
+        return new Response(JSON.stringify(result.payload), { status: result.status, headers: { "content-type": "application/json", ...result.receipt } });
+      } });
+    const make = () => createPaymentConfirmationController({ client, orderId: s.orderId, sessionBinding: binding, currentSessionBinding: () => session,
+      alipay: s.fixture.options, adapter: { availability: () => ({ status: "available" }), launch: async () => { throw new Error("Reference-only dispatch forbidden"); }, launchAlipay: launch }, maximumPolls: 0, nativeReturnTimeoutMs: 10000 });
+    let controller = make(); controller.subscribe(() => snapshots.push(JSON.stringify(controller.getState())));
+    return { get controller() { return controller; }, requests, snapshots, launch, release,
+      restart() { const recovery = controller.getRecoveryReference(); controller.dispose(); candidate = s.fresh(); controller = make(); return recovery; },
+      count: (suffix: string) => requests.filter(item => item.path.endsWith(suffix)).length };
+  }
+  it("Alipay complete mobile candidate dispatches original journal bytes once and settles only after authoritative query", async () => {
+    const s = await setup(), m = await mobile(s, { hold: true, returned: "cancelled" }), run = m.controller.begin("alipay");
+    await vi.waitFor(() => expect(m.launch).toHaveBeenCalledTimes(1));
+    expect(await m.controller.begin("alipay")).toBe("blocked"); expect(m.controller.getState().authority?.order.paymentStatus).toBe("unpaid");
+    const input = m.launch.mock.calls[0]![0], original = await s.candidate.actions.read(s.principal, s.orderId, input.action.idempotencyKey);
+    expect(input.action).toEqual(original.action); expect(JSON.stringify(m.snapshots)).not.toContain("orderString");
+    m.release(); expect(await run).toBe("settled"); expect(m.controller.getState().lastReturn).toBe("cancelled");
+    expect(m.count("/payment-intents")).toBe(1); expect(m.count("/refresh")).toBe(1); expect(s.fixture.calls).toHaveLength(1);
+    expect((await s.database.query("select status from order_fulfillments where id=$1::uuid", [s.fulfillmentId])).rows[0]?.status).toBe("paid"); m.controller.dispose();
+  });
+  it("Alipay complete mobile cancellation plus pending query never confirms payment or fulfillment", async () => {
+    const s = await setup(); s.fixture.setState("WAIT_BUYER_PAY"); const m = await mobile(s, { returned: "cancelled" });
+    expect(await m.controller.begin("alipay")).toBe("paused"); expect(m.controller.getState().authority?.order.paymentStatus).toBe("unpaid");
+    expect(m.launch).toHaveBeenCalledTimes(1); expect(m.count("/refresh")).toBe(1); expect(await m.controller.begin("wechatpay")).toBe("blocked");
+    expect((await s.database.query("select status from order_fulfillments where id=$1::uuid", [s.fulfillmentId])).rows[0]?.status).toBe("pending_payment"); m.controller.dispose();
+  });
+  it("Alipay complete mobile lost creation receipt retries the durable original key and creates one payment", async () => {
+    const s = await setup(), m = await mobile(s, { loseReceipt: true });
+    expect(await m.controller.begin("alipay")).toBe("paused"); expect(m.launch).not.toHaveBeenCalled(); const key = m.controller.getRecoveryReference()!.intent.idempotencyKey;
+    const before = await s.candidate.actions.read(s.principal, s.orderId, key); expect(before.status).toBe("ready");
+    expect(await m.controller.retryUnconfirmed()).toBe("settled"); expect(m.launch.mock.calls[0]![0].action).toEqual(before.action);
+    expect(m.requests.filter(item => item.path.endsWith("/payment-intents")).map(item => item.key)).toEqual([key, key]);
+    expect((await s.repository.authority(s.userId, s.orderId))?.attempts).toHaveLength(1); m.controller.dispose();
+  });
+  it("Alipay complete mobile and candidate restart restore reference-only reads before explicit query", async () => {
+    const s = await setup(); s.fixture.setState("WAIT_BUYER_PAY"); const m = await mobile(s, { returned: "unknown" });
+    expect(await m.controller.begin("alipay")).toBe("paused"); const recovery = m.restart()!, before = m.requests.length;
+    expect(JSON.stringify(recovery)).not.toContain("orderString"); expect(await m.controller.restore(recovery)).toBe("paused");
+    expect(m.requests.slice(before).every(item => item.method === "GET")).toBe(true); expect(m.launch).toHaveBeenCalledTimes(1);
+    s.fixture.setState("TRADE_SUCCESS"); expect(await m.controller.checkProvider()).toBe("settled"); expect(m.count("/payment-intents")).toBe(1); m.controller.dispose();
+  });
+  it("Alipay complete mobile foreground after actual handoff queries once and ignores the late callback", async () => {
+    const s = await setup(), m = await mobile(s, { hold: true }), run = m.controller.begin("alipay"); await vi.waitFor(() => expect(m.launch).toHaveBeenCalledTimes(1));
+    m.controller.setAppActive(false); expect(await run).toBe("discarded"); expect(m.count("/refresh")).toBe(0);
+    m.controller.setAppActive(true); m.controller.setAppActive(true); await vi.waitFor(() => expect(m.controller.getState().phase).toBe("settled"));
+    m.release(); await Promise.resolve(); expect(m.count("/refresh")).toBe(1); expect(m.count("/payment-intents")).toBe(1); expect(m.launch).toHaveBeenCalledTimes(1); m.controller.dispose();
+  });
+  it("Alipay complete mobile session change after durable action read prevents native handoff and query", async () => {
+    const s = await setup(), m = await mobile(s, { switchOnAction: true }); expect(await m.controller.begin("alipay")).toBe("discarded");
+    expect(m.launch).not.toHaveBeenCalled(); expect(m.count("/refresh")).toBe(0); expect(m.controller.getRecoveryReference()).toBeNull();
+    expect((await s.repository.authority(s.userId, s.orderId))?.order.paymentStatus).toBe("unpaid"); m.controller.dispose();
+  });
+  it("Alipay complete mobile authentic wrong amount surfaces anomaly without fulfilling", async () => {
+    const s = await setup(); s.fixture.setAmount("99.99"); const m = await mobile(s);
+    expect(await m.controller.begin("alipay")).toBe("paused"); expect(m.controller.getState().authority?.order).toMatchObject({ paymentStatus: "unpaid", paymentAnomaly: "amount_mismatch" });
+    expect((await s.database.query("select status from order_fulfillments where id=$1::uuid", [s.fulfillmentId])).rows[0]?.status).toBe("pending_payment"); m.controller.dispose();
+  });
+  it("Alipay complete mobile callback race settles once and stops exposing cashier credentials", async () => {
+    const s = await setup(), m = await mobile(s, { hold: true }), run = m.controller.begin("alipay"); await vi.waitFor(() => expect(m.launch).toHaveBeenCalledTimes(1));
+    const input = m.launch.mock.calls[0]![0], notification = s.fixture.notification(input.action.localPaymentId.replaceAll("-", ""));
+    for (const instance of [s.candidate, s.fresh()]) expect((await call(instance, s.principal, "/api/payments/provider-events/alipay", "POST", notification.rawBody, notification.headers)).payload).toBe("success");
+    m.release(); expect(await run).toBe("settled"); expect(await s.candidate.actions.read(s.principal, s.orderId, input.action.idempotencyKey)).toEqual({ status: "reconciliation_required", action: null });
+    expect((await s.database.query("select count(*)::text as count from commerce_outbox where event_key=$1", [`payment.confirmed:${input.action.localPaymentId}`])).rows[0]?.count).toBe("1");
+    expect(JSON.stringify({ snapshots: m.snapshots, recovery: m.controller.getRecoveryReference() })).not.toContain(input.action.parameters.orderString); m.controller.dispose();
   });
 }

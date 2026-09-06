@@ -30,6 +30,20 @@ export function createAlipayPaymentCandidate(repository: PaymentRepository, orde
   });
   const base = createPaymentService(repository, gateway, maintenance);
   const service = Object.freeze({ ...base,
+    async refresh(principalInput: IdentityPrincipal, orderIdValue: unknown) {
+      const principal = Object.freeze({ ...principalInput, accountId: requirePaymentUuid(principalInput.accountId, "账号") });
+      const orderId = requirePaymentUuid(orderIdValue, "订单");
+      try { return await base.refresh(principal, orderId); }
+      catch (error) {
+        // A verified notification may settle the attempt before the App returns to query it.
+        // Only that missing-query-target case may resolve from a fresh owned collection fact.
+        if (error instanceof Error && "code" in error && error.code === "PAYMENT_QUERY_TARGET_NOT_FOUND") {
+          const authority = await base.authority(principal, orderId);
+          if (["paid", "refunding", "refunded"].includes(authority.order.paymentStatus)) return authority;
+        }
+        throw error;
+      }
+    },
     async createIntent(principalInput: IdentityPrincipal, orderIdValue: unknown, body: unknown, keyValue: unknown): Promise<PaymentMutationResult> {
       const principal = Object.freeze({ ...principalInput, accountId: requirePaymentUuid(principalInput.accountId, "账号") });
       const orderId = requirePaymentUuid(orderIdValue, "订单"), input = normalizePaymentIntent(body), key = requirePaymentIdempotencyKey(keyValue);

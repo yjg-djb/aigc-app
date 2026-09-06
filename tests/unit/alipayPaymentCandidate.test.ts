@@ -17,7 +17,7 @@ function setup() {
   let recovery: AlipayOrderRecovery = { status: "reconciliation_required", command: null, replayed: false }, reserved = false;
   const repository = {
     ensurePrincipal: vi.fn(), reserveIntent: vi.fn<PaymentRepository["reserveIntent"]>(async () => { const created = !reserved; reserved = true; return { attempt, order, created }; }),
-    authority: vi.fn(async () => ({ order, attempts: reserved ? [attempt] : [], hasMoreAttempts: false })), intentByIdempotencyKey: vi.fn(async () => attempt), latestQueryable: vi.fn(async () => attempt),
+    authority: vi.fn(async () => ({ order, attempts: reserved ? [attempt] : [], hasMoreAttempts: false })), intentByIdempotencyKey: vi.fn(async () => attempt), latestQueryable: vi.fn<PaymentRepository["latestQueryable"]>(async () => attempt),
     completeIntent: vi.fn(), failIntent: vi.fn(), applyProviderFact: vi.fn<PaymentRepository["applyProviderFact"]>(async () => ({ applied: true, replayed: false, outcome: "succeeded", orderId })),
     listAnomalies: vi.fn(), anomalySummary: vi.fn(), anomalyDetail: vi.fn(), listOrphanedFacts: vi.fn(), listQueryBacklog: vi.fn(), listQueryJobs: vi.fn(), claimQueryJob: vi.fn(), completeQueryJob: vi.fn(), failQueryJob: vi.fn(), paymentOperationsSummary: vi.fn(),
   } satisfies PaymentRepository;
@@ -27,8 +27,21 @@ function setup() {
   }) };
   const candidate = createAlipayPaymentCandidate(repository, store, fixture.options);
   const create = () => candidate.service.createIntent(principal, orderId, { provider: "alipay", amountMinor: 1, subject: "untrusted" }, key);
-  return { fixture, principal, userId, orderId, key, repository, store, candidate, create, setAttempt: (patch: Partial<PaymentAttempt>) => { attempt = { ...attempt, ...patch }; } };
+  return { fixture, principal, userId, orderId, key, repository, store, candidate, create, setOrder: (patch: Partial<PaymentAuthority["order"]>) => { Object.assign(order, patch); }, setAttempt: (patch: Partial<PaymentAttempt>) => { attempt = { ...attempt, ...patch }; } };
 }
+it.each(["paid", "refunding", "refunded"] as const)("Alipay return query resolves already %s authority after notification removes the query target", async paymentStatus => {
+  const s = setup(); s.repository.latestQueryable.mockResolvedValue(null); s.setOrder({ paymentStatus });
+  expect(await s.candidate.service.refresh(s.principal, s.orderId)).toMatchObject({ order: { paymentStatus } });
+  expect(s.repository.authority).toHaveBeenCalledWith(s.userId, s.orderId); expect(s.fixture.calls).toEqual([]);
+});
+it("Alipay missing query target on an unpaid order remains an explicit error", async () => {
+  const s = setup(); s.repository.latestQueryable.mockResolvedValue(null);
+  await expect(s.candidate.service.refresh(s.principal, s.orderId)).rejects.toMatchObject({ code: "PAYMENT_QUERY_TARGET_NOT_FOUND" });
+});
+it("Alipay return query does not conceal provider or persistence errors behind an older paid fact", async () => {
+  const s = setup(); s.setOrder({ paymentStatus: "paid" }); s.repository.latestQueryable.mockRejectedValue(new Error("synthetic unavailable"));
+  await expect(s.candidate.service.refresh(s.principal, s.orderId)).rejects.toThrow("synthetic unavailable"); expect(s.repository.authority).not.toHaveBeenCalled();
+});
 it("Alipay candidate construction performs no IO and starts no worker", () => {
   const s = setup(); expect(s.fixture.calls).toEqual([]); expect(s.repository.reserveIntent).not.toHaveBeenCalled(); expect(s.repository.claimQueryJob).not.toHaveBeenCalled();
 });
