@@ -29,7 +29,7 @@ interface JwtClaims {
   readonly app_metadata?: Record<string,unknown>;
   readonly aal?: string;
   readonly acr?: string | number;
-  readonly amr?: readonly (string | { readonly method?: string; readonly timestamp?: number })[];
+  readonly amr?: unknown;
   readonly realm_access?: { readonly roles?: readonly string[] };
 }
 
@@ -89,17 +89,24 @@ function resolveRole(claims: JwtClaims): AccountRole {
 function resolveAal(claims: JwtClaims): AuthenticatorAssuranceLevel {
   const explicit = String(claims.aal || claims.acr || "").toLowerCase();
   if (["2","aal2","gold"].includes(explicit)) return "aal2";
-  const methods = claims.amr ?? [];
-  if (methods.some(item => ["otp","totp","mfa","hwk"].includes(typeof item === "string" ? item.toLowerCase() : String(item.method || "").toLowerCase()))) return "aal2";
+  const methods = Array.isArray(claims.amr) ? claims.amr : [];
+  if (methods.some(item => ["otp","totp","mfa","hwk"].includes(resolveMethodName(item)?.toLowerCase() || ""))) return "aal2";
   return explicit === "1" || explicit === "aal1" || claims.sub ? "aal1" : null;
 }
 
-function resolveMethods(value: JwtClaims["amr"],fallbackTimestamp: number): readonly AuthenticationMethod[] {
+function resolveMethodName(item: unknown): string | null {
+  const method = typeof item === "string" ? item
+    : item !== null && typeof item === "object" && !Array.isArray(item) && "method" in item ? item.method : null;
+  return typeof method === "string" && method.trim() ? method.trim() : null;
+}
+
+function resolveMethods(value: unknown,authenticationTime: unknown): readonly AuthenticationMethod[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap(item => {
-    const method = String(typeof item === "string" ? item : item?.method || "").trim();
-    const timestamp = Number(typeof item === "string" ? fallbackTimestamp : item?.timestamp || fallbackTimestamp);
-    return method && Number.isFinite(timestamp) && timestamp > 0 ? [{ method,timestamp }] : [];
+    const method = resolveMethodName(item);
+    const timestamp = item !== null && typeof item === "object" && !Array.isArray(item) && "timestamp" in item
+      ? item.timestamp : authenticationTime;
+    return method && typeof timestamp === "number" && Number.isFinite(timestamp) && timestamp > 0 && timestamp <= Number.MAX_SAFE_INTEGER ? [{ method,timestamp }] : [];
   });
 }
 
@@ -179,7 +186,8 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
         avatarUrl:claims.user_metadata?.avatar_url || claims.picture ? String(claims.user_metadata?.avatar_url || claims.picture).slice(0,2048) : null,
         role:resolveRole(claims),
         assuranceLevel:resolveAal(claims),
-        authenticationMethods:resolveMethods(claims.amr,Number(claims.auth_time || claims.iat || now)),
+        // Token issuance/refresh is not evidence of a new user authentication.
+        authenticationMethods:resolveMethods(claims.amr,claims.auth_time),
       };
     },
   };
