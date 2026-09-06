@@ -5,6 +5,8 @@ const MAX_RESPONSE_CHUNKS=4096;
 
 export function createCreativeAgentRequest(options:{readonly baseUrl:string;readonly token:string;readonly timeoutMs:number;readonly fetcher:typeof fetch}) {
   return async function request(path:string,init:RequestInit={}):Promise<unknown> {
+    const signal=init.signal;
+    signal?.throwIfAborted();
     const controller=new AbortController();
     const deadlineAt=Date.now()+options.timeoutMs;
     const localErrors=new WeakSet<Error>();
@@ -15,19 +17,28 @@ export function createCreativeAgentRequest(options:{readonly baseUrl:string;read
     const invalid=()=>failure("Creative Agent 返回了无效 JSON",502,"AI_ENGINE_INVALID_RESPONSE");
     const tooLarge=()=>failure("Creative Agent 响应超出读取限制",502,"AI_ENGINE_RESPONSE_TOO_LARGE");
     let stopped=false,reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
+    let callerAbort:{readonly reason:unknown}|undefined;
     let timer:ReturnType<typeof setTimeout>|undefined;
     function cancelBody(body:ReadableStream<Uint8Array>|undefined|null):void {
       // Cancellation is best effort: an uncooperative transport must not delay or replace the primary failure.
       const cancellation=reader?reader.cancel():body?.cancel();
       if(cancellation) void cancellation.catch(()=>undefined);
     }
-    function checkDeadline():void {if(stopped||Date.now()>=deadlineAt)throw timeout();}
+    function checkDeadline():void {if(callerAbort)throw callerAbort.reason;if(stopped||Date.now()>=deadlineAt)throw timeout();}
+    let rejectCancellation!:(reason:unknown)=>void;
+    const cancelled=new Promise<never>((_resolve,reject)=>{rejectCancellation=reject;});
+    function onAbort():void {
+      if(stopped)return;
+      stopped=true;callerAbort={reason:signal?.reason};rejectCancellation(callerAbort.reason);controller.abort();cancelBody(null);
+    }
+    signal?.addEventListener("abort",onAbort,{once:true});
     const deadline=new Promise<never>((_resolve,reject)=>{
       timer=setTimeout(()=>{
         stopped=true;reject(timeout());controller.abort();cancelBody(null);
       },options.timeoutMs);
     });
     const reading=(async()=>{
+      checkDeadline();
       const headers=new Headers(init.headers);headers.set("Accept","application/json");
       if(init.body)headers.set("Content-Type","application/json");
       if(options.token)headers.set("Authorization",`Bearer ${options.token}`);
@@ -66,11 +77,12 @@ export function createCreativeAgentRequest(options:{readonly baseUrl:string;read
       }catch(error){cancelBody(response.body);throw error;}
       finally{reader?.releaseLock();reader=undefined;}
     })();
-    try{return await Promise.race([reading,deadline]);}
+    try{return await Promise.race([reading,deadline,cancelled]);}
     catch(error){
       controller.abort();
+      if(callerAbort)throw callerAbort.reason;
       if(error instanceof Error&&localErrors.has(error))throw error;
       throw failure("无法连接 Creative Agent",502,"AI_ENGINE_UNAVAILABLE");
-    }finally{stopped=true;if(timer!==undefined)clearTimeout(timer);}
+    }finally{stopped=true;if(timer!==undefined)clearTimeout(timer);signal?.removeEventListener("abort",onAbort);}
   };
 }

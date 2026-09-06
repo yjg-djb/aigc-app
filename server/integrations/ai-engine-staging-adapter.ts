@@ -71,7 +71,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
     async task(taskId:string,signal?:AbortSignal){
       const expectedTaskId=requireCreativeAgentId(taskId,"Agent 任务");signal?.throwIfAborted();
       await contract();signal?.throwIfAborted();
-      const response=await request(`/tasks/${encodeURIComponent(expectedTaskId)}`);signal?.throwIfAborted();
+      const response=await request(`/tasks/${encodeURIComponent(expectedTaskId)}`,{signal});signal?.throwIfAborted();
       return normalizeCreativeAgentTask(response,expectedTaskId);
     },
     async control(taskId:string,action:CreativeAgentAction):Promise<never>{requireAiUuid(taskId,"Agent 任务");throw aiGenerationError(`Creative Agent staging 不支持${action==="cancel"?"取消":"恢复"}任务`,501,"AI_ENGINE_CAPABILITY_UNAVAILABLE");},
