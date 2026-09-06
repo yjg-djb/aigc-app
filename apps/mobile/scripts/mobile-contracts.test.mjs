@@ -7,6 +7,7 @@ import "./profile-presentation.test.mjs";
 import "./payment-contracts.test.mjs";
 import "./wechatpay-action.test.mjs";
 import "./alipay-action.test.mjs";
+import "./alipay-handoff.test.mjs";
 import "./wechatpay-handoff.test.mjs";
 import "./payment-confirmation.test.mjs";
 import "./ai-task-presentation.test.mjs";
