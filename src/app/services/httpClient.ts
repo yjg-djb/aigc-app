@@ -41,17 +41,22 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit): Promise<ApiResponseMetadata<T>> {
+export interface ApiRequestScope { readonly accessToken: string; readonly isCurrent: () => boolean; }
+
+export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit, scope?: ApiRequestScope): Promise<ApiResponseMetadata<T>> {
+  const checkScope = () => { if (scope && (!scope.isCurrent() || init?.signal?.aborted)) throw new ApiRequestError("当前请求会话已结束", 401, "API_SESSION_CHANGED", null); };
+  checkScope();
   const started=performance.now();
   let response:Response;
-  try { response=await sendApiRequest(path,init,await accessTokenProvider?.() ?? null); }
+  try { const token = scope ? scope.accessToken : await accessTokenProvider?.() ?? null; checkScope(); response=await sendApiRequest(path,init,token); checkScope(); }
   catch(error){ recordApiMetric(path,performance.now()-started,0);throw error; }
-  if (response.status === 401 && !presentationDemoEnabled && sessionRecoveryProvider) {
+  if (response.status === 401 && !scope && !presentationDemoEnabled && sessionRecoveryProvider) {
     const recoveredToken = await recoverSession();
     if (recoveredToken) response = await sendApiRequest(path,init,recoveredToken);
   }
   recordApiMetric(path,performance.now()-started,response.status);
   const payload:unknown = await response.json().catch(() => ({}));
+  checkScope();
   if (!response.ok) {
     const body=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload as Record<string,unknown>:{};
     const traceId=response.headers.get("X-Request-Id")||response.headers.get("X-Trace-Id"),message=String(body.message||"服务暂时不可用，请稍后重试"),code=typeof body.code==="string"?body.code:null;
