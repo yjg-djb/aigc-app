@@ -120,6 +120,10 @@ function isNumericDate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
 }
 
+function firstTextClaim(...values: readonly unknown[]): string | null {
+  return values.find((value): value is string => typeof value === "string" && value.length > 0) ?? null;
+}
+
 function verifyJwtSignature(algorithm: string, signingInput: string, signature: Buffer, key: KeyObject): boolean {
   try {
     if (algorithm === "RS256") return verify("RSA-SHA256",Buffer.from(signingInput),key,signature);
@@ -176,13 +180,16 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
         || !isNumericDate(claims.exp) || claims.exp <= now-clockToleranceSeconds
         || claims.nbf !== undefined && (!isNumericDate(claims.nbf) || claims.nbf > now+clockToleranceSeconds)
         || claims.iat !== undefined && (!isNumericDate(claims.iat) || claims.iat > now+clockToleranceSeconds)) throw identityError();
+      const email = firstTextClaim(claims.email)?.slice(0,320) ?? null;
+      const displayName = firstTextClaim(claims.user_metadata?.display_name,claims.user_metadata?.full_name,claims.name,claims.preferred_username,email?.split("@")[0]) ?? "用户";
+      const avatarUrl = firstTextClaim(claims.user_metadata?.avatar_url,claims.picture);
       return {
         accountId:accountIdForSubject(claims.account_id || claims.sub),
         subject:claims.sub,
         issuer,
-        email:claims.email ? String(claims.email).slice(0,320) : null,
-        displayName:String(claims.user_metadata?.display_name || claims.user_metadata?.full_name || claims.name || claims.preferred_username || claims.email?.split("@")[0] || "用户").slice(0,40),
-        avatarUrl:claims.user_metadata?.avatar_url || claims.picture ? String(claims.user_metadata?.avatar_url || claims.picture).slice(0,2048) : null,
+        email,
+        displayName:displayName.slice(0,40),
+        avatarUrl:avatarUrl?.slice(0,2048) ?? null,
         role:resolveRole(claims),
         assuranceLevel:resolveAal(claims),
         // Token issuance/refresh is not evidence of a new user authentication.
