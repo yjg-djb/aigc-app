@@ -1,5 +1,6 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash, verify,type KeyObject } from "node:crypto";
 import { createIdentityKeySetLoader } from "./identity-jwks.ts";
+import { selectIdentityVerificationKey } from "./identity-verification-key.ts";
 
 import type {
   AccountRole,
@@ -119,12 +120,12 @@ function isNumericDate(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
 }
 
-function verifyJwtSignature(algorithm: string, signingInput: string, signature: Buffer, key: ReturnType<typeof createPublicKey>): boolean {
-  if (algorithm === "RS256") return verify("RSA-SHA256",Buffer.from(signingInput),key,signature);
-  if (algorithm === "ES256") {
-    return verify("sha256",Buffer.from(signingInput),{ key,dsaEncoding:"ieee-p1363" },signature);
-  }
-  if (algorithm === "EdDSA") return verify(null,Buffer.from(signingInput),key,signature);
+function verifyJwtSignature(algorithm: string, signingInput: string, signature: Buffer, key: KeyObject): boolean {
+  try {
+    if (algorithm === "RS256") return verify("RSA-SHA256",Buffer.from(signingInput),key,signature);
+    if (algorithm === "ES256") return verify("sha256",Buffer.from(signingInput),{ key,dsaEncoding:"ieee-p1363" },signature);
+    if (algorithm === "EdDSA") return verify(null,Buffer.from(signingInput),key,signature);
+  } catch {throw identityError();}
   throw identityError("身份令牌签名算法需要迁移兼容验证","AUTH_TOKEN_ALGORITHM_UNSUPPORTED");
 }
 
@@ -154,17 +155,17 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       // This JWT consumer implements no critical JOSE extensions or detached payloads.
       if (header.crit !== undefined || header.b64 !== undefined && header.b64 !== true) throw identityError();
       const initial = await keySets.read();
-      let jwk = initial.snapshot.keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
-      if (!jwk && initial.fromCache) {
+      let publicKey = selectIdentityVerificationKey(initial.snapshot.keys,keyId,algorithm);
+      if (!publicKey && initial.fromCache) {
         const refreshed = await keySets.refresh(initial.snapshot);
-        jwk = refreshed.keys.find(item => item.kid === keyId && (!item.alg || item.alg === algorithm));
+        publicKey = selectIdentityVerificationKey(refreshed.keys,keyId,algorithm);
       }
-      if (!jwk) throw identityError();
+      if (!publicKey) throw identityError();
       const valid = verifyJwtSignature(
         algorithm,
         `${parts[0]}.${parts[1]}`,
         Buffer.from(parts[2] || "","base64url"),
-        createPublicKey({ key:jwk as never,format:"jwk" }),
+        publicKey,
       );
       if (!valid) throw identityError();
       const now = Math.floor(Date.now()/1000);
