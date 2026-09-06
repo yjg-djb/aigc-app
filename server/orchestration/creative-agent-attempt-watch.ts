@@ -20,9 +20,12 @@ async function backoff(ms:number,signal?:AbortSignal):Promise<void>{
   try{await new Promise<void>(resolve=>{onAbort=resolve;signal?.addEventListener("abort",onAbort,{once:true});timer=setTimeout(resolve,ms);});}
   finally{if(timer!==undefined)clearTimeout(timer);signal?.removeEventListener("abort",onAbort);}
 }
+export function captureAgentAttemptWatchOptions(options:AgentAttemptWatchOptions={}){
+  return Object.freeze({maxReads:limit(options.maxReads,10,30),intervalMs:limit(options.intervalMs,1000,10_000),timeoutMs:limit(options.timeoutMs,15_000,60_000),signal:options.signal});
+}
 export function createCreativeAgentAttemptWatcher(observeAttempt:ObserveAttempt){
   return async function watchAttempt(value:GenerationAttemptFence,options:AgentAttemptWatchOptions={}):Promise<AgentAttemptWatchResult>{
-    const fence=captureAgentFence(value),maxReads=limit(options.maxReads,10,30),intervalMs=limit(options.intervalMs,1000,10_000),timeoutMs=limit(options.timeoutMs,15_000,60_000),callerSignal=options.signal;
+    const fence=captureAgentFence(value),{maxReads,intervalMs,timeoutMs,signal:callerSignal}=captureAgentAttemptWatchOptions(options);
     let latest:AttemptObservation|null=null,readCount=0;
     const result=(reason:AgentAttemptWatchResult["reason"]):AgentAttemptWatchResult=>Object.freeze({reason,readCount,latest});
     if(callerSignal?.aborted)return result("aborted");

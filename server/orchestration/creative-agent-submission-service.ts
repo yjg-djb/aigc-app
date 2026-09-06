@@ -2,7 +2,7 @@ import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,ca
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
-import { createCreativeAgentAttemptWatcher } from "./creative-agent-attempt-watch.ts";
+import { captureAgentAttemptWatchOptions,createCreativeAgentAttemptWatcher,type AgentAttemptWatchOptions } from "./creative-agent-attempt-watch.ts";
 import { assertAgentObservedProgress,captureAgentCheckpoint,captureAgentCheckpointBinding } from "../context/creative-agent-checkpoint.ts";
 
 export function createCreativeAgentSubmissionService(repository:AgentSubmissionRepository,port:AgentSubmissionPort) {
@@ -79,5 +79,16 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
       // External progress evidence only; local completion and credit settlement still require their own authority.
       return {observation,recorded};
   }
-  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt:createCreativeAgentAttemptWatcher(observeAttempt)};
+  const watchAttempt=createCreativeAgentAttemptWatcher(observeAttempt);
+  async function submitAndWatchAttempt(value:GenerationAttemptFence,input:Record<string,unknown>,options:AgentAttemptWatchOptions={}){
+    const fence=captureAgentFence(value),watchOptions=captureAgentAttemptWatchOptions(options);
+    watchOptions.signal?.throwIfAborted();
+    // Once submission starts, preserve its actual receipt or unknown-outcome error. Never race or cancel the create command.
+    const submitted=await service.submit(fence,input);
+    const submission=captureAgentRecoverySubmission(submitted.submission,fence.userId,fence.generationId);
+    // The observation budget starts here; a stop during submission prevents observing without discarding its receipt.
+    const watch=await watchAttempt(fence,watchOptions);
+    return Object.freeze({submission,dispatched:submitted.dispatched,watch});
+  }
+  return {...service,observe:createCreativeAgentObserver(service.recover),observeAttempt,watchAttempt,submitAndWatchAttempt};
 }

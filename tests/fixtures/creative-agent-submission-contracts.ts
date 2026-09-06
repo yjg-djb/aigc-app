@@ -658,6 +658,36 @@ export function registerCreativeAgentSubmissionContracts():void {
       expect(wire.posts()).toHaveLength(0);expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);
       expect((await database.query<{status:string;provider_invoked:boolean}>("select status,provider_invoked from ai_generation_jobs where id=$1::uuid",[data.fence.generationId])).rows[0]).toEqual({status:"processing",provider_invoked:false});
     });
+    it("submits and persists terminal observation then replays through a fresh connection without another POST",async()=>{
+      const fence=await job(),body=input(),wire=transport(),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      const result=await service.submitAndWatchAttempt(fence,body);
+      expect(result).toMatchObject({dispatched:true,submission:{state:"bound",taskId:wire.externalId},watch:{reason:"terminal_observed",readCount:1,latest:{recorded:{status:"completed",version:1}}}});expect(wire.posts()).toHaveLength(1);
+      const fresh=createPostgresDatabase({connectionString:databaseUrl!}),replay=transport({taskId:wire.externalId});
+      try{
+        const repeated=await createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),replay.adapter).submitAndWatchAttempt(fence,body);
+        expect(repeated).toMatchObject({dispatched:false,watch:{reason:"terminal_observed",latest:{recorded:result.watch.latest?.recorded}}});expect(replay.posts()).toHaveLength(0);
+      }finally{await fresh.close();}
+      expect((await database.query<{status:string;provider_invoked:boolean}>("select status,provider_invoked from ai_generation_jobs where id=$1::uuid",[fence.generationId])).rows[0]).toEqual({status:"processing",provider_invoked:false});
+    });
+    it("keeps a lost combined submission unknown on explicit replay without repeating POST",async()=>{
+      const fence=await job(),body=input(),wire=transport({loseReply:true}),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      await expect(service.submitAndWatchAttempt(fence,body)).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"outcome_unknown",taskId:null});
+      const replay=transport();await expect(createCreativeAgentSubmissionService(repository,replay.adapter).submitAndWatchAttempt(fence,body)).resolves.toMatchObject({dispatched:false,watch:{reason:"submission_unknown",latest:{recorded:null}}});
+      expect(wire.posts()).toHaveLength(1);expect(replay.calls).toHaveLength(0);await expect(repository.findObservation(owner,fence.generationId)).resolves.toBeNull();
+    });
+    it("retains the committed binding when combined observation is stopped after submission",async()=>{
+      const fence=await job(),body=input(),wire=transport(),controller=new AbortController();
+      const stopping:AgentSubmissionRepository={...repository,async bind(...args){const bound=await repository.bind(...args);controller.abort();return bound;}};
+      await expect(createCreativeAgentSubmissionService(stopping,wire.adapter).submitAndWatchAttempt(fence,body,{signal:controller.signal})).resolves.toMatchObject({dispatched:true,submission:{state:"bound",taskId:wire.externalId},watch:{reason:"aborted",readCount:0,latest:null}});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"bound",taskId:wire.externalId});await expect(repository.findObservation(owner,fence.generationId)).resolves.toBeNull();expect(wire.posts()).toHaveLength(1);expect(wire.calls.filter(call=>call.path.endsWith(wire.externalId))).toHaveLength(0);
+    });
+    it("keeps a successful submission bound after a bad observation and recovers it without another create",async()=>{
+      const fence=await job(),body=input(),wire=transport({queryId:randomUUID()});
+      await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submitAndWatchAttempt(fence,body)).rejects.toMatchObject({code:"AI_ENGINE_INVALID_RESPONSE"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"bound",taskId:wire.externalId});await expect(repository.findObservation(owner,fence.generationId)).resolves.toBeNull();
+      const recovered=transport({taskId:wire.externalId});await expect(createCreativeAgentSubmissionService(repository,recovered.adapter).submitAndWatchAttempt(fence,body)).resolves.toMatchObject({dispatched:false,watch:{reason:"terminal_observed",latest:{recorded:{status:"completed",version:1}}}});expect(wire.posts()).toHaveLength(1);expect(recovered.posts()).toHaveLength(0);
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{
