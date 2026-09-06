@@ -9,7 +9,10 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
   const service={
     async submit(value:GenerationAttemptFence,input:Record<string,unknown>) {
       const fence=captureAgentFence(value),command=captureAgentSubmission(scopeHash,fence.userId,input);
-      await repository.prepare(fence,command);
+      const prepared=await repository.prepare(fence,command);
+      if(prepared.state!=="prepared")return {submission:prepared,dispatched:false};
+      // A manifest failure proves no create was dispatched by this call. Preserve the prepared command for an explicit retry.
+      await port.preflightSubmission();
       const claimed=await repository.claim(fence,scopeHash);
       if(!claimed.dispatchToken) return {submission:claimed.submission,dispatched:false};
       // Dispatch always uses the committed bytes, never the caller's still-mutable object.

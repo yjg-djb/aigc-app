@@ -12,7 +12,7 @@ function harness(){
   const find=vi.fn(async():Promise<AgentSubmission|null>=>submission()),history=vi.fn(async():Promise<AgentTaskObservation|null>=>stored()),query=vi.fn(async()=>task());
   const forbidden=vi.fn(async():Promise<never>=>{throw new Error("read-only recovery must not mutate");});
   const repository:AgentSubmissionRepository={find,findObservation:history,recordObservation:forbidden,prepare:forbidden,claim:forbidden,bind:forbidden,markUnknown:forbidden};
-  const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,task:query,createTask:forbidden});
+  const service=createCreativeAgentSubmissionService(repository,{submissionScope:scope,preflightSubmission:forbidden,task:query,createTask:forbidden});
   return{service,find,history,query,forbidden};
 }
 

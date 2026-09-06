@@ -321,7 +321,7 @@ export function registerCreativeAgentSubmissionContracts():void {
     });
     it("rejects a late queried result if its lease expires before persistence",async()=>{
       const data=await boundObservation();
-      const port={submissionScope:data.wire.adapter.submissionScope,createTask:data.wire.adapter.createTask,async task(){await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);return data.observation("completed");}};
+      const port={submissionScope:data.wire.adapter.submissionScope,preflightSubmission:data.wire.adapter.preflightSubmission,createTask:data.wire.adapter.createTask,async task(){await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[data.fence.generationId]);return data.observation("completed");}};
       await expect(createCreativeAgentSubmissionService(repository,port).observeAttempt(data.fence)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
       await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toBeNull();
     });
@@ -336,7 +336,7 @@ export function registerCreativeAgentSubmissionContracts():void {
     });
     it("returns a labelled persisted checkpoint through a new connection without contacting an unavailable upstream",async()=>{
       const data=await boundObservation(),saved=await data.record("processing"),fresh=createPostgresDatabase({connectionString:databaseUrl!});let queries=0;
-      const port={submissionScope:data.wire.adapter.submissionScope,createTask:data.wire.adapter.createTask,async task():Promise<CreativeAgentTask>{queries++;throw new Error("synthetic upstream outage");}};
+      const port={submissionScope:data.wire.adapter.submissionScope,preflightSubmission:data.wire.adapter.preflightSubmission,createTask:data.wire.adapter.createTask,async task():Promise<CreativeAgentTask>{queries++;throw new Error("synthetic upstream outage");}};
       try{
         const checkpoint=await createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),port).checkpoint(owner,data.fence.generationId);
         expect(checkpoint).toMatchObject({source:"persisted_observation",recorded:saved});expect(queries).toBe(0);
@@ -344,7 +344,7 @@ export function registerCreativeAgentSubmissionContracts():void {
     });
     it("rejects a response overtaken by a durable progress write while the GET was pending",async()=>{
       const data=await boundObservation();await data.record("queued");
-      const port={submissionScope:data.wire.adapter.submissionScope,createTask:data.wire.adapter.createTask,async task(){await data.record("completed");return data.observation("processing");}};
+      const port={submissionScope:data.wire.adapter.submissionScope,preflightSubmission:data.wire.adapter.preflightSubmission,createTask:data.wire.adapter.createTask,async task(){await data.record("completed");return data.observation("processing");}};
       await expect(createCreativeAgentSubmissionService(repository,port).recover(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
       await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toMatchObject({status:"completed",version:2});
     });
@@ -371,6 +371,70 @@ export function registerCreativeAgentSubmissionContracts():void {
       const wire=transport({taskId:data.wire.externalId,queryStatus:"queued"});
       await expect(createCreativeAgentSubmissionService(repository,wire.adapter).observe(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
       expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);expect(wire.posts()).toHaveLength(0);
+    });
+    function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
+      const calls:string[]=[];
+      const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{
+        calls.push(String(url));
+        if(mode==="timeout")return new Promise<Response>(()=>undefined);
+        return new Response(JSON.stringify({contract_version:"incompatible",release_scope:"pre_integration_only",real_user_traffic_allowed:false}));
+      });
+      return{adapter,calls};
+    }
+    it("preserves the exact prepared command when manifest preflight fails before any dispatch marker",async()=>{
+      const fence=await job(),wire=preflightTransport(),body=input(),command=captureAgentSubmission(wire.adapter.submissionScope!,owner,body);
+      await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body)).rejects.toMatchObject({code:"AI_ENGINE_CONTRACT_MISMATCH"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({...command,state:"prepared",dispatchToken:null,taskId:null});
+      expect(wire.calls).toEqual([`${environment.AI_ENGINE_BASE_URL}/mobile-contract/manifest`]);
+    });
+    it("retries the original prepared command explicitly through a new connection after preflight recovery",async()=>{
+      const fence=await job(),broken=preflightTransport(),body=input();
+      await expect(createCreativeAgentSubmissionService(repository,broken.adapter).submit(fence,body)).rejects.toMatchObject({code:"AI_ENGINE_CONTRACT_MISMATCH"});
+      const before=await repository.find(owner,fence.generationId),fresh=createPostgresDatabase({connectionString:databaseUrl!}),wire=transport();
+      try{
+        const result=await createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(fresh),wire.adapter).submit(fence,body);
+        expect(result).toMatchObject({dispatched:true,submission:{state:"bound",idempotencyKey:before!.idempotencyKey,requestBody:before!.requestBody,requestFingerprint:before!.requestFingerprint}});
+        expect(wire.posts()).toHaveLength(1);expect(wire.posts()[0]!.body).toBe(before!.requestBody);
+      }finally{await fresh.close();}
+    });
+    it("leaves a timed-out manifest as prepared instead of inventing an unknown external submission",async()=>{
+      const fence=await job(),wire=preflightTransport("timeout"),body=input();
+      await expect(createCreativeAgentSubmissionService(repository,wire.adapter).submit(fence,body)).rejects.toMatchObject({code:"AI_ENGINE_TIMEOUT"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"prepared",dispatchToken:null,taskId:null});
+      expect(wire.calls).toEqual([`${environment.AI_ENGINE_BASE_URL}/mobile-contract/manifest`]);
+    });
+    it("rechecks the lease after successful preflight before claiming or posting",async()=>{
+      const fence=await job(),wire=transport(),body=input();
+      const port={...wire.adapter,async preflightSubmission(){await wire.adapter.preflightSubmission();await database.query("update ai_generation_jobs set lease_until=now()-interval '1 minute' where id=$1::uuid",[fence.generationId]);}};
+      await expect(createCreativeAgentSubmissionService(repository,port).submit(fence,body)).rejects.toMatchObject({code:"AI_AGENT_LEASE_INVALID"});
+      await expect(repository.find(owner,fence.generationId)).resolves.toMatchObject({state:"prepared",dispatchToken:null});expect(wire.posts()).toHaveLength(0);
+    });
+    it("does not allow failed preflight to authorize changing the original command or key",async()=>{
+      const fence=await job(),broken=preflightTransport(),body=input();
+      await expect(createCreativeAgentSubmissionService(repository,broken.adapter).submit(fence,body)).rejects.toMatchObject({code:"AI_ENGINE_CONTRACT_MISMATCH"});
+      const wire=transport(),service=createCreativeAgentSubmissionService(repository,wire.adapter);
+      for(const changed of [{...body,idempotency_key:randomUUID()},{...body,creative:{text:"changed"}}])
+        await expect(service.submit(fence,changed)).rejects.toMatchObject({code:"AI_AGENT_COMMAND_CONFLICT"});
+      expect(wire.calls).toHaveLength(0);
+    });
+    it("lets a competing instance win during preflight without a second dispatch",async()=>{
+      const fence=await job(),wire=transport(),body=input();let signalReady!:()=>void,release!:()=>void;
+      const ready=new Promise<void>(resolve=>{signalReady=resolve;}),gate=new Promise<void>(resolve=>{release=resolve;});
+      const slow={...wire.adapter,async preflightSubmission(){signalReady();await gate;await wire.adapter.preflightSubmission();}};
+      const pending=createCreativeAgentSubmissionService(repository,slow).submit(fence,body);await ready;
+      try{await expect(createCreativeAgentSubmissionService(createPostgresAgentSubmissionRepository(database),wire.adapter).submit(fence,body)).resolves.toMatchObject({dispatched:true});}
+      finally{release();}
+      await expect(pending).resolves.toMatchObject({dispatched:false,submission:{state:"bound",taskId:wire.externalId}});expect(wire.posts()).toHaveLength(1);
+    });
+    it("does not preflight or resend existing dispatching, unknown or bound submissions during an upstream outage",async()=>{
+      for(const state of ["dispatching","outcome_unknown","bound"] as const){
+        const {fence,wire,body}=await prepared(),claim=await repository.claim(fence,wire.adapter.submissionScope!);
+        if(state==="outcome_unknown")await repository.markUnknown(owner,fence.generationId,claim.dispatchToken!);
+        if(state==="bound")await repository.bind(owner,fence.generationId,claim.dispatchToken!,wire.externalId);
+        const broken=preflightTransport();
+        await expect(createCreativeAgentSubmissionService(repository,broken.adapter).submit(fence,body)).resolves.toMatchObject({dispatched:false,submission:{state}});
+        expect(broken.calls).toHaveLength(0);
+      }
     });
   });
 }

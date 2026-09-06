@@ -37,6 +37,7 @@ export interface AgentSubmissionRepository {
 }
 export interface AgentSubmissionPort {
   readonly submissionScope:string|null;
+  preflightSubmission():Promise<void>;
   createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
   task(taskId:string,signal?:AbortSignal):Promise<CreativeAgentTask>;
 }

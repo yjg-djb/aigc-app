@@ -15,6 +15,7 @@ type AgentContract={
 export interface AiEngineStagingAdapter{
   readonly submissionScope:string|null;
   contract():Promise<AgentContract>;
+  preflightSubmission():Promise<void>;
   createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
   task(taskId:string,signal?:AbortSignal):Promise<CreativeAgentTask>;
   control(taskId:string,action:CreativeAgentAction):Promise<never>;
@@ -29,7 +30,7 @@ function stagingDisabled():Error{return aiGenerationError("Creative Agent stagin
 export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch):AiEngineStagingAdapter{
   const isEnabled=enabled(environment.AI_ENGINE_ENABLED);
   if(enabled(environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED))throw aiGenerationError("Creative Agent staging 禁止真实用户流量",500,"AI_ENGINE_TRAFFIC_GATE_INVALID");
-  if(!isEnabled){return{submissionScope:null,async contract(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
+  if(!isEnabled){return{submissionScope:null,async contract(){throw stagingDisabled();},async preflightSubmission(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
 
   const contractVersion=String(environment.AI_ENGINE_CONTRACT_VERSION||DEFAULT_CONTRACT_VERSION).trim();
   const releaseScope=String(environment.AI_ENGINE_RELEASE_SCOPE||DEFAULT_RELEASE_SCOPE).trim();
@@ -60,6 +61,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
   return{
     submissionScope,
     contract,
+    async preflightSubmission(){await contract();},
     async createTask(userId:string,input:Record<string,unknown>){
       const command=captureCreativeAgentCommand(userId,input);
       await contract();
