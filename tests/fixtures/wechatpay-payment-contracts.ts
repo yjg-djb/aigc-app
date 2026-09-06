@@ -4,6 +4,8 @@ import { paymentFingerprint, type PaymentRepository } from "../../server/context
 import type { Database } from "../../server/core/database.ts";
 import { createWechatpayPaymentFactVerifier, createWechatpayPaymentReference } from "../../server/integrations/wechatpay-payment-fact.ts";
 import { createWechatpayNotificationFixture } from "./wechatpay-notification.ts";
+import { createWechatpayQueryFixture } from "./wechatpay-query.ts";
+import { createWechatpayOrderQuery } from "../../server/integrations/wechatpay-order-query.ts";
 
 export function registerWechatpayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   const fixture = createWechatpayNotificationFixture(), verifier = createWechatpayPaymentFactVerifier(fixture.options);
@@ -63,5 +65,29 @@ export function registerWechatpayPaymentContracts(context: () => { database: Dat
     const before = (await database.query("select status,version from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows;
     expect(await repository.applyProviderFact(verifier.verifyWebhook(fixture.request({ outTradeNo: second.reference.outTradeNo, eventId: "EV-wechat-second", transactionId: "4200000000000000000000000002" })))).toMatchObject({ applied: false, outcome: "duplicate_succeeded" });
     expect((await database.query("select status,version from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows).toEqual(before);
+  });
+  it("reconciles signed query progress and concurrent notification success without duplicate fulfillment", async () => {
+    const { database, repository } = context(), target = await order(), prepared = await intent(target.orderId), queryFixture = createWechatpayQueryFixture();
+    let state = "NOTPAY";
+    const query = createWechatpayOrderQuery({ ...queryFixture.options, transport: async () => queryFixture.response(queryFixture.transaction(prepared.reference.outTradeNo, state)) });
+    const request = { localPaymentId: prepared.reference.localPaymentId, orderId: target.orderId, provider: "wechatpay", providerPaymentId: prepared.reference.providerPaymentId, amountMinor: 10000, currency: "CNY" };
+    expect(await repository.applyProviderFact(await query.queryPayment(request))).toMatchObject({ outcome: "pending" });
+    expect((await database.query("select payment_status from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "unpaid" });
+    state = "SUCCESS";
+    const queryFact = await query.queryPayment(request), notification = verifier.verifyWebhook(fixture.request({ outTradeNo: prepared.reference.outTradeNo, eventId: "EV-query-race" }));
+    const results = await Promise.all([repository.applyProviderFact(queryFact), repository.applyProviderFact(notification)]);
+    expect(results.filter(result => result.applied)).toHaveLength(1);
+    const settled = (await database.query("select status,version from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows;
+    expect((await database.query("select payment_status from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "paid" });
+    expect(await repository.applyProviderFact(queryFact)).toMatchObject({ applied: false, replayed: true });
+    expect((await database.query("select status,version from order_fulfillments where id=$1::uuid", [target.fulfillmentId])).rows).toEqual(settled);
+  });
+  it("records an authenticated query amount mismatch without settling", async () => {
+    const { database, repository } = context(), target = await order(), prepared = await intent(target.orderId), queryFixture = createWechatpayQueryFixture();
+    const transaction = queryFixture.transaction(prepared.reference.outTradeNo);
+    const query = createWechatpayOrderQuery({ ...queryFixture.options, transport: async () => queryFixture.response({ ...transaction, amount: { ...transaction.amount, total: 9999 } }) });
+    const fact = await query.queryPayment({ localPaymentId: prepared.reference.localPaymentId, orderId: target.orderId, provider: "wechatpay", providerPaymentId: prepared.reference.providerPaymentId, amountMinor: 10000, currency: "CNY" });
+    expect(await repository.applyProviderFact(fact)).toMatchObject({ applied: false, outcome: "amount_mismatch" });
+    expect((await database.query("select payment_status,payment_anomaly from orders where id=$1::uuid", [target.orderId])).rows[0]).toEqual({ payment_status: "unpaid", payment_anomaly: "amount_mismatch" });
   });
 }
