@@ -9,6 +9,9 @@ import { createPostgresAlipayOrderRepository } from "../../server/storage/postgr
 import { createAlipayPaymentCandidate, type AlipayPaymentCandidate } from "../../server/orchestration/alipay-payment-candidate.ts";
 import { createAlipayPaymentCandidateRoutes } from "../../server/api/routes/alipay-payment-candidate-routes.ts";
 import { createAlipayCandidateFixture } from "./alipay-candidate.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createPaymentRepository } from "../../apps/mobile/src/shared/payments/paymentRepository.ts";
+import { createAlipayActionRepository } from "../../apps/mobile/src/shared/payments/alipayActionRepository.ts";
 
 /** Real route composition, in-process HTTP and synthetic session authentication; no listening socket. */
 async function call(candidate: AlipayPaymentCandidate, principal: IdentityPrincipal, path: string, method = "GET", body?: unknown, headers: Record<string, string | readonly string[] | undefined> = {}) {
@@ -83,5 +86,20 @@ export function registerAlipayCandidateContracts(context: () => { database: Data
     const s = await setup(); await s.create(); s.fixture.setResponseOrder(randomUUID().replaceAll("-", ""));
     await expect(s.candidate.service.refresh(s.principal, s.orderId)).rejects.toMatchObject({ code: "ALIPAY_ORDER_QUERY_UNCONFIRMED" });
     expect((await s.repository.authority(s.userId, s.orderId))?.order.paymentStatus).toBe("unpaid");
+  });
+  it("Alipay real mobile reads traverse the candidate API and durable journal then withhold a settled payment", async () => {
+    const s = await setup(); await s.create(); const session = "synthetic-mobile-alipay-session", paths: string[] = [];
+    const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://candidate.example.test", timeoutMs: 5000 }, metadata: { platform: "ios", version: "synthetic" },
+      sessionProvider: { async readAccessSession() { return { accessToken: "synthetic", sessionBinding: session }; }, async recoverAccessSession() { throw new Error("Unexpected synthetic refresh"); } },
+      async fetchImplementation(url, init) {
+        expect(init?.method).toBe("GET"); const path = new URL(String(url)).pathname; paths.push(path);
+        const result = await call(s.candidate, s.principal, path, "GET", undefined, Object.fromEntries(new Headers(init?.headers)));
+        return new Response(JSON.stringify(result.payload), { status: result.status, headers: { "content-type": "application/json" } });
+      } });
+    const payments = createPaymentRepository(client, session, () => session), mobile = createAlipayActionRepository(client, payments, { ...s.fixture.options, sessionBinding: session, currentSessionBinding: () => session });
+    const reference = { orderId: s.orderId, idempotencyKey: s.key, provider: "alipay" };
+    expect(await mobile.read(reference)).toEqual(await s.read()); expect(paths).toHaveLength(5); expect(paths.filter(path => path.endsWith("/alipay-app-action"))).toHaveLength(1);
+    await s.candidate.service.refresh(s.principal, s.orderId);
+    expect(await mobile.read(reference)).toEqual({ status: "reconciliation_required", action: null }); expect(paths.filter(path => path.endsWith("/alipay-app-action"))).toHaveLength(1);
   });
 }

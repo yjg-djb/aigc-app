@@ -4,7 +4,7 @@ export const POSTGRES_VERIFICATION_POLICY = Object.freeze({
   image: "postgres:16",
   ownerLabel: "io.ido.postgres-verification",
   // Intentional inventory review is required when tests are added/removed; .only cannot masquerade as a full run.
-  expectedTests: [4, 12, 37, 8, 12, 120, 13, 12, 23, 6, 18, 4, 159, 11, 7, 8],
+  expectedTests: [4, 12, 37, 8, 12, 120, 13, 12, 23, 6, 18, 4, 160, 11, 7, 8],
   suites: [
     "tests/integration/postgres-runtime.test.ts",
     "tests/integration/public-catalog-postgres.test.ts",
