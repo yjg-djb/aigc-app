@@ -1,10 +1,19 @@
-import { agentSubmissionError,type AgentSubmission,type AgentTaskObservation } from "./creative-agent-submission.ts";
+import { agentSubmissionError,captureAgentRecoverySubmission,type AgentSubmission,type AgentTaskObservation } from "./creative-agent-submission.ts";
 import type { CreativeAgentTask } from "./creative-agent-task.ts";
 
 export interface AgentObservationCheckpoint {
   readonly source:"persisted_observation";
   readonly submission:AgentSubmission;
   readonly recorded:AgentTaskObservation|null;
+}
+
+export function captureAgentCheckpointBinding(value:AgentSubmission|null,previous:AgentSubmission):AgentSubmission {
+  if(!value||value.state!=="bound"||!value.taskId||!value.dispatchToken
+    ||previous.taskId!==null||!["prepared","dispatching","outcome_unknown"].includes(previous.state)
+    ||(previous.state==="prepared")!==(previous.dispatchToken===null))throw agentSubmissionError("AI_AGENT_CHECKPOINT_CONFLICT",502);
+  // Only previously absent binding fields may advance. The owned command and any existing dispatch token remain immutable.
+  return captureAgentRecoverySubmission(value,previous.userId,previous.generationId,
+    {...previous,taskId:value.taskId,dispatchToken:previous.dispatchToken??value.dispatchToken});
 }
 
 export function assertAgentObservedProgress(previous:CreativeAgentTask["status"]|undefined,current:CreativeAgentTask["status"]):void {

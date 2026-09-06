@@ -421,6 +421,54 @@ export function registerCreativeAgentSubmissionContracts():void {
       await expect(createCreativeAgentSubmissionService(repository,wire.adapter).observe(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
       expect(wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);expect(wire.posts()).toHaveLength(0);
     });
+    async function bindingDuringRead(state:"prepared"|"dispatching"|"outcome_unknown",operation:(service:ReturnType<typeof createCreativeAgentSubmissionService>,data:Awaited<ReturnType<typeof prepared>>)=>Promise<void>,queryStatus:"completed"|"queued"="completed"){
+      const data=await prepared();let token:string|null=null;
+      if(state!=="prepared")token=(await repository.claim(data.fence,data.command.scopeHash)).dispatchToken;
+      if(state==="outcome_unknown")await repository.markUnknown(owner,data.fence.generationId,token!);
+      const fresh=createPostgresDatabase({connectionString:databaseUrl!}),peer=createPostgresAgentSubmissionRepository(fresh);
+      const wire=transport({taskId:data.wire.externalId,queryStatus});let reads=0;
+      const interleaved:AgentSubmissionRepository={...peer,async find(userId,generationId){
+        const original=await peer.find(userId,generationId);
+        if(++reads===1){
+          if(!token)token=(await repository.claim(data.fence,data.command.scopeHash)).dispatchToken;
+          await repository.bind(owner,data.fence.generationId,token!,wire.externalId);
+          await repository.recordObservation(data.fence,data.command.scopeHash,{taskId:wire.externalId,status:"processing",providerStatus:"processing",result:null,error:null,createdAt:null,updatedAt:null});
+        }
+        return original;
+      }};
+      try{await operation(createCreativeAgentSubmissionService(interleaved,wire.adapter),{...data,wire});}
+      finally{await fresh.close();}
+    }
+    it.each(["prepared","dispatching","outcome_unknown"] as const)("reconciles a real %s to bound commit between separate checkpoint reads",async state=>{
+      await bindingDuringRead(state,async(service,data)=>{
+        const result=await service.checkpoint(owner,data.fence.generationId);
+        expect(result).toMatchObject({source:"persisted_observation",submission:{state:"bound",taskId:data.wire.externalId,...data.command},recorded:{status:"processing",version:1}});
+        expect(data.wire.calls).toHaveLength(0);await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toEqual(result.recorded);
+      });
+    });
+    it("queries the newly bound original task across connections without resending or writing progress",async()=>{
+      await bindingDuringRead("dispatching",async(service,data)=>{
+        await expect(service.recover(owner,data.fence.generationId)).resolves.toMatchObject({submission:{state:"bound",...data.command},task:{taskId:data.wire.externalId,status:"completed"}});
+        expect(data.wire.posts()).toHaveLength(0);expect(data.wire.calls.filter(call=>call.path.endsWith(data.wire.externalId))).toHaveLength(1);
+        await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toMatchObject({status:"processing",version:1});
+      });
+    });
+    it("uses the reconciled binding in a bounded observation window",async()=>{
+      await bindingDuringRead("outcome_unknown",async(service,data)=>{
+        await expect(service.observe(owner,data.fence.generationId)).resolves.toMatchObject({reason:"terminal_observed",readCount:1,observation:{task:{taskId:data.wire.externalId,status:"completed"}}});expect(data.wire.posts()).toHaveLength(0);
+      });
+    });
+    it("records subsequent progress through the existing attempt fence after binding reconciliation",async()=>{
+      await bindingDuringRead("prepared",async(service,data)=>{
+        await expect(service.observeAttempt(data.fence)).resolves.toMatchObject({recorded:{status:"completed",version:2,taskId:data.wire.externalId,attemptCount:data.fence.attemptCount,workerId:data.fence.workerId}});expect(data.wire.posts()).toHaveLength(0);
+      });
+    });
+    it("still rejects stale upstream progress after reconciling a concurrent bind",async()=>{
+      await bindingDuringRead("dispatching",async(service,data)=>{
+        await expect(service.recover(owner,data.fence.generationId)).rejects.toMatchObject({code:"AI_AGENT_OBSERVATION_STATE_CONFLICT"});
+        await expect(repository.findObservation(owner,data.fence.generationId)).resolves.toMatchObject({status:"processing",version:1});expect(data.wire.posts()).toHaveLength(0);
+      },"queued");
+    });
     function preflightTransport(mode:"mismatch"|"timeout"="mismatch"){
       const calls:string[]=[];
       const adapter=createAiEngineStagingAdapter({...environment,AI_ENGINE_TIMEOUT_MS:"1000"},async url=>{
