@@ -169,7 +169,7 @@ describe("mobile runtime compatibility through real loopback routes with synthet
 
   it("retains real runtime 503 failure evidence without retrying authentication or reporting ready", async () => {
     await withHarness({ dependencyReady: false }, async ({ repository, seen, session }) => {
-      await expect(repository.getSnapshots()).rejects.toMatchObject({ status: 503, traceId: requestIds[readinessPath], retryable: true });
+      await expect(repository.getSnapshots()).rejects.toMatchObject({ status: 503, traceId: requestIds[readinessPath], retryable: true, details: { probe: "readiness", requestId: requestIds[readinessPath] } });
       expect(seen.some(item => item.path === readinessPath && item.status === 503)).toBe(true);
       expect(session.recoverAccessSession).not.toHaveBeenCalled();
     });
@@ -216,6 +216,18 @@ describe("mobile runtime compatibility through real loopback routes with synthet
     } }, async ({ repository }) => {
       await expect(repository.getSnapshots()).rejects.toMatchObject({ kind: "protocol", code: "INVALID_JSON_RESPONSE",
         status: 200, traceId: requestIds[healthPath], details: { probe: "health", requestId: requestIds[healthPath] } });
+    });
+  });
+
+  it.each([null, "short", "server-failure-0001"])("retains only the bounded HTTP failure Request ID (%s), never a forged body receipt", async requestId => {
+    await withHarness({ async mutateTransport(path, response) {
+      if (path !== readinessPath) return response;
+      await response.text(); const headers = new Headers(response.headers);
+      if (requestId === null) headers.delete("X-Request-Id"); else headers.set("X-Request-Id", requestId);
+      return new Response(JSON.stringify({ details: { requestId: "forged-body-0001" } }), { status: 503, headers });
+    } }, async ({ repository }) => {
+      await expect(repository.getSnapshots()).rejects.toMatchObject({ status: 503, traceId: requestIds[readinessPath],
+        details: { probe: "readiness", requestId: requestId === "server-failure-0001" ? requestId : null } });
     });
   });
 

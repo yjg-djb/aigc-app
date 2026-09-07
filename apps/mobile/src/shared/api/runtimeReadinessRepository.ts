@@ -148,9 +148,9 @@ export function createRuntimeReadinessRepository(client: MobileApiClient): Runti
       if (!(cause instanceof MobileApiError)) throw cause;
       const errorDetails = cause.details !== null && typeof cause.details === "object" && !Array.isArray(cause.details)
         ? cause.details as UnknownRecord : {};
-      const requestId = errorDetails.requestId;
+      const requestId = cause.requestId === undefined ? errorDetails.requestId : cause.requestId;
       throw new MobileApiError({ kind: cause.kind, code: cause.code, message: cause.message,
-        status: cause.status, traceId: cause.traceId, retryable: cause.retryable,
+        status: cause.status, traceId: cause.traceId, requestId: typeof requestId === "string" && REQUEST_ID.test(requestId) ? requestId : null, retryable: cause.retryable,
         details: { probe: name, requestId: typeof requestId === "string" && REQUEST_ID.test(requestId) ? requestId : null }, cause });
     }
     const requestId = response.requestId;

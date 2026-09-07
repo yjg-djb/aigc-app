@@ -177,12 +177,14 @@ async function parsedResponse(response: Response): Promise<unknown> {
 async function throwResponseError(response: Response): Promise<never> {
   const payload = errorPayload(await parsedResponse(response));
   const traceId = safeText(payload.traceId) ?? response.headers.get("X-Trace-Id");
+  const requestId = response.headers.get("X-Request-Id");
   throw new MobileApiError({
     kind: response.status === 401 ? "authentication" : "server",
     code: safeText(payload.code) ?? errorCodeForStatus(response.status),
     message: safeText(payload.message) ?? (response.status >= 500 ? "服务处理失败，请稍后重试。" : "请求失败，请检查后重试。"),
     status: response.status,
     traceId,
+    requestId: requestId && SERVER_REQUEST_ID.test(requestId) ? requestId : null,
     retryable: typeof payload.retryable === "boolean"
       ? payload.retryable
       : response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500,
