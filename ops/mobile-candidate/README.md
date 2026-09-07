@@ -97,7 +97,11 @@ python3 -I -B verify-image-bundle.py --archive images.tar
 
 `python3 -I -B ops/mobile-candidate/inspect-ingress.py` 默认只预览；目标 Linux 主机 `ido-staging-app-01` 的实际 `ecs-user` 使用 `--collect` 才采集。只读监听归属、Docker 存储/端口/挂载、固定 systemd 状态和配置位置元数据，不读配置正文、Env 或私钥，不安装或重启服务。缺权限记为 null/未知，成功取得元数据也保持 `deploymentReady=false`。
 
-可粘贴终端命令位于 `.tmp/verification-6.3-DM/remote-ingress-readonly.txt`；12 项 Python 测试、Windows 主机拒绝及本机 Docker 元数据模板已验。远端连接仍超时，实际入口与 Linux 采集尚未验收。[采集范围、回执步骤及Linux密钥/重启方案](../../docs/design/IDO消费者移动端-6.3-DM入口只读采集与Linux运行方案-2026-09-08.md)。
+用户00:25实际回执已收到，采集无错误：nginx运行、systemd255、Docker containerd存储，站点配置位置已定位；实际路由/证书与镜像导入仍待核对。不再索要同一采集结果。[采集范围、实际回执及Linux密钥/重启方案](../../docs/design/IDO消费者移动端-6.3-DM入口只读采集与Linux运行方案-2026-09-08.md)。
+
+## Linux启动凭据输入（DN）
+
+`linux-credentials.py`从固定systemd credential路径有界读取四个启动密码，使用逐级目录描述符拒绝链接/错误权限/文件变化，验证精确执行ID及schema，再提供与DJ一致的角色stdin帧。默认CLI只预览，不输出密码、不创建资源；完整监督器、TLS和systemd解密仍待装配。[实现、18项本地Linux验证及后续顺序](../../docs/design/IDO消费者移动端-6.3-DNLinux启动凭据输入与文件边界-2026-09-08.md)。
 
 ## 本地身份装配
 
