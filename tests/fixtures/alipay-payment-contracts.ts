@@ -15,12 +15,15 @@ import { alipayNotification, alipayNotificationFields } from "./alipay-notificat
 
 import { registerAlipayRefundCommandContracts } from "./alipay-refund-command-contracts.ts";
 
+import { registerAlipayRefundBusinessContracts } from "./alipay-refund-business-contracts.ts";
+
 export function registerAlipayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   registerAlipayQuerySchedulerContracts(context, target, intent);
   registerAlipayOrderContracts(context, target);
   registerAlipayActionReaderContracts(context, target);
   registerAlipayCandidateContracts(context, target);
   registerAlipayRefundCommandContracts(context, target);
+  registerAlipayRefundBusinessContracts(context, target);
   const options = { ...alipayVerifierOptions(), now: Date.now }, verifier = createAlipayPaymentNotificationVerifier(options);
   const china = (ms: number) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19).replace("T", " ");
   async function target() {

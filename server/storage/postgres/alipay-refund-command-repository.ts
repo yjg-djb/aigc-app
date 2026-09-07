@@ -5,6 +5,8 @@ import type { AlipayRefundObservation } from "../../integrations/alipay-refund.t
 import { alipayReference, captureAlipayMerchant } from "../../integrations/alipay-app-order.ts";
 import { validateAlipayRefundReason } from "../../integrations/alipay-refund.ts";
 
+import { validateAlipayRefundObservation } from "../../context/alipay-refund-observation.ts";
+
 type Row = Record<string, unknown>;
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -113,26 +115,9 @@ export function createPostgresAlipayRefundCommandRepository(database: Database):
     save(input, kind, value) {
       const prepared = structuredClone(input), observation = structuredClone(value);
       return database.run(async tx => {
-        const state = await validate(tx, prepared), current = await checkpoint(tx, prepared), request = prepared.request;
-        const iso = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
-        const hash = (value: unknown) => typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
-        if (!current.dispatched || observation.provider !== "alipay" || observation.localRefundId !== request.localRefundId
-          || observation.providerPaymentId !== request.providerPaymentId || observation.transactionId !== request.transactionId
-          || observation.outRequestNo !== request.localRefundId.replaceAll("-", "") || observation.totalMinor !== request.totalMinor
-          || observation.refundMinor !== request.refundMinor || observation.currency !== "CNY"
-          || observation.signatureKeySha256 !== prepared.policy.signatureKeySha256 || observation.responseFreshness !== "trusted_direct_exchange"
-          || !hash(observation.payloadHash) || !hash(observation.signedBodySha256) || !iso(observation.observedAt)
-          || (kind !== "accepted" && kind !== "observed")) throw fail();
-        if (kind === "accepted") {
-          if (observation.status !== "query_required" || observation.succeededAt !== null
-            || !Number.isSafeInteger(observation.cumulativeRefundMinor) || observation.cumulativeRefundMinor! < 0 || observation.cumulativeRefundMinor! > request.totalMinor
-            || ![null, "Y", "N"].includes(observation.fundChange)
-            || (observation.fundChange === "Y" && observation.cumulativeRefundMinor! < request.refundMinor)) throw fail();
-        } else if (observation.status !== "succeeded" || observation.cumulativeRefundMinor !== null || observation.fundChange !== null
-          || (observation.succeededAt !== null && (!iso(observation.succeededAt) || Date.parse(observation.succeededAt) > Date.parse(observation.observedAt) + 300000))) throw fail();
-        const previous = current.observation;
-        if (previous && (observation.observedAt < previous.observedAt || (previous.status === "succeeded"
-          && (observation.status !== "succeeded" || (previous.succeededAt !== null && observation.succeededAt !== previous.succeededAt))))) throw fail();
+        const state = await validate(tx, prepared), current = await checkpoint(tx, prepared);
+        if (!current.dispatched) throw fail();
+        validateAlipayRefundObservation(prepared, kind, observation, current.observation);
         const suffix = `observation:${kind}:${observation.signatureKeySha256}:${observation.observedAt}:${observation.payloadHash}`;
         const replay = await evidence(tx, prepared.refundId, suffix);
         if (replay) { if (digest(replay.observation) !== digest(observation)) throw fail(); return current; }
