@@ -59,6 +59,12 @@ function time(value: unknown, receivedAt: number): string | null {
   if (!Number.isFinite(at) || china(at) !== value || at > receivedAt + 300000) throw invalid(); return new Date(at).toISOString();
 }
 
+export function validateAlipayRefundReason(reason: string): string {
+  if (typeof reason !== "string" || !reason || reason !== reason.trim() || Buffer.byteLength(reason) > 256 || Buffer.from(reason).toString("utf8") !== reason
+      || [...reason].some(char => char.codePointAt(0)! < 32 || char.codePointAt(0) === 127)) throw invalid();
+  return reason;
+}
+
 /** Offline preparation only. One local refund UUID fixes out_request_no for both create and query. */
 export function createAlipayRefundSigner(options: AlipayRefundSignerOptions) {
   const merchant = captureAlipayMerchant(options), { appPrivateKeyPem, now = Date.now } = options;
@@ -71,8 +77,7 @@ export function createAlipayRefundSigner(options: AlipayRefundSignerOptions) {
     if (![localRefundId, localPaymentId, orderId].every(value => typeof value === "string" && UUID.test(value))
       || typeof transactionId !== "string" || !/^[0-9]{16,64}$/u.test(transactionId) || !money(totalMinor) || !money(refundMinor) || refundMinor > totalMinor || currency !== "CNY") throw invalid();
     const reference = alipayReference(merchant, localPaymentId); if (providerPaymentId !== reference.providerPaymentId) throw invalid();
-    if (reason !== undefined && (typeof reason !== "string" || !reason || reason !== reason.trim() || Buffer.byteLength(reason) > 256 || Buffer.from(reason).toString("utf8") !== reason
-      || [...reason].some(char => char.codePointAt(0)! < 32 || char.codePointAt(0) === 127))) throw invalid();
+    if (reason !== undefined) validateAlipayRefundReason(reason);
     const request = Object.freeze({ localRefundId, localPaymentId, orderId, providerPaymentId, transactionId, totalMinor, refundMinor, currency }), outRequestNo = localRefundId.replaceAll("-", ""), at = clock(now);
     // Send exactly one original-payment identifier. trade_no would take precedence if both were sent.
     const biz = { out_trade_no: reference.outTradeNo, out_request_no: outRequestNo,
