@@ -1,5 +1,13 @@
 # 独立移动候选：本地真实身份装配包
 
+## 干净源码候选（DF）
+
+`node scripts/assemble-mobile-candidate-source.mjs`默认只预览；`--assemble`按照`reviewed-source.json`的固定基线和5文件字节清单，在新的`.tmp/mobile-candidate-source/<随机ID>/source`创建独立本地提交。原工作区WIP不提交、不覆盖；未知发布差异或字节变化明确失败。输出包含逐文件清单、补丁和源码归档，候选副本移除origin，不部署或推送。
+
+归档只含后端、API合同和既有runtime依赖清单/锁/策略；排除旧Compose、Dockerfile、依赖目录及环境凭据。`assembled-unverified`仅表示生成，须核对tar字节并在实际干净副本重新运行回归和真实身份/PG验收。Git副本共享本机历史对象，源码归档不是容器镜像；固定Node镜像和正式HTTPS仍须后续验收。[DF审查与实际证据](../../docs/design/IDO消费者移动端-6.3-DF干净候选源码组装与验收-2026-09-07.md)。
+
+## 本地身份装配
+
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。
 
 ```powershell

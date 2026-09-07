@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "scope": "local-reviewed-source-only",
+  "baseCommit": "d143fbff232964e89088352f7ce1bd3422df3403",
+  "files": [
+    { "path": "server/bootstrap.mjs", "role": "runtime", "bytes": 37712, "sha256": "37e0264d933b2325f3cec872b22eb3ef3dccc54375e16da23fb91f4b7422a37b" },
+    { "path": "server/storage/postgres/database.ts", "role": "runtime", "bytes": 7652, "sha256": "f83e2abee79fbf1831a8ccfa21d57d821bef7ee867877c444ab11d2e3054d079" },
+    { "path": "server/storage/postgres/runtime-schema-gate.ts", "role": "runtime", "bytes": 4107, "sha256": "673da4715f01b76770d64c05a4607f0dd85dbe2479c8ed3ff1556984e1f5e752" },
+    { "path": "tests/unit/postgres-database-connection.test.ts", "role": "verification", "bytes": 16140, "sha256": "28afe67a7ea34539a44d2580a523dccebf1f08675d67813f453d2a9563f34a07" },
+    { "path": "tests/unit/runtime-schema-gate.test.ts", "role": "verification", "bytes": 8234, "sha256": "8a56ff45ec98a24a01116bd56e6bead7d5b506c896f9cece8b07826f2efbc3a8" }
+  ]
+}
