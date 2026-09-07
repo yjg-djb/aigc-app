@@ -2,11 +2,12 @@ import { CANDIDATE_IMAGE_POLICY, assertCandidateImageMetadata, requireCandidateI
 import type { CandidateImage } from "./mobile-candidate-image-policy.ts";
 import { localCandidateEnvironment } from "./local-candidate-runtime.ts";
 import { verifiedLoopbackPort } from "./postgres-verification-policy.ts";
+import { candidateTlsIssuer, CANDIDATE_AUTH_PREFIX } from "./mobile-candidate-tls-policy.ts";
 
 export const API_CONTAINER_OWNER = "io.ido.mobile-candidate-api";
 export type CandidateDocker = (args: string[], environment?: NodeJS.ProcessEnv) => Promise<string>;
 export type ApiContainerEvidence = { id: string | null; imageId: string; removed: boolean; exitCode: number | null; failureCode: string | null; probe: unknown };
-type Input = { id: string; databaseUrl: string; issuer: string; image: CandidateImage; signal: AbortSignal };
+type Input = { id: string; databaseUrl: string; issuer: string; image: CandidateImage; signal: AbortSignal; tlsOrigin?: string };
 type Container = { Id: string; Name: string; Image: string; Config: { User: string; Labels: Record<string, string> };
   HostConfig: { ReadonlyRootfs: boolean; Privileged: boolean; CapDrop: string[]; SecurityOpt: string[]; Memory: number };
   Mounts: { Type: string; Destination: string }[]; NetworkSettings: { Networks: Record<string, unknown>; Ports: Record<string, unknown> };
@@ -15,15 +16,17 @@ type Container = { Id: string; Name: string; Image: string; Config: { User: stri
 export function candidateContainerEnvironment(input: Omit<Input, "signal">): NodeJS.ProcessEnv {
   requireCandidateImage(input.image);
   if (!/^[a-f0-9]{32}$/u.test(input.id) || !input.issuer.endsWith(`/realms/ido-candidate-${input.id}`)) throw Error("CANDIDATE_CONTAINER_INPUT_INVALID");
+  if (input.tlsOrigin && input.issuer !== candidateTlsIssuer(input.tlsOrigin, input.id)) throw Error("CANDIDATE_CONTAINER_INPUT_INVALID");
+  // Reuse owned DB/closed-capability validation. HTTPS authority is validated separately above.
   const local = localCandidateEnvironment({ databaseUrl: input.databaseUrl, releaseSha: input.image.sourceCommit,
-    identity: { provider: "keycloak", issuer: input.issuer, audience: "ido-app-api" } }, {});
+    ...(input.tlsOrigin ? {} : { identity: { provider: "keycloak" as const, issuer: input.issuer, audience: "ido-app-api" } }) }, {});
   const database = new URL(input.databaseUrl);
   if (database.pathname !== `/ido_mobile_candidate_${input.id}`) throw Error("CANDIDATE_CONTAINER_INPUT_INVALID");
   database.hostname = "app-db"; database.port = "5432";
   return { ...local, NODE_ENV: "production", API_HOST: "0.0.0.0", API_PORT: "8787", DATABASE_URL: database.href,
     // Reserved synthetic web origin for this loopback test; this is not a deployed HTTPS endpoint.
-    APP_ORIGIN: "https://candidate.invalid",
-    OIDC_JWKS_URL: `http://identity:8080/realms/ido-candidate-${input.id}/protocol/openid-connect/certs`, API_SHUTDOWN_TIMEOUT_MS: "3000" };
+    APP_ORIGIN: input.tlsOrigin ?? "https://candidate.invalid", OIDC_ISSUER_URL: input.issuer, OIDC_AUDIENCE: "ido-app-api",
+    OIDC_JWKS_URL: `http://identity:8080${input.tlsOrigin ? CANDIDATE_AUTH_PREFIX : ""}/realms/ido-candidate-${input.id}/protocol/openid-connect/certs`, API_SHUTDOWN_TIMEOUT_MS: "3000" };
 }
 
 export function assertApiContainer(value: unknown, id: string, image: CandidateImage): asserts value is Container {

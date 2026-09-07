@@ -23,6 +23,21 @@ API以UID/GID `1000:1000`、只读根目录、清空capabilities、禁止提权�
 
 报告位于`.tmp/mobile-candidate-image/<随机ID>/report.json`，包含完整image ID、13项真实容器联测及退出/清理结果。镜像与构建上下文保留供后续复核，4个临时容器及1个网络按归属移除并复查；失败不宣布可部署，不推送镜像。真实AI、付款和退款保持关闭。Keycloak仍为下述本地HTTP模式，不能据此声明TLS、正式身份配置、远端部署或主App真机已验收。[DG构建与验收记录](../../docs/design/IDO消费者移动端-6.3-DG固定镜像与API容器验收-2026-09-07.md)。
 
+## 本地HTTPS与正式身份启动验收（DH）
+
+```powershell
+node scripts/verify-mobile-candidate-tls.mjs
+node scripts/verify-mobile-candidate-tls.mjs --python C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe --run
+```
+
+默认只预览。运行时显式提供已安装`cryptography`的Python绝对路径；本机实际为Python附带`cryptography 50.0.1`，不执行安装。只接受已验收的DF副本及DG固定API image ID，不重新build/pull。EC私钥在Node内存产生，经stdin交给证书助手签发一天有效、仅含`127.0.0.1` IP SAN的临时自签证书；私钥与证书均不落盘、不写入镜像或报告、不添加系统信任。本次测试客户端显式信任该证书，保留证书链、主机名及TLS最低1.2校验。
+
+同一个回环HTTPS入口提供`/mobile-candidate/app-api/api/*`和本次Realm的`/mobile-candidate/auth/realms/<realm>/*`；身份静态资源单独允许。根路径、旧API入口、master/admin/health/metrics与非规范路径拒绝。代理拒绝错误Host，覆盖转发来源并移除外来代理、客户端证书与跟踪头；无自动跳转/重试，读写和响应体限制1MiB，传输限时8秒。
+
+Keycloak改用`start`、PostgreSQL、固定完整HTTPS hostname、固定相对路径、`hostname-strict=true`和`sslRequired=all`。代理地址只信任本次实际网络的私有gateway；代理到后端仍是本地HTTP。**实际测试确认：固定hostname后，本机直接访问身份HTTP后端的登录页仍返回200；Realm SSL设置不是后端网络防火墙。** 本工具只向127.0.0.1发布后端端口，外部TLS入口拒绝明文。不得把这个回环夹具原样用于远端；部署包须再落实仅代理可达的后端网络及管理面隔离。
+
+DH报告包含22项真实HTTPS联测、其中的5项DC预检子项、证书指纹、实际后端HTTP观察与监听关闭结果；5项子项不另外累加为27项。API内244文件/40依赖检查、登录/刷新/撤销、跨账号、CORS和账本动态拒绝均经同一入口通过。完成后4个容器、1个网络与TLS监听关闭，镜像保留。报告的`tlsVerified=true`仅限`tlsScope=ephemeral-loopback-only`，不代表公共CA、远端、系统浏览器/安全存储或主App真机通过。[DH证据与边界](../../docs/design/IDO消费者移动端-6.3-DH本地HTTPS与正式身份启动验收-2026-09-07.md)。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。
@@ -65,4 +80,4 @@ API在宿主机独立Node子进程运行，通过既有`startLocalCandidate`启�
 
 成功报告必须包含所有验收项、`cleanupVerified=true`与无错误。失败返回非零退出码、受限错误码和清理结果。临时Docker错误诊断只保留在`.tmp/candidate-docker-failure.log`，会替换本次环境密码及64位十六进制串；它不是验收成功依据。
 
-DF审定源码与DG本地镜像已分别验收。远端交付前仍需主机/资源成本实测、TLS与正式Keycloak启动、安全注入/持久化/备份恢复、实际候选会话与当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。
+DF审定源码、DG本地镜像与DH回环HTTPS/正式Keycloak启动已分别验收。远端交付前仍需主机/资源成本实测、仅代理可达的后端网络、实际TLS证书、安全注入/持久化/备份恢复、远端会话与当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。

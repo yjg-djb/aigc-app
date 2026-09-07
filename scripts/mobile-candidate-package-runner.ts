@@ -11,6 +11,10 @@ import { startContainerCandidateApi } from "./mobile-candidate-container.ts";
 import type { ApiContainerEvidence } from "./mobile-candidate-container.ts";
 import { CANDIDATE_IMAGE_POLICY, requireCandidateImage } from "./mobile-candidate-image-policy.ts";
 import type { CandidateImage } from "./mobile-candidate-image-policy.ts";
+import type { CandidateTlsEdge } from "./mobile-candidate-tls-runtime.ts";
+import { CANDIDATE_API_PREFIX, candidateTlsIssuer, createTlsCandidatePackage, candidateProxyGateway } from "./mobile-candidate-tls-policy.ts";
+import { verifyCandidateTlsBoundary, verifyCandidateTlsRoutes } from "./mobile-candidate-tls-checks.ts";
+import { runMobileCandidatePreflight } from "./mobile-candidate-preflight.ts";
 import { createPostgresDatabase } from "../server/storage/postgres/database.ts";
 import { postgresSchemaMigrations } from "../server/storage/postgres/schema-migrations.ts";
 import { createMobileApiClient } from "../apps/mobile/src/platform/network/apiClient.ts";
@@ -32,8 +36,10 @@ async function sourceEvidence(root: string, env: NodeJS.ProcessEnv) {
   return { releaseSha, sourceSha256: hash.digest("hex"), workingTreeDirty: Boolean((await git(["status", "--porcelain=v1"])).trim()) };
 }
 
-export async function verifyMobileCandidatePackage(root: string, signal: AbortSignal, progress: (phase: string) => void, apiImage?: CandidateImage) {
-  const id = randomBytes(16).toString("hex"), pack = createMobileCandidatePackage(id), env = isolatedProcessEnvironment(process.env);
+export async function verifyMobileCandidatePackage(root: string, signal: AbortSignal, progress: (phase: string) => void, apiImage?: CandidateImage, tls?: CandidateTlsEdge) {
+  const id = tls?.id ?? randomBytes(16).toString("hex"), pack = tls ? createTlsCandidatePackage(id, tls.origin) : createMobileCandidatePackage(id), env = isolatedProcessEnvironment(process.env);
+  must(!tls || apiImage, "CANDIDATE_TLS_IMAGE_REQUIRED");
+  const request = tls?.fetch ?? fetch;
   // Docker Desktop discovers CLI plugins through Windows installation paths, not caller service configuration.
   for (const [name, value] of Object.entries(process.env)) {
     if (/^(?:programfiles(?:\(x86\))?|programw6432|programdata)$/iu.test(name) && value) env[name] = value;
@@ -80,12 +86,19 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
   const apiContainer: ApiContainerEvidence | null = apiImage ? { id: null, imageId: apiImage.id, removed: false, exitCode: null, failureCode: null, probe: null } : null;
   let database: ReturnType<typeof createPostgresDatabase> | undefined;
   let started = false, cleanupVerified = false;
+  let tlsPreflight: Awaited<ReturnType<typeof runMobileCandidatePreflight>> | undefined;
   const completed = (name: string) => { checks.push(name); progress(name); };
   const listContainers = async () => (await docker(["container", "ls", "--all", "--quiet", "--no-trunc", "--filter", `label=${CANDIDATE_OWNER_LABEL}=${id}`])).trim().split(/\s+/u).filter(Boolean);
   const inspect = async (ids: string[]) => ids.length ? JSON.parse(await docker(["container", "inspect", ...ids])) as Container[] : [];
   try {
+    if (tls) await verifyCandidateTlsBoundary(tls, completed);
     must((await listContainers()).length === 0, "CANDIDATE_RESOURCE_ALREADY_EXISTS");
     signal.throwIfAborted(); started = true; progress("starting-owned-databases-and-keycloak");
+    if (tls) {
+      await docker([...compose, "up", "-d", "--no-build", "--pull", "never", "app-db", "identity-db"], { ...secrets, CANDIDATE_PROXY_ADDRESS: "127.0.0.1" });
+      const [network] = JSON.parse(await docker(["network", "inspect", pack.names.project])) as unknown[];
+      secrets.CANDIDATE_PROXY_ADDRESS = candidateProxyGateway(network, id);
+    }
     await docker([...compose, "up", "-d", "--no-build", "--pull", "never"], secrets);
     const containers = await inspect(await listContainers());
     must(containers.length === 3, "CANDIDATE_CONTAINER_SET_INVALID");
@@ -99,8 +112,10 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
     await writeFile(join(directory, "port-bindings.json"), JSON.stringify(Object.fromEntries([...byService].map(([name, item]) => [name, item.NetworkSettings.Ports])), null, 2));
     const appPort = verifiedLoopbackPort(byService.get("app-db")!.NetworkSettings.Ports["5432/tcp"]);
     const identityPort = verifiedLoopbackPort(byService.get("identity")!.NetworkSettings.Ports["8080/tcp"]);
-    const issuer = `http://127.0.0.1:${identityPort}/realms/${pack.names.realm}`;
-    const oidc = candidateOidcClient(issuer);
+    const identityBackend = `http://127.0.0.1:${identityPort}`;
+    if (tls) tls.setBackend("identity", identityBackend);
+    const issuer = tls ? candidateTlsIssuer(tls.origin, id) : `${identityBackend}/realms/${pack.names.realm}`;
+    const oidc = candidateOidcClient(issuer, request);
     let discoveryReady = false;
     const until = Date.now() + 120000;
     while (Date.now() < until) {
@@ -112,16 +127,27 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
       await new Promise(resolve => setTimeout(resolve, 750));
     }
     must(discoveryReady, "CANDIDATE_IDENTITY_START_TIMEOUT"); completed("real-keycloak-discovery");
+    if (tls) {
+      const actual = byService.get("identity")!.Config as { Cmd?: string[]; Env?: string[] };
+      must(actual.Cmd?.[0] === "start" && actual.Env?.includes("KC_HOSTNAME_STRICT=true")
+        && actual.Env.includes(`KC_PROXY_TRUSTED_ADDRESSES=${secrets.CANDIDATE_PROXY_ADDRESS}`), "CANDIDATE_KEYCLOAK_PRODUCTION_CONFIG_INVALID");
+      const ssl = await docker(["container", "exec", byService.get("identity-db")!.Id, "psql", "-U", "keycloak", "-d", "keycloak", "-At", "-c",
+        `select ssl_required from realm where name='${pack.names.realm}'`]);
+      must(ssl.trim().toLowerCase() === "all", "CANDIDATE_KEYCLOAK_SSL_NOT_REQUIRED"); completed("keycloak-production-start-and-realm-ssl-required");
+      await verifyCandidateTlsRoutes(tls, id, identityBackend, completed);
+    }
     const databaseUrl = `postgresql://postgres:${secrets.CANDIDATE_APP_DB_PASSWORD}@127.0.0.1:${appPort}/${pack.names.database}`;
     database = createPostgresDatabase({ connectionString: databaseUrl });
     must((await database.query("select tablename from pg_tables where schemaname='public'")).rows.length === 0, "CANDIDATE_DATABASE_NOT_EMPTY");
     runtime = apiImage && apiContainer
-      ? await startContainerCandidateApi(docker, { id, databaseUrl, issuer, image: apiImage, signal }, apiContainer)
+      ? await startContainerCandidateApi(docker, { id, databaseUrl, issuer, image: apiImage, signal, tlsOrigin: tls?.origin }, apiContainer)
       : await startLocalCandidate(root, { databaseUrl, releaseSha: source.releaseSha, identity: { provider: "keycloak", issuer, audience: "ido-app-api" } });
+    if (tls) tls.setBackend("api", runtime.baseUrl);
+    const apiBaseUrl = tls ? `${tls.origin}${CANDIDATE_API_PREFIX}` : runtime.baseUrl;
     const ledger = (await database.query<{ id: string; checksum: string }>("select id,checksum from app_schema_migrations order by id")).rows;
     must(ledger.length === 93 && JSON.stringify(ledger) === JSON.stringify(postgresSchemaMigrations.map(({ id, checksum }) => ({ id, checksum }))), "CANDIDATE_SCHEMA_LEDGER_MISMATCH");
     completed("empty-app-database-exact-93-migrations");
-    const client = (token?: string) => createMobileApiClient({ configuration: { status: "configured", baseUrl: runtime!.baseUrl, timeoutMs: 8000 },
+    const client = (token?: string) => createMobileApiClient({ configuration: { status: "configured", baseUrl: apiBaseUrl, timeoutMs: 8000 }, fetchImplementation: request,
       metadata: { platform: "unknown", version: "real-keycloak-local-candidate" }, sessionProvider: {
         async readAccessSession() { return token ? { accessToken: token, sessionBinding: "owned-keycloak-candidate" } : null; }, async recoverAccessSession() { return null; },
       } });
@@ -158,8 +184,8 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
     const wrong = await oidc.authorize("candidate-b", secrets.CANDIDATE_B_PASSWORD);
     must((await oidc.exchange(wrong.code, randomBytes(48).toString("base64url"))).status === 400, "CANDIDATE_BAD_PKCE_ACCEPTED"); completed("wrong-pkce-rejected");
     if (apiImage) {
-      for (const [origin, status] of [["https://candidate.invalid", 200], ["https://unapproved.invalid", 403]] as const) {
-        const response = await fetch(`${runtime.baseUrl}/api/health`, { headers: { Origin: origin }, redirect: "error", signal: AbortSignal.timeout(8000) });
+      for (const [origin, status] of [[tls?.origin ?? "https://candidate.invalid", 200], ["https://unapproved.invalid", 403]] as const) {
+        const response = await request(`${apiBaseUrl}/api/health`, { headers: { Origin: origin }, redirect: "error", signal: AbortSignal.timeout(8000) });
         await response.body?.cancel();
         must(response.status === status && (status !== 200 || response.headers.get("access-control-allow-origin") === origin), "CANDIDATE_CONTAINER_CORS_INVALID");
       }
@@ -180,14 +206,25 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
       must(assessRuntimeReadiness(await createRuntimeReadinessRepository(client()).getSnapshots(), "protected-core").status === "ready",
         "CANDIDATE_RESTORED_LEDGER_NOT_READY"); completed("container-live-ledger-damage-and-recovery");
     }
+    if (tls) {
+      tlsPreflight = await runMobileCandidatePreflight({ role: "engineering-candidate", apiBaseUrl, issuer, expectedReleaseSha: source.releaseSha }, async url => {
+        const response = await request(url, { redirect: "error" });
+        return { status: response.status, requestId: response.headers.get("x-request-id"), body: await response.json() };
+      });
+      must(tlsPreflight.status === "passed", "CANDIDATE_TLS_PREFLIGHT_FAILED"); completed("tls-current-api-and-oidc-five-probe-preflight");
+    }
     signal.throwIfAborted();
     const finalSource = await sourceEvidence(root, env);
     must(finalSource.releaseSha === source.releaseSha && finalSource.sourceSha256 === source.sourceSha256, "CANDIDATE_SOURCE_CHANGED_DURING_RUN");
     completed("source-unchanged-during-run");
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    errors.push(/^(?:CANDIDATE|LOCAL_CANDIDATE|POSTGRES_PORT)_[A-Z0-9_]{1,90}$/u.test(message) ? message : "CANDIDATE_EXECUTION_FAILED");
+    const nativeCode = error && typeof error === "object" && "code" in error ? error.code : null;
+    errors.push(/^(?:CANDIDATE|LOCAL_CANDIDATE|POSTGRES_PORT)_[A-Z0-9_]{1,90}$/u.test(message) ? message
+      : typeof nativeCode === "string" && ["ERR_TLS_CERT_ALTNAME_INVALID", "DEPTH_ZERO_SELF_SIGNED_CERT", "ECONNRESET", "ECONNREFUSED"].includes(nativeCode)
+        ? `CANDIDATE_TRANSPORT_${nativeCode}` : "CANDIDATE_EXECUTION_FAILED");
   } finally {
+    try { await tls?.stop(); } catch { errors.push("CANDIDATE_TLS_STOP_UNCONFIRMED"); }
     try { try { await runtime?.stop(); } finally { await database?.close(); } }
     catch { errors.push("CANDIDATE_API_STOP_FAILED"); }
     if (started) {
@@ -219,7 +256,8 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
   const report = { status: errors.length === 0 && cleanupVerified ? "passed" : "blocked", scope: "owned-local-real-keycloak-and-app-api",
     executionId: id, ...source, images: CANDIDATE_IMAGES, resources, checks, errors, cleanupVerified,
     apiRuntime: apiImage ? { mode: "container", image: apiImage, container: apiContainer } : { mode: "host-process" },
-    tlsVerified: false, mobileSdkVerified: false, deviceVerified: false, deploymentReady: false,
+    tlsVerified: Boolean(tls && tlsPreflight?.status === "passed" && errors.length === 0), tlsScope: tls ? "ephemeral-loopback-only" : null,
+    tls: tls?.evidence, tlsPreflight, mobileSdkVerified: false, deviceVerified: false, deploymentReady: false,
     reportPath: join(directory, "report.json") };
   await writeFile(report.reportPath, JSON.stringify(report, null, 2), { flag: "wx" }); return report;
 }

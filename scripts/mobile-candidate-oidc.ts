@@ -3,18 +3,18 @@ import { createHash, randomBytes } from "node:crypto";
 const CALLBACK = "fcztcx://oauth/callback";
 type TokenSet = { access_token: string; refresh_token: string };
 export function assertLocalKeycloakUrl(input: string, issuer: string) {
-  if (!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/realms\/ido-candidate-[a-f0-9]{32}$/u.test(issuer)) throw Error("CANDIDATE_ISSUER_INVALID");
+  if (!/^(?:http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}|https:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/mobile-candidate\/auth)\/realms\/ido-candidate-[a-f0-9]{32}$/u.test(issuer)) throw Error("CANDIDATE_ISSUER_INVALID");
   const url = new URL(input), base = new URL(issuer);
   if (url.origin !== base.origin || !url.pathname.startsWith(`${base.pathname}/`) || url.username || url.password || url.hash) throw Error("CANDIDATE_IDENTITY_URL_REJECTED");
   return url.href;
 }
 
 /** HTTP exercise of the real IdP browser form. This is not OS-browser or mobile-SDK acceptance. */
-export function candidateOidcClient(issuer: string) {
+export function candidateOidcClient(issuer: string, fetchImplementation: typeof fetch = fetch) {
   const endpoint = (name: string) => `${issuer}/protocol/openid-connect/${name}`;
   async function read(url: string, options: RequestInit = {}) {
     assertLocalKeycloakUrl(url, issuer);
-    const response = await fetch(url, { ...options, redirect: "manual", signal: AbortSignal.timeout(8000) });
+    const response = await fetchImplementation(url, { ...options, redirect: "manual", signal: AbortSignal.timeout(8000) });
     const chunks: Uint8Array[] = []; let size = 0;
     const reader = response.body?.getReader();
     if (reader) {
