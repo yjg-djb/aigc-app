@@ -5,6 +5,7 @@ export interface LocalCandidateInput {
   readonly databaseUrl: string;
   readonly releaseSha: string;
   readonly expectedSchemaVersion?: string;
+  readonly identity?: { readonly issuer: string; readonly audience: string };
 }
 const failure = (code: string) => new Error(code);
 /** Only a tool-created candidate database and OS lookup variables enter the child. Never load .env. */
@@ -16,7 +17,11 @@ export function localCandidateEnvironment(input: LocalCandidateInput, host: Node
     || db.search || db.hash) throw failure("LOCAL_CANDIDATE_DATABASE_INVALID");
   const schema = input.expectedSchemaVersion ?? "0093_ai_generation_job_state_authority";
   if (!/^[a-f0-9]{40}$/u.test(input.releaseSha) || !/^\d{4}_[a-z0-9_]{1,96}$/u.test(schema)) throw failure("LOCAL_CANDIDATE_VERSION_INVALID");
+  const identity = input.identity;
+  const identityPort = identity?.issuer.match(/^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})\/ido-candidate-[a-f0-9]{32}$/u)?.[1];
+  if (identity && (!identityPort || Number(identityPort) > 65535 || !/^ido-candidate-[a-f0-9]{32}$/u.test(identity.audience))) throw failure("LOCAL_CANDIDATE_IDENTITY_INVALID");
   return { ...isolatedProcessEnvironment(host), NODE_ENV: "test", SKIP_LOCAL_ENV_FILE: "true", APP_RUNTIME_MODE: "staging", APP_ENV: "staging",
+    ...(identity ? { OIDC_ISSUER_URL: identity.issuer, OIDC_AUDIENCE: identity.audience, OIDC_JWKS_URL: `${identity.issuer}/.well-known/jwks.json` } : {}),
     API_HOST: "127.0.0.1", API_PORT: "0", DATABASE_URL: db.href, APP_RELEASE_SHA: input.releaseSha, APP_SCHEMA_VERSION: schema,
     AI_ENGINE_ENABLED: "false", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false", AI_INLINE_WORKER: "false", OBSERVABILITY_INLINE_WORKER: "false",
     PAYMENT_QUERY_INLINE_WORKER: "false", REFUND_COMMAND_INLINE_WORKER: "false", REQUIRE_ALERT_DELIVERY: "false", API_SHUTDOWN_TIMEOUT_MS: "1000" };

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerMobileLocalCandidateContracts } from "../fixtures/mobile-local-candidate-contracts.ts";
+import { registerMobileLocalIdentityContracts } from "../fixtures/mobile-local-identity-contracts.ts";
 
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -89,3 +90,4 @@ postgresSuite.sequential("PostgreSQL runtime contract", () => {
 });
 
 registerMobileLocalCandidateContracts();
+registerMobileLocalIdentityContracts();

@@ -14,4 +14,13 @@ describe("local candidate process boundary", () => {
   it.each([{ releaseSha: "main" }, { expectedSchemaVersion: "latest" }])("requires exact release/schema identifiers: %j", change => {
     expect(() => localCandidateEnvironment({ ...input, ...change })).toThrow("LOCAL_CANDIDATE_VERSION_INVALID");
   });
+  const identity = { issuer: `http://127.0.0.1:54322/ido-candidate-${"d".repeat(32)}`, audience: `ido-candidate-${"e".repeat(32)}` };
+  it("forwards only the explicitly supplied isolated identity configuration", () => {
+    expect(localCandidateEnvironment({ ...input, identity }, { OIDC_JWKS_URL: "https://private.invalid" })).toMatchObject({
+      OIDC_ISSUER_URL: identity.issuer, OIDC_AUDIENCE: identity.audience, OIDC_JWKS_URL: `${identity.issuer}/.well-known/jwks.json`,
+    });
+  });
+  it.each([{ issuer: "https://remote.invalid" }, { issuer: identity.issuer + "?redirect=private" }, { issuer: identity.issuer.replace("54322", "65536") }, { audience: "ido-web" }])("rejects noncandidate identity endpoints or audience: %j", change => {
+    expect(() => localCandidateEnvironment({ ...input, identity: { ...identity, ...change } })).toThrow("LOCAL_CANDIDATE_IDENTITY_INVALID");
+  });
 });
