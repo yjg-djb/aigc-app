@@ -156,3 +156,9 @@ DF审定源码、DG本地镜像、DH回环HTTPS/正式Keycloak及DI私有网络/
 `remote-edge.ts`为独立入口，只接受固定`https://staging.fcztcx.com`的DO校验帧；必须Host/SNI匹配，转发端口为443。`private-edge.ts`及现有本地构包器继续只接受回环来源。两入口共享有界stdin和代理实现，额外/重复字段及启动错误只输出固定错误码；超限上游响应在写出前失败，避免异步销毁与end竞态。
 
 DP完成19项新增合同、15项实际本机容器检查和仓库回归；本机传输使用合成后端与显式可信CA，不是远端OIDC或systemd验收。公开bundle/逐轮失败与成功回执见`.tmp/verification-6.3-DP/`，原DJ包未改写。远端API/Keycloak同源配置、监督生命周期、systemd解密与nginx精确接入仍待实现/验收。[DP验证与下一项](../../docs/design/IDO消费者移动端-6.3-DP固定域名代理与实际TLS传输验证-2026-09-08.md)。
+
+## Linux固定运行配置与公开准备包（DQ）
+
+`linux-runtime.py`默认无访问预览；`--edge-bootstrap`只生成代理启动配置，`--render`生成绑定执行ID/实际代理IPv4/审定CA摘要的五服务公开计划，`--check`从调用者提供的有界stdin和截止内验证原字节摘要与可信模板重建结果。没有Docker执行入口；仅有合法私有IP不代表容器归属已验证。
+
+模板固定项目/主机/四镜像/同源身份/唯一回环入口/四网络/双卷及日志轮转，公开环境不含密码。8文件准备包和独立副本位于`.tmp/mobile-candidate-linux-runtime/dq-93e4714ad3dde90f`及`received-dq-93e4714ad3dde90f`，采用DP新代理摘要；它不含监督器、unit、nginx或实际凭据，不能直接部署。18项Linux合同及实际Compose解析通过；下一项监督器的可信文件、归属、启动/健康与失败关闭。[DQ证据和运行边界](../../docs/design/IDO消费者移动端-6.3-DQLinux固定运行配置与公开准备包-2026-09-08.md)。
