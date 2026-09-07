@@ -13,7 +13,7 @@ import { parsePostgresArguments } from "../../scripts/verify-postgres-isolated.t
 const executionId = "12345678-1234-4234-8234-123456789abc";
 const containerId = "d".repeat(64), imageId = `sha256:${"c".repeat(64)}`;
 const endpoint = "npipe:////./pipe/dockerDesktopLinuxEngine";
-const suiteCounts = [4, 12, 37, 8, 12, 204, 13, 12, 23, 6, 18, 4, 246, 11, 7, 8];
+const suiteCounts = [4, 12, 37, 8, 12, 216, 13, 12, 23, 6, 18, 4, 246, 11, 7, 8];
 const owned = { id: containerId, imageId, executionId, name: `ido-pg-${executionId}` };
 const input: RunnerInput = {
   root: resolve("."), nodeExecutable: process.execPath, vitestCli: resolve("node_modules/vitest/vitest.mjs"),
@@ -105,7 +105,7 @@ describe("PostgreSQL verification policy", () => {
   });
   it("requires the exact reviewed 16-file inventory without duplicate, missing or additional entries", () => {
     expect(POLICY.suites).toHaveLength(16); expect(POLICY.expectedTests).toEqual(suiteCounts);
-    expect(suiteCounts.reduce((sum, count) => sum + count, 0)).toBe(625);
+    expect(suiteCounts.reduce((sum, count) => sum + count, 0)).toBe(637);
     expect(validatePostgresInventory([...POLICY.suites].reverse())).toBe(true);
     expect(validatePostgresInventory(POLICY.suites.slice(1))).toBe(false);
     expect(validatePostgresInventory([...POLICY.suites, "tests/integration/unreviewed-postgres.test.ts"])).toBe(false);
@@ -202,7 +202,7 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
     expect(report).toMatchObject({ status: "passed", deploymentReady: false, postgresqlVersion: "160010", errors: [],
       cleanup: { status: "removed", containerId, verifiedAbsent: true, errorCode: null } });
     expect(report.suites.map(suite => suite.file)).toEqual(POLICY.suites);
-    expect(report.suites.reduce((sum, suite) => sum + suite.testsPassed, 0)).toBe(625);
+    expect(report.suites.reduce((sum, suite) => sum + suite.testsPassed, 0)).toBe(637);
     expect(report.suites.every(suite => suite.testsFailed === 0 && suite.testsSkipped === 0)).toBe(true);
     const tests = test.commands.filter(command => command.executable === input.nodeExecutable);
     const createdDatabases = test.commands.filter(command => dockerArgs(command)[2] === "createdb").map(command => dockerArgs(command).at(-1));
