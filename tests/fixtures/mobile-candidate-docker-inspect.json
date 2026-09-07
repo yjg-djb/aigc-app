@@ -1,0 +1,2020 @@
+{
+  "format": "ido-docker-inspection-test-fixture-v1",
+  "normalization": "Public Docker Desktop Linux metadata; execution ID and test bind directory normalized. This is regression input, not deployment evidence.",
+  "sourceSha256": "852efeb9a213e78aea08bb8a5b2a6388c62dab8f40b6371928de8b832ce1943f",
+  "containers": {
+    "edge": {
+      "Id": "eabfa88dd20d4234fc8d7d1a096921080d4995f7e00d00b64c3f7e2aa7765e8b",
+      "Name": "/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+      "Image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+      "Config": {
+        "Hostname": "eabfa88dd20d",
+        "Domainname": "",
+        "User": "1000:1000",
+        "AttachStdin": true,
+        "AttachStdout": true,
+        "AttachStderr": true,
+        "ExposedPorts": {
+          "8443/tcp": {}
+        },
+        "Tty": false,
+        "OpenStdin": true,
+        "StdinOnce": true,
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "NODE_VERSION=24.19.0",
+          "YARN_VERSION=1.22.22"
+        ],
+        "Cmd": [
+          "/candidate-edge.mjs"
+        ],
+        "Image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+        "Volumes": null,
+        "WorkingDir": "",
+        "Entrypoint": [
+          "node"
+        ],
+        "Labels": {
+          "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "io.ido.mobile-candidate-role": "edge",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        }
+      },
+      "HostConfig": {
+        "Binds": null,
+        "ContainerIDFile": "",
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        },
+        "NetworkMode": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+        "PortBindings": {
+          "8443/tcp": [
+            {
+              "HostIp": "127.0.0.1",
+              "HostPort": "18443"
+            }
+          ]
+        },
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "VolumeDriver": "",
+        "VolumesFrom": null,
+        "ConsoleSize": [
+          0,
+          0
+        ],
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "CgroupnsMode": "private",
+        "Dns": null,
+        "DnsOptions": [],
+        "DnsSearch": [],
+        "ExtraHosts": null,
+        "GroupAdd": null,
+        "IpcMode": "private",
+        "Cgroup": "",
+        "Links": null,
+        "OomScoreAdj": 0,
+        "PidMode": "",
+        "Privileged": false,
+        "PublishAllPorts": false,
+        "ReadonlyRootfs": true,
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "UTSMode": "",
+        "UsernsMode": "",
+        "ShmSize": 67108864,
+        "Runtime": "runc",
+        "Isolation": "",
+        "CpuShares": 0,
+        "Memory": 134217728,
+        "NanoCpus": 0,
+        "CgroupParent": "",
+        "BlkioWeight": 0,
+        "BlkioWeightDevice": [],
+        "BlkioDeviceReadBps": [],
+        "BlkioDeviceWriteBps": [],
+        "BlkioDeviceReadIOps": [],
+        "BlkioDeviceWriteIOps": [],
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpuRealtimePeriod": 0,
+        "CpuRealtimeRuntime": 0,
+        "CpusetCpus": "",
+        "CpusetMems": "",
+        "Devices": [],
+        "DeviceCgroupRules": null,
+        "DeviceRequests": null,
+        "MemoryReservation": 0,
+        "MemorySwap": 268435456,
+        "MemorySwappiness": null,
+        "OomKillDisable": false,
+        "PidsLimit": 64,
+        "Ulimits": [],
+        "CpuCount": 0,
+        "CpuPercent": 0,
+        "IOMaximumIOps": 0,
+        "IOMaximumBandwidth": 0,
+        "Mounts": [
+          {
+            "Type": "bind",
+            "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/remote-edge.mjs",
+            "Target": "/candidate-edge.mjs",
+            "ReadOnly": true
+          }
+        ],
+        "MaskedPaths": [
+          "/proc/acpi",
+          "/proc/asound",
+          "/proc/interrupts",
+          "/proc/kcore",
+          "/proc/keys",
+          "/proc/latency_stats",
+          "/proc/sched_debug",
+          "/proc/scsi",
+          "/proc/timer_list",
+          "/proc/timer_stats",
+          "/sys/devices/virtual/powercap",
+          "/sys/firmware"
+        ],
+        "ReadonlyPaths": [
+          "/proc/bus",
+          "/proc/fs",
+          "/proc/irq",
+          "/proc/sys",
+          "/proc/sysrq-trigger"
+        ]
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/remote-edge.mjs",
+          "Destination": "/candidate-edge.mjs",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rprivate"
+        }
+      ],
+      "NetworkSettings": {
+        "SandboxID": "",
+        "SandboxKey": "",
+        "Ports": {},
+        "Networks": {
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "edge"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          },
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "edge"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          }
+        }
+      },
+      "State": {
+        "Status": "created",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "0001-01-01T00:00:00Z",
+        "FinishedAt": "0001-01-01T00:00:00Z"
+      }
+    },
+    "app-db": {
+      "Id": "b55978982ee82f458a16696c445d70c7a3a1e05f5c0b01ed6594f21155a0f534",
+      "Name": "/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db",
+      "Image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+      "Config": {
+        "Hostname": "b55978982ee8",
+        "Domainname": "",
+        "User": "",
+        "AttachStdin": true,
+        "AttachStdout": true,
+        "AttachStderr": true,
+        "ExposedPorts": {
+          "5432/tcp": {}
+        },
+        "Tty": false,
+        "OpenStdin": true,
+        "StdinOnce": true,
+        "Env": [
+          "POSTGRES_DB=ido_mobile_candidate_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "POSTGRES_USER=postgres",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/16/bin",
+          "GOSU_VERSION=1.19",
+          "LANG=en_US.utf8",
+          "PG_MAJOR=16",
+          "PG_VERSION=16.15-1.pgdg13+2",
+          "PGDATA=/var/lib/postgresql/data"
+        ],
+        "Cmd": [
+          "/candidate-start.sh",
+          "app-db"
+        ],
+        "Healthcheck": {
+          "Test": [
+            "CMD-SHELL",
+            "pg_isready -U postgres -d ido_mobile_candidate_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          ],
+          "Interval": 1000000000,
+          "Timeout": 3000000000,
+          "Retries": 60
+        },
+        "Image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+        "Volumes": {
+          "/var/lib/postgresql/data": {}
+        },
+        "WorkingDir": "",
+        "Entrypoint": [
+          "/bin/bash"
+        ],
+        "Labels": {
+          "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "io.ido.mobile-candidate-role": "app-db",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "StopSignal": "SIGINT"
+      },
+      "HostConfig": {
+        "Binds": null,
+        "ContainerIDFile": "",
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        },
+        "NetworkMode": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-data",
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "VolumeDriver": "",
+        "VolumesFrom": null,
+        "ConsoleSize": [
+          0,
+          0
+        ],
+        "CapAdd": null,
+        "CapDrop": null,
+        "CgroupnsMode": "private",
+        "Dns": null,
+        "DnsOptions": [],
+        "DnsSearch": [],
+        "ExtraHosts": null,
+        "GroupAdd": null,
+        "IpcMode": "private",
+        "Cgroup": "",
+        "Links": null,
+        "OomScoreAdj": 0,
+        "PidMode": "",
+        "Privileged": false,
+        "PublishAllPorts": false,
+        "ReadonlyRootfs": false,
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "UTSMode": "",
+        "UsernsMode": "",
+        "ShmSize": 67108864,
+        "Runtime": "runc",
+        "Isolation": "",
+        "CpuShares": 0,
+        "Memory": 268435456,
+        "NanoCpus": 0,
+        "CgroupParent": "",
+        "BlkioWeight": 0,
+        "BlkioWeightDevice": [],
+        "BlkioDeviceReadBps": [],
+        "BlkioDeviceWriteBps": [],
+        "BlkioDeviceReadIOps": [],
+        "BlkioDeviceWriteIOps": [],
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpuRealtimePeriod": 0,
+        "CpuRealtimeRuntime": 0,
+        "CpusetCpus": "",
+        "CpusetMems": "",
+        "Devices": [],
+        "DeviceCgroupRules": null,
+        "DeviceRequests": null,
+        "MemoryReservation": 0,
+        "MemorySwap": 536870912,
+        "MemorySwappiness": null,
+        "OomKillDisable": false,
+        "PidsLimit": null,
+        "Ulimits": [],
+        "CpuCount": 0,
+        "CpuPercent": 0,
+        "IOMaximumIOps": 0,
+        "IOMaximumBandwidth": 0,
+        "Mounts": [
+          {
+            "Type": "volume",
+            "Source": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db",
+            "Target": "/var/lib/postgresql/data"
+          },
+          {
+            "Type": "bind",
+            "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/service-start.sh",
+            "Target": "/candidate-start.sh",
+            "ReadOnly": true
+          }
+        ],
+        "MaskedPaths": [
+          "/proc/acpi",
+          "/proc/asound",
+          "/proc/interrupts",
+          "/proc/kcore",
+          "/proc/keys",
+          "/proc/latency_stats",
+          "/proc/sched_debug",
+          "/proc/scsi",
+          "/proc/timer_list",
+          "/proc/timer_stats",
+          "/sys/devices/virtual/powercap",
+          "/sys/firmware"
+        ],
+        "ReadonlyPaths": [
+          "/proc/bus",
+          "/proc/fs",
+          "/proc/irq",
+          "/proc/sys",
+          "/proc/sysrq-trigger"
+        ]
+      },
+      "Mounts": [
+        {
+          "Type": "volume",
+          "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db",
+          "Source": "/var/lib/docker/volumes/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db/_data",
+          "Destination": "/var/lib/postgresql/data",
+          "Driver": "local",
+          "Mode": "z",
+          "RW": true,
+          "Propagation": ""
+        },
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/service-start.sh",
+          "Destination": "/candidate-start.sh",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rprivate"
+        }
+      ],
+      "NetworkSettings": {
+        "SandboxID": "",
+        "SandboxKey": "",
+        "Ports": {},
+        "Networks": {
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-data": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "app-db"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          }
+        }
+      },
+      "State": {
+        "Status": "created",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "0001-01-01T00:00:00Z",
+        "FinishedAt": "0001-01-01T00:00:00Z"
+      }
+    },
+    "identity-db": {
+      "Id": "7af4729855cf862684d5906f6a73d190ee6747769109f02902bf1dc1299d452c",
+      "Name": "/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db",
+      "Image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+      "Config": {
+        "Hostname": "7af4729855cf",
+        "Domainname": "",
+        "User": "",
+        "AttachStdin": true,
+        "AttachStdout": true,
+        "AttachStderr": true,
+        "ExposedPorts": {
+          "5432/tcp": {}
+        },
+        "Tty": false,
+        "OpenStdin": true,
+        "StdinOnce": true,
+        "Env": [
+          "POSTGRES_DB=keycloak",
+          "POSTGRES_USER=keycloak",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/16/bin",
+          "GOSU_VERSION=1.19",
+          "LANG=en_US.utf8",
+          "PG_MAJOR=16",
+          "PG_VERSION=16.15-1.pgdg13+2",
+          "PGDATA=/var/lib/postgresql/data"
+        ],
+        "Cmd": [
+          "/candidate-start.sh",
+          "identity-db"
+        ],
+        "Healthcheck": {
+          "Test": [
+            "CMD-SHELL",
+            "pg_isready -U keycloak -d keycloak"
+          ],
+          "Interval": 1000000000,
+          "Timeout": 3000000000,
+          "Retries": 60
+        },
+        "Image": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+        "Volumes": {
+          "/var/lib/postgresql/data": {}
+        },
+        "WorkingDir": "",
+        "Entrypoint": [
+          "/bin/bash"
+        ],
+        "Labels": {
+          "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "io.ido.mobile-candidate-role": "identity-db",
+          "io.ido.mobile-candidate-runtime": "linux-v1"
+        },
+        "StopSignal": "SIGINT"
+      },
+      "HostConfig": {
+        "Binds": null,
+        "ContainerIDFile": "",
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        },
+        "NetworkMode": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-data",
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "VolumeDriver": "",
+        "VolumesFrom": null,
+        "ConsoleSize": [
+          0,
+          0
+        ],
+        "CapAdd": null,
+        "CapDrop": null,
+        "CgroupnsMode": "private",
+        "Dns": null,
+        "DnsOptions": [],
+        "DnsSearch": [],
+        "ExtraHosts": null,
+        "GroupAdd": null,
+        "IpcMode": "private",
+        "Cgroup": "",
+        "Links": null,
+        "OomScoreAdj": 0,
+        "PidMode": "",
+        "Privileged": false,
+        "PublishAllPorts": false,
+        "ReadonlyRootfs": false,
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "UTSMode": "",
+        "UsernsMode": "",
+        "ShmSize": 67108864,
+        "Runtime": "runc",
+        "Isolation": "",
+        "CpuShares": 0,
+        "Memory": 268435456,
+        "NanoCpus": 0,
+        "CgroupParent": "",
+        "BlkioWeight": 0,
+        "BlkioWeightDevice": [],
+        "BlkioDeviceReadBps": [],
+        "BlkioDeviceWriteBps": [],
+        "BlkioDeviceReadIOps": [],
+        "BlkioDeviceWriteIOps": [],
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpuRealtimePeriod": 0,
+        "CpuRealtimeRuntime": 0,
+        "CpusetCpus": "",
+        "CpusetMems": "",
+        "Devices": [],
+        "DeviceCgroupRules": null,
+        "DeviceRequests": null,
+        "MemoryReservation": 0,
+        "MemorySwap": 536870912,
+        "MemorySwappiness": null,
+        "OomKillDisable": false,
+        "PidsLimit": null,
+        "Ulimits": [],
+        "CpuCount": 0,
+        "CpuPercent": 0,
+        "IOMaximumIOps": 0,
+        "IOMaximumBandwidth": 0,
+        "Mounts": [
+          {
+            "Type": "volume",
+            "Source": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db",
+            "Target": "/var/lib/postgresql/data"
+          },
+          {
+            "Type": "bind",
+            "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/service-start.sh",
+            "Target": "/candidate-start.sh",
+            "ReadOnly": true
+          }
+        ],
+        "MaskedPaths": [
+          "/proc/acpi",
+          "/proc/asound",
+          "/proc/interrupts",
+          "/proc/kcore",
+          "/proc/keys",
+          "/proc/latency_stats",
+          "/proc/sched_debug",
+          "/proc/scsi",
+          "/proc/timer_list",
+          "/proc/timer_stats",
+          "/sys/devices/virtual/powercap",
+          "/sys/firmware"
+        ],
+        "ReadonlyPaths": [
+          "/proc/bus",
+          "/proc/fs",
+          "/proc/irq",
+          "/proc/sys",
+          "/proc/sysrq-trigger"
+        ]
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/service-start.sh",
+          "Destination": "/candidate-start.sh",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "volume",
+          "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db",
+          "Source": "/var/lib/docker/volumes/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db/_data",
+          "Destination": "/var/lib/postgresql/data",
+          "Driver": "local",
+          "Mode": "z",
+          "RW": true,
+          "Propagation": ""
+        }
+      ],
+      "NetworkSettings": {
+        "SandboxID": "",
+        "SandboxKey": "",
+        "Ports": {},
+        "Networks": {
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-data": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "identity-db"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          }
+        }
+      },
+      "State": {
+        "Status": "created",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "0001-01-01T00:00:00Z",
+        "FinishedAt": "0001-01-01T00:00:00Z"
+      }
+    },
+    "identity": {
+      "Id": "66817fdf2903bc7fd920dd36ecfa9f7fcdeecd09a577adb788df31591bae2607",
+      "Name": "/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity",
+      "Image": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+      "Config": {
+        "Hostname": "66817fdf2903",
+        "Domainname": "",
+        "User": "1000",
+        "AttachStdin": true,
+        "AttachStdout": true,
+        "AttachStderr": true,
+        "ExposedPorts": {
+          "8080/tcp": {},
+          "8443/tcp": {},
+          "9000/tcp": {}
+        },
+        "Tty": false,
+        "OpenStdin": true,
+        "StdinOnce": true,
+        "Env": [
+          "KC_HTTP_RELATIVE_PATH=/mobile-candidate/auth",
+          "KC_PROXY_TRUSTED_ADDRESSES=172.19.0.4",
+          "KC_DB_URL=jdbc:postgresql://identity-db:5432/keycloak",
+          "KC_DB_USERNAME=keycloak",
+          "KC_HOSTNAME=https://staging.fcztcx.com/mobile-candidate/auth",
+          "KC_HOSTNAME_BACKCHANNEL_DYNAMIC=false",
+          "KC_HOSTNAME_STRICT=true",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=en_US.UTF-8",
+          "KC_RUN_IN_CONTAINER=true"
+        ],
+        "Cmd": [
+          "/candidate-start.sh",
+          "identity"
+        ],
+        "Image": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+        "Volumes": null,
+        "WorkingDir": "/",
+        "Entrypoint": [
+          "/bin/bash"
+        ],
+        "Labels": {
+          "architecture": "x86_64",
+          "build-date": "2026-07-22T06:49:45Z",
+          "com.redhat.build-host": "",
+          "com.redhat.component": "",
+          "com.redhat.license_terms": "",
+          "cpe": "cpe:/a:redhat:enterprise_linux:9::appstream",
+          "description": "Keycloak Server Image",
+          "distribution-scope": "public",
+          "io.buildah.version": "1.44.0",
+          "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "io.ido.mobile-candidate-role": "identity",
+          "io.ido.mobile-candidate-runtime": "linux-v1",
+          "io.k8s.description": "Keycloak Server Image",
+          "io.k8s.display-name": "Keycloak Server",
+          "io.openshift.expose-services": "",
+          "io.openshift.tags": "keycloak security identity",
+          "maintainer": "https://www.keycloak.org/",
+          "name": "keycloak",
+          "org.opencontainers.image.created": "2026-07-23T07:30:08.968Z",
+          "org.opencontainers.image.description": "",
+          "org.opencontainers.image.documentation": "https://www.keycloak.org/documentation",
+          "org.opencontainers.image.licenses": "Apache-2.0",
+          "org.opencontainers.image.revision": "df15afa5a3a8a2b10021f879ffa93b30fb36c73a",
+          "org.opencontainers.image.source": "https://github.com/keycloak-rel/keycloak-rel",
+          "org.opencontainers.image.title": "keycloak-rel",
+          "org.opencontainers.image.url": "https://github.com/keycloak-rel/keycloak-rel",
+          "org.opencontainers.image.version": "26.7.0",
+          "release": "",
+          "summary": "Keycloak Server Image",
+          "url": "https://www.keycloak.org/",
+          "vcs-ref": "",
+          "vcs-type": "git",
+          "vendor": "https://www.keycloak.org/",
+          "version": "26.7.0"
+        }
+      },
+      "HostConfig": {
+        "Binds": null,
+        "ContainerIDFile": "",
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        },
+        "NetworkMode": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend",
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "VolumeDriver": "",
+        "VolumesFrom": null,
+        "ConsoleSize": [
+          0,
+          0
+        ],
+        "CapAdd": null,
+        "CapDrop": null,
+        "CgroupnsMode": "private",
+        "Dns": null,
+        "DnsOptions": [],
+        "DnsSearch": [],
+        "ExtraHosts": null,
+        "GroupAdd": null,
+        "IpcMode": "private",
+        "Cgroup": "",
+        "Links": null,
+        "OomScoreAdj": 0,
+        "PidMode": "",
+        "Privileged": false,
+        "PublishAllPorts": false,
+        "ReadonlyRootfs": false,
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "UTSMode": "",
+        "UsernsMode": "",
+        "ShmSize": 67108864,
+        "Runtime": "runc",
+        "Isolation": "",
+        "CpuShares": 0,
+        "Memory": 1073741824,
+        "NanoCpus": 0,
+        "CgroupParent": "",
+        "BlkioWeight": 0,
+        "BlkioWeightDevice": [],
+        "BlkioDeviceReadBps": [],
+        "BlkioDeviceWriteBps": [],
+        "BlkioDeviceReadIOps": [],
+        "BlkioDeviceWriteIOps": [],
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpuRealtimePeriod": 0,
+        "CpuRealtimeRuntime": 0,
+        "CpusetCpus": "",
+        "CpusetMems": "",
+        "Devices": [],
+        "DeviceCgroupRules": null,
+        "DeviceRequests": null,
+        "MemoryReservation": 0,
+        "MemorySwap": 2147483648,
+        "MemorySwappiness": null,
+        "OomKillDisable": false,
+        "PidsLimit": null,
+        "Ulimits": [],
+        "CpuCount": 0,
+        "CpuPercent": 0,
+        "IOMaximumIOps": 0,
+        "IOMaximumBandwidth": 0,
+        "Mounts": [
+          {
+            "Type": "bind",
+            "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-realm.json",
+            "Target": "/opt/keycloak/data/import/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-realm.json",
+            "ReadOnly": true
+          },
+          {
+            "Type": "bind",
+            "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/service-start.sh",
+            "Target": "/candidate-start.sh",
+            "ReadOnly": true
+          }
+        ],
+        "MaskedPaths": [
+          "/proc/acpi",
+          "/proc/asound",
+          "/proc/interrupts",
+          "/proc/kcore",
+          "/proc/keys",
+          "/proc/latency_stats",
+          "/proc/sched_debug",
+          "/proc/scsi",
+          "/proc/timer_list",
+          "/proc/timer_stats",
+          "/sys/devices/virtual/powercap",
+          "/sys/firmware"
+        ],
+        "ReadonlyPaths": [
+          "/proc/bus",
+          "/proc/fs",
+          "/proc/irq",
+          "/proc/sys",
+          "/proc/sysrq-trigger"
+        ]
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-realm.json",
+          "Destination": "/opt/keycloak/data/import/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-realm.json",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/service-start.sh",
+          "Destination": "/candidate-start.sh",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rprivate"
+        }
+      ],
+      "NetworkSettings": {
+        "SandboxID": "",
+        "SandboxKey": "",
+        "Ports": {},
+        "Networks": {
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "identity"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          },
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-data": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "identity"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          }
+        }
+      },
+      "State": {
+        "Status": "created",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "0001-01-01T00:00:00Z",
+        "FinishedAt": "0001-01-01T00:00:00Z"
+      }
+    },
+    "api": {
+      "Id": "0b26e0205e1d48c1ed82c7874e95d6a25618b507c0db5826e7568fd9baa6c9f1",
+      "Name": "/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-api",
+      "Image": "sha256:1b9ab89182f2bd7f0ae0a5c102d2bb1139cbfb5dd9fe661a859f09c3e722cc37",
+      "Config": {
+        "Hostname": "0b26e0205e1d",
+        "Domainname": "",
+        "User": "1000:1000",
+        "AttachStdin": true,
+        "AttachStdout": true,
+        "AttachStderr": true,
+        "ExposedPorts": {
+          "8787/tcp": {}
+        },
+        "Tty": false,
+        "OpenStdin": true,
+        "StdinOnce": true,
+        "Env": [
+          "OIDC_JWKS_URL=http://identity:8080/mobile-candidate/auth/realms/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/protocol/openid-connect/certs",
+          "REFUND_COMMAND_INLINE_WORKER=false",
+          "REQUIRE_ALERT_DELIVERY=false",
+          "SKIP_LOCAL_ENV_FILE=true",
+          "AI_INLINE_WORKER=false",
+          "APP_ORIGIN=https://staging.fcztcx.com",
+          "NODE_ENV=production",
+          "OIDC_AUDIENCE=ido-app-api",
+          "AI_ENGINE_ENABLED=false",
+          "APP_RELEASE_SHA=a3486fced8d32c09f522cfcd7ef83c380cd4cdc3",
+          "APP_SCHEMA_VERSION=0093_ai_generation_job_state_authority",
+          "OIDC_ISSUER_URL=https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED=false",
+          "APP_ENV=staging",
+          "CANDIDATE_DATABASE_NAME=ido_mobile_candidate_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "OBSERVABILITY_INLINE_WORKER=false",
+          "PAYMENT_QUERY_INLINE_WORKER=false",
+          "API_HOST=0.0.0.0",
+          "API_PORT=8787",
+          "API_SHUTDOWN_TIMEOUT_MS=3000",
+          "APP_RUNTIME_MODE=staging",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "NODE_VERSION=24.19.0",
+          "YARN_VERSION=1.22.22"
+        ],
+        "Cmd": [
+          "/candidate-start.mjs"
+        ],
+        "Image": "sha256:1b9ab89182f2bd7f0ae0a5c102d2bb1139cbfb5dd9fe661a859f09c3e722cc37",
+        "Volumes": null,
+        "WorkingDir": "/app",
+        "Entrypoint": [
+          "node"
+        ],
+        "Labels": {
+          "io.ido.candidate.archive": "0a431efbd7b1a602e048c6d4e9311ffb21aa812853fe82762cba24c46f14f069",
+          "io.ido.candidate.build-input": "848d0643b814e192239bb1af1ec91135d3af463ba4a49394115d204c272b7e11",
+          "io.ido.candidate.manifest": "2c6656e732f5aa647bd3d2cca61ba3e9f77c097b8fd446de1299f200c3b9e37a",
+          "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "io.ido.mobile-candidate-role": "api",
+          "io.ido.mobile-candidate-runtime": "linux-v1",
+          "org.opencontainers.image.revision": "a3486fced8d32c09f522cfcd7ef83c380cd4cdc3"
+        }
+      },
+      "HostConfig": {
+        "Binds": null,
+        "ContainerIDFile": "",
+        "LogConfig": {
+          "Type": "local",
+          "Config": {
+            "max-file": "3",
+            "max-size": "10m"
+          }
+        },
+        "NetworkMode": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend",
+        "PortBindings": {},
+        "RestartPolicy": {
+          "Name": "no",
+          "MaximumRetryCount": 0
+        },
+        "AutoRemove": false,
+        "VolumeDriver": "",
+        "VolumesFrom": null,
+        "ConsoleSize": [
+          0,
+          0
+        ],
+        "CapAdd": null,
+        "CapDrop": [
+          "ALL"
+        ],
+        "CgroupnsMode": "private",
+        "Dns": null,
+        "DnsOptions": [],
+        "DnsSearch": [],
+        "ExtraHosts": null,
+        "GroupAdd": null,
+        "IpcMode": "private",
+        "Cgroup": "",
+        "Links": null,
+        "OomScoreAdj": 0,
+        "PidMode": "",
+        "Privileged": false,
+        "PublishAllPorts": false,
+        "ReadonlyRootfs": true,
+        "SecurityOpt": [
+          "no-new-privileges:true"
+        ],
+        "Tmpfs": {
+          "/tmp": "rw,noexec,nosuid,size=67108864"
+        },
+        "UTSMode": "",
+        "UsernsMode": "",
+        "ShmSize": 67108864,
+        "Runtime": "runc",
+        "Isolation": "",
+        "CpuShares": 0,
+        "Memory": 536870912,
+        "NanoCpus": 0,
+        "CgroupParent": "",
+        "BlkioWeight": 0,
+        "BlkioWeightDevice": [],
+        "BlkioDeviceReadBps": [],
+        "BlkioDeviceWriteBps": [],
+        "BlkioDeviceReadIOps": [],
+        "BlkioDeviceWriteIOps": [],
+        "CpuPeriod": 0,
+        "CpuQuota": 0,
+        "CpuRealtimePeriod": 0,
+        "CpuRealtimeRuntime": 0,
+        "CpusetCpus": "",
+        "CpusetMems": "",
+        "Devices": [],
+        "DeviceCgroupRules": null,
+        "DeviceRequests": null,
+        "MemoryReservation": 0,
+        "MemorySwap": 1073741824,
+        "MemorySwappiness": null,
+        "OomKillDisable": false,
+        "PidsLimit": 128,
+        "Ulimits": [],
+        "CpuCount": 0,
+        "CpuPercent": 0,
+        "IOMaximumIOps": 0,
+        "IOMaximumBandwidth": 0,
+        "Mounts": [
+          {
+            "Type": "bind",
+            "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/api-start.mjs",
+            "Target": "/candidate-start.mjs",
+            "ReadOnly": true
+          }
+        ],
+        "MaskedPaths": [
+          "/proc/acpi",
+          "/proc/asound",
+          "/proc/interrupts",
+          "/proc/kcore",
+          "/proc/keys",
+          "/proc/latency_stats",
+          "/proc/sched_debug",
+          "/proc/scsi",
+          "/proc/timer_list",
+          "/proc/timer_stats",
+          "/sys/devices/virtual/powercap",
+          "/sys/firmware"
+        ],
+        "ReadonlyPaths": [
+          "/proc/bus",
+          "/proc/fs",
+          "/proc/irq",
+          "/proc/sys",
+          "/proc/sysrq-trigger"
+        ],
+        "Init": true
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/api-start.mjs",
+          "Destination": "/candidate-start.mjs",
+          "Mode": "",
+          "RW": false,
+          "Propagation": "rprivate"
+        }
+      ],
+      "NetworkSettings": {
+        "SandboxID": "",
+        "SandboxKey": "",
+        "Ports": {},
+        "Networks": {
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-data": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "api"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          },
+          "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend": {
+            "IPAMConfig": null,
+            "Links": null,
+            "Aliases": [
+              "api"
+            ],
+            "DriverOpts": null,
+            "GwPriority": 0,
+            "NetworkID": "",
+            "EndpointID": "",
+            "Gateway": "",
+            "IPAddress": "",
+            "MacAddress": "",
+            "IPPrefixLen": 0,
+            "IPv6Gateway": "",
+            "GlobalIPv6Address": "",
+            "GlobalIPv6PrefixLen": 0,
+            "DNSNames": null
+          }
+        }
+      },
+      "State": {
+        "Status": "created",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "0001-01-01T00:00:00Z",
+        "FinishedAt": "0001-01-01T00:00:00Z"
+      }
+    }
+  },
+  "images": {
+    "edge": {
+      "Id": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+      "Os": "linux",
+      "Architecture": "amd64",
+      "Config": {
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "NODE_VERSION=24.19.0",
+          "YARN_VERSION=1.22.22"
+        ],
+        "Entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "node"
+        ]
+      }
+    },
+    "app-db": {
+      "Id": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+      "Os": "linux",
+      "Architecture": "amd64",
+      "Config": {
+        "ExposedPorts": {
+          "5432/tcp": {}
+        },
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/16/bin",
+          "GOSU_VERSION=1.19",
+          "LANG=en_US.utf8",
+          "PG_MAJOR=16",
+          "PG_VERSION=16.15-1.pgdg13+2",
+          "PGDATA=/var/lib/postgresql/data"
+        ],
+        "Entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "postgres"
+        ],
+        "Volumes": {
+          "/var/lib/postgresql/data": {}
+        },
+        "StopSignal": "SIGINT"
+      }
+    },
+    "identity-db": {
+      "Id": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+      "Os": "linux",
+      "Architecture": "amd64",
+      "Config": {
+        "ExposedPorts": {
+          "5432/tcp": {}
+        },
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/16/bin",
+          "GOSU_VERSION=1.19",
+          "LANG=en_US.utf8",
+          "PG_MAJOR=16",
+          "PG_VERSION=16.15-1.pgdg13+2",
+          "PGDATA=/var/lib/postgresql/data"
+        ],
+        "Entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "postgres"
+        ],
+        "Volumes": {
+          "/var/lib/postgresql/data": {}
+        },
+        "StopSignal": "SIGINT"
+      }
+    },
+    "identity": {
+      "Id": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+      "Os": "linux",
+      "Architecture": "amd64",
+      "Config": {
+        "User": "1000",
+        "ExposedPorts": {
+          "8080/tcp": {},
+          "8443/tcp": {},
+          "9000/tcp": {}
+        },
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=en_US.UTF-8",
+          "KC_RUN_IN_CONTAINER=true"
+        ],
+        "Entrypoint": [
+          "/opt/keycloak/bin/kc.sh"
+        ],
+        "WorkingDir": "/",
+        "Labels": {
+          "architecture": "x86_64",
+          "build-date": "2026-07-22T06:49:45Z",
+          "com.redhat.build-host": "",
+          "com.redhat.component": "",
+          "com.redhat.license_terms": "",
+          "cpe": "cpe:/a:redhat:enterprise_linux:9::appstream",
+          "description": "Keycloak Server Image",
+          "distribution-scope": "public",
+          "io.buildah.version": "1.44.0",
+          "io.k8s.description": "Keycloak Server Image",
+          "io.k8s.display-name": "Keycloak Server",
+          "io.openshift.expose-services": "",
+          "io.openshift.tags": "keycloak security identity",
+          "maintainer": "https://www.keycloak.org/",
+          "name": "keycloak",
+          "org.opencontainers.image.created": "2026-07-23T07:30:08.968Z",
+          "org.opencontainers.image.description": "",
+          "org.opencontainers.image.documentation": "https://www.keycloak.org/documentation",
+          "org.opencontainers.image.licenses": "Apache-2.0",
+          "org.opencontainers.image.revision": "df15afa5a3a8a2b10021f879ffa93b30fb36c73a",
+          "org.opencontainers.image.source": "https://github.com/keycloak-rel/keycloak-rel",
+          "org.opencontainers.image.title": "keycloak-rel",
+          "org.opencontainers.image.url": "https://github.com/keycloak-rel/keycloak-rel",
+          "org.opencontainers.image.version": "26.7.0",
+          "release": "",
+          "summary": "Keycloak Server Image",
+          "url": "https://www.keycloak.org/",
+          "vcs-ref": "",
+          "vcs-type": "git",
+          "vendor": "https://www.keycloak.org/",
+          "version": "26.7.0"
+        }
+      }
+    },
+    "api": {
+      "Id": "sha256:1b9ab89182f2bd7f0ae0a5c102d2bb1139cbfb5dd9fe661a859f09c3e722cc37",
+      "Os": "linux",
+      "Architecture": "amd64",
+      "Config": {
+        "User": "1000:1000",
+        "ExposedPorts": {
+          "8787/tcp": {}
+        },
+        "Env": [
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "NODE_VERSION=24.19.0",
+          "YARN_VERSION=1.22.22",
+          "NODE_ENV=production",
+          "SKIP_LOCAL_ENV_FILE=true",
+          "APP_RUNTIME_MODE=staging",
+          "APP_ENV=staging",
+          "API_HOST=0.0.0.0",
+          "API_PORT=8787",
+          "APP_RELEASE_SHA=a3486fced8d32c09f522cfcd7ef83c380cd4cdc3",
+          "APP_SCHEMA_VERSION=0093_ai_generation_job_state_authority",
+          "AI_ENGINE_ENABLED=false",
+          "AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED=false",
+          "AI_INLINE_WORKER=false",
+          "OBSERVABILITY_INLINE_WORKER=false",
+          "PAYMENT_QUERY_INLINE_WORKER=false",
+          "REFUND_COMMAND_INLINE_WORKER=false",
+          "REQUIRE_ALERT_DELIVERY=false"
+        ],
+        "Entrypoint": [
+          "docker-entrypoint.sh"
+        ],
+        "Cmd": [
+          "node",
+          "server/api/app-api.mjs"
+        ],
+        "WorkingDir": "/app",
+        "Labels": {
+          "io.ido.candidate.archive": "0a431efbd7b1a602e048c6d4e9311ffb21aa812853fe82762cba24c46f14f069",
+          "io.ido.candidate.build-input": "848d0643b814e192239bb1af1ec91135d3af463ba4a49394115d204c272b7e11",
+          "io.ido.candidate.manifest": "2c6656e732f5aa647bd3d2cca61ba3e9f77c097b8fd446de1299f200c3b9e37a",
+          "org.opencontainers.image.revision": "a3486fced8d32c09f522cfcd7ef83c380cd4cdc3"
+        },
+        "ArgsEscaped": true
+      }
+    }
+  },
+  "networks": {
+    "edge": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+      "Id": "5baa51951b1ba22b05fe8e8ec459c10480aad088045989e104afc9d124207d16",
+      "Created": "2026-09-07T18:56:44.140380739Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.18.0.0/16",
+            "Gateway": "172.18.0.1"
+          }
+        ]
+      },
+      "Internal": false,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "edge",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {},
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.18.0.0/16": {
+              "IPsInUse": 3,
+              "DynamicIPsAvailable": 65533
+            }
+          }
+        }
+      }
+    },
+    "backend": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend",
+      "Id": "d167d9f5c1e3fbd3b3bb6cdac29095189d1f6ae0a6fe82401a04faf3deca7c6e",
+      "Created": "2026-09-07T18:56:44.410573723Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.19.0.0/16",
+            "Gateway": "172.19.0.1"
+          }
+        ]
+      },
+      "Internal": true,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "backend",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {},
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.19.0.0/16": {
+              "IPsInUse": 3,
+              "DynamicIPsAvailable": 65533
+            }
+          }
+        }
+      }
+    },
+    "app-data": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-data",
+      "Id": "c14892a9702b4ee0fa771aefe000d86158d344e9bd5ee22d2c3ad5b5a4e6fdad",
+      "Created": "2026-09-07T18:56:44.656004789Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.20.0.0/16",
+            "Gateway": "172.20.0.1"
+          }
+        ]
+      },
+      "Internal": true,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "app-data",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {},
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.20.0.0/16": {
+              "IPsInUse": 3,
+              "DynamicIPsAvailable": 65533
+            }
+          }
+        }
+      }
+    },
+    "identity-data": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-data",
+      "Id": "e826b4ed7c09ab97bf0d67c9578d8c51966f7d896c4db1fad3af50cdbc04a80c",
+      "Created": "2026-09-07T18:56:44.915395065Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.21.0.0/16",
+            "Gateway": "172.21.0.1"
+          }
+        ]
+      },
+      "Internal": true,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "identity-data",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {},
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.21.0.0/16": {
+              "IPsInUse": 3,
+              "DynamicIPsAvailable": 65533
+            }
+          }
+        }
+      }
+    }
+  },
+  "volumes": {
+    "app-db": {
+      "CreatedAt": "2026-09-07T18:56:45Z",
+      "Driver": "local",
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "app-db",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Mountpoint": "/var/lib/docker/volumes/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db/_data",
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db",
+      "Options": null,
+      "Scope": "local"
+    },
+    "identity-db": {
+      "CreatedAt": "2026-09-07T18:56:45Z",
+      "Driver": "local",
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "identity-db",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Mountpoint": "/var/lib/docker/volumes/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db/_data",
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db",
+      "Options": null,
+      "Scope": "local"
+    }
+  },
+  "edgeRunning": {
+    "Id": "eabfa88dd20d4234fc8d7d1a096921080d4995f7e00d00b64c3f7e2aa7765e8b",
+    "Name": "/ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+    "Image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+    "Config": {
+      "Hostname": "eabfa88dd20d",
+      "Domainname": "",
+      "User": "1000:1000",
+      "AttachStdin": true,
+      "AttachStdout": true,
+      "AttachStderr": true,
+      "ExposedPorts": {
+        "8443/tcp": {}
+      },
+      "Tty": false,
+      "OpenStdin": true,
+      "StdinOnce": true,
+      "Env": [
+        "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "NODE_VERSION=24.19.0",
+        "YARN_VERSION=1.22.22"
+      ],
+      "Cmd": [
+        "/candidate-edge.mjs"
+      ],
+      "Image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+      "Volumes": null,
+      "WorkingDir": "",
+      "Entrypoint": [
+        "node"
+      ],
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "edge",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      }
+    },
+    "HostConfig": {
+      "Binds": null,
+      "ContainerIDFile": "",
+      "LogConfig": {
+        "Type": "local",
+        "Config": {
+          "max-file": "3",
+          "max-size": "10m"
+        }
+      },
+      "NetworkMode": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+      "PortBindings": {
+        "8443/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18443"
+          }
+        ]
+      },
+      "RestartPolicy": {
+        "Name": "no",
+        "MaximumRetryCount": 0
+      },
+      "AutoRemove": false,
+      "VolumeDriver": "",
+      "VolumesFrom": null,
+      "ConsoleSize": [
+        0,
+        0
+      ],
+      "CapAdd": null,
+      "CapDrop": [
+        "ALL"
+      ],
+      "CgroupnsMode": "private",
+      "Dns": null,
+      "DnsOptions": [],
+      "DnsSearch": [],
+      "ExtraHosts": null,
+      "GroupAdd": null,
+      "IpcMode": "private",
+      "Cgroup": "",
+      "Links": null,
+      "OomScoreAdj": 0,
+      "PidMode": "",
+      "Privileged": false,
+      "PublishAllPorts": false,
+      "ReadonlyRootfs": true,
+      "SecurityOpt": [
+        "no-new-privileges:true"
+      ],
+      "UTSMode": "",
+      "UsernsMode": "",
+      "ShmSize": 67108864,
+      "Runtime": "runc",
+      "Isolation": "",
+      "CpuShares": 0,
+      "Memory": 134217728,
+      "NanoCpus": 0,
+      "CgroupParent": "",
+      "BlkioWeight": 0,
+      "BlkioWeightDevice": [],
+      "BlkioDeviceReadBps": [],
+      "BlkioDeviceWriteBps": [],
+      "BlkioDeviceReadIOps": [],
+      "BlkioDeviceWriteIOps": [],
+      "CpuPeriod": 0,
+      "CpuQuota": 0,
+      "CpuRealtimePeriod": 0,
+      "CpuRealtimeRuntime": 0,
+      "CpusetCpus": "",
+      "CpusetMems": "",
+      "Devices": [],
+      "DeviceCgroupRules": null,
+      "DeviceRequests": null,
+      "MemoryReservation": 0,
+      "MemorySwap": 268435456,
+      "MemorySwappiness": null,
+      "OomKillDisable": null,
+      "PidsLimit": 64,
+      "Ulimits": [],
+      "CpuCount": 0,
+      "CpuPercent": 0,
+      "IOMaximumIOps": 0,
+      "IOMaximumBandwidth": 0,
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/remote-edge.mjs",
+          "Target": "/candidate-edge.mjs",
+          "ReadOnly": true
+        }
+      ],
+      "MaskedPaths": [
+        "/proc/acpi",
+        "/proc/asound",
+        "/proc/interrupts",
+        "/proc/kcore",
+        "/proc/keys",
+        "/proc/latency_stats",
+        "/proc/sched_debug",
+        "/proc/scsi",
+        "/proc/timer_list",
+        "/proc/timer_stats",
+        "/sys/devices/virtual/powercap",
+        "/sys/firmware"
+      ],
+      "ReadonlyPaths": [
+        "/proc/bus",
+        "/proc/fs",
+        "/proc/irq",
+        "/proc/sys",
+        "/proc/sysrq-trigger"
+      ]
+    },
+    "Mounts": [
+      {
+        "Type": "bind",
+        "Source": "/srv/ido/mobile-candidate-v1/release/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/remote-edge.mjs",
+        "Destination": "/candidate-edge.mjs",
+        "Mode": "",
+        "RW": false,
+        "Propagation": "rprivate"
+      }
+    ],
+    "NetworkSettings": {
+      "SandboxID": "99ed3970c832724ce14bb2a77ccfdd69980beeb59bb79e74885e9be36b114e7e",
+      "SandboxKey": "/var/run/docker/netns/99ed3970c832",
+      "Ports": {
+        "8443/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18443"
+          }
+        ]
+      },
+      "Networks": {
+        "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend": {
+          "IPAMConfig": null,
+          "Links": null,
+          "Aliases": [
+            "edge"
+          ],
+          "DriverOpts": null,
+          "GwPriority": 0,
+          "NetworkID": "d167d9f5c1e3fbd3b3bb6cdac29095189d1f6ae0a6fe82401a04faf3deca7c6e",
+          "EndpointID": "bd840ca079b3f5cf8566bc0fc2002bc6a4343f64f1595feb88e54c2834b44799",
+          "Gateway": "",
+          "IPAddress": "172.19.0.2",
+          "MacAddress": "ba:f9:cf:5d:30:96",
+          "IPPrefixLen": 16,
+          "IPv6Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "DNSNames": [
+            "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+            "edge",
+            "eabfa88dd20d"
+          ]
+        },
+        "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge": {
+          "IPAMConfig": null,
+          "Links": null,
+          "Aliases": [
+            "edge"
+          ],
+          "DriverOpts": null,
+          "GwPriority": 0,
+          "NetworkID": "5baa51951b1ba22b05fe8e8ec459c10480aad088045989e104afc9d124207d16",
+          "EndpointID": "04d75e528a7adfa47a56c658cd5d4519d36b2ee563ce0fe4a0ab3a24832083f4",
+          "Gateway": "172.18.0.1",
+          "IPAddress": "172.18.0.2",
+          "MacAddress": "56:29:0b:5b:c5:56",
+          "IPPrefixLen": 16,
+          "IPv6Gateway": "",
+          "GlobalIPv6Address": "",
+          "GlobalIPv6PrefixLen": 0,
+          "DNSNames": [
+            "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+            "edge",
+            "eabfa88dd20d"
+          ]
+        }
+      }
+    },
+    "State": {
+      "Status": "running",
+      "Running": true,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 833,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-09-07T18:56:50.743442393Z",
+      "FinishedAt": "0001-01-01T00:00:00Z"
+    }
+  },
+  "liveNetworks": {
+    "edge": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+      "Id": "5baa51951b1ba22b05fe8e8ec459c10480aad088045989e104afc9d124207d16",
+      "Created": "2026-09-07T18:56:44.140380739Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.18.0.0/16",
+            "Gateway": "172.18.0.1"
+          }
+        ]
+      },
+      "Internal": false,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "edge",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {
+        "eabfa88dd20d4234fc8d7d1a096921080d4995f7e00d00b64c3f7e2aa7765e8b": {
+          "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+          "EndpointID": "04d75e528a7adfa47a56c658cd5d4519d36b2ee563ce0fe4a0ab3a24832083f4",
+          "MacAddress": "56:29:0b:5b:c5:56",
+          "IPv4Address": "172.18.0.2/16",
+          "IPv6Address": ""
+        }
+      },
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.18.0.0/16": {
+              "IPsInUse": 4,
+              "DynamicIPsAvailable": 65532
+            }
+          }
+        }
+      }
+    },
+    "backend": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-backend",
+      "Id": "d167d9f5c1e3fbd3b3bb6cdac29095189d1f6ae0a6fe82401a04faf3deca7c6e",
+      "Created": "2026-09-07T18:56:44.410573723Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.19.0.0/16",
+            "Gateway": "172.19.0.1"
+          }
+        ]
+      },
+      "Internal": true,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "backend",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {
+        "eabfa88dd20d4234fc8d7d1a096921080d4995f7e00d00b64c3f7e2aa7765e8b": {
+          "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-edge",
+          "EndpointID": "bd840ca079b3f5cf8566bc0fc2002bc6a4343f64f1595feb88e54c2834b44799",
+          "MacAddress": "ba:f9:cf:5d:30:96",
+          "IPv4Address": "172.19.0.2/16",
+          "IPv6Address": ""
+        }
+      },
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.19.0.0/16": {
+              "IPsInUse": 4,
+              "DynamicIPsAvailable": 65532
+            }
+          }
+        }
+      }
+    },
+    "app-data": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-data",
+      "Id": "c14892a9702b4ee0fa771aefe000d86158d344e9bd5ee22d2c3ad5b5a4e6fdad",
+      "Created": "2026-09-07T18:56:44.656004789Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.20.0.0/16",
+            "Gateway": "172.20.0.1"
+          }
+        ]
+      },
+      "Internal": true,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "app-data",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {},
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.20.0.0/16": {
+              "IPsInUse": 3,
+              "DynamicIPsAvailable": 65533
+            }
+          }
+        }
+      }
+    },
+    "identity-data": {
+      "Name": "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-data",
+      "Id": "e826b4ed7c09ab97bf0d67c9578d8c51966f7d896c4db1fad3af50cdbc04a80c",
+      "Created": "2026-09-07T18:56:44.915395065Z",
+      "Scope": "local",
+      "Driver": "bridge",
+      "EnableIPv4": true,
+      "EnableIPv6": false,
+      "IPAM": {
+        "Driver": "default",
+        "Options": {},
+        "Config": [
+          {
+            "Subnet": "172.21.0.0/16",
+            "Gateway": "172.21.0.1"
+          }
+        ]
+      },
+      "Internal": true,
+      "Attachable": false,
+      "Ingress": false,
+      "ConfigFrom": {
+        "Network": ""
+      },
+      "ConfigOnly": false,
+      "Options": {
+        "com.docker.network.enable_ipv4": "true",
+        "com.docker.network.enable_ipv6": "false"
+      },
+      "Labels": {
+        "io.ido.mobile-candidate-deployment": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "io.ido.mobile-candidate-role": "identity-data",
+        "io.ido.mobile-candidate-runtime": "linux-v1"
+      },
+      "Containers": {},
+      "Status": {
+        "IPAM": {
+          "Subnets": {
+            "172.21.0.0/16": {
+              "IPsInUse": 3,
+              "DynamicIPsAvailable": 65533
+            }
+          }
+        }
+      }
+    }
+  },
+  "actualProxyAddress": "172.19.0.2"
+}
