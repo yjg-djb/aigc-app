@@ -23,4 +23,12 @@ describe("local candidate process boundary", () => {
   it.each([{ issuer: "https://remote.invalid" }, { issuer: identity.issuer + "?redirect=private" }, { issuer: identity.issuer.replace("54322", "65536") }, { audience: "ido-web" }])("rejects noncandidate identity endpoints or audience: %j", change => {
     expect(() => localCandidateEnvironment({ ...input, identity: { ...identity, ...change } })).toThrow("LOCAL_CANDIDATE_IDENTITY_INVALID");
   });
+  const keycloak = { provider: "keycloak" as const, issuer: `http://127.0.0.1:54322/realms/ido-candidate-${"d".repeat(32)}`, audience: "ido-app-api" };
+  it("uses the real local Keycloak issuer and certs endpoint with the App audience", () => {
+    expect(localCandidateEnvironment({ ...input, identity: keycloak })).toMatchObject({ OIDC_ISSUER_URL: keycloak.issuer, OIDC_AUDIENCE: "ido-app-api", OIDC_JWKS_URL: `${keycloak.issuer}/protocol/openid-connect/certs` });
+  });
+  it.each([{ issuer: keycloak.issuer.replace("127.0.0.1", "remote.invalid") }, { issuer: keycloak.issuer.replace("ido-candidate-" + "d".repeat(32), "ido-staging") },
+    { issuer: keycloak.issuer + "?secret=value" }, { audience: "ido-web" }, { issuer: keycloak.issuer.replace("54322", "65536") }])("refuses nonowned real identity input: %j", change => {
+    expect(() => localCandidateEnvironment({ ...input, identity: { ...keycloak, ...change } })).toThrow("LOCAL_CANDIDATE_IDENTITY_INVALID");
+  });
 });
