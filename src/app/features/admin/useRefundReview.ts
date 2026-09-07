@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { refundReadError, type RefundOperation, type RefundReviewApi, type RefundReviewCommand } from "./wechatpayRefundApi";
+import { refundReadError, type RefundOperation, type RefundReviewApi, type RefundReviewCommand } from "./refundReviewApi";
 
 interface Intent { readonly command: RefundReviewCommand; readonly accepted: boolean; }
 export function useRefundReview(api: RefundReviewApi) {
