@@ -103,6 +103,10 @@ python3 -I -B verify-image-bundle.py --archive images.tar
 
 `linux-credentials.py`从固定systemd credential路径有界读取四个启动密码，使用逐级目录描述符拒绝链接/错误权限/文件变化，验证精确执行ID及schema，再提供与DJ一致的角色stdin帧。默认CLI只预览，不输出密码、不创建资源；完整监督器、TLS和systemd解密仍待装配。[实现、18项本地Linux验证及后续顺序](../../docs/design/IDO消费者移动端-6.3-DNLinux启动凭据输入与文件边界-2026-09-08.md)。
 
+## Linux私有TLS输入（DO）
+
+`linux-tls.py`从固定tls credential读取，外置CA摘要绑定，通过匿名memfd与MemoryBIO实际校验证书链、私钥、精确SAN和有效期，不开放端口或修改系统信任库。TLS18项＋原密码18项本地Linux通过。[DO实现与验证](../../docs/design/IDO消费者移动端-6.3-DOLinux私有TLS凭据与内存握手验证-2026-09-08.md)。其固定staging来源帧需要后续显式远端代理适配，现有本地入口仍仅接受回环，不能直接部署。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。

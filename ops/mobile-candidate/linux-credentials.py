@@ -8,6 +8,7 @@ import sys
 
 CREDENTIAL_DIRECTORY = "/run/credentials/ido-mobile-candidate-v1.service"
 LIMIT = 4096
+FILE_LIMITS = {"runtime": LIMIT, "tls": 32768}
 NAMES = ("CANDIDATE_APP_DB_PASSWORD", "CANDIDATE_IDENTITY_DB_PASSWORD", "CANDIDATE_A_PASSWORD", "CANDIDATE_B_PASSWORD")
 ROLE_KEYS = {"app-db": (0,), "identity-db": (1,), "api": (0,), "identity": (1, 2, 3)}
 
@@ -82,14 +83,14 @@ def parse_credentials(raw, expected_id):
         raise CredentialError("CREDENTIAL_JSON_INVALID") from None
 
 
-def check_metadata(item, uid, directory=False):
+def check_metadata(item, uid, directory=False, maximum=LIMIT):
     if item.st_uid not in (0, uid):
         raise CredentialError("CREDENTIAL_OWNER_INVALID")
     if directory:
         if not stat.S_ISDIR(item.st_mode) or stat.S_IMODE(item.st_mode) & 0o022:
             raise CredentialError("CREDENTIAL_DIRECTORY_UNSAFE")
     elif (not stat.S_ISREG(item.st_mode) or stat.S_IMODE(item.st_mode) & 0o177
-          or item.st_nlink != 1 or not 1 <= item.st_size <= LIMIT):
+          or item.st_nlink != 1 or not 1 <= item.st_size <= maximum):
         raise CredentialError("CREDENTIAL_FILE_UNSAFE")
 
 
@@ -98,9 +99,11 @@ def identity(item):
             item.st_size, item.st_mtime_ns, item.st_ctime_ns)
 
 
-def read_credentials(expected_id):
+def read_private_credential(name):
     """Walk fixed directories by fd; no symlink following and no inherited path override."""
-    execution_id(expected_id)
+    if not isinstance(name, str) or name not in FILE_LIMITS:
+        raise CredentialError("CREDENTIAL_NAME_INVALID")
+    maximum = FILE_LIMITS[name]
     if sys.platform != "linux":
         raise CredentialError("CREDENTIAL_LINUX_REQUIRED")
     descriptors = []
@@ -116,20 +119,20 @@ def read_credentials(expected_id):
             descriptors.append(parent)
             check_metadata(os.fstat(parent), uid, directory=True)
         # NONBLOCK avoids hanging before fstat if a FIFO was substituted for the credential.
-        handle = os.open("runtime", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=parent)
+        handle = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=parent)
         descriptors.append(handle)
         before = os.fstat(handle)
-        check_metadata(before, uid)
-        while len(raw) <= LIMIT:
-            chunk = os.read(handle, min(1024, LIMIT + 1 - len(raw)))
+        check_metadata(before, uid, maximum=maximum)
+        while len(raw) <= maximum:
+            chunk = os.read(handle, min(1024, maximum + 1 - len(raw)))
             if not chunk:
                 break
             raw.extend(chunk)
         after = os.fstat(handle)
-        at_path = os.stat("runtime", dir_fd=parent, follow_symlinks=False)
+        at_path = os.stat(name, dir_fd=parent, follow_symlinks=False)
         if identity(before) != identity(after) or identity(after) != identity(at_path) or len(raw) != before.st_size:
             raise CredentialError("CREDENTIAL_CHANGED_DURING_READ")
-        return parse_credentials(raw, expected_id)
+        return bytearray(raw)
     except CredentialError:
         raise
     except (OSError, ValueError):
@@ -138,6 +141,15 @@ def read_credentials(expected_id):
         raw[:] = b"\0" * len(raw)
         for handle in reversed(descriptors):
             os.close(handle)
+
+
+def read_credentials(expected_id):
+    execution_id(expected_id)
+    raw = read_private_credential("runtime")
+    try:
+        return parse_credentials(raw, expected_id)
+    finally:
+        raw[:] = b"\0" * len(raw)
 
 
 def target_matches():
