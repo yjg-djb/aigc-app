@@ -26,7 +26,7 @@ it("derives only an owned opaque object key and a protected content route", () =
 it("checks authority before and after bounded object access and returns independent bytes", async () => {
   const s = setup(), result = await s.service.read(user, id);
   expect(s.repository.authorize).toHaveBeenCalledTimes(2); expect(s.reader.read).toHaveBeenCalledWith(record.objectKey, { signal: expect.any(AbortSignal), maxBytes: AI_PRIVATE_RESULT_MAX_BYTES });
-  expect(result.bytes).toEqual(bytes); expect(result.bytes).not.toBe(bytes); expect(Object.keys(result)).toEqual(["bytes", "contentType"]);
+  expect(result.bytes).toEqual(bytes); expect(result.bytes).not.toBe(bytes); expect(Object.keys(result)).toEqual(["bytes", "contentType", "expiresAt"]); expect(result.expiresAt).toBe(descriptor.expiresAt);
 });
 it("does not access storage for an unauthorized owner", async () => {
   const s = setup(); vi.mocked(s.repository.authorize).mockRejectedValue(privateResultError());

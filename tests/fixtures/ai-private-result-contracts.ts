@@ -9,6 +9,10 @@ import { aiPrivateResultCandidateMigration as candidate } from "../../server/sto
 import { createPostgresPrivateResultRepository } from "../../server/storage/postgres/ai-private-result-repository.ts";
 import { createPrivateResultService } from "../../server/orchestration/ai-private-result-service.ts";
 import { syntheticPrivateS3 } from "./private-result-s3.ts";
+import { createServer } from "node:http";
+import { createPrivateResultCandidateRoutes } from "../../server/api/routes/ai-private-result-candidate-routes.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createAiPrivateResultController } from "../../apps/mobile/src/shared/ai/aiPrivateResultController.ts";
 
 export function registerAiPrivateResultContracts() {
   const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -16,8 +20,8 @@ export function registerAiPrivateResultContracts() {
     let database: Database;
     beforeAll(async () => { database = createPostgresDatabase({ connectionString: databaseUrl! }); await applyPostgresMigrations(database, [...postgresSchemaMigrations, candidate]); });
     afterAll(async () => { await database?.close(); });
-    async function setup() {
-      const userId = randomUUID(), generationId = randomUUID(), bytes = Buffer.from("synthetic private result"); let elapsed = 0;
+    async function setup(bytes = Buffer.from("synthetic private result")) {
+      const userId = randomUUID(), generationId = randomUUID(); let elapsed = 0;
       const value: PrivateResultDescriptor = { userId, generationId, byteLength: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), contentType: "image/png", expiresAt: new Date(Date.now() + 60000).toISOString() };
       await database.query("insert into profiles(id,display_name) values($1::uuid,'Synthetic private owner')", [userId]);
       // Completed-result authority is the synthetic boundary; no provider or main worker is invoked.
@@ -32,6 +36,52 @@ export function registerAiPrivateResultContracts() {
       const repository = createPostgresPrivateResultRepository(timed), service = createPrivateResultService(repository, { read: async () => bytes });
       return { value, bytes, repository, service, advance: () => { elapsed = 120; } };
     }
+    it.each(["owner", "foreign", "lost-ack", "expired"] as const)("mobile authenticated HTTP preview and PostgreSQL authority: %s", async scenario => {
+      const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+      const s = await setup(bytes); await s.repository.register(s.value);
+      const actor = scenario === "foreign" ? randomUUID() : s.value.userId;
+      let writes = 0;
+      const route = createPrivateResultCandidateRoutes({ service: s.service, authenticate: async req => {
+        // Synthetic authentication boundary; the real HTTP/client/route/DB path remains exercised.
+        expect(req.headers.authorization).toBe(`Bearer ${actor}`); return { accountId: actor };
+      } });
+      const server = createServer((req, res) => {
+        void route({ req, res, url: new URL(req.url!, "http://127.0.0.1") }).then(handled => { if (!handled) { res.statusCode = 404; res.end(); } }, (error: unknown) => {
+          const status = error && typeof error === "object" && "statusCode" in error ? Number(error.statusCode) : 500;
+          res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify({ code: "SYNTHETIC_PRIVATE_ERROR" }));
+        });
+      });
+      await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+      const address = server.address(); if (!address || typeof address === "string") throw Error("SYNTHETIC_HTTP_ADDRESS_INVALID");
+      const binding = `synthetic-private-${actor}`;
+      const api = createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${address.port}`, timeoutMs: 5000 }, metadata: { platform: "ios", version: "synthetic" },
+        sessionProvider: { readAccessSession: async () => ({ accessToken: actor, sessionBinding: binding }), recoverAccessSession: async () => null },
+        fetchImplementation: async (url, init) => {
+          const response = await fetch(url, init);
+          if (init?.method === "DELETE" && ++writes === 1 && scenario === "lost-ack") { await response.body?.cancel(); throw Error("SYNTHETIC_ACK_LOST_AFTER_COMMIT"); }
+          return response;
+        },
+      });
+      const mobile = createAiPrivateResultController({ client: api, generationId: s.value.generationId, sessionBinding: binding, currentSessionBinding: () => binding });
+      try {
+        if (scenario === "expired") s.advance();
+        await mobile.load();
+        if (scenario === "foreign" || scenario === "expired") {
+          expect(mobile.getState()).toEqual({ phase: "unavailable", dataUri: null });
+          expect(writes).toBe(0); return;
+        }
+        expect(mobile.getState()).toEqual({ phase: "ready", dataUri: `data:image/png;base64,${bytes.toString("base64")}` });
+        mobile.askRemoval(); expect(mobile.getState().dataUri).toBeNull(); await mobile.remove();
+        if (scenario === "lost-ack") {
+          expect(mobile.getState().phase).toBe("unknown");
+          await expect(s.service.read(actor, s.value.generationId)).rejects.toMatchObject({ statusCode: 404 });
+          await mobile.load(); expect(mobile.getState().phase).toBe("unknown"); await mobile.remove(); expect(writes).toBe(2);
+        }
+        expect(mobile.getState()).toEqual({ phase: "revoked", dataUri: null });
+        await expect(api.request(privateResultPath(s.value.generationId), { auth: "required", responseType: "private-image" })).rejects.toMatchObject({ status: 404 });
+        expect((await database.query("select state from ai_private_results where generation_id=$1::uuid", [s.value.generationId])).rows[0]!.state).toBe("revoked");
+      } finally { mobile.dispose(); server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
+    });
     it("installs only the explicit candidate and preserves the 93-entry runtime manifest", async () => {
       expect(postgresSchemaMigrations).toHaveLength(93); expect(postgresSchemaMigrations.at(-1)!.id).toBe("0093_ai_generation_job_state_authority");
       expect((await applyPostgresMigrations(database, [...postgresSchemaMigrations, candidate])).applied).toEqual([]);

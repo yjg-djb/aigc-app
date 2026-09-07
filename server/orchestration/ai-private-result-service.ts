@@ -28,7 +28,7 @@ export function createPrivateResultService(repository: PrivateResultRepository, 
           // Final authority check is the read's authorization point; no bytes or storage URL are exposed before it.
           const current = await repository.authorize(userId, id); check();
           if (current.objectKey !== result.objectKey || current.sha256 !== result.sha256 || current.contentType !== result.contentType || current.byteLength !== result.byteLength || current.expiresAt !== result.expiresAt) throw privateResultError();
-          return { bytes, contentType: result.contentType };
+          return { bytes, contentType: result.contentType, expiresAt: current.expiresAt };
         })()]);
       } catch (cause) { if (cause instanceof PrivateResultError) throw cause; throw Object.assign(privateResultError("AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE", 503), { cause }); }
       finally { clearTimeout(timer); signal?.removeEventListener("abort", stop); }

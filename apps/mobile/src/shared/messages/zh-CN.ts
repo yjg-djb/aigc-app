@@ -1,4 +1,16 @@
 export const zhCN = {
+  aiPrivateResult: {
+    title: "私有生成结果", imageLabel: "本次 AI 生成结果", load: "读取私有结果", refresh: "重新读取", remove: "撤销结果访问",
+    confirm: "确认撤销访问", cancel: "保留访问", retryRemoval: "再次确认撤权",
+    confirmBody: "撤销后将不能再读取此结果，无法恢复。已保存到其他位置的图片不会被追回。",
+    scope: "AI 生成内容。预览仅在当前页面短时展示，离开或退后台会收起；撤销访问不代表存储文件已物理清除。",
+    states: {
+      idle: "读取时会验证当前账号与结果权限。", loading: "正在验证并读取私有结果…", ready: "已读取本人结果，预览稍后自动收起。",
+      confirming: "确认撤销此结果的访问权限？", deleting: "正在请求服务端撤销访问…", unknown: "尚未确认撤权结果，预览已收起。可沿原结果再次确认。",
+      revoked: "服务端已确认撤销访问。", unavailable: "结果暂不可访问，可能已到期、撤权或当前账号无权限。",
+      error: "图片未能显示，请检查网络后重新读取。", paused: "预览已收起。需要查看时请重新读取。",
+    },
+  },
   accountOverview: {
     eyebrow: "账号与隐私", title: "管理你的账号信息", body: "查看账号资料、隐私偏好与申请记录。保存后会重新读取最新状态。数据副本、下载、注销和身份中心管理入口暂未开放。",
     securityTitle: "密码与双重验证", securityBody: "密码、验证器和登录设备由身份中心管理。管理入口暂未开放；当前可用的登录、刷新和退出操作位于本页上方。",
@@ -88,7 +100,7 @@ export const zhCN = {
   },
   aiWorkspace: {
     title: "创作工作区", subtitle: "查看属于你的创作任务，随时回来继续查看进度。",
-    creationTitle: "生成创作暂未开放", creationBody: "当前可以整理设计草稿和查看已有生成任务。方向生成、新生成任务、任务取消和结果预览将在服务开放后提供。",
+    creationTitle: "生成创作暂未开放", creationBody: "当前可以整理设计草稿和查看已有生成任务。已有私有结果可在服务开放后预览；新生成任务和任务取消暂未开放。",
     loadingAccount: "正在验证账号", loadingAccountBody: "完成验证后，可以读取你的创作任务。",
     signInTitle: "登录后查看创作任务", signInBody: "任务内容仅向所属账号开放。",
     verifyTitle: "请重新验证账号", verifyBody: "完成验证后再查看任务状态。",
@@ -102,7 +114,7 @@ export const zhCN = {
     limitBody: "本轮查看已结束，可以重新读取最新进度。", stoppedBody: "已停止自动查看，服务端任务可能仍在执行。",
     unknownTitle: "任务状态尚未确认", unknownBody: "当前没有可验证的任务状态，请重新读取。",
     statusLabel: "任务状态", taskLabel: "当前任务", errorCode: "问题编号", traceId: "查询编号",
-    succeededBody: "服务端已确认任务完成。当前版本尚未开放结果预览。",
+    succeededBody: "服务端已确认任务完成。支持私有访问的结果可在下方单独读取。",
     failedBody: "服务端确认本次任务未完成。重新读取不会自动创建新任务。",
     cancelledBody: "服务端已确认任务停止。", cancellingBody: "服务端正在处理停止请求，尚未确认停止。",
     queuedBody: "任务已进入服务端队列，正在等待处理。", runningBody: "服务端正在处理任务，可以停止查看并稍后回来。",

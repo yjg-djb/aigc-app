@@ -2,11 +2,13 @@ import { isMobileApiSessionRecoveryError, type MobileApiAccessSession, type Mobi
 import type { MobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "./apiError.ts";
 import { createMobileRequestLifetime } from "./requestLifetime.ts";
+import { privateImagePathPattern, readPrivateImage } from "./privateImageResponse.ts";
 
 export type MobileApiMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type MobileApiAuthMode = "none" | "optional" | "required";
 
 export type MobileApiRequestOptions = {
+  readonly responseType?: "json" | "private-image";
   readonly method?: MobileApiMethod;
   readonly body?: unknown;
   readonly headers?: Readonly<Record<string, string>>;
@@ -44,6 +46,7 @@ export type CreateMobileApiClientOptions = {
   readonly metadata: MobileApiClientMetadata;
   readonly sessionProvider?: MobileApiSessionProvider;
   readonly fetchImplementation?: typeof fetch;
+  readonly privateImageFetchImplementation?: typeof fetch;
   readonly createRequestId?: () => string;
 };
 
@@ -305,6 +308,10 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
 
     const method = requestOptions.method ?? "GET";
     const auth = requestOptions.auth ?? "required";
+    const privateImage = requestOptions.responseType === "private-image";
+    if (privateImage && (method !== "GET" || auth !== "required" || !privateImagePathPattern.test(path))) {
+      throw new MobileApiError({ kind: "configuration", code: "PRIVATE_IMAGE_REQUEST_INVALID", message: "私有图片必须通过本人结果入口读取。" });
+    }
     const idempotencyKey = validatedIdempotencyKey(requestOptions.idempotencyKey);
     if ((method === "GET" || method === "HEAD") && requestOptions.body !== undefined) {
       throw new MobileApiError({
@@ -314,6 +321,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       });
     }
     const headers = validatedHeaders(requestOptions.headers);
+    if (privateImage) { headers.set("Accept", "image/png, image/jpeg, image/webp"); headers.set("Cache-Control", "no-store"); }
     const clientRequestId = createRequestId();
     headers.set("X-Client-Platform", options.metadata.platform);
     headers.set("X-Client-Version", options.metadata.version);
@@ -351,7 +359,20 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
       try {
         const attemptHeaders = new Headers(headers);
         if (session) attemptHeaders.set("Authorization", `Bearer ${session.accessToken}`);
-        return await lifetime.wait(() => fetchImplementation(url, { method, headers: attemptHeaders, body, signal: lifetime.signal }));
+        const transport = privateImage ? options.privateImageFetchImplementation ?? fetchImplementation : fetchImplementation;
+        return await lifetime.wait(async () => {
+          const response = await transport(url, { method, headers: attemptHeaders, body, signal: lifetime.signal, ...(privateImage ? { redirect: "error", credentials: "omit", cache: "no-store" } as const : {}) });
+          if (privateImage && (lifetime.signal.aborted || response.redirected || response.url && response.url !== url)) {
+            await response.body?.cancel();
+            lifetime.assertActive();
+            throw new MobileApiError({ kind: "protocol", code: "PRIVATE_IMAGE_REDIRECT_FORBIDDEN", message: "私有图片来源不符合要求。" });
+          }
+          if (privateImage) {
+            try { lifetime.assertActive(); await assertCapturedSession(session); }
+            catch (error) { await response.body?.cancel(); throw error; }
+          }
+          return response;
+        });
       } catch (cause) {
         if (cause instanceof MobileApiError) throw cause;
         throw new MobileApiError({
@@ -376,11 +397,18 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
         && initialSession
         && canReplayAfterAuthentication(method, idempotencyKey, requestOptions.replayPolicy)
       ) {
+        if (privateImage) await lifetime.wait(async () => { await response.body?.cancel(); });
         const recoveredSession = await lifetime.wait(() => recoverAccessSession(initialSession));
         if (recoveredSession) response = await send(recoveredSession);
       }
-      if (!response.ok) await lifetime.wait(() => throwResponseError(response));
-      const data = await lifetime.wait(() => parsedResponse(response)) as T;
+      if (!response.ok) {
+        if (privateImage) {
+          await lifetime.wait(async () => { await response.body?.cancel(); });
+          throw new MobileApiError({ kind: response.status === 401 ? "authentication" : "server", code: errorCodeForStatus(response.status), status: response.status, message: "私有结果暂不可访问，请重新读取。", retryable: response.status >= 500 });
+        }
+        await lifetime.wait(() => throwResponseError(response));
+      }
+      const data = await lifetime.wait(() => privateImage ? readPrivateImage(response, lifetime.signal) : parsedResponse(response)) as T;
       await assertCapturedSession(initialSession);
       lifetime.assertActive();
       return {

@@ -5,7 +5,7 @@ const failure = (code: string, statusCode: number) => Object.assign(new Error("ç
 /** Explicit candidate; neither a public object URL nor registration route is exposed. */
 export function createPrivateResultCandidateRoutes(dependencies: {
   readonly service: {
-    read(userId: string, id: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array; readonly contentType: keyof typeof extensions }>;
+    read(userId: string, id: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array; readonly contentType: keyof typeof extensions; readonly expiresAt: string }>;
     revoke(userId: string, id: string): Promise<void>;
   };
   authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
@@ -25,6 +25,7 @@ export function createPrivateResultCandidateRoutes(dependencies: {
         const result = await dependencies.service.read(actor.accountId, id, controller.signal);
         if (controller.signal.aborted) throw failure("AI_PRIVATE_RESULT_STOPPED", 499);
         res.setHeader("Content-Type", result.contentType); res.setHeader("Content-Length", result.bytes.byteLength);
+        res.setHeader("X-AI-Result-Expires-At", result.expiresAt);
         res.setHeader("Content-Disposition", `inline; filename="${id}.${extensions[result.contentType]}"`);
         res.statusCode = 200; res.end(result.bytes);
       }

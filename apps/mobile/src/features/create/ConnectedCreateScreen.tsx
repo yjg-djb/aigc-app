@@ -7,6 +7,8 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { normalizedAiTaskReference, presentAiTask, resolveAiTaskSession } from "./aiTaskPresentation.ts";
 import { useAiTaskRecovery } from "./useAiTaskRecovery.ts";
 import { AiDesignDraftWorkspace } from "./AiDesignDraftWorkspace.tsx";
+import { AiPrivateResultPanel } from "./AiPrivateResultPanel.tsx";
+import { privateResultContentPath } from "../../shared/ai/aiPrivateResultController.ts";
 
 const copy = zhCN.aiWorkspace;
 
@@ -60,6 +62,8 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
                 {presentation.observing || presentation.reading ? <Action label={copy.pause} onPress={tasks.pause} secondary /> : null}
               </View>
             </View> : null}
+            {boundary.binding && session.account?.profile.accountStatus === "active" && tasks.state.phase === "terminal" && tasks.state.job?.status === "succeeded" && tasks.state.job.imageUrl === privateResultContentPath(tasks.state.job.id)
+              ? <AiPrivateResultPanel key={`${boundary.binding}:${tasks.state.job.id}`} binding={boundary.binding} generationId={tasks.state.job.id} /> : null}
             <View style={styles.card}>
               <Text accessibilityRole="header" style={styles.cardTitle}>{copy.taskTitle}</Text>
               <Text style={styles.body}>{copy.taskBody}</Text>

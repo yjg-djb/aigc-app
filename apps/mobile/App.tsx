@@ -43,6 +43,10 @@ import { zhCN } from "./src/shared/messages/zh-CN";
 import { colors } from "./src/shared/theme/tokens";
 import { BottomEntryBar } from "./src/shared/ui/BottomEntryBar";
 import { NavigationStatusNotice, type NavigationStatusMessage } from "./src/shared/ui/NavigationStatusNotice";
+import { privateImageFetch } from "./src/platform/network/privateImageFetch.ts";
+import { registerPrivateImageTransport } from "./src/shared/api/mobileApi.ts";
+
+registerPrivateImageTransport(privateImageFetch);
 
 export default function App() {
   return <MobileSessionProvider><ConsumerApp /></MobileSessionProvider>;

@@ -4771,3 +4771,4 @@ test("keeps public product variant and review continuation strict, bounded, obse
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/accessibilityState=\{\{ busy:loading,disabled:loading \}\}/);
   assert.match(view,/当前最多保留前 \$\{maxLoaded\} 条真实评价/);assert.match(view,/错误码：\{failure\.code\}/);
 });
+import "./ai-private-result.test.mjs";
