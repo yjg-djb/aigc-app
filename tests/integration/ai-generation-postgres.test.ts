@@ -11,6 +11,7 @@ import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-m
 import { registerCreativeAgentSubmissionContracts } from "../fixtures/creative-agent-submission-contracts.ts";
 import { registerAiPrivateRecoveryContracts } from "../fixtures/ai-private-recovery-contracts.ts";
 import { registerAiPrivateOperationsContracts } from "../fixtures/ai-private-operations-contracts.ts";
+import { registerAiPrivateLifecycleContracts } from "../fixtures/ai-private-lifecycle-contracts.ts";
 import { registerAiPrivateResultContracts } from "../fixtures/ai-private-result-contracts.ts";
 import { registerAiPrivatePublicationContracts } from "../fixtures/ai-private-publication-contracts.ts";
 import { registerAiPrivateCleanupContracts } from "../fixtures/ai-private-cleanup-contracts.ts";
@@ -310,3 +311,4 @@ registerAiPrivatePublicationContracts();
 registerAiPrivateCleanupContracts();
 registerAiPrivateRecoveryContracts();
 registerAiPrivateOperationsContracts();
+registerAiPrivateLifecycleContracts();
