@@ -162,3 +162,9 @@ DP完成19项新增合同、15项实际本机容器检查和仓库回归；本�
 `linux-runtime.py`默认无访问预览；`--edge-bootstrap`只生成代理启动配置，`--render`生成绑定执行ID/实际代理IPv4/审定CA摘要的五服务公开计划，`--check`从调用者提供的有界stdin和截止内验证原字节摘要与可信模板重建结果。没有Docker执行入口；仅有合法私有IP不代表容器归属已验证。
 
 模板固定项目/主机/四镜像/同源身份/唯一回环入口/四网络/双卷及日志轮转，公开环境不含密码。8文件准备包和独立副本位于`.tmp/mobile-candidate-linux-runtime/dq-93e4714ad3dde90f`及`received-dq-93e4714ad3dde90f`，采用DP新代理摘要；它不含监督器、unit、nginx或实际凭据，不能直接部署。18项Linux合同及实际Compose解析通过；下一项监督器的可信文件、归属、启动/健康与失败关闭。[DQ证据和运行边界](../../docs/design/IDO消费者移动端-6.3-DQLinux固定运行配置与公开准备包-2026-09-08.md)。
+
+## 启动前公开挂载文件确权（DR）
+
+`linux-release.py`默认预览不访问；显式检查先核对真实Linux主机/用户，再从DQ可信模板取得四个固定文件。沿固定release目录逐层nofollow打开，检查所有者/写权限、普通单链接文件、大小和摘要；保留句柄供后续启动前`recheck()`识别目录/文件替换，结束须`close()`。只验证四个宿主公开输入，Docker实际挂载、运行配置及整包归属仍须执行层核对。
+
+19项实际Linux测试在独立`/srv` tmpfs及网络命名空间通过，未改宿主目录、读取凭据或启动Docker。本机Ubuntu尚无Docker连接，完整Linux监督器联测未通过。[DR证据与下一项](../../docs/design/IDO消费者移动端-6.3-DRLinux挂载输入确权与替换防护-2026-09-08.md)。
