@@ -150,3 +150,9 @@ API在宿主机独立Node子进程运行，通过既有`startLocalCandidate`启�
 成功报告必须包含所有验收项、`cleanupVerified=true`与无错误。失败返回非零退出码、受限错误码和清理结果。临时Docker错误诊断只保留在`.tmp/candidate-docker-failure.log`，会替换本次环境密码及64位十六进制串；它不是验收成功依据。
 
 DF审定源码、DG本地镜像、DH回环HTTPS/正式Keycloak及DI私有网络/持久卷/新卷恢复已分别验收。远端交付前仍需主机/资源成本实测、可移交制品、实际TLS证书、安全注入与持久备份保存/取回、远端会话和当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。
+
+## 固定staging域名代理（DP）
+
+`remote-edge.ts`为独立入口，只接受固定`https://staging.fcztcx.com`的DO校验帧；必须Host/SNI匹配，转发端口为443。`private-edge.ts`及现有本地构包器继续只接受回环来源。两入口共享有界stdin和代理实现，额外/重复字段及启动错误只输出固定错误码；超限上游响应在写出前失败，避免异步销毁与end竞态。
+
+DP完成19项新增合同、15项实际本机容器检查和仓库回归；本机传输使用合成后端与显式可信CA，不是远端OIDC或systemd验收。公开bundle/逐轮失败与成功回执见`.tmp/verification-6.3-DP/`，原DJ包未改写。远端API/Keycloak同源配置、监督生命周期、systemd解密与nginx精确接入仍待实现/验收。[DP验证与下一项](../../docs/design/IDO消费者移动端-6.3-DP固定域名代理与实际TLS传输验证-2026-09-08.md)。

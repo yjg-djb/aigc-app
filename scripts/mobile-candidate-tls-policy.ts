@@ -1,5 +1,6 @@
 import { createMobileCandidatePackage, candidateNames } from "./mobile-candidate-package.ts";
 import type { IncomingHttpHeaders } from "node:http";
+import { candidateForwardingHeaders } from "./mobile-candidate-forwarding-headers.ts";
 
 export const CANDIDATE_API_PREFIX = "/mobile-candidate/app-api";
 export const CANDIDATE_AUTH_PREFIX = "/mobile-candidate/auth";
@@ -39,15 +40,7 @@ export function candidateProxyRoute(raw: string, id: string) {
   throw Error("CANDIDATE_TLS_PATH_REJECTED");
 }
 export function candidateProxyHeaders(input: IncomingHttpHeaders, origin: string): Record<string, string | string[]> {
-  const url = candidateTlsOrigin(origin);
-  const connection = new Set(String(input.connection ?? "").toLowerCase().split(",").map(value => value.trim()));
-  const headers: Record<string, string | string[]> = {};
-  for (const [name, value] of Object.entries(input)) {
-    if (value === undefined || connection.has(name) || /^(?:host|connection|keep-alive|proxy-.*|te|trailer|transfer-encoding|upgrade|forwarded|x-forwarded-.*|x-real-ip|x-ssl-.*|ssl-client-.*|x-client-cert|traceparent|tracestate|baggage|b3|x-b3-.*|x-ot-span-context)$/u.test(name)) continue;
-    headers[name] = value;
-  }
-  return { ...headers, host: url.host, "x-forwarded-proto": "https", "x-forwarded-host": url.host,
-    "x-forwarded-port": url.port, "x-forwarded-for": "127.0.0.1", connection: "close" };
+  return candidateForwardingHeaders(input, candidateTlsOrigin(origin));
 }
 export function candidateProxyGateway(value: unknown, id: string) {
   const item = value as { Name?: string; Labels?: Record<string, string>; IPAM?: { Config?: { Gateway?: string }[] } };
