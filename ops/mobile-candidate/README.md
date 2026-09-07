@@ -68,6 +68,19 @@ node scripts/verify-mobile-candidate-handoff.mjs --python C:/Users/pp/.cache/cod
 
 最终20项真实验收、原DI模式16项兼容及主控退出后7项交付检查通过。仅在无错误且清理确认后报告`durableBackupVerified=true`，范围为`same-windows-user-local-files`。文件保留在`.tmp`，没有异地备份、定时保留或生产恢复指标；DPAPI依赖当前Windows账号，远端密钥提供方与公共证书续期仍待落实。同账号、Docker与宿主管理员在信任边界内，服务进程环境仍持有所需凭据。强行结束主控时须按随机ID复核资源，不使用prune。[DJ交付、恢复证据与边界](../../docs/design/IDO消费者移动端-6.3-DJ可移交制品与加密持久备份验收-2026-09-07.md)。
 
+## 远端只读采集与快照评估（DK）
+
+```powershell
+node scripts/verify-mobile-candidate-remote.mjs
+node scripts/verify-mobile-candidate-remote.mjs --inventory .tmp/remote-inventory.json
+```
+
+预览和评估均不联网、不部署。远端采集源码为[inspect-remote.py](./inspect-remote.py)，仅在指定Linux主机和实际系统用户一致时读取资源；可经已有Python3的stdin执行，不需要在远端保存脚本。其JSON输出应单独保存为本地输入文件。错误字段为null并保留错误列表；没有Python3或Docker读取权限时返回错误，不安装或提权。
+
+评估器最多读取64 KiB，检查输入SHA、目标、观测时间、3200 MiB可用内存、磁盘空闲、CPU/load、目录/端口/资源冲突与四个固定镜像。代理128 MiB已加入预算，仅代理拟发布127.0.0.1:18443，API/身份/PG仍零宿主端口。退出0只表示快照条件通过，2为条件未满足，1为无效输入；`deploymentReady`始终false，24小时监控、成本、入口/证书、远端密钥/重启和异地恢复等仍需独立实测。
+
+DK已完成准备工具与本地测试；ECS/Workbench的明确标签仍返回`Debugger unattached`，实际资源与费用等待用户提供只读结果，没有远端部署。[本次差异、边界与协助清单](../../docs/design/IDO消费者移动端-6.3-DK远端资源采集准备与部署差异核对-2026-09-07.md)。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。
