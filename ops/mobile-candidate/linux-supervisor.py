@@ -33,11 +33,11 @@ def require(value, code):
 class Session:
     """One in-process owner. Restart recreates containers/networks and reuses two volumes.
 
-    Process-external recovery, singleton locking and systemd integration are deliberately
-    separate acceptance work. This library never adopts preexisting containers/networks.
+    An optional locked journal records create intents and acknowledgements. Separate
+    recovery must remove journalled containers/networks before a new Session starts.
     """
     def __init__(self, execution_id, authority_sha256, credentials, tls_material, release,
-                 command=DOCKER.bounded_command, attachment=START.Attachment, health=None, cancelled=lambda: False):
+                 command=DOCKER.bounded_command, attachment=START.Attachment, health=None, cancelled=lambda: False, journal=None):
         DOCKER.RUNTIME.identifier(execution_id); DOCKER.RUNTIME.digest(authority_sha256)
         require(credentials.execution_id == execution_id and release.execution_id == execution_id, "SUPERVISOR_INPUT_BINDING")
         require(tls_material.execution_id == execution_id and tls_material.report["authoritySha256"] == authority_sha256, "SUPERVISOR_TLS_BINDING")
@@ -52,6 +52,13 @@ class Session:
         self.health = health if health is not None else HEALTH.EdgeHealth(execution_id, tls_material)
         self.state = "new"
         self.networks, self.volumes, self.containers, self.attachments, self.images = {}, {}, {}, {}, {}
+        self.journal = journal
+        if journal is not None:
+            require(journal.id == self.id and journal.pin == self.pin, "SUPERVISOR_JOURNAL_BINDING")
+            recorded = journal.snapshot
+            require(recorded is not None and recorded["status"] in ("prepared", "stopped") and recorded["pending"] is None
+                    and not recorded["resources"]["container"] and not recorded["resources"]["network"], "SUPERVISOR_RECOVERY_REQUIRED")
+            self.volumes = {role: {"Name": name} for role, name in recorded["resources"]["volume"].items()}
         self._pending_containers, self._pending_networks = {}, {}
         self._created_volume_names = set()
         self._unknown_creates = False
@@ -80,6 +87,17 @@ class Session:
         if self.state == "starting":
             self._guard()
         remaining = 30 if self._deadline is None else min(30, max(.001, self._deadline - time.monotonic()))
+        creation = args[:2] in (["container", "create"], ["network", "create"], ["volume", "create"])
+        role = None
+        if self.journal is not None:
+            self.journal.recheck()
+            if creation:
+                template = DOCKER.RUNTIME.render_template(self.id, self.pin)
+                candidate_name = args[args.index("--name") + 1] if args[0] == "container" else args[-1]
+                specs = template["compose"]["services"] if args[0] == "container" else template[args[0] + "s"]
+                role = next((key for key, item in specs.items() if item.get("container_name", item.get("name")) == candidate_name), None)
+                require(role is not None, "SUPERVISOR_CREATE_TARGET_INVALID")
+                self.journal.begin(args[0], role)
         try:
             raw = self._command(args, timeout=remaining)
             # Parsing is part of acknowledgement: even exit 0 cannot confirm a
@@ -94,6 +112,9 @@ class Session:
             elif args[:2] == ["volume", "create"]:
                 DOCKER.same(raw.decode("ascii").strip(), args[-1])
                 self._created_volume_names.add(args[-1])
+                identifier = args[-1]
+            if self.journal is not None and creation:
+                self.journal.acknowledge(args[0], role, identifier)
         except Exception:
             if args[:2] in (["container", "create"], ["network", "create"], ["volume", "create"]):
                 self._unknown_creates = True
@@ -166,6 +187,7 @@ class Session:
         self.client = DOCKER.Resources(self.id, None, self.pin, self._call)
         self._cycle += 1
         try:
+            if self.journal is not None: self.journal.status("starting")
             self.release.recheck()
             # All images and names are checked before the first Docker mutation.
             template = DOCKER.RUNTIME.render_template(self.id, self.pin)
@@ -197,6 +219,7 @@ class Session:
             self._start_role("api")
             self._wait("api", lambda _value: bool(self.health.check_api()), 90)
             self._check()
+            if self.journal is not None: self.journal.status("ready")
             self.state = "ready"
             self._events.append({"event": "all-services-ready"})
             return self.report
@@ -262,6 +285,7 @@ class Session:
                     self.client._absent("container", spec["container_name"])
                     self._pending_containers.pop(identifier)
                     self.containers.pop(role, None)
+                    if self.journal is not None: self.journal.forget("container", role, identifier)
                 except Exception:
                     errors.append("container-" + role)
             if role in self.attachments:
@@ -280,9 +304,14 @@ class Session:
                 self.client._absent("network", name)
                 self._pending_networks.pop(identifier)
                 self.networks.pop(role, None)
+                if self.journal is not None: self.journal.forget("network", role, identifier)
             except Exception:
                 errors.append("network")
         self._stop_confirmed = not errors and not self._pending_containers and not self._pending_networks and not self._unknown_creates
+        if self.journal is not None:
+            try: self.journal.status("stopped" if self._stop_confirmed else "recovery-required")
+            except Exception:
+                errors.append("journal"); self._stop_confirmed = False
         self.state = "stopped" if self._stop_confirmed else "stop-unconfirmed"
         self._events.append({"event": "stop-complete", "confirmed": self._stop_confirmed, "errors": list(errors)})
         return self.report
