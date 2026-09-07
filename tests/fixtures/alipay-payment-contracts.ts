@@ -18,6 +18,7 @@ import { registerAlipayRefundCommandContracts } from "./alipay-refund-command-co
 import { registerAlipayRefundBusinessContracts } from "./alipay-refund-business-contracts.ts";
 
 import { registerAlipayRefundCandidateContracts } from "./alipay-refund-candidate-contracts.ts";
+import { registerRefundReviewCandidateContracts } from "./refund-review-candidate-contracts.ts";
 
 export function registerAlipayPaymentContracts(context: () => { database: Database; repository: PaymentRepository; userId: string; storeId: string }) {
   registerAlipayQuerySchedulerContracts(context, target, intent);
@@ -27,6 +28,7 @@ export function registerAlipayPaymentContracts(context: () => { database: Databa
   registerAlipayRefundCommandContracts(context, target);
   registerAlipayRefundBusinessContracts(context, target);
   registerAlipayRefundCandidateContracts(context, target);
+  registerRefundReviewCandidateContracts("alipay", context, target);
   const options = { ...alipayVerifierOptions(), now: Date.now }, verifier = createAlipayPaymentNotificationVerifier(options);
   const china = (ms: number) => new Date(ms + 8 * 3600000).toISOString().slice(0, 19).replace("T", " ");
   async function target() {
