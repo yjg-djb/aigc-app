@@ -5,20 +5,30 @@ import { createDeploymentRuntime, deploymentMust as must, sha256, waitFor } from
 import { deploymentChecks } from "./mobile-candidate-deployment-checks.ts";
 import { deploymentName, deploymentExitAccepted, DEPLOYMENT_IMAGE, DEPLOYMENT_ROLE } from "./mobile-candidate-deployment-policy.ts";
 import { verifyCandidateTlsBoundary } from "./mobile-candidate-tls-checks.ts";
+import { createCandidateHandoff } from "./mobile-candidate-handoff.ts";
+import { createCandidateRecoveryStore } from "./mobile-candidate-recovery-store.ts";
 
 /** Disposable local recovery rehearsal, never an upgrade/rollback of an existing environment. */
-export async function verifyMobileCandidateDeployment(root: string, python: string, signal: AbortSignal, progress: (phase: string) => void) {
-  const id = randomBytes(16).toString("hex"), runtime = await createDeploymentRuntime(root, id, signal);
+export async function verifyMobileCandidateDeployment(root: string, python: string, signal: AbortSignal, progress: (phase: string) => void, durable = false) {
+  const id = randomBytes(16).toString("hex"), kit = durable ? await createCandidateHandoff(root, id) : undefined;
+  const runtime = await createDeploymentRuntime(root, id, signal, kit);
   const checks: string[] = [], errors: string[] = [];
   const completed = (name: string) => { checks.push(name); progress(name); };
   const secrets: NodeJS.ProcessEnv = Object.fromEntries(["CANDIDATE_APP_DB_PASSWORD", "CANDIDATE_IDENTITY_DB_PASSWORD", "CANDIDATE_A_PASSWORD", "CANDIDATE_B_PASSWORD"]
     .map(name => [name, randomBytes(32).toString("hex")]));
   const backups: { role: "app-db" | "identity-db"; bytes: Buffer }[] = [];
   let cleanupVerified = false, evidence: Record<string, unknown> = {};
+  let recovery: Awaited<ReturnType<typeof createCandidateRecoveryStore>> | undefined;
+  let durableBackupVerified = false;
   try {
+    if (kit) {
+      recovery = await createCandidateRecoveryStore(root, id, kit, secrets, python);
+      Object.assign(secrets, await recovery.environment());
+      evidence.handoff = kit; completed("hashed-public-handoff-and-protected-secret-reload");
+    }
     await runtime.initialize(); progress("starting-container-https-edge");
     const edge = await runtime.startEdge(python);
-    evidence = { origin: edge.origin, tls: edge.evidence };
+    evidence = { ...evidence, origin: edge.origin, tls: edge.evidence };
     await verifyCandidateTlsBoundary(edge, completed);
     const proxy = await runtime.one("edge");
     secrets.CANDIDATE_PROXY_ADDRESS = proxy.NetworkSettings.Networks[deploymentName(id, "backend")].IPAddress;
@@ -33,10 +43,15 @@ export async function verifyMobileCandidateDeployment(root: string, python: stri
     await runtime.verifyResources("original");
     evidence.network = await verify.network(); completed("outside-backends-denied-and-edge-databases-denied");
     const identity = await runtime.one("identity");
-    must(identity.Config.Cmd[0] === "start" && identity.Config.Env.includes("KC_HOSTNAME_STRICT=true")
+    must((kit ? identity.Config.Cmd[0] === "identity" && identity.Config.Entrypoint?.join() === "/bin/bash,/candidate-start.sh" : identity.Config.Cmd[0] === "start") && identity.Config.Env.includes("KC_HOSTNAME_STRICT=true")
       && identity.Config.Env.includes(`KC_PROXY_TRUSTED_ADDRESSES=${secrets.CANDIDATE_PROXY_ADDRESS}`)
       && (await runtime.sql("identity-db", `select ssl_required from realm where name='ido-candidate-${id}';`)).toLowerCase() === "all",
     "CANDIDATE_DEPLOYMENT_IDENTITY_CONFIG_INVALID"); completed("production-keycloak-trusts-exact-proxy-address");
+    if (kit) {
+      const serialized = JSON.stringify((await runtime.inspect()).map(item => ({ environment: item.Config.Env, command: item.Config.Cmd })));
+      must(Object.entries(secrets).filter(([name]) => name !== "CANDIDATE_PROXY_ADDRESS").every(([, value]) => value && !serialized.includes(value)), "CANDIDATE_SECRET_EXPOSED_IN_CONTAINER_CONFIG");
+      completed("stdin-secrets-absent-from-docker-config");
+    }
     await verify.publicBoundary(); completed("private-routes-host-forwarded-cookies-and-password-grant-boundary");
     const baseline = await verify.state(), address = await verify.createAddress(baseline.a.access_token, "快照前的合成地址");
     await verify.denied(baseline.b.access_token, address.id); completed("private-code-pkce-and-cross-account-isolation");
@@ -62,6 +77,7 @@ export async function verifyMobileCandidateDeployment(root: string, python: stri
     evidence.backup = { snapshotAt, writersStopped: true, storage: "bounded-process-memory", durableBackupVerified: false,
       databases: backups.map(({ role, bytes }) => ({ role, bytes: bytes.length, sha256: sha256(bytes) })) };
     completed("quiesced-two-database-custom-format-backup");
+    if (recovery) { evidence.persistedBackup = await recovery.persist(backups, snapshotAt); completed("encrypted-backup-files-synced-and-plaintext-buffers-cleared"); }
     await runtime.up(["identity", "api"], secrets); await verify.ready();
     const newer = await verify.createAddress((await verify.login("a")).access_token, "快照后的新增地址");
     must(newer.id !== address.id && (await runtime.sql("app-db", "select count(*) from addresses;")).trim() === "2",
@@ -73,8 +89,9 @@ export async function verifyMobileCandidateDeployment(root: string, python: stri
     for (const { role, bytes } of backups) {
       await waitFor(async () => (await runtime.one(role)).State.Health?.Status === "healthy", signal, "CANDIDATE_DEPLOYMENT_DATABASE_START_TIMEOUT", 60000);
       const item = await runtime.one(role), user = role === "app-db" ? "postgres" : "keycloak";
-      await runtime.binary(["container", "exec", "--interactive", item.Id, "pg_restore", "-U", user, "-d", role === "app-db" ? `ido_mobile_candidate_${id}` : "keycloak",
-        "--exit-on-error", "--no-owner", "--no-acl"], bytes);
+      const payload = recovery ? await recovery.reopen(role) : bytes;
+      try { await runtime.binary(["container", "exec", "--interactive", item.Id, "pg_restore", "-U", user, "-d", role === "app-db" ? `ido_mobile_candidate_${id}` : "keycloak",
+        "--exit-on-error", "--no-owner", "--no-acl"], payload); } finally { if (recovery) payload.fill(0); }
     }
     await runtime.up(["identity", "api"], secrets); await verify.ready(); await runtime.verifyResources("restored");
     const restored = await verify.state();
@@ -86,6 +103,11 @@ export async function verifyMobileCandidateDeployment(root: string, python: stri
       ...fingerprints(restored), baselineAddressRecovered: true, postSnapshotAddressAbsent: true,
       recoveryGateAccepted: false, scope: "same-image-local-synthetic-snapshot" };
     completed("fresh-volumes-restore-identical-identities-and-snapshot-business-state");
+    if (recovery) {
+      must(recovery.readerPids.length === 2 && new Set(recovery.readerPids).size === 2 && recovery.readerPids.every(pid => pid !== process.pid), "CANDIDATE_BACKUP_NEW_PROCESS_NOT_PROVEN");
+      evidence.backupReaders = { pids: recovery.readerPids, parentPid: process.pid, exitedBeforeRestore: true };
+      durableBackupVerified = true; completed("fresh-reader-processes-restore-encrypted-disk-backups");
+    }
     const renewed = await verify.oidc.refresh(restored.a.refresh_token);
     must(renewed.status === 200 && (await verify.oidc.refresh(restored.a.refresh_token)).status === 400, "CANDIDATE_DEPLOYMENT_RESTORED_REFRESH_FAILED");
     const session = await verify.login("b");
@@ -106,7 +128,10 @@ export async function verifyMobileCandidateDeployment(root: string, python: stri
   }
   const report = { status: errors.length === 0 && cleanupVerified ? "passed" : "blocked", executionId: id, scope: "owned-local-private-deployment-rehearsal",
     image: DEPLOYMENT_IMAGE, checks, errors, evidence, resources: runtime.resources, exits: runtime.exits, cleanupVerified,
-    durableBackupVerified: false, remoteDeploymentReady: false, cb03RecoveryGateAccepted: false, mainAppDeviceVerified: false,
+    durableBackupVerified: durableBackupVerified && errors.length === 0 && cleanupVerified, durableBackupScope: durable ? "same-windows-user-local-files" : null,
+    remoteDeploymentReady: false, cb03RecoveryGateAccepted: false, mainAppDeviceVerified: false,
     reportPath: join(runtime.directory, "report.json") };
+  if (kit && evidence.backup) evidence.backup = { ...evidence.backup as Record<string, unknown>,
+    storage: evidence.persistedBackup ? "encrypted-local-files" : "bounded-process-memory", durableBackupVerified: report.durableBackupVerified };
   await writeFile(report.reportPath, JSON.stringify(report, null, 2), { flag: "wx" }); return report;
 }

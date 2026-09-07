@@ -55,6 +55,19 @@ API镜像沿用DG固定ID，代理用已有Vite构建纯Node脚本并只读挂�
 
 这套新拓扑用于替代后续方案中直接发布后端端口的做法；DD/DH旧入口继续作为历史兼容验收保留。当前模板仍是本地演练工具，远端交付还需可移交制品、进程外保密注入、实际证书、持久备份保存/取回、容量成本和当前主App设备验收。[DI实际记录与失败修正](../../docs/design/IDO消费者移动端-6.3-DI后端隔离与持久恢复验收-2026-09-07.md)。
 
+## 可移交资料、stdin保密启动与加密备份（DJ）
+
+```powershell
+node scripts/verify-mobile-candidate-handoff.mjs
+node scripts/verify-mobile-candidate-handoff.mjs --python C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe --run
+```
+
+默认预览，无网络请求。运行时仅使用已缓存固定镜像和现有Python：为公开交付包生成10文件＋SHA清单，API/PG/Keycloak密码经stdin注入，检查Docker配置中不存在实际密码；两份PG custom备份经AES-256-GCM认证加密，写入文件并sync，再由全新读取进程解密送入新卷恢复。原DI入口继续保留内存备份模式。
+
+公开包、加密备份、DPAPI CurrentUser保护的恢复资料分别位于`.tmp/mobile-candidate-handoff/<id>`、`.tmp/mobile-candidate-backups/<id>`、`.tmp/mobile-candidate-recovery-keys/<id>`。不要把密钥资料并入公开包。清单摘要从独立报告核对；公开包含源码归档及镜像引用，不含OCI镜像二进制，Compose仍需仓库入口装配网络/卷/Realm/临时HTTPS。它不是独立远端安装包。
+
+最终20项真实验收、原DI模式16项兼容及主控退出后7项交付检查通过。仅在无错误且清理确认后报告`durableBackupVerified=true`，范围为`same-windows-user-local-files`。文件保留在`.tmp`，没有异地备份、定时保留或生产恢复指标；DPAPI依赖当前Windows账号，远端密钥提供方与公共证书续期仍待落实。同账号、Docker与宿主管理员在信任边界内，服务进程环境仍持有所需凭据。强行结束主控时须按随机ID复核资源，不使用prune。[DJ交付、恢复证据与边界](../../docs/design/IDO消费者移动端-6.3-DJ可移交制品与加密持久备份验收-2026-09-07.md)。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。

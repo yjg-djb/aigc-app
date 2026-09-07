@@ -11,6 +11,8 @@ import { assertDeploymentContainer, assertDeploymentNetwork, assertDeploymentVol
   deploymentName, deploymentLabels, deploymentImage, DEPLOYMENT_IMAGE, DEPLOYMENT_MEMBERS, DEPLOYMENT_NETWORKS,
   DEPLOYMENT_OWNER, DEPLOYMENT_ROLE, DEPLOYMENT_VOLUMES } from "./mobile-candidate-deployment-policy.ts";
 import type { DeploymentExit, DeploymentRole } from "./mobile-candidate-deployment-policy.ts";
+import { candidateSecretInput, createHandoffPackage, verifyCandidateHandoff } from "./mobile-candidate-handoff.ts";
+import type { CandidateHandoff } from "./mobile-candidate-handoff.ts";
 
 export const deploymentMust = (value: unknown, code: string) => { if (!value) throw Error(code); };
 export const sha256 = (input: string | Buffer) => createHash("sha256").update(input).digest("hex");
@@ -29,7 +31,7 @@ export async function boundedCandidateCommand(command: string, args: string[], e
     child.stdin.end(input);
   });
 }
-export async function createDeploymentRuntime(root: string, id: string, signal: AbortSignal) {
+export async function createDeploymentRuntime(root: string, id: string, signal: AbortSignal, handoff?: CandidateHandoff) {
   const env = isolatedProcessEnvironment(process.env);
   for (const [name, value] of Object.entries(process.env)) {
     if (/^(?:programfiles(?:\(x86\))?|programw6432|programdata)$/iu.test(name) && value) env[name] = value;
@@ -65,6 +67,7 @@ export async function createDeploymentRuntime(root: string, id: string, signal: 
   }
   let attached: ReturnType<typeof spawn> | undefined, attachmentEnded: Promise<number | null> | undefined;
   let edgeInput: Buffer | undefined;
+  const secretChildren = new Map<string, { child: ReturnType<typeof spawn>; ended: Promise<number | null> }>();
   const exits: DeploymentExit[] = [];
   async function stopServices(roles: DeploymentRole[], remove: boolean) {
     for (const role of roles) {
@@ -80,6 +83,12 @@ export async function createDeploymentRuntime(root: string, id: string, signal: 
       exits.push({ role, code: stopped.State.ExitCode, stopRequested: item.State.Running,
         oomKilled: stopped.State.OOMKilled !== false, daemonError: stopped.State.Error !== "", keycloakGracefulStop });
       deploymentMust(!stopped.State.Running, "CANDIDATE_DEPLOYMENT_STOP_FAILED");
+      const attachedSecret = secretChildren.get(item.Id);
+      if (attachedSecret) {
+        const result = await Promise.race([attachedSecret.ended, new Promise<null>(resolve => { const timer = setTimeout(() => resolve(null), 5000); timer.unref(); })]);
+        if (result === null) { attachedSecret.child.kill(); throw Error("CANDIDATE_SECRET_CHILD_EXIT_UNCONFIRMED"); }
+        secretChildren.delete(item.Id);
+      }
       if (remove) await docker(["container", "rm", stopped.Id]);
     }
   }
@@ -93,8 +102,9 @@ export async function createDeploymentRuntime(root: string, id: string, signal: 
       for (const role of DEPLOYMENT_VOLUMES) await docker(["volume", "create", "--driver", "local", ...labelArgs(role), deploymentName(id, role)]);
     },
     async startEdge(python: string) {
-      const bundle = join(directory, "private-edge.mjs");
-      await build({ root, configFile: false, envFile: false, publicDir: false, logLevel: "silent",
+      const bundle = join(handoff?.directory ?? directory, "private-edge.mjs");
+      if (handoff) await verifyCandidateHandoff(handoff.directory, handoff.manifestSha256);
+      else await build({ root, configFile: false, envFile: false, publicDir: false, logLevel: "silent",
         build: { ssr: join(root, "ops/mobile-candidate/private-edge.ts"), outDir: directory, emptyOutDir: false,
           target: "node24", minify: false, rollupOptions: { output: { entryFileNames: "private-edge.mjs" } } } });
       const pair = await certificatePair(id, python);
@@ -130,14 +140,31 @@ export async function createDeploymentRuntime(root: string, id: string, signal: 
       } finally { pair.key.fill(0); }
     },
     async writePackage(origin: string, slot: "original" | "restored") {
-      const pack = createPrivateCandidatePackage(id, origin, slot);
+      const pack = handoff ? createHandoffPackage(id, origin, slot, handoff.directory) : createPrivateCandidatePackage(id, origin, slot);
       await writeFile(join(directory, "compose.json"), JSON.stringify(pack.compose, null, 2));
       await writeFile(join(directory, `${pack.names.realm}-realm.json`), JSON.stringify(pack.realm, null, 2));
     },
     async up(roles: DeploymentRole[], secrets: NodeJS.ProcessEnv) {
       signal.throwIfAborted();
-      await docker(["compose", "--env-file", join(directory, "empty.env"), "-f", join(directory, "compose.json"), "-p", `ido-deploy-${id}`,
-        "up", "--detach", "--no-build", "--pull", "never", ...roles], secrets);
+      const compose = ["compose", "--env-file", join(directory, "empty.env"), "-f", join(directory, "compose.json"), "-p", `ido-deploy-${id}`];
+      if (handoff) {
+        await verifyCandidateHandoff(handoff.directory, handoff.manifestSha256);
+        await docker([...compose, "create", "--no-build", "--pull", "never", ...roles], { CANDIDATE_PROXY_ADDRESS: secrets.CANDIDATE_PROXY_ADDRESS });
+        for (const role of ["app-db", "identity-db", "identity", "api"] as const) {
+          if (!roles.includes(role)) continue;
+          const item = await one(role);
+          if (!item.State.Running) {
+            const bytes = candidateSecretInput(role, secrets);
+            const child = spawn("docker", ["--host", endpoint, "container", "start", "--attach", "--interactive", item.Id],
+              { env, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+            const ended = new Promise<number | null>(resolve => { child.once("error", () => resolve(null)); child.once("close", resolve); });
+            secretChildren.set(item.Id, { child, ended }); child.stdout.resume(); child.stderr.resume();
+            child.stdin.once("error", () => { bytes.fill(0); child.kill(); });
+            child.stdin.end(bytes, () => bytes.fill(0));
+          }
+          if (role.endsWith("-db")) await waitFor(async () => (await one(role)).State.Health?.Status === "healthy", signal, "CANDIDATE_SECRET_DATABASE_START_TIMEOUT", 60000);
+        }
+      } else await docker([...compose, "up", "--detach", "--no-build", "--pull", "never", ...roles], secrets);
       await inspect();
     },
     async sql(role: "app-db" | "identity-db", sql: string) {
@@ -151,8 +178,10 @@ export async function createDeploymentRuntime(root: string, id: string, signal: 
       deploymentMust(items.length === 5, "CANDIDATE_DEPLOYMENT_SERVICE_SET_INVALID");
       for (const role of ["app-db", "identity-db"] as const) {
         const item = await one(role), expected = deploymentName(id, `${role === "app-db" ? "app" : "identity"}-${slot}`);
-        deploymentMust(item.Mounts.length === 1 && item.Mounts[0].Type === "volume" && item.Mounts[0].Name === expected
-          && item.Mounts[0].Destination === "/var/lib/postgresql/data" && item.Mounts[0].RW, "CANDIDATE_DEPLOYMENT_DATA_MOUNT_INVALID");
+        const data = item.Mounts.filter(mount => mount.Type === "volume");
+        deploymentMust(item.Mounts.length === (handoff ? 2 : 1) && data.length === 1 && data[0].Name === expected
+          && data[0].Destination === "/var/lib/postgresql/data" && data[0].RW, "CANDIDATE_DEPLOYMENT_DATA_MOUNT_INVALID");
+        if (handoff) deploymentMust(item.Mounts.some(mount => mount.Type === "bind" && !mount.RW && mount.Destination === "/candidate-start.sh"), "CANDIDATE_SECRET_LAUNCHER_MOUNT_INVALID");
       }
       for (const name of await list("network")) {
         const [value] = JSON.parse(await docker(["network", "inspect", name])) as unknown[];

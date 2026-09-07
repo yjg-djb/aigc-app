@@ -66,7 +66,7 @@ export function createPrivateCandidatePackage(id: string, origin: string, slot: 
   };
 }
 export type DeploymentContainer = { Id: string; Name: string; Image: string;
-  Config: { Labels: Record<string, string>; User: string; Env: string[]; Cmd: string[] };
+  Config: { Labels: Record<string, string>; User: string; Env: string[]; Cmd: string[]; Entrypoint?: string[] };
   HostConfig: { PortBindings: Record<string, unknown> | null; ReadonlyRootfs: boolean; Privileged: boolean; SecurityOpt: string[]; CapDrop: string[] };
   Mounts: { Type: string; Name?: string; Source: string; Destination: string; RW: boolean }[];
   State: { Running: boolean; ExitCode: number; OOMKilled: boolean; Error: string; StartedAt: string; Health?: { Status: string } };
