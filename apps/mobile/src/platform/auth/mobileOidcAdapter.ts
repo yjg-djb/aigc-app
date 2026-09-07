@@ -8,13 +8,13 @@ import {
   fetchDiscoveryAsync,
   makeRedirectUri,
   refreshAsync,
-  revokeAsync,
   type DiscoveryDocument,
   type TokenResponse,
 } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 
 import { MobileApiError } from "../network/apiError.ts";
+import { revokeMobileRefreshToken } from "../network/oidcRevocation.ts";
 import {
   clearStoredMobileSession,
   isCredentialStoreAvailable,
@@ -118,7 +118,7 @@ function verifiedProviderEndpoint(value: string | undefined, name: string, issue
     const approvedPath = approvedIssuer.pathname.replace(/\/+$/u, "");
     const isUnderIssuer = endpoint.origin === approvedIssuer.origin
       && (endpoint.pathname === approvedPath || endpoint.pathname.startsWith(`${approvedPath}/`));
-    if (endpoint.protocol !== "https:" || !isUnderIssuer || endpoint.username || endpoint.password) {
+    if (endpoint.protocol !== "https:" || !isUnderIssuer || endpoint.username || endpoint.password || endpoint.hash) {
       throw new Error("endpoint outside approved issuer");
     }
     return endpoint.toString();
@@ -138,6 +138,12 @@ async function loadVerifiedDiscovery(): Promise<VerifiedDiscovery> {
       kind: "network",
       retryable: true,
     });
+  }
+  const metadata = discovery.discoveryDocument;
+  if (!metadata || metadata.issuer !== configuration.issuer
+    || !Array.isArray(metadata.response_types_supported) || !metadata.response_types_supported.includes("code")
+    || !Array.isArray(metadata.code_challenge_methods_supported) || !metadata.code_challenge_methods_supported.includes(CodeChallengeMethod.S256)) {
+    throw new MobileSessionError("DISCOVERY_INVALID", "身份服务的 Issuer、授权码或 PKCE S256 声明与当前配置不一致。", { kind: "protocol" });
   }
   return {
     ...discovery,
@@ -287,7 +293,9 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     }
 
     try {
-      return await writeStoredMobileSession(storedSessionFromTokenResponse(tokenResponse, request.state));
+      // SDK state remains the CSRF value. The local record has its own namespaced binding format.
+      const sessionBinding = `oidc-session:${request.state}`;
+      return await writeStoredMobileSession(storedSessionFromTokenResponse(tokenResponse, sessionBinding));
     } catch (cause) {
       throw new MobileSessionError("CREDENTIAL_WRITE_FAILED", "登录凭据无法安全写入，本机未保留不完整会话。", {
         cause,
@@ -402,11 +410,12 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
 
     let refreshTokenRevoked: boolean;
     try {
-      refreshTokenRevoked = await revokeAsync({
+      refreshTokenRevoked = await revokeMobileRefreshToken({
+        endpoint: discovery.revocationEndpoint,
         clientId: configuration.clientId,
         token: session.refreshToken,
         tokenTypeHint: TokenTypeHint.RefreshToken,
-      }, discovery);
+      });
     } catch (cause) {
       throw new MobileSessionError("LOGOUT_FAILED", "Refresh Token 撤销失败，本机会话仍保留以便重试。", { cause, kind: "server", retryable: true });
     }

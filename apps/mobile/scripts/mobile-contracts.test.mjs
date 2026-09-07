@@ -26,6 +26,7 @@ import "./account-edit-session.test.mjs";
 import "./mobile-session-lifecycle.test.mjs";
 import "./credential-session-store.test.mjs";
 import "./credential-operation-coordinator.test.mjs";
+import "./oidc-adapter-candidate-entry.test.mjs";
 import "./request-lifetime.test.mjs";
 import "./access-session-recovery.test.mjs";
 import "./account-rights.test.mjs";
