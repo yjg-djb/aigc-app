@@ -1,10 +1,27 @@
-# 独立移动候选：本地真实身份装配包
+# 独立移动候选：本地真实身份与API容器
 
 ## 干净源码候选（DF）
 
 `node scripts/assemble-mobile-candidate-source.mjs`默认只预览；`--assemble`按照`reviewed-source.json`的固定基线和5文件字节清单，在新的`.tmp/mobile-candidate-source/<随机ID>/source`创建独立本地提交。原工作区WIP不提交、不覆盖；未知发布差异或字节变化明确失败。输出包含逐文件清单、补丁和源码归档，候选副本移除origin，不部署或推送。
 
-归档只含后端、API合同和既有runtime依赖清单/锁/策略；排除旧Compose、Dockerfile、依赖目录及环境凭据。`assembled-unverified`仅表示生成，须核对tar字节并在实际干净副本重新运行回归和真实身份/PG验收。Git副本共享本机历史对象，源码归档不是容器镜像；固定Node镜像和正式HTTPS仍须后续验收。[DF审查与实际证据](../../docs/design/IDO消费者移动端-6.3-DF干净候选源码组装与验收-2026-09-07.md)。
+归档只含后端、API合同和既有runtime依赖清单/锁/策略；排除旧Compose、Dockerfile、依赖目录及环境凭据。`assembled-unverified`仅表示生成，须核对tar字节并在实际干净副本重新运行回归和真实身份/PG验收。Git副本共享本机历史对象；DF源码验收与下述DG镜像验收分别记录，正式HTTPS仍待完成。[DF审查与实际证据](../../docs/design/IDO消费者移动端-6.3-DF干净候选源码组装与验收-2026-09-07.md)。
+
+## 固定API镜像与容器验收（DG）
+
+DG使用固定的官方Node基础镜像与DF已验收的精确源码包。默认命令只预览；`--run`要求本地缓存已存在对应基础镜像、PostgreSQL与Keycloak镜像，并执行构建和真实本地联测。
+
+```powershell
+node scripts/verify-mobile-candidate-image.mjs
+node scripts/verify-mobile-candidate-image.mjs --source .tmp/mobile-candidate-source/5680408d992c787306e1a03a734a5693/assembly.json --run
+```
+
+基础镜像固定为`docker.io/library/node:24.19.0-bookworm-slim@sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df`，平台`linux/amd64`。构建器不会自动pull；本次已从官方仓库拉取并核对本机ID、digest和平台。这里只接受DF提交`a3486fced8d32c09f522cfcd7ef83c380cd4cdc3`及归档SHA256 `0a431efbd7b1a602e048c6d4e9311ffb21aa812853fe82762cba24c46f14f069`。重新组装产生不同提交时须重新核验来源和验收，不能只改版本标签继续使用旧证据。
+
+构建目录仅提取244个已审查文件，再加入Dockerfile、逐文件清单和镜像自检脚本，共247个输入。镜像内使用既有runtime lock执行`npm ci --omit=dev --ignore-scripts --no-audit --no-fund`，不修改锁或升级依赖。构建及启动都检查244文件摘要、40个锁定依赖、Node版本与非root用户；构建时还执行4项API合同。来源、归档、清单和全部构建输入摘要写入镜像标签及本地报告。
+
+API以UID/GID `1000:1000`、只读根目录、清空capabilities、禁止提权、512MiB内存及128进程限制运行，仅`/tmp`允许临时写入；无宿主源码挂载，只向`127.0.0.1`发布随机端口。API使用同网络的业务PG与Keycloak JWKS，保留客户端可见issuer；临时密码仅通过子进程环境注入。`NODE_ENV=production`要求明确`APP_ORIGIN`，本地夹具使用保留域名`https://candidate.invalid`进行CORS校验，该字符串不是实际HTTPS服务。
+
+报告位于`.tmp/mobile-candidate-image/<随机ID>/report.json`，包含完整image ID、13项真实容器联测及退出/清理结果。镜像与构建上下文保留供后续复核，4个临时容器及1个网络按归属移除并复查；失败不宣布可部署，不推送镜像。真实AI、付款和退款保持关闭。Keycloak仍为下述本地HTTP模式，不能据此声明TLS、正式身份配置、远端部署或主App真机已验收。[DG构建与验收记录](../../docs/design/IDO消费者移动端-6.3-DG固定镜像与API容器验收-2026-09-07.md)。
 
 ## 本地身份装配
 
@@ -48,4 +65,4 @@ API在宿主机独立Node子进程运行，通过既有`startLocalCandidate`启�
 
 成功报告必须包含所有验收项、`cleanupVerified=true`与无错误。失败返回非零退出码、受限错误码和清理结果。临时Docker错误诊断只保留在`.tmp/candidate-docker-failure.log`，会替换本次环境密码及64位十六进制串；它不是验收成功依据。
 
-远端交付前仍需：干净审定制品、主机/资源成本与独立命名、TLS与正式Keycloak启动、安全注入/持久化/备份恢复、真实会话与当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。
+DF审定源码与DG本地镜像已分别验收。远端交付前仍需主机/资源成本实测、TLS与正式Keycloak启动、安全注入/持久化/备份恢复、实际候选会话与当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。

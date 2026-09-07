@@ -7,6 +7,10 @@ import { isolatedProcessEnvironment, localDockerEndpoint, verifiedLoopbackPort }
 import { CANDIDATE_IMAGES, CANDIDATE_OWNER_LABEL, CANDIDATE_SERVICE_IMAGES, assertCandidateContainer, createMobileCandidatePackage } from "./mobile-candidate-package.ts";
 import { candidateOidcClient } from "./mobile-candidate-oidc.ts";
 import { startLocalCandidate } from "./local-candidate-runtime.ts";
+import { startContainerCandidateApi } from "./mobile-candidate-container.ts";
+import type { ApiContainerEvidence } from "./mobile-candidate-container.ts";
+import { CANDIDATE_IMAGE_POLICY, requireCandidateImage } from "./mobile-candidate-image-policy.ts";
+import type { CandidateImage } from "./mobile-candidate-image-policy.ts";
 import { createPostgresDatabase } from "../server/storage/postgres/database.ts";
 import { postgresSchemaMigrations } from "../server/storage/postgres/schema-migrations.ts";
 import { createMobileApiClient } from "../apps/mobile/src/platform/network/apiClient.ts";
@@ -28,16 +32,25 @@ async function sourceEvidence(root: string, env: NodeJS.ProcessEnv) {
   return { releaseSha, sourceSha256: hash.digest("hex"), workingTreeDirty: Boolean((await git(["status", "--porcelain=v1"])).trim()) };
 }
 
-export async function verifyMobileCandidatePackage(root: string, signal: AbortSignal, progress: (phase: string) => void) {
+export async function verifyMobileCandidatePackage(root: string, signal: AbortSignal, progress: (phase: string) => void, apiImage?: CandidateImage) {
   const id = randomBytes(16).toString("hex"), pack = createMobileCandidatePackage(id), env = isolatedProcessEnvironment(process.env);
   // Docker Desktop discovers CLI plugins through Windows installation paths, not caller service configuration.
   for (const [name, value] of Object.entries(process.env)) {
     if (/^(?:programfiles(?:\(x86\))?|programw6432|programdata)$/iu.test(name) && value) env[name] = value;
   }
   const source = await sourceEvidence(root, env);
+  if (apiImage) {
+    requireCandidateImage(apiImage);
+    must(source.releaseSha === apiImage.sourceCommit && source.sourceSha256 === CANDIDATE_IMAGE_POLICY.sourceSha256
+      && !source.workingTreeDirty, "CANDIDATE_IMAGE_SOURCE_MISMATCH");
+  }
   const rawDocker = async (args: string[], extraEnv: NodeJS.ProcessEnv = {}) => {
-    try { return (await execute("docker", args,
-      { cwd: root, env: { ...env, ...extraEnv }, windowsHide: true, timeout: 45000, maxBuffer: 1_048_576 })).stdout; }
+    try {
+      const result = await execute("docker", args,
+        { cwd: root, env: { ...env, ...extraEnv }, windowsHide: true, timeout: 45000, maxBuffer: 1_048_576 });
+      // Owned API startup diagnostics classify only finite error codes; never persist raw container logs.
+      return args.includes("logs") ? result.stdout + result.stderr : result.stdout;
+    }
     catch (error) {
       // Local synthetic diagnostic only; Docker command failures must not print child environment secrets.
       const stderr = error && typeof error === "object" && "stderr" in error ? String(error.stderr) : "";
@@ -63,7 +76,8 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
   const compose = ["compose", "--env-file", join(directory, "empty.env"), "-f", join(directory, "compose.json"), "-p", pack.names.project];
   const checks: string[] = [], errors: string[] = [];
   const resources: { containers: { id: string; service: string; image: string }[]; networks: string[] } = { containers: [], networks: [] };
-  let runtime: Awaited<ReturnType<typeof startLocalCandidate>> | undefined;
+  let runtime: { baseUrl: string; stop(): Promise<void> } | undefined;
+  const apiContainer: ApiContainerEvidence | null = apiImage ? { id: null, imageId: apiImage.id, removed: false, exitCode: null, failureCode: null, probe: null } : null;
   let database: ReturnType<typeof createPostgresDatabase> | undefined;
   let started = false, cleanupVerified = false;
   const completed = (name: string) => { checks.push(name); progress(name); };
@@ -101,7 +115,9 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
     const databaseUrl = `postgresql://postgres:${secrets.CANDIDATE_APP_DB_PASSWORD}@127.0.0.1:${appPort}/${pack.names.database}`;
     database = createPostgresDatabase({ connectionString: databaseUrl });
     must((await database.query("select tablename from pg_tables where schemaname='public'")).rows.length === 0, "CANDIDATE_DATABASE_NOT_EMPTY");
-    runtime = await startLocalCandidate(root, { databaseUrl, releaseSha: source.releaseSha, identity: { provider: "keycloak", issuer, audience: "ido-app-api" } });
+    runtime = apiImage && apiContainer
+      ? await startContainerCandidateApi(docker, { id, databaseUrl, issuer, image: apiImage, signal }, apiContainer)
+      : await startLocalCandidate(root, { databaseUrl, releaseSha: source.releaseSha, identity: { provider: "keycloak", issuer, audience: "ido-app-api" } });
     const ledger = (await database.query<{ id: string; checksum: string }>("select id,checksum from app_schema_migrations order by id")).rows;
     must(ledger.length === 93 && JSON.stringify(ledger) === JSON.stringify(postgresSchemaMigrations.map(({ id, checksum }) => ({ id, checksum }))), "CANDIDATE_SCHEMA_LEDGER_MISMATCH");
     completed("empty-app-database-exact-93-migrations");
@@ -111,6 +127,8 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
       } });
     const snapshots = await createRuntimeReadinessRepository(client()).getSnapshots();
     must(assessRuntimeReadiness(snapshots, "protected-core").status === "ready" && assessRuntimeReadiness(snapshots, "ai").status === "blocked", "CANDIDATE_API_NOT_READY");
+    if (apiImage) must(snapshots.health.releaseSha === apiImage.sourceCommit && snapshots.readiness.releaseSha === apiImage.sourceCommit,
+      "CANDIDATE_CONTAINER_RELEASE_MISMATCH");
     const health = await client().request<{ paymentConfigured: boolean; refundConfigured: boolean; aiRealUserTrafficAllowed: boolean }>("/api/health", { auth: "none" });
     must(health.paymentConfigured === false && health.refundConfigured === false && health.aiRealUserTrafficAllowed === false, "CANDIDATE_CAPABILITIES_NOT_CLOSED");
     completed("current-api-readiness-and-closed-capabilities");
@@ -139,6 +157,29 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
     completed("real-refresh-token-revocation");
     const wrong = await oidc.authorize("candidate-b", secrets.CANDIDATE_B_PASSWORD);
     must((await oidc.exchange(wrong.code, randomBytes(48).toString("base64url"))).status === 400, "CANDIDATE_BAD_PKCE_ACCEPTED"); completed("wrong-pkce-rejected");
+    if (apiImage) {
+      for (const [origin, status] of [["https://candidate.invalid", 200], ["https://unapproved.invalid", 403]] as const) {
+        const response = await fetch(`${runtime.baseUrl}/api/health`, { headers: { Origin: origin }, redirect: "error", signal: AbortSignal.timeout(8000) });
+        await response.body?.cancel();
+        must(response.status === status && (status !== 200 || response.headers.get("access-control-allow-origin") === origin), "CANDIDATE_CONTAINER_CORS_INVALID");
+      }
+      completed("container-explicit-origin-and-cors-rejection");
+      let anonymousDenied = false;
+      try { await client().request("/api/account", { auth: "none", replayPolicy: "never" }); }
+      catch (error) { anonymousDenied = Boolean(error && typeof error === "object" && "status" in error && error.status === 401); }
+      must(anonymousDenied, "CANDIDATE_ANONYMOUS_ACCOUNT_ALLOWED"); completed("container-anonymous-account-denied");
+      const first = postgresSchemaMigrations[0];
+      try {
+        await database.query("update app_schema_migrations set checksum=$1 where id=$2", ["0".repeat(64), first.id]);
+        let blocked = false;
+        try { await createRuntimeReadinessRepository(client()).getSnapshots(); }
+        catch (error) { blocked = Boolean(error && typeof error === "object" && "status" in error && error.status === 503
+          && "requestId" in error && typeof error.requestId === "string" && error.requestId.length > 0); }
+        must(blocked, "CANDIDATE_DAMAGED_LEDGER_ACCEPTED");
+      } finally { await database.query("update app_schema_migrations set checksum=$1 where id=$2", [first.checksum, first.id]); }
+      must(assessRuntimeReadiness(await createRuntimeReadinessRepository(client()).getSnapshots(), "protected-core").status === "ready",
+        "CANDIDATE_RESTORED_LEDGER_NOT_READY"); completed("container-live-ledger-damage-and-recovery");
+    }
     signal.throwIfAborted();
     const finalSource = await sourceEvidence(root, env);
     must(finalSource.releaseSha === source.releaseSha && finalSource.sourceSha256 === source.sourceSha256, "CANDIDATE_SOURCE_CHANGED_DURING_RUN");
@@ -177,6 +218,7 @@ export async function verifyMobileCandidatePackage(root: string, signal: AbortSi
   }
   const report = { status: errors.length === 0 && cleanupVerified ? "passed" : "blocked", scope: "owned-local-real-keycloak-and-app-api",
     executionId: id, ...source, images: CANDIDATE_IMAGES, resources, checks, errors, cleanupVerified,
+    apiRuntime: apiImage ? { mode: "container", image: apiImage, container: apiContainer } : { mode: "host-process" },
     tlsVerified: false, mobileSdkVerified: false, deviceVerified: false, deploymentReady: false,
     reportPath: join(directory, "report.json") };
   await writeFile(report.reportPath, JSON.stringify(report, null, 2), { flag: "wx" }); return report;
