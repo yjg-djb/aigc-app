@@ -4,6 +4,7 @@ import os
 import re
 import socket
 import stat
+import struct
 import sys
 
 CREDENTIAL_DIRECTORY = "/run/credentials/ido-mobile-candidate-v1.service"
@@ -83,13 +84,22 @@ def parse_credentials(raw, expected_id):
         raise CredentialError("CREDENTIAL_JSON_INVALID") from None
 
 
-def check_metadata(item, uid, directory=False, maximum=LIMIT):
+def systemd_user_acl(uid):
+    """Linux POSIX ACL: root and this named user may read; no group/other access."""
+    undefined = 0xffffffff
+    return struct.pack("<I", 2) + b"".join(struct.pack("<HHI", *entry) for entry in
+        ((1, 4, undefined), (2, 4, uid), (4, 0, undefined), (16, 4, undefined), (32, 0, undefined)))
+
+
+def check_metadata(item, uid, directory=False, maximum=LIMIT, acl=None):
     if item.st_uid not in (0, uid):
         raise CredentialError("CREDENTIAL_OWNER_INVALID")
     if directory:
         if not stat.S_ISDIR(item.st_mode) or stat.S_IMODE(item.st_mode) & 0o022:
             raise CredentialError("CREDENTIAL_DIRECTORY_UNSAFE")
-    elif (not stat.S_ISREG(item.st_mode) or stat.S_IMODE(item.st_mode) & 0o177
+    elif (not stat.S_ISREG(item.st_mode) or
+          (stat.S_IMODE(item.st_mode) & 0o177 and not
+           (uid != 0 and item.st_uid == 0 and stat.S_IMODE(item.st_mode) == 0o440 and acl == systemd_user_acl(uid)))
           or item.st_nlink != 1 or not 1 <= item.st_size <= maximum):
         raise CredentialError("CREDENTIAL_FILE_UNSAFE")
 
@@ -122,7 +132,10 @@ def read_private_credential(name):
         handle = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=parent)
         descriptors.append(handle)
         before = os.fstat(handle)
-        check_metadata(before, uid, maximum=maximum)
+        # systemd may retain root ownership and grant only the service uid an ACL.
+        # 0440 alone is insufficient: its group bits may instead grant a real group access.
+        acl = os.getxattr(handle, "system.posix_acl_access") if stat.S_IMODE(before.st_mode) == 0o440 else None
+        check_metadata(before, uid, maximum=maximum, acl=acl)
         while len(raw) <= maximum:
             chunk = os.read(handle, min(1024, maximum + 1 - len(raw)))
             if not chunk:

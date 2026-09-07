@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import time
 
 
 def sibling(name):
@@ -31,11 +32,14 @@ class Recovery:
         self.template = DOCKER.RUNTIME.render_template(journal.id, journal.pin)
         self.client = DOCKER.Resources(journal.id, None, journal.pin, self._call)
         self.events, self.errors, self.volumes = [], [], {}
+        self._deadline = None
 
     def _call(self, args):
         # Check the same locked directory/inode immediately before each operation.
         self.journal.recheck()
-        return self.command(args, timeout=30)
+        remaining = 30 if self._deadline is None else self._deadline - time.monotonic()
+        require(remaining > 0, "RECOVERY_DEADLINE_EXCEEDED")
+        return self.command(args, timeout=min(30, remaining))
 
     def _present(self, kind, name, expected_id=None):
         args = [kind, "ls"]
@@ -86,6 +90,7 @@ class Recovery:
         self.events.append({"event": "pending-create-identity-confirmed", "kind": kind, "role": role})
 
     def run(self):
+        self._deadline = time.monotonic() + 180
         try: self._resolve_pending()
         except Exception: self.errors.append("pending-create")
         # Snapshot once for this bounded pass. Persisted removals are checked again

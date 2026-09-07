@@ -86,7 +86,8 @@ class Session:
     def _call(self, args):
         if self.state == "starting":
             self._guard()
-        remaining = 30 if self._deadline is None else min(30, max(.001, self._deadline - time.monotonic()))
+        remaining = 30 if self._deadline is None else min(30, self._deadline - time.monotonic())
+        require(remaining > 0, "SUPERVISOR_OPERATION_TIMEOUT")
         creation = args[:2] in (["container", "create"], ["network", "create"], ["volume", "create"])
         role = None
         if self.journal is not None:
@@ -251,6 +252,7 @@ class Session:
         return self.health.check_api()
 
     def check(self):
+        self._deadline = time.monotonic() + 45
         try:
             return self._check()
         except Exception as error:
@@ -258,10 +260,12 @@ class Session:
             self.stop()
             self.state = "failed"
             raise SupervisorError("SUPERVISOR_HEALTH_FAILED") from None
+        finally:
+            self._deadline = None
 
     def stop(self):
         self.state = "stopping"
-        self._deadline = None
+        self._deadline = time.monotonic() + 180
         errors = []
         template = DOCKER.RUNTIME.render_template(self.id, self.pin)
         # Cleanup requires the exact IDs returned to this process, matching owner,
@@ -314,6 +318,7 @@ class Session:
                 errors.append("journal"); self._stop_confirmed = False
         self.state = "stopped" if self._stop_confirmed else "stop-unconfirmed"
         self._events.append({"event": "stop-complete", "confirmed": self._stop_confirmed, "errors": list(errors)})
+        self._deadline = None
         return self.report
 
     def close(self):

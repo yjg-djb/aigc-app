@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import struct
 import sys
 from types import SimpleNamespace
 import unittest
@@ -120,6 +121,23 @@ class ContractTests(unittest.TestCase):
             with self.assertRaisesRegex(CREDS.CredentialError, "TARGET_MISMATCH"):
                 CREDS.main(["--check", IDENTIFIER])
 
+    def test_acl_grants_only_named_service_user_and_root_read(self):
+        metadata = SimpleNamespace(st_mode=stat.S_IFREG | 0o440, st_uid=0, st_nlink=1, st_size=512)
+        entries = [(1, 4, 0xffffffff), (2, 4, 1000), (4, 0, 0xffffffff), (16, 4, 0xffffffff), (32, 0, 0xffffffff)]
+        def packed(values):
+            return struct.pack("<I", 2) + b"".join(struct.pack("<HHI", *value) for value in values)
+        CREDS.check_metadata(metadata, 1000, acl=packed(entries))
+        invalid = [None, b"", packed(entries)[:-1], packed(entries).replace(b"\x02\x00\x00\x00", b"\x03\x00\x00\x00", 1)]
+        for index, replacement in [(0, (1, 6, 0xffffffff)), (1, (2, 4, 1001)), (1, (2, 6, 1000)),
+                                   (2, (4, 4, 0xffffffff)), (3, (16, 6, 0xffffffff)), (4, (32, 4, 0xffffffff))]:
+            changed = list(entries); changed[index] = replacement; invalid.append(packed(changed))
+        invalid.append(packed(entries[:2] + [(2, 4, 1001)] + entries[2:]))
+        for acl in invalid:
+            with self.subTest(acl=acl), self.assertRaisesRegex(CREDS.CredentialError, "FILE_UNSAFE"):
+                CREDS.check_metadata(metadata, 1000, acl=acl)
+        with self.assertRaisesRegex(CREDS.CredentialError, "FILE_UNSAFE"):
+            CREDS.check_metadata(metadata, 0, acl=packed(entries))
+
 
 @unittest.skipUnless(sys.platform == "linux" and os.geteuid() == 0, "isolated Linux root with credential tmpfs required")
 class LinuxFileTests(unittest.TestCase):
@@ -207,6 +225,23 @@ class LinuxFileTests(unittest.TestCase):
             return data
         with patch.object(CREDS.os, "read", side_effect=mutate):
             with self.assertRaisesRegex(CREDS.CredentialError, "CHANGED_DURING_READ"):
+                CREDS.read_credentials(IDENTIFIER)
+
+    def test_actual_root_acl_file_read_for_nonroot_identity_and_acl_change_rejected(self):
+        os.setxattr(self.path, "system.posix_acl_access", CREDS.systemd_user_acl(1000))
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o440)
+        with patch.object(CREDS.os, "geteuid", return_value=1000):
+            credential = CREDS.read_credentials(IDENTIFIER)
+            credential.close()
+        os.setxattr(self.path, "system.posix_acl_access", CREDS.systemd_user_acl(1001))
+        with patch.object(CREDS.os, "geteuid", return_value=1000):
+            with self.assertRaisesRegex(CREDS.CredentialError, "FILE_UNSAFE"):
+                CREDS.read_credentials(IDENTIFIER)
+
+    def test_actual_group_read_permission_without_acl_is_rejected(self):
+        self.path.chmod(0o440)
+        with patch.object(CREDS.os, "geteuid", return_value=1000):
+            with self.assertRaises(CREDS.CredentialError):
                 CREDS.read_credentials(IDENTIFIER)
 
 

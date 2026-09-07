@@ -190,3 +190,13 @@ DT之后接续DU的单实例锁和进程外恢复。既有DQ准备包尚未加�
 本批162项Linux回归和8组真实Docker跨进程检查通过：旧监督进程被实际杀掉，新进程关闭遗留服务，新监督实例保留双库数据和身份ID重建；创建前后两种未知回执均通过。实际Docker使用Windows进程与测试公开状态适配器，Linux固定目录/flock/fsync单独验证，不当作已贯通默认Linux Unix socket或systemd。默认CLI仍只预览。[DU证据与下一项](../../docs/design/IDO消费者移动端-6.3-DULinux归属记录与进程退出恢复-2026-09-08.md)。
 
 下一项是常驻Linux入口、信号/健康巡检、凭据交接与systemd服务生命周期。没有安装unit、改变宿主systemd/WSL集成或操作远端。
+
+## 常驻入口与systemd生命周期（DV）
+
+`linux-runner.py`默认预览。明确运行时先校验目标、持锁恢复，再读取runtime/TLS及公开文件；五服务就绪发送READY，10秒巡检通过后发送WATCHDOG。SIGTERM/SIGINT请求退出，健康失败关闭服务；私有材料关闭后释放锁。锁失败或遗留恢复未确认不会声明已停机。Docker健康操作共享45秒预算，停止/恢复共享180秒预算，过期不再发起新调用。
+
+`linux-service.py --render <执行ID> <CA摘要>`只输出两份可审查unit：非root主服务加载加密凭据，独立恢复服务不加载凭据。主服务三次启动限制、退出后恢复和失败恢复均明确配置；恢复单元无自动重试、不受默认频率限制阻断。最终状态目录必须另行以0700和正确所有者提供，不用StateDirectory自动改写异常所有者。渲染不会安装、启用或重启服务。
+
+实际systemd凭据可为root拥有的0440文件，但读取器仅在精确ACL只授权root与本服务UID读取时接受；普通组可读、额外用户、错误UID或写权限均拒绝。仍使用fd和身份/ctime复核。
+
+本批187项Linux回归、9组真实Docker、6组本机systemd及3项仓库检查通过。systemd259测试使用临时随机服务与LoadCredential内存socket输入，加密在私有host-key命名空间另验；原始LoadCredentialEncrypted配置解析通过，目标255完整加密激活/默认Linux Docker连接/主机重启仍待验。下一项组装含最新监督器的全新公开包；旧DQ包不变。[DV证据与下一项](../../docs/design/IDO消费者移动端-6.3-DV常驻Linux入口与systemd生命周期-2026-09-08.md)。
