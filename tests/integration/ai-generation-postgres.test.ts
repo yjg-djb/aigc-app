@@ -9,6 +9,7 @@ import { createPostgresAiGenerationRepository } from "../../server/storage/postg
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
 import { registerCreativeAgentSubmissionContracts } from "../fixtures/creative-agent-submission-contracts.ts";
+import { registerAiPrivateRecoveryContracts } from "../fixtures/ai-private-recovery-contracts.ts";
 import { registerAiPrivateResultContracts } from "../fixtures/ai-private-result-contracts.ts";
 import { registerAiPrivatePublicationContracts } from "../fixtures/ai-private-publication-contracts.ts";
 import { registerAiPrivateCleanupContracts } from "../fixtures/ai-private-cleanup-contracts.ts";
@@ -306,3 +307,4 @@ registerCreativeAgentSubmissionContracts();
 registerAiPrivateResultContracts();
 registerAiPrivatePublicationContracts();
 registerAiPrivateCleanupContracts();
+registerAiPrivateRecoveryContracts();
