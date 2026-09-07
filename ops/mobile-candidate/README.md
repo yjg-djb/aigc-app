@@ -93,6 +93,12 @@ python3 -I -B verify-image-bundle.py --archive images.tar
 
 从仓库根目录复验独立测试：`python3 -I -B -m unittest discover -s tests/ops -p test_mobile_candidate_image_bundle.py -v`。归档二进制留在本地交付目录，不纳入Git。
 
+## 入口与Linux运行元数据（DM）
+
+`python3 -I -B ops/mobile-candidate/inspect-ingress.py` 默认只预览；目标 Linux 主机 `ido-staging-app-01` 的实际 `ecs-user` 使用 `--collect` 才采集。只读监听归属、Docker 存储/端口/挂载、固定 systemd 状态和配置位置元数据，不读配置正文、Env 或私钥，不安装或重启服务。缺权限记为 null/未知，成功取得元数据也保持 `deploymentReady=false`。
+
+可粘贴终端命令位于 `.tmp/verification-6.3-DM/remote-ingress-readonly.txt`；12 项 Python 测试、Windows 主机拒绝及本机 Docker 元数据模板已验。远端连接仍超时，实际入口与 Linux 采集尚未验收。[采集范围、回执步骤及Linux密钥/重启方案](../../docs/design/IDO消费者移动端-6.3-DM入口只读采集与Linux运行方案-2026-09-08.md)。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。
