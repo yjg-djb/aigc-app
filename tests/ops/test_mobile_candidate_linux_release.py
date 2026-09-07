@@ -76,6 +76,14 @@ class LinuxReleaseFiles(unittest.TestCase):
     def verify(self):
         return RELEASE.verify_release(self.identifier, PROXY, PIN)
 
+    def test_bootstrap_files_verified_without_inventing_proxy_address(self):
+        result = RELEASE.verify_release_inputs(self.identifier, PIN)
+        try:
+            self.assertEqual(result.recheck()["files"], self.plan["releaseFiles"])
+            self.assertNotIn("proxyAddress", result.report)
+        finally:
+            result.close()
+
     def fd_count(self):
         return len(os.listdir("/proc/self/fd"))
 

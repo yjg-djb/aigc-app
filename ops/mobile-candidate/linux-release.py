@@ -89,9 +89,18 @@ class VerifiedRelease:
 def verify_release(execution_id, proxy_address, authority_sha256):
     # Reject unsupported platforms and malformed caller input before /srv or template access.
     RUNTIME.identifier(execution_id); RUNTIME.proxy_address(proxy_address); RUNTIME.digest(authority_sha256)
+    return verify_release_inputs(execution_id, authority_sha256)
+
+
+def verify_release_inputs(execution_id, authority_sha256):
+    """Public input bytes depend on the ID, not the not-yet-created edge address."""
+    RUNTIME.identifier(execution_id); RUNTIME.digest(authority_sha256)
     if sys.platform != "linux":
         raise ReleaseError("RELEASE_LINUX_REQUIRED")
-    expected = RUNTIME.build_runtime_plan(execution_id, proxy_address, authority_sha256)["releaseFiles"]
+    template = RUNTIME.render_template(execution_id, authority_sha256)
+    realm = RUNTIME.canonical(template["realm"]) + b"\n"
+    expected = [*template["launchers"], {"name": f"ido-candidate-{execution_id}-realm.json",
+        "bytes": len(realm), "sha256": hashlib.sha256(realm).hexdigest()}]
     directories, files = [], []
     root_fd = None
     try:

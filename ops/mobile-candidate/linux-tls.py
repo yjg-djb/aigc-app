@@ -126,6 +126,7 @@ class ValidatedTLS:
         self._id = value["executionId"]
         self._key = bytearray(value["keyPem"], "ascii")
         self._certificate = value["certificatePem"]
+        self._authority = value["authorityPem"]
         self._report = dict(report)
         self._closed = False
         self._checked_monotonic = time.monotonic()
@@ -137,12 +138,31 @@ class ValidatedTLS:
     def report(self):
         return dict(self._report)
 
-    def edge_frame(self):
+    @property
+    def execution_id(self):
+        return self._id
+
+    def _require_current(self):
         if self._closed:
             raise Error("TLS_ALREADY_CLOSED")
         if (time.monotonic() - self._checked_monotonic > VALIDATION_MAX_AGE
                 or not self._report["notBeforeEpoch"] <= time.time() <= self._report["notAfterEpoch"] - MIN_LEAF_REMAINING):
             raise Error("TLS_VALIDATION_STALE")
+
+    def client_context(self):
+        """Fresh explicit trust for the fixed local edge; no ambient system roots."""
+        self._require_current()
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.check_hostname = True
+        context.hostname_checks_common_name = False
+        context.verify_mode = ssl.CERT_REQUIRED
+        context.verify_flags |= ssl.VERIFY_X509_STRICT
+        context.load_verify_locations(cadata=self._authority)
+        return context
+
+    def edge_frame(self):
+        self._require_current()
         return bytearray(json.dumps({"id": self._id, "origin": ORIGIN,
             "key": self._key.decode("ascii"), "certificate": self._certificate}, separators=(",", ":")), "ascii")
 

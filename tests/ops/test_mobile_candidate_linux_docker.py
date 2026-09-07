@@ -195,6 +195,25 @@ class ResourceContract(unittest.TestCase):
         self.assertFalse(json.loads(stream.getvalue())["dockerActionsExecuted"])
         command.assert_not_called()
 
+    def test_bootstrap_only_becomes_full_plan_after_owned_actual_edge_binding(self):
+        edge = self.data["edgeRunning"]
+        def command(args):
+            if args[:2] == ["container", "inspect"]: return json.dumps([edge]).encode()
+            if args[:2] == ["image", "inspect"]: return json.dumps([self.data["images"]["edge"]]).encode()
+            if args[:2] == ["network", "inspect"]:
+                return json.dumps([next(item for item in self.data["liveNetworks"].values() if item["Id"] == args[2])]).encode()
+            self.fail("unexpected mutation")
+        client = DOCKER.Resources(ID, None, PIN, command)
+        self.assertEqual(set(client.plan["compose"]["services"]), {"edge"})
+        self.assertFalse(client.plan["proxyAddressKnown"])
+        with self.assertRaisesRegex(DOCKER.DockerError, "DOCKER_EDGE_NOT_OWNED"):
+            client.bind_running_edge(edge["Id"], self.data["liveNetworks"])
+        client._containers[edge["Id"]] = edge["Name"][1:]
+        actual = client.bind_running_edge(edge["Id"], self.data["liveNetworks"])
+        self.assertEqual(actual, self.data["actualProxyAddress"])
+        self.assertEqual(len(client.plan["compose"]["services"]), 5)
+        self.assertEqual(client.plan["compose"]["services"]["identity"]["environment"]["KC_PROXY_TRUSTED_ADDRESSES"], actual)
+
 
 @unittest.skipUnless(sys.platform == "linux", "Linux selector/process-group checks require Linux")
 class BoundedLinuxCommand(unittest.TestCase):
@@ -250,7 +269,7 @@ class BoundedLinuxCommand(unittest.TestCase):
                 try:
                     state = Path(f"/proc/{pid}/stat").read_text().split(")", 1)[1].split()[0]
                     if state == "Z": break  # killed, awaiting the namespace init reaper
-                except FileNotFoundError:
+                except (FileNotFoundError, ProcessLookupError):
                     break
                 self.assertLess(time.monotonic(), deadline, "descendant survived its process-group SIGKILL")
                 time.sleep(.01)

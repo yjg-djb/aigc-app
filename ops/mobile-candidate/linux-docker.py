@@ -344,9 +344,26 @@ class Resources:
     starts containers, accepts secrets, removes volumes, or changes existing resources.
     """
     def __init__(self, execution_id, proxy, authority_sha256, command=bounded_command):
-        self._plan = RUNTIME.build_runtime_plan(execution_id, proxy, authority_sha256)
+        self._plan = (RUNTIME.edge_bootstrap(execution_id, authority_sha256) if proxy is None
+                      else RUNTIME.build_runtime_plan(execution_id, proxy, authority_sha256))
         self._command = command
         self._containers = {}
+
+    @property
+    def plan(self):
+        return copy.deepcopy(self._plan)
+
+    def bind_running_edge(self, identifier, networks):
+        """Complete backend configuration only after inspecting our actual edge."""
+        resource_id(identifier)
+        require(identifier in self._containers, "DOCKER_EDGE_NOT_OWNED")
+        actual = self._inspect("container", identifier)
+        current = {role: self._inspect("network", resource_id(networks[role]["Id"])) for role in ("edge", "backend")}
+        proxy = verified_edge_address(actual, self._plan, self.image("edge"), current, {})
+        full = RUNTIME.build_runtime_plan(self._plan["executionId"], proxy, self._plan["credentials"]["tlsAuthoritySha256"])
+        same(full["compose"]["services"]["edge"], self._plan["compose"]["services"]["edge"])
+        self._plan = full
+        return proxy
 
     def _inspect(self, kind, name):
         raw = self._command([kind, "inspect", name])

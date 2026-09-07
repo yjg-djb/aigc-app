@@ -84,6 +84,24 @@ class LinuxTLSTests(unittest.TestCase):
     def test_mismatched_key_rejected(self):
         self.rejected("wrong_key", "CRYPTOGRAPHIC_VALIDATION_FAILED")
 
+    def test_probe_context_uses_only_pinned_authority_and_requires_current_material(self):
+        material = self.validate()
+        try:
+            context = material.client_context()
+            self.assertTrue(context.check_hostname)
+            self.assertFalse(context.hostname_checks_common_name)
+            self.assertEqual(context.verify_mode, TLS.ssl.CERT_REQUIRED)
+            self.assertEqual(context.minimum_version, TLS.ssl.TLSVersion.TLSv1_2)
+            self.assertEqual(context.cert_store_stats()["x509_ca"], 1)
+            self.assertIsNone(context.keylog_filename)
+            with patch.object(TLS.time, "monotonic", return_value=material._checked_monotonic + 901):
+                with self.assertRaisesRegex(TLS.Error, "VALIDATION_STALE"):
+                    material.client_context()
+        finally:
+            material.close()
+        with self.assertRaisesRegex(TLS.Error, "ALREADY_CLOSED"):
+            material.client_context()
+
     def test_wrong_hostname_and_cn_only_rejected(self):
         self.rejected("wrong_san", "CRYPTOGRAPHIC_VALIDATION_FAILED")
         self.rejected("cn_only", "CRYPTOGRAPHIC_VALIDATION_FAILED")
