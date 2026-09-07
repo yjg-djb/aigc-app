@@ -81,6 +81,18 @@ node scripts/verify-mobile-candidate-remote.mjs --inventory .tmp/remote-inventor
 
 DK于9/7 23:09收到用户回传的实际Workbench采集截图：4逻辑CPU、可用内存5.30 GiB、候选和Docker文件系统各报告67.76 GiB空闲，所检查候选目录/端口/资源无冲突；四个固定镜像均未发现。离线评估已兼容Compose的Ubuntu版本后缀，25项专项测试、严格类型和变更lint通过。后续控制台截图确认4核/8 GiB、单块80 GiB ESSD Entry系统盘、5 Mbps固定带宽及包年包月；1天基础监控的10分钟平均负载较低，未安装云监控导致内存/磁盘占用历史缺失。静态规格与基础负载初评完成，继续复用主机的具体方案；持续容量、增量费用及部署验收仍未完成。来源仍为用户截图人工转录，不更改原快照时间或将其刷新为可部署。[回传事实、差异与后续工作](../../docs/design/IDO消费者移动端-6.3-DK远端资源采集准备与部署差异核对-2026-09-07.md)。
 
+## 固定镜像离线交付与接收校验（DL）
+
+DK缺少的四个精确镜像已导出为实际二进制包，位于`.tmp/mobile-candidate-images/dl-0e5682b99c924c61/`：`images.tar`为518981120字节（约494.94 MiB），SHA256 `0e5682b99c924c6108015be008eaad63e013bc97b15299294781f27f6f978e7c`。包内另有Python标准库校验器、README及摘要清单；仅本地准备，未上传远端。
+
+```bash
+python3 -I -B verify-image-bundle.py --archive images.tar
+```
+
+校验器先匹配固定整包大小/SHA，再检查56条目、51数据块和四个根摘要到linux/amd64配置/层的关系；不解压、不导入、不联网。22项Python边界测试与实际接收副本通过。Node/PG原索引已保留，无RepoTags；其他架构内容未验收，后续导入不得为了匹配摘要而改用tag。成功仅为`verified-archive-only`，实际远端存储后端/导入、入口证书、密钥重启、异地恢复和持续占用仍待完成。校验器/清单摘要须从独立提交记录核对。[交付摘要、验证范围与后续步骤](../../docs/design/IDO消费者移动端-6.3-DL固定镜像离线交付与接收校验-2026-09-07.md)。
+
+从仓库根目录复验独立测试：`python3 -I -B -m unittest discover -s tests/ops -p test_mobile_candidate_image_bundle.py -v`。归档二进制留在本地交付目录，不纳入Git。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。
