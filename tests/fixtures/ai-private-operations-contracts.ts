@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createPrivateRecoveryApi } from "../../src/app/features/admin/privateRecoveryApi";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import type { Database } from "../../server/core/database.ts";
 import { assessGenerationSafety, generationAttemptFence } from "../../server/context/ai-generation.ts";
@@ -88,6 +89,47 @@ export function registerAiPrivateOperationsContracts() {
     it.each(["update ai_private_recovery_reviews set note='篡改已经写入的复核证据'", "delete from ai_private_recovery_reviews"])("protects recorded review evidence: %s", async sql => {
       const s = await seed(), app = service(), item = await app.read(admin, s.id); const saved = await app.review(admin, s.id, randomUUID(), item.revision, "已经核对原始状态并留下记录");
       await expect(database.query(sql + " where id=$1::uuid", [saved.review.reviewId])).rejects.toThrow(/AI_PRIVATE_REVIEW_IMMUTABLE/u);
+    });
+    async function clientFixture() {
+      const s = await seed(), token = "synthetic-private-review-token", requests: { method: string; key: string | null; body: unknown }[] = [];
+      let current = true, lose = false;
+      const transport = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+        const url = new URL(String(input), "https://synthetic.invalid"), headers = new Headers(init?.headers);
+        if (!url.pathname.startsWith("/api/admin/ai-private-recovery")) throw Error("Unexpected candidate IO");
+        expect(headers.get("authorization")).toBe(`Bearer ${token}`);
+        const body: unknown = init?.body ? JSON.parse(String(init.body)) : null; requests.push({ method: init?.method ?? "GET", key: headers.get("idempotency-key"), body });
+        let status = 200, payload: unknown; const responseHeaders = new Headers();
+        const route = createPrivateOperationsCandidateRoutes({ operations: service(), authenticate: async () => admin, readJsonBody: async () => body, send: (_res, code, value) => { status = code; payload = value; } });
+        try { await route({ req: { method: init?.method ?? "GET", headers: Object.fromEntries(headers) } as IncomingMessage, res: { setHeader: (name: string, value: string) => responseHeaders.set(name, value) } as unknown as ServerResponse, url }); }
+        catch (cause) { if (!cause || typeof cause !== "object" || !("statusCode" in cause)) throw cause; status = Number(cause.statusCode); payload = { code: "code" in cause ? cause.code : null, message: "Synthetic candidate error" }; }
+        if (lose && init?.method === "POST") { lose = false; throw Error("Synthetic lost response after committed review"); }
+        return new Response(JSON.stringify(payload), { status, headers: responseHeaders });
+      });
+      return { ...s, requests, client: createPrivateRecoveryApi({ accessToken: token, isCurrent: () => current }, admin.accountId), close: () => transport.mockRestore(), lose: () => { lose = true; }, revoke: () => { current = false; } };
+    }
+    it("connects the strict administrator client to candidate routes and the real review repository", async () => {
+      const s = await clientFixture(); try {
+        const signal = new AbortController().signal, page = await s.client.list(null, signal); expect(page.items.length).toBeGreaterThan(0);
+        const item = await s.client.read(s.id, signal); const receipt = await s.client.review({ generationId: s.id, key: randomUUID(), revision: item.revision, note: "通过真实客户端核对原任务状态" }, signal);
+        expect(receipt.actorId).toBe(admin.accountId); expect((await s.client.read(s.id, signal)).snapshot.reviewCount).toBe(1);
+      } finally { s.close(); }
+    });
+    it("retries the exact client command after a committed receipt is lost", async () => {
+      const s = await clientFixture(); try {
+        const signal = new AbortController().signal, item = await s.client.read(s.id, signal), command = { generationId: s.id, key: randomUUID(), revision: item.revision, note: "原记录回执丢失后使用原操作重试" };
+        s.lose(); await expect(s.client.review(command, signal)).rejects.toThrow(); await s.client.review(command, signal);
+        const writes = s.requests.filter(r => r.method === "POST"); expect(writes[0]).toEqual(writes[1]); expect((await s.client.read(s.id, signal)).snapshot.reviewCount).toBe(1);
+      } finally { s.close(); }
+    });
+    it("delivers authoritative snapshot conflicts to the client without writing stale notes", async () => {
+      const s = await clientFixture(); try {
+        const signal = new AbortController().signal, item = await s.client.read(s.id, signal); await service().review(admin, s.id, randomUUID(), item.revision, "另一名操作人员已经核对该状态");
+        await expect(s.client.review({ generationId: s.id, key: randomUUID(), revision: item.revision, note: "旧页面不能向新状态追加复核记录" }, signal)).rejects.toMatchObject({ code: "AI_PRIVATE_REVIEW_SNAPSHOT_CHANGED", status: 409 });
+        expect((await s.client.read(s.id, signal)).snapshot.reviewCount).toBe(1);
+      } finally { s.close(); }
+    });
+    it("rejects client requests after its original administrator session ends", async () => {
+      const s = await clientFixture(); try { s.revoke(); await expect(s.client.read(s.id, new AbortController().signal)).rejects.toThrow(); expect(s.requests).toHaveLength(0); } finally { s.close(); }
     });
     it("rejects a forged SQL snapshot even for a database administrator record", async () => {
       const s = await seed(); await expect(database.query(`insert into ai_private_recovery_reviews(id,generation_id,actor_id,scope_hash,idempotency_key,request_fingerprint,snapshot_hash,snapshot,note)
