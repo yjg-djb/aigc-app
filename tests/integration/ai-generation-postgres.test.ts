@@ -11,6 +11,7 @@ import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-m
 import { registerCreativeAgentSubmissionContracts } from "../fixtures/creative-agent-submission-contracts.ts";
 import { registerAiPrivateResultContracts } from "../fixtures/ai-private-result-contracts.ts";
 import { registerAiPrivatePublicationContracts } from "../fixtures/ai-private-publication-contracts.ts";
+import { registerAiPrivateCleanupContracts } from "../fixtures/ai-private-cleanup-contracts.ts";
 
 const databaseUrl=process.env.TEST_DATABASE_URL,suite=databaseUrl?describe:describe.skip;
 const buyerA:IdentityPrincipal={accountId:"b1000000-0000-4000-8000-000000000001",subject:"ai-buyer-a",issuer:"https://identity.test",email:"ai-a@example.test",displayName:"AI 买家 A",avatarUrl:null,role:"consumer",assuranceLevel:"aal1",authenticationMethods:[]};
@@ -304,3 +305,4 @@ suite.sequential("AI generation PostgreSQL contract",()=>{
 registerCreativeAgentSubmissionContracts();
 registerAiPrivateResultContracts();
 registerAiPrivatePublicationContracts();
+registerAiPrivateCleanupContracts();

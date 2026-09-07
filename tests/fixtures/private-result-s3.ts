@@ -7,12 +7,13 @@ export function syntheticPrivateS3(timeoutMs = 100) {
   const calls: { operation: string; request: SyntheticS3Request; signal?: AbortSignal }[] = [];
   const controls = {
     block: true, ownership: "BucketOwnerEnforced", public: false, status: 200, putStatus: 200,
+    versioning: "", deleteStatus: 204, retainOnDelete: false, deleteMarker: false, headStatus: 0,
     before: (async () => {}) as (operation: string) => Promise<void>,
     body: undefined as Readable | undefined,
   };
   const handler = { handle: async (request: SyntheticS3Request, options?: { abortSignal?: AbortSignal }) => {
     const operation = Object.hasOwn(request.query ?? {}, "publicAccessBlock") ? "block" : Object.hasOwn(request.query ?? {}, "ownershipControls") ? "ownership" :
-      Object.hasOwn(request.query ?? {}, "policyStatus") ? "policy" : request.method === "PUT" ? "put" : "get";
+      Object.hasOwn(request.query ?? {}, "policyStatus") ? "policy" : Object.hasOwn(request.query ?? {}, "versioning") ? "versioning" : request.method === "DELETE" ? "delete" : request.method === "HEAD" ? "head" : request.method === "PUT" ? "put" : "get";
     calls.push({ operation, request, signal: options?.abortSignal }); await controls.before(operation);
     const response = (statusCode: number, body: string | Readable, headers: Record<string, string> = {}) => ({ response: {
       statusCode, headers: { "content-type": "application/xml", ...headers }, body: typeof body === "string" ? Readable.from([Buffer.from(body)]) : body,
@@ -21,7 +22,14 @@ export function syntheticPrivateS3(timeoutMs = 100) {
     if (operation === "block") return response(200, `<PublicAccessBlockConfiguration><BlockPublicAcls>${controls.block}</BlockPublicAcls><IgnorePublicAcls>true</IgnorePublicAcls><BlockPublicPolicy>true</BlockPublicPolicy><RestrictPublicBuckets>true</RestrictPublicBuckets></PublicAccessBlockConfiguration>`);
     if (operation === "ownership") return response(200, `<OwnershipControls><Rule><ObjectOwnership>${controls.ownership}</ObjectOwnership></Rule></OwnershipControls>`);
     if (operation === "policy") return response(200, `<PolicyStatus><IsPublic>${controls.public}</IsPublic></PolicyStatus>`);
+    if (operation === "versioning") return response(200, `<VersioningConfiguration>${controls.versioning ? `<Status>${controls.versioning}</Status>` : ""}</VersioningConfiguration>`);
     const key = decodeURIComponent(request.path);
+    if (operation === "delete") {
+      if (controls.deleteStatus !== 204) return response(controls.deleteStatus, "<Error><Code>AccessDenied</Code></Error>");
+      if (!controls.retainOnDelete) objects.delete(key);
+      return response(204, "", controls.deleteMarker ? { "x-amz-delete-marker": "true", "x-amz-version-id": "synthetic-version" } : {});
+    }
+    if (operation === "head") return response(controls.headStatus || (objects.has(key) ? 200 : 404), "");
     if (operation === "put") {
       if (controls.putStatus !== 200 || objects.has(key)) return response(controls.putStatus === 200 ? 412 : controls.putStatus, "<Error><Code>PreconditionFailed</Code><Message>synthetic</Message></Error>");
       if (!Buffer.isBuffer(request.body) && !(request.body instanceof Uint8Array)) throw new Error("SYNTHETIC_BODY_INVALID");

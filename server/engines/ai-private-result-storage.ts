@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { isUint8Array } from "node:util/types";
-import { GetBucketOwnershipControlsCommand, GetBucketPolicyStatusCommand, GetObjectCommand, GetPublicAccessBlockCommand, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetBucketVersioningCommand, HeadObjectCommand, GetBucketOwnershipControlsCommand, GetBucketPolicyStatusCommand, GetObjectCommand, GetPublicAccessBlockCommand, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
+import type { PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
 import { AI_PRIVATE_RESULT_MAX_BYTES, PrivateResultError, privateResultError, privateResultId, privateResultKey, privateResultTypes, validatePrivateResult, type PrivateResultStore } from "../context/ai-private-result.ts";
 
 export interface PrivateResultStorageConfig {
@@ -14,7 +15,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & { close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & PrivateObjectCleaner & { close(): void } {
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
   const timeoutMs = config.timeoutMs ?? 5000;
@@ -83,6 +84,30 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
   }
   return {
     close: () => client.destroy(),
+    async remove(key, external) {
+      keyMetadata(key);
+      return bounded(external, async signal => {
+        const unversioned = async () => {
+          const result = await client.send(new GetBucketVersioningCommand(target), { abortSignal: signal }); signal.throwIfAborted();
+          if (result.$metadata.httpStatusCode !== 200 || result.Status !== undefined || result.MFADelete !== undefined) throw invalid();
+        };
+        await privacy(signal); await unversioned();
+        const removed = await client.send(new DeleteObjectCommand({ ...target, Key: key }), { abortSignal: signal }); signal.throwIfAborted();
+        if (removed.$metadata.httpStatusCode !== 204 || removed.DeleteMarker || removed.VersionId !== undefined) throw invalid();
+        let absent = false;
+        try { await client.send(new HeadObjectCommand({ ...target, Key: key }), { abortSignal: signal }); }
+        catch (cause) {
+          const headers = cause && typeof cause === "object" && "$response" in cause ? (cause.$response as { headers?: Record<string, string> })?.headers : undefined;
+          if (cause && typeof cause === "object" && "name" in cause && cause.name === "NotFound" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number }).httpStatusCode === 404
+            && headers && !headers["x-amz-delete-marker"] && !headers["x-amz-version-id"]) absent = true;
+          else throw cause;
+        }
+        signal.throwIfAborted();
+        if (!absent) throw privateResultError("AI_PRIVATE_CLEANUP_OBJECT_STILL_PRESENT", 503);
+        await unversioned(); await privacy(signal);
+        return { objectKey: key, outcome: "absence_observed" as const };
+      });
+    },
     async read(key, options) {
       keyMetadata(key);
       if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 1 || options.maxBytes > AI_PRIVATE_RESULT_MAX_BYTES) throw invalid();

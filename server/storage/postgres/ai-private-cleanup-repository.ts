@@ -1,0 +1,54 @@
+import { randomUUID } from "node:crypto";
+import type { Database, QueryExecutor } from "../../core/database.ts";
+import { requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
+import { capturePrivateCleanupClaim, type PrivateCleanupClaim, type PrivateCleanupRepository } from "../../context/ai-private-cleanup.ts";
+import { privateResultError } from "../../context/ai-private-result.ts";
+
+const conflict = () => privateResultError("AI_PRIVATE_CLEANUP_LEASE_INVALID", 409);
+export function createPostgresPrivateCleanupRepository(database: Database): PrivateCleanupRepository {
+  async function eligible(tx: QueryExecutor, id: string) {
+    await tx.query("select id from ai_generation_jobs where id=$1::uuid for share", [id]);
+    return (await tx.query<{ generation_id: string; user_id: string; object_key: string }>("select generation_id,user_id,object_key from ai_private_cleanup_sources where generation_id=$1::uuid and eligible_at<=clock_timestamp()", [id])).rows[0];
+  }
+  async function locked(tx: QueryExecutor, claim: PrivateCleanupClaim) {
+    await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-private-result:${claim.generationId}`]);
+    const source = await eligible(tx, claim.generationId);
+    if (!source || source.user_id !== claim.userId || source.object_key !== claim.objectKey) throw conflict();
+    const row = (await tx.query(`select generation_id from ai_private_cleanup_jobs where generation_id=$1::uuid and user_id=$2::uuid and object_key=$3
+      and state='leased' and token=$4::uuid and worker_id=$5 and lease_until>clock_timestamp() for update`, [claim.generationId, claim.userId, claim.objectKey, claim.token, claim.workerId])).rows[0];
+    if (!row) throw conflict();
+  }
+  return {
+    async claimNext(worker, seconds) {
+      const workerId = requireAiWorkerId(worker), leaseSeconds = requireAiGenerationLeaseSeconds(seconds);
+      return database.run(async tx => {
+        const candidates = await tx.query<{ generation_id: string }>(`select s.generation_id from ai_private_cleanup_sources s left join ai_private_cleanup_jobs c on c.generation_id=s.generation_id
+          where s.eligible_at<=clock_timestamp() and (c.generation_id is null or (c.next_at<=clock_timestamp() and (c.state<>'leased' or c.lease_until<=clock_timestamp())))
+          order by coalesce(c.next_at,s.eligible_at),s.generation_id limit 25`);
+        for (const candidate of candidates.rows) {
+          const acquired = (await tx.query<{ acquired: boolean }>("select pg_try_advisory_xact_lock(hashtextextended($1,0)) as acquired", [`ai-private-result:${candidate.generation_id}`])).rows[0]?.acquired;
+          if (!acquired) continue;
+          const source = await eligible(tx, candidate.generation_id); if (!source) continue;
+          const current = (await tx.query<{ due: boolean }>("select next_at<=clock_timestamp() and (state<>'leased' or lease_until<=clock_timestamp()) as due from ai_private_cleanup_jobs where generation_id=$1::uuid for update", [source.generation_id])).rows[0];
+          if (current && !current.due) continue;
+          const claim = capturePrivateCleanupClaim({ generationId: source.generation_id, userId: source.user_id, objectKey: source.object_key, token: randomUUID(), workerId });
+          await tx.query(`insert into ai_private_cleanup_jobs(generation_id,user_id,object_key,state,token,worker_id,lease_until,attempts,next_at)
+            values($1::uuid,$2::uuid,$3,'leased',$4::uuid,$5,clock_timestamp()+$6*interval '1 second',1,clock_timestamp())
+            on conflict(generation_id) do update set state='leased',token=excluded.token,worker_id=excluded.worker_id,lease_until=excluded.lease_until,
+              attempts=ai_private_cleanup_jobs.attempts+1,next_at=clock_timestamp()`, [claim.generationId, claim.userId, claim.objectKey, claim.token, workerId, leaseSeconds]);
+          return claim;
+        }
+        return null;
+      });
+    },
+    async assertClaim(value) { const claim = capturePrivateCleanupClaim(value); await database.run(tx => locked(tx, claim)); },
+    async finish(value, outcome) {
+      const claim = capturePrivateCleanupClaim(value);
+      if (outcome !== "retry" && outcome !== "absence_observed") throw conflict();
+      await database.run(async tx => {
+        await locked(tx, claim);
+        await tx.query("update ai_private_cleanup_jobs set state=$2,next_at=clock_timestamp()+$3*interval '1 second' where generation_id=$1::uuid", [claim.generationId, outcome, outcome === "retry" ? 60 : 86400]);
+      });
+    },
+  };
+}
