@@ -208,3 +208,11 @@ DT之后接续DU的单实例锁和进程外恢复。既有DQ准备包尚未加�
 源文字只允许CRLF转LF后对照固定摘要；接收端必须是精确LF字节。规范USTAR归档拒绝额外/缺失/重复文件、链接、越界名称、特殊文件、PAX、非规范元数据、截断和尾随内容；没有extractall。执行转移校验器前须从独立报告核对它的摘要，再使用独立清单摘要接收。
 
 当前新包为`.tmp/mobile-candidate-linux-runtime/dw-ce680368b7bc1a37`，旁边的tar为194560字节，另有`received-dw-ce680368b7bc1a37`副本。Linux已独立接收并针对实际收到代码通过205项测试、12模块预览和2份unit渲染。旧DQ包、既有运行源码和四镜像未改写；目标nginx、systemd255完整加密激活、默认Linux Docker连接与远端部署仍待验。[DW摘要、命令边界与安装映射](../../docs/design/IDO消费者移动端-6.3-DW公开运行包与独立Linux接收-2026-09-08.md)。
+
+## 已知nginx配置只读核对（DX）
+
+`inspect-nginx.py`默认只预览；`--collect`先确认Linux/ido-staging-app-01/ecs-user，再只读nginx.conf和sites-available下default、ido-staging三个已知文件，另检查两个已知启用链接，不跟随读取。固定字段投影保留路由上下文、URI差别和TLS/include路径，常见敏感字段与复杂值省略；未知语法明确失败。逐级目录fd、root所有者、权限/链接/变更复核，单文件64 KiB、总输出64 KiB、10秒采集预算。
+
+include与证书/密钥路径仅是引用；不读取引用目标，不运行nginx、Docker或网络操作，不写服务器文件。磁盘投影取得后仍不证明当前worker已加载、路径无冲突或证书续期责任明确。19项Linux专项与3项仓库检查通过，实际服务器尚未执行。
+
+可复制命令为`.tmp/verification-6.3-DX/remote-nginx-readonly.txt`；在目标已有ecs-user终端全文执行后回传最后一行JSON，无需sudo或重复已有截图。[DX实现、证据和后续顺序](../../docs/design/IDO消费者移动端-6.3-DX已知nginx配置只读核对准备-2026-09-08.md)。
