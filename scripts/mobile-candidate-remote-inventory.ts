@@ -40,7 +40,7 @@ export function evaluateRemoteInventory(input: unknown, now = Date.now()) {
       && validNumber(row.totalKiB) && row.totalKiB > 0 && validNumber(row.availableKiB) && row.availableKiB <= row.totalKiB; })
     || !nullable(value.load, item => Array.isArray(item) && item.length === 3 && item.every(n => typeof n === "number" && Number.isFinite(n) && n >= 0))
     || !nullable(value.candidateFilesystem, disk) || !nullable(value.dockerFilesystem, disk)
-    || [value.dockerVersion, value.composeVersion].some(item => !nullable(item, entry => typeof entry === "string" && /^v?\d+\.\d+\.\d+(?:[-+.][a-zA-Z0-9.-]{1,40})?$/u.test(entry)))
+    || [value.dockerVersion, value.composeVersion].some(item => !nullable(item, entry => typeof entry === "string" && /^v?\d+\.\d+\.\d+(?:[-+.][a-zA-Z0-9.+~-]{1,40})?$/u.test(entry)))
     || ![null, "absent", "exists", "symlink"].includes(value.candidateDirectory)
     || !nullable(value.ingressPortListening, item => typeof item === "boolean")
     || [value.candidateContainerCount, value.candidateNetworkCount, value.candidateVolumeCount].some(item => !nullable(item, validNumber))

@@ -10,6 +10,14 @@ const fixture = (): RemoteInventory => ({ format: "ido-remote-inventory-v1", obs
   dockerVersion: "28.5.0", composeVersion: "v2.39.1", candidateDirectory: "absent", ingressPortListening: false,
   candidateContainerCount: 0, candidateNetworkCount: 0, candidateVolumeCount: 0, requiredImagesPresent: [true, true, true, true], collectionErrors: [] });
 describe("remote inventory interpretation (synthetic input, no remote evidence)", () => {
+  it("accepts the observed Ubuntu Compose suffix while keeping missing images blocked", () => {
+    const report = evaluateRemoteInventory({ ...fixture(), dockerVersion: "29.1.3", composeVersion: "2.40.3+ds1-0ubuntu1~24.04.1",
+      requiredImagesPresent: [false, false, false, false] }, now);
+    expect(report.blockers).toEqual(["FIXED_IMAGES_NOT_CONFIRMED"]); expect(report.deploymentReady).toBe(false);
+  });
+  it.each(["2.40.3+ds1 extra", "2.40.3+ds1\nextra"])("rejects whitespace in package version %j", composeVersion => {
+    expect(() => evaluateRemoteInventory({ ...fixture(), composeVersion }, now)).toThrow("INVENTORY_INVALID");
+  });
   it("keeps deployment closed even when every snapshot check passes", () => {
     const report = evaluateRemoteInventory(fixture(), now);
     expect(report.snapshotChecksPassed).toBe(true); expect(report.deploymentReady).toBe(false);

@@ -79,7 +79,7 @@ node scripts/verify-mobile-candidate-remote.mjs --inventory .tmp/remote-inventor
 
 评估器最多读取64 KiB，检查输入SHA、目标、观测时间、3200 MiB可用内存、磁盘空闲、CPU/load、目录/端口/资源冲突与四个固定镜像。代理128 MiB已加入预算，仅代理拟发布127.0.0.1:18443，API/身份/PG仍零宿主端口。退出0只表示快照条件通过，2为条件未满足，1为无效输入；`deploymentReady`始终false，24小时监控、成本、入口/证书、远端密钥/重启和异地恢复等仍需独立实测。
 
-DK已完成准备工具与本地测试；ECS/Workbench的明确标签仍返回`Debugger unattached`，实际资源与费用等待用户提供只读结果，没有远端部署。[本次差异、边界与协助清单](../../docs/design/IDO消费者移动端-6.3-DK远端资源采集准备与部署差异核对-2026-09-07.md)。
+DK于9/7 23:09收到用户回传的实际Workbench采集截图：4逻辑CPU、可用内存5.30 GiB、候选和Docker文件系统各报告67.76 GiB空闲，所检查候选目录/端口/资源无冲突；四个固定镜像均未发现。离线评估已兼容Compose的Ubuntu版本后缀，25项专项测试、严格类型和变更lint通过。截图人工转录的来源仍标记`provided-file-not-independently-authenticated`；镜像缺失继续阻断，控制台规格/计费及24小时监控待补，远端没有部署。[回传事实、差异与协助清单](../../docs/design/IDO消费者移动端-6.3-DK远端资源采集准备与部署差异核对-2026-09-07.md)。
 
 ## 本地身份装配
 
