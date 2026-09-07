@@ -38,6 +38,23 @@ Keycloak改用`start`、PostgreSQL、固定完整HTTPS hostname、固定相对�
 
 DH报告包含22项真实HTTPS联测、其中的5项DC预检子项、证书指纹、实际后端HTTP观察与监听关闭结果；5项子项不另外累加为27项。API内244文件/40依赖检查、登录/刷新/撤销、跨账号、CORS和账本动态拒绝均经同一入口通过。完成后4个容器、1个网络与TLS监听关闭，镜像保留。报告的`tlsVerified=true`仅限`tlsScope=ephemeral-loopback-only`，不代表公共CA、远端、系统浏览器/安全存储或主App真机通过。[DH证据与边界](../../docs/design/IDO消费者移动端-6.3-DH本地HTTPS与正式身份启动验收-2026-09-07.md)。
 
+## 私有后端、持久卷与新卷恢复（DI）
+
+```powershell
+node scripts/verify-mobile-candidate-deployment.mjs
+node scripts/verify-mobile-candidate-deployment.mjs --python C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe --run
+```
+
+默认只预览四个后端的Compose模板，不产生网络请求。运行入口装配代理容器与四个专有网络，只向127.0.0.1发布一个HTTPS端口；API、Keycloak和两库均不发布端口。edge网络连接代理，backend连接代理/API/身份，app-data连接API/应用PG，identity-data连接身份/身份PG；后三者为internal。身份服务只信任本次代理的实际backend IP，API仍能通过私有网络读取JWKS。Docker管理员和宿主不属于此隔离边界。
+
+API镜像沿用DG固定ID，代理用已有Vite构建纯Node脚本并只读挂载到固定Node镜像；无新依赖、无镜像pull/build/push。TLS私钥由宿主内存经stdin传给代理，不在环境变量、模板或卷中保存，系统信任库不变。代理复用DH路径与转发头校验，后端目标固定为api/identity；1MiB与8秒限制保留。
+
+本地验收依次验证真实登录和账号隔离、四后端容器重建后数据保留、停止API/身份写入后的双库custom快照、另一组空卷恢复、快照后写入不存在、恢复后的登录/刷新/撤销和网络边界。四个命名卷包含原双库与恢复双库，原卷保留至演练结束。备份最多每库32MiB，只在本次进程内存；结束清除缓冲区，不提供长期备份或生产RPO/RTO保证。全部资源先核验名称、标签、镜像和网络成员，再按本次归属清理，不使用prune。
+
+16项实际验收和5个内含预检子项、备份摘要、新卷恢复耗时、容器退出证据、全部资源ID记录在`.tmp/mobile-candidate-deployment/<随机ID>/report.json`。API、PG和代理正常退出要求0；仅Keycloak可在主动SIGTERM、无OOM/引擎错误且本次启动后出现官方正常停止日志时接受143，137或无证据的143仍失败。报告必须无错误且`cleanupVerified=true`；`remoteDeploymentReady`、`durableBackupVerified`及`cb03RecoveryGateAccepted`仍为false。强制杀死主控进程时无法保证自动清理，须按本次ID和归属记录复核遗留资源。
+
+这套新拓扑用于替代后续方案中直接发布后端端口的做法；DD/DH旧入口继续作为历史兼容验收保留。当前模板仍是本地演练工具，远端交付还需可移交制品、进程外保密注入、实际证书、持久备份保存/取回、容量成本和当前主App设备验收。[DI实际记录与失败修正](../../docs/design/IDO消费者移动端-6.3-DI后端隔离与持久恢复验收-2026-09-07.md)。
+
 ## 本地身份装配
 
 本入口把真实Keycloak、独立身份PG库、独立业务PG空库和当前App API进程装配到一次可清理的本地验收。它不是远端部署、HTTPS或当前主App安装证据。默认预览，不加载现有`.env`、staging Realm或真实账号。
@@ -80,4 +97,4 @@ API在宿主机独立Node子进程运行，通过既有`startLocalCandidate`启�
 
 成功报告必须包含所有验收项、`cleanupVerified=true`与无错误。失败返回非零退出码、受限错误码和清理结果。临时Docker错误诊断只保留在`.tmp/candidate-docker-failure.log`，会替换本次环境密码及64位十六进制串；它不是验收成功依据。
 
-DF审定源码、DG本地镜像与DH回环HTTPS/正式Keycloak启动已分别验收。远端交付前仍需主机/资源成本实测、仅代理可达的后端网络、实际TLS证书、安全注入/持久化/备份恢复、远端会话与当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。
+DF审定源码、DG本地镜像、DH回环HTTPS/正式Keycloak及DI私有网络/持久卷/新卷恢复已分别验收。远端交付前仍需主机/资源成本实测、可移交制品、实际TLS证书、安全注入与持久备份保存/取回、远端会话和当前主App双平台验证。旧staging b13/schema0011与原Realm不受本工具管理，CB03旧环境升级门禁保持关闭。

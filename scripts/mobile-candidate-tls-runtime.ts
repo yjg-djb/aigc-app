@@ -11,7 +11,7 @@ import { candidateProxyHeaders, candidateProxyRoute } from "./mobile-candidate-t
 import { readCandidateHttp, candidateTlsFetch } from "./mobile-candidate-tls-transport.ts";
 
 /** Creates a one-day loopback certificate with the supplied existing Python runtime; no private files. */
-async function certificatePair(id: string, executable: string) {
+export async function certificatePair(id: string, executable: string) {
   candidateNames(id);
   if (!isAbsolute(executable) || !(await lstat(executable)).isFile()) throw Error("CANDIDATE_CERTIFICATE_RUNTIME_INVALID");
   executable = await realpath(executable);

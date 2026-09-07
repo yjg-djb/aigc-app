@@ -3,7 +3,7 @@ import { CANDIDATE_API_PREFIX, CANDIDATE_AUTH_PREFIX, candidateTlsIssuer } from 
 import type { CandidateTlsEdge } from "./mobile-candidate-tls-runtime.ts";
 
 const must = (value: unknown, code: string) => { if (!value) throw Error(code); };
-export async function verifyCandidateTlsBoundary(edge: CandidateTlsEdge, completed: (name: string) => void) {
+export async function verifyCandidateTlsBoundary(edge: Pick<CandidateTlsEdge, "origin" | "certificate">, completed: (name: string) => void) {
   const trusted = await readCandidateHttp(edge.origin + "/", { ca: edge.certificate });
   must(trusted.status === 404 && ["TLSv1.2", "TLSv1.3"].includes(trusted.protocol ?? ""), "CANDIDATE_TLS_PROTOCOL_INVALID");
   completed("tls-trusted-certificate-hostname-and-version");
