@@ -14,6 +14,10 @@ export interface PrivateResultRepository {
 export interface PrivateResultReader {
   read(key: string, options: { readonly signal: AbortSignal; readonly maxBytes: number }): Promise<Uint8Array>;
 }
+/** Internal object IO only: a write receipt does not register, publish or authorize a result. */
+export interface PrivateResultStore extends PrivateResultReader {
+  write(value: PrivateResultDescriptor, bytes: Uint8Array, options: { readonly signal: AbortSignal }): Promise<PrivateResultRecord>;
+}
 export class PrivateResultError extends Error {
   readonly expose = true;
   constructor(readonly code: string, readonly statusCode: number) { super("私有生成结果不可访问，请刷新后重试。"); }

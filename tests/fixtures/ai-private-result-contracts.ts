@@ -8,6 +8,7 @@ import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-m
 import { aiPrivateResultCandidateMigration as candidate } from "../../server/storage/postgres/ai-private-result-candidate.ts";
 import { createPostgresPrivateResultRepository } from "../../server/storage/postgres/ai-private-result-repository.ts";
 import { createPrivateResultService } from "../../server/orchestration/ai-private-result-service.ts";
+import { syntheticPrivateS3 } from "./private-result-s3.ts";
 
 export function registerAiPrivateResultContracts() {
   const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -89,6 +90,58 @@ export function registerAiPrivateResultContracts() {
     it("binds registration to the actual generation owner", async () => {
       const s = await setup(); await expect(s.repository.register({ ...s.value, userId: randomUUID() })).rejects.toMatchObject({ statusCode: 404 });
       expect((await database.query("select generation_id from ai_private_results where generation_id=$1::uuid", [s.value.generationId])).rows).toEqual([]);
+    });
+    it("does not turn a private object write receipt into database authorization", async () => {
+      const s = await setup(), object = syntheticPrivateS3(5000);
+      try {
+        await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal });
+        await expect(createPrivateResultService(s.repository, object.storage).read(s.value.userId, s.value.generationId)).rejects.toMatchObject({ statusCode: 404 });
+        expect(object.calls.filter(c => c.operation === "get")).toHaveLength(1);
+      } finally { object.storage.close(); }
+    });
+    it("reads a stored result through SDK, registration, fresh repository and final database authority", async () => {
+      const s = await setup(), object = syntheticPrivateS3(5000);
+      try {
+        const receipt = await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal }); await s.repository.register(receipt);
+        const fresh = createPrivateResultService(createPostgresPrivateResultRepository(database), object.storage);
+        expect((await fresh.read(s.value.userId, s.value.generationId)).bytes).toEqual(s.bytes);
+      } finally { object.storage.close(); }
+    });
+    it("recovers the same conditional object after a publisher restarts before registration", async () => {
+      const s = await setup(), object = syntheticPrivateS3(5000);
+      try {
+        await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal });
+        const receipt = await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal });
+        await createPostgresPrivateResultRepository(database).register(receipt); await s.repository.register(receipt);
+        expect(object.objects.size).toBe(1); expect((await s.repository.authorize(s.value.userId, s.value.generationId)).objectKey).toBe(receipt.objectKey);
+      } finally { object.storage.close(); }
+    });
+    it("keeps a pre-publication tombstone authoritative even if object IO finishes later", async () => {
+      const s = await setup(), object = syntheticPrivateS3(5000);
+      try {
+        object.controls.before = async op => { if (op === "put") await s.repository.revoke(s.value.userId, s.value.generationId); };
+        const receipt = await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal });
+        await expect(s.repository.register(receipt)).rejects.toMatchObject({ statusCode: 409 });
+        await expect(s.repository.authorize(s.value.userId, s.value.generationId)).rejects.toMatchObject({ statusCode: 404 });
+        expect(object.objects.size).toBe(1); // Private orphan retained for the later cleanup workflow; never resurrect by deleting a tombstone.
+      } finally { object.storage.close(); }
+    });
+    it("rechecks database revocation after the actual SDK response is downloaded", async () => {
+      const s = await setup(), object = syntheticPrivateS3(5000);
+      try {
+        const receipt = await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal }); await s.repository.register(receipt);
+        object.controls.before = async op => { if (op === "get") await s.repository.revoke(s.value.userId, s.value.generationId); };
+        await expect(createPrivateResultService(s.repository, object.storage).read(s.value.userId, s.value.generationId)).rejects.toMatchObject({ statusCode: 404 });
+      } finally { object.storage.close(); }
+    });
+    it("does not register a result after storage privacy verification fails", async () => {
+      const s = await setup(), object = syntheticPrivateS3(5000);
+      try {
+        object.controls.public = true;
+        await expect((async () => { const receipt = await object.storage.write(s.value, s.bytes, { signal: new AbortController().signal }); await s.repository.register(receipt); })()).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STORAGE_POLICY_INVALID" });
+        expect((await database.query("select generation_id from ai_private_results where generation_id=$1::uuid", [s.value.generationId])).rows).toEqual([]);
+        expect(object.objects.size).toBe(0);
+      } finally { object.storage.close(); }
     });
   });
 }

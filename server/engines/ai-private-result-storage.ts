@@ -1,0 +1,113 @@
+import { createHash } from "node:crypto";
+import { Readable } from "node:stream";
+import { isUint8Array } from "node:util/types";
+import { GetBucketOwnershipControlsCommand, GetBucketPolicyStatusCommand, GetObjectCommand, GetPublicAccessBlockCommand, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
+import { AI_PRIVATE_RESULT_MAX_BYTES, PrivateResultError, privateResultError, privateResultId, privateResultKey, privateResultTypes, validatePrivateResult, type PrivateResultStore } from "../context/ai-private-result.ts";
+
+export interface PrivateResultStorageConfig {
+  readonly endpoint: string; readonly region: string; readonly bucket: string; readonly expectedBucketOwner: string;
+  readonly credentials: { readonly accessKeyId: string; readonly secretAccessKey: string; readonly sessionToken?: string };
+  readonly timeoutMs?: number;
+}
+const invalid = () => privateResultError("AI_PRIVATE_RESULT_STORAGE_POLICY_INVALID", 500);
+const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 502);
+const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+/** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & { close(): void } {
+  let endpoint: URL;
+  try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
+  const timeoutMs = config.timeoutMs ?? 5000;
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== "/" ||
+    !/^[a-z0-9-]{1,64}$/u.test(config.region) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u.test(config.bucket) ||
+    !/^\d{12}$/u.test(config.expectedBucketOwner) || !config.credentials.accessKeyId || !config.credentials.secretAccessKey ||
+    !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw invalid();
+  const client = new S3Client({ endpoint: endpoint.origin, region: config.region, credentials: { ...config.credentials },
+    forcePathStyle: true, maxAttempts: 1, followRegionRedirects: false, requestHandler });
+  const target = { Bucket: config.bucket, ExpectedBucketOwner: config.expectedBucketOwner };
+
+  async function bounded<T>(external: AbortSignal, operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    let error = privateResultError("AI_PRIVATE_RESULT_STOPPED", 499), rejectStop!: (reason: Error) => void;
+    const cancelled = new Promise<never>((_, reject) => { rejectStop = reject; });
+    const stop = () => { controller.abort(); rejectStop(error); };
+    external.addEventListener("abort", stop, { once: true }); if (external.aborted) stop();
+    const timer = setTimeout(() => { error = privateResultError("AI_PRIVATE_RESULT_TIMEOUT", 504); stop(); }, timeoutMs);
+    try {
+      return await Promise.race([cancelled, (async () => { controller.signal.throwIfAborted(); return operation(controller.signal); })()]);
+    } catch (cause) {
+      if (controller.signal.aborted) throw error;
+      if (cause instanceof PrivateResultError) throw cause;
+      throw Object.assign(privateResultError("AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE", 503), { cause });
+    } finally { clearTimeout(timer); external.removeEventListener("abort", stop); }
+  }
+  async function privacy(signal: AbortSignal) {
+    const block = await client.send(new GetPublicAccessBlockCommand(target), { abortSignal: signal }); signal.throwIfAborted();
+    const flags = block.PublicAccessBlockConfiguration;
+    if (!flags || ![flags.BlockPublicAcls, flags.IgnorePublicAcls, flags.BlockPublicPolicy, flags.RestrictPublicBuckets].every(value => value === true)) throw invalid();
+    const ownership = await client.send(new GetBucketOwnershipControlsCommand(target), { abortSignal: signal }); signal.throwIfAborted();
+    if (ownership.OwnershipControls?.Rules?.length !== 1 || ownership.OwnershipControls.Rules[0]?.ObjectOwnership !== "BucketOwnerEnforced") throw invalid();
+    const policy = await client.send(new GetBucketPolicyStatusCommand(target), { abortSignal: signal }); signal.throwIfAborted();
+    if (policy.PolicyStatus?.IsPublic !== false) throw invalid();
+  }
+  function keyMetadata(key: string) {
+    const match = /^ai-private-results\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
+    if (!match) throw invalid();
+    const contentType = Object.entries(privateResultTypes).find(([, extension]) => extension === match[4])![0] as keyof typeof privateResultTypes;
+    privateResultId(match[1]); privateResultId(match[2]);
+    return { sha256: match[3]!, contentType };
+  }
+  async function readObject(key: string, maxBytes: number, signal: AbortSignal): Promise<Buffer> {
+    const meta = keyMetadata(key);
+    const object = await client.send(new GetObjectCommand({ ...target, Key: key }), { abortSignal: signal });
+    // SDK is assembled for Node; never call the unbounded transformToByteArray helper.
+    const body = object.Body;
+    if (!(body instanceof Readable)) throw corrupt();
+    const stop = () => body.destroy();
+    signal.addEventListener("abort", stop, { once: true });
+    try {
+      signal.throwIfAborted();
+      if (!Number.isSafeInteger(object.ContentLength) || object.ContentLength! < 1 || object.ContentLength! > maxBytes || object.ContentType !== meta.contentType ||
+        object.CacheControl !== "private, no-store" || object.ServerSideEncryption !== "AES256") throw corrupt();
+      const chunks: Buffer[] = []; let size = 0, count = 0;
+      for await (const chunk of body) {
+        signal.throwIfAborted();
+        if (!isUint8Array(chunk) || ++count > 1024 || chunk.byteLength > maxBytes - size) throw corrupt();
+        size += chunk.byteLength; chunks.push(Buffer.from(chunk));
+      }
+      signal.throwIfAborted();
+      const bytes = Buffer.concat(chunks, size);
+      if (size !== object.ContentLength || hash(bytes) !== meta.sha256) throw corrupt();
+      return bytes;
+    } finally { signal.removeEventListener("abort", stop); body.destroy(); }
+  }
+  return {
+    close: () => client.destroy(),
+    async read(key, options) {
+      keyMetadata(key);
+      if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 1 || options.maxBytes > AI_PRIVATE_RESULT_MAX_BYTES) throw invalid();
+      return bounded(options.signal, async signal => { await privacy(signal); const bytes = await readObject(key, options.maxBytes, signal); await privacy(signal); return bytes; });
+    },
+    async write(input, received, options) {
+      const value = validatePrivateResult(input), key = privateResultKey(value);
+      if (!isUint8Array(received) || received.byteLength !== value.byteLength) throw corrupt();
+      const bytes = Buffer.from(received);
+      if (hash(bytes) !== value.sha256) throw corrupt();
+      return bounded(options.signal, async signal => {
+        await privacy(signal);
+        try {
+          await client.send(new PutObjectCommand({ ...target, Key: key, Body: bytes, ContentLength: bytes.length, ContentType: value.contentType,
+            CacheControl: "private, no-store", ServerSideEncryption: "AES256", IfNoneMatch: "*", ChecksumSHA256: Buffer.from(value.sha256, "hex").toString("base64") }), { abortSignal: signal });
+        } catch (cause) {
+          // Only an authenticated 412 permits checking the existing object. Unknown/409 outcomes never trigger another PUT.
+          if (!(cause && typeof cause === "object" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number })?.httpStatusCode === 412)) throw cause;
+        }
+        signal.throwIfAborted();
+        const stored = await readObject(key, value.byteLength, signal);
+        if (stored.length !== value.byteLength) throw corrupt();
+        await privacy(signal);
+        return { ...value, objectKey: key };
+      });
+    },
+  };
+}
