@@ -200,3 +200,11 @@ DT之后接续DU的单实例锁和进程外恢复。既有DQ准备包尚未加�
 实际systemd凭据可为root拥有的0440文件，但读取器仅在精确ACL只授权root与本服务UID读取时接受；普通组可读、额外用户、错误UID或写权限均拒绝。仍使用fd和身份/ctime复核。
 
 本批187项Linux回归、9组真实Docker、6组本机systemd及3项仓库检查通过。systemd259测试使用临时随机服务与LoadCredential内存socket输入，加密在私有host-key命名空间另验；原始LoadCredentialEncrypted配置解析通过，目标255完整加密激活/默认Linux Docker连接/主机重启仍待验。下一项组装含最新监督器的全新公开包；旧DQ包不变。[DV证据与下一项](../../docs/design/IDO消费者移动端-6.3-DV常驻Linux入口与systemd生命周期-2026-09-08.md)。
+
+## 最新公开运行包与独立接收（DW）
+
+`runtime-kit.py`默认预览；`--assemble <运行模块目录> <公开启动脚本目录> <新输出目录>`组装18文件＋清单及同名tar，`--receive <归档> <独立清单摘要> <新目录>`验证后接收，`--verify <目录> <独立清单摘要>`只核验。不安装或执行收到的运行模块，既有/不完整目录和归档不覆盖。仓库内启动制品在`runtime-public/`，固定字节来自已验收DP/DQ包，不要手改。
+
+源文字只允许CRLF转LF后对照固定摘要；接收端必须是精确LF字节。规范USTAR归档拒绝额外/缺失/重复文件、链接、越界名称、特殊文件、PAX、非规范元数据、截断和尾随内容；没有extractall。执行转移校验器前须从独立报告核对它的摘要，再使用独立清单摘要接收。
+
+当前新包为`.tmp/mobile-candidate-linux-runtime/dw-ce680368b7bc1a37`，旁边的tar为194560字节，另有`received-dw-ce680368b7bc1a37`副本。Linux已独立接收并针对实际收到代码通过205项测试、12模块预览和2份unit渲染。旧DQ包、既有运行源码和四镜像未改写；目标nginx、systemd255完整加密激活、默认Linux Docker连接与远端部署仍待验。[DW摘要、命令边界与安装映射](../../docs/design/IDO消费者移动端-6.3-DW公开运行包与独立Linux接收-2026-09-08.md)。
