@@ -48,8 +48,8 @@ class BuildInputTest(unittest.TestCase):
         cls.data = cls.archive.read_bytes()
 
     @classmethod
-    def run_git(cls, *args):
-        return subprocess.check_output(["git", "-c", "core.autocrlf=false", *args], cwd=cls.repo)
+    def run_git(cls, *args, **kwargs):
+        return subprocess.check_output(["git", "-c", "core.autocrlf=false", *args], cwd=cls.repo, **kwargs)
 
     @classmethod
     def tearDownClass(cls):
@@ -78,6 +78,30 @@ class BuildInputTest(unittest.TestCase):
             KIT.source(self.repo, "HEAD")
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             KIT.verify_bytes(self.data, "0" * 64)
+
+    def test_git_replace_refs_cannot_change_claimed_commit_bytes(self):
+        original, excluded = KIT.source(self.repo, self.commit)
+        blob = self.run_git("rev-parse", self.commit + ":apps/mobile/src/main.ts").decode().strip()
+        poison = b"replacement object poison\n"
+        replacement_blob = self.run_git("hash-object", "-w", "--stdin", input=poison).decode().strip()
+        self.run_git("update-index", "--cacheinfo", "100644," + replacement_blob + ",apps/mobile/src/main.ts")
+        replacement_tree = self.run_git("write-tree").decode().strip()
+        replacement_commit = self.run_git("-c", "user.name=Build input test", "-c", "user.email=build-input@example.invalid",
+                                           "commit-tree", replacement_tree, "-m", "replacement fixture").decode().strip()
+        for label, replaced, replacement in (("blob", blob, replacement_blob),
+                                              ("commit", self.commit, replacement_commit)):
+            with self.subTest(kind=label):
+                self.run_git("replace", replaced, replacement)
+                try:
+                    # Prove this is an active replacement, not an empty-ref test.
+                    self.assertEqual(self.run_git("show", self.commit + ":apps/mobile/src/main.ts"), poison)
+                    self.assertEqual(KIT.source(self.repo, self.commit), (original, excluded))
+                    archive = Path(self.temporary.name) / ("with-replace-" + label + ".zip")
+                    result = KIT.pack(self.repo, self.commit, archive)
+                    self.assertEqual(result["sha256"], self.result["sha256"])
+                    self.assertTrue(KIT.verify(archive, result["sha256"], repo=self.repo)["gitBlobsVerified"])
+                finally:
+                    self.run_git("replace", "--delete", replaced)
 
     def mutated(self, extra=None, changed=None):
         buffer = io.BytesIO()

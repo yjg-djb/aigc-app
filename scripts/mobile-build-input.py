@@ -58,7 +58,7 @@ def exclusion(name):
 def git(repo, *args):
     env = {k: v for k, v in os.environ.items() if k.lower() in
            {"path", "pathext", "systemroot", "windir", "temp", "tmp", "home", "userprofile"}}
-    return subprocess.check_output(["git", "-c", "protocol.allow=never", *args], cwd=repo,
+    return subprocess.check_output(["git", "--no-replace-objects", "-c", "protocol.allow=never", *args], cwd=repo,
                                    env=env, timeout=120)
 
 
