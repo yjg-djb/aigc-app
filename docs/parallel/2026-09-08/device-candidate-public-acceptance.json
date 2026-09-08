@@ -1,0 +1,283 @@
+{
+  "format": "ido-public-candidate-acceptance-v1",
+  "observedAt": "2026-09-08T14:08:57.698Z",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "sourceCommit": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
+  "mobileSourceCommit": "895da562af20aaf7b1b743c7afa556a36aec6a92",
+  "status": "public-entry-verified",
+  "observations": [
+    {
+      "name": "discovery",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 7972,
+      "sha256": "8382c1c9c796b7638b101cc75672841dcf07633c14941b427571f0d0ef4e2702",
+      "elapsedMs": 58,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": false
+    },
+    {
+      "name": "health",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 826,
+      "sha256": "140edee46fd5cdf599356178221d575b97171dda2de62a9893e5ccf992a86b9b",
+      "elapsedMs": 82,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "detail",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 2332,
+      "sha256": "1eec7da529a0686eb97c7e7d1248c2f434cc5e941eeb6cf081cb39a233a1d43b",
+      "elapsedMs": 72,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "feed",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 855,
+      "sha256": "ae231666fdcb06a282af5e61f84899255416e9f65e9a037a82c9054642c0feb1",
+      "elapsedMs": 81,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "ready",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 582,
+      "sha256": "94e81e207a8bff4907ab0e9b48dbedbfcbae81634d9d58a9d410ac0caaa473ac",
+      "elapsedMs": 84,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "anonymous-account",
+      "status": 401,
+      "contentType": "application/json",
+      "bytes": 126,
+      "sha256": "0eb92caefa05bdbf603e3653ff9dcc86e67ea53405797f64c1ab9c8188a715c5",
+      "elapsedMs": 83,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "market",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 417,
+      "sha256": "ae580ef0d157cd715c5b09b42cfd4fdbe64091c33af22f3a500d61e0d77b475c",
+      "elapsedMs": 87,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "search",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1596,
+      "sha256": "12f8552a9c8e4c1f1715e84fb4300f0ceb4dd21c6c4e9287141e82396ff37251",
+      "elapsedMs": 97,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "products",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1391,
+      "sha256": "2a5234124ed75ccde8681056f1f1eb9e28e7aa395b0d4f46dd257f54f9025b99",
+      "elapsedMs": 100,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": true
+    },
+    {
+      "name": "image",
+      "status": 200,
+      "contentType": "image/png",
+      "bytes": 1340579,
+      "sha256": "970127bb65d3456708fef0608c774206633dd6890fc9e051b7031b2bbc4e8a1b",
+      "elapsedMs": 1136,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": false
+    },
+    {
+      "name": "jwks",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 3133,
+      "sha256": "fc33d5479469b33a6230533b483f0077d5c08734fdb9c76b7ac7bb529338519d",
+      "elapsedMs": 59,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": false
+    },
+    {
+      "name": "authorization",
+      "status": 200,
+      "contentType": "text/html",
+      "bytes": 7219,
+      "sha256": "7288ce01adf0d464c623fa8ca492170c20ebb11a9b65a871dd8a3a95c512e391",
+      "elapsedMs": 665,
+      "authenticated": false,
+      "redirectsFollowed": false,
+      "tlsVerified": true,
+      "requestIdPresent": false
+    }
+  ],
+  "checks": [
+    {
+      "name": "health-200-json",
+      "passed": true
+    },
+    {
+      "name": "ready-200-json",
+      "passed": true
+    },
+    {
+      "name": "runtime-health-binding",
+      "passed": true
+    },
+    {
+      "name": "database-ready-binding",
+      "passed": true
+    },
+    {
+      "name": "real-payment-refund-ai-remain-closed",
+      "passed": true
+    },
+    {
+      "name": "market-200-json",
+      "passed": true
+    },
+    {
+      "name": "products-200-json",
+      "passed": true
+    },
+    {
+      "name": "feed-200-json",
+      "passed": true
+    },
+    {
+      "name": "search-200-json",
+      "passed": true
+    },
+    {
+      "name": "detail-200-json",
+      "passed": true
+    },
+    {
+      "name": "seeded-product-present",
+      "passed": true
+    },
+    {
+      "name": "seeded-content-present",
+      "passed": true
+    },
+    {
+      "name": "market-default-product-row-present",
+      "passed": true
+    },
+    {
+      "name": "search-has-seeded-product-and-content",
+      "passed": true
+    },
+    {
+      "name": "seeded-product-uses-verified-image",
+      "passed": true
+    },
+    {
+      "name": "anonymous-account-protected",
+      "passed": true
+    },
+    {
+      "name": "public-image-exact",
+      "passed": true
+    },
+    {
+      "name": "discovery-200-json",
+      "passed": true
+    },
+    {
+      "name": "oidc-issuer-and-pkce",
+      "passed": true
+    },
+    {
+      "name": "oidc-authorization_endpoint",
+      "passed": true
+    },
+    {
+      "name": "oidc-token_endpoint",
+      "passed": true
+    },
+    {
+      "name": "oidc-jwks_uri",
+      "passed": true
+    },
+    {
+      "name": "jwks-200-json",
+      "passed": true
+    },
+    {
+      "name": "oidc-public-signing-keys",
+      "passed": true
+    },
+    {
+      "name": "login-form-with-valid-client-and-callback",
+      "passed": true
+    },
+    {
+      "name": "all-public-tls-verified",
+      "passed": true
+    }
+  ],
+  "dataSummary": {
+    "productCount": 1,
+    "marketItemCount": 0,
+    "contentCount": 1,
+    "searchCount": 4,
+    "marketExperienceSource": "release_fallback",
+    "marketExperienceFallback": true,
+    "marketProductRows": 1,
+    "merchandisingSlotsPopulated": false,
+    "seededProductId": "029365a3-c0ec-5d17-a91d-1f2edff65c2c",
+    "seededContentId": "b553dc5e-ae71-50b4-aec4-c119a5367eb8",
+    "jwksKeyCount": 2
+  },
+  "failure": null,
+  "credentialsRead": false,
+  "passwordsSubmitted": false,
+  "businessWrites": false,
+  "redirectsFollowed": false,
+  "rawBodiesOrCookiesStored": false,
+  "publicInternetVerified": true,
+  "realDeviceVerified": false,
+  "authenticatedBusinessFlowVerified": false,
+  "caveat": "Authorization GET opens an unauthenticated login page; no password, token exchange or real-device callback was performed. Market merchandising slots are empty with explicit release_fallback; product rows are checked separately using the frozen mobile screen selectors."
+}

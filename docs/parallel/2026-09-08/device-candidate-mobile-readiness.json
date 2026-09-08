@@ -1,0 +1,44 @@
+{
+  "format": "ido-frozen-mobile-readiness-public-v1",
+  "observedAt": "2026-09-08T14:13:32.809Z",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "mobileSourceCommit": "895da562af20aaf7b1b743c7afa556a36aec6a92",
+  "observations": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "tlsVerified": true,
+      "bytes": 826,
+      "sha256": "19f0d344db602f23fd528acb066264bb2a03ba9049b346694b582e4309ad5004"
+    },
+    {
+      "path": "/api/health/ready",
+      "status": 200,
+      "tlsVerified": true,
+      "bytes": 581,
+      "sha256": "a1541feab28517cd40431353650f5d52a166ce458b67699105edced1194ba062"
+    }
+  ],
+  "publicRead": {
+    "status": "ready",
+    "scope": "public-read"
+  },
+  "protectedCore": {
+    "status": "ready",
+    "scope": "protected-core"
+  },
+  "runtime": {
+    "releaseSha": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
+    "expectedSchema": "0102_ai_private_storage_identity_candidate",
+    "actualSchema": "0102_ai_private_storage_identity_candidate",
+    "configuredPostgres": true,
+    "configuredIdentity": true
+  },
+  "requestIdValidation": "passed-by-frozen-mobile-repository",
+  "status": "ready",
+  "passwordsSubmitted": false,
+  "businessWrites": false,
+  "rawBodiesOrCookiesStored": false,
+  "realDeviceVerified": false,
+  "authenticatedBusinessFlowVerified": false
+}
