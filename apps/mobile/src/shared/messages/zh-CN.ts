@@ -1,4 +1,12 @@
 export const zhCN = {
+  profileWorks: {
+    loading: "正在读取我的作品…", loadingLabel: "正在读取我的作品", signInTitle: "登录后查看我的作品",
+    offline: "网络不可用", errorTitle: "作品读取失败", errorCode: "错误代码", traceId: "Trace ID", signIn: "登录", retry: "重新读取",
+    emptyTitle: "还没有作品", emptyBody: "前往发布管理保存第一个仅自己可见的草稿。", create: "新建作品", openPublishing: "打开发布管理",
+    unnamed: "未命名草稿", version: "版本", hidden: "平台已隐藏", all: "查看全部作品", allCount: "查看全部 {count} 个作品",
+    loadedHint: "当前已加载 {count} 个作品，发布管理可继续读取更多", remainingHint: "还有 {count} 个作品",
+    status: { draft: "草稿", pending_review: "待审核", published: "已发布", rejected: "未通过", deleted: "已撤回" },
+  },
   createCanvas: {
     signIn: "登录", openWorkspace: "草稿与任务", back: "返回创作画布", localReference: "本地样式参考",
     localReferenceBody: "这些是本机样式参考，不是已保存作品或店铺商品。", templateSelected: "已选为本地样式参考",
@@ -161,6 +169,8 @@ export const zhCN = {
   },
   brand: { name: "IDO", slogan: "享你所想", sloganEn: "MAKE IDEAS REAL" },
   boundaries: {
+    experienceInfo: "使用说明",
+    hideExperienceInfo: "收起说明",
     localPreviewTitle: "本地设计预览",
     localInteraction: "点赞、关注和收藏不会同步到账号或服务器",
     localInteractionHint: "仅更新本地设计预览，不会提交到服务器",

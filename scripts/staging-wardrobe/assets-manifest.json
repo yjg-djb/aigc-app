@@ -1,0 +1,80 @@
+{
+  "format": "ido-wardrobe-assets-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/",
+  "source": "apps/mobile/assets",
+  "files": [
+    {
+      "name": "ski-lava-ridge.webp",
+      "bytes": 72318,
+      "sha256": "52de17f8f902f8933c348ec48e59bad446c30f2470370f1867765629a85f720c",
+      "contentType": "image/webp",
+      "width": 1122,
+      "height": 1402
+    },
+    {
+      "name": "ski-polar-glacier.webp",
+      "bytes": 41366,
+      "sha256": "b3203c9cbf2ebad69d1e5d4432af3e23bc84656b9916d1eb9e8c40853be77a94",
+      "contentType": "image/webp",
+      "width": 1122,
+      "height": 1402
+    },
+    {
+      "name": "trousers-frost-grey.webp",
+      "bytes": 38416,
+      "sha256": "cff26fce75cbe5d8826142a102c6ba5885cf21ee9e5ee086e5ca025be262615e",
+      "contentType": "image/webp",
+      "width": 1122,
+      "height": 1402
+    },
+    {
+      "name": "architectural-coat-ivory.webp",
+      "bytes": 36926,
+      "sha256": "0a10b0f3a70f6ef52f53096a8016a095c133fa84cb784e20834482db6062b2c6",
+      "contentType": "image/webp",
+      "width": 1024,
+      "height": 1536
+    },
+    {
+      "name": "crescent-bag-smoke.webp",
+      "bytes": 94110,
+      "sha256": "8cc7027cfaca4d3fae129ce6b578effeff5351a84374789052fb1959e6e79db7",
+      "contentType": "image/webp",
+      "width": 1024,
+      "height": 1536
+    },
+    {
+      "name": "technical-shell-black.webp",
+      "bytes": 48746,
+      "sha256": "062edb1deecb74e8ac26e1a5dc72e3e1687b40967b9c83c6cc475131f2dc9405",
+      "contentType": "image/webp",
+      "width": 1024,
+      "height": 1536
+    },
+    {
+      "name": "longsleeve-lilac.webp",
+      "bytes": 43746,
+      "sha256": "70dbd0af891c89b31a0e4885a3c9a178faead81a5d31b297d60a7cafd2ef0402",
+      "contentType": "image/webp",
+      "width": 1122,
+      "height": 1402
+    },
+    {
+      "name": "ski-campaign.webp",
+      "bytes": 132830,
+      "sha256": "a3305a036bcfa4e7669a76947faf1fcbc93c9f0907f16149517885ac38ee5a45",
+      "contentType": "image/webp",
+      "width": 941,
+      "height": 1672
+    },
+    {
+      "name": "creator-zdy-avatar.webp",
+      "bytes": 28790,
+      "sha256": "f8f974dfdd9ccf99b05278aef218547c4365a159f16764f0483b3f09dc9d9975",
+      "contentType": "image/webp",
+      "width": 864,
+      "height": 1821
+    }
+  ]
+}

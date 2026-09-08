@@ -1,0 +1,888 @@
+{
+  "format": "ido-wardrobe-catalog-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "database": "ido_mobile_candidate_34bcd68236c945dcaa6c181b1d505867",
+  "schemaVersion": "0102_ai_private_storage_identity_candidate",
+  "issuer": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  "realm": "ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  "username": "candidate-a",
+  "accountParameter": "candidate_a_uuid",
+  "accountIdMapping": "UUID Keycloak sub is the same App accountId; existing profile must match exact issuer and subject and active status",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/",
+  "idNamespace": "1b6e0c0a-361f-5da1-b806-45799b969363",
+  "idAlgorithm": "uuid5(namespace, stable descriptive row key)",
+  "replayPolicy": "refuse-any-existing-owned-row; never overwrite inventory, publications, user profile, cart, orders, reactions or drafts",
+  "transactionPolicy": "caller uses psql --no-psqlrc --single-transaction --set=ON_ERROR_STOP=1 --set=candidate_a_uuid=<canonical UUID>; catalog.sql contains no BEGIN/COMMIT",
+  "scope": "internal candidate owned catalog import; no live payment, fulfilment, verified merchant claim, fabricated reviews or AI outputs",
+  "counts": {
+    "storeOwnerProfiles": 1,
+    "candidateProfileInsertedOnlyWhenAbsent": 1,
+    "stores": 1,
+    "categories": 6,
+    "products": 7,
+    "variants": 21,
+    "apparelVariants": 20,
+    "accessoryVariants": 1,
+    "publications": 7,
+    "marketVersions": 1,
+    "marketItems": 5,
+    "draftSessions": 3,
+    "draftCreateReceipts": 3,
+    "publicationAssets": 7,
+    "draftIntentReceipts": 3
+  },
+  "store": {
+    "id": "2d8e1cdc-fec7-5e39-9a6e-73d3844a2de4",
+    "ownerId": "4427c7a8-3594-59c1-8d7b-ee35a64b91c5",
+    "name": "IDO衣橱",
+    "slug": "ido-wardrobe-v1-34bcd68236c945dcaa6c181b1d505867",
+    "logoUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/creator-zdy-avatar.webp"
+  },
+  "categories": [
+    {
+      "id": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "key": "ski",
+      "name": "滑雪服"
+    },
+    {
+      "id": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "key": "trousers",
+      "name": "长裤"
+    },
+    {
+      "id": "3b04134b-75df-57ed-8a22-87613513cff0",
+      "key": "coat",
+      "name": "大衣"
+    },
+    {
+      "id": "26ab8404-71db-5575-bea8-a6ee77f1af5b",
+      "key": "bag",
+      "name": "手袋"
+    },
+    {
+      "id": "0874b22e-fcf5-56d6-b814-d0562800daf5",
+      "key": "shell",
+      "name": "硬壳外套"
+    },
+    {
+      "id": "3e071d5a-7346-5d96-936b-b7f29c5a022e",
+      "key": "layer",
+      "name": "内搭"
+    }
+  ],
+  "products": [
+    {
+      "id": "e1494a78-07f7-54c1-bced-726ce0431188",
+      "key": "lava",
+      "name": "熔岩雪脊滑雪服",
+      "price": 1280,
+      "currency": "CNY",
+      "color": "黑红",
+      "categoryId": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "category": "滑雪服",
+      "asset": "ski-lava-ridge.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp",
+      "priceVersion": "3a2254c2-6d3b-549f-a010-8b50a8a739bb",
+      "description": "黑红撞色与利落廓形，延续雪场运动感，也能融入冬日街头。",
+      "sku": "WARDROBE-V1-LAVA",
+      "variants": [
+        {
+          "id": "662b1a3e-04c5-55d4-a5cb-2a80ed39156e",
+          "productId": "e1494a78-07f7-54c1-bced-726ce0431188",
+          "name": "黑红 · S",
+          "sku": "WARDROBE-V1-LAVA-S",
+          "attributes": {
+            "color": "黑红",
+            "size": "S"
+          },
+          "price": 1280,
+          "priceVersion": "3a2254c2-6d3b-549f-a010-8b50a8a739bb",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp"
+        },
+        {
+          "id": "f56f9836-e73b-566f-86e6-15d87eda2221",
+          "productId": "e1494a78-07f7-54c1-bced-726ce0431188",
+          "name": "黑红 · M",
+          "sku": "WARDROBE-V1-LAVA-M",
+          "attributes": {
+            "color": "黑红",
+            "size": "M"
+          },
+          "price": 1280,
+          "priceVersion": "3a2254c2-6d3b-549f-a010-8b50a8a739bb",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp"
+        },
+        {
+          "id": "7891e088-fae0-50c4-85a3-971332b3632b",
+          "productId": "e1494a78-07f7-54c1-bced-726ce0431188",
+          "name": "黑红 · L",
+          "sku": "WARDROBE-V1-LAVA-L",
+          "attributes": {
+            "color": "黑红",
+            "size": "L"
+          },
+          "price": 1280,
+          "priceVersion": "3a2254c2-6d3b-549f-a010-8b50a8a739bb",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp"
+        },
+        {
+          "id": "5307b401-46ef-5110-8208-6a0c04f000b4",
+          "productId": "e1494a78-07f7-54c1-bced-726ce0431188",
+          "name": "黑红 · XL",
+          "sku": "WARDROBE-V1-LAVA-XL",
+          "attributes": {
+            "color": "黑红",
+            "size": "XL"
+          },
+          "price": 1280,
+          "priceVersion": "3a2254c2-6d3b-549f-a010-8b50a8a739bb",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp"
+        }
+      ]
+    },
+    {
+      "id": "723867cd-3875-5611-94ac-850c8de54ccc",
+      "key": "polar",
+      "name": "极昼冰川滑雪服",
+      "price": 1080,
+      "currency": "CNY",
+      "color": "冰川白",
+      "categoryId": "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "category": "滑雪服",
+      "asset": "ski-polar-glacier.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp",
+      "priceVersion": "48f44f7a-3996-5584-b39b-c6306b9da5ff",
+      "description": "以冰川白为主色，搭配简洁分割线，呈现轻盈的滑雪机能风格。",
+      "sku": "WARDROBE-V1-POLAR",
+      "variants": [
+        {
+          "id": "e70e0604-2bb1-532f-a267-3dd9bbe88b82",
+          "productId": "723867cd-3875-5611-94ac-850c8de54ccc",
+          "name": "冰川白 · S",
+          "sku": "WARDROBE-V1-POLAR-S",
+          "attributes": {
+            "color": "冰川白",
+            "size": "S"
+          },
+          "price": 1080,
+          "priceVersion": "48f44f7a-3996-5584-b39b-c6306b9da5ff",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp"
+        },
+        {
+          "id": "493594af-063b-5c56-839f-22c68374b6e1",
+          "productId": "723867cd-3875-5611-94ac-850c8de54ccc",
+          "name": "冰川白 · M",
+          "sku": "WARDROBE-V1-POLAR-M",
+          "attributes": {
+            "color": "冰川白",
+            "size": "M"
+          },
+          "price": 1080,
+          "priceVersion": "48f44f7a-3996-5584-b39b-c6306b9da5ff",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp"
+        },
+        {
+          "id": "66e43850-8fe5-5af2-8be9-95badc1db62e",
+          "productId": "723867cd-3875-5611-94ac-850c8de54ccc",
+          "name": "冰川白 · L",
+          "sku": "WARDROBE-V1-POLAR-L",
+          "attributes": {
+            "color": "冰川白",
+            "size": "L"
+          },
+          "price": 1080,
+          "priceVersion": "48f44f7a-3996-5584-b39b-c6306b9da5ff",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp"
+        },
+        {
+          "id": "a219bdc2-9160-5e33-ab35-65deffdd5a30",
+          "productId": "723867cd-3875-5611-94ac-850c8de54ccc",
+          "name": "冰川白 · XL",
+          "sku": "WARDROBE-V1-POLAR-XL",
+          "attributes": {
+            "color": "冰川白",
+            "size": "XL"
+          },
+          "price": 1080,
+          "priceVersion": "48f44f7a-3996-5584-b39b-c6306b9da5ff",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp"
+        }
+      ]
+    },
+    {
+      "id": "e39482ff-2682-5624-b747-9e2a3bf65ef6",
+      "key": "frost",
+      "name": "雾灰机能长裤",
+      "price": 680,
+      "currency": "CNY",
+      "color": "雾灰",
+      "categoryId": "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "category": "长裤",
+      "asset": "trousers-frost-grey.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/trousers-frost-grey.webp",
+      "priceVersion": "f3cce0aa-bbd4-5130-a8d6-a9888cfd4f9d",
+      "description": "雾灰色调与直线剪裁，适合与硬壳外套或轻量内搭叠穿。",
+      "sku": "WARDROBE-V1-FROST",
+      "variants": [
+        {
+          "id": "b546b0ed-31c5-5ceb-810a-5fb2a4d496b8",
+          "productId": "e39482ff-2682-5624-b747-9e2a3bf65ef6",
+          "name": "雾灰 · S",
+          "sku": "WARDROBE-V1-FROST-S",
+          "attributes": {
+            "color": "雾灰",
+            "size": "S"
+          },
+          "price": 680,
+          "priceVersion": "f3cce0aa-bbd4-5130-a8d6-a9888cfd4f9d",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/trousers-frost-grey.webp"
+        },
+        {
+          "id": "27e20d77-529d-5e79-be11-1fee748e6559",
+          "productId": "e39482ff-2682-5624-b747-9e2a3bf65ef6",
+          "name": "雾灰 · M",
+          "sku": "WARDROBE-V1-FROST-M",
+          "attributes": {
+            "color": "雾灰",
+            "size": "M"
+          },
+          "price": 680,
+          "priceVersion": "f3cce0aa-bbd4-5130-a8d6-a9888cfd4f9d",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/trousers-frost-grey.webp"
+        },
+        {
+          "id": "0e93fcec-1ae7-50bd-8ef6-51a21caf0e2c",
+          "productId": "e39482ff-2682-5624-b747-9e2a3bf65ef6",
+          "name": "雾灰 · L",
+          "sku": "WARDROBE-V1-FROST-L",
+          "attributes": {
+            "color": "雾灰",
+            "size": "L"
+          },
+          "price": 680,
+          "priceVersion": "f3cce0aa-bbd4-5130-a8d6-a9888cfd4f9d",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/trousers-frost-grey.webp"
+        }
+      ]
+    },
+    {
+      "id": "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+      "key": "coat",
+      "name": "建筑感廓形大衣",
+      "price": 1680,
+      "currency": "CNY",
+      "color": "象牙白",
+      "categoryId": "3b04134b-75df-57ed-8a22-87613513cff0",
+      "category": "大衣",
+      "asset": "architectural-coat-ivory.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp",
+      "priceVersion": "4e292723-6340-5378-a561-7f6e7f2ea510",
+      "description": "象牙白与建筑感轮廓相结合，为城市通勤保留从容的留白。",
+      "sku": "WARDROBE-V1-COAT",
+      "variants": [
+        {
+          "id": "665c7c4a-16c6-5145-aebe-c1b0da0ff912",
+          "productId": "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+          "name": "象牙白 · S",
+          "sku": "WARDROBE-V1-COAT-S",
+          "attributes": {
+            "color": "象牙白",
+            "size": "S"
+          },
+          "price": 1680,
+          "priceVersion": "4e292723-6340-5378-a561-7f6e7f2ea510",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp"
+        },
+        {
+          "id": "8e46aae7-5801-521b-a709-9c072b9dd370",
+          "productId": "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+          "name": "象牙白 · M",
+          "sku": "WARDROBE-V1-COAT-M",
+          "attributes": {
+            "color": "象牙白",
+            "size": "M"
+          },
+          "price": 1680,
+          "priceVersion": "4e292723-6340-5378-a561-7f6e7f2ea510",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp"
+        },
+        {
+          "id": "c3df7a9f-8f51-533b-aea9-ac56855af8e3",
+          "productId": "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+          "name": "象牙白 · L",
+          "sku": "WARDROBE-V1-COAT-L",
+          "attributes": {
+            "color": "象牙白",
+            "size": "L"
+          },
+          "price": 1680,
+          "priceVersion": "4e292723-6340-5378-a561-7f6e7f2ea510",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp"
+        }
+      ]
+    },
+    {
+      "id": "a67af3ea-6d84-5bd9-97e9-10fdb96edf56",
+      "key": "bag",
+      "name": "烟雾新月手袋",
+      "price": 680,
+      "currency": "CNY",
+      "color": "烟灰",
+      "categoryId": "26ab8404-71db-5575-bea8-a6ee77f1af5b",
+      "category": "手袋",
+      "asset": "crescent-bag-smoke.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/crescent-bag-smoke.webp",
+      "priceVersion": "e8da8da0-7f52-5447-b19c-54516f233b24",
+      "description": "柔和的新月弧线搭配烟灰色，为日常穿搭补充轻巧的配饰层次。",
+      "sku": "WARDROBE-V1-BAG",
+      "variants": [
+        {
+          "id": "421927c1-889e-53cb-8f25-bb9167a45e5d",
+          "productId": "a67af3ea-6d84-5bd9-97e9-10fdb96edf56",
+          "name": "烟灰 · 标准",
+          "sku": "WARDROBE-V1-BAG-ONE",
+          "attributes": {
+            "color": "烟灰",
+            "size": "标准"
+          },
+          "price": 680,
+          "priceVersion": "e8da8da0-7f52-5447-b19c-54516f233b24",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/crescent-bag-smoke.webp"
+        }
+      ]
+    },
+    {
+      "id": "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+      "key": "shell",
+      "name": "城市锋面硬壳",
+      "price": 880,
+      "currency": "CNY",
+      "color": "曜石黑",
+      "categoryId": "0874b22e-fcf5-56d6-b814-d0562800daf5",
+      "category": "硬壳外套",
+      "asset": "technical-shell-black.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/technical-shell-black.webp",
+      "priceVersion": "a115458e-5a75-527a-8b96-6afa75554402",
+      "description": "曜石黑与利落层次相配，衔接城市出行和户外风格。",
+      "sku": "WARDROBE-V1-SHELL",
+      "variants": [
+        {
+          "id": "c377c3fa-c3dd-5b44-9d55-2d2b50bc24e9",
+          "productId": "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+          "name": "曜石黑 · S",
+          "sku": "WARDROBE-V1-SHELL-S",
+          "attributes": {
+            "color": "曜石黑",
+            "size": "S"
+          },
+          "price": 880,
+          "priceVersion": "a115458e-5a75-527a-8b96-6afa75554402",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/technical-shell-black.webp"
+        },
+        {
+          "id": "b6005d3f-b92e-55e6-9bcc-a77d9d5854f0",
+          "productId": "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+          "name": "曜石黑 · M",
+          "sku": "WARDROBE-V1-SHELL-M",
+          "attributes": {
+            "color": "曜石黑",
+            "size": "M"
+          },
+          "price": 880,
+          "priceVersion": "a115458e-5a75-527a-8b96-6afa75554402",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/technical-shell-black.webp"
+        },
+        {
+          "id": "f106a83e-7905-555c-b72d-e9a7357e5117",
+          "productId": "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+          "name": "曜石黑 · L",
+          "sku": "WARDROBE-V1-SHELL-L",
+          "attributes": {
+            "color": "曜石黑",
+            "size": "L"
+          },
+          "price": 880,
+          "priceVersion": "a115458e-5a75-527a-8b96-6afa75554402",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/technical-shell-black.webp"
+        }
+      ]
+    },
+    {
+      "id": "f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+      "key": "lilac",
+      "name": "雾紫轻量内搭",
+      "price": 520,
+      "currency": "CNY",
+      "color": "雾紫",
+      "categoryId": "3e071d5a-7346-5d96-936b-b7f29c5a022e",
+      "category": "内搭",
+      "asset": "longsleeve-lilac.webp",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp",
+      "priceVersion": "bd12ed73-b5ae-5a2c-a1c4-0427d8190da4",
+      "description": "低饱和雾紫作为贴近内层的色彩，可与灰、黑或象牙白自由组合。",
+      "sku": "WARDROBE-V1-LILAC",
+      "variants": [
+        {
+          "id": "0ca78d6f-5b25-522e-b24e-5e63246a1856",
+          "productId": "f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+          "name": "雾紫 · S",
+          "sku": "WARDROBE-V1-LILAC-S",
+          "attributes": {
+            "color": "雾紫",
+            "size": "S"
+          },
+          "price": 520,
+          "priceVersion": "bd12ed73-b5ae-5a2c-a1c4-0427d8190da4",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp"
+        },
+        {
+          "id": "2899124d-763f-55bc-8a19-e5ffc873c4de",
+          "productId": "f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+          "name": "雾紫 · M",
+          "sku": "WARDROBE-V1-LILAC-M",
+          "attributes": {
+            "color": "雾紫",
+            "size": "M"
+          },
+          "price": 520,
+          "priceVersion": "bd12ed73-b5ae-5a2c-a1c4-0427d8190da4",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp"
+        },
+        {
+          "id": "20d4723f-61ef-5239-9a36-c5f10909ed74",
+          "productId": "f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+          "name": "雾紫 · L",
+          "sku": "WARDROBE-V1-LILAC-L",
+          "attributes": {
+            "color": "雾紫",
+            "size": "L"
+          },
+          "price": 520,
+          "priceVersion": "bd12ed73-b5ae-5a2c-a1c4-0427d8190da4",
+          "stock": 12,
+          "imageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp"
+        }
+      ]
+    }
+  ],
+  "publications": [
+    {
+      "id": "218823a3-327c-5a4a-b2b3-7a4e2a6a7674",
+      "productId": "e1494a78-07f7-54c1-bced-726ce0431188",
+      "title": "熔岩雪脊滑雪服",
+      "body": "黑红撞色与利落廓形，延续雪场运动感，也能融入冬日街头。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "26cf5697-1c4a-5871-abcd-b383576a6b07"
+    },
+    {
+      "id": "8cff496c-3f4a-53cf-b329-21706aff5366",
+      "productId": "723867cd-3875-5611-94ac-850c8de54ccc",
+      "title": "极昼冰川滑雪服",
+      "body": "以冰川白为主色，搭配简洁分割线，呈现轻盈的滑雪机能风格。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "10c1d309-02ad-5938-9735-e2e6dfaa4f62"
+    },
+    {
+      "id": "e56fbe82-17a7-5a42-b9a5-79f5f1fdfaf9",
+      "productId": "e39482ff-2682-5624-b747-9e2a3bf65ef6",
+      "title": "雾灰机能长裤",
+      "body": "雾灰色调与直线剪裁，适合与硬壳外套或轻量内搭叠穿。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/trousers-frost-grey.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "20028eba-ea5b-50b8-9d22-fa1a7e656d28"
+    },
+    {
+      "id": "cc9c79c1-2d03-5985-a5e5-2def74b045e8",
+      "productId": "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+      "title": "建筑感廓形大衣",
+      "body": "象牙白与建筑感轮廓相结合，为城市通勤保留从容的留白。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "1760e36f-2894-5937-93e8-86b44e00592c"
+    },
+    {
+      "id": "4625afa2-b129-5bc2-acc8-ce26e54bcad7",
+      "productId": "a67af3ea-6d84-5bd9-97e9-10fdb96edf56",
+      "title": "烟雾新月手袋",
+      "body": "柔和的新月弧线搭配烟灰色，为日常穿搭补充轻巧的配饰层次。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/crescent-bag-smoke.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "93b7c533-387f-530d-a44a-3f668c18d5cf"
+    },
+    {
+      "id": "c930ba96-0a20-502c-9e21-0542b84881e6",
+      "productId": "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+      "title": "城市锋面硬壳",
+      "body": "曜石黑与利落层次相配，衔接城市出行和户外风格。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/technical-shell-black.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "ab5ae018-bc5e-5dbf-b4c1-563a8a889380"
+    },
+    {
+      "id": "d80381ca-46d3-550f-96fa-9cfe3bf74c03",
+      "productId": "f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+      "title": "雾紫轻量内搭",
+      "body": "低饱和雾紫作为贴近内层的色彩，可与灰、黑或象牙白自由组合。",
+      "coverUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp",
+      "ownerParameter": "candidate_a_uuid",
+      "assetId": "7cace99d-7594-5d9f-978c-ecc22322d0a2"
+    }
+  ],
+  "market": {
+    "version": {
+      "id": "466e0a58-4631-58bd-8c2f-0e99fdfd7e3a",
+      "cacheVersion": "61f8ba42-e881-52c1-acc9-e5099da8a79f",
+      "label": "IDO衣橱 · 滑雪机能与城市通勤"
+    },
+    "items": [
+      {
+        "key": "wardrobe-brand",
+        "type": "brand_intro",
+        "title": "IDO衣橱",
+        "subtitle": "滑雪机能与城市通勤，自由组合你的衣橱。",
+        "asset": "ski-campaign.webp",
+        "payload": {
+          "source": "wardrobe-v1"
+        },
+        "id": "e2f8e15b-d70d-5a49-a47f-69d3122b4544",
+        "sortOrder": 0,
+        "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-campaign.webp"
+      },
+      {
+        "key": "wardrobe-store",
+        "type": "store",
+        "title": "IDO衣橱",
+        "subtitle": "服装与配饰选集",
+        "asset": "creator-zdy-avatar.webp",
+        "storeId": "2d8e1cdc-fec7-5e39-9a6e-73d3844a2de4",
+        "payload": {},
+        "id": "3f72264b-f46a-5c8d-8dfc-3e3c925c5e86",
+        "sortOrder": 10,
+        "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/creator-zdy-avatar.webp"
+      },
+      {
+        "key": "ski-function",
+        "type": "topic",
+        "title": "滑雪机能",
+        "subtitle": "用撞色、层次与利落线条表达运动感",
+        "asset": "ski-campaign.webp",
+        "payload": {
+          "store_ids": [
+            "2d8e1cdc-fec7-5e39-9a6e-73d3844a2de4"
+          ],
+          "product_ids": [
+            "e1494a78-07f7-54c1-bced-726ce0431188",
+            "723867cd-3875-5611-94ac-850c8de54ccc",
+            "e39482ff-2682-5624-b747-9e2a3bf65ef6"
+          ]
+        },
+        "id": "187cf3a4-5697-5236-b4e7-e03d7d96afa8",
+        "sortOrder": 20,
+        "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-campaign.webp"
+      },
+      {
+        "key": "city-commute",
+        "type": "topic",
+        "title": "城市通勤",
+        "subtitle": "从象牙白大衣到烟灰手袋的日常组合",
+        "asset": "architectural-coat-ivory.webp",
+        "payload": {
+          "store_ids": [
+            "2d8e1cdc-fec7-5e39-9a6e-73d3844a2de4"
+          ],
+          "product_ids": [
+            "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+            "a67af3ea-6d84-5bd9-97e9-10fdb96edf56",
+            "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+            "f3bbbb73-9372-5ee0-bbb8-86500a96344c"
+          ]
+        },
+        "id": "51527e6a-5459-5c42-8970-3700044b1726",
+        "sortOrder": 30,
+        "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp"
+      },
+      {
+        "key": "wardrobe-selection",
+        "type": "section",
+        "title": "衣橱精选",
+        "subtitle": "7件服装与配饰，从喜欢的颜色和轮廓开始",
+        "asset": "longsleeve-lilac.webp",
+        "payload": {
+          "source": "wardrobe-v1"
+        },
+        "id": "c1904bb1-8245-5699-961c-ef37688c41c9",
+        "sortOrder": 40,
+        "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp"
+      }
+    ]
+  },
+  "drafts": [
+    {
+      "id": "64e938a8-4a7f-59fd-8f09-2cf7477df8a2",
+      "idempotencyKey": "639dab30-2730-59ee-96d4-b9a35e206da3",
+      "template": {
+        "title": "黑红滑雪服配色草稿",
+        "productType": "滑雪服",
+        "prompt": "保留滑雪服的利落轮廓，尝试以黑红撞色组织肩部与袖口层次。",
+        "source": "wardrobe-v1",
+        "productId": "e1494a78-07f7-54c1-bced-726ce0431188",
+        "referenceImageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp"
+      },
+      "manufacturingProfile": {},
+      "requestFingerprint": "54d6c108c51e06887c8d8753e219ee7da82074daa6a5759c6d163969128779b1",
+      "ownerParameter": "candidate_a_uuid",
+      "intentIdempotencyKey": "5e3272a1-587e-5dd3-a008-4553fc84282b",
+      "intent": {
+        "prompt": "保留滑雪服的利落轮廓，尝试以黑红撞色组织肩部与袖口层次。",
+        "history": []
+      },
+      "intentUpdatedAt": "transaction timestamp",
+      "version": 2,
+      "currentStage": "strategy_generation",
+      "intentRequestFingerprint": "463aa00466e3fc4d95e4a169788f48decbd6157c762b3b65e95d9415fed48942"
+    },
+    {
+      "id": "59827175-c01b-5b12-a4cc-a06150ae751f",
+      "idempotencyKey": "ccd3eb2e-7592-53da-9a99-1ba58ace10b4",
+      "template": {
+        "title": "象牙白通勤大衣草稿",
+        "productType": "大衣",
+        "prompt": "以象牙白大衣为起点，探索简洁领型与建筑感廓形的通勤搭配。",
+        "source": "wardrobe-v1",
+        "productId": "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+        "referenceImageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp"
+      },
+      "manufacturingProfile": {},
+      "requestFingerprint": "eaad418fe266931e967b4510b083ae6c60615c3a32043bb0793c37cad62d1653",
+      "ownerParameter": "candidate_a_uuid",
+      "intentIdempotencyKey": "6c5dd3f9-b709-5f5b-83f0-6565657ae322",
+      "intent": {
+        "prompt": "以象牙白大衣为起点，探索简洁领型与建筑感廓形的通勤搭配。",
+        "history": []
+      },
+      "intentUpdatedAt": "transaction timestamp",
+      "version": 2,
+      "currentStage": "strategy_generation",
+      "intentRequestFingerprint": "77b2e72d546dbbd77e958013dd6539310909d772497e3a7c0ae80546df50e721"
+    },
+    {
+      "id": "f1fc9069-7629-5dc6-bcf5-64eddd664af0",
+      "idempotencyKey": "eaee7916-8c35-56b5-86f8-04b4ac105664",
+      "template": {
+        "title": "雾紫轻量内搭草稿",
+        "productType": "内搭",
+        "prompt": "用低饱和雾紫设计一件便于叠穿的轻量内搭，保持干净线条。",
+        "source": "wardrobe-v1",
+        "productId": "f3bbbb73-9372-5ee0-bbb8-86500a96344c",
+        "referenceImageUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp"
+      },
+      "manufacturingProfile": {},
+      "requestFingerprint": "94ed5e5cb95065158fd5ce806fccbc66d1bfda9a5230855f417e9fb9d736a028",
+      "ownerParameter": "candidate_a_uuid",
+      "intentIdempotencyKey": "d08d735c-2686-50bc-af1d-652d8b1cc9f5",
+      "intent": {
+        "prompt": "用低饱和雾紫设计一件便于叠穿的轻量内搭，保持干净线条。",
+        "history": []
+      },
+      "intentUpdatedAt": "transaction timestamp",
+      "version": 2,
+      "currentStage": "strategy_generation",
+      "intentRequestFingerprint": "24ed6d9b6a200e5ca340df059342ac61414321bcf139f81aa0bf7c3911f0557d"
+    }
+  ],
+  "rowIds": {
+    "profiles": [
+      "4427c7a8-3594-59c1-8d7b-ee35a64b91c5"
+    ],
+    "stores": [
+      "2d8e1cdc-fec7-5e39-9a6e-73d3844a2de4"
+    ],
+    "product_categories": [
+      "697e3135-78e8-59b7-9e13-9f3a4269952a",
+      "cf4e7545-3114-5149-8c7a-04be1ba83816",
+      "3b04134b-75df-57ed-8a22-87613513cff0",
+      "26ab8404-71db-5575-bea8-a6ee77f1af5b",
+      "0874b22e-fcf5-56d6-b814-d0562800daf5",
+      "3e071d5a-7346-5d96-936b-b7f29c5a022e"
+    ],
+    "products": [
+      "e1494a78-07f7-54c1-bced-726ce0431188",
+      "723867cd-3875-5611-94ac-850c8de54ccc",
+      "e39482ff-2682-5624-b747-9e2a3bf65ef6",
+      "0fc94cd8-cd85-5c56-9b56-76aa830db49c",
+      "a67af3ea-6d84-5bd9-97e9-10fdb96edf56",
+      "bbe4828b-4bf3-5a96-9617-8ecd86c504fc",
+      "f3bbbb73-9372-5ee0-bbb8-86500a96344c"
+    ],
+    "product_variants": [
+      "662b1a3e-04c5-55d4-a5cb-2a80ed39156e",
+      "f56f9836-e73b-566f-86e6-15d87eda2221",
+      "7891e088-fae0-50c4-85a3-971332b3632b",
+      "5307b401-46ef-5110-8208-6a0c04f000b4",
+      "e70e0604-2bb1-532f-a267-3dd9bbe88b82",
+      "493594af-063b-5c56-839f-22c68374b6e1",
+      "66e43850-8fe5-5af2-8be9-95badc1db62e",
+      "a219bdc2-9160-5e33-ab35-65deffdd5a30",
+      "b546b0ed-31c5-5ceb-810a-5fb2a4d496b8",
+      "27e20d77-529d-5e79-be11-1fee748e6559",
+      "0e93fcec-1ae7-50bd-8ef6-51a21caf0e2c",
+      "665c7c4a-16c6-5145-aebe-c1b0da0ff912",
+      "8e46aae7-5801-521b-a709-9c072b9dd370",
+      "c3df7a9f-8f51-533b-aea9-ac56855af8e3",
+      "421927c1-889e-53cb-8f25-bb9167a45e5d",
+      "c377c3fa-c3dd-5b44-9d55-2d2b50bc24e9",
+      "b6005d3f-b92e-55e6-9bcc-a77d9d5854f0",
+      "f106a83e-7905-555c-b72d-e9a7357e5117",
+      "0ca78d6f-5b25-522e-b24e-5e63246a1856",
+      "2899124d-763f-55bc-8a19-e5ffc873c4de",
+      "20d4723f-61ef-5239-9a36-c5f10909ed74"
+    ],
+    "creation_projects": [
+      "218823a3-327c-5a4a-b2b3-7a4e2a6a7674",
+      "8cff496c-3f4a-53cf-b329-21706aff5366",
+      "e56fbe82-17a7-5a42-b9a5-79f5f1fdfaf9",
+      "cc9c79c1-2d03-5985-a5e5-2def74b045e8",
+      "4625afa2-b129-5bc2-acc8-ce26e54bcad7",
+      "c930ba96-0a20-502c-9e21-0542b84881e6",
+      "d80381ca-46d3-550f-96fa-9cfe3bf74c03"
+    ],
+    "market_experience_versions": [
+      "466e0a58-4631-58bd-8c2f-0e99fdfd7e3a"
+    ],
+    "market_experience_items": [
+      "e2f8e15b-d70d-5a49-a47f-69d3122b4544",
+      "3f72264b-f46a-5c8d-8dfc-3e3c925c5e86",
+      "187cf3a4-5697-5236-b4e7-e03d7d96afa8",
+      "51527e6a-5459-5c42-8970-3700044b1726",
+      "c1904bb1-8245-5699-961c-ef37688c41c9"
+    ],
+    "ai_design_sessions": [
+      "64e938a8-4a7f-59fd-8f09-2cf7477df8a2",
+      "59827175-c01b-5b12-a4cc-a06150ae751f",
+      "f1fc9069-7629-5dc6-bcf5-64eddd664af0"
+    ],
+    "ai_design_session_create_receipts": [
+      "639dab30-2730-59ee-96d4-b9a35e206da3",
+      "ccd3eb2e-7592-53da-9a99-1ba58ace10b4",
+      "eaee7916-8c35-56b5-86f8-04b4ac105664"
+    ],
+    "creation_assets": [
+      "26cf5697-1c4a-5871-abcd-b383576a6b07",
+      "10c1d309-02ad-5938-9735-e2e6dfaa4f62",
+      "20028eba-ea5b-50b8-9d22-fa1a7e656d28",
+      "1760e36f-2894-5937-93e8-86b44e00592c",
+      "93b7c533-387f-530d-a44a-3f668c18d5cf",
+      "ab5ae018-bc5e-5dbf-b4c1-563a8a889380",
+      "7cace99d-7594-5d9f-978c-ecc22322d0a2"
+    ],
+    "ai_design_intent_receipts": [
+      "5e3272a1-587e-5dd3-a008-4553fc84282b",
+      "6c5dd3f9-b709-5f5b-83f0-6565657ae322",
+      "d08d735c-2686-50bc-af1d-652d8b1cc9f5"
+    ]
+  },
+  "assets": [
+    {
+      "name": "ski-lava-ridge.webp",
+      "source": "apps/mobile/assets/ski-lava-ridge.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-lava-ridge.webp",
+      "bytes": 72318,
+      "sha256": "52de17f8f902f8933c348ec48e59bad446c30f2470370f1867765629a85f720c"
+    },
+    {
+      "name": "ski-polar-glacier.webp",
+      "source": "apps/mobile/assets/ski-polar-glacier.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-polar-glacier.webp",
+      "bytes": 41366,
+      "sha256": "b3203c9cbf2ebad69d1e5d4432af3e23bc84656b9916d1eb9e8c40853be77a94"
+    },
+    {
+      "name": "trousers-frost-grey.webp",
+      "source": "apps/mobile/assets/trousers-frost-grey.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/trousers-frost-grey.webp",
+      "bytes": 38416,
+      "sha256": "cff26fce75cbe5d8826142a102c6ba5885cf21ee9e5ee086e5ca025be262615e"
+    },
+    {
+      "name": "architectural-coat-ivory.webp",
+      "source": "apps/mobile/assets/architectural-coat-ivory.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp",
+      "bytes": 36926,
+      "sha256": "0a10b0f3a70f6ef52f53096a8016a095c133fa84cb784e20834482db6062b2c6"
+    },
+    {
+      "name": "crescent-bag-smoke.webp",
+      "source": "apps/mobile/assets/crescent-bag-smoke.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/crescent-bag-smoke.webp",
+      "bytes": 94110,
+      "sha256": "8cc7027cfaca4d3fae129ce6b578effeff5351a84374789052fb1959e6e79db7"
+    },
+    {
+      "name": "technical-shell-black.webp",
+      "source": "apps/mobile/assets/technical-shell-black.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/technical-shell-black.webp",
+      "bytes": 48746,
+      "sha256": "062edb1deecb74e8ac26e1a5dc72e3e1687b40967b9c83c6cc475131f2dc9405"
+    },
+    {
+      "name": "longsleeve-lilac.webp",
+      "source": "apps/mobile/assets/longsleeve-lilac.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp",
+      "bytes": 43746,
+      "sha256": "70dbd0af891c89b31a0e4885a3c9a178faead81a5d31b297d60a7cafd2ef0402"
+    },
+    {
+      "name": "ski-campaign.webp",
+      "source": "apps/mobile/assets/ski-campaign.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-campaign.webp",
+      "bytes": 132830,
+      "sha256": "a3305a036bcfa4e7669a76947faf1fcbc93c9f0907f16149517885ac38ee5a45"
+    },
+    {
+      "name": "creator-zdy-avatar.webp",
+      "source": "apps/mobile/assets/creator-zdy-avatar.webp",
+      "url": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/creator-zdy-avatar.webp",
+      "bytes": 28790,
+      "sha256": "f8f974dfdd9ccf99b05278aef218547c4365a159f16764f0483b3f09dc9d9975"
+    }
+  ],
+  "sql": {
+    "path": "catalog.sql",
+    "bytes": 47108,
+    "sha256": "2daf1cf74184f819cc6cc701d2d8ad495be32275c46c7ae8c8393215a3682ff2"
+  },
+  "validation": {
+    "state": "isolated-postgresql-passed",
+    "tests": 13,
+    "postgresqlVersion": "16.14",
+    "schemaMigrations": 102,
+    "report": "catalog-postgres-report.json",
+    "reportSha256": "403722f11aa6dab3c396ab10c24e93360ed284cd75c98663b5dff0bb9d989e16",
+    "remoteExecuted": false,
+    "syntheticAccountOnly": true,
+    "realDeviceVerified": false,
+    "temporaryContainerRemoved": true
+  }
+}

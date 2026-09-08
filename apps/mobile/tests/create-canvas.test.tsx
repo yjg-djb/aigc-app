@@ -42,6 +42,7 @@ it("keeps the configured signed-out entry on the canvas with designer input and 
   const view = render(<CreateScreen onComplete={complete} onOpenAccount={account} />);
   expect(view.getByLabelText("创作描述")).toBeDefined();
   expect(view.getByRole("button", { name: "自定义 AI 设计师" })).toBeDefined();
+  expect(view.getByRole("img", { name: zhCN.createCanvas.localReference })).toBeDefined();
   expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
   expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.signIn }));

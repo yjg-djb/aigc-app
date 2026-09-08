@@ -52,7 +52,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
-  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(createTemplates[0]!);
+  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
   const [panel, setPanel] = useState<UtilityPanel>(null);
@@ -63,7 +63,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
   const [selectedConceptId, setSelectedConceptId] = useState("");
   const [appliedItemId, setAppliedItemId] = useState("");
   const [appliedImage, setAppliedImage] = useState<number>();
-  const [referenceSelected, setReferenceSelected] = useState(false);
+  const [referenceSelected, setReferenceSelected] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [stageLabel, setStageLabel] = useState("交互演示：正在整理你的创作描述…");
   const [draftNotice, setDraftNotice] = useState("");

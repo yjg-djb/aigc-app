@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "sourceSha256": "6e45931442505b8899ea7307fd00016577d1ccb52ad9e47292ca3cfc0d3fb289",
+  "sourceUnchanged": true,
+  "actualNginxVersion": "1.24.0-Windows",
+  "actualNginxConfigTest": true,
+  "exactAssetLocations": 9,
+  "assetCount": 9,
+  "publicBytes": 537248,
+  "linuxDisableSymlinksOmittedOnlyFromWindowsFixture": true,
+  "servicesStarted": false,
+  "remoteExecuted": false,
+  "sqlExecuted": false,
+  "fixtureRemoved": true
+}

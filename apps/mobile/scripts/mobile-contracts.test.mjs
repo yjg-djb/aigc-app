@@ -3981,7 +3981,7 @@ test("keeps after-sales local while publishing uses authoritative typed services
   assert.match(list, /确认撤回当前版本/);
   assert.match(list, /reasonTouched/);
   assert.match(profileWorks, /state\.items\.slice\(0, 6\)/);
-  assert.match(profileWorks, /打开真实发布管理/);
+  assert.match(profileWorks, /accessibilityHint=\{copy\.openPublishing\}/);
   assert.match(repository, /requestWithMetadata/);
   assert.match(repository, /OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID/);
   assert.match(controller, /ownedContent\.getPublication/);

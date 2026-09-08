@@ -1,0 +1,25 @@
+{
+  "format": "ido-wardrobe-delivery-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "archive": "ido-wardrobe-v1.zip",
+  "bytes": 563026,
+  "sha256": "f3d201b03cb9e532446d3dad5bd95688e992265b815a9ae7c8bf6f0625176e8b",
+  "members": {
+    "assets-manifest.json": "64d04c3435aa8d9211d568d1c8fe6c7878b8d3eb51fd6ecdb7ebb898f77adca2",
+    "catalog-manifest.json": "47d2d21e31043b5bed44c5133ec867f7d39ff4d2715f24b8d73d6949bd518278",
+    "catalog.sql": "2daf1cf74184f819cc6cc701d2d8ad495be32275c46c7ae8c8393215a3682ff2",
+    "import-wardrobe.py": "6e45931442505b8899ea7307fd00016577d1ccb52ad9e47292ca3cfc0d3fb289",
+    "README.md": "fd343cb2d10b2ff3de61cbdb95fdafa53a197885b31b9cda5a13c04237590878",
+    "assets/ski-lava-ridge.webp": "52de17f8f902f8933c348ec48e59bad446c30f2470370f1867765629a85f720c",
+    "assets/ski-polar-glacier.webp": "b3203c9cbf2ebad69d1e5d4432af3e23bc84656b9916d1eb9e8c40853be77a94",
+    "assets/trousers-frost-grey.webp": "cff26fce75cbe5d8826142a102c6ba5885cf21ee9e5ee086e5ca025be262615e",
+    "assets/architectural-coat-ivory.webp": "0a10b0f3a70f6ef52f53096a8016a095c133fa84cb784e20834482db6062b2c6",
+    "assets/crescent-bag-smoke.webp": "8cc7027cfaca4d3fae129ce6b578effeff5351a84374789052fb1959e6e79db7",
+    "assets/technical-shell-black.webp": "062edb1deecb74e8ac26e1a5dc72e3e1687b40967b9c83c6cc475131f2dc9405",
+    "assets/longsleeve-lilac.webp": "70dbd0af891c89b31a0e4885a3c9a178faead81a5d31b297d60a7cafd2ef0402",
+    "assets/ski-campaign.webp": "a3305a036bcfa4e7669a76947faf1fcbc93c9f0907f16149517885ac38ee5a45",
+    "assets/creator-zdy-avatar.webp": "f8f974dfdd9ccf99b05278aef218547c4365a159f16764f0483b3f09dc9d9975"
+  },
+  "remoteApplied": false,
+  "realDeviceVerified": false
+}

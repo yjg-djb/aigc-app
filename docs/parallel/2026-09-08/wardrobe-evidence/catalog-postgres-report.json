@@ -1,0 +1,90 @@
+{
+  "format": "ido-wardrobe-postgresql-proof-v1",
+  "executionId": "397fdfda-55f9-4dfa-9373-e5740840fe2a",
+  "sqlSha256": "2daf1cf74184f819cc6cc701d2d8ad495be32275c46c7ae8c8393215a3682ff2",
+  "image": "sha256:7a396fd264a2067788b6551122b50f162bf6136312c7fc9d74381cb92c648382",
+  "tests": [
+    {
+      "name": "psql wrong database rejected before writes",
+      "passed": true
+    },
+    {
+      "name": "invalid and SQL-shaped account variables safely quoted and rejected",
+      "passed": true
+    },
+    {
+      "name": "wrong issuer, wrong subject, unbound or inactive profile refuse atomically",
+      "passed": true
+    },
+    {
+      "name": "partial preexisting owned row is refused without overwrite or other insert",
+      "passed": true
+    },
+    {
+      "name": "all new rows commit against the complete 0102 schema while existing profile is unchanged",
+      "passed": true
+    },
+    {
+      "name": "public catalog returns seven real products and 21 nonzero-stock detailed variants without fabricated reviews",
+      "passed": true
+    },
+    {
+      "name": "seven home publications relate to the correct products and are owned by candidate-a only",
+      "passed": true
+    },
+    {
+      "name": "published market exposes brand, store, both valid topics and a section",
+      "passed": true
+    },
+    {
+      "name": "three draft create and intent receipts match real repositories and editor prompts",
+      "passed": true
+    },
+    {
+      "name": "all 21 actual selected variants can be added to the real cart repository",
+      "passed": true
+    },
+    {
+      "name": "repeat import after user changes preserves stock, publications, draft intent, cart and existing records exactly",
+      "passed": true
+    },
+    {
+      "name": "missing draft intent receipt rolls back every inserted row in a fresh candidate database",
+      "passed": true
+    },
+    {
+      "name": "new candidate account profile is created only with exact UUID issuer and subject",
+      "passed": true
+    }
+  ],
+  "remoteExecuted": false,
+  "aiProviderInvoked": false,
+  "cleanup": {
+    "status": "removed",
+    "containerId": "5dff31446454fe7d8a6847a700487e6d57d847cba40e6ebb918cd3f79925a0b4"
+  },
+  "postgresqlVersion": "16.14",
+  "schemaMigrations": 102,
+  "passed": true,
+  "finishedAt": "2026-09-08T15:04:11.430Z",
+  "boundaries": {
+    "database": "unique owned temporary PostgreSQL container, complete current 102-migration candidate schema",
+    "account": "synthetic UUID with the exact configured issuer; no real Keycloak user lookup",
+    "repositories": "real catalog, content, AI design, commerce repositories and frozen draft presentation function",
+    "httpOrDeviceAcceptance": false,
+    "remoteExecuted": false,
+    "paymentOrAiProviderInvoked": false,
+    "fixturesCorrected": [
+      {
+        "report": "catalog-postgres-attempt1.json",
+        "cause": "verification fixture parameter needed explicit uuid/text casts; seed rejection checks passed",
+        "containerRemoved": true
+      },
+      {
+        "report": "catalog-postgres-attempt2.json",
+        "cause": "verification assertion used reviews.total instead of actual reviews.summary.total; full seed already committed successfully",
+        "containerRemoved": true
+      }
+    ]
+  }
+}
