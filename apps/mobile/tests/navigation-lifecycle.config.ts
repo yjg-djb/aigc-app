@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 
 // Exercise the actual mobile TSX/hooks with the repository's installed DOM test renderer.
@@ -9,5 +9,7 @@ export default defineConfig({
     react: fileURLToPath(new URL("../../../node_modules/react", import.meta.url)),
   } },
   esbuild: { jsx: "automatic" },
-  test: { environment: "jsdom", include: ["apps/mobile/tests/*.test.tsx"], fileParallelism: false },
+  test: { environment: "jsdom", include: ["apps/mobile/tests/*.test.tsx"],
+    // Registered once through the root PostgreSQL project and its discoverable .ts entry.
+    exclude: [...configDefaults.exclude, "apps/mobile/tests/physical-commerce-mobile-postgres.test.tsx"], fileParallelism: false },
 });

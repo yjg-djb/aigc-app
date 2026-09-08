@@ -1,22 +1,40 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import physicalCommerceMobileConfig from './tests/fixtures/physical-commerce-mobile.config.ts';
+
+const mobilePostgresEntry = 'tests/integration/physical-commerce-mobile-postgres.test.ts';
 
 export default defineConfig({
   test: {
-    environment: 'jsdom',
-    // Mobile contracts intentionally use Node's built-in test runner because they
-    // execute native ESM fixtures and file URLs without the jsdom transform layer.
-    exclude: [
-      ...configDefaults.exclude,
-      // Handoff and release snapshots are fixture inputs, not additional suites.
-      '.tmp/**',
-      'tests/e2e/**',
-      // Runs next in test:unit with its explicit native boundary and DOM renderer.
-      'apps/mobile/tests/**',
-      '.pnpm-store/**',
-      '**/apps/mobile/**/scripts/**/*.test.mjs',
-    ],
-    globals: true,
     passWithNoTests: true,
-    setupFiles: ['./tests/setup.ts'],
+    projects: [{
+      test: {
+        name: 'ordinary',
+        environment: 'jsdom',
+        // Mobile contracts use Node's test runner for native ESM and file URLs.
+        exclude: [
+          ...configDefaults.exclude,
+          // Handoff and release snapshots are inputs, not additional suites.
+          '.tmp/**',
+          'tests/e2e/**',
+          // Runs next in test:unit with its explicit native boundary and DOM renderer.
+          'apps/mobile/tests/**',
+          // Native aliases belong only to the separate PostgreSQL project.
+          mobilePostgresEntry,
+          '.pnpm-store/**',
+          '**/apps/mobile/**/scripts/**/*.test.mjs',
+        ],
+        globals: true,
+        setupFiles: ['./tests/setup.ts'],
+      },
+    }, {
+      ...physicalCommerceMobileConfig,
+      test: {
+        ...physicalCommerceMobileConfig.test,
+        name: 'physical-commerce-mobile-postgres',
+        // Replace the standalone TSX include; inheriting/merging it would collect twice.
+        include: [mobilePostgresEntry],
+        exclude: [...configDefaults.exclude, '.tmp/**'],
+      },
+    }],
   },
 });

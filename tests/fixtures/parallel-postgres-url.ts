@@ -4,6 +4,8 @@ const suites = {
   "storage-identity": "tests/integration/ai-private-storage-identity-postgres.test.ts",
   "cleanup-legacy": "tests/integration/ai-private-cleanup-legacy-queue-postgres.test.ts",
   "physical-commerce": "tests/integration/physical-commerce-candidate-postgres.test.ts",
+  "ownership-operations": "tests/integration/ai-private-ownership-operations-postgres.test.ts",
+  "physical-commerce-mobile": "tests/integration/physical-commerce-mobile-postgres.test.ts",
 } as const;
 
 /** The owned runner verifies Docker ownership separately before passing this per-suite URL.
@@ -23,4 +25,18 @@ export function parallelPostgresUrl(kind: keyof typeof suites, environment: Node
     || parsed.pathname !== `/${database}` || parsed.search || parsed.hash
     || value !== `postgresql://postgres:${parsed.password}@127.0.0.1:${parsed.port}/${database}`) throw invalid();
   return value;
+}
+
+/** Keep C3's synthetic standalone identity separate from the shared runner.
+ * Canonical URLs also prevent query parameters from overriding the target. */
+export function ownershipOperationsPostgresUrl(environment: NodeJS.ProcessEnv): string | undefined {
+  const standalone = environment.C_OWNERSHIP_TEST_DATABASE_URL;
+  if (standalone === undefined) return parallelPostgresUrl("ownership-operations", environment);
+  const invalid = () => new Error("C_OWNERSHIP_ISOLATED_DATABASE_REQUIRED");
+  let parsed: URL;
+  try { parsed = new URL(standalone); } catch { throw invalid(); }
+  if (parsed.protocol !== "postgresql:" || parsed.username !== "c_storage" || parsed.password !== "c_synthetic_only"
+    || parsed.hostname !== "127.0.0.1" || parsed.port !== "56433" || !/^\/[a-z_][a-z0-9_]{0,62}$/u.test(parsed.pathname)
+    || parsed.search || parsed.hash || standalone !== `postgresql://c_storage:c_synthetic_only@127.0.0.1:56433${parsed.pathname}`) throw invalid();
+  return standalone;
 }

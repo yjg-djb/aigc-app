@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { ownershipOperationsPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { createElement } from "react";
@@ -20,7 +21,7 @@ import { createPostgresPrivateResultRepository } from "../../server/storage/post
 import { createPostgresPrivateCleanupRepository } from "../../server/storage/postgres/ai-private-cleanup-repository.ts";
 import { createPrivateCleanupService } from "../../server/orchestration/ai-private-cleanup-service.ts";
 
-const url = process.env.C_OWNERSHIP_TEST_DATABASE_URL;
+const url = ownershipOperationsPostgresUrl(process.env);
 describe.skipIf(!url).sequential("C3 administrator ownership diagnostic HTTP and page", () => {
   let database: Database, sample: Awaited<ReturnType<typeof privateStorageLifecycle>>;
   const legacyIds: string[] = [], actorId = randomUUID();
@@ -42,8 +43,7 @@ describe.skipIf(!url).sequential("C3 administrator ownership diagnostic HTTP and
     });
   });
   beforeAll(async () => {
-    if (!url?.startsWith("postgresql://c_storage:c_synthetic_only@127.0.0.1:56433/")) throw Error("C_OWNERSHIP_ISOLATED_DATABASE_REQUIRED");
-    database = createPostgresDatabase({ connectionString: url });
+    database = createPostgresDatabase({ connectionString: url! });
     await applyPostgresMigrations(database, privateStorageCandidateMigrations.filter(m => !m.id.startsWith("0102_")));
     // Explicit synthetic legacy completed-state boundary, before identity migration. No clock/trigger alteration.
     for (let n = 0; n < 26; n++) {

@@ -4,12 +4,13 @@ import type { PhysicalPaymentAdapter, PhysicalPaymentReturn } from "../src/platf
 import { createPaymentConfirmationController } from "../src/shared/payments/paymentConfirmationController.ts";
 import { createPhysicalCommercePaymentRuntime, paymentRuntime } from "../src/shared/payments/paymentRuntime.ts";
 import { physicalCommerceMobileFixture, deferred } from "../../../tests/fixtures/physical-commerce-mobile.ts";
+import { parallelPostgresUrl } from "../../../tests/fixtures/parallel-postgres-url.ts";
 
 // Only the default, closed application's API import is replaced. Injected typed client executes real HTTP.
 vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: { request() { throw new Error("Default API must not be used"); }, requestWithMetadata() { throw new Error("Default API must not be used"); } } }));
 import { useOrderPaymentStatus } from "../src/features/commerce/useOrderPaymentStatus.ts";
 
-const url = process.env.PHYSICAL_D3_DATABASE_URL;
+const url = process.env.PHYSICAL_D3_DATABASE_URL ?? parallelPostgresUrl("physical-commerce-mobile", process.env);
 const suite = url ? describe : describe.skip;
 let fixture: Awaited<ReturnType<typeof physicalCommerceMobileFixture>> | undefined;
 const controllers: ReturnType<typeof createPaymentConfirmationController>[] = [];
