@@ -3,10 +3,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { certificatePair } from './mobile-candidate-tls-runtime.ts';
-import { candidateTlsFetch } from './mobile-candidate-tls-transport.ts';
-import { createTlsCandidatePackage } from './mobile-candidate-tls-policy.ts';
-import { isolatedProcessEnvironment, localDockerEndpoint, verifiedLoopbackPort } from './postgres-verification-policy.ts';
+import { verifyCandidateV3Tooling } from './mobile-candidate-v3-tooling.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OWNER = 'io.ido.candidate-a4', ROLE = 'io.ido.candidate-a4-role';
@@ -18,6 +15,24 @@ const NETWORKS = ['edge', 'backend', 'app-data', 'identity-data'];
 const VOLUMES = ['app-volume', 'identity-volume'];
 const must = (value, code) => { if (!value) throw Error(code); };
 const hash = value => createHash('sha256').update(value).digest('hex');
+/** Evidence storage is never a prerequisite for resource cleanup. Kept injectable for ENOSPC/EACCES tests. */
+export async function candidateV3CleanupAfterFailure(cause, save, stop) {
+  let evidencePersistenceFailed = false;
+  try { await save(); } catch { evidencePersistenceFailed = true; }
+  try { await stop(); }
+  catch { throw Object.assign(Error('A4_START_FAILED_CLEANUP_REQUIRES_OWNERSHIP_REVIEW', { cause }), { evidencePersistenceFailed }); }
+  throw cause;
+}
+export async function candidateV3RecoverCreates(creates, discover, adopt) {
+  const unconfirmed = [];
+  for (const entry of creates.filter(c => !c.resolved)) {
+    let item;
+    try { item = await discover(entry.kind, entry.name); } catch { unconfirmed.push(entry.name); continue; }
+    await adopt(entry.kind, entry.role, item);
+    entry.resolved = true; entry.recovered = true;
+  }
+  return unconfirmed;
+}
 export async function candidateV3Wait(check, code, timeout = 120000) {
   const until = Date.now() + timeout;
   while (Date.now() < until) {
@@ -28,7 +43,7 @@ export async function candidateV3Wait(check, code, timeout = 120000) {
 }
 
 /** Public metadata is persisted; passwords, TLS key, tokens and MFA material never are. */
-export async function startCandidateV3({ imageReport, python, vitePath, docker = 'docker', realmExtension, apiEnvironment = {}, apiEntry = 'standard', seedFixture, beforeApi, progress = () => {} }) {
+export async function startCandidateV3({ imageReport, toolsCommit, python, vitePath, docker = 'docker', realmExtension, apiEnvironment = {}, apiEntry = 'standard', seedFixture, beforeApi, progress = () => {} }) {
   const pin = JSON.parse(await readFile(imageReport, 'utf8'));
   must(pin.status === 'built-contract-tested' && /^[a-f0-9]{40}$/.test(pin.sourceCommit)
     && /^sha256:[a-f0-9]{64}$/.test(pin.imageId) && /^\d{4}_[a-z0-9_]+$/.test(pin.schema)
@@ -38,7 +53,13 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
     && !/PASSWORD|SECRET|TOKEN|URL|KEY|CANDIDATE_ENTRY|CANDIDATE_DATABASE_NAME/.test(key) && typeof value === 'string' && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value)), 'A4_API_EXTENSION_INVALID');
   must(['standard', 'private-operations'].includes(apiEntry), 'A4_ENTRY_INVALID');
   if (seedFixture) must(apiEntry === 'private-operations' && pin.schema === '0102_ai_private_storage_identity_candidate'
+    && /^[a-f0-9]{64}$/.test(apiEnvironment.CANDIDATE_PRIVATE_OPERATIONS_SCOPE ?? '')
     && /^[a-f0-9]{64}$/.test(seedFixture.sha256) && hash(await readFile(seedFixture.path)) === seedFixture.sha256, 'A4_SEED_FIXTURE_PIN_INVALID');
+  const tooling = await verifyCandidateV3Tooling(ROOT, toolsCommit ?? pin.toolsCommit);
+  const { certificatePair } = await import('./mobile-candidate-tls-runtime.ts');
+  const { candidateTlsFetch } = await import('./mobile-candidate-tls-transport.ts');
+  const { createTlsCandidatePackage } = await import('./mobile-candidate-tls-policy.ts');
+  const { isolatedProcessEnvironment, localDockerEndpoint, verifiedLoopbackPort } = await import('./postgres-verification-policy.ts');
   const id = randomBytes(16).toString('hex'), name = role => `ido-a4-${id}-${role}`;
   const directory = join(ROOT, '.tmp/mobile-candidate-v3', id);
   await mkdir(dirname(directory), { recursive: true });
@@ -70,10 +91,17 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
         must(item.Config.Labels[key] === value, 'A4_IMAGE_METADATA_MISMATCH');
     }
   }
-  const state = { id, directory, image: pin, containers: [], networks: [], volumes: [], exits: [], status: 'starting' };
+  const state = { id, directory, image: pin, tooling, creates: [], containers: [], networks: [], volumes: [], exits: [], status: 'starting' };
   const save = () => writeFile(join(directory, 'runtime.json'), JSON.stringify(state, null, 2));
   await save();
   const attached = [];
+  async function trackedCreate(kind, role, args) {
+    const entry = { kind, role, name: name(role), resolved: false, uncertain: false };
+    state.creates.push(entry);
+    try { await save(); } catch (error) { state.creates.pop(); throw error; }
+    try { return { value: await call(args), entry }; }
+    catch (error) { entry.uncertain = true; try { await save(); } catch { /* Cleanup must run even without writable evidence. */ } throw error; }
+  }
   async function inspect(role) {
     const owned = state.containers.find(c => c.role === role);
     must(owned, 'A4_SERVICE_NOT_CREATED');
@@ -87,11 +115,12 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
     return item;
   }
   async function create(role, args, cmd) {
-    const result = (await call(['container', 'create', '--pull', 'never', '--platform', 'linux/amd64', '--name', name(role), ...labels(role),
+    const created = await trackedCreate('container', role, ['container', 'create', '--pull', 'never', '--platform', 'linux/amd64', '--name', name(role), ...labels(role),
       ...MEMBERS[role].flatMap(net => ['--network', `name=${name(net)},alias=${role}`]), '--interactive', '--restart', 'no',
-      '--security-opt', 'no-new-privileges', ...args, images[role], ...cmd])).trim();
+      '--security-opt', 'no-new-privileges', ...args, images[role], ...cmd]);
+    const result = created.value.trim();
     must(/^[a-f0-9]{64}$/.test(result), 'A4_CREATE_RESULT_INVALID');
-    state.containers.push({ role, id: result }); await save(); await inspect(role);
+    state.containers.push({ role, id: result }); created.entry.resolved = true; await save(); await inspect(role);
   }
   async function attach(role, frame) {
     const item = await inspect(role);
@@ -109,6 +138,23 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
       '-d', app ? `ido_mobile_candidate_${id}` : 'keycloak', '-At'], Buffer.from(query))).trim();
   };
   async function stop() {
+    const unconfirmed = await candidateV3RecoverCreates(state.creates, async (kind, expectedName) =>
+      JSON.parse(await call([kind, 'inspect', expectedName]))[0], async (kind, role, item) => {
+      if (kind === 'container') {
+        must(item.Name === '/' + name(role) && item.Image === images[role] && item.Config?.Labels?.[OWNER] === id
+          && item.Config?.Labels?.[ROLE] === role && /^[a-f0-9]{64}$/.test(item.Id), 'A4_UNCERTAIN_CONTAINER_UNOWNED');
+        if (!state.containers.some(c => c.id === item.Id)) state.containers.push({ role, id: item.Id });
+        await inspect(role);
+      } else if (kind === 'network') {
+        must(item.Name === name(role) && NETWORKS.includes(role) && item.Labels?.[OWNER] === id && item.Labels?.[ROLE] === role
+          && item.Driver === 'bridge' && item.Internal === (role !== 'edge') && /^[a-f0-9]{64}$/.test(item.Id), 'A4_UNCERTAIN_NETWORK_UNOWNED');
+        if (!state.networks.some(n => n.id === item.Id)) state.networks.push({ role, id: item.Id });
+      } else {
+        must(kind === 'volume' && item.Name === name(role) && VOLUMES.includes(role) && item.Labels?.[OWNER] === id
+          && item.Labels?.[ROLE] === role && item.Driver === 'local' && !Object.keys(item.Options ?? {}).length, 'A4_UNCERTAIN_VOLUME_UNOWNED');
+        if (!state.volumes.includes(item.Name)) state.volumes.push(item.Name);
+      }
+    });
     // Validate every resource before any destructive command. Foreign members fail closed.
     const items = await Promise.all(state.containers.map(c => inspect(c.role)));
     for (const net of state.networks) {
@@ -147,16 +193,23 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
       const code = await Promise.race([ended, new Promise(resolve => { const t = setTimeout(() => resolve(null), 5000); t.unref(); })]);
       if (code === null) child.kill();
     }
-    state.status = 'stopped'; state.removed = true; await save();
-    return { removed: true, exits: state.exits };
+    state.status = unconfirmed.length ? 'create-outcome-unconfirmed' : 'stopped'; state.removed = unconfirmed.length === 0;
+    state.unconfirmedCreates = unconfirmed;
+    let evidencePersisted = true;
+    try { await save(); } catch { evidencePersisted = false; }
+    if (unconfirmed.length) throw Error('A4_CREATE_OUTCOME_UNCONFIRMED');
+    return { removed: true, exits: state.exits, evidencePersisted };
   }
   try {
     for (const role of NETWORKS) {
-      const net = (await call(['network', 'create', '--driver', 'bridge', ...(role === 'edge' ? [] : ['--internal']), ...labels(role), name(role)])).trim();
-      state.networks.push({ role, id: net }); await save();
+      const created = await trackedCreate('network', role, ['network', 'create', '--driver', 'bridge', ...(role === 'edge' ? [] : ['--internal']), ...labels(role), name(role)]);
+      const net = created.value.trim(); must(/^[a-f0-9]{64}$/.test(net), 'A4_NETWORK_CREATE_RESULT_INVALID');
+      state.networks.push({ role, id: net }); created.entry.resolved = true; await save();
     }
     for (const role of VOLUMES) {
-      await call(['volume', 'create', '--driver', 'local', ...labels(role), name(role)]); state.volumes.push(name(role)); await save();
+      const created = await trackedCreate('volume', role, ['volume', 'create', '--driver', 'local', ...labels(role), name(role)]);
+      must(created.value.trim() === name(role), 'A4_VOLUME_CREATE_RESULT_INVALID');
+      state.volumes.push(name(role)); created.entry.resolved = true; await save();
     }
     const { build } = await import(pathToFileURL(resolve(vitePath)).href);
     await build({ root: ROOT, configFile: false, envFile: false, publicDir: false, logLevel: 'silent', build: {
@@ -214,7 +267,7 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
     if (seedFixture) {
       must(hash(await readFile(seedFixture.path)) === seedFixture.sha256, 'A4_SEED_FIXTURE_CHANGED');
       await create('initializer', ['--user', '1000:1000', '--read-only', '--cap-drop', 'ALL', '--memory', '256m', '--pids-limit', '128',
-        ...secretReaderMount, ...envArgs({ CANDIDATE_DATABASE_NAME: base.names.database }),
+        ...secretReaderMount, ...envArgs({ CANDIDATE_DATABASE_NAME: base.names.database, CANDIDATE_PRIVATE_OPERATIONS_SCOPE: apiEnvironment.CANDIDATE_PRIVATE_OPERATIONS_SCOPE }),
         '--mount', `type=bind,src=${join(ROOT, 'ops/mobile-candidate/initialize-v3.mjs')},dst=/candidate-initialize.mjs,readonly`,
         '--mount', `type=bind,src=${resolve(seedFixture.path)},dst=/app/tests/fixtures/private-operations-runtime-seed.ts,readonly`], ['node', '/candidate-initialize.mjs']);
       await attach('initializer', Buffer.from(passwords.app + '\n'));
@@ -226,7 +279,7 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
       must(await sql('app-db', 'select count(*) from ai_private_results where storage_identity is null;') === '26', 'A4_INITIALIZATION_ROWS_INVALID');
       await call(['container', 'rm', job.Id]);
       state.containers = state.containers.filter(c => c.role !== 'initializer');
-      state.initialization = { containerId: job.Id, imageId: pin.imageId, fixtureSha256: seedFixture.sha256, syntheticLegacyRows: 26, removed: true, exitCode: 0 };
+      state.initialization = { containerId: job.Id, imageId: pin.imageId, fixtureSha256: seedFixture.sha256, syntheticLegacyRows: 26, syntheticReviewSample: true, removed: true, exitCode: 0 };
       await save(); progress('synthetic-101-seed-102-initialized');
     }
     if (beforeApi) await beforeApi({ id, sql, image: pin, directory });
@@ -236,8 +289,9 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
       ...secretReaderMount, ...envArgs({ APP_ORIGIN: edge.origin, CANDIDATE_ENTRY: apiEntry, CANDIDATE_DATABASE_NAME: base.names.database, OIDC_ISSUER_URL: issuer, OIDC_AUDIENCE: 'ido-app-api',
         OIDC_JWKS_URL: `http://identity:8080/mobile-candidate/auth/realms/${base.names.realm}/protocol/openid-connect/certs`, API_SHUTDOWN_TIMEOUT_MS: '3000', ...apiEnvironment })], ['node', '/candidate-api-start.mjs']);
     await attach('api', Buffer.from(passwords.app + '\n'));
+    must(JSON.stringify(await verifyCandidateV3Tooling(ROOT, tooling.toolsCommit)) === JSON.stringify(tooling), 'A4_TOOLING_CHANGED_DURING_START');
     state.status = 'running'; state.bundleSha256 = hash(await readFile(join(directory, 'private-edge.mjs'))); await save();
-    return { id, directory, image: pin, edge, issuer, passwords, admin: extension.admin, initialization: state.initialization, sql, inspect, stop,
+    return { id, directory, image: pin, tooling, edge, issuer, passwords, admin: extension.admin, initialization: state.initialization, sql, inspect, stop,
       async migrationManifest() { return JSON.parse(await call(['container', 'exec', (await inspect('api')).Id, 'node', '--input-type=module', '--eval',
         (apiEntry === 'standard' ? "import {postgresSchemaMigrations as m} from './server/storage/postgres/schema-migrations.ts';" :
           "import {privateOperationsRuntimeMigrations as m} from './server/candidates/private-operations-runtime.ts';") + " console.log(JSON.stringify(m.map(({id,checksum})=>({id,checksum}))));"])); },
@@ -245,8 +299,7 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
       async diagnostics() { return Promise.all(state.containers.map(async c => { const item = await inspect(c.role); return { role: c.role, running: item.State.Running, exitCode: item.State.ExitCode,
         failureCode: (await call(['container', 'logs', '--tail', '60', item.Id])).match(/\b(?:SCHEMA_[A-Z_]+|CANDIDATE_SECRET_API_START_FAILED|MISSING_APP_ORIGIN|ERR_MODULE_NOT_FOUND|ECONNREFUSED|ENOTFOUND)\b/)?.[0] ?? null }; })); } };
   } catch (error) {
-    state.status = 'failed'; await save();
-    try { await stop(); } catch { throw Error('A4_START_FAILED_CLEANUP_REQUIRES_OWNERSHIP_REVIEW', { cause: error }); }
-    throw error;
+    state.status = 'failed';
+    await candidateV3CleanupAfterFailure(error, save, stop);
   }
 }

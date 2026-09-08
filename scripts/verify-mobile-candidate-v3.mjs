@@ -11,6 +11,7 @@ export async function verifyCandidateV3(input, extraChecks) {
   const evidence = { status: 'running', scope: 'local-five-service-candidate-v3', id: runtime.id, sourceCommit: runtime.image.sourceCommit,
     schema: runtime.image.schema, imageId: runtime.image.imageId, origin: runtime.edge.origin };
   if (runtime.initialization) evidence.initialization = runtime.initialization;
+  evidence.tooling = runtime.tooling;
   let failure;
   try {
     const request = async (path, token) => {
@@ -72,9 +73,9 @@ export async function verifyCandidateV3(input, extraChecks) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
-  assert.equal(args.length, 8, 'Expected --image-report --python --vite --docker pairs');
+  assert.ok([8, 10].includes(args.length), 'Expected --image-report --python --vite --docker and optional --tools-commit pairs');
   const options = Object.fromEntries(Array.from({ length: args.length / 2 }, (_, i) => [args[i * 2], args[i * 2 + 1]]));
-  const report = await verifyCandidateV3({ imageReport: options['--image-report'], python: options['--python'], vitePath: options['--vite'], docker: options['--docker'],
+  const report = await verifyCandidateV3({ imageReport: options['--image-report'], toolsCommit: options['--tools-commit'], python: options['--python'], vitePath: options['--vite'], docker: options['--docker'],
     progress: event => console.log(JSON.stringify({ event })) });
   console.log(JSON.stringify({ status: report.status, reportPath: report.reportPath }));
 }

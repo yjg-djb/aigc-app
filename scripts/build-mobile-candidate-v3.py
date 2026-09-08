@@ -1,4 +1,4 @@
-"""Build only an independently pinned, clean candidate archive. No root checkout inputs."""
+"""Build an independently pinned candidate archive with separately reviewed local tooling."""
 import argparse
 import hashlib
 import json
@@ -38,12 +38,23 @@ def safe_path(value):
             ['ops/staging/app-gateway/' + name for name in LOCKS], 'ARCHIVE_PATH_NOT_APPROVED')
     return value
 
+def validate_tooling(commit):
+    require(re.fullmatch('[a-f0-9]{40}', commit), 'TOOLS_COMMIT_INVALID')
+    files = ['scripts/build-mobile-candidate-v3.py', 'ops/mobile-candidate/Dockerfile-v3', 'ops/mobile-candidate/verify-image-v3.mjs']
+    result = []
+    for name in files:
+        content = (ROOT / name).read_bytes()
+        blob = run(['git', '--no-replace-objects', '-c', 'safe.directory=' + ROOT.as_posix(), 'cat-file', 'blob', commit + ':' + name], ROOT)
+        require(content.replace(b'\r\n', b'\n') == blob.replace(b'\r\n', b'\n'), 'TOOLING_BLOB_MISMATCH')
+        result.append({'path': name, 'sha256': digest(content), 'commitBlobSha256': digest(blob)})
+    return result
+
 def validate_source(assembly_path, commit, archive_sha):
     require(re.fullmatch('[a-f0-9]{40}', commit) and re.fullmatch('[a-f0-9]{64}', archive_sha), 'PIN_INVALID')
     assembly = json.loads(assembly_path.read_text(encoding='utf-8'))
     source = Path(assembly['candidateDirectory']).resolve()
     require(assembly['candidateCommit'] == commit and assembly['workingTreeDirty'] is False, 'ASSEMBLY_COMMIT_INVALID')
-    git = ['git', '-c', 'safe.directory=' + source.as_posix()]
+    git = ['git', '--no-replace-objects', '-c', 'safe.directory=' + source.as_posix()]
     require(run(git + ['rev-parse', 'HEAD'], source).decode().strip() == commit, 'SOURCE_HEAD_CHANGED')
     require(not run(git + ['status', '--porcelain=v1', '--untracked-files=all'], source).strip(), 'SOURCE_DIRTY')
     archive = assembly_path.parent / 'candidate-runtime-source.tar.gz'
@@ -65,7 +76,8 @@ def validate_source(assembly_path, commit, archive_sha):
             content = tar.extractfile(item).read()
             require(len(content) == expected[name]['bytes'] and digest(content) == expected[name]['sha256'], 'ARCHIVE_ENTRY_HASH_MISMATCH')
             require(not (source / name).is_symlink() and (source / name).read_bytes() == content, 'SOURCE_FILE_CHANGED')
-            # Git clean status above verifies normalized index content, including Windows autocrlf.
+            # Status alone can be hidden by skip-worktree; replacement refs must not rewrite the pin.
+            require(run(git + ['cat-file', 'blob', commit + ':' + name], source) == content, 'COMMIT_BLOB_MISMATCH')
             result[name] = content
     require(set(result) == set(expected), 'ARCHIVE_SET_MISMATCH')
     for name, pinned in LOCKS.items():
@@ -73,6 +85,7 @@ def validate_source(assembly_path, commit, archive_sha):
     return result
 
 def build(args):
+    tooling = validate_tooling(args.tools_commit)
     require(re.fullmatch(r'\d{4}_[a-z0-9_]+', args.schema), 'SCHEMA_INVALID')
     files = validate_source(Path(args.assembly).resolve(), args.commit, args.archive_sha256)
     endpoint = json.loads(run([args.docker, 'context', 'inspect', '--format', '{{json .Endpoints.docker.Host}}']))
@@ -115,10 +128,11 @@ def build(args):
     require(image['Config']['User'] == '1000:1000' and image['Os'] == 'linux' and image['Architecture'] == 'amd64', 'IMAGE_RUNTIME_MISMATCH')
     require(validate_source(Path(args.assembly).resolve(), args.commit, args.archive_sha256) == files, 'SOURCE_CHANGED_DURING_BUILD')
     require(all(digest((context / e['path']).read_bytes()) == e['sha256'] for e in inputs), 'BUILD_CONTEXT_CHANGED')
+    require(validate_tooling(args.tools_commit) == tooling, 'TOOLING_CHANGED_DURING_BUILD')
     report = {'status': 'built-contract-tested', 'scope': 'local-candidate-v3-image-only', 'id': execution, 'imageId': image['Id'],
               'tag': tag, 'sourceCommit': args.commit, 'archiveSha256': args.archive_sha256, 'manifestSha256': digest(manifest_bytes),
               'buildInputSha256': input_sha, 'schema': args.schema, 'sourceFilesVerified': len(files), 'deploymentReady': False,
-              'remotePushed': False, 'reportPath': str(directory / 'image.json')}
+              'remotePushed': False, 'toolsCommit': args.tools_commit, 'tooling': tooling, 'reportPath': str(directory / 'image.json')}
     (directory / 'image.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report))
 
@@ -128,5 +142,6 @@ if __name__ == '__main__':
     parser.add_argument('--commit', required=True)
     parser.add_argument('--archive-sha256', required=True)
     parser.add_argument('--schema', required=True)
+    parser.add_argument('--tools-commit', required=True)
     parser.add_argument('--docker', default='docker')
     build(parser.parse_args())

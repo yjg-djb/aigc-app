@@ -15,9 +15,9 @@ if (mode === 'stop') {
   await writeFile(join(directory, 'stop.request'), 'stop\n', { flag: 'wx' });
   console.log(JSON.stringify({ status: 'stop-requested', id: args[0], completion: join(directory, 'runtime.json') }));
 } else {
-  assert.equal(mode, 'start'); assert.equal(args.length, 8);
-  const options = Object.fromEntries(Array.from({ length: 4 }, (_, i) => [args[i * 2], args[i * 2 + 1]]));
-  const runtime = await startCandidateV3({ imageReport: options['--image-report'], python: options['--python'], vitePath: options['--vite'], docker: options['--docker'] });
+  assert.equal(mode, 'start'); assert.ok([8, 10].includes(args.length));
+  const options = Object.fromEntries(Array.from({ length: args.length / 2 }, (_, i) => [args[i * 2], args[i * 2 + 1]]));
+  const runtime = await startCandidateV3({ imageReport: options['--image-report'], toolsCommit: options['--tools-commit'], python: options['--python'], vitePath: options['--vite'], docker: options['--docker'] });
   console.log(JSON.stringify({ status: 'running', id: runtime.id, origin: runtime.edge.origin,
     publicCa: join(runtime.directory, 'public-ca.pem'), stop: `node scripts/run-mobile-candidate-v3.mjs stop ${runtime.id}` }));
   await new Promise(resolve => {
