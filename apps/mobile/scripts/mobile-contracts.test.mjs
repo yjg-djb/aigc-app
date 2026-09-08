@@ -4174,7 +4174,8 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(account, /useMobileSession\(\)/);
   assert.doesNotMatch(account, /expo-auth-session|expo-secure-store|expo-web-browser/);
   assert.match(app, /<MobileSessionProvider><ConsumerSessionNavigation \/><\/MobileSessionProvider>/);
-  assert.match(app, /<ConsumerApp key=\{owner \?\? "anonymous"\}/);
+  assert.match(app, /const owner = session\.operation === "sign-out" \? "signing-out" : session\.sessionBinding/);
+  assert.match(app, /<PaymentSessionProvider key=\{owner \?\? "anonymous"\} binding=\{paymentRecoveryBinding\(session\)\}>\s*<ConsumerApp\b[^>]*\/>\s*<\/PaymentSessionProvider>/);
   assert.match(apiClient, /response\.headers\.get\("X-Request-Id"\)/);
   assert.match(apiClient, /response\.headers\.get\("X-Trace-Id"\)/);
   assert.match(mobileApi, /requestWithMetadata/);
