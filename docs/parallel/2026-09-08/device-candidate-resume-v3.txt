@@ -1,0 +1,32 @@
+(
+set -e
+python3 -I -B - <<'IDO_V3_DELIVERY'
+import hashlib,io,json,os,pwd,socket,stat,sys,zipfile
+from pathlib import Path
+try:
+ assert sys.platform=='linux' and socket.gethostname().split('.')[0]=='ido-staging-app-01' and pwd.getpwuid(os.geteuid()).pw_name=='ecs-user'
+ root=Path('/home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867')
+ assert root.resolve()==root and root.lstat().st_uid==os.geteuid() and not root.lstat().st_mode&0o022
+ raw=(root/'ido-device-delivery-v3-34bcd.zip').read_bytes()
+ assert len(raw)==1428399 and hashlib.sha256(raw).hexdigest()=='110a7d4a8d500c6a3cbf76dc0cbce9848194000945581a16e010355455797673'
+ names=['runtime-public.zip','install-device.py','activate-nginx.py','README.md']
+ with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+  assert archive.namelist()==names
+  files={name:archive.read(name) for name in names}
+  assert all(stat.S_ISREG(archive.getinfo(name).external_attr>>16) for name in names)
+ target=root/'delivery-v3'
+ assert not target.exists() and not target.is_symlink()
+ target.mkdir(mode=0o700)
+ for name,value in files.items():
+  fd=os.open(target/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+  with os.fdopen(fd,'wb') as stream:stream.write(value);stream.flush();os.fsync(stream.fileno())
+ print(json.dumps({'status':'public-delivery-v3-verified','fileCount':4,'servicesStarted':False}))
+except Exception:
+ print(json.dumps({'status':'delivery-verification-failed','code':'DELIVERY_V3_VERIFY_FAILED','stopHere':True}));sys.exit(1)
+IDO_V3_DELIVERY
+cd /home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867/delivery-v3
+sudo -n /usr/bin/python3 -I -B install-device.py --install-public
+sudo -n /usr/bin/python3 -I -B install-device.py --credentials
+sudo -n /usr/bin/python3 -I -B install-device.py --start-and-seed
+sudo -n /usr/bin/python3 -I -B activate-nginx.py --activate
+)

@@ -1,0 +1,337 @@
+{
+  "format": "ido-device-directory-recovery-v3",
+  "date": "2026-09-08",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "status": "local-validation-complete-awaiting-ecs-execution",
+  "cause": {
+    "code": "DEVICE_DIRECTORY_OWNERSHIP",
+    "action": "--install-public",
+    "observedParents": {
+      "/srv": {
+        "uid": 0,
+        "gid": 0,
+        "mode": "0755",
+        "directory": true,
+        "symlink": false
+      },
+      "/srv/ido": {
+        "uid": 1000,
+        "gid": 1000,
+        "mode": "0755",
+        "directory": true,
+        "symlink": false
+      }
+    },
+    "observedAbsent": [
+      "/srv/ido/mobile-candidate-v1",
+      "/var/lib/ido-mobile-candidate-v1"
+    ],
+    "previousImageImportCompleted": true,
+    "previousCandidateServicesStarted": false,
+    "previousNginxChanged": false,
+    "source": "user-provided-failure-and-readonly-directory-screenshots"
+  },
+  "recovery": {
+    "publicBase": "/srv/ido-mobile-candidate-v1",
+    "oldSharedDirectoryOwnershipChanged": false,
+    "parentAndTargetChecksBeforeImagesOrPersistentWrites": true,
+    "reuseExactFourLinuxAmd64ImagesWithoutArchiveRead": true,
+    "missingImagesRequireOriginalPinnedArchive": true,
+    "dockerEndpoint": "unix:///var/run/docker.sock",
+    "dockerConfiguration": "temporary-empty-config-with-finally-cleanup",
+    "partialWritesPreservedAndRetriesRefused": true,
+    "appBundleChanged": false,
+    "apiIssuerAndAppIdChanged": false
+  },
+  "delivery": {
+    "format": "ido-device-delivery-v3",
+    "executionId": "34bcd68236c945dcaa6c181b1d505867",
+    "publicBase": "/srv/ido-mobile-candidate-v1",
+    "zip": "ido-device-delivery-v3-34bcd.zip",
+    "bytes": 1428399,
+    "sha256": "110a7d4a8d500c6a3cbf76dc0cbce9848194000945581a16e010355455797673",
+    "files": {
+      "runtime-public.zip": {
+        "bytes": 1413390,
+        "sha256": "fcbc2b15c764bb5e044e26d0105c84e78d9b6d366d30b4bc21a399fd64aaa585"
+      },
+      "install-device.py": {
+        "bytes": 16959,
+        "sha256": "9d2aa8d5d28e08971ded6bbf0a9697750099164e5d132e50ec16d7adec59ab3b"
+      },
+      "activate-nginx.py": {
+        "bytes": 25591,
+        "sha256": "474d4c7c62de0fcd3f3babf56502f15faa268f7bcd7bc41accac2bf6f291d934"
+      },
+      "README.md": {
+        "bytes": 2614,
+        "sha256": "a4a6dabd757441e108d53295c88fdd5828af2bdbcaaa4021bdd6c232a6a31d52"
+      }
+    },
+    "remoteExecuted": false,
+    "deploymentReady": false
+  },
+  "archivePath": "docs/parallel/2026-09-08/ido-device-delivery-v3-34bcd.zip",
+  "resumeCommand": {
+    "path": "docs/parallel/2026-09-08/device-candidate-resume-v3.txt",
+    "sha256": "9f05906b79c199f1308d1b97ecba0615052b8e95c71c80b4dd5125b4f2ea3173",
+    "lineEndings": "LF"
+  },
+  "uploadDirectory": "/home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867",
+  "newExtractionDirectory": "delivery-v3",
+  "evidence": {
+    "publicRelocation": {
+      "path": ".tmp/device-candidate-v3-34bcd-validation.json",
+      "sha256": "fabae8be40a41e7989ef17e820e3846cb072777272bde561b3719316118e1cf0",
+      "result": {
+        "status": "passed",
+        "scope": "public-base-relocation-only",
+        "oldBase": "/srv/ido/mobile-candidate-v1",
+        "newBase": "/srv/ido-mobile-candidate-v1",
+        "executionId": "34bcd68236c945dcaa6c181b1d505867",
+        "changedFileCount": 7,
+        "changedFiles": [
+          "nginx/nginx-candidate.static.conf.example",
+          "operations/host-preflight.txt",
+          "runtime/linux-activation.py",
+          "runtime/linux-release.py",
+          "runtime/linux-runtime-template.json",
+          "runtime/linux-runtime.py",
+          "runtime/linux-service.py"
+        ],
+        "unchangedFileCount": 22,
+        "templateSha256": "c8f662596ac8791107aea8ecca7a0608ea7bb30af5b3eec84de292621839fed6",
+        "manifestSha256": "54e61802834d042f52932e908f7f0eb0b329f233b9515f96bed8c0cac48e122e",
+        "archive": {
+          "path": "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\mobile-device-candidate-v3-34bcd68236c945dcaa6c181b1d505867.zip",
+          "bytes": 1413390,
+          "sha256": "fcbc2b15c764bb5e044e26d0105c84e78d9b6d366d30b4bc21a399fd64aaa585"
+        },
+        "checks": [
+          "original-v2-all-hashes",
+          "exact-7-of-29-change",
+          "canonical-template-pin",
+          "actual-plan-render-and-validator",
+          "old-and-foreign-public-path-rejected",
+          "all-six-bind-paths-relocated",
+          "release-files-pins-unchanged",
+          "both-systemd-unit-runner-paths",
+          "credential-and-state-paths-unchanged",
+          "all-python-syntax",
+          "template-only-public-path-changed",
+          "zip-entry-by-entry-roundtrip",
+          "split-release-root-parts-match-rendered-directory"
+        ],
+        "nginxFiles": {
+          "nginx/nginx-candidate.http.conf.example": {
+            "bytes": 1336,
+            "sha256": "eeaf2fc72e04133ef76e56327df67f0351e54aa658e5237ef9fb781b03442603"
+          },
+          "nginx/nginx-candidate.locations.conf.example": {
+            "bytes": 2612,
+            "sha256": "626f83c57addbd6463a31b78c9e04002a6e54f85047bcc085081c29d92ebabfe"
+          },
+          "nginx/nginx-candidate.server.conf.example": {
+            "bytes": 1047,
+            "sha256": "82d26a3da55004f4701d535efd328b1f954cdcd47481d060f842491e0ba2d0de"
+          },
+          "nginx/nginx-candidate.static.conf.example": {
+            "bytes": 616,
+            "sha256": "4108e280b29be5549e31839fdde588bf1071d02fc77e8714ca095945099b1619"
+          }
+        },
+        "servicesStarted": false,
+        "remoteExecuted": false,
+        "deploymentReady": false
+      }
+    },
+    "finalInstaller": {
+      "path": ".tmp/device-candidate-delivery-v3-34bcd/installer-independent-checks.json",
+      "sha256": "f78e7c7748a5ff04b0832fa7745a0db7754f9189050c2a806ec1dfcd36e31402",
+      "result": {
+        "format": "ido-v3-installer-independent-checks-v1",
+        "installerSha256": "9d2aa8d5d28e08971ded6bbf0a9697750099164e5d132e50ec16d7adec59ab3b",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": true,
+        "host": "local-WSL-Linux",
+        "ecsExecuted": false,
+        "targetCliExecuted": false,
+        "actualDockerCalls": 0,
+        "actualSystemdCalls": 0,
+        "servicesStarted": false,
+        "networkCalls": 0,
+        "realLinuxFilesystemFixture": true,
+        "realPinnedArchiveReadAndMemfdHash": true,
+        "archiveLoadMocked": true,
+        "dockerInspectMocked": true,
+        "emptyDockerConfigModesAndCleanupVerified": true,
+        "localDockerSocketFixed": true,
+        "fixtureBoundary": "unique private /tmp directory; /tmp ancestor metadata normalized; /etc and /run inputs mapped into fixture",
+        "sourceUnchanged": true
+      }
+    },
+    "actualIsolatedRuntime": {
+      "path": ".tmp/device-candidate-linux-v3-34bcd/acceptance.json",
+      "sha256": "c7dfc859ef83406dbc2a4aaa39509452fbd6a6bd8b67dff3804e7fee89ff11a0",
+      "result": {
+        "isolationVerified": true,
+        "scope": "local-isolated-systemd255",
+        "remoteExecuted": false,
+        "deploymentReady": false,
+        "systemd": "systemd 255 (255.4-1ubuntu8.17)",
+        "docker": {
+          "ServerVersion": "29.1.3",
+          "Driver": "overlayfs",
+          "DockerRootDir": "/var/lib/a5-docker",
+          "CgroupDriver": "cgroupfs",
+          "CgroupVersion": "2"
+        },
+        "reusedExactImageIds": [
+          "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
+          "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+          "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+          "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df"
+        ],
+        "newPublicBase": "/srv/ido-mobile-candidate-v1",
+        "uid1000OldSiblingUnchanged": true,
+        "actualNewPathBindMounts": [
+          "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs",
+          "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867/ido-candidate-34bcd68236c945dcaa6c181b1d505867-realm.json",
+          "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh",
+          "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh",
+          "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867/service-start.sh",
+          "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867/remote-edge.mjs"
+        ],
+        "runningContainers": 5,
+        "nonrootUid": 1001,
+        "health": [
+          {
+            "path": "/api/health",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "path": "/api/health/ready",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "newPathFiveServiceStartVerified": true,
+        "seedExecuted": false,
+        "businessSuiteRerun": false,
+        "remainingContainers": [],
+        "remainingNetworks": [],
+        "stoppedVolumesPreserved": 2,
+        "remainingVolumes": [],
+        "syntheticHostKeyUnchanged": true,
+        "success": true,
+        "dockerStopped": true
+      }
+    },
+    "isolatedCleanup": {
+      "path": ".tmp/device-candidate-linux-v3-34bcd/cleanup.json",
+      "sha256": "0e55a22ea529126b713b3eed7ea58bf6d7992222d679704c668dac50f4465a03",
+      "result": {
+        "scope": "local-isolated-systemd255-only",
+        "executionId": "34bcd68236c945dcaa6c181b1d505867",
+        "acceptanceSha256": "c7dfc859ef83406dbc2a4aaa39509452fbd6a6bd8b67dff3804e7fee89ff11a0",
+        "verifiedFinalPublicManifestSha256": "54e61802834d042f52932e908f7f0eb0b329f233b9515f96bed8c0cac48e122e",
+        "all29PublicFilesExactBeforeRemoval": true,
+        "syntheticHostKeyAndCredentialFilesRemoved": true,
+        "dedicatedStateRemoved": true,
+        "newPublicFixtureRemoved": true,
+        "oldSiblingFixtureMetadataRestored": true,
+        "containersNetworksVolumesRemaining": 0,
+        "outerProbeUnitsRemaining": 0,
+        "rootfsMounted": false,
+        "remoteExecuted": false
+      }
+    },
+    "nginxRegressionAndVersionBoundary": {
+      "path": ".tmp/device-candidate-delivery-v3-34bcd/nginx-handoff.json",
+      "sha256": "16d635fb8626646ad7730f546a1d5457fcd4f81bd04caa87ee78548b66621299",
+      "result": {
+        "format": "ido-nginx-helper-handoff-v1",
+        "file": "activate-nginx.py",
+        "sha256": "474d4c7c62de0fcd3f3babf56502f15faa268f7bcd7bc41accac2bf6f291d934",
+        "bytes": 25591,
+        "status": "frozen-local-validation-passed",
+        "publicBase": "/srv/ido-mobile-candidate-v1",
+        "manifestSha256": "54e61802834d042f52932e908f7f0eb0b329f233b9515f96bed8c0cac48e122e",
+        "previousHelperSha256": "cd5ed33f4f29f9a3f66d37dcd9839a2a273c46bcc781c410f35e5ed0ec5aea6a",
+        "changesOnly": [
+          "public BASE path",
+          "frozen public manifest SHA256"
+        ],
+        "windowsProof": ".tmp/nginx-device-proof-9379abf526de46f7996a5f6ab11f342e/result.json",
+        "windowsAssertions": 22,
+        "linuxProof": ".tmp/device-candidate-delivery-v3-34bcd/nginx-linux-files-report.json",
+        "linuxAssertions": 10,
+        "targetExecuted": false,
+        "realDeviceVerified": false,
+        "oldV2HelperUnchanged": true,
+        "limitations": [
+          "Windows nginx fixture omits Linux-only disable_symlinks; frozen Linux fragment unchanged.",
+          "Linux filesystem test records nginx/systemctl commands without launching services.",
+          "Existing ECS directories and nginx configuration were not accessed or changed."
+        ],
+        "windowsProofHelperSha256": "594616270991a9ec5c81a4cc14305594ac725a62757fcadc864ebd287cc97a27",
+        "linuxProofHelperSha256": "594616270991a9ec5c81a4cc14305594ac725a62757fcadc864ebd287cc97a27",
+        "regressionEvidenceReused": true,
+        "changeSinceRegression": "MANIFEST_SHA only; all four nginx fragments unchanged",
+        "finalPinSupplementProof": ".tmp/device-candidate-delivery-v3-34bcd/nginx-final-pin-report.json",
+        "finalPinSupplementAssertions": 5,
+        "finalPinInstalledFilesChecked": 21
+      }
+    },
+    "finalNginxPinSupplement": {
+      "path": ".tmp/device-candidate-delivery-v3-34bcd/nginx-final-pin-report.json",
+      "sha256": "738532fe34130fbd5f8959413c423eecbb7347a1242f4431d3fa9836825fa00a",
+      "result": {
+        "status": "passed",
+        "scope": "WSL-root-owned-files-final-manifest-pin-supplement",
+        "sourceSha256": "474d4c7c62de0fcd3f3babf56502f15faa268f7bcd7bc41accac2bf6f291d934",
+        "sourceUnchanged": true,
+        "manifestSha256": "54e61802834d042f52932e908f7f0eb0b329f233b9515f96bed8c0cac48e122e",
+        "installedFilesChecked": 21,
+        "checks": [
+          "final-manifest-and-installed-public-bytes-pass-real-root-file-checks",
+          "all-four-nginx-fragments-remain-previously-tested-bytes",
+          "drifted-manifest-refused",
+          "changed-release-helper-refused",
+          "restored-exact-final-public-bytes-pass"
+        ],
+        "checkCount": 5,
+        "fixtureRemoved": true,
+        "realFilesystemOperations": true,
+        "nginxOrSystemctlExecuted": false,
+        "remoteExecuted": false,
+        "reusedRegressionSourceSha256": "594616270991a9ec5c81a4cc14305594ac725a62757fcadc864ebd287cc97a27",
+        "changeFromRegressionSource": "MANIFEST_SHA only; no nginx fragment bytes changed"
+      }
+    }
+  },
+  "mobileChecks": {
+    "check-mobile-guardrails.mjs": "passed",
+    "check-mobile-staging-build-binding.mjs": "passed",
+    "scope": "server releaseDirectory metadata only; existing APK and IPA remain unchanged"
+  },
+  "manualCommandReview": {
+    "passed": true,
+    "archiveNameMatchesUploadedFile": true,
+    "actionOrderAndFailStopReviewed": true,
+    "credentialsRetainTerminalInput": true
+  },
+  "remoteV3Executed": false,
+  "deploymentReady": false,
+  "realDeviceVerified": false,
+  "remaining": [
+    "ECS recovery execution",
+    "public endpoint validation",
+    "device install and PKCE login",
+    "content, address, cart, unpaid order and draft acceptance"
+  ]
+}

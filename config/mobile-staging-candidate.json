@@ -15,7 +15,7 @@
   "oidcClientId": "ido-mobile",
   "androidApplicationId": "com.fcztcx.mobile",
   "appScheme": "fcztcx",
-  "releaseDirectory": "/srv/ido/mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867",
+  "releaseDirectory": "/srv/ido-mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867",
   "expectedRuntime": {
     "sourceCommit": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
     "apiImageId": "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
