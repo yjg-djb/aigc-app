@@ -2,16 +2,39 @@ import { createElement, useContext, type ReactNode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nativeEvents } from "./native-test-boundary";
+import type { useMobileSession } from "../src/platform/auth/MobileSessionProvider";
 
-const harness = vi.hoisted(() => ({
-  session: { status: "signed-out", sessionBinding: null as string | null, operation: null as string | null },
-  props: {} as Record<string, Record<string, unknown>>,
-  data: new Map<string, string>(),
-  writeGate: null as Promise<void> | null,
-  consumeGate: null as Promise<void> | null,
-  readCount: 0,
-  gateAt: 0,
-}));
+type SessionFixture = ReturnType<typeof useMobileSession>;
+const harness = vi.hoisted(() => {
+  const unexpectedSessionAction = async (): Promise<never> => { throw new Error("Navigation fixture must not execute session actions"); };
+  function createSession(status: SessionFixture["status"], sessionBinding: string | null): SessionFixture {
+    return {
+      status, sessionBinding, operation: null, busy: false, expiresAt: null, requestId: null, traceId: null,
+      message: "Synthetic navigation session",
+      accountRead: status === "authenticated" ? { status: "ready" } : {
+        status: "authentication-required", code: "AUTHENTICATION_REQUIRED", message: "Synthetic sign-in required", retryable: false, traceId: null,
+      },
+      account: status === "authenticated" ? {
+        profile: { displayName: sessionBinding ?? "Synthetic account", bio: null, avatarUrl: null, version: 1, accountStatus: "active", updatedAt: null },
+        preferences: { autoSaveCreations: false, publishPublicByDefault: false, personalizedRecommendations: false,
+          analyticsConsent: false, discoverableProfile: false, version: 1, updatedAt: null },
+        exportCount: 0, hasDeletionRequest: false, exports: [], deletion: null,
+      } : null,
+      signIn: unexpectedSessionAction, signOut: unexpectedSessionAction, verify: unexpectedSessionAction,
+      refresh: unexpectedSessionAction, updateProfile: unexpectedSessionAction, updatePreferences: unexpectedSessionAction,
+    };
+  }
+  return {
+    createSession,
+    session: createSession("signed-out", null),
+    props: {} as Record<string, Record<string, unknown>>,
+    data: new Map<string, string>(),
+    writeGate: null as Promise<void> | null,
+    consumeGate: null as Promise<void> | null,
+    readCount: 0,
+    gateAt: 0,
+  };
+});
 function stub(name: string) { return (props: Record<string, unknown>) => {
   harness.props[name] = { ...props, focused: useContext(ScreenFocusContext) };
   return createElement("div", { "data-screen": name });
@@ -67,7 +90,7 @@ function invoke(screen: string, name: string, ...args: unknown[]) {
 }
 async function link(url: string) { act(() => { nativeEvents.url?.({ url }); }); await flush(); }
 beforeEach(() => {
-  harness.session = { status: "signed-out", sessionBinding: null, operation: null };
+  harness.session = harness.createSession("signed-out", null);
   harness.props = {}; harness.data.clear(); harness.writeGate = null; harness.consumeGate = null;
   harness.readCount = 0; harness.gateAt = 0;
   nativeEvents.initialUrl = null;
@@ -75,14 +98,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("clears A's root route and order selection at logout start, then B cannot inherit them", async () => {
-  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null };
+  harness.session = harness.createSession("authenticated", accountA);
   const view = render(<App />); await flush(); await link(orderUrl);
   expect(harness.props.commerce?.selectedOrderId).toBe(order);
   const lateOpenOrder = harness.props.commerce!.onOpenOrder as (id: string) => void;
-  harness.session = { ...harness.session, operation: "sign-out" }; view.rerender(<App />); await flush();
+  harness.session = { ...harness.session, operation: "sign-out", busy: true }; view.rerender(<App />); await flush();
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
-  harness.session = { status: "signed-out", sessionBinding: null, operation: null }; view.rerender(<App />); await flush();
-  harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />); await flush();
+  harness.session = harness.createSession("signed-out", null); view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
   act(() => lateOpenOrder(order));
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
   invoke("discover", "onOpen", "order-detail");
@@ -90,11 +113,11 @@ it("clears A's root route and order selection at logout start, then B cannot inh
 });
 
 it("replaces local draft/navigation state on direct A to B and preserves same-session refresh", async () => {
-  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null };
+  harness.session = harness.createSession("authenticated", accountA);
   const view = render(<App />); await flush(); await link(orderUrl);
-  harness.session = { ...harness.session, operation: "refresh" }; view.rerender(<App />); await flush();
+  harness.session = { ...harness.session, operation: "refresh", busy: true }; view.rerender(<App />); await flush();
   expect(harness.props.commerce?.selectedOrderId).toBe(order);
-  harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
 });
 
@@ -102,7 +125,7 @@ it("resumes an anonymous protected link after login even when secure storage fin
   let finish!: () => void;
   harness.writeGate = new Promise(resolve => { finish = resolve; });
   const view = render(<App />); await flush(); await link(orderUrl);
-  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />);
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />);
   finish(); await flush();
   expect(harness.props.commerce?.selectedOrderId).toBe(order);
   expect(harness.props.commerce?.route).toBe("order-detail");
@@ -114,15 +137,15 @@ it("resumes the once-claimed anonymous cold-start link through secure continuati
   nativeEvents.initialUrl = orderUrl;
   const view = render(<App />); await flush();
   expect(view.container.querySelector('[data-screen="account"]')).not.toBeNull();
-  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
   expect(harness.props.commerce?.selectedOrderId).toBe(order);
   expect(harness.data.size).toBe(0);
 });
 
 it("rejects an A-bound continuation after switching to B", async () => {
-  harness.session = { status: "unverified", sessionBinding: accountA, operation: null };
+  harness.session = harness.createSession("unverified", accountA);
   const view = render(<App />); await flush(); await link(orderUrl);
-  harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
   expect(harness.props.notice).toBeDefined();
   expect(harness.data.size).toBe(0);
@@ -133,9 +156,9 @@ it("discards a secure continuation receipt that resolves after A has been replac
   let finish!: () => void;
   harness.consumeGate = new Promise(resolve => { finish = resolve; });
   harness.gateAt = harness.readCount + 2;
-  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
   expect(harness.readCount).toBe(harness.gateAt);
-  harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />);
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />);
   finish(); await flush();
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
   expect(harness.data.size).toBe(0);
@@ -144,29 +167,29 @@ it("discards a secure continuation receipt that resolves after A has been replac
 it("does not replay an already handled initial URL across logout/login", async () => {
   vi.useFakeTimers();
   nativeEvents.initialUrl = orderUrl;
-  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null };
+  harness.session = harness.createSession("authenticated", accountA);
   const view = render(<App />); await flush();
   expect(harness.props.commerce?.selectedOrderId).toBe(order);
   await act(async () => { await vi.advanceTimersByTimeAsync(1501); });
   await link("fcztcx://app/market");
-  harness.session = { status: "signed-out", sessionBinding: null, operation: null }; view.rerender(<App />); await flush();
-  harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />); await flush();
+  harness.session = harness.createSession("signed-out", null); view.rerender(<App />); await flush();
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
 });
 
-for (const operation of ["refresh", "update-profile"]) {
+for (const operation of ["refresh", "update-profile"] as const) {
   it(`continues the actual pending SecureStore consume through ${operation}`, async () => {
     const view = render(<App />); await flush(); await link(orderUrl);
     let finish!: () => void;
     harness.consumeGate = new Promise(resolve => { finish = resolve; });
     harness.gateAt = harness.readCount + 2;
-    harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />); await flush();
+    harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
     expect(harness.readCount).toBe(harness.gateAt);
-    harness.session = { ...harness.session, operation }; view.rerender(<App />); await flush();
+    harness.session = { ...harness.session, operation, busy: true }; view.rerender(<App />); await flush();
     finish(); await flush();
     expect(harness.props.commerce?.selectedOrderId).toBe(order);
     expect(harness.data.size).toBe(0);
-    harness.session = { ...harness.session, operation: null }; view.rerender(<App />); await flush();
+    harness.session = { ...harness.session, operation: null, busy: false }; view.rerender(<App />); await flush();
     expect(view.container.querySelector('[data-screen="commerce"]')).not.toBeNull();
   });
 }
