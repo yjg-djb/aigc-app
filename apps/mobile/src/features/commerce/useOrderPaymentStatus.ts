@@ -4,6 +4,7 @@ import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { createPaymentConfirmationController, type PaymentRecoveryReference } from "../../shared/payments/paymentConfirmationController.ts";
 import { initialPaymentConfirmationState, type PaymentConfirmationState } from "../../shared/payments/paymentConfirmationState.ts";
 import { paymentRuntime, type PaymentRuntime } from "../../shared/payments/paymentRuntime.ts";
+import type { PaymentRecoveryOwner } from "../../shared/payments/paymentRecoveryOwner.ts";
 
 type Controller = ReturnType<typeof createPaymentConfirmationController>;
 type Target = { readonly binding: string | null; readonly orderId: string; readonly runtime: PaymentRuntime; readonly recovery?: PaymentRecoveryReference };
@@ -11,7 +12,7 @@ type Snapshot = Target & { readonly state: PaymentConfirmationState; readonly we
 type Handle = Target & { readonly controller: Controller };
 
 /** User actions and lifecycle share one confirmation owner; mounting never initiates payment. */
-export function useOrderPaymentStatus(orderId: string, binding: string | null, runtime: PaymentRuntime = paymentRuntime, recovery?: PaymentRecoveryReference) {
+export function useOrderPaymentStatus(orderId: string, binding: string | null, runtime: PaymentRuntime = paymentRuntime, recovery?: PaymentRecoveryReference, owner?: PaymentRecoveryOwner) {
   const target = useRef<Target>({ orderId, binding, runtime, recovery });
   const handle = useRef<Handle | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot>({ orderId, binding: null, runtime, recovery, state: initialPaymentConfirmationState, wechatpayAvailable: false, alipayAvailable: false });
@@ -21,18 +22,23 @@ export function useOrderPaymentStatus(orderId: string, binding: string | null, r
     target.current = { orderId, binding, runtime, recovery };
     if (!binding) return undefined;
     const controller = createPaymentConfirmationController({ ...runtime, client: runtime.client ?? mobileApi, orderId, sessionBinding: binding,
-      currentSessionBinding: () => target.current.orderId === orderId && target.current.runtime === runtime && target.current.recovery === recovery ? target.current.binding : null, maximumPolls: 6 });
+      currentSessionBinding: () => (!owner || owner.matches(binding)) && target.current.orderId === orderId && target.current.runtime === runtime && target.current.recovery === recovery ? target.current.binding : null, maximumPolls: 6 });
     handle.current = { orderId, binding, runtime, recovery, controller };
-    const unsubscribe = controller.subscribe(() => setSnapshot({ orderId, binding, runtime, recovery, state: controller.getState(), wechatpayAvailable: controller.providerAvailable("wechatpay"), alipayAvailable: controller.providerAvailable("alipay") }));
+    const unsubscribe = controller.subscribe(() => {
+      owner?.save(orderId, controller.getRecoveryReference());
+      setSnapshot({ orderId, binding, runtime, recovery, state: controller.getState(), wechatpayAvailable: controller.providerAvailable("wechatpay"), alipayAvailable: controller.providerAvailable("alipay") });
+    });
     const activity = AppState.addEventListener("change", next => controller.setAppActive(next === "active"));
     controller.setAppActive(AppState.currentState === "active");
-    if (recovery) void controller.restore(recovery); else void controller.load();
+    const retained = recovery ?? owner?.read(orderId);
+    if (retained) void controller.restore(retained); else void controller.load();
     return () => {
+      owner?.save(orderId, controller.getRecoveryReference());
       if (handle.current?.controller === controller) target.current = { orderId, binding: null, runtime, recovery };
       unsubscribe(); activity.remove(); controller.dispose();
       if (handle.current?.controller === controller) handle.current = null;
     };
-  }, [orderId, binding, runtime, recovery]);
+  }, [orderId, binding, runtime, recovery, owner]);
 
   const act = useCallback((operation: "load" | "resume" | "pause" | "begin" | "retryUnconfirmed", provider: "wechatpay" | "alipay" = "wechatpay") => {
     const value = handle.current;

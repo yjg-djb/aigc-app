@@ -1,4 +1,5 @@
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PhysicalPaymentAdapter, PhysicalPaymentReturn } from "../src/platform/payments/physicalPaymentAdapter.ts";
 import { createPaymentConfirmationController } from "../src/shared/payments/paymentConfirmationController.ts";
@@ -9,6 +10,18 @@ import { parallelPostgresUrl } from "../../../tests/fixtures/parallel-postgres-u
 // Only the default, closed application's API import is replaced. Injected typed client executes real HTTP.
 vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: { request() { throw new Error("Default API must not be used"); }, requestWithMetadata() { throw new Error("Default API must not be used"); } } }));
 import { useOrderPaymentStatus } from "../src/features/commerce/useOrderPaymentStatus.ts";
+import { OrderPaymentStatusCard } from "../src/features/commerce/OrderPaymentStatusCard.tsx";
+import { PaymentSessionProvider } from "../src/shared/payments/PaymentSessionProvider.tsx";
+import { usePaymentSession } from "../src/shared/payments/usePaymentSession.ts";
+import type { CommerceOrder } from "../src/shared/commerce/commerceTypes.ts";
+import type { PaymentRecoveryOwner } from "../src/shared/payments/paymentRecoveryOwner.ts";
+import type { PaymentRuntime } from "../src/shared/payments/paymentRuntime.ts";
+import { zhCN } from "../src/shared/messages/zh-CN.ts";
+
+const sessionFixture = vi.hoisted(() => ({ binding: null as string | null }));
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", operation: null,
+  sessionBinding: sessionFixture.binding, accountRead: { status: "ready" }, account: { profile: { accountStatus: "active" } } }) }));
+vi.mock("react-native", async importOriginal => ({ ...await importOriginal<object>(), useWindowDimensions: () => ({ width: 375, height: 812, fontScale: 1, scale: 1 }) }));
 
 const url = process.env.PHYSICAL_D3_DATABASE_URL ?? parallelPostgresUrl("physical-commerce-mobile", process.env);
 const suite = url ? describe : describe.skip;
@@ -119,5 +132,110 @@ suite.sequential("D3 mobile controller and actual hook to unified candidate HTTP
     await act(async () => { gate.release.resolve(); });
     await waitFor(() => expect(hook.result.current.state.phase).toBe("paused"));
     expect(hook.result.current.getRecoveryReference()).toBeNull(); expect(hook.result.current.alipayAvailable).toBe(false); expect(n.launchAlipay).not.toHaveBeenCalled();
+  });
+});
+
+function orderSnapshot(id: string): CommerceOrder {
+  return { id, number: `D3-${id}`, status: "pending_payment", paymentStatus: "unpaid", subtotal: 100, shippingFee: 0, discount: 0, total: 100,
+    currency: "CNY", note: "", address: null, items: [], fulfillments: [], trackingCarrier: null, trackingNumber: null,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), paidAt: null, processingAt: null, shippedAt: null,
+    completedAt: null, cancelledAt: null, refundedAt: null, paymentDueAt: null, expiredAt: null };
+}
+
+suite.sequential("D4 actual payment card and session owner to unified HTTP/PG", () => {
+  function page(runtime: PaymentRuntime, order: CommerceOrder | null, inspect?: (owner: PaymentRecoveryOwner) => void) {
+    function Probe() { const value = usePaymentSession(); if (value) inspect?.(value.owner); return null; }
+    return <StrictMode><PaymentSessionProvider binding={sessionFixture.binding} runtime={runtime}><Probe />
+      {order ? <OrderPaymentStatusCard order={order} onRefreshOrder={() => undefined} /> : <div>另一页面</div>}
+    </PaymentSessionProvider></StrictMode>;
+  }
+  const copy = zhCN.paymentStatus;
+  async function ready() { await waitFor(() => expect(screen.getByRole("button", { name: copy.payAlipay }).hasAttribute("disabled")).toBe(false)); }
+
+  it.each(["wechatpay", "alipay"] as const)("%s card displays collected status only after server refresh and authoritative GET", async provider => {
+    const s = await setup(), id = await s.order(), n = native(), runtime = s.runtime(n.adapter); sessionFixture.binding = s.binding();
+    render(page(runtime, orderSnapshot(id))); await ready();
+    fireEvent.click(screen.getByRole("button", { name: provider === "alipay" ? copy.payAlipay : copy.payWechat }));
+    await waitFor(() => expect(provider === "alipay" ? n.launchAlipay : n.launchWechatpay).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(copy.paidTitle)).toBeNull();
+    await act(async () => { n.returned.resolve({ status: "returned" }); });
+    await waitFor(() => expect(screen.getByText(copy.paidTitle)).toBeTruthy());
+    expect(s.requests.filter(request => request.path.endsWith("/payment/refresh"))).toHaveLength(1);
+    expect(s.requests.at(-1)).toMatchObject({ method: "GET", path: `/api/orders/${id}/payment` });
+    expect((await s.repositories.payments.authority(s.principal.accountId, id))?.order.paymentStatus).toBe("paid");
+  });
+
+  it.each(["wechatpay", "alipay"] as const)("%s card click creates once; leaving and returning restores original reference using GET only", async provider => {
+    const s = await setup(), id = await s.order(), order = orderSnapshot(id), n = native(), runtime = s.runtime(n.adapter);
+    sessionFixture.binding = s.binding(); let owner!: PaymentRecoveryOwner;
+    const view = render(page(runtime, order, value => { owner = value; })); await ready();
+    fireEvent.click(screen.getByRole("button", { name: provider === "alipay" ? copy.payAlipay : copy.payWechat }));
+    const launch = provider === "alipay" ? n.launchAlipay : n.launchWechatpay;
+    await waitFor(() => expect(launch).toHaveBeenCalledTimes(1));
+    const original = owner.read(id)!; expect(original.intent.provider).toBe(provider);
+    expect(Object.keys(original).sort()).toEqual(["creationUnconfirmed", "intent", "sessionBinding"]);
+    expect(Object.keys(original.intent).sort()).toEqual(["idempotencyKey", "orderId", "provider"]);
+    expect(screen.queryByText(copy.paidTitle)).toBeNull();
+    view.rerender(page(runtime, null)); const before = s.requests.length;
+    await act(async () => { n.returned.resolve({ status: "returned" }); });
+    view.rerender(page(runtime, order));
+    await waitFor(() => expect(s.requests.slice(before).some(request => request.path.includes(original.intent.idempotencyKey))).toBe(true));
+    await waitFor(() => expect(screen.getByText(copy.pendingTitle)).toBeTruthy());
+    expect(owner.read(id)?.intent).toEqual(original.intent);
+    expect(s.requests.slice(before).every(request => request.method === "GET")).toBe(true);
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(s.requests.filter(request => request.method === "POST" && request.path.endsWith("/payment-intents"))).toHaveLength(1);
+    expect((await s.repositories.payments.authority(s.principal.accountId, id))?.order.paymentStatus).toBe("unpaid");
+    view.unmount(); await act(async () => undefined); expect(owner.read(id)).toBeNull();
+  });
+
+  it.each(["wechatpay", "alipay"] as const)("%s lost creation response survives page removal with the same key and no native dispatch", async provider => {
+    const s = await setup(), id = await s.order(), order = orderSnapshot(id), n = native(), runtime = s.runtime(n.adapter);
+    sessionFixture.binding = s.binding(); let owner!: PaymentRecoveryOwner;
+    const view = render(page(runtime, order, value => { owner = value; })); await ready(); s.loseCreateResponse();
+    fireEvent.click(screen.getByRole("button", { name: provider === "alipay" ? copy.payAlipay : copy.payWechat }));
+    await waitFor(() => expect(screen.getByText(copy.creationUnknownBody)).toBeTruthy());
+    await waitFor(() => expect(screen.queryByText(copy.creating)).toBeNull());
+    const original = owner.read(id)!; expect(original.creationUnconfirmed).toBe(true);
+    view.rerender(page(runtime, null)); const before = s.requests.length; s.restartServerCandidate(); view.rerender(page(runtime, order));
+    await waitFor(() => expect(owner.read(id)?.creationUnconfirmed).toBe(false));
+    expect(owner.read(id)?.intent).toEqual(original.intent);
+    expect(s.requests.slice(before).every(request => request.method === "GET")).toBe(true);
+    expect(n.launchWechatpay).not.toHaveBeenCalled(); expect(n.launchAlipay).not.toHaveBeenCalled();
+  });
+
+  it.each(["account", "runtime", "order", "unmount"] as const)("delayed action cannot cross card %s change or refill disposed scope", async change => {
+    const s = await setup(), id = await s.order(), nextId = await s.order(), n = native(), runtime = s.runtime(n.adapter), gate = s.holdAction();
+    sessionFixture.binding = s.binding(); let owner!: PaymentRecoveryOwner;
+    const view = render(page(runtime, orderSnapshot(id), value => { owner = value; })); await ready();
+    fireEvent.click(screen.getByRole("button", { name: copy.payAlipay })); await gate.entered.promise;
+    const oldOwner = owner;
+    if (change === "account") { s.switchAccount(); sessionFixture.binding = s.binding(); view.rerender(page(runtime, orderSnapshot(id))); }
+    else if (change === "runtime") view.rerender(page({ ...paymentRuntime, client: s.client }, orderSnapshot(id)));
+    else if (change === "order") view.rerender(page(runtime, orderSnapshot(nextId)));
+    else view.unmount();
+    await act(async () => { gate.release.resolve(); });
+    await waitFor(() => expect(s.requests.some(request => request.path.endsWith("/app-action"))).toBe(true));
+    expect(n.launchAlipay).not.toHaveBeenCalled(); expect(n.launchWechatpay).not.toHaveBeenCalled();
+    expect(screen.queryByText(copy.paidTitle)).toBeNull();
+    if (change !== "order") { expect(oldOwner.read(id)).toBeNull(); expect(oldOwner.matches(s.binding())).toBe(false); }
+    else {
+      expect(oldOwner.read(id)?.intent.orderId).toBe(id); expect(oldOwner.read(nextId)).toBeNull();
+      const before = s.requests.length, original = oldOwner.read(id)!;
+      view.rerender(page(runtime, orderSnapshot(id)));
+      await waitFor(() => expect(screen.getByText(copy.pendingTitle)).toBeTruthy());
+      expect(s.requests.slice(before).some(request => request.path.includes(original.intent.idempotencyKey))).toBe(true);
+      expect(s.requests.slice(before).every(request => request.method === "GET")).toBe(true);
+      expect(n.launchAlipay).not.toHaveBeenCalled();
+    }
+  });
+
+  it("candidate card with the default platform adapter renders disabled channels and only reads", async () => {
+    const s = await setup(), id = await s.order(); sessionFixture.binding = s.binding();
+    render(page(createPhysicalCommercePaymentRuntime(s.config, { client: s.client, adapter: paymentRuntime.adapter! }), orderSnapshot(id)));
+    await waitFor(() => expect(screen.getByText(copy.unpaidTitle)).toBeTruthy());
+    expect(screen.getByRole("button", { name: `${copy.payWechat} · ${copy.channelUnavailable}` }).hasAttribute("disabled")).toBe(true);
+    const button = screen.getByRole("button", { name: `${copy.payAlipay} · ${copy.channelUnavailable}` });
+    expect(button.hasAttribute("disabled")).toBe(true); fireEvent.click(button); expect(s.requests.every(request => request.method === "GET")).toBe(true);
   });
 });

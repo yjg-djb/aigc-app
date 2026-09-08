@@ -5,6 +5,7 @@ import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { paymentReadBinding, presentOrderPayment } from "./paymentStatusPresentation.ts";
 import { useOrderPaymentStatus } from "./useOrderPaymentStatus.ts";
+import { usePaymentSession } from "../../shared/payments/usePaymentSession.ts";
 
 const copy = zhCN.paymentStatus;
 export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly order: CommerceOrder; readonly onRefreshOrder: () => void }) {
@@ -12,7 +13,8 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
   const { fontScale, width } = useWindowDimensions();
   const stackActions = fontScale >= 1.35 || width < 360;
   const binding = paymentReadBinding(session);
-  const payment = useOrderPaymentStatus(order.id, binding);
+  const paymentSession = usePaymentSession();
+  const payment = useOrderPaymentStatus(order.id, binding, paymentSession?.runtime, undefined, paymentSession?.owner);
   const wechat = presentOrderPayment(order, payment.state, { available: payment.wechatpayAvailable, provider: "wechatpay" });
   const alipay = presentOrderPayment(order, payment.state, { available: payment.alipayAvailable, provider: "alipay" });
   const view = payment.state.reference?.provider === "alipay" || (!payment.state.reference && !payment.wechatpayAvailable && payment.alipayAvailable) ? alipay : wechat;
