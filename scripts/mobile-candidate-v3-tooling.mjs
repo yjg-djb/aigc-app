@@ -9,6 +9,7 @@ export const candidateV3ToolFiles = [
   'scripts/mobile-candidate-package.ts', 'scripts/postgres-verification-policy.ts', 'scripts/mobile-candidate-forwarding-headers.ts',
   'scripts/mobile-candidate-secret-input.ts', 'scripts/mobile-candidate-oidc.ts', 'scripts/mobile-candidate-v3-commerce.mjs',
   'scripts/verify-mobile-candidate-v3.mjs', 'scripts/run-mobile-candidate-v3.mjs',
+  'scripts/verify-mobile-candidate-private-v3.mjs',
   'ops/mobile-candidate/private-edge.ts', 'ops/mobile-candidate/edge-runtime.ts', 'ops/mobile-candidate/edge-input.ts',
   'ops/mobile-candidate/create-local-certificate.py', 'ops/mobile-candidate/runtime-public/service-start.sh',
   'ops/mobile-candidate/api-start-v3.mjs', 'ops/mobile-candidate/initialize-v3.mjs',
