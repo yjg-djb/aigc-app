@@ -1,0 +1,247 @@
+"use strict";
+// Reviewed local launcher, outside the upload tree. This is not a permission
+// sandbox: an already-running preload or a privileged filesystem writer is not contained.
+const fs = require("node:fs"), path = require("node:path"), Module = require("node:module");
+const { createHash } = require("node:crypto");
+const credentials = require("./eas-android-existing-credentials.cjs");
+const repository = path.resolve(__dirname, "..");
+const nodeExecutable = "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe";
+const fixed = Object.freeze({
+  projectId: "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3", owner: "ido_pp", slug: "ai-personalization-mobile",
+  applicationId: "com.fcztcx.mobile", executionId: "34bcd68236c945dcaa6c181b1d505867",
+  apiBaseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api",
+  oidcIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+});
+// Reviewed B6 artifact. No argument or environment
+// variable can substitute a manifest, source directory, junction target or binding.
+const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-08/B6-mobile-upload-manifest.json",
+  sha256: "e041512ccc6c0bfae0444c13faea6def2578349ec49a45358fbe390c0a6179f7",
+  nodeModulesTarget: "C:/Users/pp/.codex/worktrees/a31e/app-ui-opt/apps/mobile/node_modules" });
+const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
+function requireThat(ok, code = "EAS_CANDIDATE_MISMATCH") { if (!ok) throw Object.assign(new Error(code), { code }); }
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+const samePath = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+const canonicalJson = value => value && typeof value === "object" ? JSON.stringify(value, Object.keys(value).sort()) : null;
+function publicEnvironment(profile) {
+  requireThat(["development", "internal-release"].includes(profile), "EAS_CANDIDATE_ARGUMENTS_INVALID");
+  return { MOBILE_ENV: "staging", MOBILE_IOS_BUNDLE_ID: fixed.applicationId, MOBILE_ANDROID_APPLICATION_ID: fixed.applicationId,
+    MOBILE_APP_SCHEME: "fcztcx", MOBILE_DEVELOPMENT_CLIENT: String(profile === "development"),
+    EXPO_PUBLIC_API_BASE_URL: fixed.apiBaseUrl, EXPO_PUBLIC_API_TIMEOUT_MS: "12000", EXPO_PUBLIC_OIDC_ISSUER: fixed.oidcIssuer };
+}
+function checkInvocation(args, execArgs, env) {
+  requireThat(execArgs.length === 0 && !Object.keys(env).some(key => /^(NODE_|EXPO_|EAS_|MOBILE_|npm_|pnpm_|DEBUG$)/i.test(key)),
+    "EAS_CANDIDATE_PROCESS_OVERRIDE");
+  requireThat(args.length === 0 || (args.length === 2 && ["--check", "--execute"].includes(args[0])), "EAS_CANDIDATE_ARGUMENTS_INVALID");
+  const profile = args[1] ?? "development";
+  publicEnvironment(profile);
+  return { profile, execute: args[0] === "--execute" };
+}
+function readRegular(file) {
+  const before = fs.lstatSync(file);
+  requireThat(before.isFile() && !before.isSymbolicLink() && before.size <= 64 * 1024 * 1024, "EAS_CANDIDATE_FILE_INVALID");
+  const fd = fs.openSync(file, "r");
+  try {
+    const opened = fs.fstatSync(fd), bytes = fs.readFileSync(fd), after = fs.lstatSync(file);
+    requireThat([opened, fs.fstatSync(fd), after].every(stat => stat.isFile() && stat.ino === before.ino && stat.dev === before.dev
+      && stat.size === before.size && stat.mtimeMs === before.mtimeMs && stat.ctimeMs === before.ctimeMs)
+      && bytes.length === before.size, "EAS_CANDIDATE_FILE_CHANGED");
+    return bytes;
+  } finally { fs.closeSync(fd); }
+}
+function checkManifest(manifest) {
+  requireThat(manifest.schemaVersion === 1 && manifest.scope === "main-app-eas-upload-files" && manifest.cliVersion === "21.5.0"
+    && manifest.projectId === fixed.projectId && manifest.uploaded === false && manifest.sourceAndEasCopyMatchSealedInput === true
+    && JSON.stringify(manifest.profiles) === '["development","internal-release"]' && Array.isArray(manifest.files)
+    && manifest.files.length === manifest.fileCount && manifest.files.length > 0);
+  const names = new Set();
+  for (const file of manifest.files) {
+    requireThat(typeof file.path === "string" && /^[\x20-\x7e]+$/.test(file.path) && !file.path.includes("\\")
+      && !file.path.includes(":") && !file.path.startsWith("/") && !file.path.split("/").some(part => !part || [".", "..", "node_modules", ".git"].includes(part))
+      && !names.has(file.path.toLowerCase()) && Number.isSafeInteger(file.bytes) && file.bytes >= 0 && /^[a-f0-9]{64}$/.test(file.sha256));
+    names.add(file.path.toLowerCase());
+  }
+  requireThat(manifest.totalBytes === manifest.files.reduce((sum, file) => sum + file.bytes, 0)
+    && hash(`[${manifest.files.map(file => canonicalJson({ bytes: file.bytes, path: file.path, sha256: file.sha256 })).join(",")}]`) === manifest.fileListSha256);
+  return manifest;
+}
+function verifyTree(directory, manifest, nodeModulesTarget = null) {
+  requireThat(fs.lstatSync(directory).isDirectory() && !fs.lstatSync(directory).isSymbolicLink()
+    && samePath(fs.realpathSync(directory), directory), "EAS_CANDIDATE_TREE_LINK");
+  const files = new Map(manifest.files.map(file => [file.path, file])), seen = new Set();
+  function visit(relative = "") {
+    for (const entry of fs.readdirSync(path.join(directory, relative), { withFileTypes: true })) {
+      const name = relative ? `${relative}/${entry.name}` : entry.name, full = path.join(directory, name);
+      if (name === "node_modules" && nodeModulesTarget) {
+        requireThat(entry.isSymbolicLink() && samePath(fs.realpathSync(full), nodeModulesTarget), "EAS_CANDIDATE_DEPENDENCY_LINK");
+        continue;
+      }
+      requireThat(!entry.isSymbolicLink(), "EAS_CANDIDATE_TREE_LINK");
+      if (entry.isDirectory()) {
+        requireThat([...files.keys()].some(file => file.startsWith(`${name}/`)), "EAS_CANDIDATE_EXTRA_PATH");
+        visit(name);
+      } else {
+        const expected = files.get(name);
+        requireThat(entry.isFile() && expected && !seen.has(name), "EAS_CANDIDATE_EXTRA_PATH");
+        const bytes = readRegular(full);
+        requireThat(bytes.length === expected.bytes && hash(bytes) === expected.sha256, "EAS_CANDIDATE_FILE_MISMATCH");
+        seen.add(name);
+      }
+    }
+  }
+  visit();
+  requireThat(seen.size === files.size, "EAS_CANDIDATE_FILE_MISSING");
+}
+function verifyCliSources() {
+  const root = credentials.verifyInstalledCli(), files = ["package.json", "bin/run", "oclif.manifest.json"];
+  function visit(relative) {
+    for (const entry of fs.readdirSync(path.join(root, relative), { withFileTypes: true })) {
+      requireThat(!entry.isSymbolicLink(), "EAS_CANDIDATE_CLI_SOURCE_MISMATCH");
+      const file = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) visit(file);
+      else if (entry.name.endsWith(".js")) files.push(file);
+    }
+  }
+  visit("build");
+  requireThat(files.length === 725 && hash(files.sort().map(file => `${file}\0${hash(readRegular(path.join(root, file)))}\n`).join("")) === cliDigest,
+    "EAS_CANDIDATE_CLI_SOURCE_MISMATCH");
+  return root;
+}
+function checkConfig(exp, profile, env) {
+  requireThat(exp?.owner === fixed.owner && exp.slug === fixed.slug && exp.extra?.eas?.projectId === fixed.projectId
+    && exp.android?.package === fixed.applicationId && exp.ios?.bundleIdentifier === fixed.applicationId && exp.scheme === "fcztcx"
+    && exp.newArchEnabled === true && exp.updates?.enabled === false && exp.extra?.publicRuntime?.environment === "staging"
+    && exp.extra.publicRuntime.developmentClientEnabled === (profile === "development")
+    && canonicalJson(env) === canonicalJson(publicEnvironment(profile)), "EAS_CANDIDATE_BINDING_MISMATCH");
+}
+function checkContext(ctx, profile, source) {
+  requireThat(ctx.platform === "android" && ctx.projectId === fixed.projectId && ctx.accountName === fixed.owner
+    && ctx.projectName === fixed.slug && ctx.buildProfileName === profile && ctx.nonInteractive === true
+    && ctx.workflow === "managed" && !ctx.localBuildOptions?.localBuildMode && samePath(ctx.projectDir, source)
+    && ctx.easJsonCliConfig?.appVersionSource === "remote" && ctx.buildProfile?.distribution === "internal"
+    && ctx.buildProfile.autoIncrement === true && ctx.buildProfile.developmentClient === (profile === "development")
+    && ctx.buildProfile.credentialsSource === "remote" && !ctx.buildProfile.withoutCredentials && ctx.buildProfile.keystoreName == null
+    && !ctx.buildProfile.gradleCommand && !ctx.buildProfile.config && !ctx.isVerboseLoggingEnabled,
+  "EAS_CANDIDATE_CONTEXT_MISMATCH");
+  checkConfig(ctx.exp, profile, ctx.env);
+  requireThat(canonicalJson(ctx.buildProfile.env) === canonicalJson(publicEnvironment(profile)), "EAS_CANDIDATE_BINDING_MISMATCH");
+}
+async function verifyArchive(file, manifest, tar) {
+  requireThat(fs.lstatSync(file).isFile() && !fs.lstatSync(file).isSymbolicLink(), "EAS_CANDIDATE_ARCHIVE_MISMATCH");
+  const expected = new Map(manifest.files.map(item => [`project/${item.path}`, item])), seen = new Set();
+  let valid = true;
+  try { await tar.list({ file, strict: true, onentry(entry) {
+    if (entry.type === "Directory") {
+      valid &&= entry.path === "project/" || [...expected.keys()].some(name => name.startsWith(entry.path)) && entry.path.endsWith("/");
+      return;
+    }
+    const item = expected.get(entry.path), digest = createHash("sha256"); let bytes = 0;
+    valid &&= entry.type === "File" && Boolean(item) && !seen.has(entry.path) && entry.size === item?.bytes;
+    seen.add(entry.path);
+    entry.on("data", chunk => { bytes += chunk.length; digest.update(chunk); });
+    entry.on("end", () => { valid &&= bytes === item?.bytes && digest.digest("hex") === item?.sha256; });
+  } }); } catch { requireThat(false, "EAS_CANDIDATE_ARCHIVE_MISMATCH"); }
+  requireThat(valid && seen.size === expected.size, "EAS_CANDIDATE_ARCHIVE_MISMATCH");
+  return hash(readRegular(file));
+}
+function installBuildChecks(root, manifest, profile, source, nodeModulesTarget) {
+  const originalLoad = Module._load, patched = new Set(), archives = new Map();
+  const targets = new Map(["build/vcs/clients/noVcs.js", "build/build/android/build.js", "build/build/utils/repository.js", "build/uploads.js"]
+    .map(file => [path.join(root, file), file]));
+  requireThat([...targets.keys()].every(file => !require.cache[file]), "EAS_CANDIDATE_GUARD_TOO_LATE");
+  const verifySource = () => verifyTree(source, manifest, nodeModulesTarget);
+  function wrap(target, name, replacement) {
+    requireThat(typeof target?.[name] === "function", "EAS_CANDIDATE_GUARD_SHAPE");
+    const original = target[name];
+    Object.defineProperty(target, name, { value: replacement(original), configurable: false, writable: false });
+  }
+  Module._load = function (request, parent, isMain) {
+    const file = targets.get(Module._resolveFilename(request, parent, isMain)), exported = originalLoad.apply(this, arguments);
+    if (!file || patched.has(file)) return exported;
+    if (file.endsWith("/noVcs.js")) wrap(exported.default.prototype, "makeShallowCopyAsync", original => async function (destination) {
+      requireThat(samePath(await this.getRootPathAsync(), source)); verifySource();
+      const result = await original.call(this, destination);
+      verifyTree(destination, manifest); verifySource();
+      return result;
+    });
+    if (file.endsWith("/android/build.js")) wrap(exported, "createAndroidContextAsync", original => async function (ctx) {
+      checkContext(ctx, profile, source); verifySource();
+      return original.call(this, ctx);
+    });
+    if (file.endsWith("/repository.js")) wrap(exported, "makeProjectTarballAsync", original => async function (client) {
+      verifySource(); const result = await original.call(this, client);
+      try {
+        const tar = Module.createRequire(path.join(root, "package.json"))("tar");
+        archives.set(path.resolve(result.path), await verifyArchive(result.path, manifest, tar));
+      } catch (error) {
+        // The original already removed its shallow clone. Its caller never
+        // receives this tar on rejection, so remove only this owned UUID tar.
+        const tempRoot = require(path.join(root, "build/utils/paths.js")).getTmpDirectory();
+        requireThat(samePath(path.dirname(result.path), tempRoot) && /^[a-f0-9-]{36}\.tar\.gz$/.test(path.basename(result.path))
+          && fs.lstatSync(result.path).isFile() && !fs.lstatSync(result.path).isSymbolicLink(), "EAS_CANDIDATE_CLEANUP_REFUSED");
+        fs.unlinkSync(result.path);
+        throw error;
+      }
+      return result;
+    });
+    if (file.endsWith("/uploads.js")) {
+      wrap(exported, "uploadFileAtPathToGCSAsync", original => async function (client, type, filePath, ...rest) {
+        verifySource();
+        if (type === "EAS_BUILD_GCS_PROJECT_SOURCES") {
+          requireThat(archives.get(path.resolve(filePath)) === hash(readRegular(filePath)), "EAS_CANDIDATE_UPLOAD_MISMATCH");
+        } else if (type === "EAS_BUILD_GCS_PROJECT_METADATA") {
+          let metadata;
+          try { metadata = JSON.parse(readRegular(filePath)); } catch { requireThat(false, "EAS_CANDIDATE_UPLOAD_MISMATCH"); }
+          requireThat(archives.size === 1 && Object.keys(metadata).join() === "archiveContent"
+            && JSON.stringify(metadata.archiveContent?.slice().sort()) === JSON.stringify(manifest.files.map(item => `project/${item.path}`).sort()),
+          "EAS_CANDIDATE_UPLOAD_MISMATCH");
+        } else requireThat(false, "EAS_CANDIDATE_UPLOAD_TYPE_DENIED");
+        return original.call(this, client, type, filePath, ...rest);
+      });
+    }
+    patched.add(file); return exported;
+  };
+}
+function loadCandidate() {
+  requireThat(candidate.manifest && /^[a-f0-9]{64}$/.test(candidate.sha256), "EAS_CANDIDATE_MANIFEST_NOT_PINNED");
+  const bytes = readRegular(path.join(repository, candidate.manifest));
+  requireThat(hash(bytes) === candidate.sha256, "EAS_CANDIDATE_MANIFEST_MISMATCH");
+  const manifest = checkManifest(JSON.parse(bytes)), source = path.resolve(manifest.sourceDirectory);
+  const launcherRelative = path.relative(source, __filename);
+  requireThat(launcherRelative.startsWith(`..${path.sep}`) || path.isAbsolute(launcherRelative), "EAS_CANDIDATE_LAUNCHER_IN_SOURCE");
+  const binding = JSON.parse(readRegular(path.join(repository, "config/mobile-staging-candidate.json")));
+  requireThat(binding.executionId === fixed.executionId && binding.apiBaseUrl === fixed.apiBaseUrl && binding.oidcIssuer === fixed.oidcIssuer
+    && binding.androidApplicationId === fixed.applicationId && binding.oidcClientId === "ido-mobile", "EAS_CANDIDATE_BINDING_MISMATCH");
+  verifyTree(source, manifest, candidate.nodeModulesTarget);
+  const eas = JSON.parse(readRegular(path.join(source, "eas.json")));
+  requireThat(eas.cli?.version === "21.5.0" && eas.cli.appVersionSource === "remote" && Object.keys(eas.build).sort().join() === "development,internal-release");
+  for (const profile of ["development", "internal-release"]) {
+    const value = eas.build[profile];
+    requireThat(canonicalJson(value.env) === canonicalJson(publicEnvironment(profile)) && value.distribution === "internal"
+      && value.developmentClient === (profile === "development") && value.autoIncrement === true && !value.extends
+      && value.credentialsSource == null && value.withoutCredentials == null && value.keystoreName == null);
+  }
+  return { manifest, source };
+}
+module.exports = { checkInvocation, checkManifest, verifyTree, verifyCliSources, checkConfig, checkContext, verifyArchive, installBuildChecks, publicEnvironment };
+if (require.main === module) {
+  try {
+    const invocation = checkInvocation(process.argv.slice(2), process.execArgv, process.env);
+    requireThat(samePath(fs.realpathSync(process.execPath), nodeExecutable) && process.version === "v24.19.0"
+      && Object.keys(require.cache).every(file => [__filename, require.resolve("./eas-android-existing-credentials.cjs")].includes(file)), "EAS_CANDIDATE_PROCESS_OVERRIDE");
+    const root = verifyCliSources(), { manifest, source } = loadCandidate();
+    if (!invocation.execute) console.log(JSON.stringify({ status: "offline-source-verified", profile: invocation.profile,
+      fileCount: manifest.fileCount, cliExecuted: false, uploaded: false, signingVerified: false }));
+    else {
+      const guard = credentials.installExistingAndroidCredentialsGuard();
+      installBuildChecks(root, manifest, invocation.profile, source, candidate.nodeModulesTarget);
+      Object.assign(process.env, publicEnvironment(invocation.profile), { EAS_NO_VCS: "1", EAS_PROJECT_ROOT: source, EXPO_NO_DOTENV: "1", CI: "1" });
+      process.chdir(source);
+      process.argv = [process.execPath, guard.cliEntry, "build", "--platform", "android", "--profile", invocation.profile,
+        "--non-interactive", "--freeze-credentials", "--no-wait"];
+      require(guard.cliEntry);
+    }
+  } catch (error) {
+    console.error(JSON.stringify({ status: "refused", code: /^EAS_CANDIDATE_/.test(error?.code) ? error.code : "EAS_CANDIDATE_CHECK_FAILED" }));
+    process.exitCode = 1;
+  }
+}
