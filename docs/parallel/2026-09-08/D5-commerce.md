@@ -47,7 +47,7 @@ CLI 仅接受固定合成场景，不读取 dotenv、凭据路径或真实私钥
 用户/配置所有者最小提供的公开材料：
 
 1. 选择目标部署环境、明确渠道生产/沙箱需求；确认对应环境的正式 App 包名/Bundle ID、回跳 scheme、签名证书公开指纹及渠道应用登记一致。若要求供应商 sandbox，当前 HTTP 路径还需单独设计，不能靠改描述启用。
-2. 支付宝 appId、sellerId、public_key 模式、可信支付宝验签公钥 SHA256 标识、批准的 HTTPS 回调 origin；本地公钥/签名材料实际装载交由已有服务端密钥管理流程，勿发私钥。
+2. 支付宝 appId、sellerId、public_key 模式、可信支付宝验签公钥 SHA256 标识、批准的 HTTPS 回调 origin 和独立审批的 `expected.publicApiPrefix`（如 `/app-api` 或 `/mobile-candidate/app-api`，根挂载必须显式填空字符串）；本地公钥/签名材料实际装载交由已有服务端密钥管理流程，勿发私钥。
 3. 若随后推进微信：公开 appId/mchId 绑定确认、商户证书 serial、可信平台公钥 keyId（或平台证书标识）、付款及退款 HTTPS 回调归属；API v3 key、商户私钥不属于公开交付材料。
 4. 能安装 Development/Release 构建的 Android/iOS 真机及受控构建主机；官方 SDK 版本、许可证/隐私、New Architecture/Expo/CNG 支持证据。当前 registry 卡片的未完成事项继续阻塞生产准入。
 
@@ -62,3 +62,11 @@ CLI 仅接受固定合成场景，不读取 dotenv、凭据路径或真实私钥
 - 首次直接在 Vitest 导入 CLI 时 URL 被测试变换改写，已改为实际 Node 子进程测试；首次独立 tsc 缺 Node 类型上下文，补上 `--types node` 后通过，未改依赖/配置。
 - 未重复密码学测试、未启数据库/渠道请求、未安装 SDK、未生成原生构建、未读取真实密钥。共享入口、根 package/CI/policy/registry、锁文件未修改。
 - 原50冻结WIP路径、字节、SHA256和未暂存状态检查通过。
+
+## 独立复审修复：公开反向代理前缀
+
+原诊断误把内部 `/api/...` 当成完整公开 pathname。修复新增必填公开描述 `expected.publicApiPrefix`：完整回调必须精确匹配批准的 origin + prefix + 固定内部路由，不能通过删除路径检查来兼容代理。prefix 只接受明确的字母/数字/下划线/连字符路径段；显式空字符串代表根挂载。遗漏报 MISSING，编码、空段、点段、反斜杠、query/fragment、尾斜杠均不能作为批准前缀。
+
+CLI `consistent` 合成场景现使用 `/app-api`，例如支付宝公开回调为 `https://merchant.example.test/app-api/api/payments/provider-events/alipay`；内部处理路由仍为 `/api/payments/provider-events/alipay`。TLS 候选可提供 `/mobile-candidate/app-api`，其四项回调同样匹配通过。本模块不修改代理、付款或退款处理。
+
+有界回归更新为 **30/30**：两个合法前缀、四回调错误前缀、八种非法批准前缀、四种实际回调规范化/编码逃逸，连同原公开诊断和真实 Node CLI 测试全部通过；定向 strict tsc、ESLint 零警告。保留原提交，追加本修复提交。

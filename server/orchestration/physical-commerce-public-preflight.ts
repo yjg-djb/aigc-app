@@ -2,6 +2,8 @@
  * PEMs, tokens or environment objects. No I/O and no authority to enable a gateway. */
 export interface PhysicalCommercePublicPlan {
   readonly expected: { readonly environment?: string; readonly callbackOrigin?: string;
+    /** Approved reverse-proxy prefix, e.g. /app-api. Explicit empty string means root mounting. */
+    readonly publicApiPrefix?: string;
     readonly wechatpay?: { readonly appId?: string; readonly merchantId?: string };
     readonly alipay?: { readonly appId?: string; readonly sellerId?: string } };
   readonly server: { readonly environment?: string; readonly channelEnvironment?: string;
@@ -76,6 +78,11 @@ export function inspectPhysicalCommercePublicPlan(plan: PhysicalCommercePublicPl
   const origin = https(typeof originValue === "string" && originValue ? `${originValue}/` : originValue, "expected.callbackOrigin");
   const originValid = origin !== null && origin.pathname === "/";
   if (origin && !originValid) issue("expected.callbackOrigin", "INVALID");
+  const prefix = expected.publicApiPrefix;
+  // Literal path segments only: no empty segment, slash suffix, percent encoding,
+  // dot-segment normalization, URL delimiter or backslash can change routing.
+  const prefixValid = typeof prefix === "string" && prefix.length <= 128 && /^(?:\/[A-Za-z0-9_-]+)*$/u.test(prefix);
+  if (!prefixValid) issue("expected.publicApiPrefix", prefix === undefined || prefix === null ? "MISSING" : "INVALID");
   for (const [field, value, path] of [
     ["server.wechatpay.notifyUrl", server.wechatpay?.notifyUrl, "/api/payments/provider-events/wechatpay"],
     ["server.wechatpay.refundNotifyUrl", server.wechatpay?.refundNotifyUrl, "/api/payments/refunds/provider-events/wechatpay"],
@@ -83,7 +90,7 @@ export function inspectPhysicalCommercePublicPlan(plan: PhysicalCommercePublicPl
     ["mobile.alipay.notifyUrl", mobile.alipay?.notifyUrl, "/api/payments/provider-events/alipay"],
   ] as const) {
     const url = https(value, field);
-    if (url && (url.pathname !== path || (originValid && url.origin !== origin!.origin))) issue(field, "CALLBACK_MISMATCH");
+    if (url && ((prefixValid && url.pathname !== prefix + path) || (originValid && url.origin !== origin!.origin))) issue(field, "CALLBACK_MISMATCH");
   }
   const publicConfigurationConsistent = issues.length === 0;
   for (const provider of ["wechatpay", "alipay"] as const) {

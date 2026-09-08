@@ -4,7 +4,7 @@ import { inspectPhysicalCommercePublicPlan, type PhysicalCommercePublicPlan } fr
 function plan(): PhysicalCommercePublicPlan {
   const wechatpay = { appId: "wxSynthetic123", merchantId: "1900000001" }, alipay = { appId: "2026000000000001", sellerId: "2088000000000001" };
   const notifyUrl = "https://merchant.example.test/api/payments/provider-events/alipay";
-  return { expected: { environment: "staging", callbackOrigin: "https://merchant.example.test", wechatpay, alipay },
+  return { expected: { environment: "staging", callbackOrigin: "https://merchant.example.test", publicApiPrefix: "", wechatpay, alipay },
     server: { environment: "staging", channelEnvironment: "production", wechatpay: { ...wechatpay, merchantCertificateSerial: "AB1234",
       trustedKeyIds: ["PUB_KEY_ID_1234"], notifyUrl: "https://merchant.example.test/api/payments/provider-events/wechatpay",
       refundNotifyUrl: "https://merchant.example.test/api/payments/refunds/provider-events/wechatpay" },
@@ -13,6 +13,33 @@ function plan(): PhysicalCommercePublicPlan {
     native: { wechatpay: { registryStatus: "spike-required", adapterStatus: "unavailable" }, alipay: { registryStatus: "spike-required", adapterStatus: "unavailable" } } };
 }
 describe("physical commerce public deployment preflight", () => {
+  function prefixed(prefix: string): PhysicalCommercePublicPlan {
+    const input = plan(), url = (path: string) => input.expected.callbackOrigin + prefix + path;
+    return { ...input, expected: { ...input.expected, publicApiPrefix: prefix },
+      server: { ...input.server, wechatpay: { ...input.server.wechatpay,
+        notifyUrl: url("/api/payments/provider-events/wechatpay"), refundNotifyUrl: url("/api/payments/refunds/provider-events/wechatpay") },
+      alipay: { ...input.server.alipay, notifyUrl: url("/api/payments/provider-events/alipay") } },
+      mobile: { ...input.mobile, alipay: { ...input.mobile.alipay, notifyUrl: url("/api/payments/provider-events/alipay") } } };
+  }
+  it.each(["/app-api", "/mobile-candidate/app-api"])("accepts approved public proxy prefix %s for all four callbacks", prefix => {
+    const result = inspectPhysicalCommercePublicPlan(prefixed(prefix));
+    expect(result.publicConfigurationConsistent).toBe(true);
+    expect(result.issues.every(issue => issue.code.startsWith("NATIVE_"))).toBe(true);
+  });
+  it("rejects a different prefix even on the approved origin", () => {
+    const input = prefixed("/app-api");
+    const result = inspectPhysicalCommercePublicPlan({ ...input, expected: { ...input.expected, publicApiPrefix: "/mobile-candidate/app-api" } });
+    expect(result.issues.filter(issue => issue.code === "CALLBACK_MISMATCH")).toHaveLength(4);
+  });
+  it.each(["/app-api/../other", "/app-api/%2e%2e/other", "/app-api%2fother", "//app-api", "/app-api/", "/app-api\\other", "https://other.test", "/app-api?x=1"])("rejects noncanonical approved prefix %s", prefix => {
+    expect(inspectPhysicalCommercePublicPlan(prefixed(prefix)).issues).toContainEqual({ field: "expected.publicApiPrefix", code: "INVALID" });
+  });
+  it.each(["/app-api/../app-api", "/app-api/%2e%2e/app-api", "/app-api%2f", "/app-api//"])("rejects callback path normalization/escape %s", path => {
+    const input = prefixed("/app-api");
+    const result = inspectPhysicalCommercePublicPlan({ ...input, server: { ...input.server, alipay: { ...input.server.alipay,
+      notifyUrl: input.expected.callbackOrigin + path + "/api/payments/provider-events/alipay" } } });
+    expect(result.issues.some(issue => issue.field === "server.alipay.notifyUrl")).toBe(true);
+  });
   it("reports native admission separately even when all public descriptors match", () => {
     const result = inspectPhysicalCommercePublicPlan(plan());
     expect(result.publicConfigurationConsistent).toBe(true); expect(result.status).toBe("blocked");
@@ -27,7 +54,7 @@ describe("physical commerce public deployment preflight", () => {
   });
   it("names all missing public App/merchant/key identifiers without constructing a crypto client", () => {
     const result = inspectPhysicalCommercePublicPlan({ expected: {}, server: {}, mobile: {}, native: {} });
-    for (const field of ["server.wechatpay.appId", "server.wechatpay.merchantId", "server.wechatpay.merchantCertificateSerial",
+    for (const field of ["expected.publicApiPrefix", "server.wechatpay.appId", "server.wechatpay.merchantId", "server.wechatpay.merchantCertificateSerial",
       "server.wechatpay.trustedKeyIds", "server.alipay.appId", "server.alipay.sellerId", "server.alipay.verificationKeySha256", "server.alipay.notifyUrl"]) {
       expect(result.issues).toContainEqual({ field, code: "MISSING" });
     }
