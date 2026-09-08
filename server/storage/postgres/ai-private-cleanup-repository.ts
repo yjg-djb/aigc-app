@@ -6,6 +6,24 @@ import { capturePrivateCleanupClaim, type PrivateCleanupClaim, type PrivateClean
 import { privateResultError } from "../../context/ai-private-result.ts";
 
 const conflict = () => privateResultError("AI_PRIVATE_CLEANUP_LEASE_INVALID", 409);
+// Publication takes precedence even when its identity is NULL: never fall back to another record.
+const ownershipSources = `with ownership as (
+  select s.*,case when p.generation_id is not null then p.storage_identity else r.storage_identity end as storage_identity
+  from ai_private_cleanup_sources s left join ai_private_publications p on p.generation_id=s.generation_id
+  left join ai_private_results r on r.generation_id=s.generation_id
+)`;
+
+/** Read-only operational evidence. Immutable legacy rows stay unbound; no lease or object IO is attempted. */
+export async function readPrivateCleanupOwnershipBlocks(database: QueryExecutor, limit = 25) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw privateResultError("AI_PRIVATE_CLEANUP_POLICY_INVALID", 500);
+  return (await database.query<{ generationId: string; state: "needs_review"; reason: "original_identity_missing" | "cleanup_identity_mismatch" }>(`${ownershipSources}
+    select s.generation_id as "generationId",'needs_review' as state,
+      case when s.storage_identity is null then 'original_identity_missing' else 'cleanup_identity_mismatch' end as reason
+    from ownership s left join ai_private_cleanup_jobs c on c.generation_id=s.generation_id
+    where s.eligible_at<=clock_timestamp() and (s.storage_identity is null or
+      (c.generation_id is not null and c.storage_identity is distinct from s.storage_identity))
+    order by s.eligible_at,s.generation_id limit $1`, [limit])).rows;
+}
 export function createPostgresPrivateCleanupRepository(database: Database): PrivateCleanupRepository {
   async function eligible(tx: QueryExecutor, id: string) {
     await tx.query("select id from ai_generation_jobs where id=$1::uuid for share", [id]);
@@ -24,15 +42,18 @@ export function createPostgresPrivateCleanupRepository(database: Database): Priv
     async claimNext(worker, seconds) {
       const workerId = requireAiWorkerId(worker), leaseSeconds = requireAiGenerationLeaseSeconds(seconds);
       return database.run(async tx => {
-        const candidates = await tx.query<{ generation_id: string }>(`select s.generation_id from ai_private_cleanup_sources s left join ai_private_cleanup_jobs c on c.generation_id=s.generation_id
-          where s.eligible_at<=clock_timestamp() and (c.generation_id is null or (c.next_at<=clock_timestamp() and (c.state<>'leased' or c.lease_until<=clock_timestamp())))
+        const candidates = await tx.query<{ generation_id: string }>(`${ownershipSources}
+          select s.generation_id from ownership s left join ai_private_cleanup_jobs c on c.generation_id=s.generation_id
+          where s.eligible_at<=clock_timestamp() and s.storage_identity is not null
+          and (c.generation_id is null or c.storage_identity=s.storage_identity)
+          and (c.generation_id is null or (c.next_at<=clock_timestamp() and (c.state<>'leased' or c.lease_until<=clock_timestamp())))
           order by coalesce(c.next_at,s.eligible_at),s.generation_id limit 25`);
         for (const candidate of candidates.rows) {
           const acquired = (await tx.query<{ acquired: boolean }>("select pg_try_advisory_xact_lock(hashtextextended($1,0)) as acquired", [`ai-private-result:${candidate.generation_id}`])).rows[0]?.acquired;
           if (!acquired) continue;
-          const source = await eligible(tx, candidate.generation_id); if (!source) continue;
-          const current = (await tx.query<{ due: boolean }>("select next_at<=clock_timestamp() and (state<>'leased' or lease_until<=clock_timestamp()) as due from ai_private_cleanup_jobs where generation_id=$1::uuid for update", [source.generation_id])).rows[0];
-          if (current && !current.due) continue;
+          const source = await eligible(tx, candidate.generation_id); if (!source || source.storage_identity === null) continue;
+          const current = (await tx.query<{ due: boolean; storage_identity: string | null }>("select storage_identity,next_at<=clock_timestamp() and (state<>'leased' or lease_until<=clock_timestamp()) as due from ai_private_cleanup_jobs where generation_id=$1::uuid for update", [source.generation_id])).rows[0];
+          if (current && (!current.due || current.storage_identity !== source.storage_identity)) continue;
           const claim = capturePrivateCleanupClaim({ generationId: source.generation_id, userId: source.user_id, objectKey: source.object_key, storageIdentity: requirePrivateStorageIdentity(source.storage_identity), token: randomUUID(), workerId });
           await tx.query(`insert into ai_private_cleanup_jobs(generation_id,user_id,object_key,state,token,worker_id,lease_until,attempts,next_at,storage_identity)
             values($1::uuid,$2::uuid,$3,'leased',$4::uuid,$5,clock_timestamp()+$6*interval '1 second',1,clock_timestamp(),$7)
