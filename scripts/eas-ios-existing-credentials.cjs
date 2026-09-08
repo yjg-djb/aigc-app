@@ -39,7 +39,7 @@ function checkBuild(build) {
   checkCertificate(build.distributionCertificate);
   const profile = build.provisioningProfile;
   requireThat(profile?.id === expected.profileId && profile.developerPortalIdentifier === expected.profilePortalId
-    && profile.status === "ACTIVE" && Date.parse(profile.expiration) > Date.now()
+    && profile.status === "active" && Date.parse(profile.expiration) > Date.now()
     && Array.isArray(profile.appleDevices) && profile.appleDevices.length === expected.deviceCount);
   checkTeam(profile.appleTeam);
 }
@@ -70,14 +70,14 @@ function protectSetup(target) {
       && options.distribution === "internal" && options.enterpriseProvisioning == null
       && `@${options.app?.account?.name}/${options.app?.projectName}` === expected.projectFullName);
     checkTargets(options.targets);
-    const scope = { appReads: 0, certificateReads: 0 };
+    const scope = { appReads: 0, certificateReads: 0, failureCode: "EAS_IOS_ORIGINAL_SETUP_FAILED" };
     scopes.set(client, scope);
     try {
       const result = await original.call(this, ctx);
       requireThat(scope.appReads >= 1 && scope.certificateReads === 1 && !ctx.appStore.authCtx);
       return result; // Original private credential frame: never serialize or duplicate it.
     } catch (error) {
-      throw fail(error?.code === "EAS_IOS_CREDENTIAL_MUTATION_BLOCKED" ? error.code : undefined);
+      throw fail(error?.code === "EAS_IOS_CREDENTIAL_MUTATION_BLOCKED" ? error.code : scope.failureCode);
     } finally { scopes.delete(client); }
   });
 }
@@ -87,8 +87,11 @@ function protectApi(api) {
     const scope = scopes.get(client);
     requireThat(scope && (options?.iosDistributionType == null || options.iosDistributionType === "AD_HOC"));
     checkApp(app);
+    scope.failureCode = "EAS_IOS_APP_METADATA_READ_FAILED";
     const result = await appRead.apply(this, arguments);
+    scope.failureCode = "EAS_IOS_APP_METADATA_MISMATCH";
     checkAppCredentials(result); scope.appReads++;
+    scope.failureCode = "EAS_IOS_ORIGINAL_SETUP_FAILED";
     return result;
   });
   const certificateRead = api.getDistributionCertificateForAppAsync;
@@ -96,8 +99,11 @@ function protectApi(api) {
     const scope = scopes.get(client);
     requireThat(scope && distribution === "AD_HOC" && options?.appleTeam == null);
     checkApp(app);
+    scope.failureCode = "EAS_IOS_CERTIFICATE_READ_FAILED";
     const result = await certificateRead.apply(this, arguments);
+    scope.failureCode = "EAS_IOS_CERTIFICATE_METADATA_MISMATCH";
     checkCertificate(result); scope.certificateReads++;
+    scope.failureCode = "EAS_IOS_ORIGINAL_SETUP_FAILED";
     return result;
   });
 }

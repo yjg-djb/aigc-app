@@ -51,7 +51,8 @@ const api=require(guard);api.installExistingIosCredentialsGuard();
 const team={id:e.appleTeamId,appleTeamIdentifier:e.appleTeamIdentifier};
 const certificate={id:e.certificateId,serialNumber:e.certificateSerial,developerPortalIdentifier:e.certificatePortalId,appleTeam:team,
   validityNotBefore:'2026-08-18T03:18:11Z',validityNotAfter:'2027-08-18T03:18:10Z',certificateP12:'synthetic-private-canary-p12',certificatePassword:'synthetic-private-canary-password'};
-const profile={id:e.profileId,developerPortalIdentifier:e.profilePortalId,status:'ACTIVE',expiration:'2027-08-18T03:18:10Z',appleTeam:team,
+// EAS stored metadata uses lowercase "active"; Apple portal enums are a separate contract.
+const profile={id:e.profileId,developerPortalIdentifier:e.profilePortalId,status:'active',expiration:'2027-08-18T03:18:10Z',appleTeam:team,
   appleDevices:[{id:'synthetic-device',identifier:'synthetic-private-canary-udid',name:'synthetic-private-canary-device'}],provisioningProfile:'synthetic-private-canary-profile'};
 const build={id:e.buildCredentialId,iosDistributionType:'AD_HOC',distributionCertificate:certificate,provisioningProfile:profile};
 const appIdentifier={id:e.appIdentifierId,bundleIdentifier:e.bundleIdentifier};
@@ -62,6 +63,7 @@ const client={query(document,variables){queries++;const op=document.definitions.
     if(op.name.value==='AppleAppIdentifierByBundleIdQuery')return{data:{account:{byName:{id:'synthetic-account',appleAppIdentifiers:mode==='identifier-disappears'&&queries>2?[]:[appIdentifier]}}}};
     assert.ok(['IosAppCredentialsWithBuildCredentialsByAppIdentifierIdQuery','AppleDistributionCertificateByAppQuery'].includes(op.name.value));
     assert.equal(variables.projectFullName,e.projectFullName);assert.equal(variables.appleAppIdentifierId,e.appIdentifierId);
+    if(mode==='certificate-read-metadata'&&op.name.value==='AppleDistributionCertificateByAppQuery')certificate.serialNumber='other';
     return{data:{app:{byFullName:{id:e.projectId,iosAppCredentials:[appCredential]}}}};
   }};
 },mutation(){mutations++;throw new Error('MUTATION_TEST_TRIPWIRE');}};
@@ -103,17 +105,21 @@ async function rejected(operation,code='EAS_IOS_CREDENTIAL_IDENTITY_MISMATCH'){a
   } else if(mode==='metadata'){
     for(const change of [()=>appCredential.id='other',()=>appCredential.app.id='other',()=>appIdentifier.id='other',()=>team.appleTeamIdentifier='other',
       ()=>build.id='other',()=>build.iosDistributionType='APP_STORE',()=>certificate.id='other',()=>certificate.serialNumber='other',
-      ()=>profile.id='other',()=>profile.status='INVALID',()=>profile.expiration='2000-01-01',()=>profile.appleDevices=[],
+      ()=>profile.id='other',()=>profile.status='INVALID',()=>profile.status='ACTIVE',()=>profile.expiration='2000-01-01',()=>profile.appleDevices=[],
       ()=>appCredential.iosAppBuildCredentialsList.push(build)]){
-      change();await rejected(()=>new Setup(options).runAsync(ctx));
+      change();
+      // A changed lookup ID is rejected by this synthetic query transport before
+      // a credential result exists; other fields fail the returned-metadata check.
+      await rejected(()=>new Setup(options).runAsync(ctx),appIdentifier.id===e.appIdentifierId?'EAS_IOS_APP_METADATA_MISMATCH':'EAS_IOS_APP_METADATA_READ_FAILED');
       appCredential.id=e.appCredentialId;appCredential.app.id=e.projectId;appIdentifier.id=e.appIdentifierId;team.appleTeamIdentifier=e.appleTeamIdentifier;
       build.id=e.buildCredentialId;build.iosDistributionType='AD_HOC';certificate.id=e.certificateId;certificate.serialNumber=e.certificateSerial;
-      profile.id=e.profileId;profile.status='ACTIVE';profile.expiration='2027-08-18T03:18:10Z';profile.appleDevices=[{id:'synthetic-device'}];
+      profile.id=e.profileId;profile.status='active';profile.expiration='2027-08-18T03:18:10Z';profile.appleDevices=[{id:'synthetic-device'}];
       appCredential.iosAppBuildCredentialsList=[build];
     }
     assert.equal(validationCalls,0);checks++;
   } else if(mode==='identifier-disappears') await rejected(()=>new Setup(options).runAsync(ctx),'EAS_IOS_CREDENTIAL_MUTATION_BLOCKED');
-  else if(['invalid-profile','query-error'].includes(mode))await rejected(()=>new Setup(options).runAsync(ctx));
+  else if(['invalid-profile','query-error','certificate-read-metadata'].includes(mode))await rejected(()=>new Setup(options).runAsync(ctx),
+    mode==='query-error'?'EAS_IOS_APP_METADATA_READ_FAILED':mode==='certificate-read-metadata'?'EAS_IOS_CERTIFICATE_METADATA_MISMATCH':'EAS_IOS_ORIGINAL_SETUP_FAILED');
   else throw new Error('UNKNOWN_MODE');
   console.log(JSON.stringify({mode,checks,queries,validationCalls,networkCalls,processCalls,mutations,cloudBuildExecuted:false}));
 })().catch(error=>{console.error(error.code||'OFFLINE_TEST_FAILED');process.exitCode=1;});
@@ -123,7 +129,7 @@ describe("existing main App iOS AD_HOC credentials", () => {
   it("runs the actual non-interactive setup with synthetic responses and retains the original private values without logging them", () => { expect(run("reuse").checks).toBe(5); }, 60_000);
   it("blocks every pinned iOS credential mutation and Apple API method before side effects", () => { expect(run("blockers").checks).toBeGreaterThan(35); }, 60_000);
   it("rejects interactive, mutable, refreshed, multi-target and alternate distribution contexts before queries", () => { expect(run("context").checks).toBe(10); }, 60_000);
-  it("rejects changed project, team, association, certificate and profile metadata before cryptographic validation", () => { expect(run("metadata").checks).toBe(14); }, 60_000);
+  it("rejects changed identities and statuses, including the wrong uppercase Apple-portal status, before cryptographic validation", () => { expect(run("metadata").checks).toBe(15); }, 60_000);
   it("blocks the original get-or-create App Identifier race instead of creating a replacement", () => { expect(run("identifier-disappears").checks).toBe(1); }, 60_000);
-  it.each(["invalid-profile", "query-error"])("fails closed for %s without private error output", mode => { expect(run(mode).checks).toBe(1); }, 60_000);
+  it.each(["invalid-profile", "query-error", "certificate-read-metadata"])("distinguishes the fixed failure stage for %s without private output", mode => { expect(run(mode).checks).toBe(1); }, 60_000);
 });
