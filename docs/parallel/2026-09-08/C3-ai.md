@@ -90,3 +90,13 @@ scope必须为64位hex；同一事务内取得迁移锁、核对完整0001–010
 实际PG suite由9增至**11项**，已全部改用新helper，取消旧Vitest lifecycle依赖。新增安装顺序/非法scope拒绝、绑定scope与taskId/重复seed拒绝检查，另在既有checksum错用例内验证seed拒绝。现有HTTP→typed API→页面任务列表/详情/备注落库与26条20+6分页合同通过。最终**19项通过（8单元＋11实际PG）**，9.58秒；严格TS、lint、247模块架构检查通过。共享suite登记仍由总控负责。
 
 验证使用专属容器 `ido-c4-review-5682-20260908`，ID `97d3dd9ead2b5522d878c0db041e115aaaa2487ab1922eff1e4ec39d4009c611`，回环56434，最终新空库`c4_runtime_reviewfinal`。本补充仅修改seed、PG合同、本文，不修改共享入口或policy；原50份WIP校验未变。
+
+## C4 headless 页面联合验收 helper
+
+新增 `scripts/mobile-candidate-private-page.mjs`，A的extraChecks在已安装host依赖环境直接import `verifyPrivateRecoveryPage({fetch: ownedTlsFetch, origin, accessToken, adminId, generationId, legacyIds?, revokeAndReadAccount})`。独占且串行运行，不能与同进程其他使用browser globals的工作并发。origin为精确HTTPS origin，不带路径；token仅RAM，legacyIds提供时必须26个唯一UUID。helper读取当前源码的真实PrivateRecoveryPage、hooks和createPrivateRecoveryApi，使用Vite SSR loader（关闭config/env文件读取、watch、遥测）及JSDOM/ReactDOM，不使用Vitest、服务替身或另造页面。
+
+typedclient只能发送相对恢复路由；全部严格映射到 `origin + '/mobile-candidate/app-api' + path`，核对Bearer一致、拒绝非恢复路径/绝对地址/跳转，使用调用者TLS transport、redirect:error和credentials:omit。真实render页面→ownership20/6（有legacyIds时逐ID唯一核对）→打开指定任务→textarea输入并点击保存→确认成功状态及重读后的备注。随后调用 `revokeAndReadAccount({generationId,note})`：**A负责实际PG备注核对、DB撤销admin、真实/account读取及同步**，只返回 `{reviewPersisted:true,adminRevoked:true,accountSynchronized:true}`，不得返回token或账号正文。helper再点击“刷新至首页”，要求失效提示且无列表/详情/表单/备注/账号及任务编号。
+
+返回仅boolean/counts：headlessReactDom、ownershipFirstCount/SecondCount/Total（20/6/26）、reviewSavedAndRead、reviewPersisted、accountSynchronized、revokedPageDenied、sensitiveContentCleared。阶段错误不附带原始异常/HTML/token；finally unmount、关闭Vite/JSDOM并恢复全部修改的globals。此证据明确是**headless ReactDOM交互，不是浏览器视觉/native验收**。
+
+新增Node合同 `tests/contract/mobile-candidate-private-page.contract.test.mjs`，运行 `node --test tests/contract/mobile-candidate-private-page.contract.test.mjs` 两项通过：精确网络/Bearer/跳转边界；真实组件与typedclient经明确合成网络完成交互，并验证成功及callback抛错的两次运行都恢复globals、异常秘密文本不会外泄。lint通过。该合同不证明真实PG/OIDC/账户同步；A实际extraChecks使用真实ownedTlsFetch和回调后才构成联合证据。没有重跑既已通过的全C4 PG suite，也未修改共享runner或现有mobile文件。
