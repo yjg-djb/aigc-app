@@ -1,0 +1,146 @@
+{
+  "format": "ido-ios-internal-release-artifact-completion-v1",
+  "observedAt": "2026-09-08T12:00:39.695061+00:00",
+  "sourceCommit": "895da562af20aaf7b1b743c7afa556a36aec6a92",
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "profile": "internal-release",
+  "priorSnapshot": {
+    "path": "docs/parallel/2026-09-08/B8-mobile-artifacts.json",
+    "sha256": "d38ce5e2896e876a769cc4ba1bc3c036c422e712ceaef8a28f9e92228d5405b0",
+    "commit": "07e2a7fab249542896ed30da467b665d8acc9a29",
+    "preservedUnchanged": true
+  },
+  "source": {
+    "fileCount": 317,
+    "sourceBytes": 8643470,
+    "zipBytes": 6969563,
+    "zipSha256": "acc19922cef7ddffb4d85b39c0e371e1c7bdfe4853bad97cf5b475deb0071304",
+    "manifest": {
+      "path": "docs/parallel/2026-09-08/B8-mobile-upload-manifest.json",
+      "sha256": "a1a9320129229edcc74fe659800db7b1b8e80903f42ab1bc6a71cb95c3493369"
+    },
+    "gitBlobsVerified": true,
+    "noVcsCopyVerified": true
+  },
+  "ios": {
+    "buildId": "d840ac86-173c-44f1-8466-cd16754c3948",
+    "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/d840ac86-173c-44f1-8466-cd16754c3948",
+    "cloudStatus": "FINISHED",
+    "statusObservedAt": "2026-09-08T11:52:33.777Z",
+    "completedAt": "2026-09-08T11:49:16.414Z",
+    "artifactStatus": "downloaded-and-windows-static-checks-passed",
+    "appVersion": "0.1.0",
+    "buildNumber": "2",
+    "bundleIdentifier": "com.fcztcx.mobile",
+    "minimumIosVersion": "16.4",
+    "distribution": "AD_HOC",
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\ui-build-895da562\\ios-artifacts\\ido-internal-release-0.1.0-2.ipa",
+    "bytes": 13972758,
+    "sha256": "383ddc348050b2851c319940a532eb5e1f59bbc7c28732163cd5218eb4c1c9b5",
+    "urlSchemes": [
+      "fcztcx",
+      "com.fcztcx.mobile",
+      "exp+ai-personalization-mobile"
+    ],
+    "embeddedProfile": {
+      "sha256": "053664b957eb46ac189ef5c4af07da44ff7e1405d824233444bb9dc5414ea1d8",
+      "uuid": "a7e3ea10-e31b-4f73-bcc9-b2894d2a3c91",
+      "teamIdentifiers": [
+        "MGYGWUY59K"
+      ],
+      "applicationIdentifier": "MGYGWUY59K.com.fcztcx.mobile",
+      "getTaskAllow": false,
+      "provisionsAllDevices": false,
+      "registeredDeviceCount": 1,
+      "expiration": "2027-08-18T03:18:10+00:00",
+      "cmsSignatureVerifiedWithEmbeddedSigner": true,
+      "signerTrustChainVerified": false,
+      "expectedEasProfileRecordId": "12c29aee-e79e-457c-b25b-bfed3cf83bb6",
+      "expectedEasPortalIdentifier": "BU82Y82DD6",
+      "easProfileIdEqualsEmbeddedUuidClaimed": false,
+      "developerCertificate": {
+        "serialNumber": "5124298A73CDDE2819C98B3490FCE67",
+        "sha256": "d80d8eb4c715c65475e5f00863d103a087d8f34fb89e55afa732730985d3e2df",
+        "notBefore": "2026-08-18T03:18:11+00:00",
+        "notAfter": "2027-08-18T03:18:10+00:00"
+      }
+    },
+    "packagedHermes": {
+      "path": "Payload/AI.app/main.jsbundle",
+      "bytes": 2868732,
+      "sha256": "fa88aff20cadb38c944625f42eb60c81f9f0f77072945b1492c1b3a465f8f993",
+      "version": 98,
+      "matches": {
+        "apiBaseUrl": {
+          "value": "https://staging.fcztcx.com/mobile-candidate/app-api",
+          "count": 1,
+          "firstByteOffset": 223377
+        },
+        "oidcIssuer": {
+          "value": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+          "count": 1,
+          "firstByteOffset": 234254
+        },
+        "oidcClientId": {
+          "value": "ido-mobile",
+          "count": 1,
+          "firstByteOffset": 231568
+        },
+        "callback": {
+          "value": "fcztcx://oauth/callback",
+          "count": 1,
+          "firstByteOffset": 241289
+        },
+        "oldApi": {
+          "value": "https://staging.fcztcx.com/app-api",
+          "count": 0,
+          "firstByteOffset": -1
+        },
+        "oldIssuer": {
+          "value": "https://staging.fcztcx.com/auth/realms/ido-staging",
+          "count": 0,
+          "firstByteOffset": -1
+        }
+      },
+      "instructionsExecuted": false,
+      "controlFlowVerified": false,
+      "bindingEvidence": "exact byte strings in packaged Hermes; no runtime/control-flow proof"
+    },
+    "macosCodeSigningVerified": false,
+    "deviceEligibilityForUserPhoneVerified": false,
+    "appInstalled": false,
+    "appExecuted": false,
+    "easOrAppleCredentialsModifiedByArtifactVerification": false,
+    "evidence": [
+      {
+        "path": ".tmp/ui-build-895da562/ios-status-20260908115233777.json",
+        "sha256": "40fc255201a8b67fe16edcfdbfcf808eebcec11b6007b4eb1e25635af7d9ce7f"
+      },
+      {
+        "path": ".tmp/ui-build-895da562/ios-artifacts/ido-internal-release-0.1.0-2.ipa.download.json",
+        "sha256": "ca1277bf253fdf49ffe3fd4edd9038ddf7593eca2297187e95b5fec70bd01050"
+      },
+      {
+        "path": ".tmp/ui-build-895da562/ios-artifacts/windows-static-review.json",
+        "sha256": "2830e1905158c1f05ec63dd91177acc9e159721d4862e3a53324c6a53e2f86dd"
+      },
+      {
+        "path": ".tmp/ui-build-895da562/verify-ipa.py",
+        "sha256": "d6fc5d1758d9680e2ba3d70e2159eb4c9d43cbbb45660fffb4b59774333a000a"
+      }
+    ]
+  },
+  "limitations": [
+    "Windows static inspection does not verify the complete Apple Mach-O code signature, app entitlements signature, or install eligibility.",
+    "CMS mathematical signature is verified with its embedded signer; Apple trust chain and revocation are not validated.",
+    "Embedded profile UUID and EAS record/portal IDs are different identifier kinds; equality is not asserted.",
+    "Only device count is reported. The user current phone was not matched to the existing registered device.",
+    "Exact Hermes byte strings do not prove runtime service routing, server deployment or successful login.",
+    "Ad Hoc installation is limited to the existing registered device; no new devices were registered.",
+    "ECS candidate deployment and real-device login/business acceptance are not established by cloud build or static artifact checks."
+  ],
+  "privateSigningContentsIncluded": false,
+  "deviceUdidsIncluded": false,
+  "profileContentsWritten": false,
+  "cloudMutationsByArtifactVerification": 0
+}
