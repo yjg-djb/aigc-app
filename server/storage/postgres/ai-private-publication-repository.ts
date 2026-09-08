@@ -1,3 +1,4 @@
+import { requirePrivateStorageIdentity, assertPrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { requireAiGenerationLeaseSeconds, requireAiWorkerId, type GenerationAttemptFence, type GenerationJob } from "../../context/ai-generation.ts";
 import { privateResultError, privateResultId, privateResultKey, privateResultPath, validatePrivateResult } from "../../context/ai-private-result.ts";
 import { privatePublicationFence, type PrivatePublication, type PrivatePublicationRepository } from "../../context/ai-private-publication.ts";
@@ -25,13 +26,14 @@ export function createPostgresPrivatePublicationRepository(database: Database): 
   }
   async function intent(tx: QueryExecutor, userId: string, id: string): Promise<PrivatePublication | null> {
     const row = (await tx.query("select * from ai_private_publications where generation_id=$1::uuid and user_id=$2::uuid", [id, userId])).rows[0];
-    return row ? { ...validatePrivateResult({ userId, generationId: id, sha256: String(row.sha256), byteLength: Number(row.byte_length), contentType: row.content_type as PrivatePublication["contentType"], expiresAt: new Date(row.expires_at as string).toISOString() }), attemptCount: Number(row.attempt_count), provider: String(row.provider), model: String(row.model) } : null;
+    return row ? { ...validatePrivateResult({ storageIdentity: requirePrivateStorageIdentity(row.storage_identity), userId, generationId: id, sha256: String(row.sha256), byteLength: Number(row.byte_length), contentType: row.content_type as PrivatePublication["contentType"], expiresAt: new Date(row.expires_at as string).toISOString() }), attemptCount: Number(row.attempt_count), provider: String(row.provider), model: String(row.model) } : null;
   }
   async function current(tx: QueryExecutor, job: GenerationJob, fence: GenerationAttemptFence, value: PrivatePublication) {
     if (value.attemptCount !== fence.attemptCount || job.attempt_count !== value.attemptCount || job.provider !== value.provider || job.model !== value.model) throw conflict();
     await future(tx, value.expiresAt);
     if (job.status === "completed") {
       const authorized = await createPostgresPrivateResultRepository(scoped(tx)).authorize(fence.userId, fence.generationId);
+      assertPrivateStorageIdentity(authorized.storageIdentity, value.storageIdentity);
       if (authorized.objectKey !== privateResultKey(value) || authorized.byteLength !== value.byteLength || authorized.expiresAt !== value.expiresAt) throw conflict();
     } else await attempt(tx, job, fence);
   }
@@ -42,16 +44,18 @@ export function createPostgresPrivatePublicationRepository(database: Database): 
     },
     async prepare(inputFence, input) {
       const fence = privatePublicationFence(inputFence), value = validatePrivateResult(input);
+      requirePrivateStorageIdentity(value.storageIdentity);
       if (value.userId !== fence.userId || value.generationId !== fence.generationId) throw conflict();
       return database.run(async tx => {
         const job = await locked(tx, fence.userId, fence.generationId), prior = await intent(tx, fence.userId, fence.generationId);
         if (prior) {
+          assertPrivateStorageIdentity(prior.storageIdentity, value.storageIdentity);
           if (privateResultKey(prior) !== privateResultKey(value) || prior.byteLength !== value.byteLength || prior.expiresAt !== value.expiresAt) throw conflict();
           await current(tx, job, fence, prior); return prior;
         }
         await attempt(tx, job, fence); await future(tx, value.expiresAt);
-        await tx.query(`insert into ai_private_publications(generation_id,user_id,attempt_count,provider,model,sha256,byte_length,content_type,expires_at)
-          values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9::timestamptz)`, [value.generationId, value.userId, fence.attemptCount, job.provider, job.model, value.sha256, value.byteLength, value.contentType, value.expiresAt]);
+        await tx.query(`insert into ai_private_publications(generation_id,user_id,attempt_count,provider,model,sha256,byte_length,content_type,expires_at,storage_identity)
+          values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8,$9::timestamptz,$10)`, [value.generationId, value.userId, fence.attemptCount, job.provider, job.model, value.sha256, value.byteLength, value.contentType, value.expiresAt, value.storageIdentity]);
         return { ...value, attemptCount: fence.attemptCount, provider: job.provider, model: job.model };
       });
     },

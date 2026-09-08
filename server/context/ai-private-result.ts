@@ -2,6 +2,7 @@ export const AI_PRIVATE_RESULT_MAX_BYTES = 8 * 1024 * 1024;
 export const privateResultTypes = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" } as const;
 export interface PrivateResultDescriptor {
   readonly generationId: string; readonly userId: string; readonly sha256: string;
+  readonly storageIdentity?: string;
   readonly byteLength: number; readonly contentType: keyof typeof privateResultTypes; readonly expiresAt: string;
 }
 export interface PrivateResultRecord extends PrivateResultDescriptor { readonly objectKey: string; }
@@ -31,7 +32,7 @@ export function validatePrivateResult(value: PrivateResultDescriptor): PrivateRe
   privateResultId(value.userId); privateResultId(value.generationId);
   if (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/u.test(value.sha256) || !Number.isSafeInteger(value.byteLength) || value.byteLength < 1 || value.byteLength > AI_PRIVATE_RESULT_MAX_BYTES ||
     typeof value.contentType !== "string" || !Object.hasOwn(privateResultTypes, value.contentType) || typeof value.expiresAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/u.test(value.expiresAt) || !Number.isFinite(Date.parse(value.expiresAt))) throw privateResultError("AI_PRIVATE_RESULT_INPUT_INVALID", 400);
-  return { generationId: value.generationId, userId: value.userId, sha256: value.sha256, byteLength: value.byteLength, contentType: value.contentType, expiresAt: new Date(value.expiresAt).toISOString() };
+  return { ...(value.storageIdentity === undefined ? {} : { storageIdentity: value.storageIdentity }), generationId: value.generationId, userId: value.userId, sha256: value.sha256, byteLength: value.byteLength, contentType: value.contentType, expiresAt: new Date(value.expiresAt).toISOString() };
 }
 export function privateResultKey(value: PrivateResultDescriptor): string {
   const valid = validatePrivateResult(value);

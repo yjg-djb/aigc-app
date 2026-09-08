@@ -1,3 +1,4 @@
+import { requirePrivateStorageIdentity, assertPrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { privateResultError, privateResultId, privateResultKey, privateResultPath, validatePrivateResult, type PrivateResultRecord, type PrivateResultRepository } from "../../context/ai-private-result.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 
@@ -13,15 +14,17 @@ export function createPostgresPrivateResultRepository(database: Database): Priva
   return {
     async register(input) {
       const value = validatePrivateResult(input), key = privateResultKey(value);
+      requirePrivateStorageIdentity(value.storageIdentity);
       await database.run(async tx => {
         await locked(tx, value.userId, value.generationId);
         const prior = (await tx.query("select * from ai_private_results where generation_id=$1::uuid", [value.generationId])).rows[0];
         if (prior) {
+          assertPrivateStorageIdentity(prior.storage_identity, value.storageIdentity);
           if (prior.state !== "active" || prior.user_id !== value.userId || prior.object_key !== key || Number(prior.byte_length) !== value.byteLength || prior.content_type !== value.contentType || new Date(prior.expires_at as string).toISOString() !== value.expiresAt) throw privateResultError("AI_PRIVATE_RESULT_REGISTRATION_CONFLICT", 409);
           return;
         }
-        await tx.query(`insert into ai_private_results(generation_id,user_id,state,object_key,sha256,byte_length,content_type,expires_at)
-          values($1::uuid,$2::uuid,'active',$3,$4,$5,$6,$7::timestamptz)`, [value.generationId, value.userId, key, value.sha256, value.byteLength, value.contentType, value.expiresAt]);
+        await tx.query(`insert into ai_private_results(generation_id,user_id,state,object_key,sha256,byte_length,content_type,expires_at,storage_identity)
+          values($1::uuid,$2::uuid,'active',$3,$4,$5,$6,$7::timestamptz,$8)`, [value.generationId, value.userId, key, value.sha256, value.byteLength, value.contentType, value.expiresAt, value.storageIdentity]);
       });
     },
     async authorize(user, generation) {
@@ -30,7 +33,7 @@ export function createPostgresPrivateResultRepository(database: Database): Priva
         where r.generation_id=$1::uuid and r.user_id=$2::uuid and r.state='active' and r.expires_at>clock_timestamp() and p.account_status='active'
         and j.status='completed' and j.image_url=$3 and j.storage_path=r.object_key`, [id, userId, privateResultPath(id)])).rows[0];
       if (!row) throw privateResultError();
-      const value = validatePrivateResult({ generationId: id, userId, sha256: String(row.sha256), byteLength: Number(row.byte_length), contentType: row.content_type as PrivateResultRecord["contentType"], expiresAt: new Date(row.expires_at as string).toISOString() });
+      const value = validatePrivateResult({ storageIdentity: requirePrivateStorageIdentity(row.storage_identity), generationId: id, userId, sha256: String(row.sha256), byteLength: Number(row.byte_length), contentType: row.content_type as PrivateResultRecord["contentType"], expiresAt: new Date(row.expires_at as string).toISOString() });
       if (row.object_key !== privateResultKey(value)) throw privateResultError();
       return { ...value, objectKey: String(row.object_key) };
     },
