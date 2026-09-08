@@ -16,8 +16,8 @@ for (const profile of ["development", "internal-release"]) {
       metadata: { platform: "android", version: "0.1.0" },
       fetchImplementation: async url => { requests.push(String(url)); return new Response(null, { status: 204 }); },
     });
-    await client.request("/health", { auth: "none" });
-    assert.deepEqual(requests, [`${binding.apiBaseUrl}/health`]);
+    await client.request("/api/health", { auth: "none" });
+    assert.deepEqual(requests, [`${binding.apiBaseUrl}/api/health`]);
     assert.equal(configuration.oidc.clientId, "ido-mobile");
     assert.equal(configuration.oidc.audience, "ido-app-api");
   });
