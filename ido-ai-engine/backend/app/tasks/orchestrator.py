@@ -54,12 +54,12 @@ class TaskOrchestrator:
             metadata=request.metadata,
         )
         task = task.model_copy(update={"context": task_context})
-        await self._store.save(task)
+        task = await self._store.save(task)
         return task.model_copy(deep=True)
 
     async def execute(self, task_id: UUID) -> TaskResponse:
         task = await self._store.get(task_id)
-        if task.status in {TaskStatus.RUNNING, TaskStatus.COMPLETED}:
+        if task.status in {TaskStatus.RUNNING, TaskStatus.COMPLETED, TaskStatus.FAILED}:
             return task
         context = task.context
         if context is None:
@@ -68,7 +68,7 @@ class TaskOrchestrator:
         task = task.model_copy(
             update={"status": TaskStatus.RUNNING, "updated_at": datetime.now(UTC)}
         )
-        await self._store.save(task)
+        task = await self._store.save(task)
         await self._store.append_trace(
             task_id,
             TaskTraceEvent(event_type="workflow_started", status=TaskStatus.RUNNING),
@@ -110,7 +110,7 @@ class TaskOrchestrator:
                 },
                 deep=True,
             )
-            await self._store.save(task)
+            task = await self._store.save(task)
             await self._store.append_trace(
                 task_id,
                 TaskTraceEvent(event_type="workflow_completed", status=TaskStatus.COMPLETED),
@@ -131,7 +131,7 @@ class TaskOrchestrator:
                 },
                 deep=True,
             )
-            await self._store.save(task)
+            task = await self._store.save(task)
             await self._store.append_trace(
                 task_id,
                 TaskTraceEvent(

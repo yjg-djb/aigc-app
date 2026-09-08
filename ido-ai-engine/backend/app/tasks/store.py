@@ -2,10 +2,14 @@ import asyncio
 from abc import ABC, abstractmethod
 from uuid import UUID
 
-from app.schemas.tasks import TaskResponse, TaskTraceEvent
+from app.schemas.tasks import TaskResponse, TaskStatus, TaskTraceEvent
 
 
 class TaskNotFoundError(LookupError):
+    pass
+
+
+class TaskVersionConflictError(ValueError):
     pass
 
 
@@ -19,8 +23,8 @@ class TaskStore(ABC):
         """Load a task record or raise TaskNotFoundError."""
 
     @abstractmethod
-    async def save(self, task: TaskResponse) -> None:
-        """Replace a task record."""
+    async def save(self, task: TaskResponse) -> TaskResponse:
+        """Compare current version, save once, and return the incremented snapshot."""
 
     @abstractmethod
     async def append_trace(self, task_id: UUID, event: TaskTraceEvent) -> TaskTraceEvent:
@@ -43,6 +47,8 @@ class InMemoryTaskStore(TaskStore):
         async with self._lock:
             if task.task_id in self._tasks:
                 raise ValueError(f"Task '{task.task_id}' already exists")
+            if task.task_version != 1 or task.status is not TaskStatus.QUEUED:
+                raise TaskVersionConflictError("new task must start queued at version 1")
             self._tasks[task.task_id] = task.model_copy(deep=True)
             self._traces[task.task_id] = []
 
@@ -53,11 +59,20 @@ class InMemoryTaskStore(TaskStore):
             except KeyError as exc:
                 raise TaskNotFoundError(f"Task '{task_id}' was not found") from exc
 
-    async def save(self, task: TaskResponse) -> None:
+    async def save(self, task: TaskResponse) -> TaskResponse:
         async with self._lock:
             if task.task_id not in self._tasks:
                 raise TaskNotFoundError(f"Task '{task.task_id}' was not found")
-            self._tasks[task.task_id] = task.model_copy(deep=True)
+            previous = self._tasks[task.task_id]
+            if task.task_version != previous.task_version:
+                raise TaskVersionConflictError("stale task version")
+            if previous.status in {TaskStatus.COMPLETED, TaskStatus.FAILED}:
+                raise TaskVersionConflictError("terminal task is immutable")
+            saved = task.model_copy(
+                update={"task_version": previous.task_version + 1}, deep=True
+            )
+            self._tasks[task.task_id] = saved
+            return saved.model_copy(deep=True)
 
     async def append_trace(self, task_id: UUID, event: TaskTraceEvent) -> TaskTraceEvent:
         async with self._lock:

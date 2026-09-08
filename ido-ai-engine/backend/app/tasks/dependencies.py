@@ -7,6 +7,7 @@ from app.agents.manager import AgentManager
 from app.agents.presentation import PresentationAgent
 from app.agents.validation import DesignValidationAgent
 from app.config.settings import get_settings
+from app.image_generation.capture import configured_image_capture
 from app.memory.dependencies import get_creative_profile_service
 from app.models.dependencies import get_model_gateway
 from app.prompts.dependencies import get_prompt_manager
@@ -22,7 +23,9 @@ def get_task_orchestrator() -> TaskOrchestrator:
     manager = AgentManager()
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway, get_creative_profile_service()))
-    manager.register(ImageAgent(gateway, get_prompt_manager()))
+    manager.register(
+        ImageAgent(gateway, get_prompt_manager(), asset_capture=configured_image_capture())
+    )
     manager.register(
         PresentationAgent(
             gateway,

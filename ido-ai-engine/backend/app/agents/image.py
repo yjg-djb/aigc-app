@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import re
-from typing import Any, cast
+from hashlib import sha256
+from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -12,12 +15,16 @@ from app.schemas.image_generation import (
     ImageAgentInput,
     ImageAgentOutput,
     ImageAsset,
+    ImageAssetReview,
     ImagePrompt,
     VisualDesignReview,
 )
 from app.schemas.prompts import RenderPromptRequest
 from app.skills.base import SkillContext
 from app.skills.image_generation import PromptSkill, QualityEvaluationInput, QualityEvaluator
+
+if TYPE_CHECKING:
+    from app.image_generation.capture import ImageAssetCapture
 
 IMAGE_AGENT_NAME = "image_agent"
 
@@ -92,11 +99,18 @@ class ImageAgent(BaseAgent):
     _min_category_fit_score = 0.75
     _min_aesthetic_score = 0.80
 
-    def __init__(self, gateway: ModelGateway, prompt_manager: PromptManager | None = None) -> None:
+    def __init__(
+        self,
+        gateway: ModelGateway,
+        prompt_manager: PromptManager | None = None,
+        *,
+        asset_capture: ImageAssetCapture | None = None,
+    ) -> None:
         super().__init__(gateway)
         self._prompt_manager = prompt_manager
         self._prompt = PromptSkill()
         self._quality = QualityEvaluator()
+        self._asset_capture = asset_capture
 
     @property
     def name(self) -> str:
@@ -317,9 +331,7 @@ class ImageAgent(BaseAgent):
             product_native_integration = (
                 float(raw.get("product_native_integration_score", 0)) if inventive else 1.0
             )
-            novelty_coherence = (
-                float(raw.get("novelty_coherence_score", 0)) if inventive else 1.0
-            )
+            novelty_coherence = float(raw.get("novelty_coherence_score", 0)) if inventive else 1.0
             interaction_states_valid = (
                 raw.get("interaction_states_valid") is True if inventive else True
             )
@@ -333,11 +345,7 @@ class ImageAgent(BaseAgent):
                 reviewed
                 and raw.get("passed") is True
                 and core
-                and (
-                    structure
-                    or not category_review
-                    or not category_review.structure_must_pass
-                )
+                and (structure or not category_review or not category_review.structure_must_pass)
                 and (
                     hard_constraints
                     or not category_review
@@ -535,30 +543,65 @@ class ImageAgent(BaseAgent):
             prompt=prompt,
             generation_variant="initial",
         )
-        visual_review = await self._review(
-            image=images[0] if images else None,
-            agent_input=agent_input,
-            context=context,
-        )
+
+        async def review_assets(variant: str) -> list[ImageAssetReview]:
+            if len(images) > agent_input.count:
+                raise ValueError("image provider returned an invalid asset count")
+            reviews = []
+            for index, asset in enumerate(images):
+                review_image = asset
+                if self._asset_capture is not None:
+                    captured = await self._asset_capture.capture(asset)
+                    review_image = captured.review_image
+                    asset = asset.model_copy(
+                        update={
+                            "content_sha256": captured.content_sha256,
+                            "byte_length": captured.byte_length,
+                        }
+                    )
+                    images[index] = asset
+                visual = await self._review(
+                    image=review_image, agent_input=agent_input, context=context
+                )
+                quality = await self._quality.execute(
+                    QualityEvaluationInput([asset], agent_input.design_brief, prompt),
+                    skill_context,
+                )
+                reviews.append(
+                    ImageAssetReview(
+                        asset_id=asset.asset_id,
+                        reference_sha256=sha256(asset.url.encode("utf-8")).hexdigest(),
+                        content_sha256=asset.content_sha256,
+                        generation_variant=variant,
+                        quality=quality,
+                        visual_review=visual,
+                    )
+                )
+            return reviews
+
+        asset_reviews = await review_assets("initial")
         auto_refine_count = 0
         while (
-            visual_review.reviewed
-            and not visual_review.passed
+            any(
+                item.visual_review.reviewed and not item.visual_review.passed
+                for item in asset_reviews
+            )
             and auto_refine_count < agent_input.max_auto_refine
         ):
             auto_refine_count += 1
-            prompt = self._refined_prompt(prompt, visual_review, agent_input)
+            failed = next(
+                item.visual_review
+                for item in asset_reviews
+                if item.visual_review.reviewed and not item.visual_review.passed
+            )
+            prompt = self._refined_prompt(prompt, failed, agent_input)
             images = await self._generate(
                 context=context,
                 agent_input=agent_input,
                 prompt=prompt,
                 generation_variant=f"refine-{auto_refine_count}",
             )
-            visual_review = await self._review(
-                image=images[0] if images else None,
-                agent_input=agent_input,
-                context=context,
-            )
+            asset_reviews = await review_assets(f"refine-{auto_refine_count}")
         quality = await self._quality.execute(
             QualityEvaluationInput(images, agent_input.design_brief, prompt), skill_context
         )
@@ -566,7 +609,13 @@ class ImageAgent(BaseAgent):
             prompt=prompt,
             images=images,
             quality=quality,
-            visual_review=visual_review,
+            # Legacy field remains the first asset's result; gates use all asset_reviews.
+            visual_review=(
+                asset_reviews[0].visual_review
+                if asset_reviews
+                else await self._review(image=None, agent_input=agent_input, context=context)
+            ),
             auto_refine_count=auto_refine_count,
+            asset_reviews=asset_reviews,
         )
         return cast(dict[str, JsonValue], output.model_dump(mode="json"))

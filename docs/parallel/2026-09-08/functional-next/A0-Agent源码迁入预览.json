@@ -1,5 +1,9 @@
 {
-  "status": "preview_only_no_source_copied",
+  "status": "imported_after_explicit_user_authorization",
+  "authorization": "允许，按这份清单迁入并继续开发",
+  "importBaselineCommit": "b342b3b",
+  "verifiedAt": "2026-09-09",
+  "originalSourceFilesChanged": 0,
   "sourceRoot": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/ido-ai-engine",
   "targetRoot": "ido-ai-engine",
   "excludes": [

@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     app_image_poll_interval_seconds: float = Field(default=1.5, ge=0, le=10)
     app_image_poll_timeout_seconds: float = Field(default=180, gt=0, le=900)
     visual_review_required: bool = True
+    image_capture_enabled: bool = False
+    image_capture_allowed_origins: list[str] = Field(default_factory=list)
     visual_review_min_score: float = Field(default=0.80, ge=0, le=1)
     visual_review_min_aesthetic: float = Field(default=0.80, ge=0, le=1)
     presentation_review_required: bool = True

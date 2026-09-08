@@ -38,6 +38,15 @@ def ensure_image_output_deliverable(result: ImageAgentOutput) -> None:
         raise ProductionWorkflowError("Image Agent produced no assets")
     if not result.quality.passed:
         raise ProductionWorkflowError("Image Agent output failed the quality gate")
+    if len(result.images) > 1 and not result.asset_reviews:
+        raise ProductionWorkflowError("Multiple image assets require individual reviews")
+    for item in result.asset_reviews:
+        if (
+            not item.quality.passed
+            or not item.visual_review.reviewed
+            or not item.visual_review.passed
+        ):
+            raise ProductionWorkflowError("Image asset failed its individual review gate")
     if not result.visual_review.reviewed:
         raise ProductionWorkflowError("Image Agent output was not visually reviewed")
     if not result.visual_review.passed:

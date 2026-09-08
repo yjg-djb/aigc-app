@@ -2,11 +2,8 @@ import { createHash,randomUUID } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
 import { privateResultError,privateResultId } from "../../context/ai-private-result.ts";
-
-export interface ReviewedDesignSource {
-  readonly generationId:string;readonly userId:string;readonly projectId:string;readonly taskId:string;readonly taskVersion:number;
-  readonly briefJson:string;readonly identityJson:string;readonly assetSha256:string;readonly qualityReviewId:string;
-}
+import type { ReviewedDesignSource } from "../../context/confirmed-design.ts";
+export type { ReviewedDesignSource } from "../../context/confirmed-design.ts";
 export interface DesignConfirmationChoice {
   readonly generationId:string;readonly taskId:string;readonly taskVersion:number;readonly identitySha256:string;readonly idempotencyKey:string;
 }

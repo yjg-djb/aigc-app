@@ -10,6 +10,11 @@ import { createPostgresConfirmedDesignRepository } from "../../server/storage/po
 import { createPostgresPrivateResultRepository } from "../../server/storage/postgres/ai-private-result-repository.ts";
 import { createPostgresDisplayPreparationRepository } from "../../server/storage/postgres/confirmed-design-display-repository.ts";
 import { createDisplayAgentPreparationService } from "../../server/orchestration/display-agent-preparation-service.ts";
+import { createCreativeAgentDesignIngestionService } from "../../server/orchestration/creative-agent-design-ingestion-service.ts";
+import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
+import { createPostgresAgentPrivateReceiptRepository } from "../../server/storage/postgres/creative-agent-private-result-repository.ts";
+import { reviewedDesignWire } from "../fixtures/creative-agent-reviewed-design.ts";
+import { createCreativeAgentArtifactAdapter } from "../../server/integrations/creative-agent-artifact-adapter.ts";
 
 const url=process.env.DESIGN_CONFIRMATION_TEST_DATABASE_URL;
 if(url!==undefined&&url!=="postgresql://c_storage:c_synthetic_only@127.0.0.1:56433/design_confirmation")throw Error("ISOLATED_DESIGN_DATABASE_REQUIRED");
@@ -90,6 +95,32 @@ describe.skipIf(!url).sequential("confirmed design PostgreSQL persistence",()=>{
     expect(await repo().find(fixture.foreignUserId,confirmationId)).toBeNull();
     await expect(repo().confirm(fixture.foreignUserId,choice)).rejects.toMatchObject({statusCode:404});
     await expect(repo().confirm(source.userId,{...choice,taskVersion:2})).rejects.toMatchObject({code:"AI_DESIGN_CONFIRMATION_CONFLICT"});
+  });
+  it("ingests byte-bound Agent metadata through confirmation into display preparation",async()=>{
+    const live=await privateStorageLifecycle(database,undefined,randomUUID());
+    try{
+      const wire=reviewedDesignWire(live.artifact);
+      Object.assign(live.upstreamTask,{task_version:4,result:wire.result,updated_at:new Date().toISOString()});
+      const download=vi.fn<typeof fetch>(async()=>new Response(live.bytes,{headers:{"content-type":"image/png"}}));
+      const artifacts=createCreativeAgentArtifactAdapter({scopeHash:live.artifact.scopeHash,allowedOrigins:["https://synthetic.invalid"],retentionMs:3600000,fetcher:download});
+      live.artifacts.read.mockImplementation(artifacts.read);
+      await live.expire();await live.fresh().scheduler.runOnce();
+      expect((await live.state()).job?.status).toBe("completed");expect(download).toHaveBeenCalledOnce();
+      const task=vi.fn(live.agent.task);
+      const ingestion=createCreativeAgentDesignIngestionService({submissions:createPostgresAgentSubmissionRepository(database),
+        receipts:createPostgresAgentPrivateReceiptRepository(database),agent:{submissionScope:live.artifact.scopeHash,task},designs:repo()});
+      const saved=await ingestion.ingest(live.userId,live.generationId);
+      expect(saved.replayed).toBe(false);expect((await ingestion.ingest(live.userId,live.generationId)).replayed).toBe(true);
+      const confirmed=await repo().confirm(live.userId,{generationId:live.generationId,taskId:live.artifact.taskId,taskVersion:4,identitySha256:saved.identitySha256,idempotencyKey:randomUUID()});
+      expect(await repo().find(live.userId,confirmed.confirmationId)).toMatchObject({task_version:4,quality_review_id:wire.reviewId});
+      const adapter=createPostgresDisplayPreparationRepository(database,{async issue(result){return {url:"https://synthetic.invalid/owned-design",expiresAt:result.expiresAt};}});
+      const display=createDisplayAgentPreparationService(adapter,createPostgresPrivateResultRepository(database),{async resolve(){return {url:"https://synthetic.invalid/owned-model"};}});
+      const command=await display.prepare(live.userId,live.artifact.projectId,{confirmationId:confirmed.confirmationId,sourceTaskId:live.artifact.taskId,sourceTaskVersion:4,
+        identityFingerprintSha256:saved.identitySha256,outputs:["model_display"],scene:"雪地"},randomUUID());
+      expect(JSON.parse(command.body).design_brief).toEqual(wire.brief);
+      expect(task).toHaveBeenCalledTimes(2);
+      expect((await live.state()).credits).toMatchObject({lifetime_charged_credits:1,reserved_credits:0});
+    }finally{await live.close();}
   });
   it("database guards prevent replacing or deleting confirmed records",async()=>{
     await expect(database.query("update ai_confirmed_design_sources set task_version=2 where generation_id=$1",[source.generationId])).rejects.toThrow("AI_DESIGN_SOURCE_IMMUTABLE");

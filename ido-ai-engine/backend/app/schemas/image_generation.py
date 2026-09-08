@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Annotated
+from hashlib import sha256
+from typing import Annotated, Self
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.creative import DesignBrief
 
@@ -40,6 +41,8 @@ class ImageAsset(BaseModel):
     seed: int | None = Field(default=None, ge=0)
     provider: str
     model: str
+    content_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    byte_length: int | None = Field(default=None, ge=1, le=8 * 1024 * 1024)
 
 
 class ImageQualityReport(BaseModel):
@@ -99,6 +102,20 @@ class ImageAgentInput(BaseModel):
     reference_images: list[ImageReference] = Field(default_factory=list, max_length=4)
 
 
+class ImageAssetReview(BaseModel):
+    """One asset's review, with separate reference and optional pixel digests."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    review_id: UUID = Field(default_factory=uuid4)
+    asset_id: UUID
+    reference_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    content_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    generation_variant: str
+    quality: ImageQualityReport
+    visual_review: VisualDesignReview
+
+
 class ImageAgentOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -107,6 +124,27 @@ class ImageAgentOutput(BaseModel):
     quality: ImageQualityReport
     visual_review: VisualDesignReview
     auto_refine_count: int = Field(default=0, ge=0, le=2)
+    asset_reviews: list[ImageAssetReview] = Field(default_factory=list, max_length=4)
+
+    @model_validator(mode="after")
+    def bind_asset_reviews(self) -> Self:
+        if self.asset_reviews:
+            ids = [asset.asset_id for asset in self.images]
+            if len(set(ids)) != len(ids) or len(self.asset_reviews) != len(ids):
+                raise ValueError("asset review coverage mismatch")
+            if len({item.review_id for item in self.asset_reviews}) != len(ids):
+                raise ValueError("asset review IDs must be unique")
+            for asset, review in zip(self.images, self.asset_reviews, strict=True):
+                if review.content_sha256 != asset.content_sha256 or (
+                    (asset.content_sha256 is None) != (asset.byte_length is None)
+                ):
+                    raise ValueError("reviewed pixel binding mismatch")
+                if (
+                    review.asset_id != asset.asset_id
+                    or review.reference_sha256 != sha256(asset.url.encode("utf-8")).hexdigest()
+                ):
+                    raise ValueError("asset review binding mismatch")
+        return self
 
 
 class CreateImageGenerationRequest(ImageAgentInput):

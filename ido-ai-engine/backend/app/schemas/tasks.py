@@ -28,6 +28,7 @@ class TaskResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     task_id: UUID
+    task_version: int = Field(default=1, ge=1)
     workflow: str
     status: TaskStatus
     context: AgentContext | None = None
