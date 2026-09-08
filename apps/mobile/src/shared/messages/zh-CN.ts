@@ -1,4 +1,6 @@
 export const zhCN = {
+  marketHome: { all: "推荐", customizable: "定制", template: "模板" },
+  profileHome: { orders: "我的订单", history: "观看历史", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", manage: "管理与发布作品" },
   profileWorks: {
     loading: "正在读取我的作品…", loadingLabel: "正在读取我的作品", signInTitle: "登录后查看我的作品",
     offline: "网络不可用", errorTitle: "作品读取失败", errorCode: "错误代码", traceId: "Trace ID", signIn: "登录", retry: "重新读取",
@@ -8,6 +10,7 @@ export const zhCN = {
     status: { draft: "草稿", pending_review: "待审核", published: "已发布", rejected: "未通过", deleted: "已撤回" },
   },
   createCanvas: {
+    signInToDescribe: "登录后描述你的创作想法",
     signIn: "登录", openWorkspace: "草稿与任务", back: "返回创作画布", localReference: "本地样式参考",
     localReferenceBody: "这些是本机样式参考，不是已保存作品或店铺商品。", templateSelected: "已选为本地样式参考",
     attributesSaved: "属性仅在当前画布保留，尚未保存", angleUnavailable: "多视角预览暂未开放",
@@ -17,6 +20,9 @@ export const zhCN = {
     localDesigner: "称呼和头像仅在当前画布保留", useCanvasPrompt: "使用画布中的描述",
   },
   signIn: {
+    tagline: "享你所想", subtitle: "让每一个想法，都能成为独一无二的作品",
+    passwordTab: "密码登录", codeTab: "验证码登录", unavailable: "暂未开放",
+    companyAccount: "使用你的 IDO 账号", accountHint: "在登录页输入账号与密码",
     title: "登录 IDO", body: "登录后保存设计草稿，查看自己的作品和订单。", action: "登录", returning: "继续浏览",
     browserHint: "将在浏览器中登录，完成后返回 IDO。", pending: "登录后继续：", busy: "正在登录…", checking: "正在验证账号…",
     verify: "继续验证账号", signOut: "退出当前账号", error: "暂时无法完成登录", retryHint: "请检查网络后重试。若仍无法连接，需要先恢复账号服务。",

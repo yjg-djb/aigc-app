@@ -14,7 +14,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
 
-  if (!session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
+  if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
   return (
     <View style={styles.screen}>
@@ -40,7 +40,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             state={session.accountRead}
           />
           <View style={styles.sessionActions}>
-            <SessionButton label={zhCN.signIn.signOut} disabled={session.busy || session.status === "signed-out" || session.status === "error"} onPress={() => void session.signOut()} />
+            <SessionButton label={zhCN.signIn.signOut} disabled={session.busy} onPress={() => void session.signOut()} />
           </View>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: connectionDetails }} onPress={() => setConnectionDetails(value => !value)} style={styles.sessionButton}>
             <Text style={styles.sessionButtonText}>{connectionDetails ? zhCN.signIn.hideDetails : zhCN.signIn.connectionDetails}</Text>

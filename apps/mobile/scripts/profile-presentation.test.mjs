@@ -105,7 +105,7 @@ test("profile distinguishes missing counts from an authoritative zero", () => {
 test("profile wires authoritative presentation and segregates samples without extra counting requests", async () => {
   const screen = await readFile(new URL("../src/features/profile/ProfileScreen.tsx", import.meta.url), "utf8");
   assert.match(screen, /resolveProfileIdentity\(ownedWorks\.session\)/u);
-  assert.match(screen, /profileWorkCount\(ownedWorks\.state, identityReady\)/u);
+  assert.match(screen, /state=\{ownedWorks\.state\}/u);
   assert.match(screen, /profileUnreadCount\(notificationCenter\.state, identityReady\)/u);
   assert.doesNotMatch(screen, /demoOrders|copy\.name|copy\.account|stat\.value|setAutoSaveEnabled|setPublicByDefault|\bfetch\s*\(/u);
   assert.match(screen, /activeTab === 2 && allowLocalPreview/u);

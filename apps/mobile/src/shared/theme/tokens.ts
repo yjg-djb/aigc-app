@@ -1,6 +1,11 @@
 import { Platform } from "react-native";
 
 export const colors = {
+  loginCanvas: "#F8F9FC",
+  brandViolet: "#8735FF",
+  brandBlue: "#326DFF",
+  brandCyan: "#00D4EA",
+  brandTint: "#EDE8FF",
   canvas: "#F2F2F2",
   surface: "#FFFFFF",
   raisedSurface: "#F7F7F7",
@@ -31,6 +36,12 @@ export const colors = {
   success: "#17705A",
   successSoft: "#ECFDF5",
   warning: "#8A5B12",
+} as const;
+
+export const brandGradients = {
+  primary: `linear-gradient(105deg, ${colors.brandViolet} 0%, ${colors.brandBlue} 55%, ${colors.brandCyan} 100%)`,
+  background: `linear-gradient(135deg, ${colors.loginCanvas} 12%, ${colors.brandTint} 53%, ${colors.loginCanvas} 90%)`,
+  story: "linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 36%, rgba(0,0,0,0.08) 56%, rgba(0,0,0,0.7) 100%)",
 } as const;
 
 export const spacing = { xxs: 4, xs: 6, sm: 10, md: 16, lg: 20, xl: 28, xxl: 40 } as const;

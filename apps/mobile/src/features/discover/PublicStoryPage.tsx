@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
@@ -31,7 +31,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     void operation();
   };
   return <View style={[styles.page, { height }]} testID="public-story-page">
-    {content.coverUrl ? <Image accessibilityLabel={content.title} source={{ uri: content.coverUrl }} resizeMode="cover" style={StyleSheet.absoluteFill} /> : <View style={styles.coverMissing}><Text style={styles.muted}>{copy.coverMissing}</Text></View>}
+    {content.coverUrl ? <Image accessibilityLabel={content.title} source={{ uri: content.coverUrl }} resizeMode="cover" style={[StyleSheet.absoluteFill, styles.coverImage]} /> : <View style={styles.coverMissing}><Text style={styles.muted}>{copy.coverMissing}</Text></View>}
     <View pointerEvents="none" style={styles.shade} />
     {content.kind === "video" ? <Text style={styles.videoNotice}>{copy.videoCover}</Text> : null}
     <ScrollView contentContainerStyle={styles.rail} style={styles.railScroll} showsVerticalScrollIndicator={false}>
@@ -49,7 +49,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
         <Text style={styles.author}>@{content.author.name}</Text>
         <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
           <Text style={styles.title}>{content.title}</Text>
-          {content.body ? <Text style={styles.body}>{content.body}</Text> : null}
+          {content.body ? <Text numberOfLines={3} style={styles.body}>{content.body}</Text> : null}
         </Pressable>
       </ScrollView>
       {actions.mutation.busy ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{copy.submitting}</Text> : null}
@@ -81,9 +81,10 @@ function RailAction({ name, label, value, selected = false, disabled = false, on
 function formatCount(value: number): string { return value >= 10000 ? `${(value / 10000).toFixed(1)}万` : String(value); }
 const styles = StyleSheet.create({
   page: { backgroundColor: colors.ink, overflow: "hidden" }, coverMissing: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: colors.imageShade },
-  videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md },
-  railScroll: { position: "absolute", right: spacing.xs, top: "16%", bottom: 82, width: 72 },
+  shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
+  coverImage: { width: "100%", height: "100%" },
+  videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: 48 },
+  railScroll: { position: "absolute", right: spacing.xs, top: "34%", bottom: 58, width: 58 },
   rail: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: spacing.xxs, paddingVertical: spacing.xxs },
   railText: { ...typography.label, color: colors.inverse, textAlign: "center" },
@@ -91,11 +92,11 @@ const styles = StyleSheet.create({
   avatarPlaceholder: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
   followBadge: { position: "absolute", bottom: 3, borderRadius: radii.pill, backgroundColor: colors.rose, padding: spacing.xxs },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
-  bottom: { position: "absolute", left: spacing.md, right: 86, bottom: spacing.md, maxHeight: "56%", backgroundColor: colors.imageShadeStrong, borderRadius: radii.sm },
-  captionScroll: { flexShrink: 1 }, caption: { padding: spacing.sm }, author: { ...typography.heading, color: colors.inverse },
-  captionAction: { minHeight: touchTargets.minimum }, title: { ...typography.heading, color: colors.inverse, marginTop: spacing.xs }, body: { ...typography.body, color: colors.inverse, marginTop: spacing.xs },
+  bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },
+  captionScroll: { flexShrink: 1, marginRight: 72 }, caption: { padding: spacing.md }, author: { ...typography.body, fontWeight: "700", color: colors.inverse },
+  captionAction: { minHeight: touchTargets.minimum }, title: { ...typography.heading, color: colors.inverse, marginTop: spacing.xs }, body: { ...typography.small, color: colors.inverse, marginTop: spacing.xs },
   feedbackButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
-  related: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: spacing.xs, padding: spacing.sm, backgroundColor: colors.darkGlass, borderRadius: radii.sm },
+  related: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.darkGlass },
   productMark: { padding: spacing.xs }, relatedText: { ...typography.label, color: colors.inverse, flex: 1 },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { maxHeight: "80%", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: spacing.lg, paddingBottom: spacing.xl },

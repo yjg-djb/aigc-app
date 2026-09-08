@@ -37,22 +37,34 @@ import { initialAiDesignDraftState } from "../src/shared/ai/aiDesignDraftState";
 beforeEach(() => { state.status = "signed-out"; state.binding = null; state.draft = null; state.request.mockReset(); state.write.mockReset(); state.saveIntent.mockReset(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-it("keeps the configured signed-out entry on the canvas with designer input and an explicit account action", () => {
+it("keeps the canvas browsable and redirects a signed-out save action to login", () => {
   const account = vi.fn(), complete = vi.fn();
   const view = render(<CreateScreen onComplete={complete} onOpenAccount={account} />);
-  expect(view.getByLabelText("创作描述")).toBeDefined();
+  expect(view.getByRole("button", { name: zhCN.createCanvas.signInToDescribe })).toBeDefined();
+  expect(view.queryByLabelText("创作描述")).toBeNull();
   expect(view.getByRole("button", { name: "自定义 AI 设计师" })).toBeDefined();
   expect(view.getByRole("img", { name: zhCN.createCanvas.localReference })).toBeDefined();
   expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
   expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.signIn }));
+  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.openWorkspace }));
   expect(account).toHaveBeenCalledTimes(1);
   expect(complete).not.toHaveBeenCalled();
   expect(state.request).not.toHaveBeenCalled();
   expect(state.write).not.toHaveBeenCalled();
 });
 
+it("asks for login before a visitor writes a draft so authentication cannot discard typed text", () => {
+  const account = vi.fn();
+  const view = render(<CreateScreen onComplete={() => undefined} onOpenAccount={account} />);
+  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.signInToDescribe }));
+  expect(account).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button", { name: zhCN.entries.create.quickPrompts[0] }));
+  expect(account).toHaveBeenCalledTimes(2);
+  expect(state.write).not.toHaveBeenCalled();
+});
+
 it("keeps chosen and submitted text without fake AI output, completion or network writes", async () => {
+  state.status = "authenticated"; state.binding = "synthetic-session-account-A";
   const complete = vi.fn();
   const view = render(<CreateScreen onComplete={complete} onOpenAccount={() => undefined} />);
   const prompt = zhCN.entries.create.quickPrompts[0];
@@ -69,6 +81,7 @@ it("keeps chosen and submitted text without fake AI output, completion or networ
 });
 
 it("opens task tools only by explicit navigation, returns with input intact, and clears it on account change", () => {
+  state.status = "authenticated"; state.binding = "synthetic-session-account-A";
   const props = { onComplete: () => undefined, onOpenAccount: () => undefined };
   const view = render(<CreateScreen {...props} />);
   fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "仅属于 A 的描述" } });

@@ -35,6 +35,7 @@ type Props = {
   onEditDesigner: () => void;
   onBudgetRefresh: () => void;
   onPromptChange: (value: string) => void;
+  onRequestLogin?: () => void;
   onSubmit: (value?: string) => void;
   onSelectConcept: (concept: CreateConcept) => void;
   onQuote: (item: CreateConversationItem) => void;
@@ -86,6 +87,7 @@ export function CreateConversation({
   onEditDesigner,
   onBudgetRefresh,
   onPromptChange,
+  onRequestLogin,
   onSubmit,
   onSelectConcept,
   onQuote,
@@ -110,10 +112,10 @@ export function CreateConversation({
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.conversationScroll} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
           <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
-          {quickStarts.slice(0, 3).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
+          {quickStarts.slice(0, 3).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
           <Text style={styles.guideStatus}>{zhCN.aiWorkspace.creationTitle}</Text>
         </View> : items.length === 0 ? (
           <View style={styles.assistantRow}>
@@ -197,7 +199,7 @@ export function CreateConversation({
         {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" accessibilityRole="button" onPress={onClearQuote} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
         {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentType}>参考图</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" accessibilityRole="button" onPress={onClearReference} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
         <View style={styles.composer}>
-          <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />
+          {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin} style={styles.input}><Text style={styles.lockedInput}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable> : <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />}
           <View style={styles.toolRow}>
             <View style={styles.tools}>
               <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
@@ -223,6 +225,7 @@ const styles = StyleSheet.create({
   budgetText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   budgetValue: { ...typography.utility, color: colors.ink, fontWeight: "900" },
   conversationContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 },
+  conversationScroll: { flex: 1, minHeight: 0 },
   assistantRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
   messageAvatar: { width: 30, height: 30, borderRadius: 11 },
   assistantBody: { flex: 1, minWidth: 0 },
@@ -300,6 +303,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.68 },
   composer: { minHeight: 92, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 7 },
   input: { minHeight: 52, maxHeight: 78, paddingHorizontal: 0, paddingVertical: 7, textAlignVertical: "top", ...typography.small, color: colors.ink },
+  lockedInput: { ...typography.small, color: colors.quiet },
   toolRow: { minHeight: touchTargets.minimum, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tools: { flexDirection: "row", gap: 2 },
   toolButton: { minHeight: touchTargets.minimum, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", gap: 4 },

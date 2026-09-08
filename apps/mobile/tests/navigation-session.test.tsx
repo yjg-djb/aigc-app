@@ -59,6 +59,7 @@ vi.mock("../src/platform/network/privateImageFetch", () => ({ privateImageFetch:
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
 vi.mock("../src/features/create/CreateScreen", () => ({ CreateScreen: stub("create") }));
 vi.mock("../src/features/account/AccountCenterScreen", () => ({ AccountCenterScreen: stub("account") }));
+vi.mock("../src/features/account/SignInPanel", () => ({ SignInPanel: stub("login") }));
 vi.mock("../src/features/afterSales/AfterSalesScreen", () => ({ AfterSalesScreen: stub("afterSales") }));
 vi.mock("../src/features/commerce/CommerceFlowScreen", () => ({ CommerceFlowScreen: stub("commerce") }));
 vi.mock("../src/features/commerce/AddressCenterScreen", () => ({ AddressCenterScreen: stub("addresses") }));
@@ -96,6 +97,50 @@ beforeEach(() => {
   nativeEvents.initialUrl = null;
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+it("opens login for My and returns to My only after a verified account", async () => {
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "profile");
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="profile"]')).toBeNull();
+  harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="profile"]')).toBeNull();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="profile"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="login"]')).toBeNull();
+});
+
+it("returns to the same public product without replaying add-to-cart after login", async () => {
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpenProduct", "public-apparel-A");
+  invoke("product", "onOpenAccount");
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(harness.props.product?.productId).toBe("public-apparel-A");
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+});
+
+it("cancels a pending return with system back and keeps failed login on the login route", async () => {
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpen", "cart");
+  harness.session = harness.createSession("error", null); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  act(() => { nativeEvents.back?.(); });
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="discover"]')).not.toBeNull();
+});
+
+it("redirects an expired same-account protected route before accepting more private actions", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("discover", "onOpen", "address-center");
+  harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="addresses"]')).not.toBeNull();
+});
 
 it("clears A's root route and order selection at logout start, then B cannot inherit them", async () => {
   harness.session = harness.createSession("authenticated", accountA);

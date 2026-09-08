@@ -3980,7 +3980,7 @@ test("keeps after-sales local while publishing uses authoritative typed services
   assert.match(composer, /视频未开放/);
   assert.match(list, /确认撤回当前版本/);
   assert.match(list, /reasonTouched/);
-  assert.match(profileWorks, /state\.items\.slice\(0, 6\)/);
+  assert.match(profileWorks, /filteredItems\.slice\(0, 6\)/);
   assert.match(profileWorks, /accessibilityHint=\{copy\.openPublishing\}/);
   assert.match(repository, /requestWithMetadata/);
   assert.match(repository, /OWNED_CONTENT_IDEMPOTENCY_RECEIPT_INVALID/);
@@ -4389,7 +4389,7 @@ test("keeps main entries fluid at compact phone widths with tokenized touch targ
   assert.match(market, /productActions: \{ minHeight: touchTargets\.minimum/);
   assert.match(profile, /workCard: \{ width: "48\.4%"/);
   assert.match(profile, /messageFilter: \{ minHeight: touchTargets\.minimum/);
-  assert.match(bottomEntryBar, /item: \{ flex: 1, minHeight: 54/);
+  assert.match(bottomEntryBar, /item: \{ flex: 1, minHeight: 52/);
   assert.doesNotMatch(`${discover}\n${create}\n${studio}\n${market}\n${profile}`, /width:\s*(375|390|430)\b/);
 });
 
@@ -4496,11 +4496,12 @@ test("reserves useful reading space across compact, wide, short-screen, and 200%
   for (const scenario of MOBILE_LAYOUT_ACCEPTANCE_SCENARIOS) {
     const policy = resolveMobileLayoutPolicy(scenario);
     const reservedNavigation = 88;
-    const studioBoundary = scenario.fontScale >= 2 ? 112 : 64;
+    const studioBoundary = 0; // Help now belongs to the list footer, not between the stage and list.
     const studioTabs = scenario.fontScale >= 2 ? 72 : 58;
 
-    assert.ok(policy.createHeroHeight >= 232 && policy.createHeroHeight <= 390, `${scenario.id}: create hero stays bounded`);
-    assert.ok(policy.studioHeroHeight >= 252 && policy.studioHeroHeight <= 438, `${scenario.id}: studio hero stays bounded`);
+    assert.ok(policy.createHeroHeight >= 232 && policy.createHeroHeight <= 460, `${scenario.id}: create hero stays bounded`);
+    assert.ok(policy.studioHeroHeight >= 252 && policy.studioHeroHeight <= 460, `${scenario.id}: studio hero stays bounded`);
+    if (!policy.isShortScreen && !policy.isLargeText) assert.equal(policy.createHeroHeight, policy.studioHeroHeight);
     assert.ok(scenario.height - reservedNavigation - policy.createHeroHeight >= 180, `${scenario.id}: create conversation keeps a useful viewport`);
     assert.ok(scenario.height - reservedNavigation - policy.studioHeroHeight - studioBoundary - studioTabs >= 120, `${scenario.id}: studio list keeps a useful viewport`);
 

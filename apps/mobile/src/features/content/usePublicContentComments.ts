@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { MobileApiError } from "../../platform/network/apiError.ts";
@@ -48,6 +49,7 @@ type PublicContentCommentListView = PublicContentCommentView & {
 
 export function usePublicContentComments(contentId: string, visible: boolean, acceptContent: (content: PublicContent) => void) {
   const session = useMobileSession();
+  const redirectToLogin = useLoginRedirect();
   const mutation = useContentMutationController(session.sessionBinding);
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${visible}:${contentId}:${session.status}:${session.sessionBinding ?? "anonymous"}:${attempt}`;
@@ -205,7 +207,7 @@ export function usePublicContentComments(contentId: string, visible: boolean, ac
   }), [acceptAuthority, mutation, readAuthority]);
 
   return {
-    authenticate: session.status === "unverified" ? session.verify : session.signIn,
+    authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),
     createComment,
     deleteComment,
     loadMore,

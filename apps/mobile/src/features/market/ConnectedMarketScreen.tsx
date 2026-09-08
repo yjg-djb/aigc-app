@@ -6,10 +6,10 @@ import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTy
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
+import { SearchGlyph } from "../../shared/ui/Primitives";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
 import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog";
-import { MarketBrandRail, MarketCatalogSections } from "./MarketCatalogSections.tsx";
+import { MarketCatalogSections } from "./MarketCatalogSections.tsx";
 import { selectMarketPresentation, type MarketProductFilter } from "./marketPresentation.ts";
 import { marketMessages as messages } from "./marketMessages.ts";
 
@@ -118,7 +118,7 @@ function MarketHeader({ state, data, query, onQueryChange, onRetry, presentation
   const [storesVisible, setStoresVisible] = useState(false);
   return <>
     <View style={styles.headerRow}>
-      <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
+      <View accessibilityRole="tablist" style={styles.topTabs}>{(["all", "customizable", "template"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => onFilter(value)} style={styles.topTab}><Text style={[styles.topTabText, filter === value && styles.topTabSelected]}>{zhCN.marketHome[value]}</Text>{filter === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
       <View style={styles.headerActions}>
         <Pressable accessibilityLabel={messages.stores} accessibilityRole="button" onPress={() => setStoresVisible(true)} style={styles.headerAction}><Image source={require("../../../assets/market-store-action.png")} style={styles.storeIcon} /></Pressable>
         <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
@@ -128,18 +128,18 @@ function MarketHeader({ state, data, query, onQueryChange, onRetry, presentation
       {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" onPress={() => onQueryChange("")} style={styles.clearSearch}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
     </View>
     {state.status === "loading" ? <MarketStateCard title={messages.loading} body="" busy /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
-    <MarketCatalogSections presentation={presentation} ready={data !== null} category={category} filter={filter} onCategory={onCategory} onFilter={onFilter} onOpenProduct={onOpenProduct} />
-    {experiencePagination}
-    <View style={styles.catalogHeading}><SectionHeading title={messages.products} /><Text style={styles.loadedScope}>{messages.scope}</Text></View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
+      {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={[styles.categoryChip, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></Pressable>)}
+    </ScrollView>
     {data && presentation.products.length === 0 ? <MarketStateCard title={query || category || filter !== "all" ? messages.searchEmpty : messages.empty} body={query || category || filter !== "all" ? messages.searchEmptyBody : messages.emptyBody} action={messages.reset} onAction={() => { onQueryChange(""); onCategory(null); onFilter("all"); }} /> : null}
     {!data ? <View style={styles.gridPlaceholder}><View style={styles.emptyProduct} /><View style={styles.emptyProduct} /></View> : null}
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable>
+    {state.status === "error" ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable> : null}
     {details ? <View style={styles.connectionPanel}>
       {state.status === "error" ? <Text selectable style={styles.presentationMeta}>{failureMeta(state.error)}</Text> : null}
       {data ? <><Text selectable style={styles.presentationMeta}>匿名市场栏目 GET Request ID：{data.experiencePresentationEvidence.requestId}{data.experiencePresentationEvidence.traceId ? ` · Trace ID：${data.experiencePresentationEvidence.traceId}` : ""}</Text><Text selectable style={styles.presentationMeta}>匿名商品目录 GET Request ID：{data.productPresentationEvidence.requestId}{data.productPresentationEvidence.traceId ? ` · Trace ID：${data.productPresentationEvidence.traceId}` : ""}</Text></> : null}
       <Pressable accessibilityRole="button" onPress={onRetry} style={styles.headerAction}><Text style={styles.loadedScope}>{messages.refresh}</Text></Pressable>
     </View> : null}
-    <Modal transparent visible={storesVisible} animationType="none" onRequestClose={() => setStoresVisible(false)}><View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={messages.close} onPress={() => setStoresVisible(false)} style={styles.modalScrim} /><View accessibilityViewIsModal style={styles.storeSheet}><View style={styles.headerRow}><Text style={styles.title}>{messages.brands}</Text><Pressable accessibilityRole="button" onPress={() => setStoresVisible(false)} style={styles.headerAction}><Text>{messages.close}</Text></Pressable></View><MarketBrandRail items={presentation.brands} ready={data !== null} /></View></View></Modal>
+    <Modal transparent visible={storesVisible} animationType="none" onRequestClose={() => setStoresVisible(false)}><View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={messages.close} onPress={() => setStoresVisible(false)} style={styles.modalScrim} /><View accessibilityViewIsModal style={styles.storeSheet}><View style={styles.headerRow}><Text style={styles.title}>{messages.brands}</Text><Pressable accessibilityRole="button" onPress={() => setStoresVisible(false)} style={styles.headerAction}><Text>{messages.close}</Text></Pressable></View><ScrollView><MarketCatalogSections presentation={presentation} ready={data !== null} category={category} filter={filter} onCategory={value => { onCategory(value); setStoresVisible(false); }} onFilter={value => { onFilter(value); setStoresVisible(false); }} onOpenProduct={id => { setStoresVisible(false); onOpenProduct(id); }} />{experiencePagination}</ScrollView></View></View></Modal>
   </>;
 }
 
@@ -240,12 +240,12 @@ function ProductCard({ product,singleColumn,onOpen }: { readonly product: Public
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${product.name}商品详情`} onPress={onOpen} style={({ pressed }) => [styles.productCard,singleColumn && styles.productCardSingle,pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
       {product.coverUrl ? <Image accessibilityLabel={`${product.name}商品图片`} source={{ uri:product.coverUrl }} resizeMode="cover" style={styles.productImage} /> : <View style={styles.assetPlaceholder}><Text style={styles.assetPlaceholderText}>IDO</Text></View>}
-      <View style={styles.productBadges}><Text style={styles.productBadge}>{product.category}</Text>{product.customizable ? <Text style={styles.customBadge}>支持定制</Text> : null}</View>
+
     </View>
     <View style={styles.productFooter}>
-      <View style={styles.productTitleRow}><Text style={styles.productName}>{product.name}</Text><Text style={styles.productPrice}>{formatProductPrice(product)}</Text></View>
-      <Text style={styles.productMeta}>{product.description || `${product.deliveryDays.minimum}–${product.deliveryDays.maximum} 天交付`}</Text>
-      <View style={styles.readOnlyAction}><Text style={styles.readOnlyActionText}>查看详情与规格</Text></View>
+      <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
+      <Text numberOfLines={1} style={styles.productMeta}>{product.description || product.category}</Text>
+      <View style={styles.productTitleRow}><Text style={styles.productPrice}>{formatProductPrice(product)}</Text><AppIcon name={product.customizable ? "plus" : "cart"} color={colors.muted} size={14} /></View>
     </View>
   </Pressable>;
 }
@@ -255,6 +255,16 @@ function failureMeta(error: MobileApiError): string {
 }
 
 const styles = StyleSheet.create({
+  topTabs: { flexDirection: "row", gap: spacing.xxs },
+  topTab: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  topTabText: { ...typography.body, color: colors.muted },
+  topTabSelected: { color: colors.ink, fontWeight: "700" },
+  topUnderline: { position: "absolute", bottom: 4, height: 2, width: 24, backgroundColor: colors.ink },
+  categoryChips: { gap: spacing.xxs, paddingVertical: spacing.xs },
+  categoryChip: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center", borderRadius: radii.pill },
+  categoryChipSelected: { backgroundColor: colors.ink },
+  categoryChipText: { ...typography.small, color: colors.muted },
+  categoryChipTextSelected: { color: colors.inverse },
   headerActions: { flexDirection:"row",alignItems:"center" },
   headerAction: { minWidth:touchTargets.minimum,minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },
   storeIcon: { width:24,height:24 },
@@ -265,7 +275,7 @@ const styles = StyleSheet.create({
   modalRoot: { flex:1,justifyContent:"flex-end" },
   modalScrim: { ...StyleSheet.absoluteFill,backgroundColor:colors.scrim },
   storeSheet: { maxHeight:"80%",padding:spacing.lg,backgroundColor:colors.surface,borderTopLeftRadius:radii.xl,borderTopRightRadius:radii.xl },
-  content: { paddingHorizontal:spacing.lg,paddingTop:12,paddingBottom:20,backgroundColor:colors.canvas },
+  content: { paddingHorizontal:spacing.md,paddingTop:0,paddingBottom:20,backgroundColor:colors.canvas },
   headerRow: { minHeight:42,flexDirection:"row",alignItems:"center",justifyContent:"space-between" },
   title: { ...typography.title,color:colors.ink },
   readOnlyPill: { minHeight:34,borderRadius:radii.pill,backgroundColor:colors.surface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,paddingHorizontal:11,flexDirection:"row",alignItems:"center",gap:6 },
@@ -292,17 +302,17 @@ const styles = StyleSheet.create({
   catalogHeading: { marginTop:spacing.lg,marginBottom:spacing.sm },
   productRow: { flexDirection:"row",justifyContent:"space-between",gap:spacing.sm,marginBottom:spacing.md },
   productRowSingle: { flexDirection:"column" },
-  productCard: { width:"48.4%",borderRadius:20,overflow:"hidden",backgroundColor:colors.surface,...shadows.card },
+  productCard: { width:"48.4%",borderRadius:18,overflow:"hidden",backgroundColor:colors.surface },
   productCardSingle: { width:"100%" },
-  productImageWrap: { height:185,overflow:"hidden",backgroundColor:colors.softFill },
+  productImageWrap: { aspectRatio:1.02,overflow:"hidden",backgroundColor:colors.softFill },
   productImage: { width:"100%",height:"100%" },
   productBadges: { position:"absolute",left:9,top:9,right:9,flexDirection:"row",flexWrap:"wrap",gap:4 },
   productBadge: { ...typography.utility,color:colors.secondaryInk,fontWeight:"900",borderRadius:radii.pill,backgroundColor:colors.glass,paddingHorizontal:7,paddingVertical:4 },
   customBadge: { ...typography.utility,color:colors.info,fontWeight:"900",borderRadius:radii.pill,backgroundColor:colors.infoSoft,paddingHorizontal:7,paddingVertical:4 },
   productFooter: { padding:10 },
-  productTitleRow: { flexDirection:"row",flexWrap:"wrap",alignItems:"flex-start",gap:5 },
+  productTitleRow: { flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:5,marginTop:4 },
   productName: { ...typography.small,color:colors.ink,fontWeight:"900",flex:1,minWidth:88 },
-  productPrice: { ...typography.small,color:colors.teal,fontWeight:"900" },
+  productPrice: { ...typography.heading,color:colors.ink,fontWeight:"700" },
   productMeta: { ...typography.utility,color:colors.muted,marginTop:3 },
   readOnlyAction: { minHeight:touchTargets.minimum,borderRadius:11,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center",paddingHorizontal:8,marginTop:10 },
   readOnlyActionText: { ...typography.utility,color:colors.secondaryInk,textAlign:"center",fontWeight:"800" },

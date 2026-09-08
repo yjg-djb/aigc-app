@@ -1,4 +1,5 @@
 export type ConsumerRoute =
+  | "login"
   | "search"
   | "viewing-history"
   | "content-detail"

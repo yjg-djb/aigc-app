@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { PRODUCT_ENTRIES, type ProductEntryKey } from "../../platform/navigation/contract";
-import { colors, radii, shadows, spacing, typography } from "../theme/tokens";
+import { colors, spacing, typography } from "../theme/tokens";
 import { EntryIcon } from "./EntryIcon";
 
 type Props = {
@@ -25,8 +25,8 @@ export function BottomEntryBar({ active, onSelect, badges = {} }: Props) {
             onPress={() => onSelect(entry.key)}
             style={({ pressed }) => [styles.item, pressed && styles.pressed]}
           >
-            <View style={[styles.iconBox, selected && styles.iconBoxSelected]}>
-              <EntryIcon name={entry.key} color={selected ? colors.inverse : colors.muted} />
+            <View style={styles.iconBox}>
+              <EntryIcon name={entry.key} color={selected ? colors.ink : colors.muted} />
               {badgeCount ? (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{badgeCount > 99 ? "99+" : badgeCount}</Text>
@@ -43,8 +43,7 @@ export function BottomEntryBar({ active, onSelect, badges = {} }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
-    ...shadows.navigation,
-    minHeight: 64,
+    minHeight: 60,
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.line,
@@ -53,10 +52,9 @@ const styles = StyleSheet.create({
     paddingBottom: 3,
     flexDirection: "row",
   },
-  item: { flex: 1, minHeight: 54, alignItems: "center", justifyContent: "center", gap: 2 },
+  item: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 3 },
   pressed: { opacity: 0.58 },
-  iconBox: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  iconBoxSelected: { backgroundColor: colors.ink },
+  iconBox: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
   badge: {
     position: "absolute",
     top: -5,

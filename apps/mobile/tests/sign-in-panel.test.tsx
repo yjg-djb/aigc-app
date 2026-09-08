@@ -17,11 +17,12 @@ vi.mock("react-native", async importOriginal => ({
 import { SignInPanel } from "../src/features/account/SignInPanel";
 
 beforeEach(() => {
+  vi.stubGlobal("require", () => 1);
   state.status = "signed-out"; state.busy = false; state.operation = null; state.message = "当前未登录。";
   state.accountRead = { status: "authentication-required", code: "AUTHENTICATION_REQUIRED", message: state.message, retryable: false, traceId: null };
   state.signIn.mockReset(); state.verify.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("shows a usable sign-in entry without treating first-time signed-out state as an error", () => {
   const view = render(<SignInPanel onBack={() => undefined} />);

@@ -100,10 +100,12 @@ it("dispatches authenticated actions without locally incrementing counts and ope
   const view = render(discover()); fireEvent.click(view.getByRole("button", { name: "点赞，7" })); expect(boundary.like).toHaveBeenCalledTimes(1); expect(view.getByRole("button", { name: "点赞，7" })).toBeDefined();
   fireEvent.click(view.getByText("关联商品 · 1")); fireEvent.click(view.getByText("查看关联商品 1")); expect(openProduct).toHaveBeenCalledWith("product-A");
 });
-it("preserves market sections, search and grid placeholders on failure without sample products", () => {
+it("keeps search and retry on failure and makes subsidiary collections reachable through the stores sheet", () => {
   const view = render(market({ status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "synthetic error" }) }));
+  expect(view.queryByTestId("market-template-section")).toBeNull();
+  expect(view.queryByText(product.name)).toBeNull(); expect(view.queryByText("真实数据 · 只读")).toBeNull(); fireEvent.click(view.getByText("重新加载")); expect(boundary.retry).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button", { name: "品牌店铺" }));
   for (const id of ["market-template-section", "market-brand-section", "market-category-section"]) expect(view.getByTestId(id)).toBeDefined();
-  expect(view.getByText("热门产品")).toBeDefined(); expect(view.queryByText(product.name)).toBeNull(); expect(view.queryByText("真实数据 · 只读")).toBeNull(); fireEvent.click(view.getByText("重新加载")); expect(boundary.retry).toHaveBeenCalledTimes(1);
 });
 it("filters real product rows by category and routes exact IDs to detail", () => {
   const view = render(market({ status: "content", data }));

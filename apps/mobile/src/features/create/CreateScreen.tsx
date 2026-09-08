@@ -101,6 +101,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
     const text = (override ?? prompt).trim();
     if (!text || generating) return;
     if (!localPreview) {
+      if (session.status !== "authenticated") { onOpenAccount(); return; }
       setPrompt(text);
       showNotice(canvasCopy.generationUnavailable);
       return;
@@ -149,6 +150,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
   };
 
   const completeCreation = () => {
+    if (!localPreview && session.status !== "authenticated") { onOpenAccount(); return; }
     if (!localPreview) { setWorkspaceOpen(true); return; }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
@@ -170,7 +172,6 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
 
           <View style={styles.heroTop}>
             <RoundButton label="切换模板" onPress={() => setTemplatePickerOpen(true)}>▦</RoundButton>
-            {!localPreview ? <Pressable accessibilityRole="button" onPress={onOpenAccount} style={({ pressed }) => [styles.accountButton, pressed && styles.accountPressed]}><Text style={styles.accountText}>{session.status === "signed-out" ? canvasCopy.signIn : zhCN.aiWorkspace.openAccount}</Text></Pressable> : null}
             <RoundButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} dark><AppIcon color={colors.inverse} name="check" size={16} /></RoundButton>
           </View>
           <View style={styles.heroBottom}>
@@ -183,6 +184,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
         </View>
 
         <CreateConversation
+          onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
           localPreview={localPreview}
           designerName={designerName}
           designerAvatar={designerAvatar}
@@ -233,7 +235,7 @@ const styles = StyleSheet.create({
   hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xxl, backgroundColor: colors.surface, padding: spacing.sm, justifyContent: "space-between", ...shadows.card },
   liveHero: { backgroundColor: colors.canvas, elevation: 0, shadowOpacity: 0 },
   heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.13)" },
+  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", backgroundColor: colors.surface, borderRadius: radii.pill },
   accountText: { ...typography.small, color: colors.ink, fontWeight: "700" },

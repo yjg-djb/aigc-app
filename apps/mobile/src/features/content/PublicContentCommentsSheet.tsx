@@ -41,7 +41,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
             <Pressable accessibilityLabel="关闭" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={17} /></Pressable>
           </View>
 
-          <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => void comments.authenticate()} onRetry={() => void comments.mutation.retry()} />
+          <ContentMutationFeedbackView feedback={comments.mutation.feedback} onAuthenticate={() => { onClose(); void comments.authenticate(); }} onRetry={() => void comments.mutation.retry()} />
 
           <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
             {comments.state.status === "loading" ? <View accessibilityLiveRegion="polite" accessibilityState={{ busy: true }} style={styles.state}><ActivityIndicator color={colors.ink} /><Text style={styles.stateText}>正在读取真实评论…</Text></View> : null}
@@ -68,7 +68,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
             <TextInput accessibilityLabel="真实评论内容" editable={authenticated && !busy} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "写下真实评论…" : "安全登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
               ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} style={[styles.send, (!draft.trim() || busy) && styles.sendDisabled]}><Text style={styles.sendText}>{comments.mutation.busy ? "提交中" : "提交"}</Text></Pressable>
-              : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => void comments.authenticate()} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>{comments.sessionStatus === "unverified" ? "重新验号" : "安全登录"}</Text></Pressable>}
+              : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
           </View>
         </KeyboardAvoidingView>
       </View>

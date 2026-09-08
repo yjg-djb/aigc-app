@@ -168,7 +168,6 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         </View>
       </View>
 
-      <LocalPreviewNotice message={zhCN.boundaries.localStudio} style={styles.previewBoundary} />
 
       <View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
@@ -186,6 +185,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         showsVerticalScrollIndicator={false}
         style={styles.workScroller}
         contentContainerStyle={styles.workList}
+        ListFooterComponent={<LocalPreviewNotice message={zhCN.boundaries.localStudio} style={styles.previewBoundary} />}
         columnWrapperStyle={styles.workRow}
         ListEmptyComponent={<View style={styles.emptyCart}><View style={styles.emptyCartIcon}><AppIcon color={colors.muted} name="cart" size={22} /></View><Text style={styles.emptyCartTitle}>购物车还是空的</Text><Text style={styles.emptyCartBody}>先去市场加入商品，再回来生成场景展示。</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.emptyCartButton}><Text style={styles.emptyCartButtonText}>去市场看看</Text></Pressable></View>}
         renderItem={({ item }) => {
@@ -267,8 +267,8 @@ const styles = StyleSheet.create({
   matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
   generateButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", ...shadows.card },
   generateIcon: { color: colors.inverse, fontSize: 17, lineHeight: 19 },
-  tabs: { marginTop: 7, minHeight: touchTargets.minimum, borderRadius: radii.md, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", ...shadows.card },
-  tab: { flex: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
+  tabs: { marginTop: 12, minHeight: touchTargets.minimum, borderRadius: radii.pill, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row" },
+  tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
   tabActive: { backgroundColor: colors.ink },
   tabText: { ...typography.label, color: colors.muted },
   tabTextActive: { color: colors.inverse },

@@ -15,7 +15,7 @@ import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitch
 import { ProfileNotifications } from "./ProfileNotifications.tsx";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
-import { profileUnreadCount, profileWorkCount, resolveProfileIdentity } from "./profilePresentation.ts";
+import { profileUnreadCount, resolveProfileIdentity } from "./profilePresentation.ts";
 
 const copy = zhCN.entries.profile;
 const accountCopy = zhCN.profileAccount;
@@ -47,6 +47,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   const notificationCenter = useNotificationCenter();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [workFilter, setWorkFilter] = useState<"creation" | "sharing">("creation");
   const [settingsVisible, setSettingsVisible] = useState(false);
   const identity = resolveProfileIdentity(ownedWorks.session);
   const identityReady = identity.status === "ready";
@@ -55,16 +56,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   const unreadCount = unread.count;
   const allowLocalPreview = mobileApiConfiguration.status === "unavailable";
   const savedWorks = profileWorks.filter((work) => savedIds.includes(work.id));
-  const ownedWorkCount = profileWorkCount(ownedWorks.state, identityReady);
-  const statValues = [ownedWorkCount.value, accountCopy.ordersValue, allowLocalPreview ? String(savedWorks.length) : "—"];
-  const statLabels = [ownedWorkCount.label, accountCopy.ordersHint, allowLocalPreview ? accountCopy.localSavedHint : accountCopy.savedUnavailableTitle];
-  const selectSection = (index: number) => {
-    if (index === 1) {
-      onOpenOrders();
-      return;
-    }
-    setActiveTab(index);
-  };
+
 
   return (
     <>
@@ -83,45 +75,27 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
           </View>
         </View>
 
-        <View accessibilityLiveRegion="polite" style={styles.identityAction}>
-          {identity.status === "loading" ? <ActivityIndicator accessibilityLabel={accountCopy.loadingName} color={colors.info} /> : null}
-          {identity.action ? <Pressable accessibilityRole="button" accessibilityHint={identity.action === "account" ? accountCopy.profileHint : accountCopy.unverifiedBody} accessibilityState={{ busy: ownedWorks.session.busy, disabled: ownedWorks.session.busy }} disabled={ownedWorks.session.busy} onPress={identity.action === "account" ? onOpenAccount : () => void ownedWorks.session.verify()} style={({ pressed }) => [styles.manageButton, ownedWorks.session.busy && styles.disabled, pressed && !ownedWorks.session.busy && styles.pressed]}><Text style={styles.manageButtonText}>{identity.action === "account" && ownedWorks.session.status === "signed-out" ? accountCopy.signIn : identity.action === "account" ? accountCopy.openAccount : accountCopy.verify}</Text></Pressable> : null}
-        </View>
+        {!identityReady ? <View accessibilityLiveRegion="polite" style={styles.identityAction}>
+          {identity.status === "loading" ? <ActivityIndicator color={colors.info} /> : <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.manageButton}><Text style={styles.manageButtonText}>{accountCopy.openAccount}</Text></Pressable>}
+        </View> : null}
 
-        <View style={styles.stats}>
-          {copy.stats.map((stat, index) => (
-            <Pressable key={stat.label} accessibilityRole="button" accessibilityLabel={statLabels[index]} onPress={() => selectSection(index)} style={({ pressed }) => [styles.stat, index > 0 && styles.statDivider, pressed && styles.pressed]}>
-              <Text style={styles.statValue}>{statValues[index]}</Text>
-              <Text style={styles.statLabel}>{index === 2 && allowLocalPreview ? accountCopy.localSaved : stat.label}</Text>
-            </Pressable>
-          ))}
+        <View style={styles.services}>
+          <Pressable accessibilityRole="button" onPress={onOpenOrders} style={styles.service}><AppIcon name="cart" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.orders}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={onOpenHistory} style={styles.service}><Image source={require("../../../assets/figma-main/history.png")} style={styles.serviceIcon} /><Text style={styles.serviceText}>{zhCN.profileHome.history}</Text></Pressable>
+          <View accessibilityLabel={zhCN.profileHome.walletUnavailable} accessibilityState={{ disabled: true }} style={styles.service}><AppIcon name="bookmark" color={colors.muted} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.wallet}</Text></View>
+          <Pressable accessibilityRole="button" onPress={() => setSettingsVisible(true)} style={styles.service}><SettingsGlyph /><Text style={styles.serviceText}>{zhCN.profileHome.functions}</Text></Pressable>
         </View>
-
         <View accessibilityRole="tablist" style={styles.tabs}>
-          {copy.tabs.map((tab, index) => (
-            <Pressable
-              key={tab}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeTab === index }}
-              onPress={() => selectSection(index)}
-              style={({ pressed }) => [styles.tab, activeTab === index && styles.tabActive, pressed && styles.pressed]}
-            >
-              <Text style={[styles.tabText, activeTab === index && styles.tabTextActive]}>{tab}</Text>
-              {index === 3 && unreadCount !== null && unreadCount > 0 ? <View style={styles.tabBadge}><Text style={styles.tabBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
-            </Pressable>
-          ))}
+          {([{ value: 0, label: zhCN.profileHome.works }, { value: 2, label: zhCN.profileHome.saved }] as const).map(tab => <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.value }} onPress={() => setActiveTab(tab.value)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab.value && styles.tabTextActive]}>{tab.label}</Text>{activeTab === tab.value ? <View style={styles.tabUnderline} /> : null}</Pressable>)}
         </View>
 
         {activeTab === 0 ? (
           <>
-            <View style={styles.worksHeader}>
-              <SectionHeading title={copy.worksTitle} />
-              <View style={styles.workActions}>
-                <Pressable accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.manageButton, pressed && styles.pressed]}><Text style={styles.manageButtonText}>发布管理</Text></Pressable>
-                <Pressable accessibilityRole="button" onPress={() => onNavigate("create")} style={({ pressed }) => [styles.createButton, pressed && styles.pressed]}><View style={styles.buttonLabel}><AppIcon color={colors.ink} name="plus" size={14} /><Text style={styles.createButtonText}>{copy.create}</Text></View></Pressable>
-              </View>
+            <View style={styles.workFilters}>
+              {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: workFilter === value }} onPress={() => setWorkFilter(value)} style={[styles.workFilter, workFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
+              <Pressable accessibilityRole="button" accessibilityLabel={zhCN.profileHome.manage} onPress={onOpenPublishing} style={styles.manageIcon}><AppIcon name="plus" color={colors.ink} size={18} /></Pressable>
             </View>
-            {identityReady ? <ProfileOwnedWorks busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={() => void ownedWorks.session.signIn()} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
+            {identityReady ? <ProfileOwnedWorks filter={workFilter} busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
           </>
         ) : null}
 
@@ -210,21 +184,21 @@ function SettingsGlyph() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingTop: 18, paddingBottom: 20, backgroundColor: colors.canvas },
-  profileRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  profileRow: { minHeight: 140, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   profileRowStacked: { flexDirection: "column", alignItems: "stretch" },
   identityAction: { marginTop: spacing.sm, alignItems: "flex-start", minHeight: touchTargets.minimum },
   previewBoundary: { marginTop: spacing.sm },
-  avatar: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
-  avatarPlaceholder: { width: 56, height: 56, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
+  avatarPlaceholder: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
   avatarHead: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.muted },
   avatarShoulders: { width: 26, height: 13, borderTopLeftRadius: 13, borderTopRightRadius: 13, backgroundColor: colors.muted },
-  identity: { flex: 1, minWidth: 140 },
+  identity: { flex: 1, minWidth: 90 },
   identityStacked: { flex: 0, minWidth: 0, width: "100%" },
   name: { ...typography.title, color: colors.ink },
-  account: { ...typography.small, color: colors.info, marginTop: 1 },
-  headerActions: { flexDirection: "row", gap: spacing.sm, marginLeft: "auto" },
+  account: { ...typography.small, color: colors.muted, marginTop: 4 },
+  headerActions: { flexDirection: "row", gap: 0, marginLeft: "auto" },
   headerActionsStacked: { position: "absolute", right: 0, top: 0 },
-  headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
+  headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   settingsGlyph: { width: 20, height: 20 },
   settingsGlyphLine: { position: "absolute", left: 2, right: 2, height: 2, borderRadius: 1, backgroundColor: colors.ink },
   settingsGlyphLineTop: { top: 4 },
@@ -241,9 +215,17 @@ const styles = StyleSheet.create({
   statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
   statValue: { fontSize: 20, lineHeight: 25, color: colors.ink, fontWeight: "900" },
   statLabel: { ...typography.small, color: colors.secondaryInk, marginTop: 2, textAlign: "center" },
-  tabs: { minHeight: 46, marginHorizontal: -spacing.lg, marginTop: 14, borderRadius: 0, backgroundColor: colors.softFill, paddingHorizontal: spacing.lg, paddingVertical: 4, flexDirection: "row" },
-  tab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingVertical: spacing.xs },
-  tabActive: { backgroundColor: colors.surface, ...shadows.card },
+  services: { flexDirection: "row", flexWrap: "wrap", borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: spacing.sm },
+  service: { flexGrow: 1, flexBasis: 76, minHeight: 86, alignItems: "center", justifyContent: "center", padding: spacing.xs, gap: spacing.xs },
+  serviceIcon: { width: 21, height: 21 },
+  serviceText: { ...typography.small, color: colors.ink, textAlign: "center" },
+  tabs: { minHeight: 48, flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  tab: { flex: 1, minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
+  tabUnderline: { position: "absolute", bottom: 0, width: 64, height: 2, backgroundColor: colors.ink },
+  workFilters: { flexDirection: "row", backgroundColor: colors.softFill, borderRadius: radii.pill, marginVertical: spacing.sm },
+  workFilter: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, padding: spacing.xs },
+  workFilterActive: { backgroundColor: colors.surface },
+  manageIcon: { width: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   tabText: { ...typography.small, color: colors.muted, fontWeight: "600" },
   tabTextActive: { color: colors.ink, fontWeight: "800" },
   tabBadge: { position: "absolute", top: -8, right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },

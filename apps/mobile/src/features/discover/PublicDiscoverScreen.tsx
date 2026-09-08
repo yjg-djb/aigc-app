@@ -26,7 +26,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   return <View style={styles.screen} testID="public-discover-immersive">
     <View style={styles.header}>
       <View accessibilityRole="tablist" style={styles.tabs}>
-        {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { setMode(value); setShowDetails(false); }} style={styles.tab}>
+        {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } setMode(value); setShowDetails(false); }} style={styles.tab}>
           <Text style={[styles.tabText, mode === value && styles.tabTextActive]}>{copy[value]}</Text>
           {mode === value ? <View style={styles.underline} /> : null}
         </Pressable>)}
@@ -82,10 +82,10 @@ function errorMeta(error: unknown): string | null {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ink },
-  header: { paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  tabs: { flexDirection: "row", gap: spacing.lg },
+  header: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 2, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  tabs: { flexDirection: "row", gap: spacing.sm },
   tab: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
-  tabText: { ...typography.heading, color: colors.inverseMuted }, tabTextActive: { color: colors.inverse },
+  tabText: { ...typography.body, fontWeight: "700", color: colors.inverseMuted }, tabTextActive: { color: colors.inverse },
   underline: { position: "absolute", bottom: spacing.xxs, alignSelf: "center", width: 20, height: 2, backgroundColor: colors.inverse },
   search: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   feed: { flex: 1 }, state: { flexGrow: 1, padding: spacing.xl, alignItems: "center", justifyContent: "center" },

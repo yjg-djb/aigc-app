@@ -3,6 +3,9 @@ import { BackHandler, KeyboardAvoidingView, Linking, Platform, SafeAreaView, Sta
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
+import { SignInPanel } from "./src/features/account/SignInPanel";
+import { createLoginNavigation, routeRequiresLogin, type LoginDestination } from "./src/platform/navigation/loginNavigation.ts";
+import { LoginRedirectContext } from "./src/platform/navigation/LoginRedirect.tsx";
 import { AfterSalesScreen } from "./src/features/afterSales/AfterSalesScreen";
 import { CommerceFlowScreen } from "./src/features/commerce/CommerceFlowScreen";
 import { paymentRecoveryBinding } from "./src/features/commerce/paymentStatusPresentation.ts";
@@ -62,6 +65,10 @@ function ConsumerSessionNavigation() {
   // A key change clears routes, selections, local drafts and child request scopes in one commit.
   // The secure continuation store is deliberately outside this account-owned subtree.
   const [replayGuard] = useState(() => new ConsumerLinkReplayGuard());
+  const [loginNavigation] = useState(() => createLoginNavigation());
+  useLayoutEffect(() => {
+    if (session.operation === "sign-out") loginNavigation.clear();
+  }, [loginNavigation, session.operation]);
   const [linkStorage] = useState(() => createProtectedLinkOperations({ clearProtectedLinkContinuation, consumeProtectedLinkContinuation, readProtectedLinkContinuation, storeProtectedLinkContinuation }));
   const initialUrl = useRef<Promise<string | null> | null>(null);
   const initialUrlClaimed = useRef(false);
@@ -75,11 +82,12 @@ function ConsumerSessionNavigation() {
     return true;
   }, []);
   return <PaymentSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
-    <ConsumerApp linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} />
+    <ConsumerApp loginNavigation={loginNavigation} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} />
   </PaymentSessionProvider>;
 }
 
-function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl, claimInitialUrl }: {
+function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitialUrl, claimInitialUrl }: {
+  readonly loginNavigation: ReturnType<typeof createLoginNavigation>;
   readonly linkReplayGuard: ConsumerLinkReplayGuard;
   readonly linkStorage: ReturnType<typeof createProtectedLinkOperations>;
   readonly readInitialUrl: () => Promise<string | null>;
@@ -138,14 +146,49 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl, claimInitia
     }
   }, [linkStorage, reportContinuationStorageFailure]);
 
+  const requestSignIn = useCallback((destination: LoginDestination = { entry: activeEntry, routes: routeStack, publicProductId: selectedPublicProductId, publicContentId: selectedPublicContentId }) => {
+    if (!mounted.current || signingOut) return;
+    clearProtectedLinkState();
+    loginNavigation.remember(destination, session.sessionBinding);
+    setRouteStack(current => current.at(-1) === "login" ? current : pushConsumerRoute(current, "login"));
+  }, [activeEntry, clearProtectedLinkState, loginNavigation, routeStack, selectedPublicContentId, selectedPublicProductId, session.sessionBinding, signingOut]);
+  useLayoutEffect(() => {
+    if (signingOut || session.status === "authenticated" || session.status === "booting" || activeRoute === "login" || protectedLinkStatePresent.current) return;
+    if ((activeRoute && routeRequiresLogin(activeRoute)) || (!activeRoute && activeEntry === "profile")) requestSignIn();
+  }, [activeEntry, activeRoute, requestSignIn, session.status, signingOut]);
+  useLayoutEffect(() => {
+    if (signingOut) return;
+    const destination = loginNavigation.consume(session.status, session.sessionBinding);
+    if (!destination) return;
+    setActiveEntry(destination.entry);
+    setSelectedPublicProductId(destination.publicProductId);
+    setSelectedPublicContentId(destination.publicContentId);
+    setRouteStack([...destination.routes]);
+  }, [loginNavigation, session.status, session.sessionBinding, signingOut]);
+
   const navigateEntry = (entry: ProductEntryKey) => {
+    if (!mounted.current || signingOut) return;
+    if (entry === "profile" && session.status !== "authenticated") {
+      requestSignIn({ entry, routes: [], publicProductId: null, publicContentId: null });
+      return;
+    }
+    loginNavigation.clear();
     clearProtectedLinkState();
     setRouteStack(replaceConsumerRouteStack());
     if (entry === "profile") setProfileInitialTab(0);
     setActiveEntry(entry);
   };
-  const pushRoute = (route: ConsumerRoute) => setRouteStack((current) => pushConsumerRoute(current, route));
+  const pushRoute = (route: ConsumerRoute) => {
+    if (!mounted.current || signingOut) return;
+    if (routeRequiresLogin(route) && session.status !== "authenticated") {
+      requestSignIn({ entry: activeEntry, routes: [...routeStack, route], publicProductId: selectedPublicProductId, publicContentId: selectedPublicContentId });
+      return;
+    }
+    setRouteStack((current) => pushConsumerRoute(current, route));
+  };
+  const openAccount = () => session.status === "authenticated" ? pushRoute("account-center") : requestSignIn();
   const popRoute = () => {
+    if (activeRoute === "login") loginNavigation.clear();
     if (activeRoute === "account-center") clearProtectedLinkState();
     setRouteStack((current) => popConsumerRoute(current));
   };
@@ -335,32 +378,35 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl, claimInitia
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
       const decision = resolveConsumerSystemBack(routeStack);
       if (!decision.handled) return false;
+      if (activeRoute === "login") loginNavigation.clear();
       if (activeRoute === "account-center") clearProtectedLinkState();
       setRouteStack(decision.stack);
       return decision.handled;
     });
     return () => backSubscription.remove();
-  }, [activeRoute, clearProtectedLinkState, routeStack]);
+  }, [activeRoute, clearProtectedLinkState, loginNavigation, routeStack]);
 
   const mainScreen = activeEntry === "discover"
-    ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={pushRoute} onOpenContent={openContent} onOpenProduct={openProduct} />
+    ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create"
-      ? <CreateScreen onComplete={() => pushRoute("created-product")} onOpenAccount={() => pushRoute("account-center")} />
+      ? <CreateScreen onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount} />
       : activeEntry === "studio"
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")} />
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
-          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={() => pushRoute("account-center")} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
+          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
   const detailScreen = activeRoute
-    ? activeRoute === "viewing-history"
+    ? activeRoute === "login"
+      ? <SignInPanel onBack={popRoute} />
+    : activeRoute === "viewing-history"
       ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
       : activeRoute === "order-center"
         ? <OrderCenterScreen onAfterSales={openAfterSales} onBack={popRoute} onOpenOrder={openOrder} />
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={() => pushRoute("account-center")} onOpenCart={() => pushRoute("cart")} />
+        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
@@ -382,7 +428,7 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl, claimInitia
     : null;
 
   return (
-    <SafeAreaView style={[styles.safeArea, immersive && styles.immersiveSafeArea]}>
+    <LoginRedirectContext.Provider value={() => requestSignIn()}><SafeAreaView style={[styles.safeArea, immersive && styles.immersiveSafeArea]}>
       <StatusBar
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : colors.canvas}
@@ -395,7 +441,7 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl, claimInitia
         {!activeRoute ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeAreaView></LoginRedirectContext.Provider>
   );
 }
 

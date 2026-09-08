@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { MobileApiError } from "../../platform/network/apiError.ts";
@@ -15,6 +16,7 @@ type ViewerField = "liked" | "saved" | "followingAuthor";
 
 export function usePublicContentActions(content: PublicContent, acceptAuthoritative: (content: PublicContent) => void) {
   const session = useMobileSession();
+  const redirectToLogin = useLoginRedirect();
   const mutation = useContentMutationController(session.sessionBinding);
 
   const toggle = useCallback(async (
@@ -87,7 +89,7 @@ export function usePublicContentActions(content: PublicContent, acceptAuthoritat
   ), [content.author.id, content.viewer.followingAuthor, toggle]);
 
   return {
-    authenticate: session.status === "unverified" ? session.verify : session.signIn,
+    authenticate: redirectToLogin ?? (session.status === "unverified" ? session.verify : session.signIn),
     sessionBusy: session.busy,
     sessionStatus: session.status,
     mutation,

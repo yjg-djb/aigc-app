@@ -25,6 +25,8 @@ export function View({ children, accessibilityElementsHidden, importantForAccess
 export const SafeAreaView = View;
 export const KeyboardAvoidingView = View;
 export const ScrollView = View;
+export function Image() { return createElement("img", { alt: "" }); }
+export function useWindowDimensions() { return { width: 390, height: 844, fontScale: 1 }; }
 export function Text({ children }: { children?: ReactNode }) { return createElement("span", null, children); }
 export function Pressable({ children, onPress, disabled }: { children?: ReactNode; onPress?: () => void; disabled?: boolean }) {
   return createElement("button", { onClick: onPress, disabled }, children);
