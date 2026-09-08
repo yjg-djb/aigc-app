@@ -1,0 +1,25 @@
+{
+  "format": "ido-mobile-staging-candidate-binding-v1",
+  "status": "prepared-not-deployed",
+  "remoteVerified": false,
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "target": {
+    "instanceId": "i-wz919b31ce7q9lh9mp6b",
+    "region": "cn-shenzhen",
+    "host": "ido-staging-app-01",
+    "user": "ecs-user"
+  },
+  "publicOrigin": "https://staging.fcztcx.com",
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "oidcIssuer": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  "oidcClientId": "ido-mobile",
+  "androidApplicationId": "com.fcztcx.mobile",
+  "appScheme": "fcztcx",
+  "releaseDirectory": "/srv/ido/mobile-candidate-v1/release/34bcd68236c945dcaa6c181b1d505867",
+  "expectedRuntime": {
+    "sourceCommit": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
+    "apiImageId": "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
+    "apiContractVersion": "2026-09-05-b80",
+    "schemaVersion": "0102_ai_private_storage_identity_candidate"
+  }
+}
