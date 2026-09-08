@@ -1,5 +1,6 @@
 import { agentSubmissionError,agentSubmissionOutcomeUnknown,captureAgentFence,captureAgentRecoverySubmission,captureAgentSubmission,requireAgentLeaseSeconds,requireAgentScope,restoreAgentSubmissionInput,type AgentAttemptObservationOptions,type AgentRecoveryOptions,type AgentSubmission,type AgentSubmissionPort,type AgentSubmissionRepository } from "../context/creative-agent-submission.ts";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
+import { captureCreativeAgentDesignInput,type CreativeAgentDesignInput } from "../context/creative-agent-design.ts";
 import { AI_GENERATION_DEFAULT_LEASE_SECONDS,type GenerationAttemptFence } from "../context/ai-generation.ts";
 import { createCreativeAgentObserver } from "./creative-agent-observation.ts";
 import { captureAgentAttemptWatchOptions,createCreativeAgentAttemptWatcher,type AgentAttemptWatchOptions } from "./creative-agent-attempt-watch.ts";
@@ -25,6 +26,12 @@ export function createCreativeAgentSubmissionService(repository:AgentSubmissionR
     return captureAgentCheckpoint(submission,recorded);
   }
   const service={
+    async submitDesign(value:GenerationAttemptFence,input:CreativeAgentDesignInput) {
+      // Capture before the first await; retain the existing durable dispatch fence,
+      // unknown-receipt handling and authoritative identity from the claimed job.
+      const command=captureCreativeAgentDesignInput(input);
+      return service.submit(value,command);
+    },
     async submit(value:GenerationAttemptFence,input:Record<string,unknown>) {
       const fence=captureAgentFence(value),command=captureAgentSubmission(scopeHash,fence.userId,input);
       const prepared=await repository.prepare(fence,command);
