@@ -1,0 +1,39 @@
+{
+  "format": "ido-device-upload-directory-recovery-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "source": "user readonly upload-check screenshot codex-clipboard-0538623d-111f-4f7d-85f5-602131942406.png",
+  "observed": {
+    "uploadDirectory": "/home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867",
+    "uid": 1000,
+    "mode": "0775",
+    "directory": true,
+    "symlink": false,
+    "uploadRootMatches": false,
+    "installedPublicRoot": "absent",
+    "candidateStateDirectory": "absent",
+    "remoteZipChecked": false,
+    "extractionDirectoryChecked": false
+  },
+  "cause": "Group-write bit fails the frozen outer extractor before ZIP read; password collection and installer were not reached.",
+  "recovery": {
+    "command": "device-candidate-resume-v3-permissions.txt",
+    "sha256": "75956d7b16f2b201ea35f952d03bac0e2b3fde2f40857b9657c846c91971d664",
+    "archiveChanged": false,
+    "archiveSha256": "110a7d4a8d500c6a3cbf76dc0cbce9848194000945581a16e010355455797673",
+    "beforeMutation": ["exact host and effective user", "resolved upload path and FD identity", "known ZIP regular-file type, fixed size and SHA256", "extraction directory absent", "candidate public and state directories absent"],
+    "mutation": "fchmod only the verified upload directory FD from 0775 to 0755",
+    "existing0755Or0700": "unchanged",
+    "recursivePermissionChange": false,
+    "ownershipChange": false,
+    "continuation": "frozen original v3 command body byte-for-byte within the same set -e subshell"
+  },
+  "validation": {
+    "pythonSyntax": "passed",
+    "frozenContinuationBytes": "passed",
+    "archiveAndInstallerRebuilt": false,
+    "scope": "prepared command and static review; no remote chmod or deployment executed"
+  },
+  "remoteRecoveryExecuted": false,
+  "deploymentReady": false,
+  "realDeviceVerified": false
+}

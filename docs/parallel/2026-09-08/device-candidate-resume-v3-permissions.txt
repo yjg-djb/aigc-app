@@ -1,0 +1,81 @@
+(
+set -e
+python3 -I -B - <<'IDO_UPLOAD_PERMISSION'
+import hashlib,json,os,pwd,socket,stat,sys
+from pathlib import Path
+code='UPLOAD_TARGET_MISMATCH'
+changed=False
+fd=None
+try:
+ assert sys.platform=='linux' and socket.gethostname().split('.')[0]=='ido-staging-app-01' and pwd.getpwuid(os.geteuid()).pw_name=='ecs-user'
+ path=Path('/home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867')
+ code='UPLOAD_DIRECTORY_UNEXPECTED'
+ assert path.resolve()==path
+ fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+ observed=os.fstat(fd)
+ mode=stat.S_IMODE(observed.st_mode)
+ assert stat.S_ISDIR(observed.st_mode) and observed.st_uid==os.geteuid() and mode in (0o775,0o755,0o700)
+ assert (observed.st_dev,observed.st_ino)==(path.lstat().st_dev,path.lstat().st_ino)
+ code='UPLOAD_ZIP_MISSING_OR_UNREADABLE'
+ zfd=os.open('ido-device-delivery-v3-34bcd.zip',os.O_RDONLY|os.O_NOFOLLOW,dir_fd=fd)
+ with os.fdopen(zfd,'rb') as stream:
+  code='UPLOAD_ZIP_SIZE_OR_TYPE'
+  info=os.fstat(stream.fileno())
+  assert stat.S_ISREG(info.st_mode) and info.st_size==1428399
+  data=stream.read(1428400)
+ code='UPLOAD_ZIP_HASH_MISMATCH'
+ assert len(data)==1428399 and hashlib.sha256(data).hexdigest()=='110a7d4a8d500c6a3cbf76dc0cbce9848194000945581a16e010355455797673'
+ code='UPLOAD_EXTRACTION_DIRECTORY_ALREADY_EXISTS'
+ try:os.stat('delivery-v3',dir_fd=fd,follow_symlinks=False)
+ except FileNotFoundError:pass
+ else:raise ValueError()
+ code='UPLOAD_CANDIDATE_ALREADY_PRESENT'
+ for candidate in ('/srv/ido-mobile-candidate-v1','/var/lib/ido-mobile-candidate-v1'):
+  try:os.lstat(candidate)
+  except FileNotFoundError:pass
+  else:raise ValueError()
+ code='UPLOAD_DIRECTORY_CHANGED'
+ now=os.fstat(fd); current=path.lstat()
+ assert (now.st_dev,now.st_ino,now.st_uid,now.st_mode)==(observed.st_dev,observed.st_ino,observed.st_uid,observed.st_mode)
+ assert (current.st_dev,current.st_ino)==(observed.st_dev,observed.st_ino) and path.resolve()==path
+ code='UPLOAD_PERMISSION_UPDATE_FAILED'
+ if mode==0o775:
+  os.fchmod(fd,0o755);changed=True
+ after=os.fstat(fd)
+ assert stat.S_IMODE(after.st_mode)==(0o755 if mode==0o775 else mode) and after.st_uid==observed.st_uid
+ print(json.dumps({'status':'upload-permission-ready','modeBefore':oct(mode),'modeAfter':oct(stat.S_IMODE(after.st_mode)),'singleDirectoryChanged':changed,'zipVerified':True,'servicesStarted':False}))
+except Exception:
+ print(json.dumps({'status':'upload-recovery-stopped','code':code,'singleDirectoryChanged':changed,'stopHere':True}));sys.exit(1)
+finally:
+ if fd is not None:os.close(fd)
+IDO_UPLOAD_PERMISSION
+python3 -I -B - <<'IDO_V3_DELIVERY'
+import hashlib,io,json,os,pwd,socket,stat,sys,zipfile
+from pathlib import Path
+try:
+ assert sys.platform=='linux' and socket.gethostname().split('.')[0]=='ido-staging-app-01' and pwd.getpwuid(os.geteuid()).pw_name=='ecs-user'
+ root=Path('/home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867')
+ assert root.resolve()==root and root.lstat().st_uid==os.geteuid() and not root.lstat().st_mode&0o022
+ raw=(root/'ido-device-delivery-v3-34bcd.zip').read_bytes()
+ assert len(raw)==1428399 and hashlib.sha256(raw).hexdigest()=='110a7d4a8d500c6a3cbf76dc0cbce9848194000945581a16e010355455797673'
+ names=['runtime-public.zip','install-device.py','activate-nginx.py','README.md']
+ with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+  assert archive.namelist()==names
+  files={name:archive.read(name) for name in names}
+  assert all(stat.S_ISREG(archive.getinfo(name).external_attr>>16) for name in names)
+ target=root/'delivery-v3'
+ assert not target.exists() and not target.is_symlink()
+ target.mkdir(mode=0o700)
+ for name,value in files.items():
+  fd=os.open(target/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+  with os.fdopen(fd,'wb') as stream:stream.write(value);stream.flush();os.fsync(stream.fileno())
+ print(json.dumps({'status':'public-delivery-v3-verified','fileCount':4,'servicesStarted':False}))
+except Exception:
+ print(json.dumps({'status':'delivery-verification-failed','code':'DELIVERY_V3_VERIFY_FAILED','stopHere':True}));sys.exit(1)
+IDO_V3_DELIVERY
+cd /home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867/delivery-v3
+sudo -n /usr/bin/python3 -I -B install-device.py --install-public
+sudo -n /usr/bin/python3 -I -B install-device.py --credentials
+sudo -n /usr/bin/python3 -I -B install-device.py --start-and-seed
+sudo -n /usr/bin/python3 -I -B activate-nginx.py --activate
+)
