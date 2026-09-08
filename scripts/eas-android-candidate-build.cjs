@@ -4,6 +4,7 @@
 const fs = require("node:fs"), path = require("node:path"), Module = require("node:module");
 const { createHash } = require("node:crypto");
 const credentials = require("./eas-android-existing-credentials.cjs");
+const iosCredentials = require("./eas-ios-existing-credentials.cjs");
 const repository = path.resolve(__dirname, "..");
 const nodeExecutable = "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe";
 const fixed = Object.freeze({
@@ -12,10 +13,10 @@ const fixed = Object.freeze({
   apiBaseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api",
   oidcIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
-// Reviewed B6 artifact. No argument or environment
+// Repaired UI source commit 895da562. No argument or environment
 // variable can substitute a manifest, source directory, junction target or binding.
-const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-08/B6-mobile-upload-manifest.json",
-  sha256: "e041512ccc6c0bfae0444c13faea6def2578349ec49a45358fbe390c0a6179f7",
+const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-08/B8-mobile-upload-manifest.json",
+  sha256: "a1a9320129229edcc74fe659800db7b1b8e80903f42ab1bc6a71cb95c3493369",
   nodeModulesTarget: "C:/Users/pp/.codex/worktrees/a31e/app-ui-opt/apps/mobile/node_modules" });
 const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
 const stepsRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@expo/steps/21.5.0/7073d17216e7e8340778c628da5ab7e6c99e282a28e5c2a61177f3e078b39dbc/node_modules/@expo/steps";
@@ -32,12 +33,14 @@ function publicEnvironment(profile) {
     EXPO_PUBLIC_API_BASE_URL: fixed.apiBaseUrl, EXPO_PUBLIC_API_TIMEOUT_MS: "12000", EXPO_PUBLIC_OIDC_ISSUER: fixed.oidcIssuer };
 }
 function checkInvocation(args, execArgs, env) {
-  requireThat(execArgs.length === 0 && !Object.keys(env).some(key => /^(NODE_|EXPO_|EAS_|MOBILE_|npm_|pnpm_|DEBUG$)/i.test(key)),
+  requireThat(execArgs.length === 0 && !Object.keys(env).some(key => /^(NODE_|EXPO_|EAS_|MOBILE_|APPLE_|ASC_|FASTLANE_|SPACESHIP_|npm_|pnpm_|DEBUG$)/i.test(key)),
     "EAS_CANDIDATE_PROCESS_OVERRIDE");
-  requireThat(args.length === 0 || (args.length === 2 && ["--check", "--execute"].includes(args[0])), "EAS_CANDIDATE_ARGUMENTS_INVALID");
+  requireThat(args.length === 0 || ([2, 3].includes(args.length) && ["--check", "--execute"].includes(args[0])), "EAS_CANDIDATE_ARGUMENTS_INVALID");
   const profile = args[1] ?? "development";
+  const platform = args[2] ?? "android";
+  requireThat(["android", "ios"].includes(platform) && (platform !== "ios" || profile === "internal-release"), "EAS_CANDIDATE_ARGUMENTS_INVALID");
   publicEnvironment(profile);
-  return { profile, execute: args[0] === "--execute" };
+  return { profile, platform, execute: args[0] === "--execute" };
 }
 function readRegular(file) {
   const before = fs.lstatSync(file);
@@ -143,8 +146,8 @@ function checkConfig(exp, profile, env) {
     && exp.extra.publicRuntime.developmentClientEnabled === (profile === "development")
     && canonicalJson(env) === canonicalJson(publicEnvironment(profile)), "EAS_CANDIDATE_BINDING_MISMATCH");
 }
-function checkContext(ctx, profile, source) {
-  requireThat(ctx.platform === "android" && ctx.projectId === fixed.projectId && ctx.accountName === fixed.owner
+function checkContext(ctx, profile, source, platform = "android") {
+  requireThat(["android", "ios"].includes(platform) && ctx.platform === platform && ctx.projectId === fixed.projectId && ctx.accountName === fixed.owner
     && ctx.projectName === fixed.slug && ctx.buildProfileName === profile && ctx.nonInteractive === true
     && ctx.workflow === "managed" && !ctx.localBuildOptions?.localBuildMode && samePath(ctx.projectDir, source)
     && ctx.easJsonCliConfig?.appVersionSource === "remote" && ctx.buildProfile?.distribution === "internal"
@@ -154,6 +157,12 @@ function checkContext(ctx, profile, source) {
   "EAS_CANDIDATE_CONTEXT_MISMATCH");
   checkConfig(ctx.exp, profile, ctx.env);
   requireThat(canonicalJson(ctx.buildProfile.env) === canonicalJson(publicEnvironment(profile)), "EAS_CANDIDATE_BINDING_MISMATCH");
+  if (platform === "ios") requireThat(profile === "internal-release" && !ctx.buildProfile.simulator
+    && ctx.buildProfile.enterpriseProvisioning == null && ctx.buildProfile.scheme == null && ctx.buildProfile.buildConfiguration == null
+    && ctx.exp.ios?.infoPlist?.ITSAppUsesNonExemptEncryption === false && !ctx.exp.ios?.usesBroadcastPushNotifications
+    && ctx.exp.extra?.eas?.build == null && ctx.credentialsCtx?.freezeCredentials === true
+    && !ctx.credentialsCtx.refreshAdHocProvisioningProfile && !ctx.credentialsCtx.appStore?.authCtx,
+  "EAS_CANDIDATE_CONTEXT_MISMATCH");
 }
 async function verifyArchive(file, manifest, tar) {
   requireThat(fs.lstatSync(file).isFile() && !fs.lstatSync(file).isSymbolicLink(), "EAS_CANDIDATE_ARCHIVE_MISMATCH");
@@ -173,9 +182,9 @@ async function verifyArchive(file, manifest, tar) {
   requireThat(valid && seen.size === expected.size, "EAS_CANDIDATE_ARCHIVE_MISMATCH");
   return hash(readRegular(file));
 }
-function installBuildChecks(root, manifest, profile, source, nodeModulesTarget) {
+function installBuildChecks(root, manifest, profile, source, nodeModulesTarget, platform = "android") {
   const originalLoad = Module._load, patched = new Set(), archives = new Map();
-  const targets = new Map(["build/vcs/clients/noVcs.js", "build/build/android/build.js", "build/build/utils/repository.js", "build/uploads.js"]
+  const targets = new Map(["build/vcs/clients/noVcs.js", "build/build/android/build.js", "build/build/ios/build.js", "build/build/utils/repository.js", "build/uploads.js"]
     .map(file => [path.join(root, file), file]));
   requireThat([...targets.keys()].every(file => !require.cache[file]), "EAS_CANDIDATE_GUARD_TOO_LATE");
   const verifySource = () => verifyTree(source, manifest, nodeModulesTarget);
@@ -194,8 +203,16 @@ function installBuildChecks(root, manifest, profile, source, nodeModulesTarget) 
       return result;
     });
     if (file.endsWith("/android/build.js")) wrap(exported, "createAndroidContextAsync", original => async function (ctx) {
-      checkContext(ctx, profile, source); verifySource();
+      requireThat(platform === "android", "EAS_CANDIDATE_CONTEXT_MISMATCH");
+      checkContext(ctx, profile, source, platform); verifySource();
       return original.call(this, ctx);
+    });
+    if (file.endsWith("/ios/build.js")) wrap(exported, "createIosContextAsync", original => async function (ctx) {
+      requireThat(platform === "ios", "EAS_CANDIDATE_CONTEXT_MISMATCH");
+      checkContext(ctx, profile, source, platform); verifySource();
+      const result = await original.call(this, ctx);
+      iosCredentials.checkTargets(result.targets); verifySource();
+      return result;
     });
     if (file.endsWith("/repository.js")) wrap(exported, "makeProjectTarballAsync", original => async function (client) {
       verifySource(); const result = await original.call(this, client);
@@ -258,18 +275,20 @@ if (require.main === module) {
   try {
     const invocation = checkInvocation(process.argv.slice(2), process.execArgv, process.env);
     requireThat(samePath(fs.realpathSync(process.execPath), nodeExecutable) && process.version === "v24.19.0"
-      && Object.keys(require.cache).every(file => [__filename, require.resolve("./eas-android-existing-credentials.cjs")].includes(file)), "EAS_CANDIDATE_PROCESS_OVERRIDE");
+      && Object.keys(require.cache).every(file => [__filename, require.resolve("./eas-android-existing-credentials.cjs"),
+        require.resolve("./eas-ios-existing-credentials.cjs")].includes(file)), "EAS_CANDIDATE_PROCESS_OVERRIDE");
     const root = verifyCliSources(), { manifest, source } = loadCandidate();
+    if (invocation.platform === "ios") requireThat(samePath(iosCredentials.verifyInstalledIosCli(), root), "EAS_CANDIDATE_CLI_SOURCE_MISMATCH");
     verifyStepFastGlobCompatibility(root);
-    if (!invocation.execute) console.log(JSON.stringify({ status: "offline-source-verified", profile: invocation.profile,
+    if (!invocation.execute) console.log(JSON.stringify({ status: "offline-source-verified", profile: invocation.profile, platform: invocation.platform,
       fileCount: manifest.fileCount, cliExecuted: false, uploaded: false, signingVerified: false }));
     else {
-      const guard = credentials.installExistingAndroidCredentialsGuard();
-      installBuildChecks(root, manifest, invocation.profile, source, candidate.nodeModulesTarget);
+      const guard = invocation.platform === "ios" ? iosCredentials.installExistingIosCredentialsGuard() : credentials.installExistingAndroidCredentialsGuard();
+      installBuildChecks(root, manifest, invocation.profile, source, candidate.nodeModulesTarget, invocation.platform);
       installStepFastGlobCompatibility(root);
       Object.assign(process.env, publicEnvironment(invocation.profile), { EAS_NO_VCS: "1", EAS_PROJECT_ROOT: source, EXPO_NO_DOTENV: "1", CI: "1" });
       process.chdir(source);
-      process.argv = [process.execPath, guard.cliEntry, "build", "--platform", "android", "--profile", invocation.profile,
+      process.argv = [process.execPath, guard.cliEntry, "build", "--platform", invocation.platform, "--profile", invocation.profile,
         "--non-interactive", "--freeze-credentials", "--no-wait"];
       require(guard.cliEntry);
     }

@@ -99,10 +99,11 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
       assert.equal(fromSteps('node:path'),path); checks++;
       assert.equal(fromSteps(mapping.entry),fromCli('fast-glob')); checks++;
     }
-  } else if(mode==='full-build-command-load') {
-    const credentials=require(launcher.replace('candidate-build.cjs','existing-credentials.cjs'));
-    credentials.installExistingAndroidCredentialsGuard();
-    api.installBuildChecks(root,manifest,'development',source,null);
+  } else if(mode.startsWith('full-build-command-load')) {
+    const platform=mode.endsWith('-ios')?'ios':'android';
+    const credentials=require(launcher.replace('android-candidate-build.cjs',platform+'-existing-credentials.cjs'));
+    credentials[platform==='ios'?'installExistingIosCredentialsGuard':'installExistingAndroidCredentialsGuard']();
+    api.installBuildChecks(root,manifest,platform==='ios'?'internal-release':'development',source,null,platform);
     api.installStepFastGlobCompatibility(root);
     const mutation=()=>{deniedWrites++;throw new Error('OFFLINE_WRITE_DENIED');};
     for(const key of ['mkdirSync','mkdir','mkdtempSync','mkdtemp','writeFileSync','writeFile','appendFileSync','appendFile','unlinkSync','unlink','renameSync','rename','rmSync','rm','rmdirSync','rmdir','createWriteStream','copyFile','copyFileSync','symlink','symlinkSync','link','linkSync'])fs[key]=mutation;
@@ -133,9 +134,10 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
     loadedModules=Object.keys(require.cache).length;assert.ok(loadedModules>1700);checks++;
     assert.equal(authReads,0);assert.equal(commandCalls,0);assert.equal(deniedWrites,1);checks+=3;
   } else if (mode === 'process-arguments') {
-    assert.deepEqual(api.checkInvocation([], [], {}), {profile:'development',execute:false}); checks++;
-    assert.deepEqual(api.checkInvocation(['--execute','internal-release'], [], {}), {profile:'internal-release',execute:true}); checks++;
-    for (const args of [['--execute'], ['--execute','production'], ['--execute','development','--local'], ['build'], ['--manifest','elsewhere'], ['--check','ios']])
+    assert.deepEqual(api.checkInvocation([], [], {}), {profile:'development',platform:'android',execute:false}); checks++;
+    assert.deepEqual(api.checkInvocation(['--execute','internal-release'], [], {}), {profile:'internal-release',platform:'android',execute:true}); checks++;
+    assert.deepEqual(api.checkInvocation(['--check','internal-release','ios'], [], {}), {profile:'internal-release',platform:'ios',execute:false}); checks++;
+    for (const args of [['--execute'], ['--execute','production'], ['--execute','development','--local'], ['build'], ['--manifest','elsewhere'], ['--check','ios'], ['--execute','development','ios'], ['--execute','internal-release','all']])
       refuses(() => api.checkInvocation(args, [], {}), 'EAS_CANDIDATE_ARGUMENTS_INVALID');
     for (const key of ['NODE_OPTIONS','NODE_PATH','EXPO_TOKEN','EXPO_PUBLIC_API_BASE_URL','EAS_PROJECT_ROOT','MOBILE_ENV','npm_config_node_options','DEBUG'])
       refuses(() => api.checkInvocation([], [], {[key]:'synthetic-private-canary'}), 'EAS_CANDIDATE_PROCESS_OVERRIDE');
@@ -185,18 +187,25 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
       }
     }
   } else if (mode.startsWith('actual-config-')) {
-    const profile=mode.slice('actual-config-'.length), fromCli=Module.createRequire(path.join(root,'package.json'));
-    const candidateManifest=api.checkManifest(JSON.parse(fs.readFileSync(path.resolve(path.dirname(launcher),'../docs/parallel/2026-09-08/B6-mobile-upload-manifest.json'))));
+    const platform=mode.endsWith('-ios')?'ios':'android', profile=mode.slice('actual-config-'.length).replace(/-ios$/,''), fromCli=Module.createRequire(path.join(root,'package.json'));
+    const candidateManifest=api.checkManifest(JSON.parse(fs.readFileSync(path.resolve(path.dirname(launcher),'../docs/parallel/2026-09-08/B8-mobile-upload-manifest.json'))));
     api.verifyTree(candidateManifest.sourceDirectory,candidateManifest,candidateManifest.sourceNodeModulesJunction.realTarget); checks++;
     const {EasJsonAccessor,EasJsonUtils}=fromCli('@expo/eas-json');
-    const resolved=await EasJsonUtils.getBuildProfileAsync(EasJsonAccessor.fromProjectPath(candidateManifest.sourceDirectory),'android',profile);
+    const resolved=await EasJsonUtils.getBuildProfileAsync(EasJsonAccessor.fromProjectPath(candidateManifest.sourceDirectory),platform,profile);
     Object.assign(process.env,api.publicEnvironment(profile),{EXPO_NO_DOTENV:'1'});
     const fromSource=Module.createRequire(path.join(candidateManifest.sourceDirectory,'package.json'));
     const fromExpo=Module.createRequire(fromSource.resolve('expo/package.json'));
     const {exp}=fromExpo('@expo/config').getConfig(candidateManifest.sourceDirectory,{skipSDKVersionRequirement:true});
     assert.equal(fromCli('@expo/config').getConfigFilePaths(candidateManifest.sourceDirectory).dynamicConfigPath,path.join(candidateManifest.sourceDirectory,'app.config.mjs')); checks++;
-    api.checkContext({platform:'android',projectId:exp.extra.eas.projectId,accountName:exp.owner,projectName:exp.slug,buildProfileName:profile,
-      nonInteractive:true,workflow:'managed',localBuildOptions:{},projectDir:candidateManifest.sourceDirectory,easJsonCliConfig:{appVersionSource:'remote'},buildProfile:resolved,exp,env:resolved.env},profile,candidateManifest.sourceDirectory); checks++;
+    const ctx={platform,projectId:exp.extra.eas.projectId,accountName:exp.owner,projectName:exp.slug,buildProfileName:profile,
+      nonInteractive:true,workflow:'managed',localBuildOptions:{},projectDir:candidateManifest.sourceDirectory,easJsonCliConfig:{appVersionSource:'remote'},
+      credentialsCtx:{freezeCredentials:true,refreshAdHocProvisioningProfile:false,appStore:{}},buildProfile:resolved,exp,env:resolved.env};
+    api.checkContext(ctx,profile,candidateManifest.sourceDirectory,platform); checks++;
+    if(platform==='ios')for(const mutate of [c=>c.buildProfile.simulator=true,c=>c.credentialsCtx.freezeCredentials=false,
+      c=>c.credentialsCtx.refreshAdHocProvisioningProfile=true,c=>c.credentialsCtx.appStore.authCtx={},c=>c.buildProfile.enterpriseProvisioning='universal',
+      c=>c.buildProfile.scheme='other',c=>c.exp.extra.eas.build={experimental:{ios:{appExtensions:[{}]}}}]){
+      const bad=structuredClone(ctx);mutate(bad);refuses(()=>api.checkContext(bad,profile,candidateManifest.sourceDirectory,platform),'EAS_CANDIDATE_CONTEXT_MISMATCH');
+    }
     api.verifyTree(candidateManifest.sourceDirectory,candidateManifest,candidateManifest.sourceNodeModulesJunction.realTarget); checks++;
   } else {
     assert.equal(api.verifyCliSources(),root); checks++;
@@ -251,7 +260,7 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
 `;
 
 describe("reviewed Android candidate launcher", () => {
-  it("defaults to check and refuses alternate CLI arguments, preloads and environment overrides", () => { expect(run("process-arguments").checks).toBe(18); });
+  it("defaults to check and permits only explicit release iOS with no CLI/process overrides", () => { expect(run("process-arguments").checks).toBe(21); });
   it("rejects incomplete, changed and escaping source manifests", () => { expect(run("manifest-boundaries").checks).toBe(13); });
   it("rejects extra secrets, empty paths, changed bytes and missing source files", () => { expect(run("tree-boundaries").checks).toBe(8); });
   it("allows only the exact excluded node_modules junction and rejects source links", () => { expect(run("junction-boundaries").checks).toBe(5); });
@@ -261,10 +270,11 @@ describe("reviewed Android candidate launcher", () => {
   it("rejects files injected by the actual copy before the CLI can archive them", () => { expect(run("copy-injection").checks).toBe(4); });
   it("removes the owned original CLI tar and clone when tar creation injects an extra file", () => { expect(run("archive-injection-cleanup").checks).toBe(5); });
   it("checks actual CLI tar and metadata at the upload boundary without invoking uploads", () => { expect(run("upload-boundary").checks).toBe(11); });
-  it.each(["development", "internal-release"])("accepts the actual B6 %s EAS profile and Expo config in a fresh process", profile => { expect(run(`actual-config-${profile}`).checks).toBe(4); });
+  it.each(["development", "internal-release"])("accepts the actual B8 %s EAS profile and Expo config in a fresh process", profile => { expect(run(`actual-config-${profile}`).checks).toBe(4); });
+  it("accepts the actual iOS release profile and rejects simulator, extension, refresh and Apple-session changes", () => { expect(run("actual-config-internal-release-ios").checks).toBe(11); });
   it("maps only the fixed steps parent and bare request to the existing CLI dependency", () => { expect(run("steps-mapping").checks).toBe(6); });
   it("rejects observed steps source/package and fast-glob package byte drift", () => { expect(run("steps-source-drift").checks).toBe(4); });
-  it("loads the complete actual build command with all guards and zero cloud/auth/child calls", () => {
-    const result=run("full-build-command-load");expect(result.checks).toBe(6);expect(result.deniedWrites).toBe(1);expect(result.authReads).toBe(0);expect(result.commandCalls).toBe(0);
-  });
+  it.each(["full-build-command-load", "full-build-command-load-ios"])("loads %s with all guards and zero cloud/auth/child calls", mode => {
+    const result=run(mode);expect(result.checks).toBe(6);expect(result.deniedWrites).toBe(1);expect(result.authReads).toBe(0);expect(result.commandCalls).toBe(0);
+  }, 60_000);
 });
