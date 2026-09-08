@@ -845,9 +845,9 @@ test("recovers protected links and surfaces invalid links without consuming rese
   assert.match(app, /decision\.reason === "reserved-auth-callback"/);
   assert.match(app, /decision\.reason === "authentication-required"/);
   assert.match(app, /createPendingConsumerProtectedLink\(rawUrl, decision\)/);
-  assert.match(app, /storeProtectedLinkContinuation\(pending, sessionRef\.current\.sessionBinding\)/);
-  assert.match(app, /consumeProtectedLinkContinuation\(continuation\.pending\.rawUrl, session\.sessionBinding\)/);
-  assert.match(app, /readProtectedLinkContinuation\(\)/);
+  assert.match(app, /linkStorage\.store\(pending, sessionRef\.current\.sessionBinding\)/);
+  assert.match(app, /linkStorage\.consume\(\(\) => active && mounted\.current, continuation\.pending\.rawUrl, session\.sessionBinding\)/);
+  assert.match(app, /linkStorage\.read\(\)/);
   assert.match(app, /replaceConsumerRouteStack\("account-center"\)/);
   assert.match(app, /pendingDestination=\{pendingProtectedLink/);
   assert.match(app, /setNavigationNotice\(\{ title: zhCN\.navigation\.invalidLinkTitle/);
@@ -4173,7 +4173,8 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(repository, /decodeAccountCenter/);
   assert.match(account, /useMobileSession\(\)/);
   assert.doesNotMatch(account, /expo-auth-session|expo-secure-store|expo-web-browser/);
-  assert.match(app, /<MobileSessionProvider><ConsumerApp \/><\/MobileSessionProvider>/);
+  assert.match(app, /<MobileSessionProvider><ConsumerSessionNavigation \/><\/MobileSessionProvider>/);
+  assert.match(app, /<ConsumerApp key=\{owner \?\? "anonymous"\}/);
   assert.match(apiClient, /response\.headers\.get\("X-Request-Id"\)/);
   assert.match(apiClient, /response\.headers\.get\("X-Trace-Id"\)/);
   assert.match(mobileApi, /requestWithMetadata/);

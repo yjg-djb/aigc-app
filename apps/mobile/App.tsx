@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, SafeAreaView, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
@@ -21,6 +21,7 @@ import { ProfileScreen } from "./src/features/profile/ProfileScreen";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
+import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
 import {
@@ -49,10 +50,29 @@ import { registerPrivateImageTransport } from "./src/shared/api/mobileApi.ts";
 registerPrivateImageTransport(privateImageFetch);
 
 export default function App() {
-  return <MobileSessionProvider><ConsumerApp /></MobileSessionProvider>;
+  return <MobileSessionProvider><ConsumerSessionNavigation /></MobileSessionProvider>;
 }
 
-function ConsumerApp() {
+function ConsumerSessionNavigation() {
+  const session = useMobileSession();
+  const owner = session.operation === "sign-out" ? "signing-out" : session.sessionBinding;
+  // A key change clears routes, selections, local drafts and child request scopes in one commit.
+  // The secure continuation store is deliberately outside this account-owned subtree.
+  const replayGuard = useRef(new ConsumerLinkReplayGuard()).current;
+  const linkStorage = useRef(createProtectedLinkOperations({ clearProtectedLinkContinuation, consumeProtectedLinkContinuation, readProtectedLinkContinuation, storeProtectedLinkContinuation })).current;
+  const initialUrl = useRef<Promise<string | null> | null>(null);
+  const readInitialUrl = useCallback(() => {
+    initialUrl.current ??= Linking.getInitialURL();
+    return initialUrl.current;
+  }, []);
+  return <ConsumerApp key={owner ?? "anonymous"} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} />;
+}
+
+function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
+  readonly linkReplayGuard: ConsumerLinkReplayGuard;
+  readonly linkStorage: ReturnType<typeof createProtectedLinkOperations>;
+  readonly readInitialUrl: () => Promise<string | null>;
+}) {
   const session = useMobileSession();
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
@@ -72,18 +92,23 @@ function ConsumerApp() {
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
-  const linkReplayGuard = useRef(new ConsumerLinkReplayGuard()).current;
   const sessionRef = useRef({ status: session.status, sessionBinding: session.sessionBinding });
+  const mounted = useRef(false);
   const continuationInFlight = useRef<string | null>(null);
   const protectedLinkStatePresent = useRef(false);
   const activeRoute = routeStack.at(-1);
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
 
-  useEffect(() => {
-    sessionRef.current = { status: session.status, sessionBinding: session.sessionBinding };
-  }, [session.sessionBinding, session.status]);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useLayoutEffect(() => {
+    sessionRef.current = { status: session.operation === "sign-out" ? "signed-out" : session.status, sessionBinding: session.sessionBinding };
+  }, [session.operation, session.sessionBinding, session.status]);
 
   const reportContinuationStorageFailure = useCallback(() => {
+    if (!mounted.current) return;
     setNavigationNotice({
       title: zhCN.navigation.continuationStorageErrorTitle,
       body: zhCN.navigation.continuationStorageErrorBody,
@@ -96,9 +121,9 @@ function ConsumerApp() {
     continuationInFlight.current = null;
     setPendingProtectedLink(null);
     if (shouldClearStoredContinuation) {
-      void clearProtectedLinkContinuation().catch(reportContinuationStorageFailure);
+      void linkStorage.clear().catch(reportContinuationStorageFailure);
     }
-  }, [reportContinuationStorageFailure]);
+  }, [linkStorage, reportContinuationStorageFailure]);
 
   const navigateEntry = (entry: ProductEntryKey) => {
     clearProtectedLinkState();
@@ -168,6 +193,7 @@ function ConsumerApp() {
   }, []);
 
   const handleIncomingUrl = useCallback(async (rawUrl: string) => {
+    if (!mounted.current) return;
     const decision = evaluateConsumerDeepLink(rawUrl);
     if (!decision.allowed) {
       if (decision.reason === "reserved-auth-callback") return;
@@ -177,17 +203,18 @@ function ConsumerApp() {
         if (!pending) return;
         if (sessionRef.current.status === "authenticated") {
           if (protectedLinkStatePresent.current) {
-            void clearProtectedLinkContinuation().catch(reportContinuationStorageFailure);
+            void linkStorage.clear().catch(reportContinuationStorageFailure);
           }
           resumeProtectedLink(pending);
           return;
         }
         try {
-          await storeProtectedLinkContinuation(pending, sessionRef.current.sessionBinding);
+          await linkStorage.store(pending, sessionRef.current.sessionBinding);
         } catch {
           reportContinuationStorageFailure();
           return;
         }
+        if (!mounted.current) return;
         protectedLinkStatePresent.current = true;
         setPendingProtectedLink(pending);
         setActiveEntry("profile");
@@ -214,16 +241,17 @@ function ConsumerApp() {
     }
     setSelectedPublicContentId(decision.target.id);
     setRouteStack(replaceConsumerRouteStack("public-content-detail"));
-  }, [clearProtectedLinkState, linkReplayGuard, reportContinuationStorageFailure, resumeProtectedLink]);
+  }, [clearProtectedLinkState, linkReplayGuard, linkStorage, reportContinuationStorageFailure, resumeProtectedLink]);
 
   useEffect(() => {
+    if (session.operation === "sign-out") return;
     const continuation = resolveConsumerProtectedLinkContinuation(pendingProtectedLink, session.status);
     if (continuation.status !== "ready" || continuationInFlight.current === continuation.pending.rawUrl) return;
     continuationInFlight.current = continuation.pending.rawUrl;
     let active = true;
-    void consumeProtectedLinkContinuation(continuation.pending.rawUrl, session.sessionBinding)
+    void linkStorage.consume(() => active && mounted.current, continuation.pending.rawUrl, session.sessionBinding)
       .then((result) => {
-        if (!active) return;
+        if (!active || !mounted.current) return;
         continuationInFlight.current = null;
         if (result.status === "ready") {
           resumeProtectedLink(result.pending);
@@ -251,13 +279,14 @@ function ConsumerApp() {
         reportContinuationStorageFailure();
       });
     return () => { active = false; };
-  }, [pendingProtectedLink, reportContinuationStorageFailure, resumeProtectedLink, session.sessionBinding, session.status]);
+  }, [linkStorage, pendingProtectedLink, reportContinuationStorageFailure, resumeProtectedLink, session.operation, session.sessionBinding, session.status]);
 
   useEffect(() => {
+    if (session.operation === "sign-out") return;
     let active = true;
     void (async () => {
       try {
-        const stored = await readProtectedLinkContinuation();
+        const stored = await linkStorage.read();
         if (active && stored.status === "ready") {
           protectedLinkStatePresent.current = true;
           setPendingProtectedLink(stored.pending);
@@ -268,7 +297,7 @@ function ConsumerApp() {
         if (active) reportContinuationStorageFailure();
       }
       try {
-        const url = await Linking.getInitialURL();
+        const url = await readInitialUrl();
         if (active && url) await handleIncomingUrl(url);
       } catch {
         if (active) {
@@ -284,7 +313,7 @@ function ConsumerApp() {
       active = false;
       linkSubscription.remove();
     };
-  }, [handleIncomingUrl, reportContinuationStorageFailure]);
+  }, [handleIncomingUrl, linkStorage, readInitialUrl, reportContinuationStorageFailure, session.operation === "sign-out"]);
 
   useEffect(() => {
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {

@@ -1,0 +1,13 @@
+import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
+
+// Exercise the actual mobile TSX/hooks with the repository's installed DOM test renderer.
+// Native SDKs are replaced only at their platform boundary; this is not device evidence.
+export default defineConfig({
+  resolve: { alias: {
+    "react-native": fileURLToPath(new URL("./native-test-boundary.tsx", import.meta.url)),
+    react: fileURLToPath(new URL("../../../node_modules/react", import.meta.url)),
+  } },
+  esbuild: { jsx: "automatic" },
+  test: { environment: "jsdom", include: ["apps/mobile/tests/*.test.tsx"], fileParallelism: false },
+});
