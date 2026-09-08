@@ -7,6 +7,8 @@ export default defineConfig({
     // execute native ESM fixtures and file URLs without the jsdom transform layer.
     exclude: [
       ...configDefaults.exclude,
+      // Handoff and release snapshots are fixture inputs, not additional suites.
+      '.tmp/**',
       'tests/e2e/**',
       // Runs next in test:unit with its explicit native boundary and DOM renderer.
       'apps/mobile/tests/**',
