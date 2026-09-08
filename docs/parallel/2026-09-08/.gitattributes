@@ -3,3 +3,4 @@ B8-mobile-upload-manifest.json text eol=lf
 device-candidate-resume-v3.txt text eol=lf
 device-candidate-resume-v3-permissions.txt text eol=lf
 device-candidate-resume-credentials.txt text eol=lf
+device-candidate-activate-nginx-v4.txt text eol=lf

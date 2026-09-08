@@ -1,0 +1,491 @@
+{
+  "format": "ido-candidate-nginx-logs-v4-delivery-receipt",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "status": "local-validation-complete-awaiting-target-activation",
+  "targetObservation": {
+    "source": "user screenshot codex-clipboard-0a0f6acc-5bb4-476e-9705-986c19bdc258.png",
+    "checkedDirectories": 21,
+    "onlyFailure": {
+      "path": "/var/log",
+      "uid": 0,
+      "gid": 104,
+      "owner": "root",
+      "group": "syslog",
+      "mode": "0775",
+      "directory": true,
+      "symlink": false
+    },
+    "candidateAccessLog": "absent",
+    "activationBackup": "absent",
+    "candidateService": {
+      "ActiveState": "active",
+      "SubState": "running",
+      "Result": "success"
+    },
+    "nginxService": {
+      "ActiveState": "active",
+      "SubState": "running",
+      "Result": "success"
+    }
+  },
+  "delivery": {
+    "format": "ido-nginx-entry-fix-v4",
+    "executionId": "34bcd68236c945dcaa6c181b1d505867",
+    "archive": {
+      "path": "docs/parallel/2026-09-08/ido-nginx-entry-fix-v4.zip",
+      "bytes": 11068,
+      "sha256": "4d9e4e0240ed611e7cc7df607d6f2dbaf5a47c18759929126254c748753652b2"
+    },
+    "files": {
+      "activate-nginx-logs-v4.py": {
+        "bytes": 30596,
+        "sha256": "f15243bd87b37f9afc8cf0b3b1602812b5a76483e19179c67c1af9ba026dfaba"
+      },
+      "README.md": {
+        "bytes": 1812,
+        "sha256": "ddab62f8179a6ce66bde23911128dfe6c70ddb60da403ea61caf5221a8f36dc8"
+      }
+    },
+    "command": {
+      "path": "docs/parallel/2026-09-08/device-candidate-activate-nginx-v4.txt",
+      "sha256": "5f4ed894b4c58c61f8984ba5ce946afb4ab2ac4eceb6f740b4863a0be8694b9d"
+    },
+    "remoteExecuted": false,
+    "deploymentReady": false,
+    "realDeviceVerified": false
+  },
+  "evidence": {
+    "implementationHandoff": {
+      "path": ".tmp/device-candidate-delivery-v3-34bcd/nginx-logs-v4-handoff.json",
+      "sha256": "c722bd7eb9b9231f53c4c58017a19ecf93aaa5127f9d943b3490da5f48cd7b5a",
+      "result": {
+        "format": "ido-nginx-private-logs-v4-handoff-v1",
+        "file": "activate-nginx-logs-v4.py",
+        "sha256": "f15243bd87b37f9afc8cf0b3b1602812b5a76483e19179c67c1af9ba026dfaba",
+        "bytes": 30596,
+        "status": "frozen-local-validation-passed-independent-review-pending",
+        "baseHelperSha256": "474d4c7c62de0fcd3f3babf56502f15faa268f7bcd7bc41accac2bf6f291d934",
+        "publicManifestSha256": "54e61802834d042f52932e908f7f0eb0b329f233b9515f96bed8c0cac48e122e",
+        "candidateLog": "/var/lib/ido-mobile-candidate-nginx-logs-34bcd68236c945dcaa6c181b1d505867/access.log",
+        "candidateLogDirectoryMode": "root:adm 0751",
+        "candidateLogInitialMode": "root:adm 0640",
+        "rotationCreate": "0640 <fixed-original-nginx-worker> adm",
+        "rotationPath": "/etc/logrotate.d/ido-mobile-candidate-logs-34bcd68236c945dcaa6c181b1d505867",
+        "derivedFragments": {
+          "server": {
+            "source": "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.server.conf.example",
+            "sourceSha256": "82d26a3da55004f4701d535efd328b1f954cdcd47481d060f842491e0ba2d0de",
+            "path": "/etc/nginx/ido-mobile-candidate/nginx-candidate.server.34bcd68236c945dcaa6c181b1d505867.logs-v4.conf",
+            "sha256": "c4a1c5b573d28e87b79a2b643c10f2e165774bf1a5b58f7ce6df8a1ec19c97a0",
+            "replacements": 1
+          },
+          "locations": {
+            "source": "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.locations.conf.example",
+            "sourceSha256": "626f83c57addbd6463a31b78c9e04002a6e54f85047bcc085081c29d92ebabfe",
+            "path": "/etc/nginx/ido-mobile-candidate/nginx-candidate.locations.34bcd68236c945dcaa6c181b1d505867.logs-v4.conf",
+            "sha256": "fadece310e99f58c8567c86dcb9a90a0977c095b6a9f9f99de39822d457a0447",
+            "replacements": 3
+          },
+          "static": {
+            "source": "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.static.conf.example",
+            "sourceSha256": "4108e280b29be5549e31839fdde588bf1071d02fc77e8714ca095945099b1619",
+            "path": "/etc/nginx/ido-mobile-candidate/nginx-candidate.static.34bcd68236c945dcaa6c181b1d505867.logs-v4.conf",
+            "sha256": "84ba2a7294d6fd417c8918afb0236085301a93b5aace62a05c89a362af2651c7",
+            "replacements": 1
+          }
+        },
+        "httpFragmentUnchanged": true,
+        "legacyReadOnlyException": {
+          "path": "/var/log",
+          "uid": 0,
+          "gid": 104,
+          "group": "syslog",
+          "mode": "0775",
+          "scope": "existing error-log parent metadata only; never used for candidate file writes"
+        },
+        "windowsProof": ".tmp/nginx-device-proof-a95730b576e64f77a0cbc6dffee9fe9a/result.json",
+        "windowsAssertions": 32,
+        "linuxProof": ".tmp/device-candidate-delivery-v3-34bcd/nginx-linux-files-v4-report.json",
+        "linuxAssertions": 39,
+        "targetExecuted": false,
+        "realDeviceVerified": false,
+        "oldHelperAndInstalledPublicPackageUnchanged": true,
+        "rollback": "Restore original main/site bytes and reload; retain candidate log directory, derived fragments, and exact candidate rotation rule; keep candidate services and data.",
+        "limitations": [
+          "Windows nginx fixture omits Linux-only disable_symlinks; public source fragment unchanged.",
+          "Actual nginx -s reopen and file rotation verified on Windows; POSIX owner/mode and file transactions verified separately in WSL. No Linux nginx binary was available or installed.",
+          "Existing legacy error logs may contain request context; helper reads only their metadata, not content.",
+          "nginx -s reopen was executed by the Windows binary; this is not a real Linux USR1/logrotate service acceptance result."
+        ],
+        "firstFixtureFailure": {
+          "report": ".tmp/nginx-device-proof-0ecfd7199c0b4aa7998bdb021ca4b132/result.json",
+          "cause": "Legacy log assertion originally included pre-binding and reload-transition probes handled by old workers.",
+          "fixScope": "Fixture assertion starts from the legacy log byte offset after postflight confirms the new configuration; helper source unchanged.",
+          "ownedListenersClosed": true
+        },
+        "legacyAccessExclusionEvidence": "Steady-state synthetic candidate requests only, after postflight confirmation; does not establish that every old worker stopped writing during reload transition."
+      }
+    },
+    "linuxFiles": {
+      "path": ".tmp/device-candidate-delivery-v3-34bcd/nginx-linux-files-v4-report.json",
+      "sha256": "4b6c36a03d2c0ab78009c527f3075f55d97b2b1c5353523f15f2caa1e6533589",
+      "result": {
+        "status": "passed",
+        "scope": "WSL-root-isolated-files-only",
+        "sourceSha256": "f15243bd87b37f9afc8cf0b3b1602812b5a76483e19179c67c1af9ba026dfaba",
+        "sourceUnchanged": true,
+        "checks": [
+          "exact-root-syslog104-0775-metadata-exception-only",
+          "generic-directory-and-content-reader-stay-strict-no-legacy-mutation",
+          "wrong-owner-rejected-without-repair",
+          "wrong-group-rejected-without-repair",
+          "world-writable-rejected-without-repair",
+          "syslog-name-must-resolve-to-observed104",
+          "writable-child-cannot-inherit-ancestor-exception",
+          "sibling-prefix-and-dotdot-escape-rejected",
+          "legacy-ancestor-symlink-rejected",
+          "three-derived-fragments-exactly-five-path-replacements",
+          "derived-files-root0644-real-readback",
+          "derived-content-and-mode-drift-rejected",
+          "dedicated-rotation-keeps-worker-adm0640-and-new-log-only",
+          "rotation-worker-directive-injection-rejected",
+          "fragment-and-rotation-preparation-never-touch-old-log-directory",
+          "new-public-sibling-passes-old-uid1000-directory-untouched",
+          "root700-directory-root600-backups",
+          "preexisting-temp-refused-preserved",
+          "actual-both-files-replaced",
+          "rollback-restores-both-byte-streams-and644-640-modes",
+          "rollback-command-order-recorded-no-service-call",
+          "root600-rollback-journal",
+          "backup-drift-refused-before-either-overwrite",
+          "current-file-drift-refused-before-either-overwrite",
+          "own-temp-cleaned-after-rename-failure",
+          "activation-success-legacy-log-metadata-and-contents-unchanged",
+          "activation-success-real-root-adm0751-log-root-adm0640-despite-umask077",
+          "activation-derived-and-rotate-files-explicit0644",
+          "explicit-rollback-restores-config-and-preserves-legacy-logs",
+          "rollback-retains-only-new-candidate-log-rule-fragments-for-review",
+          "activation-preparation-failure-legacy-log-metadata-and-contents-unchanged",
+          "activation-preparation-failure-real-root-adm0751-log-root-adm0640-despite-umask077",
+          "activation-preparation-failure-original-config-bytes-preserved-or-restored",
+          "activation-preparation-failure-failure-journal-reports-retained-files",
+          "preparation-failure-never-reloads",
+          "activation-syntax-failure-legacy-log-metadata-and-contents-unchanged",
+          "activation-syntax-failure-real-root-adm0751-log-root-adm0640-despite-umask077",
+          "activation-syntax-failure-original-config-bytes-preserved-or-restored",
+          "activation-syntax-failure-failure-journal-reports-retained-files"
+        ],
+        "checkCount": 39,
+        "realFilesystemOperations": true,
+        "nginxOrSystemctlExecuted": false,
+        "syntheticConfigOnly": true,
+        "realLegacyLogDirectoryAccessed": false,
+        "fixtureRemoved": true,
+        "remoteExecuted": false
+      }
+    },
+    "windowsNginx": {
+      "path": ".tmp/nginx-device-proof-a95730b576e64f77a0cbc6dffee9fe9a/result.json",
+      "sha256": "f28266faf64196cfd30c98a12515eb49fb32e82258022aa958c4b8c82f6fc801",
+      "result": {
+        "format": "ido-nginx-logs-v4-local-proof-v1",
+        "sourceSha256": "f15243bd87b37f9afc8cf0b3b1602812b5a76483e19179c67c1af9ba026dfaba",
+        "output": "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\nginx-device-proof-a95730b576e64f77a0cbc6dffee9fe9a",
+        "checks": [
+          {
+            "name": "all-five-log-paths-derived-exactly",
+            "passed": true
+          },
+          {
+            "name": "v3-manifest-and-four-fragment-hashes",
+            "passed": true
+          },
+          {
+            "name": "v3-static-alias-new-public-root",
+            "passed": true
+          },
+          {
+            "name": "v4-generated-three-derived-and-one-original-include",
+            "passed": true
+          },
+          {
+            "name": "preserves-legacy-log-path-adds-condition",
+            "passed": true
+          },
+          {
+            "name": "only-https-server-has-three-includes",
+            "passed": true
+          },
+          {
+            "name": "http-gets-one-map-include",
+            "passed": true
+          },
+          {
+            "name": "original-real-nginx-test",
+            "passed": true
+          },
+          {
+            "name": "owned-real-nginx-ready",
+            "passed": true
+          },
+          {
+            "name": "old-three-paths-available",
+            "passed": true
+          },
+          {
+            "name": "actual-loopback-edge-preflight",
+            "passed": true
+          },
+          {
+            "name": "generated-real-nginx-test",
+            "passed": true
+          },
+          {
+            "name": "actual-activation-reload",
+            "passed": true
+          },
+          {
+            "name": "postreload-old-three-paths-unchanged",
+            "passed": true
+          },
+          {
+            "name": "actual-static-full-body-and-sha",
+            "passed": true
+          },
+          {
+            "name": "live-candidate-health-oidc-ready",
+            "passed": true
+          },
+          {
+            "name": "real-candidate-request-with-synthetic-sensitive-fields",
+            "passed": true
+          },
+          {
+            "name": "candidate-log-only-seven-safe-fields",
+            "passed": true
+          },
+          {
+            "name": "candidate-log-omits-request-secrets",
+            "passed": true
+          },
+          {
+            "name": "legacy-access-log-excludes-candidate-requests",
+            "passed": true
+          },
+          {
+            "name": "actual-nginx-usr1-reopen-command",
+            "passed": true
+          },
+          {
+            "name": "actual-nginx-writes-new-file-after-rotation",
+            "passed": true
+          },
+          {
+            "name": "reopened-worker-no-longer-writes-rotated-file",
+            "passed": true
+          },
+          {
+            "name": "new-log-retains-safe-fields-after-reopen",
+            "passed": true
+          },
+          {
+            "name": "invalid-replacement-real-nginx-test-fails",
+            "passed": true
+          },
+          {
+            "name": "failed-test-did-not-reload",
+            "passed": true
+          },
+          {
+            "name": "restored-real-nginx-test",
+            "passed": true
+          },
+          {
+            "name": "actual-rollback-reload",
+            "passed": true
+          },
+          {
+            "name": "rollback-removes-candidate-routing",
+            "passed": true
+          },
+          {
+            "name": "rollback-keeps-old-three-paths",
+            "passed": true
+          },
+          {
+            "name": "rollback-retains-owned-candidate-log-files",
+            "passed": true
+          },
+          {
+            "name": "owned-listeners-closed",
+            "passed": true
+          }
+        ],
+        "passed": true,
+        "targetExecuted": false,
+        "realDeviceVerified": false,
+        "fixture": "existing verifier CA/certificate/helpers, actual pinned Windows nginx; synthetic loopback TLS only",
+        "limitations": [
+          "Linux disable_symlinks directive omitted only in Windows fixture; target fragment unchanged.",
+          "systemctl/pinned-original-hash/ownership are separately covered by Linux filesystem fixture.",
+          "Actual reopen uses nginx -s reopen; this Windows fixture does not prove POSIX worker ownership or execute logrotate."
+        ]
+      }
+    },
+    "retainedFirstFixtureFailure": {
+      "path": ".tmp/nginx-device-proof-0ecfd7199c0b4aa7998bdb021ca4b132/result.json",
+      "sha256": "0741a3d41700443ce982513f3c85d01fe3434c39e12da43760225cbfe616d62f",
+      "result": {
+        "format": "ido-nginx-logs-v4-local-proof-v1",
+        "sourceSha256": "f15243bd87b37f9afc8cf0b3b1602812b5a76483e19179c67c1af9ba026dfaba",
+        "output": "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\nginx-device-proof-0ecfd7199c0b4aa7998bdb021ca4b132",
+        "checks": [
+          {
+            "name": "all-five-log-paths-derived-exactly",
+            "passed": true
+          },
+          {
+            "name": "v3-manifest-and-four-fragment-hashes",
+            "passed": true
+          },
+          {
+            "name": "v3-static-alias-new-public-root",
+            "passed": true
+          },
+          {
+            "name": "v4-generated-three-derived-and-one-original-include",
+            "passed": true
+          },
+          {
+            "name": "preserves-legacy-log-path-adds-condition",
+            "passed": true
+          },
+          {
+            "name": "only-https-server-has-three-includes",
+            "passed": true
+          },
+          {
+            "name": "http-gets-one-map-include",
+            "passed": true
+          },
+          {
+            "name": "original-real-nginx-test",
+            "passed": true
+          },
+          {
+            "name": "owned-real-nginx-ready",
+            "passed": true
+          },
+          {
+            "name": "old-three-paths-available",
+            "passed": true
+          },
+          {
+            "name": "actual-loopback-edge-preflight",
+            "passed": true
+          },
+          {
+            "name": "generated-real-nginx-test",
+            "passed": true
+          },
+          {
+            "name": "actual-activation-reload",
+            "passed": true
+          },
+          {
+            "name": "postreload-old-three-paths-unchanged",
+            "passed": true
+          },
+          {
+            "name": "actual-static-full-body-and-sha",
+            "passed": true
+          },
+          {
+            "name": "live-candidate-health-oidc-ready",
+            "passed": true
+          },
+          {
+            "name": "real-candidate-request-with-synthetic-sensitive-fields",
+            "passed": true
+          },
+          {
+            "name": "candidate-log-only-seven-safe-fields",
+            "passed": true
+          },
+          {
+            "name": "candidate-log-omits-request-secrets",
+            "passed": true
+          },
+          {
+            "name": "legacy-access-log-excludes-candidate-requests",
+            "passed": false
+          },
+          {
+            "name": "owned-listeners-closed",
+            "passed": true
+          }
+        ],
+        "passed": false,
+        "targetExecuted": false,
+        "realDeviceVerified": false,
+        "fixture": "existing verifier CA/certificate/helpers, actual pinned Windows nginx; synthetic loopback TLS only",
+        "limitations": [
+          "Linux disable_symlinks directive omitted only in Windows fixture; target fragment unchanged.",
+          "systemctl/pinned-original-hash/ownership are separately covered by Linux filesystem fixture.",
+          "Actual reopen uses nginx -s reopen; this Windows fixture does not prove POSIX worker ownership or execute logrotate."
+        ]
+      }
+    }
+  },
+  "independentReview": {
+    "status": "passed",
+    "completedAfterImplementationHandoffSnapshot": true,
+    "scope": "helper diff, exact log metadata exception, derived paths, rollback, worker reopen, archive and final activation command"
+  },
+  "unchanged": {
+    "oldSystemLogDirectoryPermissions": true,
+    "oldPublicHelper": true,
+    "installedPublicManifestAndFiles": true,
+    "candidateAccountsAndDatabase": true,
+    "mobileArtifacts": true
+  },
+  "newPaths": {
+    "log": "/var/lib/ido-mobile-candidate-nginx-logs-34bcd68236c945dcaa6c181b1d505867/access.log",
+    "rotation": "/etc/logrotate.d/ido-mobile-candidate-logs-34bcd68236c945dcaa6c181b1d505867",
+    "derivedFragments": {
+      "server": {
+        "source": "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.server.conf.example",
+        "sourceSha256": "82d26a3da55004f4701d535efd328b1f954cdcd47481d060f842491e0ba2d0de",
+        "path": "/etc/nginx/ido-mobile-candidate/nginx-candidate.server.34bcd68236c945dcaa6c181b1d505867.logs-v4.conf",
+        "sha256": "c4a1c5b573d28e87b79a2b643c10f2e165774bf1a5b58f7ce6df8a1ec19c97a0",
+        "replacements": 1
+      },
+      "locations": {
+        "source": "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.locations.conf.example",
+        "sourceSha256": "626f83c57addbd6463a31b78c9e04002a6e54f85047bcc085081c29d92ebabfe",
+        "path": "/etc/nginx/ido-mobile-candidate/nginx-candidate.locations.34bcd68236c945dcaa6c181b1d505867.logs-v4.conf",
+        "sha256": "fadece310e99f58c8567c86dcb9a90a0977c095b6a9f9f99de39822d457a0447",
+        "replacements": 3
+      },
+      "static": {
+        "source": "/srv/ido-mobile-candidate-v1/nginx/nginx-candidate.static.conf.example",
+        "sourceSha256": "4108e280b29be5549e31839fdde588bf1071d02fc77e8714ca095945099b1619",
+        "path": "/etc/nginx/ido-mobile-candidate/nginx-candidate.static.34bcd68236c945dcaa6c181b1d505867.logs-v4.conf",
+        "sha256": "84ba2a7294d6fd417c8918afb0236085301a93b5aace62a05c89a362af2651c7",
+        "replacements": 1
+      }
+    }
+  },
+  "limitations": [
+    "Windows nginx fixture omits Linux-only disable_symlinks; public source fragment unchanged.",
+    "Actual nginx -s reopen and file rotation verified on Windows; POSIX owner/mode and file transactions verified separately in WSL. No Linux nginx binary was available or installed.",
+    "Existing legacy error logs may contain request context; helper reads only their metadata, not content.",
+    "nginx -s reopen was executed by the Windows binary; this is not a real Linux USR1/logrotate service acceptance result.",
+    "Steady-state synthetic candidate requests only, after postflight confirmation; does not establish that every old worker stopped writing during reload transition."
+  ],
+  "runtimeReference": "https://nginx.org/en/docs/control.html#logs",
+  "remoteFixExecuted": false,
+  "publicInternetVerified": false,
+  "realDeviceVerified": false,
+  "deploymentReady": false
+}

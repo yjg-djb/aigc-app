@@ -1,0 +1,38 @@
+(
+set -e
+python3 -I -B - <<'IDO_NGINX_V4_DELIVERY'
+import hashlib,io,json,os,pwd,socket,stat,sys,zipfile
+from pathlib import Path
+code='NGINX_V4_TARGET_MISMATCH'
+try:
+ assert sys.platform=='linux' and socket.gethostname().split('.')[0]=='ido-staging-app-01' and pwd.getpwuid(os.geteuid()).pw_name=='ecs-user'
+ root=Path('/home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867')
+ code='NGINX_V4_UPLOAD_DIRECTORY'
+ assert root.resolve()==root and root.is_dir() and root.lstat().st_uid==os.geteuid() and not root.lstat().st_mode&0o022
+ code='NGINX_V4_ZIP_MISSING_OR_UNREADABLE'
+ fd=os.open(root/'ido-nginx-entry-fix-v4.zip',os.O_RDONLY|os.O_NOFOLLOW)
+ with os.fdopen(fd,'rb') as stream:
+  code='NGINX_V4_ZIP_SIZE_OR_TYPE'
+  info=os.fstat(stream.fileno());assert stat.S_ISREG(info.st_mode) and info.st_size==11068
+  raw=stream.read(11069)
+ code='NGINX_V4_ZIP_HASH'
+ assert len(raw)==11068 and hashlib.sha256(raw).hexdigest()=='4d9e4e0240ed611e7cc7df607d6f2dbaf5a47c18759929126254c748753652b2'
+ code='NGINX_V4_ZIP_MEMBERS'
+ names=['activate-nginx-logs-v4.py','README.md']
+ with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+  assert archive.namelist()==names and all(stat.S_ISREG(archive.getinfo(n).external_attr>>16) for n in names)
+  files={n:archive.read(n) for n in names}
+ code='NGINX_V4_EXTRACTION_ALREADY_EXISTS'
+ target=root/'nginx-logs-v4';assert not target.exists() and not target.is_symlink()
+ code='NGINX_V4_EXTRACTION_FAILED'
+ target.mkdir(mode=0o700)
+ for name,value in files.items():
+  fd=os.open(target/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+  with os.fdopen(fd,'wb') as stream:stream.write(value);stream.flush();os.fsync(stream.fileno())
+ print(json.dumps({'status':'nginx-fix-files-verified','fileCount':2,'nginxChanged':False}))
+except Exception:
+ print(json.dumps({'status':'nginx-fix-delivery-stopped','code':code,'stopHere':True}));sys.exit(1)
+IDO_NGINX_V4_DELIVERY
+cd /home/ecs-user/ido-device-upload-34bcd68236c945dcaa6c181b1d505867/nginx-logs-v4
+sudo -n /usr/bin/python3 -I -B activate-nginx-logs-v4.py --activate
+)
