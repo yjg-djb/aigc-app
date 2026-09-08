@@ -11,9 +11,11 @@ import { createPostgresAlipayRefundBusinessRepository } from "../../server/stora
 import { createPostgresAlipayRefundOperationsRepository } from "../../server/storage/postgres/alipay-refund-operations-repository.ts";
 import { createPostgresPhysicalCommerceCandidateRepository } from "../../server/storage/postgres/physical-commerce-candidate-repository.ts";
 import type { PhysicalCommerceRepositories } from "../../server/orchestration/physical-commerce-candidate.ts";
+import { createPostgresPhysicalCommerceQueryClaim } from "../../server/storage/postgres/physical-commerce-candidate-query-repository.ts";
 
 export function physicalCommerceRepositories(database: Database): PhysicalCommerceRepositories {
   return {
+    claimOriginalQueryJob: createPostgresPhysicalCommerceQueryClaim(database),
     payments: createPostgresPhysicalCommercePaymentRepository(database, { deploymentScope: "synthetic-physical-d", providerCode: "unconfigured" }),
     refundRouting: createPostgresPhysicalCommerceCandidateRepository(database),
     wechatpay: { payments: createPostgresWechatpayPrepayRepository(database), refunds: {

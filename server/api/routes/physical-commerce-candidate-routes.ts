@@ -2,9 +2,18 @@ import { createPaymentRoutes } from "./payment-routes.ts";
 import { createAlipayPaymentCandidateRoutes } from "./alipay-payment-candidate-routes.ts";
 import { createWechatpayRefundCandidateRoutes } from "./wechatpay-refund-candidate-routes.ts";
 import { createAlipayRefundCandidateRoutes } from "./alipay-refund-candidate-routes.ts";
-import type { PhysicalCommerceCandidate } from "../../orchestration/physical-commerce-candidate.ts";
-
-type Dependencies = Omit<Parameters<typeof createPaymentRoutes>[0], "service"> & { readonly candidate: PhysicalCommerceCandidate | null };
+type PaymentDependencies = Parameters<typeof createPaymentRoutes>[0];
+type Principal = Awaited<ReturnType<PaymentDependencies["authenticate"]>>;
+type Provider = "wechatpay" | "alipay";
+type Dependencies = Omit<PaymentDependencies, "service"> & { readonly candidate: {
+  readonly service: PaymentDependencies["service"];
+  readonly actions: { read(principal: Principal, orderId: unknown, key: unknown, expectedProvider?: Provider): Promise<unknown> };
+  readonly refunds: {
+    readonly wechatpay: Parameters<typeof createWechatpayRefundCandidateRoutes<Principal>>[0]["candidate"];
+    readonly alipay: Parameters<typeof createAlipayRefundCandidateRoutes<Principal>>[0]["candidate"];
+  };
+  readonly refundAdmin: { provider(principal: Principal, kind: "after_sale" | "refund", id: string): Promise<Provider> };
+} | null };
 /** Register once instead of chaining two catch-all payment candidate routers. */
 export function createPhysicalCommerceCandidateRoutes(dependencies: Dependencies) {
   const { candidate, authenticate, send } = dependencies;

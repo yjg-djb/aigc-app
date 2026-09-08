@@ -1,10 +1,9 @@
 import type { Database } from "../../core/database.ts";
 import { paymentError } from "../../context/payment.ts";
-import type { PhysicalCommerceRepositories } from "../../orchestration/physical-commerce-candidate.ts";
 
 /** Routing hints only. Selected channel repositories recheck all bindings under their own locks. */
-export function createPostgresPhysicalCommerceCandidateRepository(database: Database): PhysicalCommerceRepositories["refundRouting"] {
-  return { resolve(actorId, kind, id) {
+export function createPostgresPhysicalCommerceCandidateRepository(database: Database) {
+  return { resolve(actorId: string, kind: "after_sale" | "refund", id: string): Promise<string> {
     return database.run(async tx => {
       const admins = await tx.query(`select p.id from profiles p join account_roles r on r.user_id=p.id
         where p.id=$1::uuid and p.account_status='active' and r.role='admin' and r.active=true for share of p,r`, [actorId]);

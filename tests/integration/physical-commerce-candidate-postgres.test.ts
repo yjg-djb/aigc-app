@@ -14,6 +14,9 @@ import { createWechatpayCandidateFixture } from "../fixtures/wechatpay-candidate
 import { createAlipayCandidateFixture } from "../fixtures/alipay-candidate.ts";
 import { createWechatpayRefundBusinessFixture } from "../fixtures/wechatpay-refund-business-contracts.ts";
 import { createAlipayRefundBusinessFixture } from "../fixtures/alipay-refund-business-contracts.ts";
+import { createPhysicalCommerceCandidateScheduler } from "../../server/orchestration/physical-commerce-candidate-scheduler.ts";
+import { paymentFingerprint } from "../../server/context/payment.ts";
+import { createPostgresPhysicalCommercePaymentRepository } from "../../server/storage/postgres/physical-commerce-candidate-payment-repository.ts";
 
 const databaseUrl = process.env.PHYSICAL_D_DATABASE_URL;
 const suite = databaseUrl ? describe : describe.skip;
@@ -136,5 +139,94 @@ suite.sequential("physical commerce isolated PG and loopback HTTP (synthetic pro
     await database.query("update account_roles set active=false where user_id=$1::uuid", [admin.accountId]);
     expect((await call(`/api/admin/physical-refunds/${refundId}`, "GET", undefined, undefined, "admin")).status).toBe(403);
     expect(fixture.calls).toEqual([]);
+  });
+  it("merchant-scoped collection jobs isolate claim failure, preserve foreign jobs and recover originals in a fresh scheduler", async () => {
+    wx = createWechatpayCandidateFixture(); ali = createAlipayCandidateFixture();
+    options = { ...options, wechatpay: { ...options.wechatpay, ...wx.options }, alipay: { ...options.alipay, ...ali.options } };
+    candidate = createPhysicalCommerceCandidate(repositories, options)!;
+    const targets = [];
+    for (const provider of ["wechatpay", "alipay"] as const) {
+      const target = await order(), key = randomUUID();
+      await call(`/api/orders/${target.orderId}/payment-intents`, "POST", { provider }, key);
+      targets.push({ ...target, payment: (await repositories.payments.intentByIdempotencyKey(principal.accountId, target.orderId, key))! });
+    }
+    const foreign = await order(), key = randomUUID(), fingerprint = paymentFingerprint({ orderId: foreign.orderId, provider: "wechatpay" });
+    const reserved = await repositories.payments.reserveIntent(principal.accountId, foreign.orderId, { provider: "wechatpay" }, key, fingerprint);
+    await repositories.payments.completeIntent(principal.accountId, reserved.attempt.id, key, fingerprint, { provider: "wechatpay", providerPaymentId: `1999999999:${reserved.attempt.id.replaceAll("-", "")}`, clientAction: {}, expiresAt: reserved.order.paymentDueAt });
+    // Only this task's isolated DB. Put unrelated synthetic work in the future for exact job assertions.
+    await database.query("update payment_query_jobs set next_attempt_at=now()+interval '1 day' where status in('scheduled','retry_wait')");
+    await database.query("update payment_query_jobs set next_attempt_at=now()-interval '1 minute' where payment_id=any($1::uuid[])", [[...targets.map(target => target.payment.id), reserved.attempt.id]]);
+    await database.query("update payment_query_jobs set status='leased',lease_owner='synthetic-dead-process',lease_until=now()-interval '1 minute',attempt_count=1 where payment_id=$1::uuid", [targets[0]!.payment.id]);
+    const broken = createPhysicalCommerceCandidate({ ...repositories, claimOriginalQueryJob: (...args) => {
+      if (args[2].includes("wechatpay")) throw new Error("Synthetic DB claim unavailable"); return repositories.claimOriginalQueryJob(...args);
+    } }, options)!;
+    const failed = await createPhysicalCommerceCandidateScheduler(broken, { workerId: "d-claim-failure" })!.runOnce();
+    expect(failed.results[0]!.status).toBe("rejected");
+    expect(failed.results[1]).toMatchObject({ status: "fulfilled", value: { outcome: "succeeded" } });
+    const resumed = createPhysicalCommerceCandidate(physicalCommerceRepositories(database), options)!;
+    const cycle = await createPhysicalCommerceCandidateScheduler(resumed, { workerId: "d-restarted" })!.runOnce();
+    expect(cycle.results[0]).toMatchObject({ status: "fulfilled", value: { outcome: "succeeded" } });
+    expect((await database.query("select attempt_count,status from payment_query_jobs where payment_id=$1::uuid", [targets[0]!.payment.id])).rows[0]).toEqual({ attempt_count: 2, status: "completed" });
+    expect((await database.query("select attempt_count,status from payment_query_jobs where payment_id=$1::uuid", [reserved.attempt.id])).rows[0]).toEqual({ attempt_count: 0, status: "scheduled" });
+    for (const target of targets) expect((await repositories.payments.authority(principal.accountId, target.orderId))?.order.paymentStatus).toBe("paid");
+  });
+  it("both refunds survive unknown sends and scheduler restart, query only original refunds and settle exactly once", async () => {
+    const context = () => ({ database, repository: repositories.payments, userId: principal.accountId, storeId });
+    const merchantId = `19${Date.now().toString().slice(-8)}`, sellerId = `2088${Date.now().toString().slice(-12)}`;
+    const wf = await createWechatpayRefundBusinessFixture(context, order)("cancel_refund", 100, true, merchantId);
+    const af = await createAlipayRefundBusinessFixture(context, order)("cancel_refund", 100, true, sellerId);
+    const refundOptions: PhysicalCommerceCandidateOptions = { enabled: true,
+      wechatpay: { ...options.wechatpay, ...wf.options, refundNotifyUrl: wf.options.notifyUrl },
+      alipay: { ...options.alipay, ...af.options },
+    };
+    let elapsed = 0;
+    // Advance only the isolated fixture scheduler clock; retain real production wait policies.
+    const scheduled: Database = { ...database, run: operation => database.run(tx => operation({
+      query: ((sql: string, values?: readonly unknown[]) => tx.query(sql.replaceAll("clock_timestamp()", `(clock_timestamp()+interval '${elapsed} seconds')`), values)) as typeof tx.query,
+    })) };
+    const fresh = () => createPhysicalCommerceCandidate(physicalCommerceRepositories(scheduled), refundOptions)!;
+    candidate = fresh();
+    admin = wf.principal; const wa = await call(`/api/admin/after-sales/${wf.saleId}/physical-refund`, "POST", {}, wf.intent, "admin");
+    admin = af.principal; const aa = await call(`/api/admin/after-sales/${af.saleId}/physical-refund`, "POST", {}, af.intent, "admin");
+    expect([wa.status, aa.status]).toEqual([200, 200]);
+    wf.lose(); af.lose();
+    const first = await createPhysicalCommerceCandidateScheduler(candidate, { workerId: "d-refund-first" })!.runOnce();
+    expect(first.results.slice(2).map(result => result.value)).toEqual([
+      expect.objectContaining({ refundId: wa.data.refundId, status: "retry_wait" }), expect.objectContaining({ refundId: aa.data.refundId, status: "retry_wait" }),
+    ]);
+    // No receipt from either synthetic POST is treated as success or permission to send again.
+    expect(await wf.stock()).toBe(10); expect(await af.stock()).toBe(10);
+    elapsed = 40; wf.state("SUCCESS"); candidate = fresh();
+    const second = await createPhysicalCommerceCandidateScheduler(candidate, { workerId: "d-refund-restarted" })!.runOnce();
+    expect(second.results.slice(2).map(result => result.value)).toEqual([
+      expect.objectContaining({ refundId: wa.data.refundId, status: "completed" }), expect.objectContaining({ refundId: aa.data.refundId, status: "completed" }),
+    ]);
+    await createPhysicalCommerceCandidateScheduler(fresh(), { workerId: "d-refund-replay" })!.runOnce();
+    expect(wf.calls).toEqual(["POST", "GET"]); expect(af.calls).toEqual(["alipay.trade.refund", "alipay.trade.fastpay.refund.query"]);
+    for (const [fixture, refundId] of [[wf, wa.data.refundId], [af, aa.data.refundId]] as const) {
+      expect(await fixture.stock()).toBe(11);
+      expect((await database.query("select count(*)::int as count from store_settlement_entries where payment_refund_id=$1::uuid", [refundId])).rows[0]?.count).toBe(2);
+      expect((await database.query("select status from payment_refunds where id=$1::uuid", [refundId])).rows[0]?.status).toBe("succeeded");
+      admin = fixture.principal;
+      expect((await call(`/api/admin/physical-refunds/${refundId}`, "GET", undefined, undefined, "admin")).data.workStatus).toBe("completed");
+    }
+  });
+  it("original reservation binds app.account_id before owned row access in exactly one transaction executor", async () => {
+    const target = await order(); let runs = 0, bound = false;
+    const traced: Database = { ...database, run: operation => { runs++; return database.run(tx => operation({
+      query: (async (sql: string, values?: readonly unknown[]) => {
+        if (sql.startsWith("select id from orders")) {
+          const scope = (await tx.query<{ account: string }>("select current_setting('app.account_id',true) as account")).rows[0];
+          expect(scope?.account).toBe(principal.accountId); bound = true;
+        }
+        return tx.query(sql, values);
+      }) as typeof tx.query,
+    })); } };
+    const repo = createPostgresPhysicalCommercePaymentRepository(traced, { deploymentScope: "synthetic-d-scope", providerCode: "unconfigured" });
+    const key = randomUUID(), input = { provider: "wechatpay" }, fingerprint = paymentFingerprint({ orderId: target.orderId, ...input });
+    await repo.reserveOriginalIntent(principal.accountId, target.orderId, input, key, fingerprint);
+    expect(runs).toBe(1); expect(bound).toBe(true);
+    await database.query("update payments set status='failed',failure_code='SYNTHETIC_TERMINAL' where order_id=$1::uuid", [target.orderId]);
+    await expect(repo.reserveOriginalIntent(principal.accountId, target.orderId, { provider: "alipay" }, randomUUID(), "a".repeat(64))).rejects.toMatchObject({ code: "PHYSICAL_COMMERCE_NEW_INTENT_POLICY_REQUIRED" });
   });
 });

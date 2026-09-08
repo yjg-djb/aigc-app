@@ -16,6 +16,7 @@ export function physicalPaymentProvider(value: unknown): PhysicalPaymentProvider
   return value;
 }
 export interface PhysicalCommerceRepositories {
+  readonly claimOriginalQueryJob: (workerId: string, leaseSeconds: number, providers: readonly string[], scope: { readonly wechatpayMerchantId: string; readonly alipayAppId: string; readonly alipaySellerId: string }) => ReturnType<PaymentRepository["claimQueryJob"]>;
   readonly refundRouting: { resolve(actorId: string, kind: "after_sale" | "refund", id: string): Promise<string> };
   readonly payments: PaymentRepository & { reserveOriginalIntent: PaymentRepository["reserveIntent"] };
   readonly wechatpay: { readonly payments: Parameters<typeof createWechatpayPaymentCandidate>[1]; readonly refunds: Parameters<typeof createWechatpayRefundCandidate>[0] };
@@ -35,8 +36,11 @@ export function createPhysicalCommerceCandidate(repositories: PhysicalCommerceRe
   maintenance?: Parameters<typeof createWechatpayPaymentCandidate>[3]) {
   if (options?.enabled !== true) return null;
   if (typeof repositories.payments.reserveOriginalIntent !== "function") throw paymentError("原单预约边界未配置", 503, "PHYSICAL_COMMERCE_RESERVATION_REQUIRED");
-  const repository: PaymentRepository = { ...repositories.payments, reserveIntent: repositories.payments.reserveOriginalIntent };
+  if (typeof repositories.claimOriginalQueryJob !== "function") throw paymentError("原商户查单范围未配置", 503, "PHYSICAL_COMMERCE_QUERY_SCOPE_REQUIRED");
   const wx = { ...options.wechatpay }, ali = { ...options.alipay };
+  const queryScope = Object.freeze({ wechatpayMerchantId: wx.merchantId, alipayAppId: ali.appId, alipaySellerId: ali.sellerId });
+  const repository: PaymentRepository = { ...repositories.payments, reserveIntent: repositories.payments.reserveOriginalIntent,
+    claimQueryJob: (workerId, leaseSeconds, providers) => repositories.claimOriginalQueryJob(workerId, leaseSeconds, providers, queryScope) };
   const wechatpay = createWechatpayPaymentCandidate(repository, repositories.wechatpay.payments, wx, maintenance);
   const alipay = createAlipayPaymentCandidate(repository, repositories.alipay.payments, ali, maintenance);
   const payments = Object.freeze({ wechatpay, alipay });
