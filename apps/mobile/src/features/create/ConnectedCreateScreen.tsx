@@ -16,9 +16,11 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const configured = mobileApiConfiguration.status === "configured";
-  const tasks = useAiTaskRecovery(configured ? boundary.binding : null);
   const [draftBinding, setDraftBinding] = useState<string | null>(null);
   if (draftBinding !== null && draftBinding !== boundary.binding) setDraftBinding(null);
+  const draftOpen = configured && boundary.binding !== null && draftBinding === boundary.binding;
+  // Opening the workspace hides the task view without discarding its authoritative reference.
+  const tasks = useAiTaskRecovery(configured ? boundary.binding : null, !draftOpen);
   const [form, setForm] = useState<{ binding: string | null; input: string; invalid: boolean }>({ binding: null, input: "", invalid: false });
   const input = form.binding === boundary.binding ? form.input : "";
   const invalid = form.binding === boundary.binding && form.invalid;
@@ -28,8 +30,8 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
     setForm({ binding: boundary.binding, input, invalid: reference === null });
     if (reference) tasks.openTask(reference);
   };
-  const openDraft = () => { tasks.pause(); setDraftBinding(boundary.binding); };
-  if (configured && boundary.binding && draftBinding === boundary.binding) {
+  const openDraft = () => { setDraftBinding(boundary.binding); };
+  if (draftOpen && boundary.binding) {
     return <AiDesignDraftWorkspace key={boundary.binding} binding={boundary.binding} onBack={() => setDraftBinding(null)} />;
   }
 

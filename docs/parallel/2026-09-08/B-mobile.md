@@ -54,3 +54,13 @@
 本线未执行根全量回归，由总控合并后统一进行。当前主 App 本次 Android/iOS Development/Release Build ID、签名安装包、设备型号/系统及本版本设备回归记录均未提供；没有新的主 App 设备验收证据。原生 SDK 准入、SafeArea 专项、原生返回手势与真实 VoiceOver/TalkBack 焦点、签名构建分发、商店/备案、真实 AI/付款/退款均未验且未操作。没有将旧 Spike、Expo Go、DOM renderer 或合成 HTTP 结果作为这些项目的通过证据。
 
 通过 `send_message_to_thread` 向总控任务 `01a0724e-5f13-7d10-a67a-c720d6fb54fa` 直接交付分支、提交顺序和验证范围，后续集成与真实设备/Build ID 缺口由总控汇总。
+
+## 追加复审修复：草稿子视图的任务可见性
+
+总控完整复审发现 `ConnectedCreateScreen` 条件显示草稿工作区后，任务 hook 仍挂载；仅手动 pause 不足以阻止 AppState 回前台后的自动恢复。专门的实际 ConnectedCreateScreen 装配测试在旧实现下复现：草稿仍打开时，前台回归后旧任务请求由 1 次增至 8 次（含轮询）。
+
+本追加提交仅扩展 `ConnectedCreateScreen.tsx`（总控明确授权）、`useAiTaskRecovery.ts`、`ScreenFocus.tsx` 的可见性边界：草稿打开状态作为 `visible=false` 传入任务 request gate，与根导航焦点和 AppState 相与。保留原任务引用与状态，打开草稿关闭读取作用域；后台再前台不重开。关闭草稿时才等待旧操作释放并 GET 恢复，没有 POST、创建任务或付款动作。
+
+新增 `apps/mobile/tests/connected-create-focus.test.tsx`，使用真实 ConnectedCreateScreen、任务 hook/controller/repository，仅替换子工作区展示和平台/HTTP边界；覆盖已有任务轮询、初始读取未返回两种情形。已更新专属 native fixture 以驱动组件的真实输入和按钮回调。
+
+追加后专用装配 **23/23**（此前 21 项全部保留，加 2 项 ConnectedCreateScreen 装配）；移动契约 **890/890**、移动严格类型、guardrail 与差异检查通过。追加文件 targeted ESLint **0 errors / 8 warnings**。本提交在 `bdd1e64` 之后合并，准确 hash 通过总控交付消息提供。上文 DOM renderer/合成边界、真实设备与 Build ID 未验范围均保持。

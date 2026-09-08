@@ -9,8 +9,8 @@ type Handle = { readonly controller: Controller; readonly binding: string; reado
 type Snapshot = { readonly binding: string | null; readonly state: AiTaskState };
 
 /** Read-only UI facade. Create/cancel/retry writes remain behind the unfinished Agent integration gate. */
-export function useAiTaskRecovery(binding: string | null) {
-  const activity = useScreenRequestGate();
+export function useAiTaskRecovery(binding: string | null, visible = true) {
+  const activity = useScreenRequestGate(visible);
   const { isActive } = activity;
   const currentBinding = useRef(binding);
   const handle = useRef<Handle | null>(null);

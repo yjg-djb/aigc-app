@@ -17,8 +17,9 @@ export function useScreenActivity() {
   return focused && foreground;
 }
 
-export function useScreenRequestGate() {
-  const active = useScreenActivity();
+export function useScreenRequestGate(visible = true) {
+  const screenActive = useScreenActivity();
+  const active = screenActive && visible;
   const [gate] = useState(() => createScreenRequestGate(mobileApi));
   const [focus, setFocus] = useState({ active, revision: 0 });
   if (focus.active !== active) setFocus({ active, revision: focus.revision + 1 });

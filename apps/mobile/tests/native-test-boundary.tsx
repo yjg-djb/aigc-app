@@ -24,6 +24,19 @@ export function View({ children, accessibilityElementsHidden, importantForAccess
 }) { return createElement("div", { "data-hidden": accessibilityElementsHidden, "data-accessibility": importantForAccessibility }, children); }
 export const SafeAreaView = View;
 export const KeyboardAvoidingView = View;
+export const ScrollView = View;
+export function Text({ children }: { children?: ReactNode }) { return createElement("span", null, children); }
+export function Pressable({ children, onPress, disabled }: { children?: ReactNode; onPress?: () => void; disabled?: boolean }) {
+  return createElement("button", { onClick: onPress, disabled }, children);
+}
+export function TextInput({ accessibilityLabel, value, onChangeText, onSubmitEditing }: {
+  accessibilityLabel?: string; value?: string; onChangeText?: (value: string) => void; onSubmitEditing?: () => void;
+}) {
+  return createElement("input", { "aria-label": accessibilityLabel, value,
+    onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value),
+    onKeyDown: (event: { key: string }) => { if (event.key === "Enter") onSubmitEditing?.(); },
+  });
+}
 export const StatusBar = Object.assign(() => null, { currentHeight: 0 });
 export const Platform = { OS: "ios", select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default };
 export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {}, hairlineWidth: 1 };
