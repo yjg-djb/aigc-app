@@ -1,3 +1,4 @@
+import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import {
   buildProductReviewSnapshot,
   encodeInventoryAlertCursor,
@@ -43,7 +44,7 @@ function product(row:Row): MerchantProduct {
 async function ensureActor(tx:QueryExecutor,principal:IdentityPrincipal):Promise<void> {
   await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6)
     on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,updated_at=now()`,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);
-  await tx.query(`insert into account_roles(user_id,role,active,source) values($1::uuid,$2,true,'identity_provider') on conflict(user_id,role) do update set active=true,updated_at=now()`,[principal.accountId,principal.role]);
+  await synchronizeIdentityRole(tx,principal.accountId,principal.role);
 }
 function mutationConflict():Error { return productGovernanceError("该操作标识已用于其他内容，请刷新后重试",409,"PRODUCT_MUTATION_IDEMPOTENCY_CONFLICT"); }
 async function mutationReplay(tx:QueryExecutor,input:{ actorId:string;storeId:string;action:string;key:string;fingerprint:string }):Promise<MerchantProduct|null> {

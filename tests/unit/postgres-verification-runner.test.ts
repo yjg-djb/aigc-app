@@ -13,7 +13,7 @@ import { parsePostgresArguments } from "../../scripts/verify-postgres-isolated.t
 const executionId = "12345678-1234-4234-8234-123456789abc";
 const containerId = "d".repeat(64), imageId = `sha256:${"c".repeat(64)}`;
 const endpoint = "npipe:////./pipe/dockerDesktopLinuxEngine";
-const suiteCounts = [16, 12, 37, 8, 12, 227, 13, 12, 23, 6, 18, 4, 246, 11, 7, 8, 2, 1, 13, 3, 14];
+const suiteCounts = [16, 12, 46, 8, 12, 227, 13, 12, 23, 6, 18, 4, 246, 11, 7, 8, 2, 1, 13, 3, 27, 9];
 const owned = { id: containerId, imageId, executionId, name: `ido-pg-${executionId}` };
 const input: RunnerInput = {
   root: resolve("."), nodeExecutable: process.execPath, vitestCli: resolve("node_modules/vitest/vitest.mjs"),
@@ -103,9 +103,9 @@ describe("PostgreSQL verification policy", () => {
       expect(() => parsePostgresArguments(args)).toThrow("POSTGRES_ARGUMENTS_INVALID");
     }
   });
-  it("requires the exact reviewed 21-file inventory without duplicate, missing or additional entries", () => {
-    expect(POLICY.suites).toHaveLength(21); expect(POLICY.expectedTests).toEqual(suiteCounts);
-    expect(suiteCounts.reduce((sum, count) => sum + count, 0)).toBe(693);
+  it("requires the exact reviewed 22-file inventory without duplicate, missing or additional entries", () => {
+    expect(POLICY.suites).toHaveLength(22); expect(POLICY.expectedTests).toEqual(suiteCounts);
+    expect(suiteCounts.reduce((sum, count) => sum + count, 0)).toBe(724);
     expect(validatePostgresInventory([...POLICY.suites].reverse())).toBe(true);
     expect(validatePostgresInventory(POLICY.suites.slice(1))).toBe(false);
     expect(validatePostgresInventory([...POLICY.suites, "tests/integration/unreviewed-postgres.test.ts"])).toBe(false);
@@ -122,9 +122,9 @@ describe("PostgreSQL verification policy", () => {
   );
   it("gives runtime its required name and every suite a distinct bounded database identifier", () => {
     const names = POLICY.suites.map((_, index) => postgresSuiteDatabase(index));
-    expect(names[0]).toBe("aigc_app_test"); expect(new Set(names).size).toBe(21);
+    expect(names[0]).toBe("aigc_app_test"); expect(new Set(names).size).toBe(22);
     expect(names.every(name => /^[a-z0-9_]+$/u.test(name))).toBe(true);
-    for (const index of [-1, 21, 0.5, Number.NaN]) expect(() => postgresSuiteDatabase(index)).toThrow("SUITE_INDEX_INVALID");
+    for (const index of [-1, 22, 0.5, Number.NaN]) expect(() => postgresSuiteDatabase(index)).toThrow("SUITE_INDEX_INVALID");
   });
   it("verifies the complete container ownership and refuses persistent or foreign mounts", () => {
     expect(() => assertOwnedContainer(inspection(), owned)).not.toThrow();
@@ -177,7 +177,7 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
     const test = fixture();
     let savedAccess: Parameters<NonNullable<RunnerIO["runRehearsal"]>>[0] | undefined;
     test.io.runRehearsal = async access => {
-      expect(test.state.suiteCalls).toBe(21); savedAccess = access;
+      expect(test.state.suiteCalls).toBe(22); savedAccess = access;
       expect(await access.createDatabase("ido_rehearsal_positive")).toMatch(/127\.0\.0\.1:55499\/ido_rehearsal_positive$/u);
     };
     const report = await runPostgresVerification(input, test.io);
@@ -197,16 +197,16 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
     expect(invoked).toBe(false); expect(report.status).toBe("failed"); expect(report.rehearsal).toBe("pending");
     expect(report.cleanup.verifiedAbsent).toBe(true);
   });
-  it("runs all 21 suites in empty distinct databases and records verified cleanup without enabling release", async () => {
+  it("runs all 22 suites in empty distinct databases and records verified cleanup without enabling release", async () => {
     const test = fixture(), report = await runPostgresVerification(input, test.io);
     expect(report).toMatchObject({ status: "passed", deploymentReady: false, postgresqlVersion: "160010", errors: [],
       cleanup: { status: "removed", containerId, verifiedAbsent: true, errorCode: null } });
     expect(report.suites.map(suite => suite.file)).toEqual(POLICY.suites);
-    expect(report.suites.reduce((sum, suite) => sum + suite.testsPassed, 0)).toBe(693);
+    expect(report.suites.reduce((sum, suite) => sum + suite.testsPassed, 0)).toBe(724);
     expect(report.suites.every(suite => suite.testsFailed === 0 && suite.testsSkipped === 0)).toBe(true);
     const tests = test.commands.filter(command => command.executable === input.nodeExecutable);
     const createdDatabases = test.commands.filter(command => dockerArgs(command)[2] === "createdb").map(command => dockerArgs(command).at(-1));
-    expect(createdDatabases).toEqual(report.suites.map(suite => suite.databaseName)); expect(new Set(createdDatabases).size).toBe(21);
+    expect(createdDatabases).toEqual(report.suites.map(suite => suite.databaseName)); expect(new Set(createdDatabases).size).toBe(22);
     tests.forEach((command, index) => {
       expect(command.args).toContain("--maxWorkers=1"); expect(command.args).toContain("--no-file-parallelism");
       expect(command.env).toEqual({ ...isolatedProcessEnvironment(input.environment), NODE_ENV: "test", SKIP_LOCAL_ENV_FILE: "true",
@@ -220,7 +220,7 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
     expect(targeted.every(command => command.args[0] === "--host" && command.args[1] === endpoint)).toBe(true);
     expect(test.commands.some(command => command.args.some(arg => /compose|prune|worker:once|server\/index|--volumes/u.test(arg)))).toBe(false);
     expect(removalCommands(test.commands).map(command => dockerArgs(command))).toEqual([["rm", "--force", containerId]]);
-    expect(test.progress).toHaveLength(21); expect(test.snapshots.at(-1)).toEqual(report);
+    expect(test.progress).toHaveLength(22); expect(test.snapshots.at(-1)).toEqual(report);
     const serialized = JSON.stringify(report);
     expect(serialized).not.toContain(input.password);
     // Reviewed suite paths can contain "ai-private-"; reject the actual inherited values.
@@ -262,7 +262,7 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
       return { code: 0, stdout: JSON.stringify(report) };
     } });
     const report = await runPostgresVerification(input, test.io);
-    expect(report.status).toBe("failed"); expect(report.suites).toHaveLength(21);
+    expect(report.status).toBe("failed"); expect(report.suites).toHaveLength(22);
     expect(report.suites[0].passed).toBe(false); expect(report.suites.slice(1).every(suite => suite.passed)).toBe(true);
     expect(report.cleanup.status).toBe("removed"); expect(JSON.stringify(report)).not.toContain("private-provider-output");
   });
@@ -271,7 +271,7 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
       ? { code: 1, stdout: JSON.stringify(suiteReport()) } : undefined });
     const report = await runPostgresVerification(input, test.io);
     expect(report.suites[0]).toMatchObject({ passed: false, errorCode: "SUITE_EXECUTION_FAILED" });
-    expect(report.status).toBe("failed"); expect(report.suites).toHaveLength(21); expect(report.cleanup.verifiedAbsent).toBe(true);
+    expect(report.status).toBe("failed"); expect(report.suites).toHaveLength(22); expect(report.cleanup.verifiedAbsent).toBe(true);
   });
   it("does not delete anything when an uncertain create cannot be resolved to an owned container", async () => {
     const test = fixture({ override: command => {
@@ -309,7 +309,7 @@ describe("owned PostgreSQL verification runner (injected I/O only)", () => {
   it("rechecks ownership immediately before cleanup and retains a container whose name no longer matches", async () => {
     const test = fixture({ override: (command, state) => {
       const args = dockerArgs(command);
-      if (state.suiteCalls === 21 && args[0] === "inspect") return { code: 0, stdout: JSON.stringify({ ...inspection(), Name: "/changed-owner" }) };
+      if (state.suiteCalls === 22 && args[0] === "inspect") return { code: 0, stdout: JSON.stringify({ ...inspection(), Name: "/changed-owner" }) };
       return undefined;
     } });
     const report = await runPostgresVerification(input, test.io);

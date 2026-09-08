@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { Database, QueryExecutor } from "../../core/database.ts";
+import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import {
   accountError,
   assertAccountDeletionCancellable,
@@ -182,15 +183,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
           insert into account_preferences(user_id) values($1)
           on conflict(user_id) do nothing
         `,[principal.accountId]);
-        await transaction.query(`
-          update account_roles set active=false,updated_at=now()
-          where user_id=$1 and source='identity_provider' and role<>$2
-        `,[principal.accountId,principal.role]);
-        await transaction.query(`
-          insert into account_roles(user_id,role,active,source)
-          values($1,$2,true,'identity_provider')
-          on conflict(user_id,role) do update set active=true,source='identity_provider',updated_at=now()
-        `,[principal.accountId,principal.role]);
+        await synchronizeIdentityRole(transaction,principal.accountId,principal.role,true);
       });
     },
 

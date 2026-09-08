@@ -6,3 +6,9 @@ export const MOBILE_RUNTIME_COMPATIBILITY = Object.freeze({
   apiContractVersion: "2026-09-05-b80",
   databaseSchemaVersion: "0093_ai_generation_job_state_authority",
 } as const);
+
+/** Explicit additional compatibility review; the default deployment target stays 0093. */
+export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
+  "0093_ai_generation_job_state_authority",
+  "0102_ai_private_storage_identity_candidate",
+] as const);

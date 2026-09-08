@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ownershipOperationsPostgresUrl, parallelPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
+import { ownershipOperationsPostgresUrl, parallelPostgresUrl, privateOperationsRuntimePostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 
 const environment = { NODE_ENV: "test", SKIP_LOCAL_ENV_FILE: "true", AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false" };
 const url = `postgresql://postgres:${"b".repeat(64)}@127.0.0.1:55499/ido_contract_16`;
@@ -9,7 +9,7 @@ describe("parallel PostgreSQL runner boundary", () => {
   });
   it("binds each suite to its distinct database without changing the runner credential", () => {
     for (const [kind, suffix] of [["storage-identity", "16"], ["cleanup-legacy", "17"], ["physical-commerce", "18"],
-      ["ownership-operations", "19"], ["physical-commerce-mobile", "20"]] as const) {
+      ["ownership-operations", "19"], ["physical-commerce-mobile", "20"], ["private-operations-runtime", "21"]] as const) {
       const value = url.replace("_16", `_${suffix}`);
       expect(parallelPostgresUrl(kind, { ...environment, TEST_DATABASE_URL: value })).toBe(value);
       const foreignSuite = url.replace("_16", suffix === "16" ? "_20" : "_16");
@@ -36,6 +36,20 @@ describe("parallel PostgreSQL runner boundary", () => {
     expect(ownershipOperationsPostgresUrl({ DATABASE_URL: "postgresql://private-production" })).toBeUndefined();
     expect(() => ownershipOperationsPostgresUrl({ ...environment, TEST_DATABASE_URL: url }))
       .toThrow("PARALLEL_POSTGRES_RUNNER_INPUT_INVALID");
+  });
+  it("binds C4 to its owned runner database or the exact standalone fixture without fallback", () => {
+    const value = url.replace("_16", "_21");
+    expect(privateOperationsRuntimePostgresUrl({ ...environment, TEST_DATABASE_URL: value })).toBe(value);
+    expect(privateOperationsRuntimePostgresUrl({ DATABASE_URL: "postgresql://private-production" })).toBeUndefined();
+    const standalone = "postgresql://c_storage:c_synthetic_only@127.0.0.1:56434/c4_runtime_rehearsal";
+    expect(privateOperationsRuntimePostgresUrl({ C_RUNTIME_TEST_DATABASE_URL: standalone })).toBe(standalone);
+    for (const invalid of ["", standalone + "?host=elsewhere", standalone + "#fragment", standalone.replace("56434", "56433"),
+      standalone.replace("127.0.0.1", "localhost"), standalone.replace("c4_runtime_rehearsal", "production"),
+      standalone.replace("c_synthetic_only", "inherited"), standalone.replace("c4_runtime", "c4%5fruntime")]) {
+      expect(() => privateOperationsRuntimePostgresUrl({ ...environment, TEST_DATABASE_URL: value, C_RUNTIME_TEST_DATABASE_URL: invalid }))
+        .toThrow("C_RUNTIME_ISOLATED_DATABASE_REQUIRED");
+    }
+    expect(() => privateOperationsRuntimePostgresUrl({ ...environment, TEST_DATABASE_URL: url })).toThrow("PARALLEL_POSTGRES_RUNNER_INPUT_INVALID");
   });
   it("preserves C3's explicitly selected standalone lane without inheriting the runner URL", () => {
     const value = "postgresql://c_storage:c_synthetic_only@127.0.0.1:56433/ownership_test";

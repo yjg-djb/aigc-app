@@ -10,11 +10,12 @@ import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-m
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
 import { MobileApiError } from "../../apps/mobile/src/platform/network/apiError.ts";
 import { formatStagingVerificationError } from "../../apps/mobile/scripts/staging-verification-error.ts";
-import { MOBILE_RUNTIME_COMPATIBILITY } from "../../apps/mobile/src/shared/api/runtimeCompatibility.ts";
+import { MOBILE_RUNTIME_COMPATIBILITY, MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS } from "../../apps/mobile/src/shared/api/runtimeCompatibility.ts";
 import { assessRuntimeReadiness, createRuntimeReadinessRepository,
   MOBILE_EXPECTED_API_CONTRACT_VERSION } from "../../apps/mobile/src/shared/api/runtimeReadinessRepository.ts";
 
 const schema = postgresSchemaMigrations.at(-1)!.id;
+const reviewedCandidateSchema = "0102_ai_private_storage_identity_candidate";
 const releaseSha = "a".repeat(40);
 const healthPath = "/api/health";
 const readinessPath = "/api/health/ready";
@@ -106,8 +107,12 @@ async function expectBlocked(repository: Harness["repository"]) {
 }
 
 describe("mobile runtime compatibility through real loopback routes with synthetic dependencies", () => {
-  it("pins the separately reviewed mobile contract to the current server API and final migration", () => {
+  it("keeps the default 0093 target and permits only the two explicitly reviewed schema versions", () => {
+    expect(schema).toBe("0093_ai_generation_job_state_authority");
     expect(MOBILE_RUNTIME_COMPATIBILITY).toEqual({ apiContractVersion: API_CONTRACT_VERSION, databaseSchemaVersion: schema });
+    expect(MOBILE_RUNTIME_COMPATIBILITY.apiContractVersion).toBe("2026-09-05-b80");
+    expect(MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS).toEqual([schema, reviewedCandidateSchema]);
+    expect(Object.isFrozen(MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS)).toBe(true);
     expect(MOBILE_EXPECTED_API_CONTRACT_VERSION).toBe(API_CONTRACT_VERSION);
     expect(Object.isFrozen(MOBILE_RUNTIME_COMPATIBILITY)).toBe(true);
   });
@@ -228,6 +233,54 @@ describe("mobile runtime compatibility through real loopback routes with synthet
     } }, async ({ repository }) => {
       await expect(repository.getSnapshots()).rejects.toMatchObject({ status: 503, traceId: requestIds[readinessPath],
         details: { probe: "readiness", requestId: requestId === "server-failure-0001" ? requestId : null } });
+    });
+  });
+
+  it("accepts coherent reviewed 0102 snapshots without treating AI dependencies as verified", async () => {
+    await withHarness({ health: { expectedSchemaVersion: reviewedCandidateSchema },
+      dependency: { expectedSchemaVersion: reviewedCandidateSchema, databaseSchemaVersion: reviewedCandidateSchema } }, async ({ repository }) => {
+      const snapshots = await repository.getSnapshots();
+      expect(assessRuntimeReadiness(snapshots, "public-read")).toEqual({ status: "ready", scope: "public-read" });
+      expect(assessRuntimeReadiness(snapshots, "protected-core")).toEqual({ status: "ready", scope: "protected-core" });
+      expect(assessRuntimeReadiness(snapshots, "ai")).toMatchObject({ status: "blocked", blockers: [
+        expect.objectContaining({ code: "IMAGE_PROVIDER_NOT_CONFIGURED" }),
+        expect.objectContaining({ code: "AI_WORKER_NOT_VERIFIED" }),
+      ] });
+    });
+  });
+
+  it.each([
+    [schema, schema, reviewedCandidateSchema],
+    [schema, reviewedCandidateSchema, schema],
+    [schema, reviewedCandidateSchema, reviewedCandidateSchema],
+    [reviewedCandidateSchema, schema, schema],
+    [reviewedCandidateSchema, schema, reviewedCandidateSchema],
+    [reviewedCandidateSchema, reviewedCandidateSchema, schema],
+  ])("rejects mixed reviewed schemas: health=%s ready=%s database=%s", async (healthSchema, readySchema, databaseSchema) => {
+    await withHarness({ health: { expectedSchemaVersion: healthSchema },
+      dependency: { expectedSchemaVersion: readySchema, databaseSchemaVersion: databaseSchema } }, async ({ repository }) => {
+      const snapshots = await repository.getSnapshots();
+      for (const scope of ["public-read", "protected-core", "ai"] as const) {
+        expect(assessRuntimeReadiness(snapshots, scope)).toMatchObject({ status: "blocked",
+          blockers: expect.arrayContaining([expect.objectContaining({ code: "SCHEMA_NOT_VERIFIED" })]) });
+      }
+    });
+  });
+
+  it.each(["0101_ai_private_result_cleanup_authority", "0103_unreviewed_future", "9999_unreviewed_future"])(
+    "rejects coherent but unreviewed schema %s", async unreviewedSchema => {
+      await withHarness({ health: { expectedSchemaVersion: unreviewedSchema },
+        dependency: { expectedSchemaVersion: unreviewedSchema, databaseSchemaVersion: unreviewedSchema } }, async ({ repository }) => {
+        expect(assessRuntimeReadiness(await repository.getSnapshots(), "protected-core")).toMatchObject({ status: "blocked",
+          blockers: expect.arrayContaining([expect.objectContaining({ code: "SCHEMA_NOT_VERIFIED" })]) });
+      });
+    });
+
+  it.each([false, null])("requires schemaCompatible=true for 0102 instead of %s", async schemaCompatible => {
+    await withHarness({ health: { expectedSchemaVersion: reviewedCandidateSchema },
+      dependency: { expectedSchemaVersion: reviewedCandidateSchema, databaseSchemaVersion: reviewedCandidateSchema, schemaCompatible } }, async ({ repository }) => {
+      expect(assessRuntimeReadiness(await repository.getSnapshots(), "protected-core")).toMatchObject({ status: "blocked",
+        blockers: expect.arrayContaining([expect.objectContaining({ code: "SCHEMA_NOT_VERIFIED" })]) });
     });
   });
 

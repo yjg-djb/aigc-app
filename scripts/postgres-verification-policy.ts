@@ -4,7 +4,7 @@ export const POSTGRES_VERIFICATION_POLICY = Object.freeze({
   image: "postgres:16",
   ownerLabel: "io.ido.postgres-verification",
   // Intentional inventory review is required when tests are added/removed; .only cannot masquerade as a full run.
-  expectedTests: [16, 12, 37, 8, 12, 227, 13, 12, 23, 6, 18, 4, 246, 11, 7, 8, 2, 1, 13, 3, 14],
+  expectedTests: [16, 12, 46, 8, 12, 227, 13, 12, 23, 6, 18, 4, 246, 11, 7, 8, 2, 1, 13, 3, 27, 9],
   suites: [
     "tests/integration/postgres-runtime.test.ts",
     "tests/integration/public-catalog-postgres.test.ts",
@@ -27,6 +27,7 @@ export const POSTGRES_VERIFICATION_POLICY = Object.freeze({
     "tests/integration/physical-commerce-candidate-postgres.test.ts",
     "tests/integration/ai-private-ownership-operations-postgres.test.ts",
     "tests/integration/physical-commerce-mobile-postgres.test.ts",
+    "tests/integration/private-operations-runtime-postgres.test.ts",
   ],
 } as const);
 
@@ -37,7 +38,7 @@ export function validatePostgresInventory(discovered: readonly string[]): boolea
 }
 
 /** Only OS/tool lookup variables cross the boundary, never caller DB/provider configuration. */
-export function isolatedProcessEnvironment(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+export function isolatedProcessEnvironment(source: NodeJS.ProcessEnv): Partial<NodeJS.ProcessEnv> {
   const allowed = new Set(["path", "systemroot", "windir", "comspec", "pathext", "temp", "tmp", "tmpdir",
     "userprofile", "appdata", "localappdata", "home"]);
   return Object.fromEntries(Object.entries(source).filter(([key, value]) => allowed.has(key.toLowerCase()) && value !== undefined));

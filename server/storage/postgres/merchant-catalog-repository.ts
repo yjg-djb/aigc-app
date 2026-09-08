@@ -1,3 +1,4 @@
+import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import { createHash } from "node:crypto";
 
 import {
@@ -130,10 +131,7 @@ async function ensureActor(executor: QueryExecutor,principal: IdentityPrincipal)
     on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,
       email=excluded.email,avatar_url=coalesce(excluded.avatar_url,profiles.avatar_url),updated_at=now()
   `,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);
-  await executor.query(`
-    insert into account_roles(user_id,role,active,source) values($1::uuid,$2,true,'identity_provider')
-    on conflict(user_id,role) do update set active=true,updated_at=now()
-  `,[principal.accountId,principal.role]);
+  await synchronizeIdentityRole(executor,principal.accountId,principal.role);
 }
 
 function slug(name: string,accountId: string): string {

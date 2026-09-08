@@ -14,8 +14,9 @@ import { createPostgresAiGenerationRepository } from "../../server/storage/postg
 import { createJwtIdentityProvider } from "../../server/engines/identity-provider.ts";
 import { createPrivateRecoveryApi } from "../../src/app/features/admin/privateRecoveryApi";
 import { PrivateRecoveryPage } from "../../src/app/features/admin/PrivateRecoveryPanel";
+import { privateOperationsRuntimePostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 
-const url = process.env.C_RUNTIME_TEST_DATABASE_URL;
+const url = privateOperationsRuntimePostgresUrl(process.env);
 describe.skipIf(!url).sequential("C4 explicit private operations runtime", () => {
   let database: Database, sample: Awaited<ReturnType<typeof privateStorageLifecycle>>, legacyIds: readonly string[];
   let runtime: Awaited<ReturnType<typeof createPrivateOperationsRuntime>>, base = "", transport: ReturnType<typeof vi.spyOn> | undefined;
@@ -42,8 +43,7 @@ describe.skipIf(!url).sequential("C4 explicit private operations runtime", () =>
     });
   });
   beforeAll(async () => {
-    if (!url?.startsWith("postgresql://c_storage:c_synthetic_only@127.0.0.1:56434/")) throw Error("C_RUNTIME_ISOLATED_DATABASE_REQUIRED");
-    const parsed = new URL(url); if (parsed.search || parsed.hash || !/^\/c4_runtime(?:_[a-z0-9]+)?$/u.test(parsed.pathname)) throw Error("C_RUNTIME_ISOLATED_DATABASE_REQUIRED");
+    if (!url) throw Error("C_RUNTIME_ISOLATED_DATABASE_REQUIRED");
     database = createPostgresDatabase({ connectionString: url });
     await applyPostgresMigrations(database, privateOperationsRuntimeMigrations.filter(m => !m.id.startsWith("0102_")));
     legacyIds = await seedLegacyPrivateOwnershipForRuntimeRehearsal(database);

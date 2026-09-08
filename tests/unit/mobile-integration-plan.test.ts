@@ -70,7 +70,7 @@ describe("static integration preparation is complete without granting execution"
     expect(report.pendingRehearsals).toHaveLength(8);
     expect(report.compatibility).toMatchObject({ mobileApiVersion: "2026-09-05-b80", mobileSchemaVersion: plan.target.schemaId, serverApiVersion: "2026-09-05-b80",
       releaseVerifierSchema: null, releaseVerifierMode: "independent-candidate-v2", runnerIsolationMarkersPresent: true,
-      staticMarkersOnly: true, listedPostgresSuites: 21, discoveredPostgresSuites: 21 });
+      staticMarkersOnly: true, listedPostgresSuites: 22, discoveredPostgresSuites: 22 });
     expect(report.compatibility.omittedSuites).toEqual([]);
     expect(report.blockers).not.toContain("MOBILE_SERVER_API_CONTRACT_MISMATCH");
     expect(report.blockers).not.toContain("MOBILE_SERVER_SCHEMA_CONTRACT_MISMATCH");

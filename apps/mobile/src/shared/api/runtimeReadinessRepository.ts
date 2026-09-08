@@ -1,6 +1,6 @@
 import type { MobileApiClient, MobileApiResponse } from "../../platform/network/apiClient.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import { MOBILE_RUNTIME_COMPATIBILITY } from "./runtimeCompatibility.ts";
+import { MOBILE_RUNTIME_COMPATIBILITY, MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS } from "./runtimeCompatibility.ts";
 import type {
   RuntimeDependencySnapshot,
   RuntimeHealthSnapshot,
@@ -120,10 +120,10 @@ export function assessRuntimeReadiness(
     blockers.push(blocker("RELEASE_SHA_MISSING", "API 与就绪探针缺少有效且一致的完整发布版本标识。"));
   }
   if (readiness.schemaCompatible !== true
-    || health.expectedSchemaVersion !== MOBILE_RUNTIME_COMPATIBILITY.databaseSchemaVersion
-    || readiness.expectedSchemaVersion !== MOBILE_RUNTIME_COMPATIBILITY.databaseSchemaVersion
-    || readiness.databaseSchemaVersion !== MOBILE_RUNTIME_COMPATIBILITY.databaseSchemaVersion) {
-    blockers.push(blocker("SCHEMA_NOT_VERIFIED", "API、就绪探针与数据库 schema 未与移动端精确目标一致。"));
+    || !MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS.some(schema => schema === health.expectedSchemaVersion)
+    || readiness.expectedSchemaVersion !== health.expectedSchemaVersion
+    || readiness.databaseSchemaVersion !== health.expectedSchemaVersion) {
+    blockers.push(blocker("SCHEMA_NOT_VERIFIED", "API、就绪探针与数据库 schema 未与移动端已审核目标一致。"));
   }
   if ((scope === "protected-core" || scope === "ai") && !health.configured.identity) {
     blockers.push(blocker("IDENTITY_NOT_CONFIGURED", "受保护接口所需身份服务尚未配置。"));

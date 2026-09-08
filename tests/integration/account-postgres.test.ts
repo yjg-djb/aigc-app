@@ -1,12 +1,23 @@
 import { afterAll,beforeAll,describe,expect,it } from "vitest";
+import { createServer } from "node:http";
 
 import type { AccountRepository,IdentityPrincipal } from "../../server/context/account.ts";
 import type { Database } from "../../server/core/database.ts";
+import { createAccountRoutes } from "../../server/api/routes/account-routes.ts";
 import { createAccountService } from "../../server/orchestration/account-service.ts";
+import { createPrivateOperationsService } from "../../server/orchestration/ai-private-operations-service.ts";
 import { createPostgresAccountRepository } from "../../server/storage/postgres/account-repository.ts";
+import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
+import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
+import { createPostgresAfterSalesRepository } from "../../server/storage/postgres/after-sales-repository.ts";
+import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
+import { createPostgresMerchantCatalogRepository } from "../../server/storage/postgres/merchant-catalog-repository.ts";
+import { createPostgresProductGovernanceRepository } from "../../server/storage/postgres/product-governance-repository.ts";
+import { createPostgresPrivateOperationsRepository } from "../../server/storage/postgres/ai-private-operations-repository.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
+import { privateStorageCandidateMigrations } from "../fixtures/ai-private-storage-migrations.ts";
 
 const databaseUrl=process.env.TEST_DATABASE_URL;
 const postgresSuite=databaseUrl?describe:describe.skip;
@@ -18,6 +29,15 @@ const buyerA: IdentityPrincipal = {
 const buyerB: IdentityPrincipal = {
   ...buyerA,accountId:"b2000000-0000-4000-8000-000000000002",subject:"b2000000-0000-4000-8000-000000000002",email:"buyer-b@example.test",displayName:"买家 B",
 };
+const identitySynchronizers = [
+  { name:"account", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresAccountRepository(db).ensureIdentity(principal) },
+  { name:"AI generation", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresAiGenerationRepository(db).ensurePrincipal(principal) },
+  { name:"commerce", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresCommerceRepository(db).ensurePrincipal(principal) },
+  { name:"after-sales", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresAfterSalesRepository(db).ensurePrincipal(principal) },
+  { name:"content", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresContentRepository(db).ensurePrincipal(principal) },
+  { name:"merchant catalog", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresMerchantCatalogRepository(db).ensurePrincipal(principal) },
+  { name:"product governance", synchronize:(db:Database,principal:IdentityPrincipal)=>createPostgresProductGovernanceRepository(db).ensurePrincipal(principal) },
+];
 
 function deferred<T>() {
   let resolve!: (value:T)=>void;
@@ -29,7 +49,7 @@ function waitForStage<T>(stage:Promise<T>,operation:Promise<unknown>):Promise<T>
   return Promise.race([stage,operation.then(()=>{ throw new Error("Transaction completed before its expected lock barrier"); })]);
 }
 
-function observeLifecycleLock(database:Database,observe:(phase:"before"|"after",pid:number)=>Promise<void>,matches=(statement:string)=>statement==="select account_status from profiles where id=$1 for update"):Database {
+function observeLifecycleLock(database:Database,observe:(phase:"before"|"after",pid:number)=>Promise<void>,matches:(statement:string)=>boolean=statement=>statement==="select account_status from profiles where id=$1 for update"):Database {
   return {
     ...database,
     run:operation=>database.run(transaction=>operation({
@@ -132,6 +152,100 @@ postgresSuite.sequential("account PostgreSQL contract",()=>{
   function changedIdentity(accountId:string):IdentityPrincipal {
     return { ...buyerA,accountId,subject:accountId,email:"updated-identity@example.test",displayName:"身份同步昵称",avatarUrl:"https://assets.example.test/avatar.png",role:"merchant" };
   }
+
+  it.each(identitySynchronizers)("$name synchronization preserves revoked admins and ordinary identity roles",async({name,synchronize})=>{
+    const accountId=crypto.randomUUID(),principal:IdentityPrincipal={...buyerA,accountId,subject:accountId,role:"admin",assuranceLevel:"aal2"};
+    const readRole=async(role:string)=>(await database.query("select role,active,source,assigned_at,updated_at from account_roles where user_id=$1 and role=$2",[accountId,role])).rows[0];
+    await synchronize(database,principal);
+    expect(await readRole("admin")).toMatchObject({active:true,source:"identity_provider"});
+    // Keep the original source too: historical inactive rows do not identify who revoked them.
+    await database.query("update account_roles set active=false where user_id=$1 and role='admin'",[accountId]);
+    const revoked=await readRole("admin");
+    await synchronize(database,principal);
+    await synchronize(database,{...principal,authenticationMethods:[{method:"otp",timestamp:now+1}]});
+    expect(await readRole("admin")).toEqual(revoked);
+    await database.query("update account_roles set source='operator_revocation' where user_id=$1 and role='admin'",[accountId]);
+    const operatorRevoked=await readRole("admin");
+    await synchronize(database,principal);
+    expect(await readRole("admin")).toEqual(operatorRevoked);
+
+    await synchronize(database,{...principal,role:"consumer"});
+    await database.query("update account_roles set active=false where user_id=$1 and role='consumer'",[accountId]);
+    await synchronize(database,{...principal,role:"consumer"});
+    expect(await readRole("consumer")).toMatchObject({active:true});
+    await synchronize(database,{...principal,role:"merchant"});
+    expect(await readRole("consumer")).toMatchObject({active:name!=="account"});
+    expect(await readRole("merchant")).toMatchObject({active:true});
+    await database.query("update account_roles set active=false where user_id=$1 and role='merchant'",[accountId]);
+    await synchronize(database,{...principal,role:"merchant"});
+    expect(await readRole("merchant")).toMatchObject({active:true});
+    expect(await readRole("admin")).toEqual(operatorRevoked);
+  });
+
+  it("keeps C administrator reads forbidden after real GET /api/account until an explicit operator reauthorization",async()=>{
+    const rollback=new Error("ROLLBACK_PRIVATE_OPERATIONS_CONTRACT");
+    // This one transaction installs the existing candidate views and rolls them back after the
+    // contract. The account suite's committed schema stays at its original 0093 manifest.
+    await expect(database.run(async transaction=>{
+      const bound:Database={query:(statement,parameters)=>transaction.query(statement,parameters),run:operation=>operation(transaction),
+        health:()=>database.health(),close:async()=>{throw Error("CONTRACT_DOES_NOT_OWN_DATABASE");}};
+      await applyPostgresMigrations(bound,privateStorageCandidateMigrations);
+      const accountId=crypto.randomUUID(),principal:IdentityPrincipal={...buyerA,accountId,subject:accountId,role:"admin",assuranceLevel:"aal2"};
+      const accounts=createAccountService(createPostgresAccountRepository(bound));
+      await accounts.getCenter(principal);
+      const operations=createPrivateOperationsService(createPostgresPrivateOperationsRepository(bound),"e".repeat(64));
+      expect(await operations.ownershipBlocks(principal)).toEqual({items:[],nextCursor:null});
+      await transaction.query("update account_roles set active=false,source='operator_revocation' where user_id=$1 and role='admin'",[accountId]);
+      const rolesBefore=(await transaction.query("select * from account_roles where user_id=$1",[accountId])).rows;
+      // Actual HTTP and route/service/repository; the token-to-principal boundary is explicitly synthetic.
+      const route=createAccountRoutes({service:accounts,authenticate:async()=>principal,
+        readJsonBody:async()=>{throw Error("READ_ONLY_CONTRACT");},
+        send:(response,status,payload)=>{response.statusCode=status;response.setHeader("Content-Type","application/json");response.end(JSON.stringify(payload));}});
+      const server=createServer((req,res)=>{void route({req,res,url:new URL(req.url!,"http://127.0.0.1")}).then(handled=>{
+        if(!handled)res.writeHead(404).end();
+      }).catch(()=>res.writeHead(500).end());});
+      await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
+      try {
+        const address=server.address();if(!address||typeof address==="string")throw Error("CONTRACT_LISTENER_INVALID");
+        const response=await fetch(`http://127.0.0.1:${address.port}/api/account`,{signal:AbortSignal.timeout(5000)});
+        expect(response.status).toBe(200);expect(await response.json()).toMatchObject({profile:{account_status:"active"}});
+        expect((await transaction.query("select * from account_roles where user_id=$1",[accountId])).rows).toEqual(rolesBefore);
+        await expect(operations.ownershipBlocks(principal)).rejects.toMatchObject({code:"AI_PRIVATE_OPERATIONS_ADMIN_REQUIRED",statusCode:403});
+        // An explicit operator changes the existing row. No token flag or delete/reinsert escape.
+        await transaction.query("update account_roles set active=true,source='operator_grant',updated_at=now() where user_id=$1 and role='admin' and not active",[accountId]);
+        await accounts.getCenter(principal);
+        expect(await operations.ownershipBlocks(principal)).toEqual({items:[],nextCursor:null});
+      } finally {
+        server.closeAllConnections();await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+      }
+      throw rollback;
+    })).rejects.toBe(rollback);
+    expect((await database.query<{id:string}>("select id from app_schema_migrations order by id desc limit 1")).rows[0]?.id).toBe(postgresSchemaMigrations.at(-1)!.id);
+  });
+
+  it("honors an administrator revocation that commits while identity synchronization waits for the role row",async()=>{
+    const accountId=crypto.randomUUID(),principal:IdentityPrincipal={...buyerA,accountId,subject:accountId,role:"admin",assuranceLevel:"aal2"};
+    await createPostgresAccountRepository(database).ensureIdentity(principal);
+    const revoked=deferred<void>(),releaseRevocation=deferred<void>(),syncPid=deferred<number>();
+    const revoking=database.run(async transaction=>{
+      await transaction.query("update account_roles set active=false where user_id=$1 and role='admin'",[accountId]);
+      revoked.resolve();await releaseRevocation.promise;
+    });
+    const revocationResult=Promise.allSettled([revoking]);let synchronizing:Promise<void>|undefined;
+    try {
+      await waitForStage(revoked.promise,revoking);
+      const observed=createPostgresAccountRepository(observeLifecycleLock(database,async(phase,pid)=>{
+        if(phase==="before")syncPid.resolve(pid);
+      },statement=>statement.trimStart().startsWith("insert into account_roles(")));
+      synchronizing=observed.ensureIdentity(principal);
+      const result=Promise.allSettled([synchronizing]),pid=await waitForStage(syncPid.promise,synchronizing);
+      await expect.poll(async()=>(await database.query<{blocked:boolean}>("select cardinality(pg_blocking_pids($1))>0 as blocked",[pid])).rows[0]?.blocked,{timeout:3000}).toBe(true);
+      releaseRevocation.resolve();await revoking;await synchronizing;await result;
+      expect((await database.query("select active from account_roles where user_id=$1 and role='admin'",[accountId])).rows).toEqual([{active:false}]);
+    } finally {
+      releaseRevocation.resolve();await Promise.allSettled([revocationResult,synchronizing]);
+    }
+  });
 
   it.each(["deletion_executing","deleted"])("rejects new deletion and cancellation commands in %s even with a stale scheduled request",async status=>{
     const { accountId,repository }=await newAccount();
