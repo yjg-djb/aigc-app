@@ -18,7 +18,7 @@ it("signs actual SDK commands and writes immutable encrypted private content wit
   const put = s.calls.find(call => call.operation === "put")!.request;
   expect(put.headers).toMatchObject({ "if-none-match": "*", "cache-control": "private, no-store", "x-amz-server-side-encryption": "AES256", "x-amz-checksum-sha256": Buffer.from(value.sha256, "hex").toString("base64") });
   expect(put.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /u); expect(put.headers["x-amz-acl"]).toBeUndefined();
-  expect(s.calls.every(call => call.request.headers["x-amz-expected-bucket-owner"] === s.config.expectedBucketOwner)).toBe(true);
+  expect(s.calls.filter(call => call.operation !== "owner-challenge").every(call => call.request.headers["x-amz-expected-bucket-owner"] === s.config.expectedBucketOwner)).toBe(true);
   expect(await s.storage.read(key, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).toEqual(bytes);
 });
 it("verifies the existing object's bytes on a repeated conditional write", async () => {
@@ -67,7 +67,7 @@ it("destroys a late response after cancellation and never starts a subsequent re
   const body = Readable.from([bytes]); s.controls.body = body; const controller = new AbortController();
   const pending = s.storage.read(key, { signal: controller.signal, maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity }); const assertion = expect(pending).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STOPPED" });
   await ready; controller.abort(); await assertion; release(); await new Promise(resolve => setTimeout(resolve, 20));
-  expect(body.destroyed).toBe(true); expect(s.calls.map(c => c.operation)).toEqual(["block", "ownership", "policy", "get"]);
+  expect(body.destroyed).toBe(true); expect(s.calls.map(c => c.operation)).toEqual(["block", "ownership", "policy", "owner-challenge", "versioning", "get"]);
 });
 it("rejects input mutation after the write begins by copying the validated buffer", async () => {
   const s = setup(), mutable = Buffer.from(bytes), pending = s.storage.write(value, mutable, options()); mutable.fill(1);
@@ -97,7 +97,7 @@ it("treats a lost PUT acknowledgement as unknown without retry or publication re
   s.controls.before = async op => { if (op === "put") await new Promise<void>(resolve => { release = resolve; }); };
   await expect(s.storage.write(value, bytes, options())).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_TIMEOUT" });
   release(); await new Promise(resolve => setTimeout(resolve, 20));
-  expect(s.objects.size).toBe(1); expect(s.calls.map(c => c.operation)).toEqual(["block", "ownership", "policy", "put"]);
+  expect(s.objects.size).toBe(1); expect(s.calls.map(c => c.operation)).toEqual(["block", "ownership", "policy", "owner-challenge", "versioning", "put"]);
 });
 it.each(["image/jpeg", "image/webp"] as const)("preserves the exact content type and owned key for %s", async contentType => {
   const s = setup(), other = { ...value, contentType }; const receipt = await s.storage.write(other, bytes, options());

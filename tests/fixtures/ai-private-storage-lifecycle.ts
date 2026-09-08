@@ -14,9 +14,11 @@ import { createCreativeAgentSubmissionService } from "../../server/orchestration
 import { createAiPrivateCandidate } from "../../server/orchestration/ai-private-candidate.ts";
 import { createAiEngineStagingAdapter } from "../../server/integrations/ai-engine-staging-adapter.ts";
 import { syntheticPrivateS3 } from "./private-result-s3.ts";
+import type { PrivateResultStore } from "../../server/context/ai-private-result.ts";
+import type { PrivateObjectCleaner } from "../../server/context/ai-private-cleanup.ts";
 
 /** Real candidate services, repositories, SDK and loopback HTTP. Only identity, upstream and S3 transport are synthetic. */
-export async function privateStorageLifecycle(database: Database) {
+export async function privateStorageLifecycle(database: Database, suppliedStorage?: PrivateResultStore & PrivateObjectCleaner) {
   const userId = randomUUID(), generationId = randomUUID(), projectId = randomUUID(), taskId = randomUUID();
   const principal = (role: IdentityPrincipal["role"], accountId = randomUUID()): IdentityPrincipal => ({ accountId, role, subject: accountId, issuer: "https://synthetic.invalid", email: null, displayName: "Synthetic lifecycle", avatarUrl: null, assuranceLevel: "aal2", authenticationMethods: [] });
   const owner = principal("consumer", userId), foreign = principal("consumer"), admin = principal("admin");
@@ -49,14 +51,15 @@ export async function privateStorageLifecycle(database: Database) {
   const artifact = { userId, generationId, projectId, taskId, scopeHash: agent.submissionScope!, idempotencyKey: key, requestFingerprint: checkpoint.submission.requestFingerprint,
     sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: new Date(Date.now() + 3600000).toISOString(), bytes, artifactId: "synthetic-lifecycle", providerRequestId: "synthetic-request" };
   const object = syntheticPrivateS3(5000), artifacts = { scopeHash: artifact.scopeHash, read: vi.fn(async () => artifact) };
+  const storage = suppliedStorage ?? object.storage;
   const review = { review: vi.fn(async () => ({ decision: "allow" as "allow" | "block", sha256: artifact.sha256, reviewId: "synthetic-review", policyVersion: "synthetic-v1" })) };
   const fresh = () => createAiPrivateCandidate({ submissions: createPostgresAgentSubmissionRepository(scoped), receipts: createPostgresAgentPrivateReceiptRepository(scoped),
     publications: createPostgresPrivatePublicationRepository(scoped), results: createPostgresPrivateResultRepository(scoped), recovery: createPostgresPrivateRecoveryRepository(scoped), cleanup: createPostgresPrivateCleanupRepository(scoped) },
-    { agent, artifacts, review, storage: object.storage }, { workerId: "lifecycle-worker" });
+    { agent, artifacts, review, storage }, { workerId: "lifecycle-worker" });
   const expire = () => database.query("update ai_generation_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1::uuid", [generationId]);
   const state = async () => ({ job: await generation.findJob(userId, generationId),
     credits: (await database.query("select lifetime_charged_credits,reserved_credits from ai_credit_accounts where user_id=$1::uuid", [userId])).rows[0] });
-  return { generationId, userId, bytes, artifact, controls, object, artifacts, review, agentCalls, fresh, expire, state,
+  return { generationId, userId, foreignUserId: foreign.accountId, storage, bytes, artifact, controls, object, artifacts, review, agentCalls, fresh, expire, state,
     async waitDue(table: "ai_private_cleanup_sources" | "ai_private_recovery_jobs") {
       const column = table === "ai_private_cleanup_sources" ? "eligible_at" : "next_at";
       const found = await database.query(`select pg_sleep(greatest(0,extract(epoch from (${column}-clock_timestamp())))+0.05) from ${table} where generation_id=$1::uuid`, [generationId]);

@@ -16,7 +16,7 @@ it("deletes the exact private object with signed SDK commands and verifies absen
   expect(await s.storage.remove(key, signal(), syntheticStorageIdentity)).toEqual({ objectKey: key, outcome: "absence_observed" }); expect(s.objects.size).toBe(0);
   const removed = s.calls.filter(c => c.operation === "delete"); expect(removed).toHaveLength(1); expect(removed[0]!.request.path).toBe(`/${s.config.bucket}/${key}`);
   expect(removed[0]!.request.headers.authorization).toMatch(/^AWS4-HMAC-SHA256/u); expect(removed[0]!.request.headers["x-amz-expected-bucket-owner"]).toBe(s.config.expectedBucketOwner);
-  expect(s.calls.filter(c => c.operation === "versioning")).toHaveLength(2); expect(s.calls.filter(c => c.operation === "head")).toHaveLength(1);
+  expect(s.calls.filter(c => c.operation === "versioning")).toHaveLength(4); expect(s.calls.filter(c => c.operation === "head")).toHaveLength(1);
 });
 it("accepts authenticated absence of an already missing exact object", async () => { const s = storage(); await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).resolves.toMatchObject({ outcome: "absence_observed" }); });
 it.each(["Enabled", "Suspended", "unknown"])("refuses %s versioning before deletion", async value => {
