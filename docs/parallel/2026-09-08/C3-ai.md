@@ -78,3 +78,15 @@ const privateOperations = await createPrivateOperationsRuntime({
 本提交仅新增5文件：组合根、seed helper、装配单元、实际PG合同和本文。没有修改共享bootstrap/API总表/worker/迁移主登记/测试配置、原有迁移/页面、移动/支付或旧DL/DW包。50份WIP逐路径/状态/字节/SHA256在切分支前后与提交前核对未变，固定分支不动。
 
 总控仍须接共享主入口与完整候选schema gate；A基于最终源码重建镜像/启动五服务；真实候选OIDC管理员完成MFA、现有页面入口、历史分页/复核记录和DB撤权联测。此提交不把独立模块PG/合成JWT合同标作最终候选入口通过，亦不代表真实AI/存储启用。
+
+## C4 复核样本补充交付
+
+同一seed文件现新增无Vitest依赖的 `seedPrivateOperationsReviewForRuntimeRehearsal(database: Database, submissionScope: string)`，返回冻结的 `{ generationId, userId, projectId, taskId, submissionScope, synthetic: true }`。A可直接按0001–0101→legacy26→0102→本函数的顺序执行，无需旧privateStorageLifecycle fixture。
+
+scope必须为64位hex；同一事务内取得迁移锁、核对完整0001–0102 checksum并锁任务表，拒绝任何非原legacy合成任务或已存在submission，故重复调用也拒绝。调用方必须指定自己归属的合成演练库，数据检查不代替归属授权。通过既有generation ensurePrincipal/admit/claimNext和submission prepare/claim/bind仓库创建一个scope内可list/read/review的任务，不绕过trigger、不改已有26条、不伪造storage identity。账号为合成consumer，未授予admin；管理员仍由真实OIDC流程准入。
+
+`taskId`是明确的本地合成receipt，不存在真实上游任务；没有调用provider、网络或对象端口，`provider_invoked=false`，没有结果对象或storage identity。准入建立正常的合成积分预留与processing任务，供管理员只读及备注演练，不要让真实生成worker消费此演练库。
+
+实际PG suite由9增至**11项**，已全部改用新helper，取消旧Vitest lifecycle依赖。新增安装顺序/非法scope拒绝、绑定scope与taskId/重复seed拒绝检查，另在既有checksum错用例内验证seed拒绝。现有HTTP→typed API→页面任务列表/详情/备注落库与26条20+6分页合同通过。最终**19项通过（8单元＋11实际PG）**，9.58秒；严格TS、lint、247模块架构检查通过。共享suite登记仍由总控负责。
+
+验证使用专属容器 `ido-c4-review-5682-20260908`，ID `97d3dd9ead2b5522d878c0db041e115aaaa2487ab1922eff1e4ec39d4009c611`，回环56434，最终新空库`c4_runtime_reviewfinal`。本补充仅修改seed、PG合同、本文，不修改共享入口或policy；原50份WIP校验未变。
