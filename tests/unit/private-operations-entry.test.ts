@@ -68,7 +68,8 @@ describe("explicit private operations candidate entry and pinned bootstrap patch
     expect(metadata.baseCommit).toBe("9c361e69af2c73d9d59d4fdf099e7333da303e44");
     expect(patch).toContain("--- a/server/bootstrap.mjs\n+++ b/server/bootstrap.mjs\n");
     expect(after.indexOf("const PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT")).toBeLessThan(after.indexOf("\nloadEnvFile();"));
-    expect(readFileSync("ops/mobile-candidate/.gitattributes","utf8").trim()).toBe("private-operations-bootstrap.patch -text");
+    expect(readFileSync("ops/mobile-candidate/.gitattributes","utf8").split(/\r?\n/u)
+      .filter(line=>line && !line.startsWith("#"))).toEqual(["private-operations-bootstrap.patch -text whitespace=cr-at-eol,-blank-at-eol"]);
   });
 
   it.each(Object.keys(environment))("rejects missing %s before runtime loading",async key=>{

@@ -18,6 +18,9 @@ export default defineConfig({
           'tests/e2e/**',
           // Registered by test:app-api-contract with Node's own test runner.
           'tests/contract/app-api-gateway.contract.test.mjs',
+          // These tooling contracts own their Node process/global lifecycle.
+          'tests/contract/mobile-candidate-private-page.contract.test.mjs',
+          'tests/unit/mobile-candidate-v3-input.test.mjs',
           // Runs next in test:unit with its explicit native boundary and DOM renderer.
           'apps/mobile/tests/**',
           // Native aliases belong only to the separate PostgreSQL project.

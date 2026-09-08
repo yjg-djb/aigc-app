@@ -5,7 +5,7 @@ import { CreateScreen } from "./src/features/create/CreateScreen";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
 import { AfterSalesScreen } from "./src/features/afterSales/AfterSalesScreen";
 import { CommerceFlowScreen } from "./src/features/commerce/CommerceFlowScreen";
-import { paymentReadBinding } from "./src/features/commerce/paymentStatusPresentation.ts";
+import { paymentRecoveryBinding } from "./src/features/commerce/paymentStatusPresentation.ts";
 import { PaymentSessionProvider } from "./src/shared/payments/PaymentSessionProvider.tsx";
 import { AddressCenterScreen } from "./src/features/commerce/AddressCenterScreen.tsx";
 import { initialCreatorDetailState } from "./src/features/content/CreatorDetailScreen";
@@ -74,7 +74,7 @@ function ConsumerSessionNavigation() {
     initialUrlClaimed.current = true;
     return true;
   }, []);
-  return <PaymentSessionProvider key={owner ?? "anonymous"} binding={paymentReadBinding(session)}>
+  return <PaymentSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
     <ConsumerApp linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} />
   </PaymentSessionProvider>;
 }
