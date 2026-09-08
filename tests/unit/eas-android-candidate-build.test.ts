@@ -38,11 +38,15 @@ afterEach(() => {
 const harness = String.raw`
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module');
 const { createHash } = require('node:crypto'), mode = process.argv[1], launcher = process.argv[2];
-let networkCalls = 0, processCalls = 0, uploads = 0, checks = 0;
+let networkCalls = 0, processCalls = 0, uploads = 0, checks = 0, deniedWrites = 0, authReads = 0, commandCalls = 0, loadedModules = 0;
 const denyNetwork = () => { networkCalls++; throw new Error('NETWORK_TEST_TRIPWIRE'); };
 for (const module of ['node:http', 'node:https']) for (const key of ['request', 'get']) require(module)[key] = denyNetwork;
 for (const key of ['connect', 'createConnection']) require('node:net')[key] = denyNetwork;
+require('node:net').Socket.prototype.connect=denyNetwork;
+for(const module of ['node:tls','node:http2'])require(module).connect=denyNetwork;
+require('node:dgram').createSocket=denyNetwork;
 globalThis.fetch = denyNetwork;
+globalThis.WebSocket=denyNetwork;
 for (const key of ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork']) require('node:child_process')[key] = () => {
   processCalls++; throw new Error('PROCESS_TEST_TRIPWIRE');
 };
@@ -73,7 +77,62 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
   return exported;
 };
 (async () => {
-  if (mode === 'process-arguments') {
+  if (mode === 'steps-mapping' || mode === 'steps-source-drift') {
+    const mapping=api.verifyStepFastGlobCompatibility(root), fromSteps=Module.createRequire(mapping.parentFile);
+    const fromCli=Module.createRequire(path.join(root,'package.json'));
+    if(mode==='steps-source-drift') {
+      const originalOpen=fs.openSync,originalRead=fs.readFileSync,originalClose=fs.closeSync,descriptors=new Set(); let corruptPath=mapping.parentFile;
+      fs.openSync=function(file,...rest){const fd=originalOpen.call(this,file,...rest);if(path.resolve(String(file))===path.resolve(corruptPath))descriptors.add(fd);return fd;};
+      fs.readFileSync=function(file,...rest){const value=originalRead.call(this,file,...rest);if(descriptors.has(file)){const copy=Buffer.from(value);copy[copy.length-1]^=1;return copy;}return value;};
+      fs.closeSync=function(fd){descriptors.delete(fd);return originalClose.call(this,fd);};
+      for(const file of [mapping.parentFile,path.resolve(path.dirname(mapping.parentFile),'../package.json'),fromCli.resolve('fast-glob/package.json')]) {
+        corruptPath=file; refuses(()=>api.verifyStepFastGlobCompatibility(root),'EAS_CANDIDATE_STEPS_DEPENDENCY_MISMATCH');
+      }
+      corruptPath=''; api.installStepFastGlobCompatibility(root); corruptPath=mapping.parentFile;
+      refuses(()=>fromSteps('fast-glob'),'EAS_CANDIDATE_STEPS_DEPENDENCY_MISMATCH');
+    } else {
+      refuses(()=>fromSteps('fast-glob'),'MODULE_NOT_FOUND');
+      api.installStepFastGlobCompatibility(root);
+      assert.equal(fromSteps('fast-glob'),fromCli('fast-glob')); checks++;
+      refuses(()=>Module.createRequire(path.join(path.dirname(mapping.parentFile),'AnotherContext.js'))('fast-glob'),'MODULE_NOT_FOUND');
+      refuses(()=>fromSteps('fast-glob/out/index.js'),'MODULE_NOT_FOUND');
+      assert.equal(fromSteps('node:path'),path); checks++;
+      assert.equal(fromSteps(mapping.entry),fromCli('fast-glob')); checks++;
+    }
+  } else if(mode==='full-build-command-load') {
+    const credentials=require(launcher.replace('candidate-build.cjs','existing-credentials.cjs'));
+    credentials.installExistingAndroidCredentialsGuard();
+    api.installBuildChecks(root,manifest,'development',source,null);
+    api.installStepFastGlobCompatibility(root);
+    const mutation=()=>{deniedWrites++;throw new Error('OFFLINE_WRITE_DENIED');};
+    for(const key of ['mkdirSync','mkdir','mkdtempSync','mkdtemp','writeFileSync','writeFile','appendFileSync','appendFile','unlinkSync','unlink','renameSync','rename','rmSync','rm','rmdirSync','rmdir','createWriteStream','copyFile','copyFileSync','symlink','symlinkSync','link','linkSync'])fs[key]=mutation;
+    for(const key of ['mkdir','mkdtemp','writeFile','appendFile','unlink','rename','rm','rmdir','copyFile','symlink','link'])require('node:fs/promises')[key]=mutation;
+    const readonlyOpen=fs.openSync;fs.openSync=function(file,flags,...rest){if(flags!=='r'&&flags!==0)return mutation();return readonlyOpen.call(this,file,flags,...rest);};
+    for(const key of ['readFileSync','readFile','openSync','open','createReadStream']) {
+      const original=fs[key];fs[key]=function(file,...args){if(typeof file==='string'&&/[\\/]\.expo(?:-staging|-local)?[\\/]|credentials\.json$|\.keystore$/i.test(file)){
+        authReads++;throw new Error('OFFLINE_AUTH_READ_DENIED');}return original.call(this,file,...args);};
+    }
+    const denyAuth=()=>{authReads++;throw new Error('OFFLINE_AUTH_DENIED');}, denyCommand=()=>{commandCalls++;throw new Error('OFFLINE_COMMAND_DENIED');};
+    const protectedLoad=Module._load,observed=new Set();
+    Module._load=function(request,parent,main){const value=protectedLoad.apply(this,arguments);let file;
+      try{file=Module._resolveFilename(request,parent,main);}catch{return value;}
+      if(observed.has(file))return value;observed.add(file);
+      if(file===path.join(root,'build/user/SessionManager.js')) for(const [key,d]of Object.entries(Object.getOwnPropertyDescriptors(value.default.prototype)))
+        if(key!=='constructor'&&typeof d.value==='function')value.default.prototype[key]=denyAuth;
+      if(file.startsWith(path.join(root,'build/user/fetch'))) for(const [key,d]of Object.entries(Object.getOwnPropertyDescriptors(value)))
+        if(typeof d.value==='function'&&d.writable)value[key]=denyAuth;
+      if(file.includes('commandUtils')&&file.endsWith('LoggedInContextField.js'))for(const item of Object.values(value))if(typeof item==='function')
+        for(const [key,d]of Object.entries(Object.getOwnPropertyDescriptors(item.prototype)))if(key!=='constructor'&&typeof d.value==='function')item.prototype[key]=denyAuth;
+      const command=Object.getOwnPropertyDescriptor(value,'Command')?.value;
+      if(command?.prototype&&file.replaceAll('\\','/').includes('/@oclif/core/')){
+        if(typeof command.run==='function')command.run=denyCommand;if(typeof command.prototype.run==='function')command.prototype.run=denyCommand;}
+      return value;
+    };
+    const command=require(path.join(root,'build/commands/build/index.js'));
+    assert.equal(typeof command.default,'function');assert.equal(typeof command.default.prototype.runAsync,'function'); checks+=2;
+    loadedModules=Object.keys(require.cache).length;assert.ok(loadedModules>1700);checks++;
+    assert.equal(authReads,0);assert.equal(commandCalls,0);assert.equal(deniedWrites,1);checks+=3;
+  } else if (mode === 'process-arguments') {
     assert.deepEqual(api.checkInvocation([], [], {}), {profile:'development',execute:false}); checks++;
     assert.deepEqual(api.checkInvocation(['--execute','internal-release'], [], {}), {profile:'internal-release',execute:true}); checks++;
     for (const args of [['--execute'], ['--execute','production'], ['--execute','development','--local'], ['build'], ['--manifest','elsewhere'], ['--check','ios']])
@@ -187,7 +246,7 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
       assert.equal(uploads,2); checks++;
     } else throw new Error('UNKNOWN_MODE');
   }
-  console.log(JSON.stringify({mode,checks,networkCalls,processCalls,cloudBuildExecuted:false,uploads}));
+  console.log(JSON.stringify({mode,checks,networkCalls,processCalls,cloudBuildExecuted:false,uploads,deniedWrites,authReads,commandCalls,loadedModules}));
 })().catch(error=>{console.error(error);process.exitCode=1;});
 `;
 
@@ -203,4 +262,9 @@ describe("reviewed Android candidate launcher", () => {
   it("removes the owned original CLI tar and clone when tar creation injects an extra file", () => { expect(run("archive-injection-cleanup").checks).toBe(5); });
   it("checks actual CLI tar and metadata at the upload boundary without invoking uploads", () => { expect(run("upload-boundary").checks).toBe(11); });
   it.each(["development", "internal-release"])("accepts the actual B6 %s EAS profile and Expo config in a fresh process", profile => { expect(run(`actual-config-${profile}`).checks).toBe(4); });
+  it("maps only the fixed steps parent and bare request to the existing CLI dependency", () => { expect(run("steps-mapping").checks).toBe(6); });
+  it("rejects observed steps source/package and fast-glob package byte drift", () => { expect(run("steps-source-drift").checks).toBe(4); });
+  it("loads the complete actual build command with all guards and zero cloud/auth/child calls", () => {
+    const result=run("full-build-command-load");expect(result.checks).toBe(6);expect(result.deniedWrites).toBe(1);expect(result.authReads).toBe(0);expect(result.commandCalls).toBe(0);
+  });
 });

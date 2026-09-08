@@ -18,6 +18,9 @@ const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-08/B6-mobile-
   sha256: "e041512ccc6c0bfae0444c13faea6def2578349ec49a45358fbe390c0a6179f7",
   nodeModulesTarget: "C:/Users/pp/.codex/worktrees/a31e/app-ui-opt/apps/mobile/node_modules" });
 const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
+const stepsRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@expo/steps/21.5.0/7073d17216e7e8340778c628da5ab7e6c99e282a28e5c2a61177f3e078b39dbc/node_modules/@expo/steps";
+const fastGlobRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@/fast-glob/3.3.2/b6ca985ba3427e14ff62b1067453a21596c80edd0f25dd26796621c88738397a/node_modules/fast-glob";
+const stepsSourceDigest = "7b842c37febabc0826e33ef770cf561daa8ccc1829f8279c9af8477d781dd907";
 function requireThat(ok, code = "EAS_CANDIDATE_MISMATCH") { if (!ok) throw Object.assign(new Error(code), { code }); }
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const samePath = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
@@ -105,6 +108,33 @@ function verifyCliSources() {
   requireThat(files.length === 725 && hash(files.sort().map(file => `${file}\0${hash(readRegular(path.join(root, file)))}\n`).join("")) === cliDigest,
     "EAS_CANDIDATE_CLI_SOURCE_MISMATCH");
   return root;
+}
+function verifyStepFastGlobCompatibility(root) {
+  try {
+    const fromCli = Module.createRequire(path.join(root, "package.json")), parentFile = path.join(stepsRoot, "dist/BuildStepContext.js");
+    requireThat(samePath(fromCli.resolve("@expo/steps/package.json"), path.join(stepsRoot, "package.json"))
+      && hash(readRegular(path.join(stepsRoot, "package.json"))) === "ba9dba6bf6b7843759a2593c1c722611dc3a8261def80778e926f9148c287524"
+      && hash(readRegular(parentFile)) === stepsSourceDigest
+      && JSON.parse(readRegular(path.join(root, "package.json"))).dependencies["fast-glob"] === "3.3.2"
+      && samePath(fromCli.resolve("fast-glob/package.json"), path.join(fastGlobRoot, "package.json"))
+      && hash(readRegular(path.join(fastGlobRoot, "package.json"))) === "9cb705fdcccc6df1d9f53ead60c1b5c055f25d391350cb9abec0e36304aecbb5");
+    const entry = fromCli.resolve("fast-glob");
+    requireThat(samePath(entry, path.join(fastGlobRoot, "out/index.js")) && samePath(fs.realpathSync(entry), entry));
+    return Object.freeze({ parentFile, entry });
+  } catch { requireThat(false, "EAS_CANDIDATE_STEPS_DEPENDENCY_MISMATCH"); }
+}
+function installStepFastGlobCompatibility(root) {
+  const { parentFile, entry } = verifyStepFastGlobCompatibility(root), originalLoad = Module._load;
+  requireThat(!require.cache[parentFile], "EAS_CANDIDATE_GUARD_TOO_LATE");
+  // steps 21.5.0 omitted this dependency. Reuse only the CLI's exact declared
+  // version for this exact source request; never broaden global resolution.
+  Module._load = function (request, parent, isMain) {
+    if (request === "fast-glob" && parent?.filename === parentFile) {
+      requireThat(hash(readRegular(parentFile)) === stepsSourceDigest, "EAS_CANDIDATE_STEPS_DEPENDENCY_MISMATCH");
+      return originalLoad.call(this, entry, parent, isMain);
+    }
+    return originalLoad.apply(this, arguments);
+  };
 }
 function checkConfig(exp, profile, env) {
   requireThat(exp?.owner === fixed.owner && exp.slug === fixed.slug && exp.extra?.eas?.projectId === fixed.projectId
@@ -222,18 +252,21 @@ function loadCandidate() {
   }
   return { manifest, source };
 }
-module.exports = { checkInvocation, checkManifest, verifyTree, verifyCliSources, checkConfig, checkContext, verifyArchive, installBuildChecks, publicEnvironment };
+module.exports = { checkInvocation, checkManifest, verifyTree, verifyCliSources, verifyStepFastGlobCompatibility, installStepFastGlobCompatibility,
+  checkConfig, checkContext, verifyArchive, installBuildChecks, publicEnvironment };
 if (require.main === module) {
   try {
     const invocation = checkInvocation(process.argv.slice(2), process.execArgv, process.env);
     requireThat(samePath(fs.realpathSync(process.execPath), nodeExecutable) && process.version === "v24.19.0"
       && Object.keys(require.cache).every(file => [__filename, require.resolve("./eas-android-existing-credentials.cjs")].includes(file)), "EAS_CANDIDATE_PROCESS_OVERRIDE");
     const root = verifyCliSources(), { manifest, source } = loadCandidate();
+    verifyStepFastGlobCompatibility(root);
     if (!invocation.execute) console.log(JSON.stringify({ status: "offline-source-verified", profile: invocation.profile,
       fileCount: manifest.fileCount, cliExecuted: false, uploaded: false, signingVerified: false }));
     else {
       const guard = credentials.installExistingAndroidCredentialsGuard();
       installBuildChecks(root, manifest, invocation.profile, source, candidate.nodeModulesTarget);
+      installStepFastGlobCompatibility(root);
       Object.assign(process.env, publicEnvironment(invocation.profile), { EAS_NO_VCS: "1", EAS_PROJECT_ROOT: source, EXPO_NO_DOTENV: "1", CI: "1" });
       process.chdir(source);
       process.argv = [process.execPath, guard.cliEntry, "build", "--platform", "android", "--profile", invocation.profile,
