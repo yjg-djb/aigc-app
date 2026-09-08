@@ -1,0 +1,797 @@
+{
+  "status": "preview_only_no_source_copied",
+  "sourceRoot": "C:/Users/pp/Documents/Codex/2026-07-08/new-chat/work/app-ui-opt/ido-ai-engine",
+  "targetRoot": "ido-ai-engine",
+  "excludes": [
+    ".env and credentials",
+    "frontend",
+    "node_modules and .venv",
+    "outputs and caches",
+    "deployment files",
+    "other workspace changes"
+  ],
+  "fileCount": 156,
+  "totalBytes": 922552.0,
+  "files": [
+    {
+      "path": "backend/app/__init__.py",
+      "bytes": 46,
+      "sha256": "09560dcd177b8f426de33d3b07ad2ff2da09a038afbf2539eb5f1f2046689992"
+    },
+    {
+      "path": "backend/app/agents/__init__.py",
+      "bytes": 555,
+      "sha256": "4d3449d9634e18b76602e2540e457b82bb41222b44e0be50f9792171ae92e177"
+    },
+    {
+      "path": "backend/app/agents/base.py",
+      "bytes": 3128,
+      "sha256": "0d2fecd6727fc84969660657af6f27c3644aef9d909397f0c392518ccc4a99a8"
+    },
+    {
+      "path": "backend/app/agents/context.py",
+      "bytes": 2013,
+      "sha256": "8fbd7f8eaf64de7ccf4d71acb98d6b46d49da3bdb10a2073c00e300bd4562e21"
+    },
+    {
+      "path": "backend/app/agents/creative.py",
+      "bytes": 10055,
+      "sha256": "3fe1d7b16686941d406476843e03b39e81995246d00b67aab29549dd93ba7250"
+    },
+    {
+      "path": "backend/app/agents/image.py",
+      "bytes": 24443,
+      "sha256": "e21d1a7bdc949cd59f7c943dba91dac09461fd494b6dfb2878c6a248e99bb4a1"
+    },
+    {
+      "path": "backend/app/agents/intent.py",
+      "bytes": 2492,
+      "sha256": "8220e9d97d70d7b3960c6c857d7634ff8950b0c2ba60bb9e373f88be93d4b2f1"
+    },
+    {
+      "path": "backend/app/agents/manager.py",
+      "bytes": 2753,
+      "sha256": "4838cbf71fd5a6f563291d102217574282b601cb047388a0e5e8a83e024a2fdf"
+    },
+    {
+      "path": "backend/app/agents/presentation.py",
+      "bytes": 29305,
+      "sha256": "4cf57a1b1e6ad1d91cbc5a2723d62e5f3cf365b9e6929527a8aed755727acb90"
+    },
+    {
+      "path": "backend/app/agents/runtime/__init__.py",
+      "bytes": 371,
+      "sha256": "6e6ffadfa4091dad7224bf11f728f56249093bc53f72013071efa3c3d1d00daf"
+    },
+    {
+      "path": "backend/app/agents/runtime/framework_agent.py",
+      "bytes": 957,
+      "sha256": "72db159c45c892f146984528ab500108c139f7303255abfd1d76170a2a2610ce"
+    },
+    {
+      "path": "backend/app/agents/runtime/registry.py",
+      "bytes": 961,
+      "sha256": "4ba66a0c1a31c9ec1f59577d7a355c0d6ac61dc6b7c11dfcbc20d2084b26e579"
+    },
+    {
+      "path": "backend/app/agents/runtime/state.py",
+      "bytes": 613,
+      "sha256": "7b3194bf0c6bb11c99fa451fe8b375f48185c2e873d42555d252497523bea7f2"
+    },
+    {
+      "path": "backend/app/agents/validation.py",
+      "bytes": 8588,
+      "sha256": "f1c08bd0ab1183053764a24829da575b6a924f1cbd079c30aa59e6cf164c7d22"
+    },
+    {
+      "path": "backend/app/api/__init__.py",
+      "bytes": 23,
+      "sha256": "d93b5f927d5548a8ac36fcb08ff9ea4d61844066f86244c9564b8b01c01428b4"
+    },
+    {
+      "path": "backend/app/api/router.py",
+      "bytes": 1548,
+      "sha256": "993cb6323fd3865a5a092963a1ea6a8c182d3dc240972585fd6ad8f3b674005f"
+    },
+    {
+      "path": "backend/app/api/routes/__init__.py",
+      "bytes": 31,
+      "sha256": "5820ab13717e7f23235c7313168123097d4f9a3d2c69dce8042e2ff2860b01f2"
+    },
+    {
+      "path": "backend/app/api/routes/creative.py",
+      "bytes": 611,
+      "sha256": "47ae0f757eb092c7d07a689d10f280486de3ac00c9e51f3222f25b6cf6e9d513"
+    },
+    {
+      "path": "backend/app/api/routes/evaluation.py",
+      "bytes": 1131,
+      "sha256": "8100b08acfa2e3bb05b7512c7370437e90a5bac7e7c61eaf2e9096eadf191a7f"
+    },
+    {
+      "path": "backend/app/api/routes/health.py",
+      "bytes": 1772,
+      "sha256": "8ba9a5db11283584556002358e0cb3cddd0a88e5a2aa937676a4ba61340cd77b"
+    },
+    {
+      "path": "backend/app/api/routes/images.py",
+      "bytes": 1421,
+      "sha256": "6a1896d8467e646460359892b3f6b9bc3b4362d00f1df9ff3458a16c94990e38"
+    },
+    {
+      "path": "backend/app/api/routes/knowledge.py",
+      "bytes": 1457,
+      "sha256": "3f8660dd11a04746bf2604262143f23f768a33775d001fc4162cb4f63f92a1f8"
+    },
+    {
+      "path": "backend/app/api/routes/mobile_contract.py",
+      "bytes": 1353,
+      "sha256": "c96d7e84b32f0181f90976f467525756fa864cc8ff0880f561df0a7bd5bbd19f"
+    },
+    {
+      "path": "backend/app/api/routes/presentations.py",
+      "bytes": 1318,
+      "sha256": "e78d3fcab459ee9c6d978d4d30a04a6a090f885c5cce4cb02cc4e7768d1f7b55"
+    },
+    {
+      "path": "backend/app/api/routes/production.py",
+      "bytes": 5646,
+      "sha256": "70ca2987f31f7c8e5220a79ffa5826ead3c2434d698cacb31a582e038117cb60"
+    },
+    {
+      "path": "backend/app/api/routes/prompts.py",
+      "bytes": 3010,
+      "sha256": "94383187c4e39909a52899a9cdd43447770e86816f3108a4b7eb9e94eda074b3"
+    },
+    {
+      "path": "backend/app/api/routes/tasks.py",
+      "bytes": 1589,
+      "sha256": "76d1a8dd789a53582b3bddea80b61c8583f46adcd55285e2b95c50b816a99fcc"
+    },
+    {
+      "path": "backend/app/cache/__init__.py",
+      "bytes": 22,
+      "sha256": "e07e31c7523b14dfc1caa41b8150a28b4f3082fc77feb6b2e1d3600bd714e64a"
+    },
+    {
+      "path": "backend/app/cache/redis.py",
+      "bytes": 622,
+      "sha256": "e2aa56793ab328f10179399c693df4fdeb84852116cc31686660fef5a1a17bfd"
+    },
+    {
+      "path": "backend/app/config/__init__.py",
+      "bytes": 33,
+      "sha256": "8865bd709d7599eb4f349ca08f6f4b37938da54a46a58aeafc28f6a689d4f92f"
+    },
+    {
+      "path": "backend/app/config/settings.py",
+      "bytes": 2446,
+      "sha256": "ece3109146a66d58e334d46c1c57d8881f72bf5e4b1978752aa691e3ad7aa6d5"
+    },
+    {
+      "path": "backend/app/database/__init__.py",
+      "bytes": 166,
+      "sha256": "ad9462362a8062cb98279024ebb02837d7562bb2b643786c6a1bc46902e406a7"
+    },
+    {
+      "path": "backend/app/database/base.py",
+      "bytes": 1007,
+      "sha256": "cee2be13cb5eb748df1336f4007db9516239af4bffc41ae661433d4718331cc0"
+    },
+    {
+      "path": "backend/app/database/session.py",
+      "bytes": 641,
+      "sha256": "ffec68a80096b16fe5963cfc0a75c742646278af760d90cc504d9397984d5bb2"
+    },
+    {
+      "path": "backend/app/evaluation/__init__.py",
+      "bytes": 142,
+      "sha256": "1af3afbc123801c19a1dbb768383c6b77c9bd5c47e3c2cf477d51c2852363aef"
+    },
+    {
+      "path": "backend/app/evaluation/creative_acceptance.py",
+      "bytes": 6874,
+      "sha256": "3dea6b37f011a382a471c1a77a1d7e783021800890040569427fb8ffc8e24321"
+    },
+    {
+      "path": "backend/app/evaluation/dependencies.py",
+      "bytes": 474,
+      "sha256": "7e124e6ce93c558b25e35a91d20fba72cf20570a0f67b44809d3b2ea2af6b6c3"
+    },
+    {
+      "path": "backend/app/evaluation/engine.py",
+      "bytes": 2216,
+      "sha256": "384345ad65ed2fee2f96386f6f2709c7e059a628eaa4f7f84ede0f491696bb5a"
+    },
+    {
+      "path": "backend/app/evaluation/postgres_engine.py",
+      "bytes": 3716,
+      "sha256": "d7c631b0cd6344b4131d2038b79ecadec431fca77badb9652bed2dde800d5b4b"
+    },
+    {
+      "path": "backend/app/evaluation/presentation_acceptance.py",
+      "bytes": 6016,
+      "sha256": "b060ac366f40614939f493d566ffb230284c9965b55e1f354b3f15aa9727d968"
+    },
+    {
+      "path": "backend/app/image_generation/__init__.py",
+      "bytes": 295,
+      "sha256": "e02f63cce2b961cfa8cd75399f5bd77d8aa6832c14fd31a342222d2d7108deb6"
+    },
+    {
+      "path": "backend/app/image_generation/dependencies.py",
+      "bytes": 602,
+      "sha256": "6f25a7a3c242c7676e5d5024c2283c3e8196a306f23226bb7e5d75274e852086"
+    },
+    {
+      "path": "backend/app/image_generation/service.py",
+      "bytes": 3927,
+      "sha256": "cec7af8c8bcc2caf03cdd13afe3a9cb5bcc8c2e0320e886972e31665f87fcd01"
+    },
+    {
+      "path": "backend/app/image_generation/store.py",
+      "bytes": 1685,
+      "sha256": "23304a5cdee6a6f3899c32493d64c8a0a1dd515ad6f2ff2b3b4c96e731a434e6"
+    },
+    {
+      "path": "backend/app/knowledge/__init__.py",
+      "bytes": 323,
+      "sha256": "42efa6cadf71358b907978345b5a9bf2b8e601a208f14f2b9921b2443fd580d6"
+    },
+    {
+      "path": "backend/app/knowledge/dependencies.py",
+      "bytes": 768,
+      "sha256": "581b9a731576b97ae43a3fc4657e9b638dbb1de6b95a8aec14f4c6c76019f522"
+    },
+    {
+      "path": "backend/app/knowledge/postgres_store.py",
+      "bytes": 7608,
+      "sha256": "b917908cf1a55387620434bb4cb0602199a89cf5f8fee62b94b69df32c454062"
+    },
+    {
+      "path": "backend/app/knowledge/service.py",
+      "bytes": 2087,
+      "sha256": "6f04fc792aa194e72db5c3ca52b87a53ee23f77253338aed6152d643a1897309"
+    },
+    {
+      "path": "backend/app/knowledge/store.py",
+      "bytes": 2804,
+      "sha256": "b8c3f59cb7d738d8dd77a7acc8a477edc2fa33b8fe6616b9744eb507e7c84e03"
+    },
+    {
+      "path": "backend/app/main.py",
+      "bytes": 1348,
+      "sha256": "f88459c68ff6fe8a09e1b678dd44d762afab328bea8514047c68e4a06f1c5210"
+    },
+    {
+      "path": "backend/app/memory/__init__.py",
+      "bytes": 554,
+      "sha256": "b999bea6a5bc3aa34773b33b77aa3ac6f5035211792549b04523d3bbd8ac1f1d"
+    },
+    {
+      "path": "backend/app/memory/creative_profiles.py",
+      "bytes": 10714,
+      "sha256": "44f646107e08f0ba11126164fe487c07f01623bde0474b98ed59dd0abe09e8a9"
+    },
+    {
+      "path": "backend/app/memory/dependencies.py",
+      "bytes": 584,
+      "sha256": "d0f359f41bae3ba4dc19b451fb80810190e15d867d34dbde3ada20db21cb917f"
+    },
+    {
+      "path": "backend/app/memory/interface.py",
+      "bytes": 913,
+      "sha256": "7c9fd71adb9ebbb7d6108255cf27e464c530e9e305fa6617d56c9c92a3928731"
+    },
+    {
+      "path": "backend/app/mobile_contract/__init__.py",
+      "bytes": 471,
+      "sha256": "bef7ddef8fc0693d0cf0db475ce8ab572a5974591da3e0c0fcc11c00993357f8"
+    },
+    {
+      "path": "backend/app/mobile_contract/adapters.py",
+      "bytes": 4494,
+      "sha256": "3bee49c1ae49b6ec887efb5b3930385c2cda04b245ac85bb56bc528ef2783118"
+    },
+    {
+      "path": "backend/app/mobile_contract/capability_manifest.v1.json",
+      "bytes": 5246,
+      "sha256": "8bd0b335929523b6b2afacb5c69a696d6c53a91025c2e9a8f85a6326c7ee459c"
+    },
+    {
+      "path": "backend/app/mobile_contract/manifest.py",
+      "bytes": 2998,
+      "sha256": "52748b8e89a47a246c700042290b93d8f29a4a7dde14cf764fd45680ac7929ee"
+    },
+    {
+      "path": "backend/app/models/__init__.py",
+      "bytes": 278,
+      "sha256": "6dfc1d61fdea38e54afe88b23b24f44dd0eb4218796b6492d7c0004b7965e67a"
+    },
+    {
+      "path": "backend/app/models/dependencies.py",
+      "bytes": 2655,
+      "sha256": "0e7bca3af85a60db8b9efbb1c9ec2c18d202c9549610f59537390d8b0fa6a72b"
+    },
+    {
+      "path": "backend/app/models/gateway.py",
+      "bytes": 2870,
+      "sha256": "39c4df2d926afb55945941ff79d017a7f04dd7c8db3ba5b7eafa4513f5e852f2"
+    },
+    {
+      "path": "backend/app/models/providers/__init__.py",
+      "bytes": 329,
+      "sha256": "b46776559cee563ceb191501706171e528cd7da1e4efeb1db38373fd45695b82"
+    },
+    {
+      "path": "backend/app/models/providers/app_image.py",
+      "bytes": 8379,
+      "sha256": "4af557412b9fc4228251b52cb2a43db119bf10bf885e63f88d7062c7e84f1e7a"
+    },
+    {
+      "path": "backend/app/models/providers/app_vision.py",
+      "bytes": 5281,
+      "sha256": "7410c40dc68fb72c08541fac6d0501b0d6f7b8fd9e7e35b77d05c399971a8802"
+    },
+    {
+      "path": "backend/app/models/providers/base.py",
+      "bytes": 798,
+      "sha256": "b727743ffd34e1993cf1ce7171aee2eadd2d5a76f6e8fbe3df5c85281f5f9b73"
+    },
+    {
+      "path": "backend/app/models/providers/hash_embedding.py",
+      "bytes": 2045,
+      "sha256": "6d32a56dc7b9418fc0e6180c7891a4cc2b77fe03041c7d897e217847e028e24c"
+    },
+    {
+      "path": "backend/app/models/providers/http_image.py",
+      "bytes": 2412,
+      "sha256": "4e7433f0aa90470f65d187760dac4a615403133e663c4e96d9ca71783c80c970"
+    },
+    {
+      "path": "backend/app/models/types.py",
+      "bytes": 1044,
+      "sha256": "b2acc4c822ffda75f514f7571ad163e60de821454617d2c5dddfb65e46c0cf7e"
+    },
+    {
+      "path": "backend/app/presentation/__init__.py",
+      "bytes": 318,
+      "sha256": "4a9e9255269eb9c2dcad5e9739f70d20883f3b1d30436cb33966b20b77b019d7"
+    },
+    {
+      "path": "backend/app/presentation/dependencies.py",
+      "bytes": 871,
+      "sha256": "9a2dc727505130919996c729a59d4cd4a9490ba90e9754a6ba9b8bf0980bbcde"
+    },
+    {
+      "path": "backend/app/presentation/service.py",
+      "bytes": 2666,
+      "sha256": "1c97025d67690b4bc2bc2be1c13e0851fc00258a647bbb4bca71666bde549ddc"
+    },
+    {
+      "path": "backend/app/presentation/store.py",
+      "bytes": 1810,
+      "sha256": "a6876e08189318bed2fd90a9701df6be76bed37984d21ba3b486391f874b87b2"
+    },
+    {
+      "path": "backend/app/prompts/__init__.py",
+      "bytes": 243,
+      "sha256": "1d326b66ff36c3228c7f40fb8b1b9bae441cde2acbed21d56b082e9bf7eba6f0"
+    },
+    {
+      "path": "backend/app/prompts/dependencies.py",
+      "bytes": 652,
+      "sha256": "3ce9f20a0f07e0913dafe8cb3f745dd3a14895bb41dfa00d75c184a8bdc1d0e1"
+    },
+    {
+      "path": "backend/app/prompts/manager.py",
+      "bytes": 5975,
+      "sha256": "1d30bb345dc5817b7a9ce7d80179cabd73c919b13110ac49c9f256ebd4f7d6d8"
+    },
+    {
+      "path": "backend/app/prompts/postgres_store.py",
+      "bytes": 9126,
+      "sha256": "8383d17686f84bfc2b7502a942db46d48c65a8a7e1dc97d1a9c7c03bf7fb024f"
+    },
+    {
+      "path": "backend/app/prompts/store.py",
+      "bytes": 1863,
+      "sha256": "7aa06c771b5d5a9ae2107f0ef17c1230a40860f0c29a4a1ad1e536762052a66a"
+    },
+    {
+      "path": "backend/app/schemas/__init__.py",
+      "bytes": 1234,
+      "sha256": "b836ade0e04057ec03367247da96c3bd8d54342088bf893686bb694f0d433720"
+    },
+    {
+      "path": "backend/app/schemas/creative.py",
+      "bytes": 25408,
+      "sha256": "eda185a1c082383392a4d8269a7ef768286e95aec4a5bee231b187cb5c0ac8c6"
+    },
+    {
+      "path": "backend/app/schemas/evaluation.py",
+      "bytes": 1244,
+      "sha256": "1a9c014c6acf434b5d66fa0e00803bc7d7063b33283bf8b4690e810fa1dadefd"
+    },
+    {
+      "path": "backend/app/schemas/health.py",
+      "bytes": 444,
+      "sha256": "910f56ddc9d469b46af478e7b1cfae5bde0857ea0be1480447d61870ed46ae61"
+    },
+    {
+      "path": "backend/app/schemas/image_generation.py",
+      "bytes": 4285,
+      "sha256": "5ac8645866c1ac8094d07712cabf8b2d35cf7dd184e66386f72a3265ac6f8046"
+    },
+    {
+      "path": "backend/app/schemas/knowledge.py",
+      "bytes": 1984,
+      "sha256": "75acf76f9d49a7f2ff3612c4e10816d47cc1697daa503a02bf02138fa157cda4"
+    },
+    {
+      "path": "backend/app/schemas/mobile_contract.py",
+      "bytes": 14811,
+      "sha256": "06253f9bab388ed0c4c72e57f82cb704e5de18dc33044e95753b1fb53bc7d201"
+    },
+    {
+      "path": "backend/app/schemas/presentation.py",
+      "bytes": 7313,
+      "sha256": "bc41122e49789febb801344f8a5c34727dee2b19b3e8c11282f6b4c8807b140d"
+    },
+    {
+      "path": "backend/app/schemas/production.py",
+      "bytes": 1945,
+      "sha256": "5619257bdaded4716392fe8cd37b37eefa8fa49aef3cbbea34251a744dbd5a53"
+    },
+    {
+      "path": "backend/app/schemas/prompts.py",
+      "bytes": 2476,
+      "sha256": "ba5b89c20d0656cabad967e808d96f87e463d0bc366f642425ed36c61cd868f7"
+    },
+    {
+      "path": "backend/app/schemas/tasks.py",
+      "bytes": 1470,
+      "sha256": "e07754047a339bf3a6c457e78fd6e64fc6756048a0dd56504db2b72e2d7f9ba8"
+    },
+    {
+      "path": "backend/app/schemas/validation.py",
+      "bytes": 644,
+      "sha256": "896aad2f904817f4ee4641e247388b2ee8cf7a76fedb667d280cb85a7b68e5e8"
+    },
+    {
+      "path": "backend/app/services/__init__.py",
+      "bytes": 70,
+      "sha256": "a7a58ae3ab9592b3d7c9f14bbdb079226c6d6fe321ddf2522d4eac4215742f68"
+    },
+    {
+      "path": "backend/app/services/creative.py",
+      "bytes": 1170,
+      "sha256": "6a911191ab9b7ee3ecc5c0eba5a250ead3313dc57766f3e72a685c725d3a74e9"
+    },
+    {
+      "path": "backend/app/services/dependencies.py",
+      "bytes": 506,
+      "sha256": "c7a40c05ac9914c0f6252f8282d4493ef738fa53ca05c255f09238fd7d0bca0b"
+    },
+    {
+      "path": "backend/app/skills/__init__.py",
+      "bytes": 652,
+      "sha256": "365347687cb5b0f0d0c0a8a859dc787058546baa1e494d9c5748ceb21a9aa238"
+    },
+    {
+      "path": "backend/app/skills/base.py",
+      "bytes": 832,
+      "sha256": "22e3f8ae3d044feec79289f865e535a6f8b4666abc157cc868aa171a71abafc5"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/__init__.py",
+      "bytes": 466,
+      "sha256": "a31e9e04865ec2fd0939cffa3bb33803996c60022e0cb6a94094a15ee381279d"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/base.py",
+      "bytes": 5060,
+      "sha256": "2e39db25f27c1e8f46e8c68063124284544caf9afe6e362f8322e4daf001d110"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/contracts.py",
+      "bytes": 62233,
+      "sha256": "21ffa56b23de8e3081fc8963d390f073feaf911daeebbcf9df3c7e3f07118c9e"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/device_cases.py",
+      "bytes": 11555,
+      "sha256": "c59f4e5a0befe2efc7798dc9c5c499253740061cdfaecaaf8996edc32f402bc7"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/furniture.py",
+      "bytes": 1677,
+      "sha256": "4255244c903f896c0167e000367959410dd37fc341b4415f098551a6c9ce00c5"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/market_priority_controlled.py",
+      "bytes": 12362,
+      "sha256": "126b3e0a36c3df5dd9de91a9856c10e08acd53683706e69e21ae417a6eacf70d"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/market_priority_p0b.py",
+      "bytes": 8571,
+      "sha256": "000307e59ceb40bf41f63aa54deebcb18b1d776b109d3196604b64bcd55cb121"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/market_priority_p1.py",
+      "bytes": 20788,
+      "sha256": "cf5631be1d1e69afecc209a2ac24cd878891e2c8f1195421451f3e1c694d8590"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/market_priority.py",
+      "bytes": 11982,
+      "sha256": "bfaddcb1b18ec8313b709ff9742de2f8c86ad01b4636ea801313345fa1f8f9a3"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/mobility.py",
+      "bytes": 1849,
+      "sha256": "5c11b96a3df0b413aba7ff148d3c433723a61a85a88bb5c26e8be26f30c89fc9"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/registry.py",
+      "bytes": 1585,
+      "sha256": "d4abc7ab6070d69c68d1d352a63a0801b383dc54286d81038f81af1168fd0715"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/supported_catalog.py",
+      "bytes": 18437,
+      "sha256": "641baf48bf69bae843128f46ad366734186108da38e6e187884450b3b0db35dd"
+    },
+    {
+      "path": "backend/app/skills/category_specialists/vehicle_wrap.py",
+      "bytes": 3588,
+      "sha256": "3c4a2794fff6272128c45c4487dcbca8ad1dc80e047d26e25cae141ea9db1e4f"
+    },
+    {
+      "path": "backend/app/skills/creative_invention.py",
+      "bytes": 19864,
+      "sha256": "4686dc5f747e31b4636d38feb24b9e2b177a07040d26f308dcc4c077e6b01b6d"
+    },
+    {
+      "path": "backend/app/skills/creative.py",
+      "bytes": 155642,
+      "sha256": "04c2c426f59564198cad112d43945a3fe6cdd1e4a28a5ef75100fec5817bd100"
+    },
+    {
+      "path": "backend/app/skills/image_generation.py",
+      "bytes": 31509,
+      "sha256": "256663b502d6c54c37c9121d671555df7c57796e6567e40aef5f6d4ad1d88bdf"
+    },
+    {
+      "path": "backend/app/skills/presentation.py",
+      "bytes": 37418,
+      "sha256": "a1d2a1ae015a5e139dc4f6d634b360b21d86a86c14373cccfeec3b4712dba16d"
+    },
+    {
+      "path": "backend/app/tasks/__init__.py",
+      "bytes": 234,
+      "sha256": "9b7691b99367d5bc92aeac80376e1b922adbb140410585637d1c5b08208f43a9"
+    },
+    {
+      "path": "backend/app/tasks/dependencies.py",
+      "bytes": 1725,
+      "sha256": "112fe1da8f38dc0981d82311cee142fb90d4c2a34a6d829d7d4bbca3c4ab71e7"
+    },
+    {
+      "path": "backend/app/tasks/orchestrator.py",
+      "bytes": 5550,
+      "sha256": "b1fd9b03e63337478c2c798e4c4e6050f0244a12b130ef5dd3015e91c895b488"
+    },
+    {
+      "path": "backend/app/tasks/store.py",
+      "bytes": 2871,
+      "sha256": "bb70c385f3a93303c7b228d29be1b92750f82bda5e40c2b2cf262a6e3434e2cb"
+    },
+    {
+      "path": "backend/app/utils/__init__.py",
+      "bytes": 32,
+      "sha256": "cc364aaed12cd3990db2d8aefa9134a9ed52f5d169dd558060474ed9adec489b"
+    },
+    {
+      "path": "backend/app/utils/logging.py",
+      "bytes": 194,
+      "sha256": "84143d573566f911af21616af74e60872a52a9a4d1fa5195eaa2c6a3d8a4ed2f"
+    },
+    {
+      "path": "backend/app/workflows/__init__.py",
+      "bytes": 362,
+      "sha256": "3994cf8678f635dd41104a93196fd4e0cff6a6ba9d1ebf50042e4cedfbbf2d38"
+    },
+    {
+      "path": "backend/app/workflows/base.py",
+      "bytes": 559,
+      "sha256": "fa1080a3e34c5ddf97dae3596782c59e2e316bfe680437bb850be7896e32157e"
+    },
+    {
+      "path": "backend/app/workflows/creative_flow.py",
+      "bytes": 1170,
+      "sha256": "8d4c74d73bb558fe8e01ba09b2455f923eded03f72560460bd2e01ca8ad7ddba"
+    },
+    {
+      "path": "backend/app/workflows/creative_workflow.py",
+      "bytes": 10764,
+      "sha256": "334e931d75f668851ee01b395fbbd7bb35ebc89c64372e21dc66324a272bb825"
+    },
+    {
+      "path": "backend/app/workflows/engine.py",
+      "bytes": 1741,
+      "sha256": "e53b558f54ac4d8acb3542da5d83f381994acbf11a2683651a90da7ce2fcd288"
+    },
+    {
+      "path": "backend/app/workflows/progress.py",
+      "bytes": 841,
+      "sha256": "eadd4f18268a092c284bf8d21088ffb148e7762fb6f8c73eab668b5dcef80114"
+    },
+    {
+      "path": "backend/app/workflows/types.py",
+      "bytes": 521,
+      "sha256": "f91cbabad3bbe1c5da162404e4ca5fc52a4e4eb09963ba63c08a80cbffbee8d1"
+    },
+    {
+      "path": "backend/migrations/0001_phase5_knowledge.sql",
+      "bytes": 2119,
+      "sha256": "3de02b70210a220141598169f130d29c8c8759adccfc3c0408ef5bf0473073f0"
+    },
+    {
+      "path": "backend/migrations/0002_creative_profiles.sql",
+      "bytes": 377,
+      "sha256": "7f0e43366ffda50964c8cdbe359300f8d17ed85ec4fb44cc2f3c44492c6d2828"
+    },
+    {
+      "path": "backend/pyproject.toml",
+      "bytes": 960,
+      "sha256": "0db232ff9432467fcaea78bd5424f2bf17f256c7663bfec51d0048dda9bc4e36"
+    },
+    {
+      "path": "backend/tests/__init__.py",
+      "bytes": 26,
+      "sha256": "5be1bbb9b1a3231f54da6b9d10d3a6753acf899f571ab9796e07b9ad36df001e"
+    },
+    {
+      "path": "backend/tests/fixtures/creative_acceptance_cases.json",
+      "bytes": 2932,
+      "sha256": "cefd73643f254592c66ca148e075163fe523ca0431ea2ea8de56f83154103adf"
+    },
+    {
+      "path": "backend/tests/fixtures/presentation_acceptance_cases.json",
+      "bytes": 3572,
+      "sha256": "b5f3e5448abc210d7ba0a70bcf600a589d799cedcc6c3984cd2eb9a1ef80c0d5"
+    },
+    {
+      "path": "backend/tests/test_agent_runtime.py",
+      "bytes": 1140,
+      "sha256": "830cb14ddac4086ae63814850304ccdfb762a08434ad5347a7361fde571a7f29"
+    },
+    {
+      "path": "backend/tests/test_app_image_provider.py",
+      "bytes": 6757,
+      "sha256": "776697aaaf4a6cf97bff2ba1dd0a3c4e355e6d2e975654ad8909d0136291685f"
+    },
+    {
+      "path": "backend/tests/test_app_vision_provider.py",
+      "bytes": 4299,
+      "sha256": "a9e0ba223fcba5c1ccc88466c60ace110b15e72feb09414cd5a5ab32b125ad35"
+    },
+    {
+      "path": "backend/tests/test_creative_acceptance.py",
+      "bytes": 1520,
+      "sha256": "1972398beca48bf40ec3758caea5fa89579b808c786b80106974233f8c216a7d"
+    },
+    {
+      "path": "backend/tests/test_creative_agent.py",
+      "bytes": 35154,
+      "sha256": "fefc8c12e8631c597e973941b100adb66e3533b7c78affdb4e397b174e9ecba8"
+    },
+    {
+      "path": "backend/tests/test_creative_api.py",
+      "bytes": 1240,
+      "sha256": "82cd58c1618b42430fa1e31c6a011a38700bbd1fc0da6951f9a82ef840bbb930"
+    },
+    {
+      "path": "backend/tests/test_creative_invention.py",
+      "bytes": 7219,
+      "sha256": "5005fde1e512f55392b2fac87ad927aec97f7fc48e94f77ded7a73dd6790c5b6"
+    },
+    {
+      "path": "backend/tests/test_creative_profiles.py",
+      "bytes": 1686,
+      "sha256": "0fb93e28c33313160dd53131c5260d1fe5d6df39b677708dbe46b95302dad42a"
+    },
+    {
+      "path": "backend/tests/test_device_case_skills.py",
+      "bytes": 7753,
+      "sha256": "a735fa3fb5e03db3bad131381fc074cb9f1a81bf27093820316e223620dc17f0"
+    },
+    {
+      "path": "backend/tests/test_evaluation_rules.py",
+      "bytes": 1208,
+      "sha256": "1b786b87e98208af8ef778fe4a9c4471aa024247e6fb4d77d3dac6844eb33b6e"
+    },
+    {
+      "path": "backend/tests/test_gateway.py",
+      "bytes": 1460,
+      "sha256": "ae7b6ca408a60775ba2f0129f7a671a75f541c30c103fa13b78997f6d4a011ea"
+    },
+    {
+      "path": "backend/tests/test_image_agent.py",
+      "bytes": 25924,
+      "sha256": "9191226a8d3e92eda117d427a916f0f4ff11f57fdef721989e2a7f40e7220050"
+    },
+    {
+      "path": "backend/tests/test_image_api.py",
+      "bytes": 5406,
+      "sha256": "2f0fd8d35f6e7bea67752b09248653db7f1ba2b04ce45f22ea559444a23b1ac8"
+    },
+    {
+      "path": "backend/tests/test_knowledge_prompt_system.py",
+      "bytes": 6433,
+      "sha256": "4a498b746c08d926998d113bd09d3bf096ddb6b125ce34eb4d88fdd3dcb7dd86"
+    },
+    {
+      "path": "backend/tests/test_main.py",
+      "bytes": 603,
+      "sha256": "45cc61bb4491fc8c8f55e046d9fe8cb7c532a143fb8d4d9e62d682d283c86339"
+    },
+    {
+      "path": "backend/tests/test_mobile_contract.py",
+      "bytes": 8955,
+      "sha256": "edbe8a7fa892f804b67c4ed8c65a9c855c13e31e5d59b0a849543fe32d0268b4"
+    },
+    {
+      "path": "backend/tests/test_orchestrator.py",
+      "bytes": 1727,
+      "sha256": "231e5392468c13f1611c9709b5b2fff0e8d9baec0289d67f5f5f0de66fbc7a99"
+    },
+    {
+      "path": "backend/tests/test_phase5_api.py",
+      "bytes": 2817,
+      "sha256": "e926abe27b0507366d0e4770ef009d9a445f6be65f22de618ea33ba00cc4cc39"
+    },
+    {
+      "path": "backend/tests/test_presentation_acceptance.py",
+      "bytes": 1886,
+      "sha256": "972dbddd42ca91d077175a0463be4af70224c2f4ae33b4866b53a5794c728416"
+    },
+    {
+      "path": "backend/tests/test_presentation_agent.py",
+      "bytes": 37281,
+      "sha256": "9afe42d7ee8be1b5f6a7383f5a6a9177b8037c475b1322b9c684c6b5833faa94"
+    },
+    {
+      "path": "backend/tests/test_presentation_api.py",
+      "bytes": 2518,
+      "sha256": "caa97afbfcfb7f7633309da810d9a6cf3dac6c3dda2e32c4637e93f6ad110ac6"
+    },
+    {
+      "path": "backend/tests/test_production_workflow.py",
+      "bytes": 14742,
+      "sha256": "02858fd1228c8cdb394e85ece5eb3777ca51926bf0f825ceb135cbfecf7803e3"
+    },
+    {
+      "path": "backend/tests/test_runtime_workflow.py",
+      "bytes": 1486,
+      "sha256": "c8be2a6553c2339eaaf6bcf961652345d974896202acd4d093a1916564506956"
+    },
+    {
+      "path": "backend/tests/test_tasks_api.py",
+      "bytes": 2383,
+      "sha256": "3ab91983575c55a92cec79bdb951619625fb849c3cb49ae93675688fa816ec79"
+    },
+    {
+      "path": "backend/tests/test_validation_agent.py",
+      "bytes": 4274,
+      "sha256": "927300b7f3a63eb30e5cdd814c50d377202d1b64ffd2c5005b13e52b376352d4"
+    },
+    {
+      "path": "backend/tests/test_workflow.py",
+      "bytes": 456,
+      "sha256": "5c2015c38d95926cea7868e28f2d1a5fff5bf78040f9f7b5636d445cd39487aa"
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "manifest_version": "1.0.0",
+  "contract_version": "1.0.0",
+  "public_claim_threshold": "app_ready",
+  "production_available": false,
+  "closed_beta": [
+    {
+      "category_id": "apparel.ski_apparel",
+      "level": "closed_beta",
+      "trial_scope": "visual_concept_only",
+      "exact_fit_or_engineering_claims": false,
+      "supplier_sample_required": true,
+      "required_gates": [
+        "hard_constraints",
+        "apparel_structure",
+        "visual_review",
+        "presentation_fidelity"
+      ]
+    },
+    {
+      "category_id": "bag.commute_bag",
+      "level": "closed_beta",
+      "trial_scope": "visual_concept_only",
+      "exact_fit_or_engineering_claims": false,
+      "supplier_sample_required": true,
+      "required_gates": [
+        "capacity_constraints",
+        "load_path_structure",
+        "visual_review",
+        "presentation_fidelity"
+      ]
+    },
+    {
+      "category_id": "device_accessory.phone_case",
+      "level": "closed_beta",
+      "trial_scope": "visual_concept_only",
+      "exact_fit_or_engineering_claims": false,
+      "supplier_sample_required": true,
+      "required_gates": [
+        "device_template_binding_before_sample",
+        "cutout_and_screen_protection",
+        "visual_review",
+        "presentation_fidelity"
+      ]
+    },
+    {
+      "category_id": "jewelry.ring",
+      "level": "closed_beta",
+      "trial_scope": "visual_concept_only",
+      "exact_fit_or_engineering_claims": false,
+      "supplier_sample_required": true,
+      "required_gates": [
+        "wearable_geometry",
+        "hard_constraints",
+        "visual_review",
+        "presentation_fidelity"
+      ]
+    },
+    {
+      "category_id": "vehicle_wrap.body_wrap",
+      "level": "closed_beta",
+      "trial_scope": "visual_concept_only",
+      "exact_fit_or_engineering_claims": false,
+      "supplier_sample_required": true,
+      "required_gates": [
+        "exact_vehicle_template_before_sample",
+        "legal_and_safety_zones",
+        "visual_review",
+        "presentation_fidelity"
+      ]
+    },
+    {
+      "category_id": "wearable_accessory.watch",
+      "level": "closed_beta",
+      "trial_scope": "visual_concept_only",
+      "exact_fit_or_engineering_claims": false,
+      "supplier_sample_required": true,
+      "required_gates": [
+        "wearable_structure",
+        "no_performance_claims",
+        "visual_review",
+        "presentation_fidelity"
+      ]
+    }
+  ],
+  "concept_test_category_ids": [
+    "apparel.chinese_wedding",
+    "apparel.daily_apparel",
+    "apparel.fashion_outerwear",
+    "apparel.formalwear",
+    "apparel.personalized_top",
+    "bag.backpack",
+    "bag.crossbody_bag",
+    "bag.handbag",
+    "bag.small_leather_goods",
+    "bag.tote",
+    "bag.travel_bag",
+    "device_accessory.earbud_case",
+    "device_accessory.laptop_sleeve",
+    "device_accessory.tablet_case",
+    "drinkware.mug",
+    "drinkware.tumbler",
+    "drinkware.water_bottle",
+    "footwear.canvas_shoe",
+    "footwear.shoe",
+    "footwear.slipper",
+    "footwear.sneaker",
+    "furniture.bedside_table",
+    "furniture.bookshelf",
+    "furniture.cabinet",
+    "furniture.chair",
+    "furniture.coffee_table",
+    "furniture.dining_chair",
+    "furniture.sofa",
+    "furniture.table",
+    "home_textile.bedding_set",
+    "home_textile.curtain",
+    "home_textile.rug",
+    "home_textile.throw_pillow",
+    "jewelry.bracelet",
+    "jewelry.earwear",
+    "jewelry.necklace",
+    "jewelry.wedding_ring",
+    "lighting.bedside_lamp",
+    "lighting.desk_lamp",
+    "lighting.floor_lamp",
+    "lighting.pendant_lamp",
+    "lighting.wall_lamp",
+    "mobility.bicycle",
+    "mobility.ebike",
+    "mobility.kick_scooter",
+    "mobility.stroller",
+    "mobility.trolley",
+    "mobility.wheelchair",
+    "packaging.gift_box",
+    "packaging.jewelry_box",
+    "packaging.package",
+    "packaging.wedding_favor_box",
+    "pet_accessory.pet_apparel",
+    "pet_accessory.pet_bed",
+    "pet_accessory.pet_bowl",
+    "pet_accessory.pet_collar_harness",
+    "sport_equipment.skateboard_deck",
+    "sport_equipment.snowboard",
+    "sport_equipment.yoga_mat",
+    "vehicle_accessory.car_floor_mat",
+    "vehicle_accessory.car_seat_cover",
+    "vehicle_accessory.car_sunshade",
+    "vehicle_wrap.window_film",
+    "wearable_accessory.baseball_cap",
+    "wearable_accessory.beanie",
+    "wearable_accessory.eyeglass_frame",
+    "wearable_accessory.sunglasses",
+    "wearable_accessory.watch_strap"
+  ],
+  "app_ready_category_ids": [],
+  "reference_understanding": {
+    "creative_agent_mode": "presence_signal_only",
+    "image_agent_mode": "provider_render_passthrough",
+    "verified_semantic_vision_available": false,
+    "manual_semantic_injection_is_automatic": false,
+    "limitations": [
+      "CreativeAgent currently receives reference URLs and a presence signal but does not independently inspect pixels.",
+      "ImageAgent can forward reference images to a rendering provider; this is not semantic understanding.",
+      "Human- or caller-written descriptions must remain labelled manual annotations and must not be reported as automatic extraction.",
+      "Reference-dependent exact identity matching requires a future verified vision-ingestion service and evaluation evidence."
+    ]
+  }
+}

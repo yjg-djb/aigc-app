@@ -1,0 +1,675 @@
+import re
+from typing import Any, cast
+
+from pydantic import JsonValue
+
+from app.agents.base import BaseAgent
+from app.agents.context import AgentContext
+from app.agents.image import normalize_image_assets
+from app.models.gateway import ModelGateway, ModelGatewayError
+from app.models.types import ModelCapability, ModelRequest
+from app.schemas.creative import ProductRiskTier
+from app.schemas.presentation import (
+    PresentationAgentInput,
+    PresentationAgentOutput,
+    PresentationAsset,
+    PresentationAssetFailure,
+    PresentationAssetKind,
+    PresentationAssetReview,
+    PresentationCompletionState,
+    PresentationDecisionSummary,
+    PresentationPrompt,
+)
+from app.skills.base import SkillContext
+from app.skills.presentation import (
+    LayoutSkill,
+    PosterPromptSkill,
+    PresentationPlanningInput,
+    PresentationPlanningSkill,
+    PresentationSkillInput,
+    SceneSkill,
+    VirtualTryOnSkill,
+)
+
+PRESENTATION_AGENT_NAME = "presentation_agent"
+
+
+def _normalize_visual_mark_terms(value: str) -> str:
+    """Avoid turning a reviewer's generic 'logo' wording into a brand request."""
+
+    return re.sub(r"\blogo(?:s)?\b", "source graphic mark", value, flags=re.IGNORECASE).replace(
+        "商标", "图形标记"
+    )
+
+
+def _generation_failure_reason(exc: Exception) -> str:
+    """Keep actionable provider detail without leaking a traceback or request payload."""
+
+    message = " ".join(str(exc).split())
+    return f"{type(exc).__name__}: {message}"[:500] if message else type(exc).__name__
+
+
+class PresentationGenerationError(RuntimeError):
+    pass
+
+
+class PresentationQualityError(RuntimeError):
+    def __init__(
+        self,
+        message: str,
+        *,
+        rejected_assets: list[PresentationAsset] | None = None,
+        rejected_reviews: list[PresentationAssetReview] | None = None,
+        failures: list[PresentationAssetFailure] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.rejected_assets = list(rejected_assets or [])
+        self.rejected_reviews = list(rejected_reviews or [])
+        self.failures = list(failures or [])
+
+
+class PresentationAgent(BaseAgent):
+    def __init__(
+        self,
+        gateway: ModelGateway,
+        *,
+        require_visual_review: bool = True,
+        min_fidelity_score: float = 0.80,
+        min_aesthetic_score: float = 0.80,
+        min_presentation_intent_score: float = 0.80,
+    ) -> None:
+        super().__init__(gateway)
+        if not 0 <= min_fidelity_score <= 1:
+            raise ValueError("min_fidelity_score must be between 0 and 1")
+        if not 0 <= min_aesthetic_score <= 1:
+            raise ValueError("min_aesthetic_score must be between 0 and 1")
+        if not 0 <= min_presentation_intent_score <= 1:
+            raise ValueError("min_presentation_intent_score must be between 0 and 1")
+        self._require_visual_review = require_visual_review
+        self._min_fidelity_score = min_fidelity_score
+        self._min_aesthetic_score = min_aesthetic_score
+        self._min_presentation_intent_score = min_presentation_intent_score
+        self._planning = PresentationPlanningSkill()
+        self._try_on = VirtualTryOnSkill()
+        self._scene = SceneSkill()
+        self._poster = PosterPromptSkill()
+        self._layout = LayoutSkill()
+
+    @property
+    def name(self) -> str:
+        return PRESENTATION_AGENT_NAME
+
+    async def _generate_asset(
+        self,
+        prompt: PresentationPrompt,
+        agent_input: PresentationAgentInput,
+        context: AgentContext,
+        *,
+        generation_variant: str,
+    ) -> PresentationAsset:
+        response = await self.invoke_model(
+            ModelRequest(
+                capability=ModelCapability.IMAGE,
+                prompt=prompt.prompt,
+                provider=agent_input.provider,
+                model=agent_input.model,
+                parameters={
+                    "negative_prompt": prompt.negative_prompt,
+                    "reference_images": prompt.reference_urls,
+                    "width": prompt.width,
+                    "height": prompt.height,
+                    "count": 1,
+                },
+                metadata={
+                    "task_id": str(context.task_id),
+                    "asset_kind": prompt.kind.value,
+                    "generation_variant": generation_variant,
+                    "title": (
+                        agent_input.design_brief.title
+                        if agent_input.design_brief
+                        else "IDO Presentation Asset"
+                    ),
+                    "product_type": (
+                        agent_input.design_brief.product_type
+                        if agent_input.design_brief and agent_input.design_brief.product_type
+                        else "creative product"
+                    ),
+                },
+            )
+        )
+        images = normalize_image_assets(response)
+        if not images:
+            raise PresentationGenerationError(
+                f"Provider returned no image for presentation asset '{prompt.kind.value}'"
+            )
+        image = images[0]
+        return PresentationAsset(
+            kind=prompt.kind,
+            url=image.url,
+            mime_type=image.mime_type,
+            width=image.width,
+            height=image.height,
+            provider=image.provider,
+            model=image.model,
+        )
+
+    def _review_requirements(
+        self,
+        agent_input: PresentationAgentInput,
+        kind: PresentationAssetKind,
+    ) -> dict[str, Any]:
+        brief = agent_input.design_brief
+        spec = brief.design_spec if brief else None
+        capability = brief.category_capability if brief else None
+        fingerprint = brief.identity_fingerprint if brief else None
+        creative_expression = brief.creative_expression_policy if brief else None
+        creative_plan = brief.creative_mechanism_plan if brief else None
+        vehicle_wrap_locks = (
+            [
+                "exact vehicle make/model, body panels, wheelbase, wheels, lights and trim",
+                "exact wrap or window-film mapping on every visible vehicle panel or glass area",
+                "all glass, lights, number plates, cameras, radar, charging or fuel doors "
+                "and safety zones remain unobstructed",
+            ]
+            if capability and capability.family == "vehicle_wrap"
+            else []
+        )
+        visibility_policy = {
+            PresentationAssetKind.MODEL_DISPLAY: (
+                "Judge exact fidelity only on product regions visible in the selected pose. "
+                "Do not report a back, side, lining or other occluded detail as missing merely "
+                "because the camera cannot see it. Visible category, silhouette, construction, "
+                "palette and motifs must still match exactly."
+            ),
+            PresentationAssetKind.SCENE: (
+                "Judge exact fidelity on all visible product regions. Perspective, distance, "
+                "lighting and natural occlusion may change visibility but may not change "
+                "visible design."
+            ),
+            PresentationAssetKind.POSTER: (
+                "Judge exact fidelity on all visible product regions. Graphic composition and "
+                "negative space may change, but the product itself and visible details may not."
+            ),
+        }[kind]
+        output_intent = {
+            PresentationAssetKind.MODEL_DISPLAY: (
+                "Show one natural human interaction with correct wearing or carrying scale; "
+                "the important visible product structure must be easy to judge."
+            ),
+            PresentationAssetKind.SCENE: (
+                "Transform the source into one single full-bleed scene with one coherent camera, "
+                "environment, lighting and use context. A near-copy of the source background, "
+                "a grid, collage, contact sheet, split frame or reproduced design board is not "
+                "a completed scene transformation."
+            ),
+            PresentationAssetKind.POSTER: (
+                "Create a campaign-ready text-free composition with deliberate hierarchy and "
+                "clean negative space while keeping the product dominant."
+            ),
+        }[kind]
+        return {
+            "review_mode": "presentation_fidelity",
+            "presentation_kind": kind.value,
+            "presentation_intent": output_intent,
+            "scene_description": agent_input.options.scene_description,
+            "original_request": (
+                spec.original_request
+                if spec
+                else brief.user_request
+                if brief
+                else agent_input.design_asset.description or "preserve the supplied product"
+            ),
+            "product_type": (
+                spec.product_type
+                if spec
+                else brief.product_type
+                if brief and brief.product_type
+                else "product"
+            ),
+            "must_have": spec.must_have if spec else brief.design_elements if brief else [],
+            "must_not_lose": [
+                *(spec.must_not_lose if spec else []),
+                *(fingerprint.locked_requirements if fingerprint else []),
+                "exact product silhouette and proportions",
+                "exact palette, materials, motif identity, placement, scale and orientation",
+                *vehicle_wrap_locks,
+            ],
+            "must_avoid": [
+                *(spec.must_avoid if spec else []),
+                *(fingerprint.forbidden_presentation_changes if fingerprint else []),
+                "any product redesign, duplicate product or invented product detail",
+            ],
+            "functional_requirements": (spec.functional_requirements if spec else []),
+            "locked_aspects": [
+                *(spec.locked_aspects if spec else []),
+                *(fingerprint.silhouette_locks if fingerprint else []),
+                *(fingerprint.construction_locks if fingerprint else []),
+                *(fingerprint.protected_zones if fingerprint else []),
+                "all product design details",
+                *vehicle_wrap_locks,
+            ],
+            "current_revision": (
+                f"Presentation transformation only ({kind.value}): change the scene, model, "
+                "camera and lighting; do not change the product."
+            ),
+            "visibility_policy": visibility_policy,
+            "do_not_fail_for": [
+                "source details outside the candidate camera view",
+                "natural pose occlusion that does not alter visible product construction",
+                "lighting or perspective differences that preserve visible color and "
+                "material identity",
+            ],
+            "reference_image_url": agent_input.design_asset.url,
+            "selected_direction": (
+                brief.selected_direction.model_dump(mode="json")
+                if brief and brief.selected_direction
+                else {}
+            ),
+            "concept_translation": (
+                brief.concept_translation.model_dump(mode="json")
+                if brief and brief.concept_translation
+                else {}
+            ),
+            "category_capability": (
+                brief.category_capability.model_dump(mode="json")
+                if brief and brief.category_capability
+                else {}
+            ),
+            "identity_fingerprint": (fingerprint.model_dump(mode="json") if fingerprint else {}),
+            "interpretation_policy": (
+                brief.interpretation_policy.model_dump(mode="json")
+                if brief and brief.interpretation_policy
+                else {}
+            ),
+            "creative_expression_policy": (
+                creative_expression.model_dump(mode="json") if creative_expression else {}
+            ),
+            "creative_mechanism_plan": (
+                creative_plan.model_dump(mode="json") if creative_plan else {}
+            ),
+            "concept_graph": (
+                brief.concept_graph.model_dump(mode="json") if brief and brief.concept_graph else {}
+            ),
+            "semantic_mapping": (
+                brief.semantic_mapping.model_dump(mode="json")
+                if brief and brief.semantic_mapping
+                else {}
+            ),
+            "semantic_evidence_map": (
+                [
+                    item.model_dump(mode="json")
+                    for item in brief.selected_direction.semantic_evidence_map
+                ]
+                if brief and brief.selected_direction
+                else []
+            ),
+        }
+
+    async def _review_asset(
+        self,
+        asset: PresentationAsset,
+        agent_input: PresentationAgentInput,
+        context: AgentContext,
+        *,
+        auto_refine_count: int,
+    ) -> PresentationAssetReview:
+        try:
+            response = await self.invoke_model(
+                ModelRequest(
+                    capability=ModelCapability.VISION,
+                    prompt=(
+                        "Compare the presentation candidate with the source product image. "
+                        "Pass only if the candidate is clearly the same product: category, "
+                        "silhouette, proportions, colors, materials, construction, motifs, "
+                        "placements and orientation must remain unchanged. Judge only visible "
+                        "pixels; attractiveness cannot compensate for product drift. Apply the "
+                        "visibility policy: an occluded or out-of-frame source detail is not a "
+                        "missing design detail. Source fidelity is necessary but not sufficient: "
+                        "also verify that the requested model, scene or poster transformation "
+                        "was visibly completed."
+                    ),
+                    parameters={
+                        "image_url": asset.url,
+                        "requirements": self._review_requirements(agent_input, asset.kind),
+                    },
+                    metadata={},
+                )
+            )
+            if not isinstance(response.output, dict):
+                raise ValueError("vision provider returned a non-object response")
+            raw = response.output
+            capability = (
+                agent_input.design_brief.category_capability if agent_input.design_brief else None
+            )
+            category_review = (
+                capability.professional_contract.review
+                if capability and capability.professional_contract.presentation.profile_id
+                else None
+            )
+            min_overall_score = self._min_fidelity_score
+            min_product_fidelity = max(
+                self._min_fidelity_score,
+                category_review.min_presentation_fidelity if category_review else 0,
+            )
+            min_aesthetic = max(
+                self._min_aesthetic_score,
+                category_review.min_aesthetic_score if category_review else 0,
+            )
+            reviewed = bool(raw.get("reviewed", True))
+            score = float(raw.get("score", 0))
+            aesthetic = float(raw.get("aesthetic_coherence", 0))
+            core = raw.get("core_intent_preserved") is True
+            structure = raw.get("product_structure_valid") is True
+            presentation_intent = raw.get("presentation_intent_satisfied") is True
+            scene_compliance = float(raw.get("scene_compliance_score", 0))
+            product_fidelity = float(raw.get("product_fidelity_score", score))
+            missing = [str(value) for value in raw.get("missing_requirements", [])]
+            violations = [str(value) for value in raw.get("violations", [])]
+            recommendations = [str(value) for value in raw.get("recommendations", [])]
+            if score < min_overall_score:
+                recommendations.append(
+                    "raise the overall presentation review score from "
+                    f"{score:.2f} to the required {min_overall_score:.2f}"
+                )
+            if product_fidelity < min_product_fidelity:
+                recommendations.append(
+                    "restore exact product identity and visible design placement; "
+                    f"product fidelity {product_fidelity:.2f} is below the required "
+                    f"{min_product_fidelity:.2f}"
+                )
+            if aesthetic < min_aesthetic:
+                recommendations.append(
+                    "improve presentation coherence without changing the product; "
+                    f"aesthetic score {aesthetic:.2f} is below the required "
+                    f"{min_aesthetic:.2f}"
+                )
+            passed = (
+                reviewed
+                and raw.get("passed") is True
+                and score >= min_overall_score
+                and product_fidelity >= min_product_fidelity
+                and aesthetic >= min_aesthetic
+                and presentation_intent
+                and scene_compliance >= self._min_presentation_intent_score
+                and core
+                and structure
+                and not missing
+                and not violations
+            )
+            effective_score = min(score, aesthetic, scene_compliance, product_fidelity)
+            if not passed:
+                effective_score = min(effective_score, 0.69)
+            return PresentationAssetReview(
+                asset_id=asset.asset_id,
+                kind=asset.kind,
+                reviewed=reviewed,
+                passed=passed,
+                score=effective_score,
+                core_design_preserved=core,
+                product_structure_valid=structure,
+                aesthetic_coherence=aesthetic,
+                presentation_intent_satisfied=presentation_intent,
+                scene_compliance_score=scene_compliance,
+                product_fidelity_score=product_fidelity,
+                missing_requirements=missing,
+                violations=violations,
+                recommendations=list(dict.fromkeys(recommendations))[:20],
+                rationale=str(raw.get("rationale", "")),
+                provider=response.provider,
+                model=response.model,
+                unavailable_reason=(
+                    str(raw["unavailable_reason"]) if raw.get("unavailable_reason") else None
+                ),
+                auto_refine_count=auto_refine_count,
+            )
+        except (ModelGatewayError, RuntimeError, TypeError, ValueError) as exc:
+            return PresentationAssetReview(
+                asset_id=asset.asset_id,
+                kind=asset.kind,
+                reviewed=False,
+                passed=False,
+                score=0,
+                core_design_preserved=False,
+                product_structure_valid=False,
+                aesthetic_coherence=0,
+                unavailable_reason=type(exc).__name__,
+                auto_refine_count=auto_refine_count,
+            )
+
+    def _refined_prompt(
+        self,
+        prompt: PresentationPrompt,
+        review: PresentationAssetReview,
+        agent_input: PresentationAgentInput | None = None,
+    ) -> PresentationPrompt:
+        capability = (
+            agent_input.design_brief.category_capability
+            if agent_input and agent_input.design_brief
+            else None
+        )
+        category_review = (
+            capability.professional_contract.review
+            if capability and capability.professional_contract.presentation.profile_id
+            else None
+        )
+        min_overall_score = self._min_fidelity_score
+        min_product_fidelity = max(
+            self._min_fidelity_score,
+            category_review.min_presentation_fidelity if category_review else 0,
+        )
+        min_aesthetic = max(
+            self._min_aesthetic_score,
+            category_review.min_aesthetic_score if category_review else 0,
+        )
+        corrections = [
+            *[f"restore from source: {item}" for item in review.missing_requirements],
+            *[f"remove or correct: {item}" for item in review.violations],
+            *review.recommendations,
+        ]
+        if not review.presentation_intent_satisfied:
+            corrections.append(f"visibly complete the requested {review.kind.value} transformation")
+        if review.scene_compliance_score < self._min_presentation_intent_score:
+            corrections.append(
+                "match the requested environment, use context, lighting and composition"
+            )
+        if (
+            review.product_fidelity_score < min_product_fidelity
+            or review.score < min_overall_score
+        ):
+            corrections.append(
+                "restore exact product fidelity from the source image and reach the locked "
+                f"minimum fidelity score of {min_product_fidelity:.2f}"
+            )
+        if review.aesthetic_coherence < min_aesthetic:
+            corrections.append(
+                "improve scene coherence while keeping the source product immutable"
+            )
+        correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
+            "match the source product more exactly in shape, palette, materials and details"
+        )
+        return prompt.model_copy(
+            update={
+                "prompt": (
+                    f"{prompt.prompt}\nPRESENTATION FIDELITY CORRECTION (mandatory): "
+                    f"{correction_text}. Re-read the first reference as immutable product "
+                    "truth; preserve every correctly rendered detail."
+                )
+            }
+        )
+
+    async def _generate_reviewed_asset(
+        self,
+        prompt: PresentationPrompt,
+        agent_input: PresentationAgentInput,
+        context: AgentContext,
+    ) -> tuple[PresentationAsset, PresentationAssetReview]:
+        current_prompt = prompt
+        refine_count = 0
+        while True:
+            asset = await self._generate_asset(
+                current_prompt,
+                agent_input,
+                context,
+                generation_variant=("initial" if refine_count == 0 else f"refine-{refine_count}"),
+            )
+            review = await self._review_asset(
+                asset,
+                agent_input,
+                context,
+                auto_refine_count=refine_count,
+            )
+            if review.passed or refine_count >= agent_input.options.max_auto_refine:
+                return asset, review
+            refine_count += 1
+            current_prompt = self._refined_prompt(current_prompt, review, agent_input)
+
+    async def execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
+        agent_input = PresentationAgentInput.model_validate(context.input)
+        skill_context = SkillContext(
+            request_id=str(context.task_id), metadata={"project_id": str(context.project_id)}
+        )
+        plan = await self._planning.execute(
+            PresentationPlanningInput(
+                design_asset=agent_input.design_asset,
+                design_brief=agent_input.design_brief,
+                options=agent_input.options,
+            ),
+            skill_context,
+        )
+        capability = (
+            agent_input.design_brief.category_capability
+            if agent_input.design_brief
+            else None
+        )
+        contract = capability.professional_contract if capability else None
+        needs_high_fidelity_refine = bool(
+            contract and contract.review.min_presentation_fidelity >= 0.95
+        )
+        if (
+            contract
+            and (
+                contract.risk_tier is ProductRiskTier.HIGH_SAFETY
+                or needs_high_fidelity_refine
+            )
+            and agent_input.options.max_auto_refine < 2
+        ):
+            agent_input = agent_input.model_copy(
+                update={
+                    "options": agent_input.options.model_copy(
+                        update={"max_auto_refine": 2}
+                    )
+                },
+                deep=True,
+            )
+        design_summary = (
+            agent_input.design_brief.creative_direction
+            if agent_input.design_brief and agent_input.design_brief.creative_direction
+            else agent_input.design_asset.description or "preserve the supplied design"
+        )
+        skill_input = PresentationSkillInput(
+            design_asset=agent_input.design_asset,
+            design_brief=agent_input.design_brief,
+            options=agent_input.options,
+            design_summary=design_summary,
+            plan=plan,
+        )
+        prompt_builders = {
+            PresentationAssetKind.MODEL_DISPLAY: self._try_on,
+            PresentationAssetKind.SCENE: self._scene,
+            PresentationAssetKind.POSTER: self._poster,
+        }
+        prompts = [
+            await prompt_builders[kind].execute(skill_input, skill_context)
+            for kind in plan.output_kinds
+        ]
+        assets: list[PresentationAsset] = []
+        reviews: list[PresentationAssetReview] = []
+        failed_assets: list[PresentationAssetFailure] = []
+        rejected_assets: list[PresentationAsset] = []
+        rejected_reviews: list[PresentationAssetReview] = []
+        for prompt in prompts:
+            try:
+                asset, review = await self._generate_reviewed_asset(prompt, agent_input, context)
+            except (
+                ModelGatewayError,
+                PresentationGenerationError,
+                RuntimeError,
+                ValueError,
+                TypeError,
+            ) as exc:
+                failed_assets.append(
+                    PresentationAssetFailure(
+                        kind=prompt.kind,
+                        stage="generation",
+                        reason=_generation_failure_reason(exc),
+                        attempts=1,
+                    )
+                )
+                continue
+            if review.passed or not self._require_visual_review:
+                assets.append(asset)
+                reviews.append(review)
+            else:
+                rejected_assets.append(asset)
+                rejected_reviews.append(review)
+                failed_assets.append(
+                    PresentationAssetFailure(
+                        kind=prompt.kind,
+                        stage="review",
+                        reason="fidelity_or_aesthetic_threshold_not_met",
+                        attempts=review.auto_refine_count + 1,
+                    )
+                )
+        if not assets:
+            kinds = ", ".join(item.kind.value for item in failed_assets)
+            raise PresentationQualityError(
+                f"Presentation quality gate found no deliverable asset for: {kinds}",
+                rejected_assets=rejected_assets,
+                rejected_reviews=rejected_reviews,
+                failures=failed_assets,
+            )
+
+        primary = next((asset for asset in assets if asset.kind == plan.primary_kind), assets[0])
+        supporting = [asset.asset_id for asset in assets if asset != primary]
+        layout = await self._layout.execute((assets, agent_input.options), skill_context)
+        warnings: list[str] = []
+        if (
+            PresentationAssetKind.MODEL_DISPLAY in plan.output_kinds
+            and not agent_input.options.model_reference_url
+        ):
+            warnings.append("未提供人物参考，系统已自动选择适合产品的展示人物。")
+        if any(not review.passed for review in reviews):
+            warnings.append("部分展示图尚未完成视觉一致性复核。")
+        if failed_assets:
+            missing = "、".join(item.kind.value for item in failed_assets)
+            warnings.append(f"{missing} 未达到交付标准，已隐藏；系统已保留其他合格展示图。")
+        primary_changed = primary.kind != plan.primary_kind
+        output = PresentationAgentOutput(
+            source=agent_input.design_asset,
+            plan=plan,
+            completion_state=(
+                PresentationCompletionState.PARTIAL
+                if failed_assets
+                else PresentationCompletionState.COMPLETE
+            ),
+            generated_assets=assets,
+            reviews=reviews,
+            failed_assets=failed_assets,
+            layout=layout,
+            decision=PresentationDecisionSummary(
+                primary_asset_id=primary.asset_id,
+                supporting_asset_ids=supporting,
+                rationale=(
+                    f"系统根据 {plan.product_family} 品类自动选择了最有助于判断实际效果的 "
+                    f"{primary.kind.value} 作为主展示。"
+                    + (
+                        f"原计划的 {plan.primary_kind.value} 未通过审核，已自动切换为合格结果。"
+                        if primary_changed
+                        else ""
+                    )
+                ),
+                user_notice="展示图用于场景和佩戴效果参考；产品设计以已确认设计图为准。",
+            ),
+            warnings=warnings,
+        )
+        return cast(dict[str, JsonValue], output.model_dump(mode="json"))

@@ -1,0 +1,572 @@
+import re
+from typing import Any, cast
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from app.agents.base import BaseAgent
+from app.agents.context import AgentContext
+from app.models.gateway import ModelGateway, ModelGatewayError
+from app.models.types import ModelCapability, ModelRequest, ModelResponse
+from app.prompts.manager import PromptManager
+from app.schemas.image_generation import (
+    ImageAgentInput,
+    ImageAgentOutput,
+    ImageAsset,
+    ImagePrompt,
+    VisualDesignReview,
+)
+from app.schemas.prompts import RenderPromptRequest
+from app.skills.base import SkillContext
+from app.skills.image_generation import PromptSkill, QualityEvaluationInput, QualityEvaluator
+
+IMAGE_AGENT_NAME = "image_agent"
+
+
+def _normalize_visual_mark_terms(value: str) -> str:
+    """Keep reviewer terminology from inventing a brand/IP request."""
+
+    return re.sub(r"\blogo(?:s)?\b", "source graphic mark", value, flags=re.IGNORECASE).replace(
+        "商标", "图形标记"
+    )
+
+
+def _normalize_review_values(values: list[str]) -> list[str]:
+    return list(dict.fromkeys(value.strip() for value in values if value.strip()))
+
+
+class ProviderImage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    url: str | None = None
+    b64_json: str | None = None
+    mime_type: str = "image/png"
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+    seed: int | None = Field(default=None, ge=0)
+
+
+class ImageAgentConfigurationError(RuntimeError):
+    pass
+
+
+def _provider_items(output: str | dict[str, Any] | list[Any]) -> list[Any]:
+    if isinstance(output, str):
+        return [output]
+    if isinstance(output, list):
+        return output
+    candidates = output.get("images", output.get("data"))
+    if isinstance(candidates, list):
+        return candidates
+    if "url" in output or "b64_json" in output:
+        return [output]
+    return []
+
+
+def normalize_image_assets(response: ModelResponse) -> list[ImageAsset]:
+    assets: list[ImageAsset] = []
+    for item in _provider_items(response.output):
+        provider_image = (
+            ProviderImage(url=item) if isinstance(item, str) else ProviderImage.model_validate(item)
+        )
+        url = provider_image.url
+        if url is None and provider_image.b64_json:
+            url = f"data:{provider_image.mime_type};base64,{provider_image.b64_json}"
+        if not url:
+            continue
+        assets.append(
+            ImageAsset(
+                url=url,
+                mime_type=provider_image.mime_type,
+                width=provider_image.width,
+                height=provider_image.height,
+                seed=provider_image.seed,
+                provider=response.provider,
+                model=response.model,
+            )
+        )
+    return assets
+
+
+class ImageAgent(BaseAgent):
+    _min_intent_score = 0.80
+    _min_category_fit_score = 0.75
+    _min_aesthetic_score = 0.80
+
+    def __init__(self, gateway: ModelGateway, prompt_manager: PromptManager | None = None) -> None:
+        super().__init__(gateway)
+        self._prompt_manager = prompt_manager
+        self._prompt = PromptSkill()
+        self._quality = QualityEvaluator()
+
+    @property
+    def name(self) -> str:
+        return IMAGE_AGENT_NAME
+
+    async def _generate(
+        self,
+        *,
+        context: AgentContext,
+        agent_input: ImageAgentInput,
+        prompt: ImagePrompt,
+        generation_variant: str,
+    ) -> list[ImageAsset]:
+        response = await self.invoke_model(
+            ModelRequest(
+                capability=ModelCapability.IMAGE,
+                prompt=prompt.prompt,
+                provider=agent_input.provider,
+                model=agent_input.model,
+                parameters={
+                    **prompt.parameters,
+                    "negative_prompt": prompt.negative_prompt,
+                    "reference_images": [
+                        *[str(url) for url in agent_input.design_brief.reference_urls],
+                        *agent_input.reference_images,
+                    ],
+                    "count": agent_input.count,
+                    "width": agent_input.width,
+                    "height": agent_input.height,
+                },
+                metadata={
+                    "task_id": str(context.task_id),
+                    "title": agent_input.design_brief.title,
+                    "product_type": agent_input.design_brief.product_type or "creative product",
+                    "generation_variant": generation_variant,
+                },
+            )
+        )
+        return normalize_image_assets(response)
+
+    async def _review(
+        self,
+        *,
+        image: ImageAsset | None,
+        agent_input: ImageAgentInput,
+        context: AgentContext,
+    ) -> VisualDesignReview:
+        if image is None:
+            return VisualDesignReview(
+                reviewed=False,
+                passed=False,
+                score=0,
+                core_intent_preserved=False,
+                product_structure_valid=False,
+                aesthetic_coherence=0,
+                unavailable_reason="no_image_asset",
+            )
+        brief = agent_input.design_brief
+        spec = brief.design_spec
+        translation = brief.concept_translation
+        capability = brief.category_capability
+        interpretation = brief.interpretation_policy
+        concept_graph = brief.concept_graph
+        semantic_mapping = brief.semantic_mapping
+        fingerprint = brief.identity_fingerprint
+        creative_expression = brief.creative_expression_policy
+        creative_plan = brief.creative_mechanism_plan
+        inventive = bool(
+            creative_expression
+            and creative_expression.mode.value == "inventive"
+            and creative_plan
+            and creative_plan.enabled
+        )
+        category_review = (
+            capability.professional_contract.review
+            if capability and capability.professional_contract
+            else None
+        )
+        min_creative_score = max(
+            0.0,
+            category_review.min_creative_score if category_review else 0.0,
+        )
+        min_intent_score = max(
+            self._min_intent_score,
+            category_review.min_user_intent_score if category_review else 0.0,
+        )
+        min_aesthetic_score = max(
+            self._min_aesthetic_score,
+            category_review.min_aesthetic_score if category_review else 0.0,
+        )
+        identity_locks = (
+            [
+                *fingerprint.locked_requirements,
+                *fingerprint.silhouette_locks,
+                *fingerprint.construction_locks,
+                *fingerprint.palette,
+                *fingerprint.materials,
+                *fingerprint.design_elements,
+                *fingerprint.placements,
+                *fingerprint.protected_zones,
+                *fingerprint.forbidden_presentation_changes,
+            ]
+            if fingerprint
+            else []
+        )
+        high_concept = bool(
+            interpretation
+            and interpretation.mode == "high_concept"
+            and semantic_mapping
+            and semantic_mapping.enabled
+        )
+        if spec and translation and translation.strategy == "abstract_required":
+            must_have = _normalize_review_values(
+                [
+                    *[
+                        value
+                        for value in spec.must_have
+                        if value not in translation.source_concepts
+                    ],
+                    *translation.semantic_anchors,
+                    *(
+                        [item.visible_evidence for item in semantic_mapping.evidence]
+                        if high_concept and semantic_mapping
+                        else []
+                    ),
+                ]
+            )
+            must_not_lose = translation.semantic_anchors
+        else:
+            must_have = spec.must_have if spec else brief.design_elements
+            must_not_lose = spec.must_not_lose if spec else []
+        if inventive and creative_plan:
+            must_have = _normalize_review_values(
+                [*must_have, *creative_plan.product_native_evidence]
+            )
+            must_not_lose = _normalize_review_values(
+                [*must_not_lose, *creative_plan.design_operations]
+            )
+        requirements: dict[str, Any] = {
+            "original_request": spec.original_request if spec else brief.user_request,
+            "product_type": spec.product_type if spec else brief.product_type or "product",
+            "must_have": must_have,
+            "must_not_lose": must_not_lose,
+            "must_avoid": spec.must_avoid if spec else [],
+            "functional_requirements": [
+                *(spec.functional_requirements if spec else []),
+                *(creative_plan.interaction_states if inventive and creative_plan else []),
+                *(
+                    [
+                        "all views must show the same exact product identity without adding, "
+                        "removing, moving, mirroring or replacing any design or component"
+                    ]
+                    if fingerprint
+                    else []
+                ),
+            ],
+            "locked_aspects": [*(spec.locked_aspects if spec else []), *identity_locks],
+            "current_revision": spec.current_revision if spec else None,
+            "reference_image_url": (
+                agent_input.reference_images[0] if agent_input.reference_images else None
+            ),
+            "selected_direction": (
+                brief.selected_direction.model_dump(mode="json") if brief.selected_direction else {}
+            ),
+            "concept_translation": (translation.model_dump(mode="json") if translation else {}),
+            "category_capability": (capability.model_dump(mode="json") if capability else {}),
+            "interpretation_policy": (
+                interpretation.model_dump(mode="json") if interpretation else {}
+            ),
+            "creative_expression_policy": (
+                creative_expression.model_dump(mode="json") if creative_expression else {}
+            ),
+            "creative_mechanism_plan": (
+                creative_plan.model_dump(mode="json") if creative_plan else {}
+            ),
+            "concept_graph": concept_graph.model_dump(mode="json") if concept_graph else {},
+            "semantic_mapping": (
+                semantic_mapping.model_dump(mode="json") if semantic_mapping else {}
+            ),
+            "identity_fingerprint": (fingerprint.model_dump(mode="json") if fingerprint else {}),
+            "semantic_evidence_map": (
+                [
+                    item.model_dump(mode="json")
+                    for item in brief.selected_direction.semantic_evidence_map
+                ]
+                if brief.selected_direction
+                else []
+            ),
+        }
+        try:
+            response = await self.invoke_model(
+                ModelRequest(
+                    capability=ModelCapability.VISION,
+                    prompt=(
+                        "Review the generated product image against the complete design spec. "
+                        "Judge only what is visibly present in the pixels."
+                    ),
+                    parameters={"image_url": image.url, "requirements": requirements},
+                    metadata={},
+                )
+            )
+            if not isinstance(response.output, dict):
+                raise ValueError("vision provider returned a non-object response")
+            raw = response.output
+            reviewed = bool(raw.get("reviewed", True))
+            core = raw.get("core_intent_preserved") is True
+            structure = raw.get("product_structure_valid") is True
+            hard_constraints = raw.get("hard_constraints_satisfied") is True
+            translation_valid = raw.get("concept_translation_valid") is True
+            literal_resemblance = float(raw.get("literal_resemblance_score", 1))
+            manufacturing = raw.get("manufacturing_plausible") is True
+            semantic_evidence_visible = (
+                raw.get("semantic_evidence_visible") is True if high_concept else True
+            )
+            creative_mechanism_visible = (
+                raw.get("creative_mechanism_visible") is True if inventive else True
+            )
+            product_native_integration = (
+                float(raw.get("product_native_integration_score", 0)) if inventive else 1.0
+            )
+            novelty_coherence = (
+                float(raw.get("novelty_coherence_score", 0)) if inventive else 1.0
+            )
+            interaction_states_valid = (
+                raw.get("interaction_states_valid") is True if inventive else True
+            )
+            intent_score = float(raw.get("user_intent_score", 0))
+            category_fit = float(raw.get("category_fit_score", 0))
+            aesthetic = float(raw.get("aesthetic_coherence", 0))
+            raw_score = float(raw.get("score", 0))
+            missing = [str(value) for value in raw.get("missing_requirements", [])]
+            violations = [str(value) for value in raw.get("violations", [])]
+            passed = (
+                reviewed
+                and raw.get("passed") is True
+                and core
+                and (
+                    structure
+                    or not category_review
+                    or not category_review.structure_must_pass
+                )
+                and (
+                    hard_constraints
+                    or not category_review
+                    or not category_review.hard_constraints_must_pass
+                )
+                and translation_valid
+                and (
+                    translation is None
+                    or translation.strategy != "abstract_required"
+                    or literal_resemblance <= 0.35
+                )
+                and manufacturing
+                and semantic_evidence_visible
+                and creative_mechanism_visible
+                and product_native_integration >= 0.80
+                and novelty_coherence >= 0.80
+                and interaction_states_valid
+                and raw_score >= min_creative_score
+                and intent_score >= min_intent_score
+                and category_fit >= self._min_category_fit_score
+                and aesthetic >= min_aesthetic_score
+                and not missing
+                and not violations
+            )
+            score = min(
+                raw_score,
+                intent_score,
+                category_fit,
+                aesthetic,
+                product_native_integration,
+                novelty_coherence,
+            )
+            if not passed:
+                score = min(score, 0.69)
+            return VisualDesignReview(
+                reviewed=reviewed,
+                passed=passed,
+                score=score,
+                core_intent_preserved=core,
+                product_structure_valid=structure,
+                aesthetic_coherence=aesthetic,
+                hard_constraints_satisfied=hard_constraints,
+                concept_translation_valid=translation_valid,
+                literal_resemblance_score=literal_resemblance,
+                semantic_evidence_visible=semantic_evidence_visible,
+                creative_mechanism_visible=creative_mechanism_visible,
+                product_native_integration_score=product_native_integration,
+                novelty_coherence_score=novelty_coherence,
+                interaction_states_valid=interaction_states_valid,
+                manufacturing_plausible=manufacturing,
+                user_intent_score=intent_score,
+                category_fit_score=category_fit,
+                missing_requirements=missing,
+                violations=violations,
+                strengths=[str(value) for value in raw.get("strengths", [])],
+                recommendations=[str(value) for value in raw.get("recommendations", [])],
+                rationale=str(raw.get("rationale", "")),
+                provider=response.provider,
+                model=response.model,
+                unavailable_reason=(
+                    str(raw["unavailable_reason"]) if raw.get("unavailable_reason") else None
+                ),
+            )
+        except (ModelGatewayError, RuntimeError, ValueError, TypeError) as exc:
+            return VisualDesignReview(
+                reviewed=False,
+                passed=False,
+                score=0,
+                core_intent_preserved=False,
+                product_structure_valid=False,
+                aesthetic_coherence=0,
+                unavailable_reason=type(exc).__name__,
+            )
+
+    def _refined_prompt(
+        self,
+        prompt: ImagePrompt,
+        review: VisualDesignReview,
+        agent_input: ImageAgentInput,
+    ) -> ImagePrompt:
+        corrections = [
+            *[f"restore visibly: {item}" for item in review.missing_requirements],
+            *[f"remove or fix: {item}" for item in review.violations],
+            *review.recommendations,
+        ]
+        if not review.hard_constraints_satisfied:
+            corrections.append("satisfy every hard user constraint visibly")
+        if not review.concept_translation_valid:
+            corrections.append(
+                "apply the required semantic distance; remove literal object silhouettes"
+            )
+        if review.literal_resemblance_score > 0.35:
+            corrections.append(
+                "the blind silhouette is still recognizable as the source object; replace "
+                "its outline and countable parts with non-object structural relationships"
+            )
+        if not review.semantic_evidence_visible:
+            corrections.append(
+                "rebuild the product structure so every required semantic relationship has "
+                "visible distance, density, continuity or material evidence"
+            )
+        if not review.creative_mechanism_visible:
+            corrections.append(
+                "make every approved creative mechanism clearly visible on the product itself"
+            )
+        if review.product_native_integration_score < 0.80:
+            corrections.append(
+                "rebuild novelty through the product's own form, material, opening or use path; "
+                "remove pasted props and disconnected decoration"
+            )
+        if review.novelty_coherence_score < 0.80:
+            corrections.append(
+                "reduce competing ideas and make one coherent creative mechanism dominate"
+            )
+        if not review.interaction_states_valid:
+            corrections.append(
+                "show the required before, after, open, closed or operating states as one exact "
+                "consistent product"
+            )
+        if not review.manufacturing_plausible:
+            corrections.append("restore plausible category construction and material behavior")
+        capability = agent_input.design_brief.category_capability
+        subcategory = capability.subcategory if capability else None
+        case_rebuild = (
+            "PHONE-CASE REBUILD: rebuild all requested views from one identical phone and one "
+            "identical physical case. Keep artwork on the case back exterior only. The installed "
+            "front view must show ordinary clear or black phone glass with zero case artwork on "
+            "the screen; then verify the same camera, buttons, microphones, speakers and port."
+            if subcategory == "phone_case"
+            else "EARBUD-CASE REBUILD: rebuild closed, open and detail views from one identical "
+            "charging case plus one identical protective upper-and-lower shell. Keep artwork only "
+            "on the shell exterior and preserve the same split line, hinge, port, indicator, "
+            "control and correct earbud pair. Attach one thin outer top shell directly to the "
+            "original charging lid; remove any detached flap, second inner lid or deformed hinge "
+            "bridge. Create flat zero-relief keep-out margins around the indicator, pairing "
+            "control, every speaker hole, charging port and hinge sweep. Lower and round every "
+            "ridge for pocket contact. Multiple design-board panels are evidence views of that "
+            "same product, so keep one exact shell geometry and relief path across them."
+            if subcategory == "earbud_case"
+            else ""
+        )
+        correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
+            "strengthen the core intent, product structure and aesthetic coherence"
+        )
+        return prompt.model_copy(
+            update={
+                "prompt": (
+                    f"{prompt.prompt}\nVISUAL REVIEW CORRECTION (mandatory): {correction_text}. "
+                    "Preserve every locked aspect and all correctly rendered design details. "
+                    f"{case_rebuild}"
+                )
+            }
+        )
+
+    async def execute_skills(self, context: AgentContext) -> dict[str, JsonValue]:
+        agent_input = ImageAgentInput.model_validate(context.input)
+        skill_context = SkillContext(
+            request_id=str(context.task_id), metadata={"project_id": str(context.project_id)}
+        )
+        prompt = await self._prompt.execute(agent_input.design_brief, skill_context)
+        if agent_input.prompt_id:
+            if self._prompt_manager is None:
+                raise ImageAgentConfigurationError(
+                    "A PromptManager is required when prompt_id is supplied"
+                )
+            brief = agent_input.design_brief
+            variables: dict[str, str | int | float | bool] = {
+                "title": brief.title,
+                "user_request": brief.user_request,
+                "product_type": brief.product_type or "design",
+                "target_audience": brief.target_audience or "brand audience",
+                "style_keywords": ", ".join(brief.style_keywords),
+                "color_palette": ", ".join(brief.color_palette),
+                "materials": ", ".join(brief.materials),
+                "design_elements": ", ".join(brief.design_elements),
+                "scenes": ", ".join(brief.scenes),
+                **agent_input.prompt_variables,
+            }
+            rendered = await self._prompt_manager.render(
+                agent_input.prompt_id,
+                RenderPromptRequest(
+                    version=agent_input.prompt_version,
+                    variables=variables,
+                    knowledge_query=brief.user_request,
+                ),
+            )
+            prompt = ImagePrompt(
+                prompt=rendered.content,
+                negative_prompt=prompt.negative_prompt,
+                parameters=prompt.parameters,
+            )
+        images = await self._generate(
+            context=context,
+            agent_input=agent_input,
+            prompt=prompt,
+            generation_variant="initial",
+        )
+        visual_review = await self._review(
+            image=images[0] if images else None,
+            agent_input=agent_input,
+            context=context,
+        )
+        auto_refine_count = 0
+        while (
+            visual_review.reviewed
+            and not visual_review.passed
+            and auto_refine_count < agent_input.max_auto_refine
+        ):
+            auto_refine_count += 1
+            prompt = self._refined_prompt(prompt, visual_review, agent_input)
+            images = await self._generate(
+                context=context,
+                agent_input=agent_input,
+                prompt=prompt,
+                generation_variant=f"refine-{auto_refine_count}",
+            )
+            visual_review = await self._review(
+                image=images[0] if images else None,
+                agent_input=agent_input,
+                context=context,
+            )
+        quality = await self._quality.execute(
+            QualityEvaluationInput(images, agent_input.design_brief, prompt), skill_context
+        )
+        output = ImageAgentOutput(
+            prompt=prompt,
+            images=images,
+            quality=quality,
+            visual_review=visual_review,
+            auto_refine_count=auto_refine_count,
+        )
+        return cast(dict[str, JsonValue], output.model_dump(mode="json"))

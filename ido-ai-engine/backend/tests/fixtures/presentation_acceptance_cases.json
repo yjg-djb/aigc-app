@@ -1,0 +1,122 @@
+[
+  {
+    "case_id": "apparel-tiger-ski",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/tiger-ski.png",
+        "description": "有老虎刺绣的专业滑雪服"
+      }
+    },
+    "expected_family": "apparel",
+    "expected_kinds": ["model_display", "scene", "poster"],
+    "expected_primary_kind": "model_display"
+  },
+  {
+    "case_id": "jewelry-paired-rings",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/paired-rings.png",
+        "description": "隐藏两个人姓名寓意的成对婚戒"
+      }
+    },
+    "expected_family": "jewelry",
+    "expected_kinds": ["model_display", "scene", "poster"],
+    "expected_primary_kind": "model_display"
+  },
+  {
+    "case_id": "packaging-cat-gift-box",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/cat-gift-box.png",
+        "description": "有猫咪纪念意义的生日礼盒包装"
+      }
+    },
+    "expected_family": "packaging",
+    "expected_kinds": ["scene", "poster"],
+    "expected_primary_kind": "scene"
+  },
+  {
+    "case_id": "home-star-lamp",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/star-lamp.png",
+        "description": "克制星空语言的家居床头灯"
+      }
+    },
+    "expected_family": "home",
+    "expected_kinds": ["scene", "poster"],
+    "expected_primary_kind": "scene"
+  },
+  {
+    "case_id": "accessory-route-bag",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/route-bag.png",
+        "description": "以毕业旅行路线为图形语言的通勤背包"
+      }
+    },
+    "expected_family": "accessory",
+    "expected_kinds": ["model_display", "scene", "poster"],
+    "expected_primary_kind": "model_display"
+  },
+  {
+    "case_id": "wearable-architectural-shoe",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/architectural-shoe.png",
+        "description": "有建筑折线结构的机能鞋履"
+      }
+    },
+    "expected_family": "wearable_accessory",
+    "expected_kinds": ["model_display", "scene", "poster"],
+    "expected_primary_kind": "model_display"
+  },
+  {
+    "case_id": "sport-snowboard",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/snowboard.png",
+        "description": "带冰川几何图形的专业滑雪板"
+      }
+    },
+    "expected_family": "sport_equipment",
+    "expected_kinds": ["scene", "poster"],
+    "expected_primary_kind": "scene"
+  },
+  {
+    "case_id": "device-phone-case",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/phone-case.png",
+        "description": "带山海纹样的防摔手机壳"
+      }
+    },
+    "expected_family": "device_accessory",
+    "expected_kinds": ["scene", "poster"],
+    "expected_primary_kind": "scene"
+  },
+  {
+    "case_id": "vehicle-console-accessory",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/vehicle-accessory.png",
+        "description": "安装在汽车中控区域的金属车载配饰"
+      }
+    },
+    "expected_family": "vehicle_accessory",
+    "expected_kinds": ["scene", "poster"],
+    "expected_primary_kind": "scene"
+  },
+  {
+    "case_id": "vehicle-body-wrap",
+    "input": {
+      "design_asset": {
+        "url": "https://assets.example/vehicle-wrap.png",
+        "description": "同一辆运动型SUV的哑光深灰与电光蓝汽车车身贴膜三视图"
+      }
+    },
+    "expected_family": "vehicle_wrap",
+    "expected_kinds": ["scene", "poster"],
+    "expected_primary_kind": "scene"
+  }
+]

@@ -1,0 +1,213 @@
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Self
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.schemas.creative import DesignBrief
+from app.schemas.image_generation import MAX_INLINE_IMAGE_REFERENCE_LENGTH
+
+
+class PresentationStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class PresentationAssetKind(StrEnum):
+    DESIGN_IMAGE = "design_image"
+    MODEL_DISPLAY = "model_display"
+    SCENE = "scene"
+    POSTER = "poster"
+
+
+class PresentationCompletionState(StrEnum):
+    COMPLETE = "complete"
+    PARTIAL = "partial"
+
+
+class DesignAssetInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    url: str = Field(min_length=1, max_length=MAX_INLINE_IMAGE_REFERENCE_LENGTH)
+    mime_type: str = "image/png"
+    description: str | None = Field(default=None, max_length=1_000)
+
+
+class PresentationOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    generate_model_display: bool = True
+    generate_scene: bool = True
+    generate_poster: bool = True
+    auto_select_outputs: bool = True
+    model_reference_url: str | None = Field(
+        default=None, max_length=MAX_INLINE_IMAGE_REFERENCE_LENGTH
+    )
+    scene_description: str = Field(default="premium commercial environment", max_length=1_000)
+    headline: str = Field(default="Designed by imagination", max_length=160)
+    call_to_action: str = Field(default="Discover the concept", max_length=160)
+    max_auto_refine: int = Field(default=1, ge=0, le=2)
+
+    @model_validator(mode="after")
+    def require_output(self) -> Self:
+        if not self.auto_select_outputs and not any(
+            (self.generate_model_display, self.generate_scene, self.generate_poster)
+        ):
+            raise ValueError("At least one presentation output must be enabled")
+        return self
+
+
+class PresentationPrompt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: PresentationAssetKind
+    prompt: str
+    negative_prompt: str
+    reference_urls: list[str] = Field(default_factory=list)
+    width: int = Field(default=1024, gt=0)
+    height: int = Field(default=1024, gt=0)
+
+
+class PresentationPlan(BaseModel):
+    """Server-selected display package; users never need to choose a mode."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_family: str = Field(min_length=1, max_length=120)
+    subcategory: str | None = Field(default=None, max_length=120)
+    specialist_profile_id: str | None = Field(default=None, max_length=180)
+    output_kinds: list[PresentationAssetKind] = Field(min_length=1, max_length=3)
+    primary_kind: PresentationAssetKind
+    required_views: list[str] = Field(default_factory=list, max_length=12)
+    protected_zones: list[str] = Field(default_factory=list, max_length=30)
+    min_product_fidelity: float = Field(default=0.80, ge=0, le=1)
+    scene_direction: str = Field(min_length=1, max_length=1_000)
+    model_display_direction: str = Field(min_length=1, max_length=1_000)
+    poster_direction: str = Field(min_length=1, max_length=1_000)
+    fidelity_rules: list[str] = Field(min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def validate_primary_kind(self) -> Self:
+        if self.primary_kind not in self.output_kinds:
+            raise ValueError("primary_kind must be included in output_kinds")
+        if len(set(self.output_kinds)) != len(self.output_kinds):
+            raise ValueError("output_kinds must be unique")
+        return self
+
+
+class PresentationAsset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: UUID = Field(default_factory=uuid4)
+    kind: PresentationAssetKind
+    url: str
+    mime_type: str = "image/png"
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+    provider: str
+    model: str
+
+
+class PresentationAssetReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: UUID
+    kind: PresentationAssetKind
+    reviewed: bool
+    passed: bool
+    score: float = Field(ge=0, le=1)
+    core_design_preserved: bool
+    product_structure_valid: bool
+    aesthetic_coherence: float = Field(ge=0, le=1)
+    presentation_intent_satisfied: bool = False
+    scene_compliance_score: float = Field(default=0, ge=0, le=1)
+    product_fidelity_score: float = Field(default=0, ge=0, le=1)
+    missing_requirements: list[str] = Field(default_factory=list, max_length=30)
+    violations: list[str] = Field(default_factory=list, max_length=30)
+    recommendations: list[str] = Field(default_factory=list, max_length=20)
+    rationale: str = Field(default="", max_length=2_000)
+    provider: str | None = None
+    model: str | None = None
+    unavailable_reason: str | None = Field(default=None, max_length=500)
+    auto_refine_count: int = Field(default=0, ge=0, le=2)
+
+
+class PresentationAssetFailure(BaseModel):
+    """One omitted output. Failed images are never mixed into deliverable assets."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: PresentationAssetKind
+    stage: str = Field(pattern="^(generation|review)$")
+    reason: str = Field(min_length=1, max_length=500)
+    attempts: int = Field(ge=1, le=3)
+
+
+class LayoutSlot(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: str
+    asset_id: UUID
+    order: int = Field(ge=0)
+
+
+class CommercialLayout(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    headline: str
+    call_to_action: str
+    aspect_ratio: str
+    slots: list[LayoutSlot]
+
+
+class PresentationDecisionSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    primary_asset_id: UUID
+    supporting_asset_ids: list[UUID] = Field(default_factory=list, max_length=2)
+    rationale: str = Field(min_length=1, max_length=1_000)
+    user_notice: str = Field(min_length=1, max_length=500)
+
+
+class PresentationAgentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    design_asset: DesignAssetInput
+    design_brief: DesignBrief | None = None
+    options: PresentationOptions = Field(default_factory=PresentationOptions)
+    provider: str | None = None
+    model: str | None = None
+
+
+class PresentationAgentOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: DesignAssetInput
+    plan: PresentationPlan
+    completion_state: PresentationCompletionState
+    generated_assets: list[PresentationAsset]
+    reviews: list[PresentationAssetReview]
+    failed_assets: list[PresentationAssetFailure] = Field(default_factory=list)
+    layout: CommercialLayout
+    decision: PresentationDecisionSummary
+    warnings: list[str] = Field(default_factory=list)
+
+
+class CreatePresentationRequest(PresentationAgentInput):
+    project_id: UUID
+    user_id: UUID
+
+
+class PresentationTask(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: UUID = Field(default_factory=uuid4)
+    status: PresentationStatus = PresentationStatus.QUEUED
+    request: CreatePresentationRequest
+    result: PresentationAgentOutput | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

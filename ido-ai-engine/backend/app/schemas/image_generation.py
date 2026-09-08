@@ -1,0 +1,126 @@
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Annotated
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.creative import DesignBrief
+
+MAX_INLINE_IMAGE_REFERENCE_LENGTH = 16_800_000
+ImageReference = Annotated[
+    str,
+    Field(min_length=1, max_length=MAX_INLINE_IMAGE_REFERENCE_LENGTH),
+]
+
+
+class GenerationStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class ImagePrompt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str
+    negative_prompt: str
+    parameters: dict[str, str | int | float | bool] = Field(default_factory=dict)
+
+
+class ImageAsset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: UUID = Field(default_factory=uuid4)
+    url: str = Field(min_length=1, max_length=MAX_INLINE_IMAGE_REFERENCE_LENGTH)
+    mime_type: str = "image/png"
+    width: int | None = Field(default=None, gt=0)
+    height: int | None = Field(default=None, gt=0)
+    seed: int | None = Field(default=None, ge=0)
+    provider: str
+    model: str
+
+
+class ImageQualityReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    passed: bool
+    score: float = Field(ge=0, le=1)
+    checks: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class VisualDesignReview(BaseModel):
+    """Model-based review of the pixels, separate from prompt/asset validation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reviewed: bool
+    passed: bool
+    score: float = Field(ge=0, le=1)
+    core_intent_preserved: bool
+    product_structure_valid: bool
+    aesthetic_coherence: float = Field(ge=0, le=1)
+    hard_constraints_satisfied: bool = False
+    concept_translation_valid: bool = False
+    literal_resemblance_score: float = Field(default=1, ge=0, le=1)
+    semantic_evidence_visible: bool = True
+    creative_mechanism_visible: bool = True
+    product_native_integration_score: float = Field(default=1, ge=0, le=1)
+    novelty_coherence_score: float = Field(default=1, ge=0, le=1)
+    interaction_states_valid: bool = True
+    manufacturing_plausible: bool = False
+    user_intent_score: float = Field(default=0, ge=0, le=1)
+    category_fit_score: float = Field(default=0, ge=0, le=1)
+    missing_requirements: list[str] = Field(default_factory=list, max_length=30)
+    violations: list[str] = Field(default_factory=list, max_length=30)
+    strengths: list[str] = Field(default_factory=list, max_length=20)
+    recommendations: list[str] = Field(default_factory=list, max_length=20)
+    rationale: str = Field(default="", max_length=2_000)
+    provider: str | None = None
+    model: str | None = None
+    unavailable_reason: str | None = Field(default=None, max_length=500)
+
+
+class ImageAgentInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    design_brief: DesignBrief
+    prompt_id: UUID | None = None
+    prompt_version: int | None = Field(default=None, ge=1)
+    prompt_variables: dict[str, str | int | float | bool] = Field(default_factory=dict)
+    provider: str | None = None
+    model: str | None = None
+    count: int = Field(default=1, ge=1, le=4)
+    width: int = Field(default=1024, ge=256, le=2048)
+    height: int = Field(default=1024, ge=256, le=2048)
+    max_auto_refine: int = Field(default=1, ge=0, le=2)
+    reference_images: list[ImageReference] = Field(default_factory=list, max_length=4)
+
+
+class ImageAgentOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: ImagePrompt
+    images: list[ImageAsset]
+    quality: ImageQualityReport
+    visual_review: VisualDesignReview
+    auto_refine_count: int = Field(default=0, ge=0, le=2)
+
+
+class CreateImageGenerationRequest(ImageAgentInput):
+    project_id: UUID
+    user_id: UUID
+
+
+class ImageGenerationTask(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: UUID = Field(default_factory=uuid4)
+    status: GenerationStatus = GenerationStatus.QUEUED
+    request: CreateImageGenerationRequest
+    result: ImageAgentOutput | None = None
+    error: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
