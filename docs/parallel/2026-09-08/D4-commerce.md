@@ -10,7 +10,7 @@
 `PaymentSessionProvider` 应挂在账号归属的导航子树之上、页面之下的共同父级。Provider 导出接口为 `{ binding: string | null; runtime?: PaymentRuntime; children: ReactNode }`。总控已确认负责 `App.tsx` 的两个 import 与 `ConsumerSessionNavigation` wrapper；本提交不包含该共享文件接线。调用示意：
 
 ```tsx
-<PaymentSessionProvider key={owner ?? "anonymous"} binding={paymentReadBinding(session)}>
+<PaymentSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
   <ConsumerApp {...existingProps} />
 </PaymentSessionProvider>
 ```
@@ -53,3 +53,11 @@ B 的独立审查发现原实现 render 内 dispose 旧 scope：A→startTransit
 新增两项真实卡片→HTTP/PG 回归都先在旧实现上失败，再于修复后通过：B 挂起期间 A 引用完整且可用；取消 B 回 A 后，原生返回仍完成服务端查单并显示已确认支付；提交 B 后，A owner 立即关闭，迟到原生返回不能查单或重新付款。既有账号/runtime/订单/卸载失效覆盖保持通过。
 
 最终定向结果：PG **27/27**、owner **2/2**、runtime **6/6**，合计 **35/35**；mobile tsc、定向 ESLint 零警告、mobile guardrails、冻结 WIP 检查通过。仅本次修复相关测试重跑。
+
+## 独立边界修复：临时禁读保留同会话引用
+
+新增 `paymentRecoveryBinding(session)` 仅决定引用生命周期：authenticated、有效稳定 binding、保留的非终态账号且 operation 非 sign-in/sign-out 时保留。临时 accountRead loading 或 update-profile/update-preferences/refresh 不清引用。身份失效、退出、缺失 binding/account、账号 deleted/deletion_executing 返回 null；换 binding 仍由 Provider 隔离。
+
+`paymentReadBinding` 完全不变，实际卡片继续据此暂停 controller 和全部付款/读取操作。总控负责 App Provider 改用 `paymentRecoveryBinding`（此提交仍不改 App）。实际卡片测试将三个临时操作逐一切换：禁读期间保留原引用且没有请求，ready 后按原 key 只发 GET、无重复创建/交接。
+
+验证：PG **28/28** + owner **2/2** + runtime **6/6** = **36/36**；Node policy/presentation **37/37**（新增两项生命周期边界）；mobile tsc、定向 ESLint 零警告、mobile guardrails、冻结 WIP 均通过。

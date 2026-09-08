@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { paymentReadBinding, presentOrderPayment } from "../src/features/commerce/paymentStatusPresentation.ts";
+import { paymentReadBinding, paymentRecoveryBinding, presentOrderPayment } from "../src/features/commerce/paymentStatusPresentation.ts";
 import { initialPaymentConfirmationState } from "../src/shared/payments/paymentConfirmationState.ts";
 import { zhCN } from "../src/shared/messages/zh-CN.ts";
 
@@ -10,6 +10,28 @@ const session = { status: "authenticated", operation: null, sessionBinding: bind
 const order = { id: "80000000-0000-4000-8000-000000000023", number: "SYNTHETIC-ORDER", total: 188.88, currency: "CNY", status: "pending_payment", paymentStatus: "unpaid" };
 const authority = { order: { id: order.id, orderNo: order.number, totalMinor: 18888, currency: "CNY", status: "pending_payment", paymentStatus: "unpaid", paymentAnomaly: null, paymentDueAt: null }, attempts: [], hasMoreAttempts: false, gateway: { configured: false, providers: [] } };
 const view = (payment = {}, state = {}, outer = order) => presentOrderPayment(outer, { ...initialPaymentConfirmationState, phase: "paused", authority: { ...authority, order: { ...authority.order, ...payment } }, ...state });
+
+test("payment reference retention survives temporary authenticated operations without authorizing reads", () => {
+  assert.equal(paymentRecoveryBinding(session), binding);
+  for (const operation of ["update-profile", "update-preferences", "refresh", "verify"]) {
+    for (const status of ["ready", "loading", "offline", "error"]) {
+      const temporary = { ...session, operation, accountRead: { status } };
+      assert.equal(paymentRecoveryBinding(temporary), binding);
+      assert.equal(paymentReadBinding(temporary), null);
+    }
+  }
+  assert.equal(paymentRecoveryBinding({ ...session, account: { profile: { accountStatus: "deletion_scheduled" } } }), binding);
+});
+
+test("payment reference retention ends at identity loss, sign-in/out, missing binding or terminal account", () => {
+  for (const change of [{ status: "signed-out" }, { status: "unverified" }, { status: "error" }, { status: "booting" },
+    { operation: "sign-in" }, { operation: "sign-out" }, { sessionBinding: null }, { sessionBinding: "short" },
+    { account: null }, { account: { profile: { accountStatus: "deleted" } } }, { account: { profile: { accountStatus: "deletion_executing" } } }]) {
+    assert.equal(paymentRecoveryBinding({ ...session, ...change }), null);
+  }
+  const otherBinding = "synthetic-other-payment-session";
+  assert.equal(paymentRecoveryBinding({ ...session, sessionBinding: otherBinding }), otherBinding);
+});
 
 test("payment reads require a current verified account, including operation and deletion boundaries", () => {
   assert.equal(paymentReadBinding(session), binding);

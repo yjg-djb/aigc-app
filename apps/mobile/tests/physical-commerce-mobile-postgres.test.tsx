@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { StrictMode, Suspense, startTransition, useLayoutEffect, useState } from "react";
+import { StrictMode, Suspense, startTransition, useLayoutEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PhysicalPaymentAdapter, PhysicalPaymentReturn } from "../src/platform/payments/physicalPaymentAdapter.ts";
 import { createPaymentConfirmationController } from "../src/shared/payments/paymentConfirmationController.ts";
@@ -17,17 +17,19 @@ import type { CommerceOrder } from "../src/shared/commerce/commerceTypes.ts";
 import type { PaymentRecoveryOwner } from "../src/shared/payments/paymentRecoveryOwner.ts";
 import type { PaymentRuntime } from "../src/shared/payments/paymentRuntime.ts";
 import { zhCN } from "../src/shared/messages/zh-CN.ts";
+import { useMobileSession, type MobileSessionOperation } from "../src/platform/auth/MobileSessionProvider.tsx";
+import { paymentRecoveryBinding } from "../src/features/commerce/paymentStatusPresentation.ts";
 
-const sessionFixture = vi.hoisted(() => ({ binding: null as string | null }));
-vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", operation: null,
-  sessionBinding: sessionFixture.binding, accountRead: { status: "ready" }, account: { profile: { accountStatus: "active" } } }) }));
+const sessionFixture = vi.hoisted(() => ({ binding: null as string | null, operation: null as MobileSessionOperation }));
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: "authenticated", operation: sessionFixture.operation,
+  sessionBinding: sessionFixture.binding, accountRead: { status: sessionFixture.operation ? "loading" : "ready" }, account: { profile: { accountStatus: "active" } } }) }));
 vi.mock("react-native", async importOriginal => ({ ...await importOriginal<object>(), useWindowDimensions: () => ({ width: 375, height: 812, fontScale: 1, scale: 1 }) }));
 
 const url = process.env.PHYSICAL_D3_DATABASE_URL ?? parallelPostgresUrl("physical-commerce-mobile", process.env);
 const suite = url ? describe : describe.skip;
 let fixture: Awaited<ReturnType<typeof physicalCommerceMobileFixture>> | undefined;
 const controllers: ReturnType<typeof createPaymentConfirmationController>[] = [];
-afterEach(async () => { cleanup(); controllers.splice(0).forEach(controller => controller.dispose()); await fixture?.close(); fixture = undefined; });
+afterEach(async () => { cleanup(); sessionFixture.operation = null; controllers.splice(0).forEach(controller => controller.dispose()); await fixture?.close(); fixture = undefined; });
 async function setup() { fixture = await physicalCommerceMobileFixture(url!); return fixture; }
 function native() {
   const returned = deferred<PhysicalPaymentReturn>();
@@ -143,6 +145,35 @@ function orderSnapshot(id: string): CommerceOrder {
 }
 
 suite.sequential("D4 actual payment card and session owner to unified HTTP/PG", () => {
+  function RecoveryProvider({ runtime, children }: { readonly runtime: PaymentRuntime; readonly children: ReactNode }) {
+    const session = useMobileSession();
+    return <PaymentSessionProvider binding={paymentRecoveryBinding(session)} runtime={runtime}>{children}</PaymentSessionProvider>;
+  }
+
+  it("temporary profile/preferences/refresh read suspension retains the original reference and resumes only GET", async () => {
+    const s = await setup(), id = await s.order(), n = native(), runtime = s.runtime(n.adapter), order = orderSnapshot(id);
+    sessionFixture.binding = s.binding(); let owner!: PaymentRecoveryOwner;
+    const view = render(page(runtime, order, value => { owner = value; })); await ready();
+    fireEvent.click(screen.getByRole("button", { name: copy.payAlipay }));
+    await waitFor(() => expect(n.launchAlipay).toHaveBeenCalledTimes(1));
+    const originalOwner = owner, original = owner.read(id)!;
+    for (const operation of ["update-profile", "update-preferences", "refresh"] as const) {
+      const before = s.requests.length;
+      sessionFixture.operation = operation; view.rerender(page(runtime, order));
+      expect(screen.getByText(copy.signInBody)).toBeTruthy();
+      expect(originalOwner.matches(s.binding())).toBe(true); expect(originalOwner.read(id)?.intent).toEqual(original.intent);
+      await act(async () => { n.returned.resolve({ status: "returned" }); });
+      expect(s.requests).toHaveLength(before);
+      sessionFixture.operation = null; view.rerender(page(runtime, order));
+      await waitFor(() => expect(screen.getByText(copy.pendingTitle)).toBeTruthy());
+      expect(s.requests.slice(before).some(request => request.path.includes(original.intent.idempotencyKey))).toBe(true);
+      expect(s.requests.slice(before).every(request => request.method === "GET")).toBe(true);
+      expect(originalOwner.read(id)?.intent).toEqual(original.intent);
+    }
+    expect(n.launchAlipay).toHaveBeenCalledTimes(1);
+    expect(s.requests.filter(request => request.method === "POST" && request.path.endsWith("/payment-intents"))).toHaveLength(1);
+  });
+
   it.each(["cancel", "commit"] as const)("suspended runtime transition preserves committed payment owner until %s", async outcome => {
     const s = await setup(), id = await s.order(), n = native(), runtimeA = s.runtime(n.adapter);
     const runtimeB = { ...paymentRuntime, client: s.client }, pending = deferred<void>();
@@ -190,9 +221,9 @@ suite.sequential("D4 actual payment card and session owner to unified HTTP/PG", 
 
   function page(runtime: PaymentRuntime, order: CommerceOrder | null, inspect?: (owner: PaymentRecoveryOwner) => void) {
     function Probe() { const value = usePaymentSession(); if (value) inspect?.(value.owner); return null; }
-    return <StrictMode><PaymentSessionProvider binding={sessionFixture.binding} runtime={runtime}><Probe />
+    return <StrictMode><RecoveryProvider runtime={runtime}><Probe />
       {order ? <OrderPaymentStatusCard order={order} onRefreshOrder={() => undefined} /> : <div>另一页面</div>}
-    </PaymentSessionProvider></StrictMode>;
+    </RecoveryProvider></StrictMode>;
   }
   const copy = zhCN.paymentStatus;
   async function ready() { await waitFor(() => expect(screen.getByRole("button", { name: copy.payAlipay }).hasAttribute("disabled")).toBe(false)); }

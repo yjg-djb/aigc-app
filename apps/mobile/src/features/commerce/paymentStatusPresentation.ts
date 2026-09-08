@@ -9,6 +9,14 @@ const copy = zhCN.paymentStatus;
 type PaymentSession = { readonly status: MobileSessionStatus; readonly operation: MobileSessionOperation;
   readonly sessionBinding: string | null; readonly accountRead: MobileAccountReadState; readonly account: MobileAccountCenter | null };
 
+/** Reference retention is not permission to read or pay. Temporary operations on an
+ * authenticated identity preserve its original reference while paymentReadBinding pauses I/O. */
+export function paymentRecoveryBinding(session: PaymentSession): string | null {
+  return session.status === "authenticated" && session.operation !== "sign-in" && session.operation !== "sign-out"
+    && session.sessionBinding !== null && session.sessionBinding.length >= 16 && session.account !== null
+    && !["deleted", "deletion_executing"].includes(session.account.profile.accountStatus) ? session.sessionBinding : null;
+}
+
 export function paymentReadBinding(session: PaymentSession): string | null {
   return session.status === "authenticated" && session.operation === null && session.accountRead.status === "ready"
     && session.sessionBinding !== null && session.sessionBinding.length >= 16 && session.account !== null
