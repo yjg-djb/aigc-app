@@ -13,7 +13,7 @@ const OWNER = 'io.ido.candidate-a4', ROLE = 'io.ido.candidate-a4-role';
 const NODE = 'sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df';
 const PG = 'sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94';
 const KC = 'sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a';
-const MEMBERS = { edge: ['edge', 'backend'], api: ['backend', 'app-data'], identity: ['backend', 'identity-data'], 'app-db': ['app-data'], 'identity-db': ['identity-data'] };
+const MEMBERS = { edge: ['edge', 'backend'], api: ['backend', 'app-data'], initializer: ['app-data'], identity: ['backend', 'identity-data'], 'app-db': ['app-data'], 'identity-db': ['identity-data'] };
 const NETWORKS = ['edge', 'backend', 'app-data', 'identity-data'];
 const VOLUMES = ['app-volume', 'identity-volume'];
 const must = (value, code) => { if (!value) throw Error(code); };
@@ -28,14 +28,17 @@ export async function candidateV3Wait(check, code, timeout = 120000) {
 }
 
 /** Public metadata is persisted; passwords, TLS key, tokens and MFA material never are. */
-export async function startCandidateV3({ imageReport, python, vitePath, docker = 'docker', realmExtension, apiEnvironment = {}, beforeApi, progress = () => {} }) {
+export async function startCandidateV3({ imageReport, python, vitePath, docker = 'docker', realmExtension, apiEnvironment = {}, apiEntry = 'standard', seedFixture, beforeApi, progress = () => {} }) {
   const pin = JSON.parse(await readFile(imageReport, 'utf8'));
   must(pin.status === 'built-contract-tested' && /^[a-f0-9]{40}$/.test(pin.sourceCommit)
     && /^sha256:[a-f0-9]{64}$/.test(pin.imageId) && /^\d{4}_[a-z0-9_]+$/.test(pin.schema)
     && ['archiveSha256', 'manifestSha256', 'buildInputSha256'].every(k => /^[a-f0-9]{64}$/.test(pin[k])), 'A4_IMAGE_CONTRACT_INVALID');
   // Only explicit non-secret candidate switches can extend the API process configuration.
   must(Object.entries(apiEnvironment).every(([key, value]) => /^CANDIDATE_[A-Z0-9_]+$/.test(key)
-    && !/PASSWORD|SECRET|TOKEN|URL|KEY/.test(key) && typeof value === 'string' && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value)), 'A4_API_EXTENSION_INVALID');
+    && !/PASSWORD|SECRET|TOKEN|URL|KEY|CANDIDATE_ENTRY|CANDIDATE_DATABASE_NAME/.test(key) && typeof value === 'string' && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value)), 'A4_API_EXTENSION_INVALID');
+  must(['standard', 'private-operations'].includes(apiEntry), 'A4_ENTRY_INVALID');
+  if (seedFixture) must(apiEntry === 'private-operations' && pin.schema === '0102_ai_private_storage_identity_candidate'
+    && /^[a-f0-9]{64}$/.test(seedFixture.sha256) && hash(await readFile(seedFixture.path)) === seedFixture.sha256, 'A4_SEED_FIXTURE_PIN_INVALID');
   const id = randomBytes(16).toString('hex'), name = role => `ido-a4-${id}-${role}`;
   const directory = join(ROOT, '.tmp/mobile-candidate-v3', id);
   await mkdir(dirname(directory), { recursive: true });
@@ -57,7 +60,7 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
   const endpoint = localDockerEndpoint(JSON.parse((await command(['context', 'inspect', '--format', '{{json .Endpoints.docker.Host}}'])).trim()));
   const call = (args, input) => command(['--host', endpoint, ...args], input);
   const labels = role => ['--label', `${OWNER}=${id}`, '--label', `${ROLE}=${role}`];
-  const images = { edge: NODE, api: pin.imageId, identity: KC, 'app-db': PG, 'identity-db': PG };
+  const images = { edge: NODE, api: pin.imageId, initializer: pin.imageId, identity: KC, 'app-db': PG, 'identity-db': PG };
   for (const image of new Set(Object.values(images))) {
     const [item] = JSON.parse(await call(['image', 'inspect', image]));
     must(item.Id === image && item.Os === 'linux' && item.Architecture === 'amd64', 'A4_IMAGE_NOT_AVAILABLE');
@@ -79,7 +82,7 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
       && item.Config.Labels[OWNER] === id && item.Config.Labels[ROLE] === role && item.HostConfig.Privileged === false
       && JSON.stringify(Object.keys(item.NetworkSettings.Networks).sort()) === JSON.stringify(MEMBERS[role].map(name).sort()), 'A4_CONTAINER_OWNERSHIP_FAILED');
     must(role === 'edge' || Object.keys(item.HostConfig.PortBindings ?? {}).length === 0, 'A4_BACKEND_PUBLISHED');
-    if (role === 'edge' || role === 'api') must(item.HostConfig.ReadonlyRootfs && item.Config.User === '1000:1000'
+    if (['edge', 'api', 'initializer'].includes(role)) must(item.HostConfig.ReadonlyRootfs && item.Config.User === '1000:1000'
       && item.HostConfig.CapDrop.includes('ALL') && item.HostConfig.SecurityOpt.some(s => s.startsWith('no-new-privileges')), 'A4_HARDENING_FAILED');
     return item;
   }
@@ -121,7 +124,7 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
     }
     for (const item of items) for (const mount of item.Mounts.filter(m => m.Type === 'volume'))
       must(state.volumes.includes(mount.Name), 'A4_FOREIGN_VOLUME_MOUNT');
-    for (const role of ['edge', 'api', 'identity', 'app-db', 'identity-db']) {
+    for (const role of ['edge', 'api', 'initializer', 'identity', 'app-db', 'identity-db']) {
       if (!state.containers.some(c => c.role === role)) continue;
       const before = await inspect(role);
       if (before.State.Running) await call(['container', 'stop', '--signal', 'SIGTERM', '--time', '10', before.Id]);
@@ -207,17 +210,37 @@ export async function startCandidateV3({ imageReport, python, vitePath, docker =
     const issuer = `${edge.origin}/mobile-candidate/auth/realms/${base.names.realm}`;
     await candidateV3Wait(async () => { const r = await edge.fetch(issuer + '/.well-known/openid-configuration'); return r.status === 200 && (await r.json()).issuer === issuer; }, 'A4_IDENTITY_START_FAILED');
     progress('identity-and-databases-ready');
+    const secretReaderMount = ['--mount', `type=bind,src=${join(ROOT, 'scripts/mobile-candidate-secret-input.ts')},dst=/candidate-secret-input.ts,readonly`];
+    if (seedFixture) {
+      must(hash(await readFile(seedFixture.path)) === seedFixture.sha256, 'A4_SEED_FIXTURE_CHANGED');
+      await create('initializer', ['--user', '1000:1000', '--read-only', '--cap-drop', 'ALL', '--memory', '256m', '--pids-limit', '128',
+        ...secretReaderMount, ...envArgs({ CANDIDATE_DATABASE_NAME: base.names.database }),
+        '--mount', `type=bind,src=${join(ROOT, 'ops/mobile-candidate/initialize-v3.mjs')},dst=/candidate-initialize.mjs,readonly`,
+        '--mount', `type=bind,src=${resolve(seedFixture.path)},dst=/app/tests/fixtures/private-operations-runtime-seed.ts,readonly`], ['node', '/candidate-initialize.mjs']);
+      await attach('initializer', Buffer.from(passwords.app + '\n'));
+      // Wait for the attached process to really start and complete; an unstarted created container is not success.
+      await candidateV3Wait(async () => { const item = await inspect('initializer'); return Date.parse(item.State.StartedAt) > 0 && !item.State.Running; }, 'A4_INITIALIZATION_TIMEOUT', 60000);
+      const job = await inspect('initializer');
+      must(job.State.ExitCode === 0 && !job.State.OOMKilled && job.State.Error === '', 'A4_INITIALIZATION_FAILED');
+      must(hash(await readFile(seedFixture.path)) === seedFixture.sha256, 'A4_SEED_FIXTURE_CHANGED');
+      must(await sql('app-db', 'select count(*) from ai_private_results where storage_identity is null;') === '26', 'A4_INITIALIZATION_ROWS_INVALID');
+      await call(['container', 'rm', job.Id]);
+      state.containers = state.containers.filter(c => c.role !== 'initializer');
+      state.initialization = { containerId: job.Id, imageId: pin.imageId, fixtureSha256: seedFixture.sha256, syntheticLegacyRows: 26, removed: true, exitCode: 0 };
+      await save(); progress('synthetic-101-seed-102-initialized');
+    }
     if (beforeApi) await beforeApi({ id, sql, image: pin, directory });
-    const publicApiLauncher = join(ROOT, 'ops/mobile-candidate/runtime-public/api-start.mjs');
+    const publicApiLauncher = join(ROOT, 'ops/mobile-candidate/api-start-v3.mjs');
     await create('api', ['--user', '1000:1000', '--read-only', '--cap-drop', 'ALL', '--memory', '512m', '--pids-limit', '128', '--init',
       '--tmpfs', '/tmp:rw,noexec,nosuid,size=67108864', '--mount', `type=bind,src=${publicApiLauncher},dst=/candidate-api-start.mjs,readonly`,
-      ...envArgs({ APP_ORIGIN: edge.origin, CANDIDATE_DATABASE_NAME: base.names.database, OIDC_ISSUER_URL: issuer, OIDC_AUDIENCE: 'ido-app-api',
+      ...secretReaderMount, ...envArgs({ APP_ORIGIN: edge.origin, CANDIDATE_ENTRY: apiEntry, CANDIDATE_DATABASE_NAME: base.names.database, OIDC_ISSUER_URL: issuer, OIDC_AUDIENCE: 'ido-app-api',
         OIDC_JWKS_URL: `http://identity:8080/mobile-candidate/auth/realms/${base.names.realm}/protocol/openid-connect/certs`, API_SHUTDOWN_TIMEOUT_MS: '3000', ...apiEnvironment })], ['node', '/candidate-api-start.mjs']);
     await attach('api', Buffer.from(passwords.app + '\n'));
     state.status = 'running'; state.bundleSha256 = hash(await readFile(join(directory, 'private-edge.mjs'))); await save();
-    return { id, directory, image: pin, edge, issuer, passwords, admin: extension.admin, sql, inspect, stop,
+    return { id, directory, image: pin, edge, issuer, passwords, admin: extension.admin, initialization: state.initialization, sql, inspect, stop,
       async migrationManifest() { return JSON.parse(await call(['container', 'exec', (await inspect('api')).Id, 'node', '--input-type=module', '--eval',
-        "import {postgresSchemaMigrations as m} from './server/storage/postgres/schema-migrations.ts'; console.log(JSON.stringify(m.map(({id,checksum})=>({id,checksum}))));"])); },
+        (apiEntry === 'standard' ? "import {postgresSchemaMigrations as m} from './server/storage/postgres/schema-migrations.ts';" :
+          "import {privateOperationsRuntimeMigrations as m} from './server/candidates/private-operations-runtime.ts';") + " console.log(JSON.stringify(m.map(({id,checksum})=>({id,checksum}))));"])); },
       async imageProbe() { return JSON.parse(await call(['container', 'exec', (await inspect('api')).Id, 'node', 'verify-image.mjs'])); },
       async diagnostics() { return Promise.all(state.containers.map(async c => { const item = await inspect(c.role); return { role: c.role, running: item.State.Running, exitCode: item.State.ExitCode,
         failureCode: (await call(['container', 'logs', '--tail', '60', item.Id])).match(/\b(?:SCHEMA_[A-Z_]+|CANDIDATE_SECRET_API_START_FAILED|MISSING_APP_ORIGIN|ERR_MODULE_NOT_FOUND|ECONNREFUSED|ENOTFOUND)\b/)?.[0] ?? null }; })); } };

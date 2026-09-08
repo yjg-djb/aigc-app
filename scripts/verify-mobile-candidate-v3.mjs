@@ -10,6 +10,7 @@ export async function verifyCandidateV3(input, extraChecks) {
   const runtime = await startCandidateV3(input);
   const evidence = { status: 'running', scope: 'local-five-service-candidate-v3', id: runtime.id, sourceCommit: runtime.image.sourceCommit,
     schema: runtime.image.schema, imageId: runtime.image.imageId, origin: runtime.edge.origin };
+  if (runtime.initialization) evidence.initialization = runtime.initialization;
   let failure;
   try {
     const request = async (path, token) => {
