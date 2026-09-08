@@ -6,7 +6,7 @@ vi.mock("@aws-sdk/client-s3", async original => {
   return { ...actual, S3Client: class { constructor(options: unknown) { mocks.client(options); } send = mocks.send; destroy = mocks.destroy; } };
 });
 vi.mock("node:https", async original => { const actual = await original<typeof import("node:https")>(); return { ...actual, default: { ...actual, request: mocks.request } }; });
-import { verifyPrivateStorageConnection } from "../../scripts/verify-private-storage-connection.ts";
+import { collectPrivateStorageMetadata, verifyPrivateStorageConnection } from "../../scripts/verify-private-storage-connection.ts";
 
 const config = { endpoint: "https://storage.synthetic.invalid", region: "us-east-1", bucket: "synthetic-private", expectedBucketOwner: "123456789012",
   credentials: { accessKeyId: "synthetic-key", secretAccessKey: "synthetic-secret-never-report" }, timeoutMs: 100 };
@@ -26,7 +26,7 @@ it("only sends bounded read commands to the explicit destination and never decla
   expect(report).toMatchObject({ observedReadChecksPassed: true, objectLifecycleVerified: false, deploymentReady: false });
   [GetPublicAccessBlockCommand, GetBucketOwnershipControlsCommand, GetBucketPolicyStatusCommand, GetBucketVersioningCommand, GetBucketOwnershipControlsCommand].forEach((command, index) => expect(mocks.send.mock.calls[index][0]).toBeInstanceOf(command));
   expect(mocks.send.mock.calls.every(([command, options]) => command.input.Bucket === config.bucket && options.abortSignal instanceof AbortSignal)).toBe(true);
-  expect(mocks.client).toHaveBeenCalledWith(expect.objectContaining({ endpoint: config.endpoint, maxAttempts: 1, forcePathStyle: true, followRegionRedirects: false, credentials: config.credentials }));
+  expect(mocks.client).toHaveBeenCalledWith(expect.objectContaining({ endpoint: config.endpoint, maxAttempts: 1, forcePathStyle: true, followRegionRedirects: false, credentials: config.credentials, streamCollector: collectPrivateStorageMetadata }));
   expect(mocks.destroy).toHaveBeenCalledOnce();
   expect(JSON.stringify(report)).not.toContain(config.credentials.secretAccessKey);
 });

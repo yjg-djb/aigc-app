@@ -65,3 +65,9 @@ const report = await verifyPrivateStorageConnection({
 新增 `tests/unit/private-storage-connection.test.ts` 4项检查器合同通过（1.25秒）：只读命令及固定目标/期限；501及忽略属主分别报告；写模式/HTTP端点前置拒绝；错误脱敏与连接关闭。单元传输明确模拟，只验证检查器自身，不计作真实对象证据。初轮mock误用SDK类名、Node HTTPS named export模拟未生效，已改实际类型和明确HTTPS端口；最终严格TypeScript与lint通过，没有削弱生产安全条件。
 
 原50份WIP切分支前后逐路径状态/字节/SHA256未变；本轮仅交检查器、4项单元与本文。固定依赖复用，无pnpm包装器、安装或lock改动。实际专属容器及合成TLS私钥在交付前精确清理，保留非秘密安全报告；未留下后台服务。
+
+## 预审P2修复：元数据响应字节界
+
+总控预审指出初版只有请求deadline，默认SDK collector可能在deadline内无限收集元数据成功/错误响应。追加修复仅对本诊断S3Client显式注入 `collectPrivateStorageMetadata`，每次固定分配64KiB缓冲区，接受Node二进制Readable并在复制前检查累计字节；超过64KiB立即destroy，返回固定脱敏名称/message `PRIVATE_STORAGE_METADATA_LIMIT_EXCEEDED`。其他流类型/读取错误归为 `PRIVATE_STORAGE_METADATA_STREAM_INVALID`，不回传原始错误内容。使用固定缓冲区而非逐chunk数组，碎片数量不增加保存开销。成功/失败路径均销毁流，原5–30秒deadline仍保留。匿名诊断仍仅读状态并销毁响应，不收集body；未改业务adapter、权限、隐私或TLS条件。
+
+新增 `tests/unit/private-storage-metadata-collector.test.ts` 6项实际流合同：精确64KiB小块通过；单块超限；累计超限且不发送EOF的PassThrough立即拒绝/销毁；源流异常脱敏；真实S3 SDK在HTTP200及501两条无网络响应反序列化路径均使用collector并拒绝超限。并非仅mock client.send验证实现。原4项检查器合同增加精确collector注入断言，合计**10项通过**，严格TypeScript/lint通过。原Seaweed501/属主报告保留，未重建服务或把旧真实报告标作修复后的重新运行结果。
