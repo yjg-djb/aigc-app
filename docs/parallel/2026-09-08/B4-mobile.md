@@ -78,7 +78,7 @@ C:/Users/pp/AppData/Local/pnpm/store/v11/links/@/eas-cli/21.5.0/b62fa8102a866f2f
 | --- | --- | --- |
 | 主 App 来源 | 0d04c41 封存 ZIP；与 b947d15 构建范围等价 | 若后续主 App 代码变更，必须选择新的明确构建源，不能让旧包代表新改动 |
 | Profile/项目 | development、internal-release；主 App project ID 已读通；账户额度/并发已只读查询 | 明确授权两个 profile 的上传、云端固定依赖安装与构建、remote autoIncrement；查询快照不保证提交时队列可用 |
-| 签名 | 未检查用户签名材料 | 确认既有 Android 凭据可用，或另行授权创建/配置凭据；不得把模板 debug 签名当作内部发布签名完成 |
+| 签名 | 已只读确认默认 credential/keystore 关联与公开指纹，未读取私密内容 | Android freeze flag 无法阻止创建；缺凭据必须停。工具层禁止创建方案待审，不执行普通 build 命令 |
 | 上传输入 | 原始 CNG 源已封存，独立上传目录与 EAS 浅拷贝均严格匹配 308 文件白名单 | 每条真实命令前重复白名单验证；不能上传本轮含 android 输出的 CNG 检查目录或 spike；本机依赖 junction 不属于上传输入 |
 | 远端环境 | eas.json 中 staging 公开 env 已验证 | 实际任务中核验版本、profile/variant、远端环境覆盖与签名，不把本地静态 CNG 等同于远端最终输入 |
 | 本机编译替代方案 | 未发现现成可用 JDK/Android SDK/Gradle 缓存 | 如要走本机方案，先提供或批准匹配固定 Expo/RN 的工具链及依赖下载，再单独批准编译；当前未满足 |
@@ -86,7 +86,7 @@ C:/Users/pp/AppData/Local/pnpm/store/v11/links/@/eas-cli/21.5.0/b62fa8102a866f2f
 
 SafeArea、react-navigation、screens 仍为 spike-required，没有新增/升级/批准。edge-to-edge 与导航生命周期/恢复的真机矩阵仍是后续验收缺口，不因为 CNG 成功而关闭。
 
-## 离线 EAS 上传边界与拟执行命令
+## 离线 EAS 上传边界（旧命令方案已撤回）
 
 新增纯源码目录 `C:/Users/pp/AppData/Local/Temp/ido-b5-eas-source-0d04c41`，从原封存 ZIP 校验解压，没有重做同源码 ZIP。其唯一额外项是指向固定安装依赖的 node_modules junction。上传清单见同目录报告附件 [B4-mobile-upload-manifest.json](B4-mobile-upload-manifest.json)：308 文件、8,585,860 字节；规范化文件列表 SHA-256 `2c0bf08af3500ce71b619fbb34c94f2345e20d6447c38a2089b8386278e5fb61`。摘要编码写在附件中，所有路径/大小/文件 hash 都可逐项复核。
 
@@ -96,38 +96,80 @@ SafeArea、react-navigation、screens 仍为 spike-required，没有新增/升�
 
 真实 Ignore.createForCopyingAsync 规则探针结果：.git、node_modules、.tmp、spikes 被忽略；credentials.json、.env、.env.local、release.keystore 不被现有 `.easignore` 忽略。因此后续执行前必须重新检查**完整文件集合和字节**等于附件白名单，任何多余项或变更都中止，不能只扫描已知密钥扩展名；50 WIP、仓库其他源码、报告、清单本身均不在上传根目录。配置/依赖未为此修改。
 
-以下是提交根任务审阅的拟执行命令，**本轮未执行，需要根任务先取得云端步骤授权**。只使用现有 EAS 21.5.0 与新纯源码目录，不使用工作树或 CNG 输出目录。先将 Node bin 放进 PATH，固定公开 env 与无 Git 根目录：
+**撤回旧命令方案：** 9fa3a31 中关于 `--freeze-credentials` 能阻止 Android 静默创建凭据的保证错误。仅查看 `build --help` 不足以证明实现覆盖。本次删除两条可复制执行的 build 命令；现有 308 文件清单与 CNG 证据仍有效，但该命令方案不能用于启动构建。没有执行旧方案。
 
-```powershell
-$b5Node = 'C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe'
-$b5Eas = 'C:/Users/pp/AppData/Local/pnpm/store/v11/links/@/eas-cli/21.5.0/b62fa8102a866f2f92def4cca64ef744dc59d57a64a481f495c6c3600874ba76/node_modules/eas-cli/bin/run'
-$env:PATH = (Split-Path $b5Node) + [IO.Path]::PathSeparator + $env:PATH
-$env:EAS_NO_VCS = '1'
-$env:EAS_PROJECT_ROOT = 'C:/Users/pp/AppData/Local/Temp/ido-b5-eas-source-0d04c41'
-$env:EXPO_NO_DOTENV = '1'
-$env:EXPO_NO_TELEMETRY = '1'
-$env:EXPO_OFFLINE = $null
-$env:DEBUG = $null
-$env:EXPO_DEBUG = $null
-Set-Location -LiteralPath $env:EAS_PROJECT_ROOT
-$b5Profiles = (Get-Content -LiteralPath ./eas.json -Raw | ConvertFrom-Json).build
+## Android 凭据路径复核与只读元数据（追加修正）
+
+固定 EAS CLI 21.5.0 源码确认以下实际调用链：
+
+1. `build/android/build.js:100` 构造 AndroidCredentialsProvider，name 来自 buildProfile.keystoreName，app 来自账户、projectName、androidApplicationIdentifier。两 profile 都没有 keystoreName、credentialsSource、withoutCredentials 覆盖；eas-json schema 默认 credentialsSource=remote。因此二者选择同一主 App/包名的非 legacy 默认 build credential，不是按 profile 分别选密钥。
+2. `AndroidCredentialsProvider.js:25` 的 getRemoteAsync 调用 SetUpBuildCredentials.runAsync，再将返回对象转成 Android credentials。没有检查 freezeCredentials。
+3. `actions/SetUpBuildCredentials.js:35` 在找不到已有默认 keystore 时直接调用 CreateKeystore.runAsync，然后创建/更新关联。默认选择来自非 legacy app credentials 的 build list 中首个 isDefault 项。
+4. `actions/CreateKeystore.js:23` 的 nonInteractive 只跳过询问用户提供凭据；接着仍执行 generateRandomKeystoreAsync。
+5. `utils/keystore.js:34` 生成随机密码/alias；缺少本机 keytool 或本地生成失败时，仍会进入云端 keystore 生成。故“本机没有 keytool”和“非交互”都不能阻止创建。
+
+搜索 credentials 与 build/android 的实际源码，freezeCredentials 检查出现于 iOS provisioning 路径，Android 上述链路没有检查。**本版本 Android 上该 flag 对阻止凭据创建无效。** 缺凭据、关联变化、查询失败或存在歧义时必须停止；不能放行普通 build 命令并指望该 flag 挡住创建。
+
+关键源码 SHA-256（相对固定 CLI 的 build/credentials/android）：
+
+| 文件 | SHA-256 |
+| --- | --- |
+| AndroidCredentialsProvider.js | 599cc9c1f3c121dd1c96f2c46ea7986607f58ca49aee78409634dbd709adb2f7 |
+| actions/SetUpBuildCredentials.js | f27b3c502586164cad44b7fb1faa7aa25c6cd03ed1e039a89de07348c34479ec |
+| actions/CreateKeystore.js | a2b725e8d9769a4abb2e9fe39f03da8fd9c1299d7c81199008b52e6d73430e75 |
+| utils/keystore.js | d451f133cfa7bfcf6e34e35749ae594d8c095bef7bc429614300e1d8dff3344e |
+
+标准 CommonAndroidAppCredentialsFragment 会展开 keystore/password 以及其他凭据字段，因此**没有调用**标准凭据查询或 credentials 命令。按根任务明确授权，复用已安装 CLI 的非交互 LoggedInContextField/SessionManager 获取 GraphQL client，认证对象不输出、不落盘；只发出以下自定义 query，不引用任何 fragment，不发 mutation：
+
+```graphql
+query B5AndroidCredentialMetadata($projectFullName: String!, $applicationIdentifier: String) {
+  app {
+    byFullName(fullName: $projectFullName) {
+      id
+      androidAppCredentials(filter: { applicationIdentifier: $applicationIdentifier, legacyOnly: false }) {
+        id
+        applicationIdentifier
+        isLegacy
+        androidAppBuildCredentialsList {
+          id
+          isDefault
+          androidKeystore {
+            id
+            sha1CertificateFingerprint
+            sha256CertificateFingerprint
+          }
+        }
+      }
+    }
+  }
+}
 ```
 
-完成白名单复核后，拟执行第一条：
+variables 固定为 `@ido_pp/ai-personalization-mobile` 和 `com.fcztcx.mobile`，响应 project ID 断言为主 App `e7b675bc-a14b-4ff1-9f91-4cfaf08562d3`。没有请求 keystore、keystorePassword、keyAlias、keyPassword、私钥、FCM 或 service-account 内容。
 
-```powershell
-$b5Profiles.development.env.PSObject.Properties | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, [string]$_.Value, 'Process') }
-& $b5Node $b5Eas build --platform android --profile development --non-interactive --freeze-credentials --wait --message 'source=0d04c417a0b501e4320764d16a5e4045d14fd65f;files=2c0bf08af3500ce71b619fbb34c94f2345e20d6447c38a2089b8386278e5fb61'
-```
+2026-09-08T07:22:56.213Z 查询成功，只返回一套非 legacy app credential，其唯一 build credential 是默认项且 keystore 关联存在：
 
-第一条失败应停止并审查。成功后重新复核源目录白名单，再拟执行第二条：
+| 元数据 | 值 |
+| --- | --- |
+| App credential ID | 6cdf075d-8bfe-46cb-af96-0df56f6869c6 |
+| Default build credential ID | 26e564f2-aedf-4960-a9cf-8f76ffabc4e1 |
+| isDefault | true |
+| Keystore ID | 4064b008-ef17-48f1-98d8-ca0cda9fd59e |
+| Certificate SHA-1 | ec11e5d6387afb5f36976d218da0572278264006 |
+| Certificate SHA-256 | 53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba |
 
-```powershell
-$b5Profiles.'internal-release'.env.PSObject.Properties | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Name, [string]$_.Value, 'Process') }
-& $b5Node $b5Eas build --platform android --profile internal-release --non-interactive --freeze-credentials --wait --message 'source=0d04c417a0b501e4320764d16a5e4045d14fd65f;files=2c0bf08af3500ce71b619fbb34c94f2345e20d6447c38a2089b8386278e5fb61'
-```
+这是当前公开关联/指纹的存在性证据，**不是** keystore 内容完整、密码有效、签名成功或未来关联不变的证明。二者实际选用路径相同的结论限于当前封存 profile 与当前查询快照。原始定字段响应与查询脚本保存在 `.tmp/b5-cng/credential-metadata.json`、`credential-metadata.cjs`，只含上述签名元数据。
 
-两条命令的参数已用现有 CLI `build --help` 校验。`--freeze-credentials` 阻止非交互模式更新凭据，不能把尚缺凭据静默创建；如果失败要交根任务决策。`--wait` 便于按账户总并发 1 串行处理。没有 auto-submit 或本地编译参数；两条仍会上传、创建云构建、使用已配置签名和推进 remote version，因此必须等授权。无 Git 模式不能承诺 EAS 自动产生正确 gitCommitHash；用完整 source/hash message 与外部白名单作审计绑定，提交后还应保存 build ID 到该来源记录。未设置任何虚构 Git 元数据。
+## 工具层禁止创建的最小待审设计（未实现、未运行构建）
+
+单独“预查询存在再运行原 CLI”有检查后变化的窗口，不能满足严格的禁止创建要求。建议根任务先审查一个独立、一次性、版本锁定的启动器设计；不修改共享/全局 CLI，不改变主 App 配置，不把启动器放入上传目录：
+
+1. 启动器在新子进程中校验 CLI 版本、相关文件 hash、上传 308 文件清单、主项目/包名、所选 profile 与签名关联 allowlist；失败即退出。屏蔽会更改 CLI 模块加载或项目根目录的继承覆盖值。
+2. 在加载 build 命令之前，只在该进程内替换 AndroidCredentialsProvider.getRemoteAsync 的入口：用纯查询选择已有默认 credential，校验上述 credential ID、keystore ID、证书 SHA-256，缺失、多默认、项目不符、指纹变化或响应不完整一律抛错；绝不进入 SetUpBuildCredentials/CreateKeystore。构建真正获授权后才允许该专用路径读取签名材料，用同一次读取的对象转换并交给构建，防止再次选择不同关联；签名材料不日志、不持久化。
+3. 加一道可审的拒绝层：对凭据创建、更新、删除、默认关联更改及云端 keystore-generation 的调用入口/GraphQL mutation fail closed；禁止本地 keytool 生成入口。需要列出固定版本实际操作集合并覆盖直接入口，不把一个 flag 或一次预查询称为边界。正常创建云 build/remote version mutation 只有后续明确授权时才另行放行。
+4. 实现后先离线验证失败路径：默认项不存在、keystore 缺失/ID或指纹变化、查询失败、重复默认、CLI hash 变化均应在任何生成、关联 mutation、上传或 build 调用前失败；存在正确项只走已批准读取路径。测试不使用真实私钥或执行云 mutation。再由根任务独立复核，不能因为设计写在报告里就认定保护已生效。
+
+目前没有编写或运行上述启动器，没有 patch 已安装 CLI，没有读取私密签名内容。最终构建命令应等该保护实现/验证及云端授权都完成后重新给出；当前两 profile 仍是 **停止在构建前**。保留 9fa3a31 历史提交，以本追加修正撤销其中错误保证。
 
 ## 可复核证据
 
