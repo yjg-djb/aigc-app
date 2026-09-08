@@ -1,0 +1,145 @@
+{
+  "format": "ido-mobile-internal-release-delivery-snapshot-v1",
+  "observedAt": "2026-09-08T11:49:12.735795+00:00",
+  "sourceCommit": "895da562af20aaf7b1b743c7afa556a36aec6a92",
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "profile": "internal-release",
+  "source": {
+    "fileCount": 317,
+    "sourceBytes": 8643470,
+    "zipBytes": 6969563,
+    "zipSha256": "acc19922cef7ddffb4d85b39c0e371e1c7bdfe4853bad97cf5b475deb0071304",
+    "manifest": {
+      "path": "docs/parallel/2026-09-08/B8-mobile-upload-manifest.json",
+      "sha256": "a1a9320129229edcc74fe659800db7b1b8e80903f42ab1bc6a71cb95c3493369"
+    },
+    "gitBlobsVerified": true,
+    "noVcsCopyVerified": true
+  },
+  "android": {
+    "buildId": "2565c0ca-95e6-4c48-996a-d2d843d34169",
+    "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/2565c0ca-95e6-4c48-996a-d2d843d34169",
+    "cloudStatus": "FINISHED",
+    "artifactStatus": "downloaded-and-statically-verified",
+    "appVersion": "0.1.0",
+    "versionCode": 4,
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\1ba3\\app-ui-opt\\.tmp\\ui-build-895da562\\android-artifacts\\ido-internal-release-0.1.0-4.apk",
+    "bytes": 75122642,
+    "sha256": "88907c18f39e24317b6b45293e0fd9d48380907c1f6321b0fa2a395e4d9e6173",
+    "applicationId": "com.fcztcx.mobile",
+    "officialSignatureVerifierPassed": true,
+    "signerCertificateSha256": "53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba",
+    "sameExistingSigner": true,
+    "debuggable": false,
+    "developerLauncherActivities": [],
+    "expoUpdatesEnabled": false,
+    "packagedHermes": {
+      "bytes": 2338428,
+      "sha256": "dda14e5979a37d8fd71d033e254a5496b3305c49e718099959e6a5c37d8b984a",
+      "bindingEvidence": "exact byte strings in packaged Hermes; no runtime/control-flow proof",
+      "matches": {
+        "apiBaseUrl": {
+          "value": "https://staging.fcztcx.com/mobile-candidate/app-api",
+          "encoding": "UTF-8",
+          "count": 1,
+          "firstByteOffset": 223244
+        },
+        "oidcIssuer": {
+          "value": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+          "encoding": "UTF-8",
+          "count": 1,
+          "firstByteOffset": 233710
+        },
+        "oidcClientId": {
+          "value": "ido-mobile",
+          "encoding": "UTF-8",
+          "count": 1,
+          "firstByteOffset": 232039
+        },
+        "callback": {
+          "value": "fcztcx://oauth/callback",
+          "encoding": "UTF-8",
+          "count": 1,
+          "firstByteOffset": 226920
+        },
+        "oldApi": {
+          "value": "https://staging.fcztcx.com/app-api",
+          "encoding": "UTF-8",
+          "count": 0,
+          "firstByteOffset": -1
+        },
+        "oldIssuer": {
+          "value": "https://staging.fcztcx.com/auth/realms/ido-staging",
+          "encoding": "UTF-8",
+          "count": 0,
+          "firstByteOffset": -1
+        }
+      }
+    },
+    "evidence": [
+      {
+        "path": ".tmp/ui-build-895da562/android-artifacts/ido-internal-release-0.1.0-4.apk.download.json",
+        "sha256": "375f7cf342ebd09a5796c001117fb0a9f98da72682deadaba4d002e396fb889c"
+      },
+      {
+        "path": ".tmp/android-artifact-tools/36.0.0/runs/928c43b75a8b4e19ac6e2097848600b2/receipt.json",
+        "sha256": "9f0eb4f0fb44f6f24ff6bc1b93ba4b439b92f93185c331db1babb9301adb1844"
+      },
+      {
+        "path": ".tmp/ui-build-895da562/android-artifacts/static-review/receipt.json",
+        "sha256": "face0336a94ed01d26ea5eb8d47e40edf51894c378bdfee81c3ac034d20d14c8"
+      }
+    ]
+  },
+  "ios": {
+    "firstAttempt": {
+      "buildCreated": false,
+      "buildId": null,
+      "remoteBuildNumberInitialized": "1",
+      "failure": "EAS stored profile status is lowercase active; the initial guard incorrectly required uppercase ACTIVE",
+      "fixCommit": "94420a39711ef48a2470ad751efe59abe7790348",
+      "evidence": {
+        "path": ".tmp/ui-build-895da562/execute-ios-XnrYsR/cli.log",
+        "sha256": "d93ce93de1c5733207603b0d12a7bc8a39da2a54bf685f8a3549511cc38897c3"
+      }
+    },
+    "buildId": "d840ac86-173c-44f1-8466-cd16754c3948",
+    "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/d840ac86-173c-44f1-8466-cd16754c3948",
+    "cloudStatus": "IN_PROGRESS",
+    "statusObservedAt": "2026-09-08T11:48:01.232Z",
+    "appVersion": "0.1.0",
+    "buildNumber": "2",
+    "bundleIdentifier": "com.fcztcx.mobile",
+    "distribution": "AD_HOC",
+    "existingRegisteredDeviceCount": 1,
+    "credentialsCreatedOrChanged": false,
+    "newDevicesRegistered": false,
+    "artifactAvailable": false,
+    "artifactStatus": "pending-download-and-verification",
+    "ipaVerified": false,
+    "deviceEligibilityForUserPhoneVerified": false,
+    "evidence": [
+      {
+        "path": ".tmp/ui-build-895da562/ios-status.json",
+        "sha256": "11c23d02da6769e2ac13ba6a479eb64e106ac99806474214996a4bd470198d3f"
+      },
+      {
+        "path": ".tmp/ui-build-895da562/execute-ios-CdmfYF/submission.json",
+        "sha256": "8871ea1bb4f170e9b44d0d46db7bc1bada7f26c08fe22d77d93916de78e69256"
+      },
+      {
+        "path": ".tmp/ui-build-895da562/execute-ios-CdmfYF/cli.log",
+        "sha256": "79a5173be0f29fc57c1ed5136fe5884a697f1434babaa9d6e6d6ba2bff8859c3"
+      }
+    ]
+  },
+  "limitations": [
+    "Neither package was installed or launched by this verification.",
+    "Android binding evidence is static Hermes bytes, not actual API traffic, login or business acceptance.",
+    "iOS profile supports only the existing registered device; this snapshot does not identify that device or establish that it is the user current phone.",
+    "ECS candidate deployment and real-device service acceptance are not established by cloud build or static artifact checks."
+  ],
+  "privateSigningContentsIncluded": false,
+  "deviceUdidsIncluded": false,
+  "cloudMutationsBySnapshotGenerator": 0
+}

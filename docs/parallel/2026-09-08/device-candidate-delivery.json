@@ -1,0 +1,137 @@
+{
+  "format": "ido-device-candidate-delivery-receipt-v1",
+  "recordedDate": "2026-09-08",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "status": "tools-delivered-user-uploading",
+  "userUploadCompleteVerified": false,
+  "ecsInstallationExecuted": false,
+  "realDeviceVerified": false,
+  "deploymentReady": false,
+  "archive": {
+    "path": "docs/parallel/2026-09-08/device-candidate-delivery.zip",
+    "bytes": 1428780,
+    "sha256": "4cbe941d065842b6510d96ff61abf1e484468a9a44bc7cca6ead80969928529d",
+    "files": {
+      "runtime-public.zip": {
+        "bytes": 1413610,
+        "sha256": "fee960532ba18310f869418c30f7400676348dd439ed8eec798297bef106886f"
+      },
+      "install-device.py": {
+        "bytes": 13549,
+        "sha256": "c8cb528742753fc3b9dca546e375d5572a5088bfa1db524dbdbe1c9070e6895b"
+      },
+      "activate-nginx.py": {
+        "bytes": 25591,
+        "sha256": "cd5ed33f4f29f9a3f66d37dcd9839a2a273c46bcc781c410f35e5ed0ec5aea6a"
+      },
+      "README.md": {
+        "bytes": 4617,
+        "sha256": "a2a70a55ed9e7915067acaf9e6031a3fda8358c983ca99dd29f1af114b0684eb"
+      }
+    },
+    "exactFileSetAndNestedManifestVerified": true,
+    "privateMaterialIncluded": false
+  },
+  "images": {
+    "filename": "images.tar",
+    "bytes": 518998016,
+    "sha256": "1dcd08172b0adde25cc05737b5851fdae3157041826e43d98bd61eb76ba41d69",
+    "includedInArchive": false
+  },
+  "deliveredCommand": {
+    "localPath": ".tmp/device-candidate-delivery-34bcd/execute-in-workbench.txt",
+    "bytes": 1824,
+    "sha256": "f3b3aeadffc93a0593f6f880f7edaba8f32432ecf8caeea017c1a6e1bf933815",
+    "lineEnding": "CRLF",
+    "crlfCount": 30,
+    "normalizedLfBytes": 1794,
+    "normalizedLfSha256": "52e8345fc3027b4137bff1c4295a9c97ce75aa8232bf8fe879e4e6f99259fcfe",
+    "normalizedContentMatchesReviewed": true,
+    "originalDeliveredFileModifiedByThisAudit": false
+  },
+  "executionOrder": [
+    "verify-fixed-archive-and-extract",
+    "install-public",
+    "credentials",
+    "start-and-seed",
+    "activate-nginx"
+  ],
+  "stopOnFirstFailure": true,
+  "operatorSecretsReturnedToChat": false,
+  "verification": {
+    "publicPackage": {
+      "passed": 20,
+      "localPath": ".tmp/device-candidate-v2-34bcd-validation.json",
+      "sha256": "bc98b154e7204832229206ba26d5929c9ca788dc0f2fbefb17f0fdc1c0554afe"
+    },
+    "runtime": {
+      "passedCycles": 2,
+      "services": 5,
+      "migrations": 102,
+      "emptyTablesBeforeSeed": true,
+      "feedRows": 1,
+      "feedContentProductHttpStatus": 200,
+      "restartPreservedData": true,
+      "localPath": ".tmp/device-candidate-linux-34bcd/acceptance.json",
+      "sha256": "387b62fc26b7b9b5094e343dc16de4c0a5b6d1835a611d9334e3bcc6bb0ad2de"
+    },
+    "credentialHelper": {
+      "passedCycles": 2,
+      "syntheticOnly": true,
+      "memfdTlsAndExistingSealReceiveVerified": true,
+      "localPath": ".tmp/device-candidate-linux-34bcd/helper-acceptance.json",
+      "sha256": "912d96687309356efff7d45a7d5e3b6fa50ab470d94a84d72b33a6070673c7ac"
+    },
+    "publicInstaller": {
+      "status": "passed",
+      "actualImageHashMemfdDockerLoadAndFiles": true,
+      "targetPaths": "private-tmpfs-fixture",
+      "exactEcsCliExecuted": false,
+      "localPath": ".tmp/device-candidate-linux-34bcd/public-install-acceptance.json",
+      "sha256": "93f5e0e09c4620a823de03db3e3437b16214c0de8333010291606b681e7bcd68"
+    },
+    "operatorInput": {
+      "passed": 4,
+      "syntheticPty": true,
+      "stdoutSecretFree": true,
+      "stderrEmpty": true,
+      "localPath": ".tmp/device-candidate-delivery-34bcd/operator-input-report.json",
+      "sha256": "caf31f598ce8b383b0eb16b538f2a81be4eacc985b590d981f238d28a13c02ea"
+    },
+    "nginxWindows": {
+      "passed": 19,
+      "actualNginxTlsLegacyRoutesPngReloadRollback": true,
+      "fixtureOmittedLinuxOnlyDisableSymlinks": true,
+      "deliveredLinuxFragmentUnchanged": true,
+      "localPath": ".tmp/nginx-device-proof-44950617372d4a3ca425aa9a8ada7742/result.json",
+      "sha256": "0c0f6e0ef76bb7e5d1455af5fd0d39d234dabe3c526b73aabf3441a310644a81"
+    },
+    "nginxLinuxFiles": {
+      "passed": 9,
+      "actualFilesystemPermissionsAndRestore": true,
+      "nginxSystemctlRecordedOnly": true,
+      "localPath": ".tmp/device-candidate-delivery-34bcd/nginx-linux-files-report.json",
+      "sha256": "0312e9dc4bb7865906f30429ce8d8636d23c335b8d14a016bb8c7eb7aedf3dd3"
+    }
+  },
+  "cleanup": {
+    "ownedRuntimeContainersNetworksVolumesRemaining": 0,
+    "ownedRuntimeOuterUnitsRemaining": 0,
+    "syntheticHostkeyCredentialsAndDedicatedStateRemoved": true,
+    "nginxOwnedListenersAndSyntheticFixturesRemoved": true,
+    "localPath": ".tmp/device-candidate-linux-34bcd/helper-cleanup.json",
+    "sha256": "64ea3e25cf2d14a06c021c526b2aefe1c2621616284c2478d8aa4330f0053af0"
+  },
+  "protectedWork": {
+    "original50FileHashesUnchanged": true,
+    "fixedBranch": "codex/mobile-p0-p1-hardening-20260826",
+    "fixedBranchCommit": "f2d139f9b1025b45a65155de16e1e4520dcefc0f"
+  },
+  "remaining": [
+    "user-upload-completion-and-target-execution-receipts",
+    "ECS-public-health-OIDC-and-static-verification",
+    "real-device-PKCE-address-cart-pending-order-and-design-draft-flow",
+    "real-AI-and-payment-admission"
+  ],
+  "boundary": "Public reviewed tools and synthetic local verification; no ECS installation or real-device acceptance claimed."
+}
