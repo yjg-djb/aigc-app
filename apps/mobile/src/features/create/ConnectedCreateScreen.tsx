@@ -12,7 +12,9 @@ import { privateResultContentPath } from "../../shared/ai/aiPrivateResultControl
 
 const copy = zhCN.aiWorkspace;
 
-export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccount: () => void }) {
+export type CanvasDraftInput = { readonly name: string; readonly productType: string; readonly prompt: string };
+
+export function ConnectedCreateScreen({ onOpenAccount, onBack, canvasDraft }: { readonly onOpenAccount: () => void; readonly onBack?: () => void; readonly canvasDraft?: CanvasDraftInput }) {
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const configured = mobileApiConfiguration.status === "configured";
@@ -32,11 +34,12 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
   };
   const openDraft = () => { setDraftBinding(boundary.binding); };
   if (draftOpen && boundary.binding) {
-    return <AiDesignDraftWorkspace key={boundary.binding} binding={boundary.binding} onBack={() => setDraftBinding(null)} />;
+    return <AiDesignDraftWorkspace key={boundary.binding} binding={boundary.binding} canvasDraft={canvasDraft} onBack={() => setDraftBinding(null)} />;
   }
 
   return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      {onBack ? <Action label={zhCN.createCanvas.back} onPress={onBack} secondary /> : null}
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
         <Text style={styles.body}>{copy.subtitle}</Text>

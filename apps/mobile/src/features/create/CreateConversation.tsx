@@ -2,6 +2,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { zhCN } from "../../shared/messages/zh-CN";
 
 export type CreateConcept = {
   id: string;
@@ -18,6 +19,7 @@ export type CreateConversationItem =
   | { id: string; role: "assistant"; content: string; kind: "candidate"; image: number };
 
 type Props = {
+  localPreview?: boolean;
   designerName: string;
   designerAvatar: number;
   designerRole: string;
@@ -68,6 +70,7 @@ export const createConcepts: readonly CreateConcept[] = [
 ] as const;
 
 export function CreateConversation({
+  localPreview = false,
   designerName,
   designerAvatar,
   designerRole,
@@ -108,7 +111,11 @@ export function CreateConversation({
       </View>
 
       <ScrollView contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {items.length === 0 ? (
+        {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
+          <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
+          {quickStarts.slice(0, 3).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
+          <Text style={styles.guideStatus}>{zhCN.aiWorkspace.creationTitle}</Text>
+        </View> : items.length === 0 ? (
           <View style={styles.assistantRow}>
             <Image source={designerAvatar} style={styles.messageAvatar} />
             <View style={styles.assistantBody}>

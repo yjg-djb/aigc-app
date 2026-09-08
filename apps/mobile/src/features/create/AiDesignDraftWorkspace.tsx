@@ -6,13 +6,14 @@ import { normalizedAiTaskReference } from "./aiTaskPresentation.ts";
 import { presentAiDesignDraft } from "./aiDesignDraftPresentation.ts";
 import { useAiDesignDraft } from "./useAiDesignDraft.ts";
 import { AiDesignSavedList } from "./AiDesignSavedList.tsx";
+import type { CanvasDraftInput } from "./ConnectedCreateScreen.tsx";
 
 const copy = zhCN.aiDraft;
 type Editor = { readonly id: string | null; readonly version: number | null; readonly prompt: string; readonly dirty: boolean };
 
-export function AiDesignDraftWorkspace({ binding, onBack }: { readonly binding: string; readonly onBack: () => void }) {
+export function AiDesignDraftWorkspace({ binding, onBack, canvasDraft }: { readonly binding: string; readonly onBack: () => void; readonly canvasDraft?: CanvasDraftInput }) {
   const draft = useAiDesignDraft(binding), state = draft.state, view = presentAiDesignDraft(state);
-  const [name, setName] = useState(""), [productType, setProductType] = useState(""), [reference, setReference] = useState(""), [invalid, setInvalid] = useState(false);
+  const [name, setName] = useState(canvasDraft?.name ?? ""), [productType, setProductType] = useState(canvasDraft?.productType ?? ""), [reference, setReference] = useState(""), [invalid, setInvalid] = useState(false);
   const [editor, setEditor] = useState<Editor>({ id: null, version: null, prompt: "", dirty: false });
   useLayoutEffect(() => {
     setEditor(previous => {
@@ -44,6 +45,7 @@ export function AiDesignDraftWorkspace({ binding, onBack }: { readonly binding: 
         <Text style={styles.small}>{copy.version} · {view.version}</Text>
         <Field label={copy.prompt} value={editor.id === state.sessionId ? editor.prompt : view.prompt} onChange={prompt => setEditor({ id: state.sessionId, version: editor.version, prompt, dirty: true })} disabled={!view.canSave} multiline maximum={5001} placeholder={copy.promptPlaceholder} />
         <Text style={styles.small}>{editor.prompt.length} / 5000</Text>
+        {canvasDraft?.prompt.trim() ? <Action label={zhCN.createCanvas.useCanvasPrompt} disabled={!view.canSave || localConflict} onPress={() => setEditor({ id: state.sessionId, version: view.version, prompt: canvasDraft.prompt, dirty: true })} secondary /> : null}
         {localConflict ? <><Text accessibilityRole="alert" style={styles.body}>{copy.localConflict}</Text><Action label={copy.loadLatest} onPress={loadAuthority} disabled={view.busy || state.pending !== null} secondary /></> : null}
         {!view.canSave && !view.busy && !state.pending && state.phase === "ready" ? <Text style={styles.body}>{copy.readOnly}</Text> : null}
         {state.lastResolution === "using-latest-authority" ? <Text style={styles.body}>{copy.latestBody}</Text> : !editor.dirty && state.lastResolution !== null ? <Text style={styles.body}>{copy.saved}</Text> : null}

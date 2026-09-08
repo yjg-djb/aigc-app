@@ -1972,9 +1972,10 @@ test("connects the staging market only after the public-read gate and never trea
   assert.match(connected, /更多市场栏目读取失败/);
   assert.match(connected, /更多商品读取失败/);
   assert.match(connected, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
-  assert.match(connected, /搜索与数量仅作用于已加载/);
-  assert.match(connected, /预发布市场暂未发布内容/);
-  assert.match(connected, /查看真实详情 · 购买待账号接入/);
+  assert.match(connected, /selectMarketPresentation\(data, query, category, filter\)/);
+  assert.match(connected, /<MarketCatalogSections/);
+  assert.match(connected, /onOpenCart/);
+  assert.doesNotMatch(connected, /真实数据 · 只读|查看真实详情 · 购买待账号接入/);
   assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/mobile-candidate/app-api");
 });
 
@@ -2069,6 +2070,7 @@ test("switches configured Discover to the real feed without silently falling bac
   const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
   const discover = await readFile(new URL("../src/features/discover/DiscoverScreen.tsx", import.meta.url), "utf8");
   const connected = await readFile(new URL("../src/features/discover/PublicDiscoverScreen.tsx", import.meta.url), "utf8");
+  const story = await readFile(new URL("../src/features/discover/PublicStoryPage.tsx", import.meta.url), "utf8");
   const feed = await readFile(new URL("../src/features/content/usePublicContentFeed.ts", import.meta.url), "utf8");
   const actions = await readFile(new URL("../src/features/content/usePublicContentActions.ts", import.meta.url), "utf8");
   const comments = await readFile(new URL("../src/features/content/usePublicContentComments.ts", import.meta.url), "utf8");
@@ -2080,7 +2082,9 @@ test("switches configured Discover to the real feed without silently falling bac
   assert.match(app, /onContentChange=\{\(\) => setContentFeedRevision/);
   assert.match(discover, /mobileApiConfiguration\.status === "configured"/);
   assert.match(discover, /<PublicDiscoverScreen/);
-  assert.match(connected, /<PublicContentInteractionBar/);
+  assert.match(connected, /<PublicStoryPage/);
+  assert.match(story, /usePublicContentActions\(content, onContentChange\)/);
+  assert.match(story, /<PublicContentCommentsSheet/);
   assert.match(connected, /onEndReached=\{feed\.loadMore\}/);
   assert.match(connected, /usePublicContentFeed\(mode, contentFeedRevision\)/);
   assert.match(feed, /publicContent\.listRecommended/);
@@ -2092,7 +2096,7 @@ test("switches configured Discover to the real feed without silently falling bac
   assert.match(repository, /CONTENT_IDEMPOTENCY_RECEIPT_INVALID/);
   assert.match(repository, /normalizeCommentAssets/);
   assert.match(apiClient, /"PUT"/);
-  assert.doesNotMatch(`${connected}\n${feed}\n${actions}\n${comments}`, /\bfetch\s*\(|mock success|LocalPreviewNotice/iu);
+  assert.doesNotMatch(`${connected}\n${story}\n${feed}\n${actions}\n${comments}`, /\bfetch\s*\(|mock success|LocalPreviewNotice/iu);
 });
 
 test("refreshes overtaken content interactions and surfaces authority reread failures", async () => {
@@ -4059,7 +4063,8 @@ test("connects real profile and preference writes while keeping sensitive accoun
   assert.match(account, /<AccountRightsSection/);
   assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
   assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
-  assert.match(account, /远端退出并清除/);
+  assert.match(account, /label=\{zhCN\.signIn\.signOut\}/);
+  assert.match(account, /onPress=\{\(\) => void session\.signOut\(\)\}/);
   assert.match(account, /Request ID/);
   assert.match(writes, /保存后强制重读/);
   assert.match(writes, /使用同一请求重试/);

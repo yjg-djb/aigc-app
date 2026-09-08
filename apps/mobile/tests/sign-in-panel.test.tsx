@@ -1,0 +1,77 @@
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { MobileAccountReadState } from "../src/platform/auth/accountReadState";
+import { zhCN } from "../src/shared/messages/zh-CN";
+
+const state = vi.hoisted(() => ({
+  status: "signed-out", busy: false, operation: null as string | null, message: "当前未登录。",
+  accountRead: { status: "authentication-required", code: "AUTHENTICATION_REQUIRED" } as MobileAccountReadState,
+  signIn: vi.fn(), verify: vi.fn(),
+}));
+vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => state }));
+vi.mock("react-native", async importOriginal => ({
+  ...await importOriginal<Record<string, unknown>>(),
+  ActivityIndicator: ({ accessible }: { accessible?: boolean }) => <span role="status" aria-hidden={accessible === false} />,
+}));
+
+import { SignInPanel } from "../src/features/account/SignInPanel";
+
+beforeEach(() => {
+  state.status = "signed-out"; state.busy = false; state.operation = null; state.message = "当前未登录。";
+  state.accountRead = { status: "authentication-required", code: "AUTHENTICATION_REQUIRED", message: state.message, retryable: false, traceId: null };
+  state.signIn.mockReset(); state.verify.mockReset();
+});
+afterEach(cleanup);
+
+it("shows a usable sign-in entry without treating first-time signed-out state as an error", () => {
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  expect(view.queryByText(zhCN.signIn.error)).toBeNull();
+  expect(view.queryByText("Request ID")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  expect(state.signIn).toHaveBeenCalledTimes(1);
+  expect(state.verify).not.toHaveBeenCalled();
+});
+
+it("disables the action during provider login instead of starting duplicate browser requests", () => {
+  state.busy = true; state.operation = "sign-in";
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.busy }));
+  expect(state.signIn).not.toHaveBeenCalled();
+});
+
+it("verifies a retained session while keeping change-account and return navigation explicit", () => {
+  state.status = "unverified";
+  const back = vi.fn();
+  const view = render(<SignInPanel onBack={back} pendingDestination="购物车" />);
+  expect(view.getByText("购物车")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.verify }));
+  expect(state.verify).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.changeAccount }));
+  expect(state.signIn).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getAllByRole("button", { name: zhCN.signIn.returning })[0]!);
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a failed login on screen with retry and user-requested diagnostic details", () => {
+  state.message = "身份服务发现失败";
+  state.accountRead = { status: "error", code: "DISCOVERY_INVALID", message: state.message, retryable: true, traceId: null };
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  expect(view.getByText(zhCN.signIn.error)).toBeDefined();
+  expect(view.queryByText(state.message)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.details }));
+  expect(view.getByText(state.message)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  expect(state.signIn).toHaveBeenCalledTimes(1);
+});
+
+it("surfaces a server-rejected retained login instead of confusing it with a first-time visitor", () => {
+  state.status = "unverified"; state.message = "账号服务拒绝了当前登录";
+  state.accountRead = { status: "authentication-required", code: "AUTHENTICATION_REQUIRED", message: state.message, retryable: false, traceId: null };
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  expect(view.getByText(zhCN.signIn.error)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.details }));
+  expect(view.getByText(state.message)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.verify }));
+  expect(state.verify).toHaveBeenCalledTimes(1);
+  expect(state.signIn).not.toHaveBeenCalled();
+});

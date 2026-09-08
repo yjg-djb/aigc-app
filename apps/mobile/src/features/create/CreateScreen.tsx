@@ -5,6 +5,7 @@ import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { creationUsesLocalPreview } from "./aiTaskPresentation.ts";
 import { ConnectedCreateScreen } from "./ConnectedCreateScreen.tsx";
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
@@ -30,6 +31,7 @@ import {
 } from "./CreatePanels";
 
 const copy = zhCN.entries.create;
+const canvasCopy = zhCN.createCanvas;
 const candidateImages = [
   require("../../../assets/ski-lava-ridge.webp"),
   require("../../../assets/ski-polar-glacier.webp"),
@@ -39,10 +41,13 @@ const candidateImages = [
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
 export function CreateScreen({ onComplete, onOpenAccount }: { onComplete: () => void; onOpenAccount: () => void }) {
-  return creationUsesLocalPreview(mobileApiConfiguration) ? <LocalCreatePreview onComplete={onComplete} /> : <ConnectedCreateScreen onOpenAccount={onOpenAccount} />;
+  const session = useMobileSession();
+  return <CreationCanvas key={session.sessionBinding ?? "signed-out"} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} />;
 }
 
-function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
+function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean }) {
+  const session = useMobileSession();
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
@@ -58,6 +63,7 @@ function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
   const [selectedConceptId, setSelectedConceptId] = useState("");
   const [appliedItemId, setAppliedItemId] = useState("");
   const [appliedImage, setAppliedImage] = useState<number>();
+  const [referenceSelected, setReferenceSelected] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [stageLabel, setStageLabel] = useState("交互演示：正在整理你的创作描述…");
   const [draftNotice, setDraftNotice] = useState("");
@@ -86,13 +92,19 @@ function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
     setSelectedConceptId("");
     setAppliedItemId("");
     setGenerating(false);
+    setReferenceSelected(true);
     setTemplatePickerOpen(false);
-    showNotice("已切换模板");
+    showNotice(localPreview ? "已切换模板" : canvasCopy.templateSelected);
   };
 
   const submitPrompt = (override?: string) => {
     const text = (override ?? prompt).trim();
     if (!text || generating) return;
+    if (!localPreview) {
+      setPrompt(text);
+      showNotice(canvasCopy.generationUnavailable);
+      return;
+    }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
     setItems((current) => [...current, userItem]);
     setPrompt("");
@@ -111,7 +123,7 @@ function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
   };
 
   const selectConcept = (concept: CreateConcept) => {
-    if (generating) return;
+    if (generating || !localPreview) return;
     const conceptIndex = Math.max(0, createConcepts.findIndex((item) => item.id === concept.id));
     setSelectedConceptId(concept.id);
     setItems((current) => [...current, { id: `choice-${Date.now()}`, role: "user", content: `我选择「${concept.title}」方向，请先做一版视觉草案。` }]);
@@ -130,43 +142,48 @@ function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
   };
 
   const applyCandidate = (item: Extract<CreateConversationItem, { kind: "candidate" }>) => {
+    if (!localPreview) return;
     setAppliedItemId(item.id);
     setAppliedImage(item.image);
     showNotice("视觉草案已应用到产品");
   };
 
   const completeCreation = () => {
+    if (!localPreview) { setWorkspaceOpen(true); return; }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
   };
 
   const refreshBudget = () => {
-    showNotice("AI 额度尚未接入账号服务");
+    showNotice(localPreview ? "AI 额度尚未接入账号服务" : canvasCopy.budgetUnavailable);
   };
+
+  if (workspaceOpen) return <ConnectedCreateScreen onOpenAccount={onOpenAccount} onBack={() => setWorkspaceOpen(false)} canvasDraft={{ name: referenceSelected ? selectedTemplate.title : "", productType: referenceSelected ? selectedTemplate.productType : "", prompt }} />;
 
   return (
     <View style={styles.screen}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View style={styles.content}>
-        <View style={[styles.hero, { height: heroHeight }]}>
-          <Image source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} />
-          <View style={styles.heroShade} />
+        <View accessibilityLabel={canvasCopy.canvasOnly} style={[styles.hero, !localPreview && styles.liveHero, { height: heroHeight }]}>
+          {localPreview || referenceSelected ? <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></> : null}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
 
           <View style={styles.heroTop}>
             <RoundButton label="切换模板" onPress={() => setTemplatePickerOpen(true)}>▦</RoundButton>
-            <RoundButton label="完成创作" onPress={completeCreation} dark><AppIcon color={colors.inverse} name="check" size={16} /></RoundButton>
+            {!localPreview ? <Pressable accessibilityRole="button" onPress={onOpenAccount} style={({ pressed }) => [styles.accountButton, pressed && styles.accountPressed]}><Text style={styles.accountText}>{session.status === "signed-out" ? canvasCopy.signIn : zhCN.aiWorkspace.openAccount}</Text></Pressable> : null}
+            <RoundButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} dark><AppIcon color={colors.inverse} name="check" size={16} /></RoundButton>
           </View>
           <View style={styles.heroBottom}>
             <View style={styles.heroBottomLeft}>
               <RoundButton label="产品属性" onPress={() => setPanel("attributes")}>☷</RoundButton>
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`切换产品视角，当前${viewLabels[viewMode]}`} onPress={() => setViewMode((value) => (value + 1) % viewLabels.length)} style={styles.viewButton}><Text style={styles.viewButtonText}>◉</Text><Text style={styles.viewLabel}>{viewLabels[viewMode]}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`切换产品视角，当前${viewLabels[viewMode]}`} onPress={() => localPreview ? setViewMode((value) => (value + 1) % viewLabels.length) : showNotice(canvasCopy.angleUnavailable)} style={styles.viewButton}><Text style={styles.viewButtonText}>◉</Text><Text style={styles.viewLabel}>{viewLabels[viewMode]}</Text></Pressable>
           </View>
         </View>
 
         <CreateConversation
+          localPreview={localPreview}
           designerName={designerName}
           designerAvatar={designerAvatar}
           designerRole={selectedTemplate.productType.includes("服装") || selectedTemplate.productType.includes("滑雪") ? "服装设计师" : "产品设计师"}
@@ -187,23 +204,23 @@ function LocalCreatePreview({ onComplete }: { onComplete: () => void }) {
           onQuote={(item) => setQuotedItem(item)}
           onClearQuote={() => setQuotedItem(undefined)}
           onApply={applyCandidate}
-          onReference={() => { setReferenceError(false); setPanel("reference"); }}
+          onReference={() => { if (!localPreview) { showNotice(canvasCopy.referenceUnavailable); return; } setReferenceError(false); setPanel("reference"); }}
           onClearReference={() => setReferenceName("")}
-          onVoice={() => { setVoiceState("permission"); setPanel("voice"); }}
+          onVoice={() => { if (!localPreview) { showNotice(canvasCopy.voiceUnavailable); return; } setVoiceState("permission"); setPanel("voice"); }}
         />
       </View>
 
       <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>
-        <TemplatePicker activeCategory={templateCategory} selectedId={selectedTemplate.id} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
+        <TemplatePicker referenceOnly={!localPreview} activeCategory={templateCategory} selectedId={referenceSelected || localPreview ? selectedTemplate.id : ""} onCategory={setTemplateCategory} onSelect={selectTemplate} onClose={() => setTemplatePickerOpen(false)} />
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={panel !== null}>
         <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
-          {panel === "attributes" ? <AttributePanel value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice("属性已应用"); }} /> : null}
+          {panel === "attributes" ? <AttributePanel value={attributes} onChange={setAttributes} onClose={() => { setPanel(null); showNotice(localPreview ? "属性已应用" : canvasCopy.attributesSaved); }} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
           {panel === "voice" ? <VoicePanel state={voiceState} onAllow={() => setVoiceState("listening")} onStop={() => setVoiceState("error")} onRetry={() => setVoiceState("permission")} /> : null}
-          {panel === "designer" ? <DesignerPanel name={designerName} avatar={designerAvatar} onName={setDesignerName} onAvatar={setDesignerAvatar} onClose={() => setPanel(null)} /> : null}
+          {panel === "designer" ? <DesignerPanel name={designerName} avatar={designerAvatar} onName={setDesignerName} onAvatar={setDesignerAvatar} onClose={() => { setPanel(null); if (!localPreview) showNotice(canvasCopy.localDesigner); }} /> : null}
         </KeyboardAvoidingView>
       </Modal>
     </View>
@@ -214,9 +231,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flex: 1, paddingHorizontal: 10, paddingTop: Platform.OS === "android" ? 6 : 2, paddingBottom: 6, gap: 7 },
   hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xxl, backgroundColor: colors.surface, padding: spacing.sm, justifyContent: "space-between", ...shadows.card },
+  liveHero: { backgroundColor: colors.canvas, elevation: 0, shadowOpacity: 0 },
   heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.13)" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  accountButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", backgroundColor: colors.surface, borderRadius: radii.pill },
+  accountText: { ...typography.small, color: colors.ink, fontWeight: "700" },
+  accountPressed: { opacity: 0.68 },
   heroBottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   heroBottomLeft: { flexDirection: "row", gap: 7 },
   viewButton: { minHeight: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.glass, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", gap: 5 },

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
@@ -7,9 +8,13 @@ import { colors, radii, shadows, spacing, typography } from "../../shared/theme/
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { AccountWriteSections } from "./AccountWriteSections.tsx";
 import { AccountRightsSection } from "./AccountRightsSection.tsx";
+import { SignInPanel } from "./SignInPanel.tsx";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
+  const [connectionDetails, setConnectionDetails] = useState(false);
+
+  if (!session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
   return (
     <View style={styles.screen}>
@@ -17,7 +22,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.scopeBanner}><Text style={styles.scopeEyebrow}>{zhCN.accountOverview.eyebrow}</Text><Text style={styles.scopeTitle}>{zhCN.accountOverview.title}</Text><Text style={styles.scopeBody}>{zhCN.accountOverview.body}</Text></View>
 
-        <Section title={zhCN.accountSession.title} subtitle={zhCN.accountSession.subtitle}>
+        <Section title={zhCN.signIn.accountTitle} subtitle={zhCN.signIn.accountBody}>
           {pendingDestination ? (
             <View accessibilityLiveRegion="polite" style={styles.pendingDestination}>
               <Text style={styles.pendingDestinationLabel}>{zhCN.accountSession.pendingDestination}</Text>
@@ -25,10 +30,7 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             </View>
           ) : null}
           <View accessibilityLiveRegion="polite" style={styles.sessionPanel}>
-            <SessionStatusRow label="会话状态" value={sessionStatusLabel(session.status)} positive={session.status === "authenticated"} />
-            <SessionStatusRow label="真实账号" value={session.account?.profile.displayName ?? "尚未取得已验证账号"} positive={Boolean(session.account)} />
-            <SessionStatusRow label="Request ID" value={session.requestId ?? "尚无"} positive={Boolean(session.requestId)} />
-            <SessionStatusRow label="过期时间" value={session.expiresAt ?? "尚无"} positive={Boolean(session.expiresAt)} />
+            <SessionStatusRow label={zhCN.signIn.accountName} value={session.account.profile.displayName || zhCN.profileAccount.unnamed} positive={session.status === "authenticated"} />
           </View>
           <AccountReadStatePanel
             busy={session.busy}
@@ -38,12 +40,24 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
             state={session.accountRead}
           />
           <View style={styles.sessionActions}>
+            <SessionButton label={zhCN.signIn.signOut} disabled={session.busy || session.status === "signed-out" || session.status === "error"} onPress={() => void session.signOut()} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: connectionDetails }} onPress={() => setConnectionDetails(value => !value)} style={styles.sessionButton}>
+            <Text style={styles.sessionButtonText}>{connectionDetails ? zhCN.signIn.hideDetails : zhCN.signIn.connectionDetails}</Text>
+          </Pressable>
+          {connectionDetails ? <>
+            <View style={styles.sessionPanel}>
+              <SessionStatusRow label="会话状态" value={sessionStatusLabel(session.status)} positive={session.status === "authenticated"} />
+              <SessionStatusRow label="Request ID" value={session.requestId ?? "尚无"} positive={Boolean(session.requestId)} />
+              <SessionStatusRow label="过期时间" value={session.expiresAt ?? "尚无"} positive={Boolean(session.expiresAt)} />
+            </View>
+            <View style={styles.sessionActions}>
             <SessionButton label="浏览器登录并验号" disabled={session.busy || session.status === "authenticated"} onPress={() => void session.signIn()} />
             <SessionButton label="重新验证账号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.verify()} />
             <SessionButton label="刷新并验号" disabled={session.busy || (session.status !== "authenticated" && session.status !== "unverified")} onPress={() => void session.refresh()} />
-            <SessionButton label="远端退出并清除" disabled={session.busy || session.status === "signed-out" || session.status === "error"} onPress={() => void session.signOut()} />
-          </View>
-          <Text style={styles.sessionMessage}>{session.message}</Text>
+            </View>
+            <Text style={styles.sessionMessage}>{session.message}</Text>
+          </> : null}
         </Section>
 
         {session.account ? (

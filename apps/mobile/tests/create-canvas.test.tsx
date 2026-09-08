@@ -1,0 +1,115 @@
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { zhCN } from "../src/shared/messages/zh-CN";
+
+const state = vi.hoisted(() => {
+  // Metro's bundled static assets are inert numbers in this DOM-only native boundary.
+  Object.assign(globalThis, { require: () => 1 });
+  return { status: "signed-out", binding: null as string | null, request: vi.fn(), write: vi.fn(), saveIntent: vi.fn(), draft: null as import("../src/shared/ai/aiDesignDraftState").AiDesignDraftState | null };
+});
+vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { request: state.request, requestWithMetadata: state.write } }));
+vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
+vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({
+  status: state.status, operation: null, sessionBinding: state.binding, busy: false,
+  accountRead: { status: state.status === "authenticated" ? "ready" : "authentication-required" },
+  account: state.status === "authenticated" ? { profile: { accountStatus: "active" } } : null,
+  verify: vi.fn(),
+}) }));
+vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => false }));
+vi.mock("../src/features/create/useAiDesignDraft", async () => {
+  const { initialAiDesignDraftState } = await import("../src/shared/ai/aiDesignDraftState");
+  return { useAiDesignDraft: () => ({ state: state.draft ?? initialAiDesignDraftState, saveIntent: state.saveIntent, createDraft: state.write }) };
+});
+vi.mock("react-native", async importOriginal => {
+  const native = await importOriginal<Record<string, unknown>>();
+  return { ...native,
+    Image: ({ accessibilityLabel }: { accessibilityLabel?: string }) => <span role="img" aria-label={accessibilityLabel} />,
+    Modal: ({ visible, children }: { visible?: boolean; children?: import("react").ReactNode }) => visible ? <div role="dialog">{children}</div> : null,
+    useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1, scale: 1 }),
+    Pressable: ({ accessibilityLabel, children, disabled, onPress }: { accessibilityLabel?: string; children?: import("react").ReactNode; disabled?: boolean; onPress?: () => void }) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button>,
+  };
+});
+
+import { CreateScreen } from "../src/features/create/CreateScreen";
+import { AiDesignDraftWorkspace } from "../src/features/create/AiDesignDraftWorkspace";
+import { initialAiDesignDraftState } from "../src/shared/ai/aiDesignDraftState";
+
+beforeEach(() => { state.status = "signed-out"; state.binding = null; state.draft = null; state.request.mockReset(); state.write.mockReset(); state.saveIntent.mockReset(); vi.useFakeTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+it("keeps the configured signed-out entry on the canvas with designer input and an explicit account action", () => {
+  const account = vi.fn(), complete = vi.fn();
+  const view = render(<CreateScreen onComplete={complete} onOpenAccount={account} />);
+  expect(view.getByLabelText("创作描述")).toBeDefined();
+  expect(view.getByRole("button", { name: "自定义 AI 设计师" })).toBeDefined();
+  expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
+  expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.signIn }));
+  expect(account).toHaveBeenCalledTimes(1);
+  expect(complete).not.toHaveBeenCalled();
+  expect(state.request).not.toHaveBeenCalled();
+  expect(state.write).not.toHaveBeenCalled();
+});
+
+it("keeps chosen and submitted text without fake AI output, completion or network writes", async () => {
+  const complete = vi.fn();
+  const view = render(<CreateScreen onComplete={complete} onOpenAccount={() => undefined} />);
+  const prompt = zhCN.entries.create.quickPrompts[0];
+  fireEvent.click(view.getByRole("button", { name: prompt }));
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
+  fireEvent.click(view.getByRole("button", { name: "发送给 AI" }));
+  expect(view.getByText(zhCN.createCanvas.generationUnavailable)).toBeDefined();
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
+  expect(view.queryByText("选择一个设计方向")).toBeNull();
+  expect(complete).not.toHaveBeenCalled();
+  expect(state.request).not.toHaveBeenCalled();
+  expect(state.write).not.toHaveBeenCalled();
+});
+
+it("opens task tools only by explicit navigation, returns with input intact, and clears it on account change", () => {
+  const props = { onComplete: () => undefined, onOpenAccount: () => undefined };
+  const view = render(<CreateScreen {...props} />);
+  fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "仅属于 A 的描述" } });
+  fireEvent.click(view.getAllByRole("button", { name: zhCN.createCanvas.openWorkspace })[0]!);
+  expect(view.getByText(zhCN.aiWorkspace.title)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.back }));
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("仅属于 A 的描述");
+  state.status = "authenticated"; state.binding = "synthetic-session-account-B";
+  view.rerender(<CreateScreen {...props} />);
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
+  expect(state.write).not.toHaveBeenCalled();
+});
+
+it("uses clearly local references without presenting store or owned-work inventory as server content", () => {
+  const view = render(<CreateScreen onComplete={() => undefined} onOpenAccount={() => undefined} />);
+  fireEvent.click(view.getByRole("button", { name: "切换模板" }));
+  expect(view.getByText(zhCN.createCanvas.localReferenceBody)).toBeDefined();
+  expect(view.queryByRole("tab", { name: "我的作品" })).toBeNull();
+  expect(view.queryByText("Z.D.Y LAB 店铺")).toBeNull();
+  expect(state.request).not.toHaveBeenCalled();
+  expect(state.write).not.toHaveBeenCalled();
+});
+
+for (const pending of [false, true]) {
+  it(`moves canvas text into an existing draft only explicitly and respects an unresolved save (${pending})`, () => {
+    const id = "80000000-0000-4000-8000-000000000027";
+    state.draft = { ...initialAiDesignDraftState, phase: pending ? "unconfirmed" : "ready", sessionId: id,
+      pending: pending ? { operation: "intent", key: "original-save", expectedVersion: 1 } : null,
+      session: { id, stage: "intent", status: "active", version: 1, template: { title: "已保存的草稿", productType: "服装" }, manufacturingProfile: {},
+        intent: { prompt: "服务端原说明" }, strategies: [], finalDesign: {}, generationJob: null, createdAt: "2026-09-08T00:00:00Z", updatedAt: "2026-09-08T00:00:00Z" },
+    };
+    const view = render(<AiDesignDraftWorkspace binding="synthetic-session-account-A" onBack={() => undefined} canvasDraft={{ name: "画布作品", productType: "服装", prompt: "画布中的新描述" }} />);
+    expect((view.getByLabelText(zhCN.aiDraft.prompt) as HTMLInputElement).value).toBe("服务端原说明");
+    expect(state.saveIntent).not.toHaveBeenCalled();
+    const transfer = view.getByRole("button", { name: zhCN.createCanvas.useCanvasPrompt }) as HTMLButtonElement;
+    expect(transfer.disabled).toBe(pending);
+    fireEvent.click(transfer);
+    expect((view.getByLabelText(zhCN.aiDraft.prompt) as HTMLInputElement).value).toBe(pending ? "服务端原说明" : "画布中的新描述");
+    expect(state.saveIntent).not.toHaveBeenCalled();
+    fireEvent.click(view.getByRole("button", { name: zhCN.aiDraft.save }));
+    if (pending) expect(state.saveIntent).not.toHaveBeenCalled();
+    else expect(state.saveIntent).toHaveBeenCalledExactlyOnceWith("画布中的新描述");
+    expect(state.write).not.toHaveBeenCalled();
+  });
+}

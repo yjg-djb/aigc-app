@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDim
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { zhCN } from "../../shared/messages/zh-CN";
 
 export type TemplateCategory = "recommended" | "shop" | "mine" | "saved";
 
@@ -25,7 +26,8 @@ export const createTemplates: readonly CreateTemplate[] = [
   { id: "bag", category: "saved", title: "烟雾新月手袋", productType: "箱包", source: "MIST ATELIER", sourceType: "收藏", image: require("../../../assets/crescent-bag-smoke.webp") },
 ] as const;
 
-export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelect, onClose }: {
+export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelect, onClose, referenceOnly = false }: {
+  referenceOnly?: boolean;
   activeCategory: TemplateCategory;
   selectedId: string;
   onCategory: (category: TemplateCategory) => void;
@@ -33,25 +35,25 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
   onClose: () => void;
 }) {
   const tabs: readonly [TemplateCategory, string][] = [["recommended", "推荐"], ["shop", "店铺"], ["mine", "我的作品"], ["saved", "我的收藏"]];
-  const visible = createTemplates.filter((item) => item.category === activeCategory);
+  const visible = referenceOnly ? createTemplates : createTemplates.filter((item) => item.category === activeCategory);
   return (
     <View accessibilityViewIsModal style={styles.fullPanel}>
       <View style={styles.pickerHeader}>
-        <View style={styles.headerCopy}><Text style={styles.pickerTitle}>选择其他模板</Text><Text style={styles.pickerSubtitle}>当前已推荐默认商品模板，也可以切换其他来源</Text></View>
+        <View style={styles.headerCopy}><Text style={styles.pickerTitle}>{referenceOnly ? zhCN.createCanvas.localReference : "选择其他模板"}</Text><Text style={styles.pickerSubtitle}>{referenceOnly ? zhCN.createCanvas.localReferenceBody : "当前已推荐默认商品模板，也可以切换其他来源"}</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="关闭模板选择" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={17} /></Pressable>
       </View>
-      <View style={styles.tabs}>
+      {!referenceOnly ? <View style={styles.tabs}>
         {tabs.map(([id, label]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: activeCategory === id }} onPress={() => onCategory(id)} style={[styles.tab, activeCategory === id && styles.tabActive]}><Text style={[styles.tabText, activeCategory === id && styles.tabTextActive]}>{label}</Text></Pressable>)}
-      </View>
+      </View> : null}
       <ScrollView contentContainerStyle={styles.templateList} showsVerticalScrollIndicator={false}>
         {visible.length ? visible.map((item) => (
           <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} onPress={() => onSelect(item)} style={[styles.templateRow, selectedId === item.id && styles.templateRowSelected]}>
             <Image source={item.image} style={styles.templateImage} />
             <View style={styles.templateCopy}>
-              <View style={styles.templateBadgeRow}><View style={styles.productIcon}><Text style={styles.productIconText}>✦</Text></View><Text style={styles.sourceBadge}>{item.sourceType}</Text></View>
+              <View style={styles.templateBadgeRow}><View style={styles.productIcon}><Text style={styles.productIconText}>✦</Text></View><Text style={styles.sourceBadge}>{referenceOnly ? zhCN.createCanvas.localReference : item.sourceType}</Text></View>
               <Text numberOfLines={1} style={styles.templateTitle}>{item.title}</Text>
-              <Text style={styles.templateMeta}>{item.productType} · {item.source}</Text>
-              <View style={styles.templateFooter}><Text style={styles.attributeCount}>可定制属性 5 组</Text><View style={styles.selectAction}><Text style={styles.selectLabel}>{selectedId === item.id ? "当前模板" : "选择"}</Text>{selectedId !== item.id ? <AppIcon color={colors.info} name="chevron-right" size={14} /> : null}</View></View>
+              {!referenceOnly ? <Text style={styles.templateMeta}>{item.productType} · {item.source}</Text> : null}
+              <View style={styles.templateFooter}>{!referenceOnly ? <Text style={styles.attributeCount}>可定制属性 5 组</Text> : null}<View style={styles.selectAction}><Text style={styles.selectLabel}>{selectedId === item.id ? "当前模板" : "选择"}</Text>{selectedId !== item.id ? <AppIcon color={colors.info} name="chevron-right" size={14} /> : null}</View></View>
             </View>
           </Pressable>
         )) : <View style={styles.emptyTemplates}><Text style={styles.emptyIcon}>▧</Text><Text style={styles.emptyTitle}>这里还没有模板</Text><Text style={styles.emptyBody}>可以先从推荐模板开始</Text></View>}

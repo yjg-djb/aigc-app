@@ -1,4 +1,20 @@
 export const zhCN = {
+  createCanvas: {
+    signIn: "登录", openWorkspace: "草稿与任务", back: "返回创作画布", localReference: "本地样式参考",
+    localReferenceBody: "这些是本机样式参考，不是已保存作品或店铺商品。", templateSelected: "已选为本地样式参考",
+    attributesSaved: "属性仅在当前画布保留，尚未保存", angleUnavailable: "多视角预览暂未开放",
+    referenceUnavailable: "参考图上传暂未开放，可以先用文字描述", voiceUnavailable: "语音输入暂未开放，可以先用文字描述",
+    generationUnavailable: "AI 生成暂未开放。你的描述保留在当前画布，可进入草稿继续整理。", budgetUnavailable: "AI 额度暂未开放",
+    openDraft: "整理设计草稿", canvasOnly: "画布内容尚未保存", completedUnavailable: "尚无可确认的生成作品，可先整理设计草稿",
+    localDesigner: "称呼和头像仅在当前画布保留", useCanvasPrompt: "使用画布中的描述",
+  },
+  signIn: {
+    title: "登录 IDO", body: "登录后保存设计草稿，查看自己的作品和订单。", action: "登录", returning: "继续浏览",
+    browserHint: "将在浏览器中登录，完成后返回 IDO。", pending: "登录后继续：", busy: "正在登录…", checking: "正在验证账号…",
+    verify: "继续验证账号", signOut: "退出当前账号", error: "暂时无法完成登录", retryHint: "请检查网络后重试。若仍无法连接，需要先恢复账号服务。",
+    details: "查看问题详情", hideDetails: "收起问题详情", changeAccount: "换个账号登录",
+    accountTitle: "当前账号", accountBody: "管理登录状态与个人资料。", accountName: "昵称", connectionDetails: "登录与连接详情",
+  },
   screenFocus: {
     inactive: "页面已离开，请返回后重新读取。",
     unconfirmed: "页面观察已停止，请确认原操作后重试。",
@@ -126,7 +142,7 @@ export const zhCN = {
   },
   profileAccount: {
     loadingName: "正在验证账号", loadingBody: "完成验证后显示你的资料和个人内容。",
-    signedOutName: "登录后查看个人主页", signedOutBody: "查看自己的作品、订单和通知。",
+    signedOutName: "未登录", signedOutBody: "登录后查看作品、订单和通知。",
     unverifiedName: "账号需要重新验证", unverifiedBody: "验证完成前暂不显示个人资料。",
     offlineName: "账号资料暂时无法连接", offlineBody: "请恢复网络后重新验证账号。",
     errorName: "账号资料暂不可用", errorBody: "请重新验证账号或前往账号设置查看详情。",

@@ -268,7 +268,7 @@ type DiscoverScreenProps = {
 
 export function DiscoverScreen(props: DiscoverScreenProps) {
   return mobileApiConfiguration.status === "configured"
-    ? <PublicDiscoverScreen contentFeedRevision={props.contentFeedRevision} onOpenContent={props.onOpenContent} onOpenProduct={props.onOpenProduct} onSearch={() => props.onOpen("search")} />
+    ? <PublicDiscoverScreen contentFeedRevision={props.contentFeedRevision} onOpenContent={props.onOpenContent} onOpenProduct={props.onOpenProduct} onOpenAccount={() => props.onOpen("account-center")} onSearch={() => props.onOpen("search")} />
     : <PreviewDiscoverScreen {...props} />;
 }
 

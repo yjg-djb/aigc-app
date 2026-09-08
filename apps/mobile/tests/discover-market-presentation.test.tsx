@@ -1,0 +1,119 @@
+import { createElement, useEffect, type ReactNode } from "react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { PublicContent } from "../src/shared/content/publicContentTypes.ts";
+import type { PublicReadState } from "../src/shared/api/publicReadState.ts";
+import type { PublicContentFeedView } from "../src/features/content/usePublicContentFeed.ts";
+import type { ConnectedMarketData } from "../src/features/market/useMarketCatalog.ts";
+import type { PublicProductListItem } from "../src/shared/catalog/publicCatalogTypes.ts";
+import { MobileApiError } from "../src/platform/network/apiError.ts";
+
+const boundary = vi.hoisted(() => ({
+  feed: { status: "loading" } as PublicReadState<PublicContentFeedView>,
+  feedback: "idle",
+  status: "signed-out", retry: vi.fn(), loadMore: vi.fn(), signIn: vi.fn(), verify: vi.fn(), accept: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(),
+}));
+// DOM rendering checks real page composition and event wiring, not native pixels or API acceptance.
+vi.mock("react-native", () => {
+  function View({ children, testID, onLayout }: { children?: ReactNode; testID?: string; onLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void }) {
+    useEffect(() => { onLayout?.({ nativeEvent: { layout: { height: 640 } } }); }, [onLayout]);
+    return createElement("div", { "data-testid": testID }, children);
+  }
+  function Pressable({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) {
+    return createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
+  }
+  function FlatList({ data, renderItem, ListHeaderComponent, ListFooterComponent, pagingEnabled }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListFooterComponent?: ReactNode; pagingEnabled?: boolean }) {
+    return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list" }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
+  }
+  return { View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList,
+    Modal: ({ visible, children }: { visible?: boolean; children?: ReactNode }) => visible ? createElement("section", null, children) : null,
+    Image: ({ accessibilityLabel }: { accessibilityLabel?: string }) => createElement("img", { alt: accessibilityLabel ?? "" }),
+    TextInput: ({ value, onChangeText, accessibilityLabel }: { value: string; onChangeText: (value: string) => void; accessibilityLabel?: string }) => createElement("input", { value, "aria-label": accessibilityLabel, onChange: (event: { target: { value: string } }) => onChangeText(event.target.value) }),
+    ActivityIndicator: () => createElement("span", null, "loading"), useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
+    Platform: { OS: "android", select: (value: { android?: unknown; default?: unknown }) => value.android ?? value.default }, StyleSheet: { create: <T,>(value: T) => value, absoluteFill: {}, hairlineWidth: 1 },
+  };
+});
+vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
+vi.mock("../src/shared/config/mobileRuntime.ts", () => ({ mobileApiConfiguration: { status: "configured" } }));
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: boundary.status, sessionBinding: null, busy: false, signIn: boundary.signIn, verify: boundary.verify }) }));
+vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.feed, retry: boundary.retry, loadMore: boundary.loadMore, acceptAuthoritative: boundary.accept, loadingMore: false, loadMoreError: null, maxLoaded: 100 }) }));
+vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.signIn, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: boundary.feedback }, retry: vi.fn() } }) }));
+vi.mock("../src/features/content/PublicContentCommentsSheet.tsx", () => ({ PublicContentCommentsSheet: () => null }));
+vi.mock("../src/features/content/ContentMutationFeedbackView.tsx", () => ({ ContentMutationFeedbackView: ({ onAuthenticate }: { onAuthenticate: () => void }) => <button onClick={onAuthenticate}>登录反馈</button> }));
+vi.mock("../src/shared/ui/ShareSheet.tsx", () => ({ ShareSheet: () => null }));
+import { PublicDiscoverScreen } from "../src/features/discover/PublicDiscoverScreen.tsx";
+import { ConnectedMarketScreen } from "../src/features/market/ConnectedMarketScreen.tsx";
+import { selectMarketPresentation } from "../src/features/market/marketPresentation.ts";
+
+const content: PublicContent = { id: "content-A", kind: "product", title: "服务端作品甲", body: "真实作品说明", coverUrl: null, videoUrl: null, author: { id: "author-A", name: "作者甲", avatarUrl: null }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-08T00:00:00Z", metrics: { likes: 7, comments: 2, shares: 0 }, viewer: { liked: false, saved: false, followingAuthor: false } };
+const evidence = { auth: "none" as const, scope: "public-product-page" as const, clientRequestId: "client-A", requestId: "request-A", traceId: null };
+const product: PublicProductListItem = { id: "product-A", name: "星环戒指", category: "戒指", resourceType: "product", description: "可定制", coverUrl: null, gallery: [], basePrice: 199, currency: "CNY", deliveryDays: { minimum: 1, maximum: 2 }, afterSalesSummary: "", shipping: { method: "快递", fee: 0 }, priceVersion: "price-A", priceUpdatedAt: "2026-09-08", customizable: true, metadata: {}, store: null, storeId: null, variantCount: 0, hasVariants: false };
+const data: ConnectedMarketData = { products: [product, { ...product, id: "template-B", name: "雪山模板", category: "服装", resourceType: "template", customizable: false }], nextProductCursor: "page-2", productsCapped: false, productPresentationEvidence: evidence, experiencePresentationEvidence: { ...evidence, scope: "public-market-experience" }, experience: { version: { id: "version-A", number: 1, label: "栏目", cacheVersion: "cache-A", source: "database" }, items: [], nextCursor: null, fallback: false, capped: false } };
+const openProduct = vi.fn();
+const openAccount = vi.fn();
+function market(state: Parameters<typeof ConnectedMarketScreen>[0]["state"]) { return <ConnectedMarketScreen state={state} loadingMoreProducts={false} productPageFailure={null} loadingMoreExperience={false} experiencePageFailure={null} maxLoaded={100} onLoadMoreProducts={boundary.loadMore} onLoadMoreExperience={vi.fn()} onOpenProduct={openProduct} onRetry={boundary.retry} onOpenCart={boundary.signIn} />; }
+function discover() { return <PublicDiscoverScreen contentFeedRevision={0} onOpenContent={vi.fn()} onOpenProduct={openProduct} onOpenAccount={openAccount} onSearch={vi.fn()} />; }
+beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("require", () => 1); boundary.feed = { status: "loading" }; boundary.status = "signed-out"; boundary.feedback = "idle"; });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it("keeps the immersive shell and retry instead of demo stories when the API fails", () => {
+  boundary.feed = { status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "synthetic transport detail" }) };
+  const view = render(discover()); expect(view.getByTestId("public-discover-immersive")).toBeDefined(); expect(view.getByText("推荐")).toBeDefined(); expect(view.queryByText("真实内容流")).toBeNull(); expect(view.queryByText(content.title)).toBeNull();
+  fireEvent.click(view.getByText("重新加载")); expect(boundary.retry).toHaveBeenCalledTimes(1); expect(view.queryByText(/OFFLINE/)).toBeNull();
+  fireEvent.click(view.getByText("查看连接详情")); expect(view.getByText(/OFFLINE/)).toBeDefined();
+});
+it("opens the sign-in panel for a protected following feed without starting browser login", () => {
+  boundary.feed = { status: "error", error: new MobileApiError({ kind: "authentication", code: "AUTHENTICATION_REQUIRED", message: "authentication required", status: 401 }) };
+  const view = render(discover()); fireEvent.click(view.getByText("登录")); expect(openAccount).toHaveBeenCalledTimes(1); expect(boundary.signIn).not.toHaveBeenCalled(); expect(boundary.verify).not.toHaveBeenCalled(); expect(view.queryByTestId("public-story-page")).toBeNull();
+});
+it("opens sign-in for anonymous interactions and never resumes a write automatically after login", () => {
+  boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: { ...evidence, auth: "optional", scope: "public-content-feed-recommend" } } };
+  const view = render(discover()); expect(view.getByTestId("paged-feed")).toBeDefined(); expect(view.getByText(content.title)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "点赞，7" }));
+  fireEvent.click(view.getByRole("button", { name: "收藏，收藏" }));
+  fireEvent.click(within(view.getByTestId("public-story-page")).getByRole("button", { name: "关注" }));
+  expect(openAccount).toHaveBeenCalledTimes(3); expect(boundary.signIn).not.toHaveBeenCalled(); expect(boundary.verify).not.toHaveBeenCalled();
+  boundary.status = "authenticated"; view.rerender(discover());
+  expect(boundary.like).not.toHaveBeenCalled(); expect(boundary.save).not.toHaveBeenCalled(); expect(boundary.follow).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "点赞，7" })); expect(boundary.like).toHaveBeenCalledTimes(1);
+});
+it("wires the real DiscoverScreen account route for retained-session verification", async () => {
+  const { DiscoverScreen } = await import("../src/features/discover/DiscoverScreen.tsx");
+  boundary.status = "unverified";
+  boundary.feed = { status: "error", error: new MobileApiError({ kind: "authentication", code: "AUTHENTICATION_REQUIRED", message: "authentication required", status: 401 }) };
+  const navigate = vi.fn();
+  const view = render(<DiscoverScreen contentFeedRevision={0} onCheckout={vi.fn()} onCustomize={vi.fn()} onOpen={navigate} onOpenContent={vi.fn()} onOpenProduct={openProduct} />);
+  fireEvent.click(view.getByText("重新登录")); expect(navigate).toHaveBeenCalledExactlyOnceWith("account-center");
+  expect(boundary.signIn).not.toHaveBeenCalled(); expect(boundary.verify).not.toHaveBeenCalled();
+  expect(boundary.like).not.toHaveBeenCalled(); expect(boundary.save).not.toHaveBeenCalled(); expect(boundary.follow).not.toHaveBeenCalled();
+});
+it("closes interaction feedback before navigating to sign-in", () => {
+  boundary.status = "authenticated"; boundary.feedback = "error";
+  boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: { ...evidence, auth: "optional", scope: "public-content-feed-recommend" } } };
+  const view = render(discover()); fireEvent.click(view.getByText("查看操作结果"));
+  fireEvent.click(view.getByRole("button", { name: "登录反馈" }));
+  expect(openAccount).toHaveBeenCalledTimes(1); expect(view.queryByText("登录反馈")).toBeNull();
+  expect(boundary.signIn).not.toHaveBeenCalled(); expect(boundary.like).not.toHaveBeenCalled();
+});
+it("dispatches authenticated actions without locally incrementing counts and opens exact related IDs", () => {
+  boundary.status = "authenticated"; boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: { ...evidence, auth: "optional", scope: "public-content-feed-recommend" } } };
+  const view = render(discover()); fireEvent.click(view.getByRole("button", { name: "点赞，7" })); expect(boundary.like).toHaveBeenCalledTimes(1); expect(view.getByRole("button", { name: "点赞，7" })).toBeDefined();
+  fireEvent.click(view.getByText("关联商品 · 1")); fireEvent.click(view.getByText("查看关联商品 1")); expect(openProduct).toHaveBeenCalledWith("product-A");
+});
+it("preserves market sections, search and grid placeholders on failure without sample products", () => {
+  const view = render(market({ status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "synthetic error" }) }));
+  for (const id of ["market-template-section", "market-brand-section", "market-category-section"]) expect(view.getByTestId(id)).toBeDefined();
+  expect(view.getByText("热门产品")).toBeDefined(); expect(view.queryByText(product.name)).toBeNull(); expect(view.queryByText("真实数据 · 只读")).toBeNull(); fireEvent.click(view.getByText("重新加载")); expect(boundary.retry).toHaveBeenCalledTimes(1);
+});
+it("filters real product rows by category and routes exact IDs to detail", () => {
+  const view = render(market({ status: "content", data }));
+  fireEvent.click(view.getByRole("button", { name: "戒指" })); expect(view.getByText(product.name)).toBeDefined(); expect(view.queryByText("雪山模板")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: /查看星环戒指/ })); expect(openProduct).toHaveBeenCalledWith(product.id); expect(view.queryByText(/GET Request ID/)).toBeNull();
+});
+it("does not classify an ordinary product or topic as a template or a store", () => {
+  const result = selectMarketPresentation({ ...data, products: [product], experience: { ...data.experience, items: [{ id: "topic-A", key: "topic", type: "topic", sortOrder: 0, title: "专题", subtitle: "", assetUrl: null, payload: {}, storeId: null }] } }, "", null, "all");
+  expect(result.templates).toEqual([]); expect(result.brands).toEqual([]); expect(result.topics).toHaveLength(1); expect(result.products).toEqual([product]);
+});
+it("normalizes query text and combines category and capability filters without mutating data", () => {
+  const snapshot = JSON.stringify(data); expect(selectMarketPresentation(data, " 星环 ", "戒指", "customizable").products).toEqual([product]); expect(selectMarketPresentation(data, "不存在", null, "all").products).toEqual([]); expect(selectMarketPresentation(data, "雪山", "服装", "template").templates).toHaveLength(1); expect(JSON.stringify(data)).toBe(snapshot);
+});
