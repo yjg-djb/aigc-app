@@ -274,6 +274,14 @@ export async function startCandidateV3({ imageReport, toolsCommit, python, viteP
       // Wait for the attached process to really start and complete; an unstarted created container is not success.
       await candidateV3Wait(async () => { const item = await inspect('initializer'); return Date.parse(item.State.StartedAt) > 0 && !item.State.Running; }, 'A4_INITIALIZATION_TIMEOUT', 60000);
       const job = await inspect('initializer');
+      if (job.State.ExitCode !== 0) {
+        const lines = (await call(['container', 'logs', '--tail', '30', job.Id])).split(/\r?\n/);
+        for (const line of lines) { let event; try { event = JSON.parse(line); } catch { continue; }
+          if (event?.event === 'a4-initialization-failed' && ['secret', 'imports', 'empty-database', 'migrate-101', 'legacy-seed', 'migrate-102', 'review-seed'].includes(event.stage)
+            && /^[A-Z0-9_]{2,140}$/.test(event.code ?? '')) state.initializationFailure = { stage: event.stage, code: event.code };
+        }
+        try { await save(); } catch { /* Cleanup remains mandatory. */ }
+      }
       must(job.State.ExitCode === 0 && !job.State.OOMKilled && job.State.Error === '', 'A4_INITIALIZATION_FAILED');
       must(hash(await readFile(seedFixture.path)) === seedFixture.sha256, 'A4_SEED_FIXTURE_CHANGED');
       must(await sql('app-db', 'select count(*) from ai_private_results where storage_identity is null;') === '26', 'A4_INITIALIZATION_ROWS_INVALID');
