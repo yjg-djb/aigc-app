@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import secrets
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -20,6 +21,88 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 SELF = Path(__file__).resolve()
 ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C", "LC_ALL": "C"}
+NAMESPACES = ("pid", "mnt", "net", "uts", "cgroup")
+MARKER = "/run/ido-a-activation-owner.json"
+
+
+def require_isolation(condition):
+    if not condition:
+        raise RuntimeError("ACTIVATION_INTERNAL_ISOLATION_REQUIRED")
+
+
+def namespace_ids(process):
+    return {kind: os.readlink("/proc/" + process + "/ns/" + kind) for kind in NAMESPACES}
+
+
+def mount_identity(path):
+    # Exact mountpoint only; no prefix-based acceptance of the host root mount.
+    matches = []
+    for line in Path("/proc/self/mountinfo").read_text().splitlines():
+        fields = line.split()
+        if fields[4] == path:
+            separator = fields.index("-")
+            matches.append((fields[0], fields[2], fields[3], fields[separator + 1]))
+    require_isolation(bool(matches))
+    return list(matches[-1])
+
+
+def pid1_start():
+    # comm may contain spaces; starttime is field 22 after the parenthesized comm.
+    return Path("/proc/1/stat").read_text().rsplit(")", 1)[1].split()[19]
+
+
+def read_marker():
+    handles = []
+    try:
+        root = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        handles.append(root)
+        run = os.open("run", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=root)
+        handles.append(run)
+        for fd in handles:
+            item = os.fstat(fd)
+            require_isolation(item.st_uid == 0 and item.st_gid == 0 and not item.st_mode & 0o022)
+        fd = os.open(Path(MARKER).name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=run)
+        handles.append(fd)
+        before = os.fstat(fd)
+        require_isolation(stat.S_ISREG(before.st_mode) and before.st_uid == 0 and before.st_gid == 0
+                          and stat.S_IMODE(before.st_mode) == 0o400 and before.st_nlink == 1
+                          and 1 <= before.st_size <= 8192)
+        data = os.read(fd, 8193)
+        after = os.fstat(fd)
+        named = os.stat(Path(MARKER).name, dir_fd=run, follow_symlinks=False)
+        identity = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                                  value.st_nlink, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+        require_isolation(identity(before) == identity(after) == identity(named) and len(data) == before.st_size)
+        return json.loads(data)
+    except (OSError, ValueError, KeyError):
+        raise RuntimeError("ACTIVATION_INTERNAL_ISOLATION_REQUIRED") from None
+    finally:
+        for fd in reversed(handles):
+            os.close(fd)
+
+
+def controller_guard(output, label):
+    """No commands/service inspection: prove this is the still-live owned PID1 environment."""
+    require_isolation(sys.platform == "linux" and os.geteuid() == 0)
+    require_isolation(isinstance(label, str) and re.fullmatch(r"ido-a-activation-[a-f0-9]{32}", label))
+    require_isolation(output.is_absolute() and output.resolve().is_relative_to(ROOT / ".tmp"))
+    marker = read_marker()
+    require_isolation(marker.get("label") == label and marker.get("output") == str(output))
+    current, initial = namespace_ids("self"), namespace_ids("1")
+    require_isolation(current == initial == marker.get("namespaces"))
+    host = marker.get("hostNamespaces", {})
+    require_isolation(set(host) == set(NAMESPACES) and all(current[kind] != host[kind] for kind in NAMESPACES))
+    require_isolation(pid1_start() == marker.get("pid1Start")
+                      and os.readlink("/proc/1/exe") == "/usr/lib/systemd/systemd")
+    require_isolation(Path("/proc/1/cgroup").read_text().strip() == "0::/init.scope"
+                      and Path("/proc/self/cgroup").read_text().strip() == "0::/system.slice/ido-controller.service")
+    mounts = {path: mount_identity(path) for path in ("/etc", "/run", "/var", "/tmp", "/sys/fs/cgroup")}
+    require_isolation(mounts == marker.get("mounts")
+                      and all(mounts[path][3] == "tmpfs" for path in ("/etc", "/run", "/var", "/tmp")))
+    item = os.stat("/sys/fs/cgroup", follow_symlinks=False)
+    require_isolation(mounts["/sys/fs/cgroup"][3] == "cgroup2"
+                      and [item.st_dev, item.st_ino] == marker.get("delegatedCgroup"))
+    require_isolation(hashlib.sha256((output / "fixture.json").read_bytes()).hexdigest() == marker.get("fixtureSha256"))
 
 
 def load(path):
@@ -37,16 +120,19 @@ def command(args, timeout=20, check=True):
 
 
 def inside(output, label):
-    assert os.getpid() == 1
+    require_isolation(sys.platform == "linux" and os.geteuid() == 0 and os.getpid() == 1)
+    require_isolation(re.fullmatch(r"ido-a-activation-[a-f0-9]{32}", label))
+    host_namespaces = namespace_ids("1")
     # /proc still belongs to the host until fixtures are sealed; EA can compare
     # namespace identities against the host PID1. Then mount the private proc.
-    for kind in ("mnt", "net", "uts", "cgroup"):
-        assert os.readlink("/proc/self/ns/" + kind) != os.readlink("/proc/1/ns/" + kind)
+    for kind in NAMESPACES:
+        require_isolation(os.readlink("/proc/self/ns/" + kind) != host_namespaces[kind])
     command(["/usr/bin/mount", "--make-rprivate", "/"])
     for path in ("/etc", "/run", "/var", "/tmp"):
         command(["/usr/bin/mount", "-t", "tmpfs", "-o", "mode=755,nosuid,nodev,size=32m", "tmpfs", path])
     cgroup = "/sys/fs/cgroup/system.slice/" + label + ".service"
     assert Path(cgroup).is_dir()
+    delegated = os.stat(cgroup, follow_symlinks=False)
     command(["/usr/bin/mount", "--bind", cgroup, "/sys/fs/cgroup"])
     # A newly mounted cgroup namespace root is exactly the delegated outer unit.
     assert len(Path("/sys/fs/cgroup/cgroup.procs").read_text().splitlines()) == 2  # unshare parent and PID1
@@ -89,6 +175,16 @@ def inside(output, label):
     controller += "ExecStart=/usr/bin/python3 -I -B " + str(SELF) + " --controller " + str(output) + " " + label + "\n"
     (units / "ido-controller.service").write_text(controller)
     command(["/usr/bin/mount", "-t", "proc", "proc", "/proc"])
+    owner = {"label": label, "output": str(output), "namespaces": namespace_ids("self"),
+             "hostNamespaces": host_namespaces, "pid1Start": pid1_start(),
+             "delegatedCgroup": [delegated.st_dev, delegated.st_ino],
+             "mounts": {path: mount_identity(path) for path in ("/etc", "/run", "/var", "/tmp", "/sys/fs/cgroup")},
+             "fixtureSha256": hashlib.sha256((output / "fixture.json").read_bytes()).hexdigest()}
+    fd = os.open(MARKER, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o400)
+    with os.fdopen(fd, "w") as stream:
+        json.dump(owner, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
     environment = {**ENV, "container": "ido-a-test", "SYSTEMD_UNIT_PATH": str(units),
                    "SYSTEMD_GENERATOR_PATH": "/dev/null", "SYSTEMD_ENVIRONMENT_GENERATOR_PATH": "/dev/null"}
     os.execve("/usr/lib/systemd/systemd", ["systemd", "--system", "--unit=ido-test.target",
@@ -96,6 +192,12 @@ def inside(output, label):
 
 
 def controller(output, label):
+    # This must stay outside the try/finally below: a refused direct invocation
+    # must never reach systemctl, including the nested-manager exit request.
+    controller_guard(output, label)
+    def owned_command(*args, **kwargs):
+        controller_guard(output, label)
+        return command(*args, **kwargs)
     fixture = json.loads((output / "fixture.json").read_text())
     activation = load(ROOT / "ops/mobile-candidate/linux-activation.py")
     receive = load(ROOT / "ops/mobile-candidate/linux-receive.py")
@@ -105,12 +207,12 @@ def controller(output, label):
     def event(value):
         report["checks"].append(value)
     def properties():
-        raw = command(["/usr/bin/systemctl", "show", name, "-p", "MainPID", "-p", "ActiveState", "-p", "Result",
+        raw = owned_command(["/usr/bin/systemctl", "show", name, "-p", "MainPID", "-p", "ActiveState", "-p", "Result",
                        "-p", "ExecMainStatus"]).stdout
         return dict(line.split("=", 1) for line in raw.decode().splitlines())
     try:
-        report["version"] = command(["/usr/bin/systemctl", "--version"]).stdout.decode().splitlines()[0]
-        command(["/usr/bin/systemctl", "start", name], timeout=35)
+        report["version"] = owned_command(["/usr/bin/systemctl", "--version"]).stdout.decode().splitlines()[0]
+        owned_command(["/usr/bin/systemctl", "start", name], timeout=35)
         props = properties()
         assert props["ActiveState"] == "active"
         probe = json.loads(Path("/run/probe.json").read_text())
@@ -121,29 +223,29 @@ def controller(output, label):
         # Enter only the tested process mount view; an unrelated uid must fail
         # to read both credentials. No plaintext is printed on either path.
         code = "import os,sys\nfor n in ('runtime','tls'):\n try:\n  fd=os.open('/run/credentials/" + name + "/'+n,os.O_RDONLY)\n except PermissionError: pass\n else:\n  os.close(fd);sys.exit(1)\n"
-        command(["/usr/bin/nsenter", "--mount=/proc/" + props["MainPID"] + "/ns/mnt", "--setuid=65533",
+        owned_command(["/usr/bin/nsenter", "--mount=/proc/" + props["MainPID"] + "/ns/mnt", "--setuid=65533",
                  "--setgid=65533", "/usr/bin/python3", "-I", "-B", "-c", code])
         event("unrelated-uid-denied-both-credentials")
-        command(["/usr/bin/systemctl", "stop", name])
+        owned_command(["/usr/bin/systemctl", "stop", name])
         assert properties()["ActiveState"] == "inactive"
         assert not Path("/run/credentials/" + name).exists()
         event("stop-removes-plaintext-credential-view")
-        command(["/usr/bin/systemctl", "start", name], timeout=35)
+        owned_command(["/usr/bin/systemctl", "start", name], timeout=35)
         assert properties()["ActiveState"] == "active"
-        command(["/usr/bin/systemctl", "stop", name])
+        owned_command(["/usr/bin/systemctl", "stop", name])
         event("encrypted-service-restart-revalidates")
         # Adversarial source swaps occur only in this disposable /etc tmpfs.
         runtime = Path("/etc/ido-mobile-candidate-v1/runtime.cred")
         tls = runtime.with_name("tls.cred")
         original = runtime.read_bytes()
         runtime.write_bytes(tls.read_bytes())
-        failed = command(["/usr/bin/systemctl", "start", name], timeout=35, check=False)
+        failed = owned_command(["/usr/bin/systemctl", "start", name], timeout=35, check=False)
         assert failed.returncode != 0 and properties()["ActiveState"] == "failed"
         assert properties()["ExecMainStatus"] == "243"  # systemd EXIT_CREDENTIALS, before ExecStart
         event("wrong-encrypted-name-prevents-execution")
         runtime.write_bytes(original)
         tls.rename(tls.with_name("tls.held"))
-        failed = command(["/usr/bin/systemctl", "start", name], timeout=35, check=False)
+        failed = owned_command(["/usr/bin/systemctl", "start", name], timeout=35, check=False)
         assert failed.returncode != 0 and properties()["ActiveState"] == "failed"
         assert properties()["ExecMainStatus"] == "243"
         event("missing-encrypted-half-prevents-execution")
@@ -160,7 +262,7 @@ def controller(output, label):
         (output / "nested-report.json").write_text(json.dumps(report, indent=2) + "\n")
         # Terminate only this private PID namespace's PID1; the outer owner then
         # reaps unshare and its dedicated delegated cgroup.
-        command(["/usr/bin/systemctl", "--force", "exit", "0"], check=False)
+        owned_command(["/usr/bin/systemctl", "--force", "exit", "0"], check=False)
 
 
 def outer(output):

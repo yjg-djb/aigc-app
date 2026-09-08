@@ -72,3 +72,13 @@
 当前 DW 固定包没有本轮新模块，禁止手改旧包或 runtime-public。总控后续应另组装并审定新包及源码摘要，审查目标执行 ID、独立 CA/原包摘要来源和真实主机执行前置，再决定接收/诊断 unit 的目标安装。公共运行模块、API/schema、依赖与移动端接口没有变更提案。
 
 systemd 的加密交接概念参照[官方凭据文档](https://systemd.io/CREDENTIALS/)；本页通过结论以实际259报告为准，不用当前文档代替目标255验证。
+
+## 总控复审补修：内部入口隔离守卫
+
+总控指出原测试 runner 的 `--controller` 依赖正常 `--run` 调用链：root 误直接调用内部入口，可能在宿主执行 systemctl，包括 finally 中的 manager 退出。此项已单独修复，不改生产模块或已有服务。
+
+`controller_guard()` 现在位于任何 fixture/service 装载及 try/finally **之前**，并在 controller 的每个外部命令（包括 finally 的退出命令）前再次执行。守卫要求：本轮格式正确且与标记相同的 label/output；沿 fd/nofollow 打开的 root:root、0400、单链接、有界只读 `/run/ido-a-activation-owner.json`；当前进程和 PID1 的 pid/mnt/net/uts/cgroup 身份等于本轮预先记录且逐项不同于宿主；PID1 的启动时间与 executable 精确匹配；PID1/当前进程处于指定 init.scope/controller cgroup；四个明确 tmpfs 挂载身份以及本轮 delegated cgroup 的挂载、device/inode 精确匹配；公开 fixture 原字节摘要匹配。标记只在新私有 tmpfs 中 O_EXCL 创建，记录实际本轮 namespace 与 cgroup 身份，不能通过传入旧输出目录或复制宿主 namespace 信息取得调用资格。`--inside` 也改用不可被 `python -O` 移除的前置守卫，直接宿主调用在任何命令前拒绝。
+
+新增 `tests/ops/test_mobile_candidate_activation_isolation.py`：**5项实际 Linux root 负测通过、无跳过**。覆盖非隔离 controller、直接 inside、无效 label、其他轮 label、复制宿主 namespace 的假标记；每项都确认 command 零调用，controller 负测还确认服务模块未加载。
+
+修复后的七组隔离 systemd259 检查全部复验通过。最新有效报告为本线 `.tmp/a-activation-6/report.json`，SHA256 **`78698bd644095e07416fe586cf23c9512a9d9bfbb2811bb6e7aa4b2ec2d20f71`**；runner 实际源码 SHA256 `4673831923c62324566ad52bd2a2db11635ab6b99529219ab5bd0f2e50c6d091`。outerExitCode=0、cleanupVerified=true、hostKeyUnchanged=true；本轮唯一临时单元 `ido-a-activation-93efddcbef42463cd4da9dd46f474f85.service` 已清理。第五轮为首次带controller守卫的通过报告，第六轮补 inside 前置守卫后通过；此前所有报告继续保留，前文第四轮报告作为修复前历史证据。目标255和真实部署未验边界不变。
