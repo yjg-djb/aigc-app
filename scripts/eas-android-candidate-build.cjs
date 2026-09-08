@@ -13,10 +13,10 @@ const fixed = Object.freeze({
   apiBaseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api",
   oidcIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
-// Repaired UI source commit 895da562. No argument or environment
+// Figma UI and login navigation source commit 26617b6. No argument or environment
 // variable can substitute a manifest, source directory, junction target or binding.
-const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-08/B8-mobile-upload-manifest.json",
-  sha256: "a1a9320129229edcc74fe659800db7b1b8e80903f42ab1bc6a71cb95c3493369",
+const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-08/B9-mobile-upload-manifest.json",
+  sha256: "4903bd06d9758e8a157c8e8d28fa69f4ef75cafd5fd585aa99e70c2f1173a0cc",
   nodeModulesTarget: "C:/Users/pp/.codex/worktrees/a31e/app-ui-opt/apps/mobile/node_modules" });
 const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
 const stepsRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@expo/steps/21.5.0/7073d17216e7e8340778c628da5ab7e6c99e282a28e5c2a61177f3e078b39dbc/node_modules/@expo/steps";
