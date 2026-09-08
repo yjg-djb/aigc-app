@@ -17,7 +17,7 @@
 
 会话 owner 是局部内存 Map，按 orderId 保存白名单复制的 `PaymentRecoveryReference`：sessionBinding、intent.orderId/provider/idempotencyKey、creationUnconfirmed。它不保留 token、原生参数、签名、付款事实，也不使用凭据存储 key；读取也返回副本。无跨进程持久化。
 
-Hook 在 controller 状态发布时和卸载前写回原引用。离开页面同步 dispose controller、取消观察并移除 AppState 监听；同会话回来 restore 原引用，只执行原意图和订单 GET，不创建或拉起支付。订单切换保留各自引用，旧订单 controller 已失效。账号/binding/runtime 变化同步清空并永久关闭旧 owner；旧异步请求既不能 handoff，也不能把引用填回旧 owner。
+Hook 在 controller 状态发布时和卸载前写回原引用。离开页面同步 dispose controller、取消观察并移除 AppState 监听；同会话回来 restore 原引用，只执行原意图和订单 GET，不创建或拉起支付。订单切换保留各自引用，旧订单 controller 已失效。账号/binding/runtime 变化真正提交时，在 layout effect 内同步清空并永久关闭旧 owner；旧异步请求既不能 handoff，也不能把引用填回旧 owner。未提交的渲染不销毁当前 owner。
 
 Provider 真正卸载时在下一微任务清空引用；子 controller 已同步释放。该微任务使用 generation 防止 React StrictMode 的 effect replay 错误清除同会话引用。验证包含 StrictMode 的真实卡片挂载、卸载和返回。
 
@@ -45,3 +45,11 @@ node node_modules/vitest/vitest.mjs run tests/integration/physical-commerce-mobi
 沿用现有 tokens、中文文案、按钮禁用语义、响应式样式；未改视觉设计。这是 DOM native boundary 下的交互/协议证据，不构成真机布局、动态字号/读屏矩阵、原生 SDK、二进制或真实支付验收。
 
 总控还需合入 App 根 Provider 接线，候选 runtime 则仅在其明确 composition 中注入。恢复仅限同会话跨页，不提供跨进程恢复。共享 bootstrap/worker/API/迁移/根配置/锁文件未修改。50 个冻结历史 WIP 的路径、字节、SHA256 和未暂存状态检查通过。
+
+## 独立审查修复：中断的并发渲染
+
+B 的独立审查发现原实现 render 内 dispose 旧 scope：A→startTransition B 且 B 子树 Suspense 未提交时，会提前破坏仍显示的 A。修复将旧 scope 的永久失效移入 layout effect，以 committed ref 跟踪实际已提交的 owner；StrictMode generation 清理保护保留。
+
+新增两项真实卡片→HTTP/PG 回归都先在旧实现上失败，再于修复后通过：B 挂起期间 A 引用完整且可用；取消 B 回 A 后，原生返回仍完成服务端查单并显示已确认支付；提交 B 后，A owner 立即关闭，迟到原生返回不能查单或重新付款。既有账号/runtime/订单/卸载失效覆盖保持通过。
+
+最终定向结果：PG **27/27**、owner **2/2**、runtime **6/6**，合计 **35/35**；mobile tsc、定向 ESLint 零警告、mobile guardrails、冻结 WIP 检查通过。仅本次修复相关测试重跑。

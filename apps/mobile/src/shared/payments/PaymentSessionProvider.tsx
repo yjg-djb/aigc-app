@@ -10,17 +10,21 @@ export function PaymentSessionProvider({ binding, runtime = paymentRuntime, chil
 }) {
   const [scope, setScope] = useState(() => ({ binding, runtime, owner: createPaymentRecoveryOwner(binding) }));
   const lifetime = useRef({ generation: 0 });
+  const committed = useRef<typeof scope | null>(null);
   let current = scope;
   if (scope.binding !== binding || scope.runtime !== runtime) {
-    scope.owner.dispose();
     current = { binding, runtime, owner: createPaymentRecoveryOwner(binding) };
     setScope(current);
   }
   useLayoutEffect(() => {
+    // Speculative renders may suspend or be abandoned. Only a committed replacement
+    // may destroy the scope still used by the currently visible page.
+    if (committed.current !== current) committed.current?.owner.dispose();
+    committed.current = current;
     const counter = lifetime.current;
     const generation = ++counter.generation;
     // Child controllers dispose synchronously. Preserve references through React's effect replay;
-    // actual subtree removal clears them at the next microtask. Scope changes clear immediately above.
+    // actual subtree removal clears them at the next microtask. Committed changes clear above.
     return () => { queueMicrotask(() => { if (counter.generation === generation) current.owner.dispose(); }); };
   }, [current]);
   return <PaymentSessionContext.Provider value={current}>{children}</PaymentSessionContext.Provider>;

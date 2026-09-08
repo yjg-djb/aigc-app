@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { StrictMode } from "react";
+import { StrictMode, Suspense, startTransition, useLayoutEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PhysicalPaymentAdapter, PhysicalPaymentReturn } from "../src/platform/payments/physicalPaymentAdapter.ts";
 import { createPaymentConfirmationController } from "../src/shared/payments/paymentConfirmationController.ts";
@@ -143,6 +143,51 @@ function orderSnapshot(id: string): CommerceOrder {
 }
 
 suite.sequential("D4 actual payment card and session owner to unified HTTP/PG", () => {
+  it.each(["cancel", "commit"] as const)("suspended runtime transition preserves committed payment owner until %s", async outcome => {
+    const s = await setup(), id = await s.order(), n = native(), runtimeA = s.runtime(n.adapter);
+    const runtimeB = { ...paymentRuntime, client: s.client }, pending = deferred<void>();
+    sessionFixture.binding = s.binding(); let suspended = false, released = false, committedOwner!: PaymentRecoveryOwner;
+    let change!: (runtime: PaymentRuntime) => void;
+    function Child({ runtime }: { readonly runtime: PaymentRuntime }) {
+      const session = usePaymentSession()!;
+      useLayoutEffect(() => { committedOwner = session.owner; }, [session.owner]);
+      if (runtime === runtimeB && !released) { suspended = true; throw pending.promise; }
+      return <OrderPaymentStatusCard order={orderSnapshot(id)} onRefreshOrder={() => undefined} />;
+    }
+    function Harness() {
+      const [runtime, setRuntime] = useState(runtimeA); change = setRuntime;
+      return <Suspense fallback={<div>等待新运行时</div>}><PaymentSessionProvider binding={sessionFixture.binding} runtime={runtime}>
+        <Child runtime={runtime} />
+      </PaymentSessionProvider></Suspense>;
+    }
+    render(<StrictMode><Harness /></StrictMode>); await ready();
+    fireEvent.click(screen.getByRole("button", { name: copy.payAlipay }));
+    await waitFor(() => expect(n.launchAlipay).toHaveBeenCalledTimes(1));
+    const originalOwner = committedOwner, original = originalOwner.read(id)!;
+    act(() => { startTransition(() => change(runtimeB)); });
+    await waitFor(() => expect(suspended).toBe(true));
+    expect(screen.queryByText("等待新运行时")).toBeNull();
+    expect(originalOwner.matches(s.binding())).toBe(true);
+    expect(originalOwner.read(id)).toEqual(original);
+    if (outcome === "cancel") {
+      act(() => change(runtimeA));
+      expect(committedOwner).toBe(originalOwner);
+      expect(originalOwner.read(id)).toEqual(original);
+      await act(async () => { n.returned.resolve({ status: "returned" }); });
+      await waitFor(() => expect(screen.getByText(copy.paidTitle)).toBeTruthy());
+      expect(s.requests.filter(request => request.path.endsWith("/payment/refresh"))).toHaveLength(1);
+    } else {
+      await act(async () => { released = true; pending.resolve(); });
+      expect(committedOwner).not.toBe(originalOwner);
+      expect(originalOwner.matches(s.binding())).toBe(false); expect(originalOwner.read(id)).toBeNull();
+      await act(async () => { n.returned.resolve({ status: "returned" }); });
+      await waitFor(() => expect(screen.getByText(copy.pendingTitle)).toBeTruthy());
+      expect(s.requests.filter(request => request.path.endsWith("/payment/refresh"))).toHaveLength(0);
+    }
+    expect(s.requests.filter(request => request.method === "POST" && request.path.endsWith("/payment-intents"))).toHaveLength(1);
+    expect(n.launchAlipay).toHaveBeenCalledTimes(1);
+  });
+
   function page(runtime: PaymentRuntime, order: CommerceOrder | null, inspect?: (owner: PaymentRecoveryOwner) => void) {
     function Probe() { const value = usePaymentSession(); if (value) inspect?.(value.owner); return null; }
     return <StrictMode><PaymentSessionProvider binding={sessionFixture.binding} runtime={runtime}><Probe />
