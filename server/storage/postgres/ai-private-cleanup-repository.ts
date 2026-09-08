@@ -4,6 +4,8 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 import { requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
 import { capturePrivateCleanupClaim, type PrivateCleanupClaim, type PrivateCleanupRepository } from "../../context/ai-private-cleanup.ts";
 import { privateResultError } from "../../context/ai-private-result.ts";
+import type { PrivateOwnershipBlock, PrivateOwnershipBlockPage } from "../../context/ai-private-operations.ts";
+import { privateResultId } from "../../context/ai-private-result.ts";
 
 const conflict = () => privateResultError("AI_PRIVATE_CLEANUP_LEASE_INVALID", 409);
 // Publication takes precedence even when its identity is NULL: never fall back to another record.
@@ -23,6 +25,23 @@ export async function readPrivateCleanupOwnershipBlocks(database: QueryExecutor,
     where s.eligible_at<=clock_timestamp() and (s.storage_identity is null or
       (c.generation_id is not null and c.storage_identity is distinct from s.storage_identity))
     order by s.eligible_at,s.generation_id limit $1`, [limit])).rows;
+}
+
+/** UUID keyset pagination includes legacy results with no Agent submission. Caller must authorize the administrator. */
+export async function pagePrivateCleanupOwnershipBlocks(database: QueryExecutor, limit: number, after: string | null): Promise<PrivateOwnershipBlockPage> {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw privateResultError("AI_PRIVATE_OPERATIONS_INPUT_INVALID", 400);
+  const cursor = after === null ? null : privateResultId(after);
+  const rows = (await database.query<PrivateOwnershipBlock>(`${ownershipSources}
+    select s.generation_id as "generationId",'needs_review' as state,
+      case when s.storage_identity is null then 'original_identity_missing' else 'cleanup_identity_mismatch' end as reason,
+      case when exists(select 1 from ai_agent_submissions a where a.generation_id=s.generation_id and a.scope_hash is not null)
+        then 'recorded' else 'missing' end as "agentScope"
+    from ownership s left join ai_private_cleanup_jobs c on c.generation_id=s.generation_id
+    where s.eligible_at<=clock_timestamp() and ($1::uuid is null or s.generation_id>$1::uuid)
+      and (s.storage_identity is null or (c.generation_id is not null and c.storage_identity is distinct from s.storage_identity))
+    order by s.generation_id limit $2`, [cursor, limit + 1])).rows;
+  const items = rows.slice(0, limit);
+  return { items, nextCursor: rows.length > limit ? items.at(-1)!.generationId : null };
 }
 export function createPostgresPrivateCleanupRepository(database: Database): PrivateCleanupRepository {
   async function eligible(tx: QueryExecutor, id: string) {

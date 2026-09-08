@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentSession, onAuthStateChange, type AuthSession } from "../../services/identity";
-import { createPrivateRecoveryApi, recoveryReasons, validRecoveryNote, type RecoveryApi } from "./privateRecoveryApi";
-import { usePrivateRecovery } from "./usePrivateRecovery";
+import { createPrivateRecoveryApi, recoveryReasons, ownershipReasons, validRecoveryNote, type RecoveryApi } from "./privateRecoveryApi";
+import { usePrivateRecovery, usePrivateOwnershipBlocks } from "./usePrivateRecovery";
 
 const button = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold transition-colors motion-reduce:transition-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
 const card = "min-w-0 rounded-2xl bg-white p-4 ring-1 ring-slate-200";
@@ -10,12 +10,22 @@ const yes = (value: boolean) => value ? "已有记录" : "尚无记录";
 const jobLabels: Record<string, string> = { queued: "等待处理", processing: "处理中", completed: "已完成", failed: "失败", cancel_requested: "正在取消", cancelled: "已取消" };
 export function PrivateRecoveryPage({ api }: { api: RecoveryApi }) {
   const model = usePrivateRecovery(api), locked = model.busy || Boolean(model.intent), row = model.detail?.snapshot;
+  const ownership = usePrivateOwnershipBlocks(api);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (row) heading.current?.focus(); }, [row]);
+  if (ownership.denied || model.error === "管理员身份或双重验证已失效，请重新登录。") return <p role="alert" className={`${card} mt-4 text-sm text-amber-950`}>管理员身份或双重验证已失效，请重新登录。</p>;
   return <section className="mt-4 min-w-0 space-y-4 text-base leading-6 text-slate-950" aria-labelledby="private-recovery-title" aria-busy={model.loading || model.busy}>
     <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold tracking-wide text-slate-600">AI 创作 · 运行与复核</p><h2 id="private-recovery-title" className="mt-1 text-xl font-bold">私有任务复核</h2><p className="mt-1 text-sm text-slate-600">查看原任务进度、等待原因和已有复核记录。</p></div><button className={`${button} bg-slate-950 text-white hover:bg-slate-800`} disabled={model.loading || locked} onClick={() => void model.load()}>刷新至首页</button></div>
     {model.error && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">{model.error}</p>}
     {model.notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-950">{model.notice}</p>}
+    <section className={card} aria-labelledby="private-ownership-title" aria-busy={ownership.loading}>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 id="private-ownership-title" className="text-lg font-bold">存储归属待核对</h3><p className="mt-1 max-w-3xl text-sm text-slate-600">本候选库的只读诊断，包含未关联 Agent 的历史记录。每页最多20项，按任务编号排列。</p></div><button className={`${button} bg-slate-100 text-slate-900 hover:bg-slate-200`} disabled={ownership.loading} onClick={() => void ownership.load()}>重新读取归属首页</button></div>
+      {ownership.error && <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{ownership.error}</p>}
+      {ownership.loading && <p role="status" className="py-6 text-center text-slate-600">正在读取存储归属…</p>}
+      {ownership.items?.length === 0 && <p className="py-6 text-center text-slate-600">本页没有存储归属待核对记录。</p>}
+      <ul className="mt-4 grid gap-3 lg:grid-cols-2">{ownership.items?.map(item => <li key={item.generationId} className="min-w-0 rounded-xl border border-slate-200 p-4"><strong className="text-sm text-amber-950">{ownershipReasons[item.reason]}</strong><p className="mt-2 break-all text-sm leading-6">任务编号：{item.generationId}</p><p className="mt-2 text-sm text-slate-600">{item.agentScope === "missing" ? "缺少 Agent 范围记录（历史任务）" : "已有 Agent 范围记录"}</p></li>)}</ul>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">这里只展示核对原因，后续处置需另行确认原来源证据。</p><button className={`${button} bg-slate-100 text-slate-900 hover:bg-slate-200`} disabled={!ownership.nextCursor || ownership.loading} onClick={() => void ownership.load(ownership.nextCursor)}>归属记录下一页</button></div>
+    </section>
     <section className={card} aria-label="任务列表"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-600">每页最多20项 · 按任务编号排列</p><button className={`${button} bg-slate-100 text-slate-900 hover:bg-slate-200`} disabled={!model.nextCursor || model.loading || locked} onClick={() => void model.load(model.nextCursor)}>下一页</button></div>
       {model.loading && !model.selected && <p role="status" className="py-8 text-center text-slate-600">正在读取任务…</p>}
       {model.rows?.length === 0 && <p className="py-8 text-center text-slate-600">本页没有可查看的任务。</p>}

@@ -8,6 +8,7 @@ export function createPrivateOperationsService(repository: PrivateOperationsRepo
   const scopeHash = requireAgentScope(scope);
   const actor = (principal: IdentityPrincipal) => { requirePlatformAdmin(principal); return privateResultId(principal.accountId); };
   return Object.freeze({
+    ownershipBlocks(principal: IdentityPrincipal, limit = 20, after: string | null = null) { return repository.ownershipBlocks(actor(principal), limit, after); },
     list(principal: IdentityPrincipal, limit = 20, after: string | null = null) { return repository.list(actor(principal), scopeHash, limit, after); },
     read(principal: IdentityPrincipal, id: string) { return repository.read(actor(principal), scopeHash, privateResultId(id)); },
     review(principal: IdentityPrincipal, id: string, key: string, revision: string, note: string) {

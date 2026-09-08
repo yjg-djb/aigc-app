@@ -9,7 +9,7 @@ let root: Root | undefined, container: HTMLDivElement | undefined;
 afterEach(async () => { if (root) await act(async () => root!.unmount()); container?.remove(); root = undefined; vi.useRealTimers(); });
 async function setup() {
   vi.useFakeTimers(); const detail = recoveryDetail();
-  const api = { list: vi.fn<RecoveryApi["list"]>(async () => ({ items: [detail], nextCursor: null })), read: vi.fn<RecoveryApi["read"]>(async () => detail), review: vi.fn<RecoveryApi["review"]>(async command => ({ reviewId: id, generationId: id, actorId: id, revision: command.revision, note: command.note, createdAt: "2026-09-07T00:00:00Z" })) };
+  const api = { ownershipBlocks: vi.fn<RecoveryApi["ownershipBlocks"]>(async () => ({ items: [], nextCursor: null })), list: vi.fn<RecoveryApi["list"]>(async () => ({ items: [detail], nextCursor: null })), read: vi.fn<RecoveryApi["read"]>(async () => detail), review: vi.fn<RecoveryApi["review"]>(async command => ({ reviewId: id, generationId: id, actorId: id, revision: command.revision, note: command.note, createdAt: "2026-09-07T00:00:00Z" })) };
   let model!: ReturnType<typeof usePrivateRecovery>;
   function Harness() { model = usePrivateRecovery(api); return null; }
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);

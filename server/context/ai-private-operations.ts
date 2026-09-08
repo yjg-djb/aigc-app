@@ -12,11 +12,20 @@ export interface PrivateRecoverySnapshot {
   readonly reviewCount: number; readonly objectPresence: "not_checked";
 }
 export interface PrivateRecoveryOperation { readonly snapshot: PrivateRecoverySnapshot; readonly revision: string; }
+/** Candidate-database diagnostic, independent of the Agent recovery scope. No object locator is exposed. */
+export interface PrivateOwnershipBlock {
+  readonly generationId: string;
+  readonly state: "needs_review";
+  readonly reason: "original_identity_missing" | "cleanup_identity_mismatch";
+  readonly agentScope: "recorded" | "missing";
+}
+export interface PrivateOwnershipBlockPage { readonly items: readonly PrivateOwnershipBlock[]; readonly nextCursor: string | null; }
 export interface PrivateRecoveryReview {
   readonly reviewId: string; readonly generationId: string; readonly actorId: string;
   readonly note: string; readonly revision: string; readonly createdAt: string;
 }
 export interface PrivateOperationsRepository {
+  ownershipBlocks(actor: string, limit: number, after: string | null): Promise<PrivateOwnershipBlockPage>;
   list(actor: string, scope: string, limit: number, after: string | null): Promise<{ readonly items: readonly PrivateRecoveryOperation[]; readonly nextCursor: string | null }>;
   read(actor: string, scope: string, id: string): Promise<PrivateRecoveryOperation & { readonly reviews: readonly PrivateRecoveryReview[] }>;
   review(actor: string, scope: string, id: string, key: string, revision: string, note: string): Promise<{ readonly replayed: boolean; readonly review: PrivateRecoveryReview }>;

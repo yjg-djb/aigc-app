@@ -3,6 +3,7 @@ import { capturePrivateReview, type PrivateOperationsRepository, type PrivateRec
 import { privateResultError, privateResultId } from "../../context/ai-private-result.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
+import { pagePrivateCleanupOwnershipBlocks } from "./ai-private-cleanup-repository.ts";
 
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const fail = (code = "AI_PRIVATE_OPERATIONS_CONFLICT", status = 409) => privateResultError(code, status);
@@ -19,6 +20,10 @@ async function current(tx: QueryExecutor, scope: string, id: string) {
 }
 export function createPostgresPrivateOperationsRepository(database: Database): PrivateOperationsRepository {
   return {
+    async ownershipBlocks(actor, limit, after) {
+      const actorId = privateResultId(actor);
+      return database.run(async tx => { await admin(tx, actorId); return pagePrivateCleanupOwnershipBlocks(tx, limit, after); });
+    },
     async list(actor, scope, limit, after) {
       const actorId = privateResultId(actor), scopeHash = requireAgentScope(scope), cursor = after === null ? null : privateResultId(after);
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw fail("AI_PRIVATE_OPERATIONS_INPUT_INVALID", 400);

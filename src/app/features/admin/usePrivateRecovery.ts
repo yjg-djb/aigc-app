@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "../../services/httpClient";
-import { recoveryReadError, validRecoveryNote, type RecoveryApi, type RecoveryCommand, type RecoveryDetail, type RecoveryOperation } from "./privateRecoveryApi";
+import { recoveryReadError, validRecoveryNote, type RecoveryApi, type RecoveryCommand, type RecoveryDetail, type RecoveryOperation, type OwnershipBlock } from "./privateRecoveryApi";
+
+export function usePrivateOwnershipBlocks(api: RecoveryApi) {
+  const [items, setItems] = useState<readonly OwnershipBlock[] | null>(null), [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true), [error, setError] = useState(""), [denied, setDenied] = useState(false);
+  const request = useRef<AbortController | null>(null), version = useRef(0);
+  const load = useCallback(async (after: string | null = null) => {
+    request.current?.abort(); const controller = new AbortController(), current = ++version.current; request.current = controller;
+    setItems(null); setNextCursor(null); setLoading(true); setError("");
+    try { const page = await api.ownershipBlocks(after, controller.signal); if (version.current === current) { setItems(page.items); setNextCursor(page.nextCursor); } }
+    catch (cause) { if (version.current === current) { setError(recoveryReadError(cause)); if (cause instanceof ApiRequestError && [401, 403].includes(cause.status)) setDenied(true); } }
+    finally { if (version.current === current) setLoading(false); }
+  }, [api]);
+  const invalidate = useCallback(() => { version.current++; request.current?.abort(); }, []);
+  useEffect(() => { const timer = setTimeout(() => void load(), 0); return () => { invalidate(); clearTimeout(timer); }; }, [load, invalidate]);
+  return { items, nextCursor, loading, error, denied, load };
+}
 
 interface Intent { readonly command: RecoveryCommand; readonly accepted: boolean; }
 export function usePrivateRecovery(api: RecoveryApi) {

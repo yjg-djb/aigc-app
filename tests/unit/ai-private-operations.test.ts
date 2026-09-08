@@ -9,7 +9,7 @@ import { createPrivateOperationsCandidateRoutes } from "../../server/api/routes/
 const id = randomUUID(), key = randomUUID(), revision = "a".repeat(64), scope = "b".repeat(64);
 const principal: IdentityPrincipal = { accountId: id, subject: "synthetic", issuer: "synthetic", email: null, displayName: "Synthetic", avatarUrl: null, role: "admin", assuranceLevel: "aal2", authenticationMethods: [] };
 function setup() {
-  const repository = { list: vi.fn<PrivateOperationsRepository["list"]>(), read: vi.fn<PrivateOperationsRepository["read"]>(), review: vi.fn<PrivateOperationsRepository["review"]>() };
+  const repository = { ownershipBlocks: vi.fn<PrivateOperationsRepository["ownershipBlocks"]>(), list: vi.fn<PrivateOperationsRepository["list"]>(), read: vi.fn<PrivateOperationsRepository["read"]>(), review: vi.fn<PrivateOperationsRepository["review"]>() };
   return { repository, service: createPrivateOperationsService(repository, scope) };
 }
 it.each([{ role: "consumer" as const }, { role: "merchant" as const }, { assuranceLevel: "aal1" as const }])("requires strong administrator authority: %j", override => {
@@ -23,7 +23,7 @@ it.each(["short", "x".repeat(501), "Synthetic\nreview", "Synthetic\u0000review"]
 it("binds the actor, fixed scope and exact snapshot to the normalized note", async () => {
   const s = setup(); await s.service.review(principal, id, key, revision, "  Synthetic review note  ");
   expect(s.repository.review).toHaveBeenCalledWith(id, scope, id, key, revision, "Synthetic review note");
-  expect(Object.keys(s.service)).toEqual(["list", "read", "review"]);
+  expect(Object.keys(s.service)).toEqual(["ownershipBlocks", "list", "read", "review"]);
 });
 it.each(["key", "revision", "id"])("rejects malformed %s without storage calls", field => {
   const s = setup(); expect(() => s.service.review(principal, field === "id" ? "invalid" : id, field === "key" ? "invalid" : key, field === "revision" ? "invalid" : revision, "Synthetic review note")).toThrow(); expect(s.repository.review).not.toHaveBeenCalled();
@@ -51,3 +51,22 @@ it.each([{ revision, note: "Synthetic review note", status: "completed" }, { not
   const s = routeSetup(); s.readJsonBody.mockResolvedValue(body); await expect(s.call(`/api/admin/ai-private-recovery/${id}/reviews`, "POST", { "idempotency-key": key })).rejects.toThrow(); expect(s.repository.review).not.toHaveBeenCalled();
 });
 it("leaves unrelated generation routes untouched", async () => { const s = routeSetup(); expect(await s.call("/api/ai/generate", "POST")).toBe(false); expect(s.authenticate).not.toHaveBeenCalled(); });
+it("serves ownership diagnostics without Agent scope filtering", async () => {
+  const s = routeSetup(); await s.call(`/api/admin/ai-private-recovery/ownership-blocks?limit=12&after=${id}`);
+  expect(s.repository.ownershipBlocks).toHaveBeenCalledWith(id, 12, id);
+  expect(s.repository.list).not.toHaveBeenCalled(); expect(s.readJsonBody).not.toHaveBeenCalled();
+});
+it.each(["limit=51", "limit=0", "limit=1&limit=2", "scope=other", "after=x&after=y"])("rejects invalid ownership query %s", async query => {
+  const s = routeSetup(); await expect(s.call(`/api/admin/ai-private-recovery/ownership-blocks?${query}`)).rejects.toThrow();
+  expect(s.repository.ownershipBlocks).not.toHaveBeenCalled();
+});
+it.each(["POST", "DELETE", "PATCH"])("offers no ownership mutation via %s", async method => {
+  const s = routeSetup(); expect(await s.call("/api/admin/ai-private-recovery/ownership-blocks", method)).toBe(false);
+  expect(s.repository.ownershipBlocks).not.toHaveBeenCalled(); expect(s.repository.review).not.toHaveBeenCalled();
+});
+it("requires AAL2 for both direct and HTTP ownership diagnostics", async () => {
+  const s = routeSetup({ ...principal, assuranceLevel: "aal1" });
+  expect(() => s.service.ownershipBlocks({ ...principal, assuranceLevel: "aal1" })).toThrow();
+  await expect(s.call("/api/admin/ai-private-recovery/ownership-blocks")).rejects.toMatchObject({ statusCode: 403 });
+  expect(s.repository.ownershipBlocks).not.toHaveBeenCalled();
+});

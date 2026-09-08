@@ -45,3 +45,18 @@ it.each(["timeout", "abort"])("bounds an unresponsive transport after %s", async
   vi.useFakeTimers(); const controller = new AbortController(); vi.mocked(sendApiRequest).mockImplementation(() => new Promise(() => {}));
   const check = expect(api().list(null, controller.signal)).rejects.toThrow(); if (mode === "timeout") await vi.advanceTimersByTimeAsync(10000); else controller.abort(); await check;
 });
+it.each([{ objectKey: "private/key" }, { reason: "unknown" }, { agentScope: "guessed" }, { state: "completed" }])("rejects unsafe ownership DTO %j", async override => {
+  vi.mocked(sendApiRequest).mockResolvedValue(response({ items: [{ generationId: id, state: "needs_review", reason: "original_identity_missing", agentScope: "missing", ...override }], nextCursor: null }));
+  await expect(api().ownershipBlocks(null, signal())).rejects.toThrow();
+});
+it("requires forward, unique ownership cursors", async () => {
+  const item = { generationId: id, state: "needs_review", reason: "original_identity_missing", agentScope: "missing" };
+  for (const page of [{ items: [item, item], nextCursor: null }, { items: [item], nextCursor: id }]) {
+    vi.mocked(sendApiRequest).mockResolvedValue(response(page)); await expect(api().ownershipBlocks(null, signal())).rejects.toThrow();
+  }
+});
+it("requests only the read-only ownership path under the original session", async () => {
+  vi.mocked(sendApiRequest).mockResolvedValue(response({ items: [], nextCursor: null }));
+  expect(await api().ownershipBlocks(null, signal())).toEqual({ items: [], nextCursor: null });
+  expect(sendApiRequest).toHaveBeenCalledWith("/api/admin/ai-private-recovery/ownership-blocks?limit=20", expect.objectContaining({ cache: "no-store" }), "synthetic-original");
+});

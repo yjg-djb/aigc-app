@@ -13,7 +13,10 @@ export interface RecoveryOperation { readonly snapshot: RecoverySnapshot; readon
 export interface RecoveryReview { readonly reviewId: string; readonly generationId: string; readonly actorId: string; readonly note: string; readonly revision: string; readonly createdAt: string; }
 export interface RecoveryDetail extends RecoveryOperation { readonly reviews: readonly RecoveryReview[]; }
 export interface RecoveryCommand { readonly generationId: string; readonly key: string; readonly revision: string; readonly note: string; }
+export const ownershipReasons = { original_identity_missing: "缺少原存储归属", cleanup_identity_mismatch: "清理记录归属不一致" } as const;
+export interface OwnershipBlock { readonly generationId: string; readonly state: "needs_review"; readonly reason: keyof typeof ownershipReasons; readonly agentScope: "recorded" | "missing"; }
 export interface RecoveryApi {
+  ownershipBlocks(after: string | null, signal: AbortSignal): Promise<{ readonly items: readonly OwnershipBlock[]; readonly nextCursor: string | null }>;
   list(after: string | null, signal: AbortSignal): Promise<{ readonly items: readonly RecoveryOperation[]; readonly nextCursor: string | null }>;
   read(id: string, signal: AbortSignal): Promise<RecoveryDetail>;
   review(command: RecoveryCommand, signal: AbortSignal): Promise<RecoveryReview>;
@@ -56,6 +59,18 @@ export function createPrivateRecoveryApi(scope: ApiRequestScope, actor: string):
     finally { clearTimeout(timer); signal.removeEventListener("abort", stop); }
   }
   return {
+    async ownershipBlocks(after, signal) {
+      const cursor = after === null ? null : id(after), result = await request(`${base}/ownership-blocks?limit=20${cursor ? `&after=${cursor}` : ""}`, signal), page = object(result.data);
+      if (result.status !== 200 || !Array.isArray(page.items) || page.items.length > 20) throw invalid();
+      const items: OwnershipBlock[] = page.items.map(value => {
+        const row = object(value);
+        if (Object.keys(row).some(key => !["generationId", "state", "reason", "agentScope"].includes(key))) throw invalid();
+        return { generationId: id(row.generationId), state: choice(row.state, ["needs_review"]) as "needs_review", reason: choice(row.reason, Object.keys(ownershipReasons)) as OwnershipBlock["reason"], agentScope: choice(row.agentScope, ["recorded", "missing"]) as OwnershipBlock["agentScope"] };
+      });
+      const nextCursor = nullable(page.nextCursor, id);
+      if (items.some((item, index) => item.generationId <= (index ? items[index - 1]!.generationId : cursor ?? "")) || (nextCursor !== null && (items.length !== 20 || nextCursor !== items.at(-1)?.generationId))) throw invalid();
+      return { items, nextCursor };
+    },
     async list(after, signal) {
       const cursor = after === null ? null : id(after), result = await request(`${base}?limit=20${cursor ? `&after=${cursor}` : ""}`, signal), page = object(result.data);
       if (result.status !== 200 || !Array.isArray(page.items) || page.items.length > 20) throw invalid();
