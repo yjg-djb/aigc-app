@@ -1,3 +1,4 @@
+import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { createHash } from "node:crypto";
 import { isUint8Array } from "node:util/types";
 import { AI_PRIVATE_RESULT_MAX_BYTES, PrivateResultError, privateResultError, privateResultId, privateResultKey, type PrivateResultReader, type PrivateResultRepository } from "../context/ai-private-result.ts";
@@ -21,12 +22,14 @@ export function createPrivateResultService(repository: PrivateResultRepository, 
         return await Promise.race([cancelled, (async () => {
           check(); const result = await repository.authorize(userId, id); check();
           if (result.userId !== userId || result.generationId !== id || result.objectKey !== privateResultKey(result)) throw privateResultError();
-          const received = await reader.read(result.objectKey, { signal: controller.signal, maxBytes: AI_PRIVATE_RESULT_MAX_BYTES }); check();
+          assertPrivateStorageIdentity(result.storageIdentity, reader.storageIdentity);
+          const received = await reader.read(result.objectKey, { signal: controller.signal, maxBytes: AI_PRIVATE_RESULT_MAX_BYTES, storageIdentity: result.storageIdentity }); check();
           if (!isUint8Array(received) || received.byteLength !== result.byteLength || received.byteLength > AI_PRIVATE_RESULT_MAX_BYTES) throw privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 502);
           const bytes = Buffer.from(received);
           if (createHash("sha256").update(bytes).digest("hex") !== result.sha256) throw privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 502);
           // Final authority check is the read's authorization point; no bytes or storage URL are exposed before it.
           const current = await repository.authorize(userId, id); check();
+          assertPrivateStorageIdentity(current.storageIdentity, result.storageIdentity);
           if (current.objectKey !== result.objectKey || current.sha256 !== result.sha256 || current.contentType !== result.contentType || current.byteLength !== result.byteLength || current.expiresAt !== result.expiresAt) throw privateResultError();
           return { bytes, contentType: result.contentType, expiresAt: current.expiresAt };
         })()]);

@@ -12,13 +12,13 @@ export function createPostgresAgentPrivateReceiptRepository(database: Database):
   }
   return {
     find: (user, id) => find(database, privateResultId(user), privateResultId(id)),
-    async prepare(value, input) {
+    async prepare(value, input, storageIdentity) {
       const fence = privatePublicationFence(value), receipt = captureAgentPrivateReceipt(input);
       if (receipt.userId !== fence.userId || receipt.generationId !== fence.generationId) throw conflict();
       return database.run(async tx => {
         const scoped: Database = { query: (sql, params) => tx.query(sql, params), run: operation => operation(tx), health: () => database.health(), close: () => database.close() };
         // Reuse publication's account/revocation/job locks and authoritative lease checks on this same transaction.
-        await createPostgresPrivatePublicationRepository(scoped).prepare(fence, receipt);
+        await createPostgresPrivatePublicationRepository(scoped).prepare(fence, { ...receipt, storageIdentity });
         const prior = await find(tx, fence.userId, fence.generationId);
         if (prior) {
           if (JSON.stringify(prior) !== JSON.stringify(receipt)) throw conflict();

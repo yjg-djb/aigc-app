@@ -14,7 +14,9 @@ begin
    raise exception 'AI_PRIVATE_STORAGE_IDENTITY_IMMUTABLE';
  end if;
  if TG_OP='INSERT' then
-   if TG_TABLE_NAME='ai_private_results' and NEW.object_key is null then return NEW; end if;
+   if TG_TABLE_NAME='ai_private_results' then
+     if NEW.object_key is null then return NEW; end if;
+   end if;
    if NEW.storage_identity is null then raise exception 'AI_PRIVATE_STORAGE_IDENTITY_REQUIRED'; end if;
    if TG_TABLE_NAME<>'ai_private_publications' then
      select storage_identity into original_identity from ai_private_publications where generation_id=NEW.generation_id;

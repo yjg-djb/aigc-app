@@ -1,3 +1,5 @@
+import { syntheticStorageIdentity } from "./private-result-s3.ts";
+import { privateStorageCandidateMigrations } from "./ai-private-storage-migrations.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
@@ -15,7 +17,6 @@ import { createPrivatePublicationService } from "../../server/orchestration/ai-p
 import { createPrivateGenerationWorker } from "../../server/orchestration/ai-private-generation-worker.ts";
 import { createPrivateResultService } from "../../server/orchestration/ai-private-result-service.ts";
 import { syntheticPrivateS3 } from "./private-result-s3.ts";
-import { creativeAgentPrivateResultCandidateMigration } from "../../server/storage/postgres/creative-agent-private-result-candidate.ts";
 import { createPostgresAgentPrivateReceiptRepository } from "../../server/storage/postgres/creative-agent-private-result-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
 import { createCreativeAgentSubmissionService } from "../../server/orchestration/creative-agent-submission-service.ts";
@@ -26,13 +27,13 @@ export function registerAiPrivatePublicationContracts() {
   const url = process.env.TEST_DATABASE_URL;
   (url ? describe : describe.skip).sequential("private generation worker publication candidate", () => {
     let database: Database;
-    beforeAll(async () => { database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, [...postgresSchemaMigrations, aiPrivateResultCandidateMigration, candidate, creativeAgentPrivateResultCandidateMigration]); });
+    beforeAll(async () => { database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, privateStorageCandidateMigrations); });
     const stores: ReturnType<typeof syntheticPrivateS3>[] = [];
     afterAll(async () => { stores.forEach(s => s.storage.close()); await database?.close(); });
     async function setup() {
       const userId = randomUUID(), generationId = randomUUID(), bytes = Buffer.from("synthetic worker publication"), workerId = `private-${randomUUID()}`;
       const generated = { bytes, contentType: "image/png" as const, expiresAt: new Date(Date.now() + 60000).toISOString() };
-      const descriptor = { userId, generationId, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: generated.contentType, expiresAt: generated.expiresAt };
+      const descriptor = { storageIdentity: syntheticStorageIdentity, userId, generationId, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: generated.contentType, expiresAt: generated.expiresAt };
       let elapsed = 0, fault = false, receiptFault = false;
       const wrapped = (tx: QueryExecutor): QueryExecutor => ({ query: async (sql, params) => {
         // Narrow only the main claim query to this fixture's task, preserving its real locking/attempt logic.
@@ -125,7 +126,7 @@ export function registerAiPrivatePublicationContracts() {
     });
     it("database rejects a forged task binding and rolls back its publication intent", async () => {
       const s = await bridgeFixture(); await s.submissions.observeAttempt(s.fence);
-      await expect(s.receipts.prepare(s.fence, { ...s.artifact, taskId: randomUUID(), reviewId: "synthetic-review", reviewPolicy: "synthetic-policy" })).rejects.toThrow(/AI_AGENT_PRIVATE_RECEIPT_BINDING_INVALID/u);
+      await expect(s.receipts.prepare(s.fence, { ...s.artifact, taskId: randomUUID(), reviewId: "synthetic-review", reviewPolicy: "synthetic-policy" }, syntheticStorageIdentity)).rejects.toThrow(/AI_AGENT_PRIVATE_RECEIPT_BINDING_INVALID/u);
       expect(await s.receipts.find(s.userId, s.generationId)).toBeNull();
       expect((await database.query("select generation_id from ai_private_publications where generation_id=$1::uuid", [s.generationId])).rows).toEqual([]);
     });

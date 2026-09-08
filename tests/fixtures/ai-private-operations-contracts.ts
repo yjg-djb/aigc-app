@@ -1,3 +1,4 @@
+import { privateStorageCandidateMigrations } from "./ai-private-storage-migrations.ts";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -8,8 +9,6 @@ import { assessGenerationSafety, generationAttemptFence } from "../../server/con
 import { captureAgentSubmission } from "../../server/context/creative-agent-submission.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
-import { aiPrivateOperationsCandidateMigration } from "../../server/storage/postgres/ai-private-operations-candidate.ts";
 import { createPostgresPrivateOperationsRepository } from "../../server/storage/postgres/ai-private-operations-repository.ts";
 import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
@@ -23,7 +22,7 @@ export function registerAiPrivateOperationsContracts() {
     let database: Database;
     const actor = (role: IdentityPrincipal["role"] = "admin"): IdentityPrincipal => ({ accountId: randomUUID(), subject: randomUUID(), issuer: "https://synthetic.invalid", email: null, displayName: "Synthetic operations", avatarUrl: null, role, assuranceLevel: "aal2", authenticationMethods: [] });
     const admin = actor(), scope = "c".repeat(64);
-    beforeAll(async () => { database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, [...postgresSchemaMigrations, aiPrivateOperationsCandidateMigration]); await createPostgresAiGenerationRepository(database).ensurePrincipal(admin); });
+    beforeAll(async () => { database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, privateStorageCandidateMigrations); await createPostgresAiGenerationRepository(database).ensurePrincipal(admin); });
     afterAll(async () => { await database?.close(); });
     const repository = () => createPostgresPrivateOperationsRepository(database), service = (value = scope) => createPrivateOperationsService(repository(), value);
     async function seed(bound = true) {

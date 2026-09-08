@@ -1,3 +1,4 @@
+import { syntheticStorageIdentity } from "../fixtures/private-result-s3.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import { privateResultKey } from "../../server/context/ai-private-result.ts";
@@ -5,45 +6,45 @@ import type { PrivateCleanupClaim } from "../../server/context/ai-private-cleanu
 import { createPrivateCleanupService } from "../../server/orchestration/ai-private-cleanup-service.ts";
 import { syntheticPrivateS3 } from "../fixtures/private-result-s3.ts";
 
-const bytes = Buffer.from("synthetic cleanup object"), descriptor = { userId: randomUUID(), generationId: randomUUID(), sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
+const bytes = Buffer.from("synthetic cleanup object"), descriptor = { storageIdentity: syntheticStorageIdentity, userId: randomUUID(), generationId: randomUUID(), sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
 const key = privateResultKey(descriptor), signal = () => new AbortController().signal;
 const stores: ReturnType<typeof syntheticPrivateS3>[] = [];
 function storage() { const s = syntheticPrivateS3(5000); stores.push(s); return s; }
 afterEach(() => { stores.splice(0).forEach(s => s.storage.close()); vi.useRealTimers(); });
 it("deletes the exact private object with signed SDK commands and verifies absence", async () => {
   const s = storage(); await s.storage.write(descriptor, bytes, { signal: signal() });
-  expect(await s.storage.remove(key, signal())).toEqual({ objectKey: key, outcome: "absence_observed" }); expect(s.objects.size).toBe(0);
+  expect(await s.storage.remove(key, signal(), syntheticStorageIdentity)).toEqual({ objectKey: key, outcome: "absence_observed" }); expect(s.objects.size).toBe(0);
   const removed = s.calls.filter(c => c.operation === "delete"); expect(removed).toHaveLength(1); expect(removed[0]!.request.path).toBe(`/${s.config.bucket}/${key}`);
   expect(removed[0]!.request.headers.authorization).toMatch(/^AWS4-HMAC-SHA256/u); expect(removed[0]!.request.headers["x-amz-expected-bucket-owner"]).toBe(s.config.expectedBucketOwner);
   expect(s.calls.filter(c => c.operation === "versioning")).toHaveLength(2); expect(s.calls.filter(c => c.operation === "head")).toHaveLength(1);
 });
-it("accepts authenticated absence of an already missing exact object", async () => { const s = storage(); await expect(s.storage.remove(key, signal())).resolves.toMatchObject({ outcome: "absence_observed" }); });
+it("accepts authenticated absence of an already missing exact object", async () => { const s = storage(); await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).resolves.toMatchObject({ outcome: "absence_observed" }); });
 it.each(["Enabled", "Suspended", "unknown"])("refuses %s versioning before deletion", async value => {
-  const s = storage(); s.controls.versioning = value; await expect(s.storage.remove(key, signal())).rejects.toThrow(); expect(s.calls.some(c => c.operation === "delete")).toBe(false);
+  const s = storage(); s.controls.versioning = value; await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toThrow(); expect(s.calls.some(c => c.operation === "delete")).toBe(false);
 });
 it.each(["public", "block", "ownership"])("refuses invalid bucket %s policy", async field => {
   const s = storage(); if (field === "public") s.controls.public = true; if (field === "block") s.controls.block = false; if (field === "ownership") s.controls.ownership = "ObjectWriter";
-  await expect(s.storage.remove(key, signal())).rejects.toThrow(); expect(s.calls.some(c => c.operation === "delete")).toBe(false);
+  await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toThrow(); expect(s.calls.some(c => c.operation === "delete")).toBe(false);
 });
 it.each([403, 500])("does not turn delete failure %s into success or automatic retry", async status => {
-  const s = storage(); s.controls.deleteStatus = status; await expect(s.storage.remove(key, signal())).rejects.toThrow(); expect(s.calls.filter(c => c.operation === "delete")).toHaveLength(1); expect(s.calls.some(c => c.operation === "head")).toBe(false);
+  const s = storage(); s.controls.deleteStatus = status; await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toThrow(); expect(s.calls.filter(c => c.operation === "delete")).toHaveLength(1); expect(s.calls.some(c => c.operation === "head")).toBe(false);
 });
-it("rejects a delete marker instead of reporting physical cleanup", async () => { const s = storage(); s.controls.deleteMarker = true; await expect(s.storage.remove(key, signal())).rejects.toThrow(); });
+it("rejects a delete marker instead of reporting physical cleanup", async () => { const s = storage(); s.controls.deleteMarker = true; await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toThrow(); });
 it("does not report absence while HEAD still finds the object", async () => {
   const s = storage(); await s.storage.write(descriptor, bytes, { signal: signal() }); s.controls.retainOnDelete = true;
-  await expect(s.storage.remove(key, signal())).rejects.toMatchObject({ code: "AI_PRIVATE_CLEANUP_OBJECT_STILL_PRESENT" }); expect(s.objects.size).toBe(1);
+  await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toMatchObject({ code: "AI_PRIVATE_CLEANUP_OBJECT_STILL_PRESENT" }); expect(s.objects.size).toBe(1);
 });
-it("does not treat HEAD forbidden as absence", async () => { const s = storage(); s.controls.headStatus = 403; await expect(s.storage.remove(key, signal())).rejects.toThrow(); });
+it("does not treat HEAD forbidden as absence", async () => { const s = storage(); s.controls.headStatus = 403; await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toThrow(); });
 it("rechecks versioning after deletion before returning an observation", async () => {
-  const s = storage(); s.controls.before = async operation => { if (operation === "head") s.controls.versioning = "Enabled"; }; await expect(s.storage.remove(key, signal())).rejects.toThrow();
+  const s = storage(); s.controls.before = async operation => { if (operation === "head") s.controls.versioning = "Enabled"; }; await expect(s.storage.remove(key, signal(), syntheticStorageIdentity)).rejects.toThrow();
 });
 it.each(["", "ai-private-results/", "public/object.png", key + "?versionId=other"])("rejects unsafe cleanup target %s without IO", async target => {
-  const s = storage(); await expect(s.storage.remove(target, signal())).rejects.toThrow(); expect(s.calls).toEqual([]);
+  const s = storage(); await expect(s.storage.remove(target, signal(), syntheticStorageIdentity)).rejects.toThrow(); expect(s.calls).toEqual([]);
 });
 function service(timeout = 30000) {
-  const claim: PrivateCleanupClaim = { userId: descriptor.userId, generationId: descriptor.generationId, objectKey: key, token: randomUUID(), workerId: "cleanup-worker" };
+  const claim: PrivateCleanupClaim = { storageIdentity: syntheticStorageIdentity, userId: descriptor.userId, generationId: descriptor.generationId, objectKey: key, token: randomUUID(), workerId: "cleanup-worker" };
   const repository = { claimNext: vi.fn(async (): Promise<PrivateCleanupClaim | null> => claim), assertClaim: vi.fn(async () => {}), finish: vi.fn(async (received: PrivateCleanupClaim, outcome: "absence_observed" | "retry") => { expect(received.token).toBe(claim.token); expect(["absence_observed", "retry"]).toContain(outcome); }) };
-  const cleaner = { remove: vi.fn(async () => ({ objectKey: key, outcome: "absence_observed" as const })) };
+  const cleaner = { storageIdentity: syntheticStorageIdentity, remove: vi.fn(async () => ({ objectKey: key, outcome: "absence_observed" as const })) };
   return { claim, repository, cleaner, worker: createPrivateCleanupService(repository, cleaner, timeout) };
 }
 it("records absence after claim validation and a confirmed receipt", async () => {

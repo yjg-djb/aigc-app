@@ -1,3 +1,4 @@
+import { syntheticStorageIdentity } from "../fixtures/private-result-s3.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -7,11 +8,11 @@ import { createPrivateResultService } from "../../server/orchestration/ai-privat
 import { createPrivateResultCandidateRoutes } from "../../server/api/routes/ai-private-result-candidate-routes.ts";
 
 const id = randomUUID(), user = randomUUID(), bytes = Buffer.from("synthetic private image");
-const descriptor = { generationId: id, userId: user, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
+const descriptor = { storageIdentity: syntheticStorageIdentity, generationId: id, userId: user, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
 const record: PrivateResultRecord = { ...descriptor, objectKey: privateResultKey(descriptor) };
 function setup() {
   const repository: PrivateResultRepository = { register: vi.fn(), authorize: vi.fn(async () => record), revoke: vi.fn(async () => {}) };
-  const reader = { read: vi.fn<PrivateResultReader["read"]>(async () => bytes) };
+  const reader = { storageIdentity: syntheticStorageIdentity, read: vi.fn<PrivateResultReader["read"]>(async () => bytes) };
   return { repository, reader, service: createPrivateResultService(repository, reader, 100) };
 }
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -25,7 +26,7 @@ it("derives only an owned opaque object key and a protected content route", () =
 });
 it("checks authority before and after bounded object access and returns independent bytes", async () => {
   const s = setup(), result = await s.service.read(user, id);
-  expect(s.repository.authorize).toHaveBeenCalledTimes(2); expect(s.reader.read).toHaveBeenCalledWith(record.objectKey, { signal: expect.any(AbortSignal), maxBytes: AI_PRIVATE_RESULT_MAX_BYTES });
+  expect(s.repository.authorize).toHaveBeenCalledTimes(2); expect(s.reader.read).toHaveBeenCalledWith(record.objectKey, { signal: expect.any(AbortSignal), maxBytes: AI_PRIVATE_RESULT_MAX_BYTES, storageIdentity: syntheticStorageIdentity });
   expect(result.bytes).toEqual(bytes); expect(result.bytes).not.toBe(bytes); expect(Object.keys(result)).toEqual(["bytes", "contentType", "expiresAt"]); expect(result.expiresAt).toBe(descriptor.expiresAt);
 });
 it("does not access storage for an unauthorized owner", async () => {

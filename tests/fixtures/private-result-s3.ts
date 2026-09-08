@@ -1,5 +1,8 @@
+import { privateStorageIdentity } from "../../server/context/ai-private-storage-identity.ts";
 import { Readable } from "node:stream";
 import { createPrivateResultStorage } from "../../server/engines/ai-private-result-storage.ts";
+
+export const syntheticStorageIdentity = privateStorageIdentity({ endpoint: "https://private-storage.invalid", region: "us-east-1", bucket: "synthetic-ai-private", expectedBucketOwner: "123456789012" });
 
 export interface SyntheticS3Request { method: string; path: string; query?: Record<string, unknown>; headers: Record<string, string>; body?: unknown; }
 export function syntheticPrivateS3(timeoutMs = 100) {

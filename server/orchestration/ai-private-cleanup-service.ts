@@ -1,3 +1,4 @@
+import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../context/ai-generation.ts";
 import { capturePrivateCleanupClaim, type PrivateCleanupRepository, type PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
 import { privateResultError } from "../context/ai-private-result.ts";
@@ -20,7 +21,8 @@ export function createPrivateCleanupService(repository: PrivateCleanupRepository
         const receipt = await Promise.race([stopped, (async () => {
           if (external?.aborted) stop(); controller.signal.throwIfAborted();
           await repository.assertClaim(claim); controller.signal.throwIfAborted();
-          const result = await storage.remove(claim.objectKey, controller.signal); controller.signal.throwIfAborted();
+          assertPrivateStorageIdentity(claim.storageIdentity, storage.storageIdentity);
+          const result = await storage.remove(claim.objectKey, controller.signal, claim.storageIdentity); controller.signal.throwIfAborted();
           if (result.objectKey !== claim.objectKey || result.outcome !== "absence_observed") throw privateResultError("AI_PRIVATE_CLEANUP_RECEIPT_INVALID", 502);
           return result;
         })()]);

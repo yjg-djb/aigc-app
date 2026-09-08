@@ -51,7 +51,7 @@ export function createCreativeAgentPrivateResultService(dependencies: {
           assertAgentPrivateBinding(captureAgentPrivateBinding(current.submission), binding);
           if (!current.recorded || current.recorded.status !== "completed") throw agentPrivateResultError();
           await dependencies.publication.assertAttempt(fence); signal.throwIfAborted();
-          const saved = await dependencies.receipts.prepare(fence, receipt); signal.throwIfAborted();
+          const saved = await dependencies.receipts.prepare(fence, receipt, dependencies.publication.storageIdentity); signal.throwIfAborted();
           if (JSON.stringify(captureAgentPrivateReceipt(saved)) !== JSON.stringify(receipt)) throw agentPrivateResultError();
           // Receipt and original publication intent have committed together before any private object write.
           return dependencies.publication.publish(fence, { bytes, contentType: receipt.contentType, expiresAt: receipt.expiresAt }, signal);

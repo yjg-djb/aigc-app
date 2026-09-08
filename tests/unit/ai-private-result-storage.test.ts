@@ -1,3 +1,4 @@
+import { syntheticStorageIdentity } from "../fixtures/private-result-s3.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { afterEach, expect, it, vi } from "vitest";
@@ -6,8 +7,8 @@ import { createPrivateResultStorage } from "../../server/engines/ai-private-resu
 import { syntheticPrivateS3 } from "../fixtures/private-result-s3.ts";
 
 const bytes = Buffer.from("synthetic bounded private image");
-const value = { userId: randomUUID(), generationId: randomUUID(), sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
-const key = privateResultKey(value), options = () => ({ signal: new AbortController().signal });
+const value = { storageIdentity: syntheticStorageIdentity, userId: randomUUID(), generationId: randomUUID(), sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
+const key = privateResultKey(value), options = () => ({ storageIdentity: syntheticStorageIdentity, signal: new AbortController().signal });
 const stores: ReturnType<typeof syntheticPrivateS3>[] = [];
 function setup(timeoutMs = 1000) { const s = syntheticPrivateS3(timeoutMs); stores.push(s); return s; }
 afterEach(() => { stores.splice(0).forEach(s => s.storage.close()); vi.useRealTimers(); });
@@ -18,7 +19,7 @@ it("signs actual SDK commands and writes immutable encrypted private content wit
   expect(put.headers).toMatchObject({ "if-none-match": "*", "cache-control": "private, no-store", "x-amz-server-side-encryption": "AES256", "x-amz-checksum-sha256": Buffer.from(value.sha256, "hex").toString("base64") });
   expect(put.headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /u); expect(put.headers["x-amz-acl"]).toBeUndefined();
   expect(s.calls.every(call => call.request.headers["x-amz-expected-bucket-owner"] === s.config.expectedBucketOwner)).toBe(true);
-  expect(await s.storage.read(key, { ...options(), maxBytes: bytes.length })).toEqual(bytes);
+  expect(await s.storage.read(key, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).toEqual(bytes);
 });
 it("verifies the existing object's bytes on a repeated conditional write", async () => {
   const s = setup(); await s.storage.write(value, bytes, options()); await s.storage.write(value, bytes, options());
@@ -53,18 +54,18 @@ it.each(["length", "type", "cache", "encryption", "hash", "overflow", "truncated
   if (fault === "overflow") object.bytes = Buffer.alloc(bytes.length + 1);
   if (fault === "truncated") object.bytes = Buffer.alloc(bytes.length - 1);
   const body = Readable.from([object.bytes]); s.controls.body = body;
-  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_CONTENT_INVALID" }); expect(body.destroyed).toBe(true);
+  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_CONTENT_INVALID" }); expect(body.destroyed).toBe(true);
 });
 it("stops a stalled response stream at the total deadline and destroys it", async () => {
   const s = setup(200); await s.storage.write(value, bytes, options()); const body = new Readable({ read() {} }); s.controls.body = body;
-  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_TIMEOUT" }); expect(body.destroyed).toBe(true);
+  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_TIMEOUT" }); expect(body.destroyed).toBe(true);
 });
 it("destroys a late response after cancellation and never starts a subsequent request", async () => {
   const s = setup(); await s.storage.write(value, bytes, options()); s.calls.length = 0;
   let release!: () => void, started!: () => void; const ready = new Promise<void>(resolve => { started = resolve; });
   s.controls.before = async op => { if (op === "get") { started(); await new Promise<void>(resolve => { release = resolve; }); } };
   const body = Readable.from([bytes]); s.controls.body = body; const controller = new AbortController();
-  const pending = s.storage.read(key, { signal: controller.signal, maxBytes: bytes.length }); const assertion = expect(pending).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STOPPED" });
+  const pending = s.storage.read(key, { signal: controller.signal, maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity }); const assertion = expect(pending).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STOPPED" });
   await ready; controller.abort(); await assertion; release(); await new Promise(resolve => setTimeout(resolve, 20));
   expect(body.destroyed).toBe(true); expect(s.calls.map(c => c.operation)).toEqual(["block", "ownership", "policy", "get"]);
 });
@@ -78,12 +79,12 @@ it("withholds the receipt when bucket privacy changes after upload", async () =>
 });
 it("withholds downloaded bytes when the final bucket privacy proof fails", async () => {
   const s = setup(); await s.storage.write(value, bytes, options()); s.controls.before = async op => { if (op === "get") s.controls.block = false; };
-  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STORAGE_POLICY_INVALID" });
+  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_STORAGE_POLICY_INVALID" });
 });
 it("bounds even zero-byte response chunks", async () => {
   const s = setup(); await s.storage.write(value, bytes, options());
   const body = Readable.from(Array.from({ length: 1025 }, () => Buffer.alloc(0)), { objectMode: true }); s.controls.body = body;
-  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_CONTENT_INVALID" }); expect(body.destroyed).toBe(true);
+  await expect(s.storage.read(key, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).rejects.toMatchObject({ code: "AI_PRIVATE_RESULT_CONTENT_INVALID" }); expect(body.destroyed).toBe(true);
 });
 it("stops after a late privacy response without uploading", async () => {
   const s = setup(30); let release!: () => void;
@@ -100,7 +101,7 @@ it("treats a lost PUT acknowledgement as unknown without retry or publication re
 });
 it.each(["image/jpeg", "image/webp"] as const)("preserves the exact content type and owned key for %s", async contentType => {
   const s = setup(), other = { ...value, contentType }; const receipt = await s.storage.write(other, bytes, options());
-  expect(receipt.objectKey).toBe(privateResultKey(other)); expect(await s.storage.read(receipt.objectKey, { ...options(), maxBytes: bytes.length })).toEqual(bytes);
+  expect(receipt.objectKey).toBe(privateResultKey(other)); expect(await s.storage.read(receipt.objectKey, { ...options(), maxBytes: bytes.length, storageIdentity: syntheticStorageIdentity })).toEqual(bytes);
 });
 it.each(["https://public.test/image.png", "../escape", key.replace("ai-private-results/", "public/")])("rejects non-owned object key syntax: %s", async bad => {
   const s = setup(); await expect(s.storage.read(bad, { ...options(), maxBytes: 10 })).rejects.toThrow(); expect(s.calls).toEqual([]);

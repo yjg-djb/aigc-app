@@ -1,3 +1,5 @@
+import { syntheticStorageIdentity } from "./private-result-s3.ts";
+import { privateStorageCandidateMigrations } from "./ai-private-storage-migrations.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -18,11 +20,11 @@ export function registerAiPrivateResultContracts() {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   (databaseUrl ? describe : describe.skip).sequential("private AI result candidate contracts", () => {
     let database: Database;
-    beforeAll(async () => { database = createPostgresDatabase({ connectionString: databaseUrl! }); await applyPostgresMigrations(database, [...postgresSchemaMigrations, candidate]); });
+    beforeAll(async () => { database = createPostgresDatabase({ connectionString: databaseUrl! }); await applyPostgresMigrations(database, privateStorageCandidateMigrations); });
     afterAll(async () => { await database?.close(); });
     async function setup(bytes = Buffer.from("synthetic private result")) {
       const userId = randomUUID(), generationId = randomUUID(); let elapsed = 0;
-      const value: PrivateResultDescriptor = { userId, generationId, byteLength: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), contentType: "image/png", expiresAt: new Date(Date.now() + 60000).toISOString() };
+      const value: PrivateResultDescriptor = { storageIdentity: syntheticStorageIdentity, userId, generationId, byteLength: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), contentType: "image/png", expiresAt: new Date(Date.now() + 60000).toISOString() };
       await database.query("insert into profiles(id,display_name) values($1::uuid,'Synthetic private owner')", [userId]);
       // Completed-result authority is the synthetic boundary; no provider or main worker is invoked.
       await database.query(`insert into ai_generation_jobs(id,user_id,kind,status,provider,model,mode,prompt,input,input_fingerprint,billing_price_version,estimated_credits,
@@ -33,7 +35,7 @@ export function registerAiPrivateResultContracts() {
         query: ((sql: string, params?: readonly unknown[]) => database.query(sql.replaceAll("clock_timestamp()", `(clock_timestamp()+interval '${elapsed} seconds')`), params)) as Database["query"],
         run: operation => database.run(operation), health: () => database.health(), close: () => database.close(),
       };
-      const repository = createPostgresPrivateResultRepository(timed), service = createPrivateResultService(repository, { read: async () => bytes });
+      const repository = createPostgresPrivateResultRepository(timed), service = createPrivateResultService(repository, { storageIdentity: syntheticStorageIdentity, read: async () => bytes });
       return { value, bytes, repository, service, advance: () => { elapsed = 120; } };
     }
     it.each(["owner", "foreign", "lost-ack", "expired"] as const)("mobile authenticated HTTP preview and PostgreSQL authority: %s", async scenario => {
@@ -88,7 +90,7 @@ export function registerAiPrivateResultContracts() {
     });
     it("registers idempotently and reads verified owner content across a fresh repository", async () => {
       const s = await setup(); await s.repository.register(s.value); await s.repository.register(s.value);
-      const fresh = createPrivateResultService(createPostgresPrivateResultRepository(database), { read: async key => { expect(key).toBe(privateResultKey(s.value)); return s.bytes; } });
+      const fresh = createPrivateResultService(createPostgresPrivateResultRepository(database), { storageIdentity: syntheticStorageIdentity, read: async key => { expect(key).toBe(privateResultKey(s.value)); return s.bytes; } });
       expect((await fresh.read(s.value.userId, s.value.generationId)).bytes).toEqual(s.bytes);
       expect((await database.query("select count(*)::text as count from ai_private_results where generation_id=$1::uuid", [s.value.generationId])).rows[0]!.count).toBe("1");
     });
@@ -129,7 +131,7 @@ export function registerAiPrivateResultContracts() {
     });
     it.each(["revoke", "expire", "account"] as const)("withholds in-flight bytes after %s changes during object IO", async action => {
       const s = await setup(); await s.repository.register(s.value);
-      const reader = { read: async () => {
+      const reader = { storageIdentity: syntheticStorageIdentity, read: async () => {
         if (action === "revoke") await createPostgresPrivateResultRepository(database).revoke(s.value.userId, s.value.generationId);
         if (action === "expire") s.advance();
         if (action === "account") await database.query("update profiles set account_status='deletion_scheduled' where id=$1::uuid", [s.value.userId]);

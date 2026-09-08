@@ -1,3 +1,4 @@
+import { syntheticStorageIdentity } from "../fixtures/private-result-s3.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterEach, expect, it, vi } from "vitest";
 import type { GenerationJob } from "../../server/context/ai-generation.ts";
@@ -8,12 +9,12 @@ import { createPrivateGenerationWorker, type PrivateGenerationEngine } from "../
 
 const fence = { generationId: randomUUID(), userId: randomUUID(), workerId: "private-worker", attemptCount: 1 };
 const bytes = Buffer.from("synthetic private worker content"), output = { bytes, contentType: "image/png" as const, expiresAt: "2027-01-01T00:00:00.000Z" };
-const value = { ...fence, ...output, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, provider: "synthetic", model: "synthetic" };
+const value = { storageIdentity: syntheticStorageIdentity, ...fence, ...output, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, provider: "synthetic", model: "synthetic" };
 const job: GenerationJob = { id: fence.generationId, user_id: fence.userId, project_id: null, kind: "product", status: "processing", provider: "synthetic", model: "synthetic", mode: "live", prompt: "synthetic", input: {}, input_fingerprint: "a".repeat(64), billing_price_version: "synthetic", estimated_credits: 1, provider_invoked: false, attempt_count: 1, max_attempts: 3, available_at: value.expiresAt, lease_owner: fence.workerId, lease_until: value.expiresAt, image_url: null, storage_path: null, error_code: null, error_message: null, retryable: true, cancel_requested_at: null, started_at: value.expiresAt, completed_at: null, created_at: value.expiresAt, updated_at: value.expiresAt };
 const signal = () => new AbortController().signal;
 function setup() {
   const repository: PrivatePublicationRepository = { assertAttempt: vi.fn(async () => {}), prepare: vi.fn(async () => value), find: vi.fn(async () => value), complete: vi.fn(async () => job), acquire: vi.fn(async () => fence) };
-  const storage: PrivateResultStore = { write: vi.fn(async () => ({ ...value, objectKey: privateResultKey(value) })), read: vi.fn(async () => bytes) };
+  const storage: PrivateResultStore = { storageIdentity: syntheticStorageIdentity, write: vi.fn(async () => ({ ...value, objectKey: privateResultKey(value) })), read: vi.fn(async () => bytes) };
   const publication = createPrivatePublicationService(repository, storage);
   return { repository, storage, publication };
 }

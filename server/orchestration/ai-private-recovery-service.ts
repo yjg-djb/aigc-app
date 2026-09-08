@@ -41,7 +41,7 @@ export function createPrivateRecoveryService(repository: PrivateRecoveryReposito
       } catch (cause) {
         // A late DB commit is reconciled from its stored original receipt on the next claim.
         const code = cause && typeof cause === "object" && "code" in cause ? cause.code : null;
-        const review = code === "AI_AGENT_PRIVATE_REVIEW_REQUIRED" || code === "AI_AGENT_PRIVATE_RESULT_INVALID" || claim.attempt >= 12;
+        const review = code === "AI_PRIVATE_STORAGE_IDENTITY_REQUIRED" || code === "AI_PRIVATE_STORAGE_IDENTITY_MISMATCH" || code === "AI_AGENT_PRIVATE_REVIEW_REQUIRED" || code === "AI_AGENT_PRIVATE_RESULT_INVALID" || claim.attempt >= 12;
         try { await repository.finish(claim, review ? "needs_review" : "retry_wait"); }
         catch (recording) { throw new AggregateError([cause, recording], "Private recovery and checkpoint failed", { cause: recording }); }
         throw cause;

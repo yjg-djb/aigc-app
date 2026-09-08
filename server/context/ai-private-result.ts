@@ -13,7 +13,8 @@ export interface PrivateResultRepository {
 }
 /** Implementations must use a private bucket and enforce maxBytes while reading, never return a public URL. */
 export interface PrivateResultReader {
-  read(key: string, options: { readonly signal: AbortSignal; readonly maxBytes: number }): Promise<Uint8Array>;
+  readonly storageIdentity?: string;
+  read(key: string, options: { readonly signal: AbortSignal; readonly maxBytes: number; readonly storageIdentity?: string }): Promise<Uint8Array>;
 }
 /** Internal object IO only: a write receipt does not register, publish or authorize a result. */
 export interface PrivateResultStore extends PrivateResultReader {

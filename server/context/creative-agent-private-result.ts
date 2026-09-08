@@ -24,7 +24,7 @@ export interface AgentPrivateReviewPort {
   }>;
 }
 export interface AgentPrivateReceiptRepository {
-  prepare(fence: GenerationAttemptFence, receipt: AgentPrivateReceipt): Promise<AgentPrivateReceipt>;
+  prepare(fence: GenerationAttemptFence, receipt: AgentPrivateReceipt, storageIdentity?: string): Promise<AgentPrivateReceipt>;
   find(userId: string, generationId: string): Promise<AgentPrivateReceipt | null>;
 }
 export const agentPrivateResultError = () => privateResultError("AI_AGENT_PRIVATE_RESULT_INVALID", 502);

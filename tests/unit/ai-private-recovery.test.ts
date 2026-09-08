@@ -64,3 +64,8 @@ it("a preexisting stop does not claim work", async () => { const s = setup(); aw
 it("an empty queue performs no external IO", async () => { const s = setup(); s.repository.claimNext.mockResolvedValue(null); await expect(s.service.runOnce()).resolves.toEqual({ status: "idle" }); expect(s.submissions.observeAttempt).not.toHaveBeenCalled(); });
 it("rejects an invalid lease before external IO", async () => { const s = setup(); s.repository.assertClaim.mockRejectedValue(Error("lease")); await expect(s.service.runOnce()).rejects.toThrow(); expect(s.submissions.observeAttempt).not.toHaveBeenCalled(); });
 it.each(["scopeHash", "workerId"] as const)("rejects a claim for another %s", async field => { const s = setup(); Object.assign(s.claim, { [field]: field === "scopeHash" ? "b".repeat(64) : "other" }); await expect(s.service.runOnce()).rejects.toThrow(); expect(s.submissions.observeAttempt).not.toHaveBeenCalled(); });
+
+it.each(["AI_PRIVATE_STORAGE_IDENTITY_REQUIRED", "AI_PRIVATE_STORAGE_IDENTITY_MISMATCH"])("holds storage ownership failure %s for review", async code => {
+  const s = setup(); s.bridge.publishObservedAttempt.mockRejectedValue(Object.assign(Error("storage ownership"), { code }));
+  await expect(s.service.runOnce()).rejects.toThrow(); expect(s.repository.finish).toHaveBeenCalledWith(s.claim, "needs_review");
+});

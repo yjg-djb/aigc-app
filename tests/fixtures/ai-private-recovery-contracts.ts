@@ -1,11 +1,10 @@
+import { privateStorageCandidateMigrations } from "./ai-private-storage-migrations.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
 import { assessGenerationSafety, generationAttemptFence } from "../../server/context/ai-generation.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
-import { aiPrivateRecoveryCandidateMigration } from "../../server/storage/postgres/ai-private-recovery-candidate.ts";
 import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
 import { createPostgresAgentPrivateReceiptRepository } from "../../server/storage/postgres/creative-agent-private-result-repository.ts";
@@ -23,7 +22,7 @@ export function registerAiPrivateRecoveryContracts() {
   (url ? describe : describe.skip).sequential("private chain assembly and durable recovery candidate", () => {
     let database: Database;
     const stores: ReturnType<typeof syntheticPrivateS3>[] = [];
-    beforeAll(async () => { database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, [...postgresSchemaMigrations, aiPrivateRecoveryCandidateMigration]); });
+    beforeAll(async () => { database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, privateStorageCandidateMigrations); });
     afterAll(async () => { stores.forEach(s => s.storage.close()); await database?.close(); });
     async function setup(unknown = false) {
       const userId = randomUUID(), generationId = randomUUID(), projectId = randomUUID(), taskId = randomUUID(), workerId = "assembled-worker";

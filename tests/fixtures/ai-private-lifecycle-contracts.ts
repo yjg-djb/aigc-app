@@ -1,17 +1,9 @@
+import { privateStorageCandidateMigrations } from "./ai-private-storage-migrations.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
-import { creativeAgentSubmissionCandidateMigration } from "../../server/storage/postgres/creative-agent-submission-candidate.ts";
-import { creativeAgentObservationCandidateMigration } from "../../server/storage/postgres/creative-agent-observation-candidate.ts";
-import { aiPrivateResultCandidateMigration } from "../../server/storage/postgres/ai-private-result-candidate.ts";
-import { aiPrivatePublicationCandidateMigration } from "../../server/storage/postgres/ai-private-publication-candidate.ts";
-import { creativeAgentPrivateResultCandidateMigration } from "../../server/storage/postgres/creative-agent-private-result-candidate.ts";
-import { aiPrivateCleanupCandidateMigration } from "../../server/storage/postgres/ai-private-cleanup-candidate.ts";
-import { aiPrivateRecoveryCandidateMigration } from "../../server/storage/postgres/ai-private-recovery-candidate.ts";
-import { aiPrivateOperationsCandidateMigration } from "../../server/storage/postgres/ai-private-operations-candidate.ts";
 import { privateLifecycle } from "./ai-private-lifecycle.ts";
 
 export function registerAiPrivateLifecycleContracts() {
@@ -20,9 +12,7 @@ export function registerAiPrivateLifecycleContracts() {
     let database: Database;
     beforeAll(async () => {
       database = createPostgresDatabase({ connectionString: url! });
-      await applyPostgresMigrations(database, [...postgresSchemaMigrations, creativeAgentSubmissionCandidateMigration, creativeAgentObservationCandidateMigration,
-        aiPrivateResultCandidateMigration, aiPrivatePublicationCandidateMigration, creativeAgentPrivateResultCandidateMigration,
-        aiPrivateCleanupCandidateMigration, aiPrivateRecoveryCandidateMigration, aiPrivateOperationsCandidateMigration]);
+      await applyPostgresMigrations(database, privateStorageCandidateMigrations);
     });
     afterAll(async () => { await database?.close(); });
     const signal = () => new AbortController().signal;

@@ -21,7 +21,7 @@ function setup(timeout = 60000) {
     return { decision: "allow" as "allow" | "review" | "block", sha256: metadata.sha256, reviewId: "review-1", policyVersion: "policy-1" };
   }) };
   const receipts = { prepare: vi.fn(async (_fence: typeof fence, receipt: AgentPrivateReceipt) => receipt), find: vi.fn(async (): Promise<AgentPrivateReceipt | null> => null) };
-  const publication = { assertAttempt: vi.fn(async () => {}), publish: vi.fn(async () => ({ status: "completed" }) as GenerationJob), resume: vi.fn(async () => ({ status: "completed" }) as GenerationJob) };
+  const publication = { storageIdentity: "s3-v1:" + "a".repeat(64), assertAttempt: vi.fn(async () => {}), publish: vi.fn(async () => ({ status: "completed" }) as GenerationJob), resume: vi.fn(async () => ({ status: "completed" }) as GenerationJob) };
   const service = createCreativeAgentPrivateResultService({ submissions, artifacts, review, receipts, publication }, timeout);
   return { fence, submission, task, record, artifact, submissions, artifacts, review, receipts, publication, service };
 }

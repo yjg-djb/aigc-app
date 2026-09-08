@@ -1,3 +1,5 @@
+import { syntheticStorageIdentity } from "./private-result-s3.ts";
+import { privateStorageCandidateMigrations } from "./ai-private-storage-migrations.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -5,8 +7,6 @@ import { assessGenerationSafety, generationAttemptFence } from "../../server/con
 import { privateResultKey } from "../../server/context/ai-private-result.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
-import { aiPrivateCleanupCandidateMigration } from "../../server/storage/postgres/ai-private-cleanup-candidate.ts";
 import { createPostgresPrivateCleanupRepository } from "../../server/storage/postgres/ai-private-cleanup-repository.ts";
 import { createPostgresPrivatePublicationRepository } from "../../server/storage/postgres/ai-private-publication-repository.ts";
 import { createPostgresPrivateResultRepository } from "../../server/storage/postgres/ai-private-result-repository.ts";
@@ -30,7 +30,7 @@ export function registerAiPrivateCleanupContracts() {
       const queue: Database = { ...scoped, run: operation => database.run(tx => operation({ query: (sql, params) => tx.query(sql.replace("where status='queued' and available_at", `where id='${id}'::uuid and status='queued' and available_at`), params) })) };
       const job = await createPostgresAiGenerationRepository(queue).claimNext(workerId, 300), fence = generationAttemptFence(job!, workerId); await generation.markProviderInvoked(fence);
       const keep = ["active", "pending", "grace", "revoked"].includes(name);
-      const descriptor = { userId, generationId: id, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: new Date(Date.now() + (keep ? 3600000 : 10000)).toISOString() };
+      const descriptor = { storageIdentity: syntheticStorageIdentity, userId, generationId: id, sha256: createHash("sha256").update(bytes).digest("hex"), byteLength: bytes.length, contentType: "image/png" as const, expiresAt: new Date(Date.now() + (keep ? 3600000 : 10000)).toISOString() };
       const object = syntheticPrivateS3(5000), publication = createPrivatePublicationService(publications, object.storage);
       if (["pending", "orphan", "live-lease"].includes(name)) { await publications.prepare(fence, descriptor); await object.storage.write(descriptor, bytes, { signal: new AbortController().signal }); }
       else await publication.publish(fence, { bytes, contentType: descriptor.contentType, expiresAt: descriptor.expiresAt }, new AbortController().signal);
@@ -40,7 +40,7 @@ export function registerAiPrivateCleanupContracts() {
       return { id, userId, workerId, descriptor, object, repository, cleanup, results, publications, scoped, bytes };
     }
     beforeAll(async () => {
-      database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, [...postgresSchemaMigrations, aiPrivateCleanupCandidateMigration]);
+      database = createPostgresDatabase({ connectionString: url! }); await applyPostgresMigrations(database, privateStorageCandidateMigrations);
       for (const name of ["active", "pending", "grace", "revoked", "expired", "orphan", "live-lease", "concurrent", "takeover", "failure", "late-write", "immutable", "versioned"]) fixtures.set(name, await seed(name));
       // Real database clock, including the 60-second safety grace. No trigger/clock bypass is used.
       const last = Math.max(...[...fixtures.values()].filter(s => Date.parse(s.descriptor.expiresAt) < Date.now() + 60000).map(s => Date.parse(s.descriptor.expiresAt)));

@@ -1,3 +1,4 @@
+import { assertPrivateStorageIdentity, requirePrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
@@ -8,14 +9,15 @@ const conflict = () => privateResultError("AI_PRIVATE_CLEANUP_LEASE_INVALID", 40
 export function createPostgresPrivateCleanupRepository(database: Database): PrivateCleanupRepository {
   async function eligible(tx: QueryExecutor, id: string) {
     await tx.query("select id from ai_generation_jobs where id=$1::uuid for share", [id]);
-    return (await tx.query<{ generation_id: string; user_id: string; object_key: string }>("select generation_id,user_id,object_key from ai_private_cleanup_sources where generation_id=$1::uuid and eligible_at<=clock_timestamp()", [id])).rows[0];
+    return (await tx.query<{ generation_id: string; user_id: string; object_key: string; storage_identity: string | null }>("select s.generation_id,s.user_id,s.object_key,case when p.generation_id is not null then p.storage_identity else r.storage_identity end as storage_identity from ai_private_cleanup_sources s left join ai_private_publications p on p.generation_id=s.generation_id left join ai_private_results r on r.generation_id=s.generation_id where s.generation_id=$1::uuid and s.eligible_at<=clock_timestamp()", [id])).rows[0];
   }
   async function locked(tx: QueryExecutor, claim: PrivateCleanupClaim) {
     await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-private-result:${claim.generationId}`]);
     const source = await eligible(tx, claim.generationId);
     if (!source || source.user_id !== claim.userId || source.object_key !== claim.objectKey) throw conflict();
+    assertPrivateStorageIdentity(source.storage_identity, claim.storageIdentity);
     const row = (await tx.query(`select generation_id from ai_private_cleanup_jobs where generation_id=$1::uuid and user_id=$2::uuid and object_key=$3
-      and state='leased' and token=$4::uuid and worker_id=$5 and lease_until>clock_timestamp() for update`, [claim.generationId, claim.userId, claim.objectKey, claim.token, claim.workerId])).rows[0];
+      and storage_identity=$6 and state='leased' and token=$4::uuid and worker_id=$5 and lease_until>clock_timestamp() for update`, [claim.generationId, claim.userId, claim.objectKey, claim.token, claim.workerId, claim.storageIdentity])).rows[0];
     if (!row) throw conflict();
   }
   return {
@@ -31,11 +33,11 @@ export function createPostgresPrivateCleanupRepository(database: Database): Priv
           const source = await eligible(tx, candidate.generation_id); if (!source) continue;
           const current = (await tx.query<{ due: boolean }>("select next_at<=clock_timestamp() and (state<>'leased' or lease_until<=clock_timestamp()) as due from ai_private_cleanup_jobs where generation_id=$1::uuid for update", [source.generation_id])).rows[0];
           if (current && !current.due) continue;
-          const claim = capturePrivateCleanupClaim({ generationId: source.generation_id, userId: source.user_id, objectKey: source.object_key, token: randomUUID(), workerId });
-          await tx.query(`insert into ai_private_cleanup_jobs(generation_id,user_id,object_key,state,token,worker_id,lease_until,attempts,next_at)
-            values($1::uuid,$2::uuid,$3,'leased',$4::uuid,$5,clock_timestamp()+$6*interval '1 second',1,clock_timestamp())
+          const claim = capturePrivateCleanupClaim({ generationId: source.generation_id, userId: source.user_id, objectKey: source.object_key, storageIdentity: requirePrivateStorageIdentity(source.storage_identity), token: randomUUID(), workerId });
+          await tx.query(`insert into ai_private_cleanup_jobs(generation_id,user_id,object_key,state,token,worker_id,lease_until,attempts,next_at,storage_identity)
+            values($1::uuid,$2::uuid,$3,'leased',$4::uuid,$5,clock_timestamp()+$6*interval '1 second',1,clock_timestamp(),$7)
             on conflict(generation_id) do update set state='leased',token=excluded.token,worker_id=excluded.worker_id,lease_until=excluded.lease_until,
-              attempts=ai_private_cleanup_jobs.attempts+1,next_at=clock_timestamp()`, [claim.generationId, claim.userId, claim.objectKey, claim.token, workerId, leaseSeconds]);
+              attempts=ai_private_cleanup_jobs.attempts+1,next_at=clock_timestamp()`, [claim.generationId, claim.userId, claim.objectKey, claim.token, workerId, leaseSeconds, claim.storageIdentity]);
           return claim;
         }
         return null;

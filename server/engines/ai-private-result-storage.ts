@@ -1,3 +1,4 @@
+import { privateStorageIdentity, assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { isUint8Array } from "node:util/types";
@@ -16,6 +17,7 @@ const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("h
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
 export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & PrivateObjectCleaner & { close(): void } {
+  const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
   const timeoutMs = config.timeoutMs ?? 5000;
@@ -82,9 +84,11 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
       return bytes;
     } finally { signal.removeEventListener("abort", stop); body.destroy(); }
   }
-  return {
+  return Object.freeze({
+    storageIdentity,
     close: () => client.destroy(),
-    async remove(key, external) {
+    async remove(key: string, external: AbortSignal, originalIdentity?: string) {
+      assertPrivateStorageIdentity(originalIdentity, storageIdentity);
       keyMetadata(key);
       return bounded(external, async signal => {
         const unversioned = async () => {
@@ -108,12 +112,14 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
         return { objectKey: key, outcome: "absence_observed" as const };
       });
     },
-    async read(key, options) {
+    async read(key: string, options: Parameters<PrivateResultStore["read"]>[1]) {
+      assertPrivateStorageIdentity(options.storageIdentity, storageIdentity);
       keyMetadata(key);
       if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 1 || options.maxBytes > AI_PRIVATE_RESULT_MAX_BYTES) throw invalid();
       return bounded(options.signal, async signal => { await privacy(signal); const bytes = await readObject(key, options.maxBytes, signal); await privacy(signal); return bytes; });
     },
-    async write(input, received, options) {
+    async write(input: Parameters<PrivateResultStore["write"]>[0], received: Uint8Array, options: Parameters<PrivateResultStore["write"]>[2]) {
+      assertPrivateStorageIdentity(input.storageIdentity, storageIdentity);
       const value = validatePrivateResult(input), key = privateResultKey(value);
       if (!isUint8Array(received) || received.byteLength !== value.byteLength) throw corrupt();
       const bytes = Buffer.from(received);
@@ -134,5 +140,5 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
         return { ...value, objectKey: key };
       });
     },
-  };
+  });
 }
