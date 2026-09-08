@@ -102,7 +102,10 @@ def verify_network(value, spec, members):
     same(ipam.get("Options") or {}, {})
     require(isinstance(ipam["Config"], list) and len(ipam["Config"]) == 1)
     allocation = ipam["Config"][0]
-    require(set(allocation) == {"Subnet", "Gateway"})
+    # Docker 29.1 serializes an unset range as an empty string; later engines
+    # omit it. Neither representation authorizes a restricted/custom range.
+    require(set(allocation) in ({"Subnet", "Gateway"}, {"Subnet", "Gateway", "IPRange"}))
+    require(allocation.get("IPRange", "") == "")
     try:
         subnet = ipaddress.IPv4Network(allocation["Subnet"])
         require(subnet.prefixlen <= 30 and any(subnet.subnet_of(item) for item in RUNTIME.PRIVATE_NETWORKS))

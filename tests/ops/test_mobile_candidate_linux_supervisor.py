@@ -307,6 +307,38 @@ class LifecycleFaultContracts(unittest.TestCase):
         self.session._pending_containers = {row["Id"]: row["Name"][1:] for row in self.data["containers"].values()}
         self.session._pending_networks = {row["Id"]: row["Name"] for row in self.data["networks"].values()}
 
+    def test_start_waits_for_container_identity_then_still_rejects_foreign_members(self):
+        for foreign in (False, True):
+            ready = False
+            created = copy.deepcopy(self.data["containers"]["edge"])
+            created["State"]["Status"] = "created"
+            live = copy.deepcopy(self.data["edgeRunning"])
+            networks = copy.deepcopy(self.data["liveNetworks"])
+            if foreign:
+                networks["edge"]["Containers"]["f" * 64] = {"Name": "foreign"}
+            self.session.containers = {"edge": created}
+            self.session.networks = {role: self.data["networks"][role] for role in ("edge", "backend")}
+            self.session.images = {"edge": self.data["images"]["edge"]}
+            self.session.attachments = {"edge": mock.Mock(poll=mock.Mock(return_value=None))}
+            self.session._deadline = time.monotonic() + 2
+            probe = mock.Mock(return_value=True)
+            def inspect(kind, identifier):
+                if kind == "container": return live if ready else created
+                self.assertTrue(ready, "provisional start must not be adopted as network membership")
+                return next(item for item in networks.values() if item["Id"] == identifier)
+            def tick(_delay):
+                nonlocal ready
+                probe.assert_not_called()
+                ready = True
+            with self.subTest(foreign=foreign), mock.patch.object(self.session.client, "_inspect", side_effect=inspect), mock.patch.object(SUP.time, "sleep", side_effect=tick):
+                if foreign:
+                    with self.assertRaisesRegex(D.DockerError, "DOCKER_FOREIGN_NETWORK_MEMBER"):
+                        self.session._wait("edge", probe, 1)
+                    probe.assert_not_called()
+                else:
+                    self.session._wait("edge", probe, 1)
+                    probe.assert_called_once()
+
     def test_stop_is_ingress_first_and_never_deletes_volumes(self):
         self.owned(); report = self.session.stop()
         self.assertTrue(report["stopConfirmed"])

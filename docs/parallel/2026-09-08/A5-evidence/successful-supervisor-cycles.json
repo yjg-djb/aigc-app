@@ -1,0 +1,190 @@
+[
+  {
+    "status": "stopped",
+    "executionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "readyWasAnnounced": true,
+    "stopRequested": true,
+    "stopConfirmed": true,
+    "errors": [],
+    "supervisorPublicReport": {
+      "status": "stopped",
+      "executionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cycles": 1,
+      "events": [
+        {
+          "event": "startup-input-sent",
+          "role": "edge",
+          "publicMountsVerified": 1
+        },
+        {
+          "event": "actual-proxy-bound",
+          "address": "172.19.0.2"
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "app-db",
+          "publicMountsVerified": 1
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "identity-db",
+          "publicMountsVerified": 1
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "identity",
+          "publicMountsVerified": 2
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "api",
+          "publicMountsVerified": 2
+        },
+        {
+          "event": "all-services-ready"
+        },
+        {
+          "event": "container-stopped",
+          "role": "edge",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "api",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "identity",
+          "exitCode": 143,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "app-db",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "identity-db",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "stop-complete",
+          "confirmed": true,
+          "errors": []
+        }
+      ],
+      "stopConfirmed": true,
+      "persistentVolumes": [
+        "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db",
+        "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db"
+      ],
+      "creationOutcomeUnknown": false,
+      "volumeDeletionExecuted": false,
+      "systemdVerified": false,
+      "remoteVerified": false,
+      "deploymentReady": false
+    },
+    "automaticInProcessRetry": false,
+    "deploymentReady": false
+  },
+  {
+    "status": "stopped",
+    "executionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "readyWasAnnounced": true,
+    "stopRequested": true,
+    "stopConfirmed": true,
+    "errors": [],
+    "supervisorPublicReport": {
+      "status": "stopped",
+      "executionId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "cycles": 1,
+      "events": [
+        {
+          "event": "startup-input-sent",
+          "role": "edge",
+          "publicMountsVerified": 1
+        },
+        {
+          "event": "actual-proxy-bound",
+          "address": "172.19.0.2"
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "app-db",
+          "publicMountsVerified": 1
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "identity-db",
+          "publicMountsVerified": 1
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "identity",
+          "publicMountsVerified": 2
+        },
+        {
+          "event": "startup-input-sent",
+          "role": "api",
+          "publicMountsVerified": 2
+        },
+        {
+          "event": "all-services-ready"
+        },
+        {
+          "event": "container-stopped",
+          "role": "edge",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "api",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "identity",
+          "exitCode": 143,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "app-db",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "container-stopped",
+          "role": "identity-db",
+          "exitCode": 0,
+          "oomKilled": false
+        },
+        {
+          "event": "stop-complete",
+          "confirmed": true,
+          "errors": []
+        }
+      ],
+      "stopConfirmed": true,
+      "persistentVolumes": [
+        "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-app-db",
+        "ido-mobile-candidate-v1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-identity-db"
+      ],
+      "creationOutcomeUnknown": false,
+      "volumeDeletionExecuted": false,
+      "systemdVerified": false,
+      "remoteVerified": false,
+      "deploymentReady": false
+    },
+    "automaticInProcessRetry": false,
+    "deploymentReady": false
+  }
+]

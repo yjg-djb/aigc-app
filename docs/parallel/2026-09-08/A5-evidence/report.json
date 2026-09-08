@@ -1,0 +1,68 @@
+{
+  "isolationVerified": true,
+  "scope": "local-isolated-systemd255",
+  "remoteExecuted": false,
+  "deploymentReady": false,
+  "systemd": "systemd 255 (255.4-1ubuntu8.17)",
+  "docker": {
+    "ServerVersion": "29.1.3",
+    "Driver": "overlayfs",
+    "DockerRootDir": "/var/lib/a5-docker",
+    "CgroupDriver": "cgroupfs",
+    "CgroupVersion": "2"
+  },
+  "importedExactImageIds": [
+    "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
+    "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+    "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df"
+  ],
+  "credentialDirective": "LoadCredentialEncrypted=[unprintable]",
+  "cycles": [
+    {
+      "cycle": 1,
+      "nonrootUid": 1001,
+      "runningContainers": 5,
+      "mainPid": 372,
+      "apiImage": "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
+      "activeState": "active",
+      "unrelatedUidCredentialsDenied": true,
+      "stopRemovedContainersNetworks": true,
+      "stopRemovedPlaintextCredentialView": true
+    },
+    {
+      "cycle": 2,
+      "nonrootUid": 1001,
+      "runningContainers": 5,
+      "mainPid": 19479,
+      "apiImage": "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
+      "activeState": "active",
+      "unrelatedUidCredentialsDenied": true,
+      "stopRemovedContainersNetworks": true,
+      "stopRemovedPlaintextCredentialView": true
+    }
+  ],
+  "encryptedFiveServiceRestartVerified": true,
+  "remainingContainers": [],
+  "remainingNetworks": [],
+  "remainingVolumes": [],
+  "syntheticHostKeyUnchanged": true,
+  "success": true,
+  "dockerStopped": true,
+  "apiSource": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
+  "schema": "0102_ai_private_storage_identity_candidate",
+  "templateSha256": "af926417ffca4caf76386f4c392e3bd587cb602d3bce1b47e033e49b0286c923",
+  "publicSourceArchive": {
+    "name": "verified-public-runtime.zip",
+    "bytes": 78783,
+    "sha256": "fe7d59e8bed3b1aeb0e84f2d6839071f4a4b45b1aa969df5f55e178084a94c4b"
+  },
+  "rootfs": {
+    "source": "https://us.cloud-images.ubuntu.com/noble/20260826/noble-server-cloudimg-amd64-root.tar.xz",
+    "sha256": "df1146e4f2bc372b193c966b709f1b5e22a5facb27721ad80c5bae254040c380",
+    "signatureVerified": true,
+    "version": "systemd 255 (255.4-1ubuntu8.17)",
+    "rootfs": "/var/tmp/ido-a5-20260908-7748e62d/rootfs"
+  },
+  "outerUnitCleanupVerified": true
+}

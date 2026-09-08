@@ -131,6 +131,15 @@ class ResourceContract(unittest.TestCase):
         value["IPAM"]["Config"] = [{"Subnet": "8.8.8.0/24", "Gateway": "8.8.8.1"}]
         with self.assertRaises(DOCKER.DockerError): DOCKER.verify_network(value, self.plan["networks"]["backend"], {})
 
+    def test_docker_29_empty_ip_range_is_unset_but_custom_ranges_are_refused(self):
+        value = copy.deepcopy(self.data["networks"]["backend"])
+        value["IPAM"]["Config"][0]["IPRange"] = ""
+        DOCKER.verify_network(value, self.plan["networks"]["backend"], {})
+        for invalid in (None, False, "172.19.0.0/24", [], {}):
+            value["IPAM"]["Config"][0]["IPRange"] = invalid
+            with self.subTest(value=invalid), self.assertRaises(DOCKER.DockerError):
+                DOCKER.verify_network(value, self.plan["networks"]["backend"], {})
+
     def test_foreign_network_members_and_aliases_refused(self):
         value = copy.deepcopy(self.data["networks"]["backend"]); value["Containers"] = {"f" * 64: {"Name": "foreign"}}
         with self.assertRaisesRegex(DOCKER.DockerError, "DOCKER_FOREIGN_NETWORK_MEMBER"):

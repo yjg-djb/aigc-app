@@ -1,0 +1,15 @@
+{
+  "outerUnitsAbsent": true,
+  "rootfsMountsAbsentInHost": true,
+  "containersNetworksVolumesAbsent": true,
+  "syntheticPrivateFilesRemoved": [
+    "var/lib/systemd/credential.secret",
+    "etc/ido-mobile-candidate-v1/runtime.cred",
+    "etc/ido-mobile-candidate-v1/tls.cred",
+    "etc/ido-mobile-candidate-v1/receipt.json",
+    "etc/nginx/ido-mobile-candidate/authority.pem"
+  ],
+  "kept": "isolated rootfs package/image cache and public evidence only",
+  "hostPackagesChanged": false,
+  "remoteExecuted": false
+}

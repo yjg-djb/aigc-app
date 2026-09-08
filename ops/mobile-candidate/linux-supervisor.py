@@ -138,7 +138,11 @@ class Session:
         value = self.client._inspect("container", expected["Id"])
         DOCKER.same(value["Id"], expected["Id"])
         if pending and value["State"]["Status"] == "created":
-            DOCKER.verify_container(value, self.client.plan, role, self.images[role], self._networks(), self.volumes)
+            # The attach/start request can expose a provisional ep-* endpoint
+            # before Docker associates it with the container ID. Recheck the
+            # created contract against the already verified network identities;
+            # never accept provisional endpoints as owned network members.
+            DOCKER.verify_container(value, self.client.plan, role, self.images[role], self.networks, self.volumes)
             return None
         DOCKER.verify_container(value, self.client.plan, role, self.images[role], self._networks(), self.volumes, running=True)
         return value
@@ -147,10 +151,13 @@ class Session:
         end = min(self._deadline, time.monotonic() + seconds)
         while time.monotonic() < end:
             self._guard()
-            for started in self.containers:
-                self._inspect_role(started, pending=started == role)
             require(self.attachments[role].poll() in (None, 0), "SUPERVISOR_ATTACH_EXITED")
             current = self._inspect_role(role, pending=True)
+            if current is None:
+                time.sleep(.25)
+                continue
+            for started in self.containers:
+                self._inspect_role(started)
             if current is not None:
                 try:
                     if operation(current):

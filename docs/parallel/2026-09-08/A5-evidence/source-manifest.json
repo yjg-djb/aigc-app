@@ -1,0 +1,138 @@
+{
+  "format": "ido-a5-verified-runtime-source-v1",
+  "scope": "local-isolated-systemd255-synthetic-only",
+  "baseCommit": "b947d158357d28325a2a6c7a7de0bbd057437550",
+  "apiSource": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
+  "apiImage": "sha256:771ba7488c5533d63b9c8b5cfcd3cea3488bb2a6b3eda01c82cf49ca7f793c1b",
+  "schema": "0102_ai_private_storage_identity_candidate",
+  "templateSha256": "af926417ffca4caf76386f4c392e3bd587cb602d3bce1b47e033e49b0286c923",
+  "files": {
+    "rehearsal/acquire.py": {
+      "bytes": 1738,
+      "sha256": "fc914bf249cc983adbfe06b8e79d47cef3f409632e6d95db5ef91b79a52d88d4"
+    },
+    "rehearsal/api-body.mjs": {
+      "bytes": 1938,
+      "sha256": "1449fe85fcaf84eaabf767a87e1c986248fea7634f550ca3c3f7616ccc4a26f1"
+    },
+    "rehearsal/diagnose.py": {
+      "bytes": 1001,
+      "sha256": "496d64217f5f8cb2c51ae6b67fb7f28d1498bd476735f3d971c31bf77286c897"
+    },
+    "rehearsal/diagnostic-runtime.py": {
+      "bytes": 528,
+      "sha256": "b9acfd6825ec21d4ed91a4bbfaf9244dd89c32f66998011d4855c520887a7b71"
+    },
+    "rehearsal/extract-docker.py": {
+      "bytes": 867,
+      "sha256": "9240c1173384d1f1171b5510a656aab876d3f21d810deb2874dd06c7aa68b96b"
+    },
+    "rehearsal/full.py": {
+      "bytes": 7794,
+      "sha256": "c44ea04f66f46b66e5f1c461b1dc5f013aa9dece8541f9ad24ccb4792197964d"
+    },
+    "rehearsal/probe.py": {
+      "bytes": 10365,
+      "sha256": "a2f55a5a460bfa88bcfd7fbdfd59228df0b1d55c71e106e6ffe642af79ab375c"
+    },
+    "rehearsal/stage.py": {
+      "bytes": 3737,
+      "sha256": "c3b8012b9f839904d50c570e6ad579c1e8c3a993b72927b3ccd1e87f2cf3bb35"
+    },
+    "rehearsal/ubuntu-docker.py": {
+      "bytes": 1686,
+      "sha256": "e0522c3f1d23c82e100173bd97437029633a4794c6d2bf6f23adedabde669328"
+    },
+    "release/api-start.mjs": {
+      "bytes": 3253,
+      "sha256": "f0bfd065e1c33ae3b50f882f76f5f97e5c5cf94d27d40b22b01a28f4c9eda385"
+    },
+    "release/candidate-seed.ts": {
+      "bytes": 6804,
+      "sha256": "b36bf52a116e8786f8dc75022bf8fb77085f5c18f344eac62ccda98a7efe6022"
+    },
+    "release/ido-candidate-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-realm.json": {
+      "bytes": 1567,
+      "sha256": "c08af8ebddf8d889ff9b2fe847fba42fb1654d0c7d602d246347631b26b269ca"
+    },
+    "release/remote-edge.mjs": {
+      "bytes": 9832,
+      "sha256": "b18889c55f97da77ad4095b7e73c577d82d005a1b8f4e708e4819e102bd3bb9c"
+    },
+    "release/service-start.sh": {
+      "bytes": 765,
+      "sha256": "14cad8a0ea5ba50f78375c30b69d7537b226c49a40a0995438231a6ff3ed76f2"
+    },
+    "runtime/linux-activation.py": {
+      "bytes": 5652,
+      "sha256": "35e056f5bf678b05b4cbce57f9a77765df7e1ca7e4590032978461925c21baf5"
+    },
+    "runtime/linux-credentials.py": {
+      "bytes": 8195,
+      "sha256": "124b4fc5c371dcf479d4c7993454bea7f3289bae561ad3d39e89c4d77e5376e3"
+    },
+    "runtime/linux-docker.py": {
+      "bytes": 22505,
+      "sha256": "ce9c24b8834725be29e7aa2a285a9997ad0176d8048429dfe9c93391b375f826"
+    },
+    "runtime/linux-health.py": {
+      "bytes": 9580,
+      "sha256": "deef54d4522466b0ec041f015230ff5b0c58fab005e0e87e35a3924be5956109"
+    },
+    "runtime/linux-receive.py": {
+      "bytes": 14281,
+      "sha256": "7651e02808256123abdcc61c922212e819b300dbf548d9dda01382f48f7e35a3"
+    },
+    "runtime/linux-recovery.py": {
+      "bytes": 8849,
+      "sha256": "b64ea8a4a209a0e1beca82c6105fbbccf301c517e8153aa990dd3967e90e3f3b"
+    },
+    "runtime/linux-release.py": {
+      "bytes": 9110,
+      "sha256": "a8984dc3e4ad6704691c12dad4460c861353d4246df2ea18b449a597f226de8d"
+    },
+    "runtime/linux-runner.py": {
+      "bytes": 7390,
+      "sha256": "76d2af22c73ef0949cd9f9ab73986ce6c8f8a58bcd384e9aec8aaaa939da3b8d"
+    },
+    "runtime/linux-runtime-template.json": {
+      "bytes": 11992,
+      "sha256": "af926417ffca4caf76386f4c392e3bd587cb602d3bce1b47e033e49b0286c923"
+    },
+    "runtime/linux-runtime.py": {
+      "bytes": 7887,
+      "sha256": "e224cedd2bfedf57ace01c2c8f989b3a0e9d25fe4e0ed3b28353e005a447f267"
+    },
+    "runtime/linux-seal.py": {
+      "bytes": 16658,
+      "sha256": "7e4c2cb492b5d9b5e80ce41e39b7ef8016791ba75884016d0c93ba6813f1119c"
+    },
+    "runtime/linux-service.py": {
+      "bytes": 3201,
+      "sha256": "ce1e20b2c92a959437bfda3bb14db123c0f4bfbbbe1ffea49c0f036643213ee9"
+    },
+    "runtime/linux-start.py": {
+      "bytes": 7685,
+      "sha256": "6b38feb57b11df3dace85d7f6abf214b7e1108d21453ef4ba8eb99b27b83ca93"
+    },
+    "runtime/linux-state.py": {
+      "bytes": 13439,
+      "sha256": "e7dbdad9213c41127ec93d4ea8d6a570c05df0c4ac3720831a072761683a9b54"
+    },
+    "runtime/linux-supervisor.py": {
+      "bytes": 18379,
+      "sha256": "9a3bc55e6e3f5e116b0349c596b68f18bed7b4825fc87333ec5fc08e3ed0f6d8"
+    },
+    "runtime/linux-tls.py": {
+      "bytes": 10432,
+      "sha256": "3cce2835f9a18f6ce4d8b38720e9c764d550b472aab856994793ac469954d033"
+    }
+  },
+  "deploymentReady": false,
+  "remoteExecuted": false,
+  "archive": {
+    "name": "verified-public-runtime.zip",
+    "bytes": 78783,
+    "sha256": "fe7d59e8bed3b1aeb0e84f2d6839071f4a4b45b1aa969df5f55e178084a94c4b"
+  }
+}
