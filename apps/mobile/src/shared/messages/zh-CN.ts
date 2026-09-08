@@ -1,4 +1,8 @@
 export const zhCN = {
+  screenFocus: {
+    inactive: "页面已离开，请返回后重新读取。",
+    unconfirmed: "页面观察已停止，请确认原操作后重试。",
+  },
   aiPrivateResult: {
     title: "私有生成结果", imageLabel: "本次 AI 生成结果", load: "读取私有结果", refresh: "重新读取", remove: "撤销结果访问",
     confirm: "确认撤销访问", cancel: "保留访问", retryRemoval: "再次确认撤权",

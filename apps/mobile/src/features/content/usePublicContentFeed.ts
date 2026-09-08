@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { MobileApiError, isMobileApiError } from "../../platform/network/apiError.ts";
 import { publicReadLoading, settlePublicRead, type PublicReadState } from "../../shared/api/publicReadState.ts";
-import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
+import { createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
-import { publicContent } from "../../shared/content/publicContent.ts";
+import { createPublicContentRepository } from "../../shared/content/publicContentRepository.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import {
   assertPublicContentFeedRevision,
   mergePublicContentFeedPage,
@@ -34,19 +36,25 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
   readonly maxLoaded: number;
 } {
   const session = useMobileSession();
+  const activity = useScreenRequestGate();
+  const { isActive } = activity;
+  const publicContent = useMemo(() => createPublicContentRepository(activity.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [activity.client]);
+  const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(activity.client), [activity.client]);
   const [attempt, setAttempt] = useState(0);
-  const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}`;
+  const scope = `${mode}:${session.status}:${session.sessionBinding ?? "anonymous"}:${authorityRevision}:${attempt}:${activity.revision}`;
   const scopeRef = useRef(scope);
   const paginationInFlight = useRef<string | null>(null);
   const acceptedAuthorityRevision = useRef(0);
   const [result, setResult] = useState<{ readonly scope: string; readonly state: PublicReadState<PublicContentFeedView> }>({ scope,state:publicReadLoading });
   const [pageActivity, setPageActivity] = useState<{ readonly scope: string; readonly loading: boolean; readonly error: MobileApiError | null }>({ scope,loading:false,error:null });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true;
     scopeRef.current = scope;
     paginationInFlight.current = null;
     acceptedAuthorityRevision.current = 0;
+    setResult({ scope, state: publicReadLoading });
+    if (!activity.active) return () => { scopeRef.current = "closed"; };
     void settlePublicRead(async () => {
       if (mode === "following" && session.status !== "authenticated") {
         throw new MobileApiError({
@@ -73,14 +81,15 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
     }, (page) => page.items.length === 0).then((next) => {
       if (active) setResult({ scope,state:next });
     });
-    return () => { active = false; };
-  }, [mode, scope, session.status]);
+    return () => { active = false; scopeRef.current = "closed"; };
+  }, [activity.active, mode, publicContent, runtimeReadinessRepository, scope, session.status]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const state = result.scope === scope ? result.state : publicReadLoading;
   const loadingMore = pageActivity.scope === scope && pageActivity.loading;
   const loadMoreError = pageActivity.scope === scope ? pageActivity.error : null;
   const loadMore = useCallback(() => {
+    if (!isActive() || scopeRef.current !== scope) return;
     if (result.scope !== scope || paginationInFlight.current === scope || state.status !== "content" || state.data.capped || !state.data.nextCursor) return;
     const cursor = state.data.nextCursor;
     const requestScope = scope;
@@ -112,7 +121,7 @@ export function usePublicContentFeed(mode: PublicContentFeedMode, authorityRevis
         setPageActivity((current) => current.scope === requestScope ? { ...current,loading:false } : current);
       }
     });
-  }, [mode, result.scope, scope, state]);
+  }, [isActive, mode, publicContent, result.scope, scope, state]);
   const acceptAuthoritative = useCallback((content: PublicContent) => {
     acceptedAuthorityRevision.current += 1;
     setResult((current) => {

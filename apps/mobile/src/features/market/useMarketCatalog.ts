@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicReadState } from "../../shared/api/publicReadState.ts";
 import { classifyPublicReadFailure, publicReadLoading, settlePublicRead } from "../../shared/api/publicReadState.ts";
-import { runtimeReadinessRepository } from "../../shared/api/runtimeReadiness.ts";
+import { createRuntimeReadinessRepository } from "../../shared/api/runtimeReadinessRepository.ts";
 import { assessRuntimeReadiness } from "../../shared/api/runtimeReadinessRepository.ts";
-import { publicCatalog } from "../../shared/catalog/publicCatalog.ts";
+import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalogRepository.ts";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import type { PublicCatalogPresentationEvidence, PublicCatalogPresentationRead, PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { mergeMarketExperiencePages, type MarketExperienceView } from "./marketExperiencePagination.ts";
@@ -25,7 +26,7 @@ export type MarketCatalogState =
   | PublicReadState<ConnectedMarketData>;
 
 type PageActivity = {
-  readonly scope: number;
+  readonly scope: string;
   readonly loading: boolean;
   readonly failure: MobileApiError | null;
 };
@@ -48,20 +49,29 @@ export function useMarketCatalog(): {
   readonly maxLoaded: number;
 } {
   const [attempt, setAttempt] = useState(0);
-  const scopeRef = useRef(attempt);
+  const activity = useScreenRequestGate();
+  const { isActive } = activity;
+  const publicCatalog = useMemo(() => createPublicCatalogRepository(activity.client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined }), [activity.client]);
+  const runtimeReadinessRepository = useMemo(() => createRuntimeReadinessRepository(activity.client), [activity.client]);
+  const scope = `${attempt}:${activity.revision}`;
+  const scopeRef = useRef(scope);
   const productPaginationOwner = useRef<string | null>(null);
   const experiencePaginationOwner = useRef<string | null>(null);
   const [state, setState] = useState<MarketCatalogState>(
     mobileApiConfiguration.status === "configured" ? publicReadLoading : { status: "preview" },
   );
-  const [productPageActivity, setProductPageActivity] = useState<PageActivity>({ scope:attempt,loading:false,failure:null });
-  const [experiencePageActivity, setExperiencePageActivity] = useState<PageActivity>({ scope:attempt,loading:false,failure:null });
+  const [productPageActivity, setProductPageActivity] = useState<PageActivity>({ scope,loading:false,failure:null });
+  const [experiencePageActivity, setExperiencePageActivity] = useState<PageActivity>({ scope,loading:false,failure:null });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    scopeRef.current = scope;
+    productPaginationOwner.current = null;
+    experiencePaginationOwner.current = null;
     if (mobileApiConfiguration.status !== "configured") {
       return undefined;
     }
-
+    setState(publicReadLoading);
+    if (!activity.active) return () => { scopeRef.current = "closed"; };
     let active = true;
     void settlePublicRead(async () => {
       const snapshots = await runtimeReadinessRepository.getSnapshots();
@@ -93,22 +103,20 @@ export function useMarketCatalog(): {
 
     return () => {
       active = false;
+      scopeRef.current = "closed";
     };
-  }, [attempt]);
+  }, [activity.active, publicCatalog, runtimeReadinessRepository, scope]);
 
   const retry = useCallback(() => {
-    const nextAttempt = scopeRef.current + 1;
-    scopeRef.current = nextAttempt;
     productPaginationOwner.current = null;
     experiencePaginationOwner.current = null;
     setState(publicReadLoading);
-    setProductPageActivity({ scope:nextAttempt,loading:false,failure:null });
-    setExperiencePageActivity({ scope:nextAttempt,loading:false,failure:null });
-    setAttempt(nextAttempt);
+    setAttempt(value => value + 1);
   }, []);
   const loadMoreProducts = useCallback(() => {
+    if (!isActive() || scopeRef.current !== scope) return;
     if (state.status !== "content" || state.data.productsCapped || !state.data.nextProductCursor || productPaginationOwner.current) return;
-    const requestedScope = attempt;
+    const requestedScope = scope;
     const cursor = state.data.nextProductCursor;
     const owner = `${requestedScope}:${cursor}`;
     productPaginationOwner.current = owner;
@@ -143,10 +151,11 @@ export function useMarketCatalog(): {
         setProductPageActivity((current) => current.scope === requestedScope ? { ...current,loading:false } : current);
       }
     });
-  }, [attempt,state]);
+  }, [isActive,publicCatalog,scope,state]);
   const loadMoreExperience = useCallback(() => {
+    if (!isActive() || scopeRef.current !== scope) return;
     if (state.status !== "content" || state.data.experience.capped || !state.data.experience.nextCursor || experiencePaginationOwner.current) return;
-    const requestedScope = attempt;
+    const requestedScope = scope;
     const currentExperience = state.data.experience;
     const cursor = currentExperience.nextCursor;
     if (!cursor) return;
@@ -180,16 +189,16 @@ export function useMarketCatalog(): {
         setExperiencePageActivity((current) => current.scope === requestedScope ? { ...current,loading:false } : current);
       }
     });
-  }, [attempt,state]);
+  }, [isActive,publicCatalog,scope,state]);
   return {
     state,
     retry,
     loadMoreProducts,
-    loadingMoreProducts:productPageActivity.scope === attempt && productPageActivity.loading,
-    productPageFailure:productPageActivity.scope === attempt ? productPageActivity.failure : null,
+    loadingMoreProducts:productPageActivity.scope === scope && productPageActivity.loading,
+    productPageFailure:productPageActivity.scope === scope ? productPageActivity.failure : null,
     loadMoreExperience,
-    loadingMoreExperience:experiencePageActivity.scope === attempt && experiencePageActivity.loading,
-    experiencePageFailure:experiencePageActivity.scope === attempt ? experiencePageActivity.failure : null,
+    loadingMoreExperience:experiencePageActivity.scope === scope && experiencePageActivity.loading,
+    experiencePageFailure:experiencePageActivity.scope === scope ? experiencePageActivity.failure : null,
     maxLoaded:MAX_LOADED,
   };
 }

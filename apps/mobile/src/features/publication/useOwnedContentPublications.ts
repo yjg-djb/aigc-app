@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { classifyMobileAccountReadFailure } from "../../platform/auth/accountReadState.ts";
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import { ownedContent } from "../../shared/content/ownedContent.ts";
+import { createOwnedContentRepository } from "../../shared/content/ownedContentRepository.ts";
+import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { mergeOwnedContentAuthorityPage } from "../../shared/content/ownedContentPageContinuity.ts";
 import type { OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
 
@@ -32,8 +33,11 @@ const MAX_LOADED=100;
 
 export function useOwnedContentPublications() {
   const session = useMobileSession();
+  const activity = useScreenRequestGate();
+  const { isActive } = activity;
+  const ownedContent = useMemo(() => createOwnedContentRepository(activity.client), [activity.client]);
   const [attempt, setAttempt] = useState(0);
-  const scope = `${session.status}:${session.sessionBinding ?? "none"}:${attempt}`;
+  const scope = `${session.status}:${session.sessionBinding ?? "none"}:${attempt}:${activity.revision}`;
   const scopeRef = useRef(scope);
   const paginationInFlight = useRef(false);
   const paginationOwner = useRef<string | null>(null);
@@ -42,15 +46,17 @@ export function useOwnedContentPublications() {
   const [loadingMoreState, setLoadingMoreState] = useState<{ readonly scope: string; readonly value: boolean }>({ scope, value: false });
   const [pageFailureState, setPageFailureState] = useState<{ readonly scope: string; readonly failure: OwnedContentPageFailure | null }>({ scope, failure: null });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     scopeRef.current = scope;
+    return () => { scopeRef.current = "closed"; };
   }, [scope]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true;
     paginationInFlight.current = false;
     paginationOwner.current = null;
-    if (session.status !== "authenticated") return () => { active = false; };
+    setSnapshot({ scope, state: { status: "loading" } });
+    if (!activity.active || session.status !== "authenticated") return () => { active = false; };
     void ownedContent.listPublicationPage({ limit: 20 }).then((read) => {
       if (!active || scopeRef.current !== scope) return;
       const page=read.value,authority={requestId:read.requestId,traceId:read.traceId};
@@ -65,10 +71,11 @@ export function useOwnedContentPublications() {
         : { status: failure.status, message: failure.message, code: failure.code, traceId: failure.traceId, retryable: failure.retryable } });
     });
     return () => { active = false; };
-  }, [scope, session.status]);
+  }, [activity.active, ownedContent, scope, session.status]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const loadMore = useCallback(() => {
+    if (!isActive() || scopeRef.current !== scope) return;
     if (session.status !== "authenticated" || snapshot.scope !== scope || snapshot.state.status !== "content" || !snapshot.state.nextCursor || snapshot.state.capped || paginationInFlight.current) return;
     const requestedScope = scope;
     const cursor = snapshot.state.nextCursor;
@@ -100,7 +107,7 @@ export function useOwnedContentPublications() {
         paginationOwner.current = null;
       }
     });
-  }, [scope, session.status, snapshot]);
+  }, [isActive, ownedContent, scope, session.status, snapshot]);
   const acceptAuthoritative = useCallback((publication: OwnedContentPublication,authority:OwnedContentReadEvidence) => {
     authorityRevision.current+=1;
     setSnapshot((current) => {

@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, useContext, type ReactNode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nativeEvents } from "./native-test-boundary";
@@ -9,9 +9,11 @@ const harness = vi.hoisted(() => ({
   data: new Map<string, string>(),
   writeGate: null as Promise<void> | null,
   consumeGate: null as Promise<void> | null,
+  readCount: 0,
+  gateAt: 0,
 }));
 function stub(name: string) { return (props: Record<string, unknown>) => {
-  harness.props[name] = props;
+  harness.props[name] = { ...props, focused: useContext(ScreenFocusContext) };
   return createElement("div", { "data-screen": name });
 }; }
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({
@@ -21,7 +23,11 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({
 vi.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
   isAvailableAsync: async () => true,
-  getItemAsync: async (key: string) => { await harness.consumeGate; return harness.data.get(key) ?? null; },
+  getItemAsync: async (key: string) => {
+    harness.readCount++;
+    if (harness.readCount === harness.gateAt) await harness.consumeGate;
+    return harness.data.get(key) ?? null;
+  },
   setItemAsync: async (key: string, value: string) => { await harness.writeGate; harness.data.set(key, value); },
   deleteItemAsync: async (key: string) => { harness.data.delete(key); },
 }));
@@ -50,6 +56,7 @@ vi.mock("../src/shared/ui/BottomEntryBar", () => ({ BottomEntryBar: stub("bar") 
 vi.mock("../src/shared/ui/NavigationStatusNotice", () => ({ NavigationStatusNotice: stub("notice") }));
 
 import App from "../App";
+import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
 const accountA = "synthetic-session-account-A";
 const accountB = "synthetic-session-account-B";
 const order = "80000000-0000-4000-8000-000000000023";
@@ -62,9 +69,10 @@ async function link(url: string) { act(() => { nativeEvents.url?.({ url }); }); 
 beforeEach(() => {
   harness.session = { status: "signed-out", sessionBinding: null, operation: null };
   harness.props = {}; harness.data.clear(); harness.writeGate = null; harness.consumeGate = null;
+  harness.readCount = 0; harness.gateAt = 0;
   nativeEvents.initialUrl = null;
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("clears A's root route and order selection at logout start, then B cannot inherit them", async () => {
   harness.session = { status: "authenticated", sessionBinding: accountA, operation: null };
@@ -102,6 +110,15 @@ it("resumes an anonymous protected link after login even when secure storage fin
   invoke("commerce", "onBack"); expect(view.container.querySelector('[data-screen="orders"]')).not.toBeNull();
 });
 
+it("resumes the once-claimed anonymous cold-start link through secure continuation storage", async () => {
+  nativeEvents.initialUrl = orderUrl;
+  const view = render(<App />); await flush();
+  expect(view.container.querySelector('[data-screen="account"]')).not.toBeNull();
+  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />); await flush();
+  expect(harness.props.commerce?.selectedOrderId).toBe(order);
+  expect(harness.data.size).toBe(0);
+});
+
 it("rejects an A-bound continuation after switching to B", async () => {
   harness.session = { status: "unverified", sessionBinding: accountA, operation: null };
   const view = render(<App />); await flush(); await link(orderUrl);
@@ -111,12 +128,56 @@ it("rejects an A-bound continuation after switching to B", async () => {
   expect(harness.data.size).toBe(0);
 });
 
+it("discards a secure continuation receipt that resolves after A has been replaced by B", async () => {
+  const view = render(<App />); await flush(); await link(orderUrl);
+  let finish!: () => void;
+  harness.consumeGate = new Promise(resolve => { finish = resolve; });
+  harness.gateAt = harness.readCount + 2;
+  harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />); await flush();
+  expect(harness.readCount).toBe(harness.gateAt);
+  harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />);
+  finish(); await flush();
+  expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+  expect(harness.data.size).toBe(0);
+});
+
 it("does not replay an already handled initial URL across logout/login", async () => {
+  vi.useFakeTimers();
   nativeEvents.initialUrl = orderUrl;
   harness.session = { status: "authenticated", sessionBinding: accountA, operation: null };
   const view = render(<App />); await flush();
   expect(harness.props.commerce?.selectedOrderId).toBe(order);
+  await act(async () => { await vi.advanceTimersByTimeAsync(1501); });
+  await link("fcztcx://app/market");
   harness.session = { status: "signed-out", sessionBinding: null, operation: null }; view.rerender(<App />); await flush();
   harness.session = { status: "authenticated", sessionBinding: accountB, operation: null }; view.rerender(<App />); await flush();
   expect(view.container.querySelector('[data-screen="commerce"]')).toBeNull();
+});
+
+for (const operation of ["refresh", "update-profile"]) {
+  it(`continues the actual pending SecureStore consume through ${operation}`, async () => {
+    const view = render(<App />); await flush(); await link(orderUrl);
+    let finish!: () => void;
+    harness.consumeGate = new Promise(resolve => { finish = resolve; });
+    harness.gateAt = harness.readCount + 2;
+    harness.session = { status: "authenticated", sessionBinding: accountA, operation: null }; view.rerender(<App />); await flush();
+    expect(harness.readCount).toBe(harness.gateAt);
+    harness.session = { ...harness.session, operation }; view.rerender(<App />); await flush();
+    finish(); await flush();
+    expect(harness.props.commerce?.selectedOrderId).toBe(order);
+    expect(harness.data.size).toBe(0);
+    harness.session = { ...harness.session, operation: null }; view.rerender(<App />); await flush();
+    expect(view.container.querySelector('[data-screen="commerce"]')).not.toBeNull();
+  });
+}
+
+it("keeps the main screen mounted but unfocused and inaccessible under detail, then restores focus on back", async () => {
+  const view = render(<App />); await flush();
+  expect(harness.props.discover?.focused).toBe(true);
+  invoke("discover", "onOpenProduct", "server-product");
+  expect(view.container.querySelector('[data-screen="discover"]')).not.toBeNull();
+  expect(harness.props.discover?.focused).toBe(false);
+  expect(view.container.querySelector('[data-hidden="true"][data-accessibility="no-hide-descendants"]')).not.toBeNull();
+  invoke("product", "onBack");
+  expect(harness.props.discover?.focused).toBe(true);
 });

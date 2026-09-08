@@ -4423,7 +4423,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(createScreen, /accessibilityLabel="关闭创作面板" accessibilityRole="button"/);
   assert.match(createScreen, /<KeyboardAvoidingView accessibilityViewIsModal/);
   assert.match(createPanels, /<View accessibilityViewIsModal style=\{styles\.fullPanel\}>/);
-  assert.match(app, /<View pointerEvents=\{activeRoute \? "none" : "auto"\} style=\{styles\.screen\}>/);
+  assert.match(app, /<View pointerEvents=\{activeRoute \? "none" : "auto"\} accessibilityElementsHidden=\{Boolean\(activeRoute\)\} importantForAccessibility=\{activeRoute \? "no-hide-descendants" : "auto"\} style=\{styles\.screen\}>/);
   assert.match(app, /detailScreen: \{ \.\.\.StyleSheet\.absoluteFill, zIndex: 10/);
   assert.match(accountWrites, /accessibilityLabel=\{props\.accessibilityLabel \?\? label\}/);
   assert.match(content, /accessibilityLabel="搜索作品、商品、店铺或创作者"/);

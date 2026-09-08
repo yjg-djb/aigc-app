@@ -22,6 +22,7 @@ import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
+import { ScreenFocusContext } from "./src/platform/navigation/ScreenFocus.tsx";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
 import {
@@ -58,22 +59,30 @@ function ConsumerSessionNavigation() {
   const owner = session.operation === "sign-out" ? "signing-out" : session.sessionBinding;
   // A key change clears routes, selections, local drafts and child request scopes in one commit.
   // The secure continuation store is deliberately outside this account-owned subtree.
-  const replayGuard = useRef(new ConsumerLinkReplayGuard()).current;
-  const linkStorage = useRef(createProtectedLinkOperations({ clearProtectedLinkContinuation, consumeProtectedLinkContinuation, readProtectedLinkContinuation, storeProtectedLinkContinuation })).current;
+  const [replayGuard] = useState(() => new ConsumerLinkReplayGuard());
+  const [linkStorage] = useState(() => createProtectedLinkOperations({ clearProtectedLinkContinuation, consumeProtectedLinkContinuation, readProtectedLinkContinuation, storeProtectedLinkContinuation }));
   const initialUrl = useRef<Promise<string | null> | null>(null);
+  const initialUrlClaimed = useRef(false);
   const readInitialUrl = useCallback(() => {
     initialUrl.current ??= Linking.getInitialURL();
     return initialUrl.current;
   }, []);
-  return <ConsumerApp key={owner ?? "anonymous"} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} />;
+  const claimInitialUrl = useCallback(() => {
+    if (initialUrlClaimed.current) return false;
+    initialUrlClaimed.current = true;
+    return true;
+  }, []);
+  return <ConsumerApp key={owner ?? "anonymous"} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} />;
 }
 
-function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
+function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl, claimInitialUrl }: {
   readonly linkReplayGuard: ConsumerLinkReplayGuard;
   readonly linkStorage: ReturnType<typeof createProtectedLinkOperations>;
   readonly readInitialUrl: () => Promise<string | null>;
+  readonly claimInitialUrl: () => boolean;
 }) {
   const session = useMobileSession();
+  const signingOut = session.operation === "sign-out";
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
@@ -244,7 +253,7 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
   }, [clearProtectedLinkState, linkReplayGuard, linkStorage, reportContinuationStorageFailure, resumeProtectedLink]);
 
   useEffect(() => {
-    if (session.operation === "sign-out") return;
+    if (signingOut) return;
     const continuation = resolveConsumerProtectedLinkContinuation(pendingProtectedLink, session.status);
     if (continuation.status !== "ready" || continuationInFlight.current === continuation.pending.rawUrl) return;
     continuationInFlight.current = continuation.pending.rawUrl;
@@ -278,11 +287,14 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
         continuationInFlight.current = null;
         reportContinuationStorageFailure();
       });
-    return () => { active = false; };
-  }, [linkStorage, pendingProtectedLink, reportContinuationStorageFailure, resumeProtectedLink, session.operation, session.sessionBinding, session.status]);
+    return () => {
+      active = false;
+      if (continuationInFlight.current === continuation.pending.rawUrl) continuationInFlight.current = null;
+    };
+  }, [linkStorage, pendingProtectedLink, reportContinuationStorageFailure, resumeProtectedLink, signingOut, session.sessionBinding, session.status]);
 
   useEffect(() => {
-    if (session.operation === "sign-out") return;
+    if (signingOut) return;
     let active = true;
     void (async () => {
       try {
@@ -298,7 +310,7 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
       }
       try {
         const url = await readInitialUrl();
-        if (active && url) await handleIncomingUrl(url);
+        if (active && url && claimInitialUrl()) await handleIncomingUrl(url);
       } catch {
         if (active) {
           setNavigationNotice({
@@ -313,7 +325,7 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
       active = false;
       linkSubscription.remove();
     };
-  }, [handleIncomingUrl, linkStorage, readInitialUrl, reportContinuationStorageFailure, session.operation === "sign-out"]);
+  }, [claimInitialUrl, handleIncomingUrl, linkStorage, readInitialUrl, reportContinuationStorageFailure, signingOut]);
 
   useEffect(() => {
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -372,8 +384,8 @@ function ConsumerApp({ linkReplayGuard, linkStorage, readInitialUrl }: {
         backgroundColor={immersive ? colors.ink : colors.canvas}
       />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
-        <View pointerEvents={activeRoute ? "none" : "auto"} style={styles.screen}>
-          {mainScreen}
+        <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
+          <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
         </View>
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
         {!activeRoute ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
