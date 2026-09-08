@@ -49,6 +49,29 @@ class FileBoundariesV2(LEGACY_TESTS.FileBoundaries):
         self.temp = tempfile.TemporaryDirectory(prefix="kit-test-v2-", dir=self.base)
         self.directory = Path(self.temp.name)
 
+    def test_file_replacement_during_read_is_rejected(self):
+        if os.name != "nt":
+            return super().test_file_replacement_during_read_is_rejected()
+        path = self.directory / "public"
+        path.write_bytes(b"original")
+        initial = path.stat()
+        # Fast same-length Windows writes can share a visible timestamp. Anchor
+        # the fixture earlier so this test deterministically changes metadata.
+        os.utime(path, ns=(initial.st_atime_ns, initial.st_mtime_ns - 2_000_000_000))
+        original_read, changed = KIT.os.read, False
+
+        def replace(handle, amount):
+            nonlocal changed
+            raw = original_read(handle, amount)
+            if not changed:
+                changed = True
+                path.write_bytes(b"modified")
+            return raw
+
+        with mock.patch.object(KIT.os, "read", side_effect=replace):
+            with self.assertRaisesRegex(KIT.KitError, "FILE_CHANGED"):
+                KIT.read_file(path)
+
     def test_assembly_receive_and_independent_standalone_verifier(self):
         output = self.directory / "kit-v2"
         report = KIT.assemble(OPS, OPS / "runtime-public", output)
