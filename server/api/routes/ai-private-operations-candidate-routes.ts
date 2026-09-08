@@ -1,10 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { PrivateOwnershipBlockPage } from "../../context/ai-private-operations.ts";
 
 interface Principal { readonly accountId: string; readonly role: string; readonly assuranceLevel: string | null; }
 interface Dependencies<P extends Principal> {
   readonly operations: {
-    ownershipBlocks(principal: P, limit: number, after: string | null): Promise<PrivateOwnershipBlockPage>;
+    ownershipBlocks(principal: P, limit: number, after: string | null): Promise<unknown>;
     list(principal: P, limit: number, after: string | null): Promise<unknown>;
     read(principal: P, id: string): Promise<unknown>;
     review(principal: P, id: string, key: string, revision: string, note: string): Promise<unknown>;
