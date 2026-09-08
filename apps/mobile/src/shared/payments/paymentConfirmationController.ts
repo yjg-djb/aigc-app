@@ -25,7 +25,7 @@ export type PaymentConfirmationOptions = {
   readonly adapter?: PhysicalPaymentAdapter;
   /** Explicit candidate wiring; neither configuration nor this controller grants native admission. */
   readonly wechatpay?: { readonly appId: string; readonly merchantId: string };
-  readonly alipay?: { readonly appId: string; readonly sellerId: string; readonly notifyUrl: string };
+  readonly alipay?: { readonly appId: string; readonly sellerId: string; readonly notifyUrl: string; readonly actionRoute?: "alipay-candidate" | "physical-commerce-candidate" };
   readonly maximumPolls?: number;
   readonly nativeReturnTimeoutMs?: number;
   readonly wait?: (delayMs: number, signal: AbortSignal) => Promise<void>;

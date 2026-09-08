@@ -5,6 +5,7 @@ import { decodeAlipayAction, type AlipayActionRead } from "./alipayActionDecoder
 
 interface PaymentReads { recoverIntent(reference: PaymentIntentReference): Promise<RecoveredPaymentIntent>; }
 interface Options {
+  readonly actionRoute?: "alipay-candidate" | "physical-commerce-candidate";
   readonly appId: string; readonly sellerId: string; readonly notifyUrl: string; readonly sessionBinding: string;
   currentSessionBinding(): string | null;
   readonly now?: () => number;
@@ -15,6 +16,9 @@ const unavailable = (): AlipayActionRead => ({ status: "reconciliation_required"
 /** Candidate only: single API client, no credential cache, persistence or native SDK invocation. */
 export function createAlipayActionRepository(client: MobileApiClient, payments: PaymentReads, options: Options) {
   const { appId, sellerId, notifyUrl, sessionBinding, currentSessionBinding } = options, now = options.now ?? Date.now;
+  const route = options.actionRoute ?? "alipay-candidate";
+  if (route !== "alipay-candidate" && route !== "physical-commerce-candidate") throw mismatch();
+  const actionPath = route === "physical-commerce-candidate" ? "app-action" : "alipay-app-action";
   let url: URL; try { url = new URL(notifyUrl); } catch { throw mismatch(); }
   if (typeof appId !== "string" || typeof sellerId !== "string" || !/^[0-9]{16,32}$/u.test(appId) || !/^2088[0-9]{12}$/u.test(sellerId) || url.protocol !== "https:" || url.href !== notifyUrl || url.username || url.password || url.search || url.hash || notifyUrl.length > 255
     || typeof sessionBinding !== "string" || sessionBinding.length < 16 || typeof currentSessionBinding !== "function" || typeof now !== "function") throw mismatch();
@@ -40,7 +44,7 @@ export function createAlipayActionRepository(client: MobileApiClient, payments: 
       const attempt = original.attempt;
       const binding = { appId, sellerId, notifyUrl, orderId: reference.orderId, attemptId: attempt.id, idempotencyKey: reference.idempotencyKey,
         providerPaymentId: attempt.providerPaymentId!, amountMinor: attempt.amountMinor, currency: attempt.currency, orderDueAt: original.authority.order.paymentDueAt! };
-      const response = await client.request<unknown>(`/api/orders/${reference.orderId}/payment-intents/by-idempotency/${reference.idempotencyKey}/alipay-app-action`,
+      const response = await client.request<unknown>(`/api/orders/${reference.orderId}/payment-intents/by-idempotency/${reference.idempotencyKey}/${actionPath}`,
         { auth: "required", replayPolicy: "never", headers: { "Cache-Control": "no-store" }, assertSessionBinding: assertSession });
       assertSession(); const parsed = decodeAlipayAction(response, binding, now()); if (parsed.status !== "ready") return parsed;
       const latest = await payments.recoverIntent(reference); assertSession(); bind(latest, reference);

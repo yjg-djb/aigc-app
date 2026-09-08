@@ -1,0 +1,122 @@
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PhysicalPaymentAdapter, PhysicalPaymentReturn } from "../src/platform/payments/physicalPaymentAdapter.ts";
+import { createPaymentConfirmationController } from "../src/shared/payments/paymentConfirmationController.ts";
+import { createPhysicalCommercePaymentRuntime, paymentRuntime } from "../src/shared/payments/paymentRuntime.ts";
+import { physicalCommerceMobileFixture, deferred } from "../../../tests/fixtures/physical-commerce-mobile.ts";
+
+// Only the default, closed application's API import is replaced. Injected typed client executes real HTTP.
+vi.mock("../src/shared/api/mobileApi.ts", () => ({ mobileApi: { request() { throw new Error("Default API must not be used"); }, requestWithMetadata() { throw new Error("Default API must not be used"); } } }));
+import { useOrderPaymentStatus } from "../src/features/commerce/useOrderPaymentStatus.ts";
+
+const url = process.env.PHYSICAL_D3_DATABASE_URL;
+const suite = url ? describe : describe.skip;
+let fixture: Awaited<ReturnType<typeof physicalCommerceMobileFixture>> | undefined;
+const controllers: ReturnType<typeof createPaymentConfirmationController>[] = [];
+afterEach(async () => { cleanup(); controllers.splice(0).forEach(controller => controller.dispose()); await fixture?.close(); fixture = undefined; });
+async function setup() { fixture = await physicalCommerceMobileFixture(url!); return fixture; }
+function native() {
+  const returned = deferred<PhysicalPaymentReturn>();
+  const launchWechatpay = vi.fn<NonNullable<PhysicalPaymentAdapter["launchWechatpay"]>>(() => returned.promise);
+  const launchAlipay = vi.fn<NonNullable<PhysicalPaymentAdapter["launchAlipay"]>>(() => returned.promise);
+  const adapter: PhysicalPaymentAdapter = { availability: () => ({ status: "available" }), launch: async () => { throw new Error("Synthetic reference fallback forbidden"); }, launchWechatpay, launchAlipay };
+  return { adapter, returned, launchWechatpay, launchAlipay };
+}
+function controller(s: Awaited<ReturnType<typeof setup>>, orderId: string, adapter: PhysicalPaymentAdapter) {
+  const value = createPaymentConfirmationController({ ...s.runtime(adapter), client: s.client, orderId, sessionBinding: s.binding()!, currentSessionBinding: s.binding, maximumPolls: 0 });
+  controllers.push(value); return value;
+}
+suite.sequential("D3 mobile controller and actual hook to unified candidate HTTP/PG (synthetic native/provider)", () => {
+  it("candidate opt-in does not grant native availability and main runtime stays closed", async () => {
+    const s = await setup(), orderId = await s.order();
+    expect(createPhysicalCommercePaymentRuntime()).toBe(paymentRuntime);
+    const runtime = createPhysicalCommercePaymentRuntime(s.config, { client: s.client, adapter: paymentRuntime.adapter! });
+    const hook = renderHook(() => useOrderPaymentStatus(orderId, s.binding(), runtime));
+    await waitFor(() => expect(hook.result.current.state.authority?.order.id).toBe(orderId));
+    expect(hook.result.current.wechatpayAvailable).toBe(false); expect(hook.result.current.alipayAvailable).toBe(false);
+    act(() => hook.result.current.begin("alipay"));
+    await waitFor(() => expect(hook.result.current.state.phase).toBe("unavailable"));
+    expect(s.requests.every(request => request.method === "GET")).toBe(true);
+  });
+  it.each(["wechatpay", "alipay"] as const)("actual hook explicitly starts %s via fixed unified action route and waits for authoritative collection", async provider => {
+    const s = await setup(), orderId = await s.order(), n = native(), runtime = s.runtime(n.adapter);
+    const hook = renderHook(() => useOrderPaymentStatus(orderId, s.binding(), runtime));
+    await waitFor(() => expect(hook.result.current.state.phase).toBe("paused"));
+    expect(s.requests.every(request => request.method === "GET")).toBe(true);
+    act(() => hook.result.current.begin(provider));
+    const launch = provider === "wechatpay" ? n.launchWechatpay : n.launchAlipay;
+    await waitFor(() => expect(launch).toHaveBeenCalledTimes(1));
+    expect((await s.repositories.payments.authority(s.principal.accountId, orderId))?.order.paymentStatus).toBe("unpaid");
+    expect(hook.result.current.state.phase).toBe("launching");
+    expect(s.requests.filter(request => request.path.endsWith("/app-action"))).toHaveLength(1);
+    expect(s.requests.some(request => request.path.endsWith("/alipay-app-action"))).toBe(false);
+    const recovery = hook.result.current.getRecoveryReference()!;
+    expect(recovery.intent.provider).toBe(provider);
+    expect(JSON.stringify(recovery)).not.toMatch(/orderString|prepayId|parameters|signature/);
+    await act(async () => { n.returned.resolve({ status: "returned" }); });
+    await waitFor(() => expect(hook.result.current.state.phase).toBe("settled"));
+    expect(s.requests.filter(request => request.path.endsWith("/payment/refresh"))).toHaveLength(1);
+    expect(hook.result.current.state.authority?.order.paymentStatus).toBe("paid");
+    expect(s.requests.filter(request => request.method === "POST" && request.path.endsWith("/payment-intents"))).toHaveLength(1);
+  });
+  it.each(["wechatpay", "alipay"] as const)("%s synthetic native returned cannot mark an uncollected order paid", async provider => {
+    const s = await setup(), orderId = await s.order(), n = native();
+    s.wx.setTradeState("NOTPAY"); s.ali.setState("WAIT_BUYER_PAY");
+    const value = controller(s, orderId, n.adapter), started = value.begin(provider);
+    await waitFor(() => expect(provider === "wechatpay" ? n.launchWechatpay : n.launchAlipay).toHaveBeenCalledTimes(1));
+    n.returned.resolve({ status: "returned" }); expect(await started).toBe("paused");
+    expect(value.getState()).toMatchObject({ lastReturn: "returned", authority: { order: { paymentStatus: "unpaid" } } });
+    expect((await s.repositories.payments.authority(s.principal.accountId, orderId))?.order.paymentStatus).toBe("unpaid");
+  });
+  it.each(["wechatpay", "alipay"] as const)("%s lost creation response reconstructs actual hook with original channel/key and no second launch", async provider => {
+    const s = await setup(), orderId = await s.order(), n = native(), first = controller(s, orderId, n.adapter);
+    s.loseCreateResponse(); expect(await first.begin(provider)).toBe("paused");
+    const recovery = first.getRecoveryReference()!; expect(recovery.creationUnconfirmed).toBe(true);
+    const before = s.requests.length; first.dispose(); s.restartServerCandidate();
+    const runtime = s.runtime(n.adapter), hook = renderHook(() => useOrderPaymentStatus(orderId, s.binding(), runtime, recovery));
+    await waitFor(() => expect(hook.result.current.state.reference?.idempotencyKey).toBe(recovery.intent.idempotencyKey));
+    await waitFor(() => expect(hook.result.current.state.attempt?.provider).toBe(provider));
+    act(() => hook.result.current.pause());
+    expect(s.requests.slice(before).every(request => request.method === "GET")).toBe(true);
+    expect(hook.result.current.getRecoveryReference()?.intent).toEqual(recovery.intent);
+    expect(n.launchWechatpay).not.toHaveBeenCalled(); expect(n.launchAlipay).not.toHaveBeenCalled();
+    expect((await s.repositories.payments.authority(s.principal.accountId, orderId))?.attempts).toHaveLength(1);
+  });
+  it.each(["wechatpay", "alipay"] as const)("%s delayed action is discarded when the hook account changes", async provider => {
+    const s = await setup(), orderId = await s.order(), n = native(), runtime = s.runtime(n.adapter), gate = s.holdAction();
+    const hook = renderHook(({ binding }) => useOrderPaymentStatus(orderId, binding, runtime), { initialProps: { binding: s.binding() } });
+    await waitFor(() => expect(hook.result.current.state.phase).toBe("paused"));
+    act(() => hook.result.current.begin(provider)); await gate.entered.promise;
+    s.switchAccount(); hook.rerender({ binding: s.binding() });
+    await act(async () => { gate.release.resolve(); });
+    await waitFor(() => expect(hook.result.current.state.failure).not.toBeNull());
+    expect(hook.result.current.state.authority).toBeNull(); expect(hook.result.current.getRecoveryReference()).toBeNull();
+    expect(n.launchWechatpay).not.toHaveBeenCalled(); expect(n.launchAlipay).not.toHaveBeenCalled();
+  });
+  it.each(["wechatpay", "alipay"] as const)("%s delayed action cannot cross server session revocation", async provider => {
+    const s = await setup(), orderId = await s.order(), n = native(), gate = s.holdAction(), value = controller(s, orderId, n.adapter);
+    const started = value.begin(provider); await gate.entered.promise; s.revoke(); gate.release.resolve();
+    expect(await started).toBe("paused"); expect(value.getState().failure?.code).toBe("SESSION_REVOKED");
+    expect(n.launchWechatpay).not.toHaveBeenCalled(); expect(n.launchAlipay).not.toHaveBeenCalled();
+    expect(value.getState().authority?.order.paymentStatus).toBe("unpaid");
+  });
+  it.each(["wechatpay", "alipay"] as const)("%s mismatched configured merchant is rejected before native handoff", async provider => {
+    const s = await setup(), orderId = await s.order(), n = native();
+    const config = provider === "wechatpay" ? { ...s.config, wechatpay: { ...s.config.wechatpay, merchantId: "1999999999" } }
+      : { ...s.config, alipay: { ...s.config.alipay, sellerId: "2088999999999999" } };
+    const runtime = createPhysicalCommercePaymentRuntime(config, { client: s.client, adapter: n.adapter });
+    const value = createPaymentConfirmationController({ ...runtime, client: s.client, orderId, sessionBinding: s.binding()!, currentSessionBinding: s.binding, maximumPolls: 0 }); controllers.push(value);
+    expect(await value.begin(provider)).toBe("paused");
+    expect(value.getState().failure).not.toBeNull(); expect(n.launchWechatpay).not.toHaveBeenCalled(); expect(n.launchAlipay).not.toHaveBeenCalled();
+    expect((await s.repositories.payments.authority(s.principal.accountId, orderId))?.order.paymentStatus).toBe("unpaid");
+  });
+  it("replacing runtime for the same account discards the old in-flight parameters", async () => {
+    const s = await setup(), orderId = await s.order(), n = native(), runtime = s.runtime(n.adapter), gate = s.holdAction();
+    const hook = renderHook(({ runtime: current }) => useOrderPaymentStatus(orderId, s.binding(), current), { initialProps: { runtime } });
+    await waitFor(() => expect(hook.result.current.state.phase).toBe("paused")); act(() => hook.result.current.begin("alipay")); await gate.entered.promise;
+    const closed = { ...paymentRuntime, client: s.client }; hook.rerender({ runtime: closed });
+    await act(async () => { gate.release.resolve(); });
+    await waitFor(() => expect(hook.result.current.state.phase).toBe("paused"));
+    expect(hook.result.current.getRecoveryReference()).toBeNull(); expect(hook.result.current.alipayAvailable).toBe(false); expect(n.launchAlipay).not.toHaveBeenCalled();
+  });
+});
