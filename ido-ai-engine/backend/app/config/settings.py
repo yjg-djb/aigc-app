@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://ido:ido_dev_password@localhost:5432/ido_ai"
     redis_url: str = "redis://localhost:6379/0"
     dependency_connect_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
+    task_store_backend: Literal["memory", "postgres"] = "memory"
+    task_service_token: SecretStr | None = None
     healthcheck_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
 
     openai_api_key: SecretStr | None = None

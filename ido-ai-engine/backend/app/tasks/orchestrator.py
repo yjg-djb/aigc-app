@@ -11,7 +11,8 @@ from app.schemas.tasks import (
     TaskTraceEvent,
     TaskTraceResponse,
 )
-from app.tasks.store import TaskStore
+from app.tasks.store import TaskStore, TaskVersionConflictError
+from app.tasks.submissions import TaskSubmissionKey, TaskSubmissionLookup, submission_for
 from app.workflows.engine import WorkflowEngine
 from app.workflows.progress import reset_progress_callback, set_progress_callback
 
@@ -31,7 +32,14 @@ class TaskOrchestrator:
             root = root.__cause__
         return type(root).__name__
 
-    async def submit(self, request: CreateTaskRequest) -> TaskResponse:
+    async def submit(
+        self,
+        request: CreateTaskRequest,
+        *,
+        idempotency_key: str | None = None,
+        operation: str = "tasks.create",
+        request_sha256: str | None = None,
+    ) -> TaskResponse:
         now = datetime.now(UTC)
         task = TaskResponse(
             task_id=uuid4(),
@@ -39,11 +47,6 @@ class TaskOrchestrator:
             status=TaskStatus.QUEUED,
             created_at=now,
             updated_at=now,
-        )
-        await self._store.create(task)
-        await self._store.append_trace(
-            task.task_id,
-            TaskTraceEvent(event_type="task_received", status=TaskStatus.QUEUED),
         )
         task_context = AgentContext(
             task_id=task.task_id,
@@ -54,8 +57,15 @@ class TaskOrchestrator:
             metadata=request.metadata,
         )
         task = task.model_copy(update={"context": task_context})
-        task = await self._store.save(task)
-        return task.model_copy(deep=True)
+        submission = (
+            submission_for(request, task.workflow, operation, idempotency_key, request_sha256)
+            if idempotency_key is not None
+            else None
+        )
+        return await self._store.create(task, submission)
+
+    async def find_submission(self, key: TaskSubmissionKey) -> TaskSubmissionLookup:
+        return await self._store.find_submission(key)
 
     async def execute(self, task_id: UUID) -> TaskResponse:
         task = await self._store.get(task_id)
@@ -68,11 +78,13 @@ class TaskOrchestrator:
         task = task.model_copy(
             update={"status": TaskStatus.RUNNING, "updated_at": datetime.now(UTC)}
         )
-        task = await self._store.save(task)
-        await self._store.append_trace(
-            task_id,
-            TaskTraceEvent(event_type="workflow_started", status=TaskStatus.RUNNING),
-        )
+        try:
+            task = await self._store.save(
+                task, TaskTraceEvent(event_type="workflow_started", status=TaskStatus.RUNNING)
+            )
+        except TaskVersionConflictError:
+            # Another executor claimed this exact task. Never run the graph twice.
+            return await self._store.get(task_id)
 
         async def record_progress(
             event_type: str,
@@ -101,20 +113,6 @@ class TaskOrchestrator:
 
         try:
             workflow_result = await self._workflow_engine.run(context, str(task_id))
-            task = task.model_copy(
-                update={
-                    "status": TaskStatus.COMPLETED,
-                    "context": workflow_result.context,
-                    "result": workflow_result.context.intermediate_results,
-                    "updated_at": datetime.now(UTC),
-                },
-                deep=True,
-            )
-            task = await self._store.save(task)
-            await self._store.append_trace(
-                task_id,
-                TaskTraceEvent(event_type="workflow_completed", status=TaskStatus.COMPLETED),
-            )
         except Exception as exc:
             snapshot = await self._workflow_engine.snapshot(str(task_id))
             task = task.model_copy(
@@ -131,18 +129,27 @@ class TaskOrchestrator:
                 },
                 deep=True,
             )
-            task = await self._store.save(task)
-            await self._store.append_trace(
-                task_id,
-                TaskTraceEvent(
-                    event_type="workflow_failed",
-                    status=TaskStatus.FAILED,
-                    data={"error_type": self._root_error_name(exc)},
-                ),
+            event = TaskTraceEvent(
+                event_type="workflow_failed",
+                status=TaskStatus.FAILED,
+                data={"error_type": self._root_error_name(exc)},
             )
+        else:
+            task = task.model_copy(
+                update={
+                    "status": TaskStatus.COMPLETED,
+                    "context": workflow_result.context,
+                    "result": workflow_result.context.intermediate_results,
+                    "updated_at": datetime.now(UTC),
+                },
+                deep=True,
+            )
+            event = TaskTraceEvent(event_type="workflow_completed", status=TaskStatus.COMPLETED)
         finally:
             reset_progress_callback(progress_token)
-        return task.model_copy(deep=True)
+        # A lost commit acknowledgement is a storage uncertainty, not a failed graph.
+        # Commit the terminal snapshot and trace together, outside the workflow catch.
+        return await self._store.save(task, event)
 
     async def status(self, task_id: UUID) -> TaskResponse:
         return await self._store.get(task_id)

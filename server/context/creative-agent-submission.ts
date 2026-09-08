@@ -51,6 +51,12 @@ export interface AgentSubmissionPort {
   createTask(userId:string,input:Record<string,unknown>):Promise<CreativeAgentTask>;
   task(taskId:string,signal?:AbortSignal):Promise<CreativeAgentTask>;
 }
+export interface AgentSubmissionLookupPort {
+  readonly submissionScope:string|null;
+  findSubmission(userId:string,projectId:string,idempotencyKey:string,signal?:AbortSignal):Promise<{
+    readonly task:CreativeAgentTask;readonly requestFingerprint:string;
+  }|null>;
+}
 export function agentSubmissionError(code:string,status=409):Error {
   return aiGenerationError("创作任务提交状态需要核对",status,code);
 }

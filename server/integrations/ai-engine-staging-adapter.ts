@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { aiGenerationError,requireAiUuid } from "../context/ai-generation.ts";
 import { captureCreativeAgentCommand,normalizeCreativeAgentTask,requireCreativeAgentId,type CreativeAgentTask } from "./creative-agent-task.ts";
 import { createCreativeAgentRequest } from "./creative-agent-http.ts";
+import type { AgentSubmissionLookupPort } from "../context/creative-agent-submission.ts";
 
 type FetchLike=typeof fetch;
 type CreativeAgentAction="cancel"|"resume";
@@ -12,7 +13,7 @@ type AgentContract={
   readonly realUserTrafficAllowed:false;
   readonly capabilities:{readonly create:true;readonly query:true;readonly cancel:false;readonly resume:false};
 };
-export interface AiEngineStagingAdapter{
+export interface AiEngineStagingAdapter extends AgentSubmissionLookupPort{
   readonly submissionScope:string|null;
   contract():Promise<AgentContract>;
   preflightSubmission():Promise<void>;
@@ -30,7 +31,7 @@ function stagingDisabled():Error{return aiGenerationError("Creative Agent stagin
 export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetchImpl:FetchLike=fetch):AiEngineStagingAdapter{
   const isEnabled=enabled(environment.AI_ENGINE_ENABLED);
   if(enabled(environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED))throw aiGenerationError("Creative Agent staging 禁止真实用户流量",500,"AI_ENGINE_TRAFFIC_GATE_INVALID");
-  if(!isEnabled){return{submissionScope:null,async contract(){throw stagingDisabled();},async preflightSubmission(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
+  if(!isEnabled){return{submissionScope:null,async contract(){throw stagingDisabled();},async preflightSubmission(){throw stagingDisabled();},async createTask(){throw stagingDisabled();},async task(){throw stagingDisabled();},async findSubmission(){throw stagingDisabled();},async control(){throw stagingDisabled();}};}
 
   const contractVersion=String(environment.AI_ENGINE_CONTRACT_VERSION||DEFAULT_CONTRACT_VERSION).trim();
   const releaseScope=String(environment.AI_ENGINE_RELEASE_SCOPE||DEFAULT_RELEASE_SCOPE).trim();
@@ -45,6 +46,7 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
   const request=createCreativeAgentRequest({baseUrl,token,timeoutMs,fetcher:fetchImpl});
 
   let verifiedContract:Promise<AgentContract>|undefined;
+  let durableLookup=false;
   async function contract():Promise<AgentContract>{
     if(verifiedContract)return verifiedContract;
     const pending=(async():Promise<AgentContract>=>{
@@ -52,6 +54,8 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
       if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope||manifest.real_user_traffic_allowed!==false){
         throw aiGenerationError("Creative Agent 合同与 staging 门禁不匹配",502,"AI_ENGINE_CONTRACT_MISMATCH");
       }
+      const lookup=object(manifest.creative_submission_lookup);
+      durableLookup=lookup.version==="1.0.0"&&lookup.durable===true&&lookup.request_digest==="sha256_raw_http_body";
       return Object.freeze({contractVersion,schemaVersion:contractVersion,releaseScope,realUserTrafficAllowed:false,capabilities:Object.freeze({create:true,query:true,cancel:false,resume:false})});
     })();
     verifiedContract=pending;
@@ -84,6 +88,27 @@ export function createAiEngineStagingAdapter(environment:NodeJS.ProcessEnv=proce
       await waitForReadContract(signal);signal?.throwIfAborted();
       const response=await request(`/tasks/${encodeURIComponent(expectedTaskId)}`,{signal});signal?.throwIfAborted();
       return normalizeCreativeAgentTask(response,expectedTaskId);
+    },
+    async findSubmission(user:string,project:string,key:string,signal?:AbortSignal){
+      const userId=requireCreativeAgentId(user,"用户"),projectId=requireCreativeAgentId(project,"项目"),idempotencyKey=requireCreativeAgentId(key,"提交键");
+      signal?.throwIfAborted();await waitForReadContract(signal);signal?.throwIfAborted();
+      if(!durableLookup||!token)throw aiGenerationError("Creative Agent 尚未提供持久提交查询",501,"AI_ENGINE_CAPABILITY_UNAVAILABLE");
+      let response:unknown;
+      try{
+        response=await request(`/production/submissions/${encodeURIComponent(idempotencyKey)}?${new URLSearchParams({user_id:userId,project_id:projectId})}`,{signal});
+      }catch(error){
+        signal?.throwIfAborted();
+        if(error&&typeof error==="object"&&"code" in error&&error.code==="AI_ENGINE_TASK_NOT_FOUND")return null;
+        throw error;
+      }
+      signal?.throwIfAborted();const row=object(response),rawTask=object(row.task),context=object(rawTask.context);
+      if(row.user_id!==userId||row.project_id!==projectId||row.idempotency_key!==idempotencyKey||row.operation!=="production.create"
+        ||typeof row.request_sha256!=="string"||!/^[a-f0-9]{64}$/u.test(row.request_sha256)
+        ||context.user_id!==userId||context.project_id!==projectId||context.task_id!==rawTask.task_id)
+        throw aiGenerationError("Creative Agent 原提交记录不匹配",502,"AI_ENGINE_SUBMISSION_MISMATCH");
+      const task=normalizeCreativeAgentTask(rawTask);
+      if(!task.taskVersion)throw aiGenerationError("Creative Agent 原提交缺少存储版本",502,"AI_ENGINE_SUBMISSION_MISMATCH");
+      return Object.freeze({task,requestFingerprint:row.request_sha256});
     },
     async control(taskId:string,action:CreativeAgentAction):Promise<never>{requireAiUuid(taskId,"Agent 任务");throw aiGenerationError(`Creative Agent staging 不支持${action==="cancel"?"取消":"恢复"}任务`,501,"AI_ENGINE_CAPABILITY_UNAVAILABLE");},
   };

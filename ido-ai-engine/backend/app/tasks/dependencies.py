@@ -7,13 +7,25 @@ from app.agents.manager import AgentManager
 from app.agents.presentation import PresentationAgent
 from app.agents.validation import DesignValidationAgent
 from app.config.settings import get_settings
+from app.database.session import SessionFactory
 from app.image_generation.capture import configured_image_capture
 from app.memory.dependencies import get_creative_profile_service
 from app.models.dependencies import get_model_gateway
 from app.prompts.dependencies import get_prompt_manager
 from app.tasks.orchestrator import TaskOrchestrator
-from app.tasks.store import InMemoryTaskStore
+from app.tasks.postgres_store import PostgresTaskStore
+from app.tasks.store import InMemoryTaskStore, TaskStore
 from app.workflows.engine import WorkflowEngine
+
+
+@lru_cache
+def get_task_store() -> TaskStore:
+    settings = get_settings()
+    if settings.task_store_backend == "postgres":
+        return PostgresTaskStore(SessionFactory)
+    if settings.environment not in {"development", "test"}:
+        raise RuntimeError("deployed creative tasks require PostgreSQL storage")
+    return InMemoryTaskStore()
 
 
 @lru_cache
@@ -43,4 +55,4 @@ def get_task_orchestrator() -> TaskOrchestrator:
         )
     )
     engine = WorkflowEngine(manager)
-    return TaskOrchestrator(engine, InMemoryTaskStore())
+    return TaskOrchestrator(engine, get_task_store())
