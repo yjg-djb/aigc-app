@@ -1,3 +1,4 @@
+import { parallelPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -24,9 +25,9 @@ import { createPostgresPrivateCleanupRepository } from "../../server/storage/pos
 import { privateResultKey } from "../../server/context/ai-private-result.ts";
 
 // Dedicated entry: actual PG and S3 SDK; Agent/artifact/review/S3 HTTP remain synthetic.
-const url = process.env.C_STORAGE_TEST_DATABASE_URL;
+const url = process.env.C_STORAGE_TEST_DATABASE_URL ?? parallelPostgresUrl("storage-identity", process.env);
 describe.skipIf(!url).sequential("C private storage ownership", () => {
-if (url && !url.startsWith("postgresql://c_storage:c_synthetic_only@127.0.0.1:56432/")) throw Error("C_STORAGE_ISOLATED_DATABASE_REQUIRED");
+if (process.env.C_STORAGE_TEST_DATABASE_URL && !url!.startsWith("postgresql://c_storage:c_synthetic_only@127.0.0.1:56432/")) throw Error("C_STORAGE_ISOLATED_DATABASE_REQUIRED");
 let database: Database;
 let legacy: Awaited<ReturnType<typeof privateLifecycle>>;
 beforeAll(async () => {

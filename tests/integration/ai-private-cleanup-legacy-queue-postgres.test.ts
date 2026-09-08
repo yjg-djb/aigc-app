@@ -1,3 +1,4 @@
+import { parallelPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -9,13 +10,13 @@ import { createPostgresPrivateCleanupRepository, readPrivateCleanupOwnershipBloc
 import { createPostgresPrivateResultRepository } from "../../server/storage/postgres/ai-private-result-repository.ts";
 import { createPrivateCleanupService } from "../../server/orchestration/ai-private-cleanup-service.ts";
 
-const url = process.env.C_STORAGE_TEST_DATABASE_URL;
+const url = process.env.C_STORAGE_TEST_DATABASE_URL ?? parallelPostgresUrl("cleanup-legacy", process.env);
 describe.skipIf(!url).sequential("C legacy cleanup queue isolation", () => {
   let database: Database;
   const legacyIds: string[] = [];
   beforeAll(async () => {
-    if (!url?.startsWith("postgresql://c_storage:c_synthetic_only@127.0.0.1:56432/")) throw Error("C_STORAGE_ISOLATED_DATABASE_REQUIRED");
-    database = createPostgresDatabase({ connectionString: url });
+    if (process.env.C_STORAGE_TEST_DATABASE_URL && !url?.startsWith("postgresql://c_storage:c_synthetic_only@127.0.0.1:56432/")) throw Error("C_STORAGE_ISOLATED_DATABASE_REQUIRED");
+    database = createPostgresDatabase({ connectionString: url! });
     await applyPostgresMigrations(database, privateStorageCandidateMigrations.filter(m => !m.id.startsWith("0102_")));
     // Explicit synthetic legacy completed-state boundary, before identity migration. No clock/trigger alteration.
     for (let n = 0; n < 26; n++) {

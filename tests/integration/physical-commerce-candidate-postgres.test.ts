@@ -1,3 +1,4 @@
+import { parallelPostgresUrl } from "../fixtures/parallel-postgres-url.ts";
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
@@ -18,7 +19,7 @@ import { createPhysicalCommerceCandidateScheduler } from "../../server/orchestra
 import { paymentFingerprint } from "../../server/context/payment.ts";
 import { createPostgresPhysicalCommercePaymentRepository } from "../../server/storage/postgres/physical-commerce-candidate-payment-repository.ts";
 
-const databaseUrl = process.env.PHYSICAL_D_DATABASE_URL;
+const databaseUrl = process.env.PHYSICAL_D_DATABASE_URL ?? parallelPostgresUrl("physical-commerce", process.env);
 const suite = databaseUrl ? describe : describe.skip;
 const principal: IdentityPrincipal = { accountId: randomUUID(), subject: randomUUID(), issuer: "synthetic-d", email: null, displayName: "Synthetic D", avatarUrl: null, role: "consumer", assuranceLevel: "aal1", authenticationMethods: [] };
 const other = { ...principal, accountId: randomUUID(), subject: randomUUID() };

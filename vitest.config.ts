@@ -8,6 +8,8 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       'tests/e2e/**',
+      // Runs next in test:unit with its explicit native boundary and DOM renderer.
+      'apps/mobile/tests/**',
       '.pnpm-store/**',
       '**/apps/mobile/**/scripts/**/*.test.mjs',
     ],
