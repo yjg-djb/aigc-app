@@ -95,6 +95,21 @@ describe("owned display preparation",()=>{
     const h=preparation();h.resolve.mockResolvedValueOnce(h.source).mockResolvedValueOnce({...h.source,generationId:id});
     await expect(h.service.prepare(id,other,h.options.selection,id)).rejects.toMatchObject({code:"AI_DISPLAY_DESIGN_UNAVAILABLE"});
   });
+  it("allows only delivery reference rotation and uses the final reference",async()=>{
+    const h=preparation(),record=JSON.parse(h.source.recordJson);record.design_asset.url="https://media.example.test/refreshed";
+    h.resolve.mockResolvedValueOnce(h.source).mockResolvedValueOnce({...h.source,recordJson:JSON.stringify(record)});
+    const command=await h.service.prepare(id,other,h.options.selection,id);
+    expect(JSON.parse(command.body).design_asset.url).toBe(record.design_asset.url);
+  });
+  it.each(["brief","hash","review","asset-id"])("rejects changed %s while refreshing the reference",async field=>{
+    const h=preparation(),record=JSON.parse(h.source.recordJson);record.design_asset.url="https://media.example.test/refreshed";
+    if(field==="brief")record.design_brief.title="changed";
+    if(field==="hash")record.design_asset.sha256="b".repeat(64);
+    if(field==="review")record.visual_review_passed=false;
+    if(field==="asset-id")record.design_asset.asset_id=other;
+    h.resolve.mockResolvedValueOnce(h.source).mockResolvedValueOnce({...h.source,recordJson:JSON.stringify(record)});
+    await expect(h.service.prepare(id,other,h.options.selection,id)).rejects.toMatchObject({code:"AI_DISPLAY_DESIGN_UNAVAILABLE"});
+  });
   it("stops before IO when cancelled and after pending model resolution",async()=>{
     const h=preparation(),stopped=new AbortController();stopped.abort();
     await expect(h.service.prepare(id,other,h.options.selection,id,stopped.signal)).rejects.toThrow();expect(h.resolve).not.toHaveBeenCalled();

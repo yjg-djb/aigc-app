@@ -1,21 +1,9 @@
 import { aiGenerationError } from "../context/ai-generation.ts";
-import { captureDisplayAgentCommand,type DisplayAgentSelection } from "../context/display-agent-command.ts";
+import { captureDisplayAgentCommand,displayConfirmationSnapshot,type DisplayAgentSelection } from "../context/display-agent-command.ts";
 import { privateResultKey,type PrivateResultRepository } from "../context/ai-private-result.ts";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
-
-export interface ConfirmedDisplaySource {
-  readonly userId:string;readonly projectId:string;readonly generationId:string;
-  /** Immutable, server-authored Python ConfirmedDesignRecord, with a fresh asset reference. */
-  readonly recordJson:string;
-}
-export interface DisplayPreparationRepository {
-  /** Must enforce owner, active confirmation and source-version binding in storage. */
-  resolve(userId:string,confirmationId:string):Promise<ConfirmedDisplaySource|null>;
-}
-export interface DisplayModelResolver {
-  /** Resolves an approved system model or an owned authorized photo. Never a client URL. */
-  resolve(userId:string,modelId:string):Promise<{readonly url:string}|null>;
-}
+import type { DisplayPreparationRepository,DisplayModelResolver } from "../context/display-agent-preparation.ts";
+export type { ConfirmedDisplaySource,DisplayPreparationRepository,DisplayModelResolver } from "../context/display-agent-preparation.ts";
 function unavailable():Error{return aiGenerationError("该设计不可用于展示，请重新选择",404,"AI_DISPLAY_DESIGN_UNAVAILABLE");}
 
 /** Explicit preparation component. It does not create an upstream task, charge
@@ -43,15 +31,17 @@ export function createDisplayAgentPreparationService(confirmations:DisplayPrepar
         ||!("mime_type" in asset)||asset.mime_type!==authorized.contentType)throw unavailable();
       let model:Readonly<{url:string}>|null=null;
       if(chosenModel){model=await models.resolve(userId,chosenModel);signal?.throwIfAborted();if(!model)throw unavailable();}
-      const command=captureDisplayAgentCommand({userId,projectId,selection:chosen,confirmedRecordJson:original.recordJson,modelReferenceUrl:model?.url});
+      captureDisplayAgentCommand({userId,projectId,selection:chosen,confirmedRecordJson:original.recordJson,modelReferenceUrl:model?.url});
       // Recheck after media resolution; preparation cannot revive a deleted source.
       const current=await results.authorize(userId,generationId);signal?.throwIfAborted();
       if(current.userId!==userId||current.generationId!==generationId||current.objectKey!==authorized.objectKey
         ||current.sha256!==authorized.sha256||current.storageIdentity!==authorized.storageIdentity
         ||current.expiresAt!==authorized.expiresAt||current.byteLength!==authorized.byteLength||current.contentType!==authorized.contentType)throw unavailable();
       const latest=await confirmations.resolve(userId,confirmationId);signal?.throwIfAborted();
-      if(!latest||latest.userId!==userId||latest.projectId!==projectId||latest.generationId!==generationId||latest.recordJson!==original.recordJson)throw unavailable();
-      return command;
+      if(!latest||latest.userId!==userId||latest.projectId!==projectId||latest.generationId!==generationId
+        ||displayConfirmationSnapshot(latest.recordJson)!==displayConfirmationSnapshot(original.recordJson))throw unavailable();
+      // Use the final authorized reference, not one that may have expired while resolving media.
+      return captureDisplayAgentCommand({userId,projectId,selection:chosen,confirmedRecordJson:latest.recordJson,modelReferenceUrl:model?.url});
     },
   };
 }

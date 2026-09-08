@@ -44,6 +44,15 @@ export interface DisplayAgentSelection {
   readonly headline?:string;
 }
 
+/** Compare immutable confirmation data while allowing its delivery URL to rotate.
+ * No other metadata is dropped, including asset ID/hash, review flags or dates. */
+export function displayConfirmationSnapshot(serialized:string):string {
+  if(typeof serialized!=="string"||Buffer.byteLength(serialized)>512*1024)throw invalid();
+  let record:Record<string,unknown>;try{record=object(JSON.parse(serialized));}catch{throw invalid();}
+  const asset={...object(record.design_asset)};delete asset.url;delete asset.expires_at;
+  return JSON.stringify({...record,design_asset:asset});
+}
+
 /** Internal preparation only. confirmedRecordJson must come from the server's
  * authorized confirmation repository, never from an HTTP request body.
  * Asset references must be resolved by an owned media service immediately before

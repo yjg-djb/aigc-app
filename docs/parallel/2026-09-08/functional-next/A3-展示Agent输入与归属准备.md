@@ -2,6 +2,8 @@
 
 2026-09-08，独立分支下一批实现。对应 App 展示模块的 DisplayAgent（原引擎内部 PresentationAgent），不改变创作 Agent 的职责。
 
+后续接线更新见 [确认记录读取展示联调](./A1-A3-确认记录读取展示联调.md)：已补 PostgreSQL resolve，允许受控引用轮换；下文保留本批当时的完成边界。
+
 ## 已实现
 
 - `server/context/display-agent-command.ts`：按原引擎 CreatePresentationRequest 组装独立展示输入。保留完整 design_brief，核对确认 ID、来源任务与版本、独立指纹、brief 内指纹和 SHA-256，要求视觉与质量审核均通过。

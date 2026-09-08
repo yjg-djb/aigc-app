@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll,beforeAll,describe,expect,it } from "vitest";
+import { afterAll,beforeAll,describe,expect,it,vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
@@ -8,6 +8,8 @@ import { privateStorageLifecycle } from "../fixtures/ai-private-storage-lifecycl
 import { confirmedDesignCandidateMigration } from "../../server/storage/postgres/confirmed-design-candidate.ts";
 import { createPostgresConfirmedDesignRepository } from "../../server/storage/postgres/confirmed-design-repository.ts";
 import { createPostgresPrivateResultRepository } from "../../server/storage/postgres/ai-private-result-repository.ts";
+import { createPostgresDisplayPreparationRepository } from "../../server/storage/postgres/confirmed-design-display-repository.ts";
+import { createDisplayAgentPreparationService } from "../../server/orchestration/display-agent-preparation-service.ts";
 
 const url=process.env.DESIGN_CONFIRMATION_TEST_DATABASE_URL;
 if(url!==undefined&&url!=="postgresql://c_storage:c_synthetic_only@127.0.0.1:56433/design_confirmation")throw Error("ISOLATED_DESIGN_DATABASE_REQUIRED");
@@ -47,6 +49,43 @@ describe.skipIf(!url).sequential("confirmed design PostgreSQL persistence",()=>{
       expect(row).toMatchObject({brief_json:source.briefJson,identity_json:source.identityJson,task_id:source.taskId,task_version:1});
     }finally{await reconnected.close();}
   });
+  it("prepares a display command from persisted confirmation with a freshly rotated design URL",async()=>{
+    let issued=0;
+    const adapter=createPostgresDisplayPreparationRepository(database,{async issue(result){return {url:`https://synthetic.invalid/design?ticket=${++issued}`,expiresAt:result.expiresAt};}});
+    const modelId=randomUUID(),model=vi.fn(async()=>({url:"https://synthetic.invalid/approved-model"}));
+    const service=createDisplayAgentPreparationService(adapter,createPostgresPrivateResultRepository(database),{resolve:model});
+    const command=await service.prepare(source.userId,source.projectId,{confirmationId,sourceTaskId:source.taskId,sourceTaskVersion:1,
+      identityFingerprintSha256:choice.identitySha256,outputs:["model_display","scene"],scene:"雪地"},modelId);
+    const body=JSON.parse(command.body);
+    expect(issued).toBe(2);expect(body.design_asset.url).toBe("https://synthetic.invalid/design?ticket=2");
+    expect(body.design_brief).toEqual(JSON.parse(source.briefJson));expect(body.options.model_reference_url).toBe("https://synthetic.invalid/approved-model");
+    expect(model).toHaveBeenCalledWith(source.userId,modelId);
+  });
+  it("never issues a design reference for another user",async()=>{
+    const issue=vi.fn(async()=>({url:"https://synthetic.invalid/image",expiresAt:fixture.artifact.expiresAt}));
+    const adapter=createPostgresDisplayPreparationRepository(database,{issue});
+    expect(await adapter.resolve(fixture.foreignUserId,confirmationId)).toBeNull();expect(issue).not.toHaveBeenCalled();
+  });
+  it.each(["expired","beyond-source","http"])("rejects an invalid %s issued reference",async fault=>{
+    const adapter=createPostgresDisplayPreparationRepository(database,{async issue(){return {
+      url:fault==="http"?"http://synthetic.invalid/image":"https://synthetic.invalid/image",
+      expiresAt:fault==="expired"?new Date(0).toISOString():fault==="beyond-source"?new Date(Date.parse(fixture.artifact.expiresAt)+1000).toISOString():fixture.artifact.expiresAt};}});
+    await expect(adapter.resolve(source.userId,confirmationId)).rejects.toMatchObject({code:"AI_DISPLAY_DESIGN_UNAVAILABLE"});
+  });
+  it("rejects revocation that happens while issuing the upstream-readable reference",async()=>{
+    const second=await privateStorageLifecycle(database);
+    try{
+      await second.expire();await second.fresh().scheduler.runOnce();
+      const another={...source,generationId:second.generationId,userId:second.userId,projectId:second.artifact.projectId,taskId:second.artifact.taskId,assetSha256:second.artifact.sha256};
+      const saved=await repo().registerReviewedSource(another);
+      const confirmed=await repo().confirm(second.userId,{generationId:second.generationId,taskId:another.taskId,taskVersion:1,identitySha256:saved.identitySha256,idempotencyKey:randomUUID()});
+      const adapter=createPostgresDisplayPreparationRepository(database,{async issue(result){
+        await createPostgresPrivateResultRepository(database).revoke(second.userId,second.generationId);
+        return {url:"https://synthetic.invalid/issued-before-revocation",expiresAt:result.expiresAt};
+      }});
+      await expect(adapter.resolve(second.userId,confirmed.confirmationId)).rejects.toMatchObject({code:"AI_PRIVATE_RESULT_UNAVAILABLE"});
+    }finally{await second.close();}
+  });
   it("rejects another owner and a stale design version",async()=>{
     expect(await repo().find(fixture.foreignUserId,confirmationId)).toBeNull();
     await expect(repo().confirm(fixture.foreignUserId,choice)).rejects.toMatchObject({statusCode:404});
@@ -61,5 +100,7 @@ describe.skipIf(!url).sequential("confirmed design PostgreSQL persistence",()=>{
     expect(await repo().find(source.userId,confirmationId)).toBeNull();
     await expect(repo().confirm(source.userId,choice)).rejects.toMatchObject({statusCode:404});
     await expect(repo().registerReviewedSource(source)).rejects.toMatchObject({statusCode:404});
+    const issue=vi.fn(async()=>({url:"https://synthetic.invalid/image",expiresAt:fixture.artifact.expiresAt}));
+    expect(await createPostgresDisplayPreparationRepository(database,{issue}).resolve(source.userId,confirmationId)).toBeNull();expect(issue).not.toHaveBeenCalled();
   });
 });
