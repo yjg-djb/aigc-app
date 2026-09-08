@@ -1,0 +1,16 @@
+{
+  "format": "ido-user-screenshot-repair-observation-v1",
+  "source": "user-provided-workbench-screenshot",
+  "sourceFile": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-7e8ce701-236c-4295-966e-28739a02dd9a.png",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "observedStatus": "wardrobe-main-pages-fixed",
+  "changedPublications": 7,
+  "changedMarketImages": 5,
+  "changedStoreLogos": 1,
+  "databaseCommitConfirmed": true,
+  "nginxChanged": false,
+  "existingAccountsReset": false,
+  "screenshotPublicInternetVerified": false,
+  "subsequentPublicVerification": "public-after-compatibility-repair.json",
+  "realDeviceVerified": false
+}
