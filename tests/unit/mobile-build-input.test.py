@@ -1,0 +1,144 @@
+"""Run: python -I -B tests/unit/mobile-build-input.test.py (stdlib only)."""
+import importlib.util
+import io
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location("build_input", ROOT / "scripts/mobile-build-input.py")
+KIT = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(KIT)
+
+
+class BuildInputTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory(prefix="mobile-build-input-tests-")
+        cls.repo = Path(cls.temporary.name) / "repo"
+        mobile = cls.repo / "apps/mobile"
+        mobile.mkdir(parents=True)
+        # Use committed build configuration, never mutable checkout bytes or credentials.
+        for name in KIT.REQUIRED:
+            data = subprocess.check_output(["git", "show", "456b878a3f924ed148e0527ecf7537b43efbb750:apps/mobile/" + name], cwd=ROOT)
+            (mobile / name).write_bytes(data if name != "App.tsx" else b"export default function App() { return null; }\r\n")
+        for name, data in {"assets/icon.png": b"asset", "src/main.ts": b"export const app = true;\r\n",
+                           "plugins/withOwned.cjs": b"module.exports = config => config;",
+                           "modules/owned/expo-module.config.json": b'{"platforms":["ios","android"]}',
+                           "modules/owned/ios/Owned.swift": b"// native module input",
+                           "README.md": b"excluded committed documentation",
+                           ".env": b"EXAMPLE=synthetic-not-a-real-credential",
+                           "spikes/auth/App.tsx": b"throw new Error('not the main app')"}.items():
+            destination = mobile / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+        cls.run_git("init", "-q")
+        cls.run_git("add", "--", "apps/mobile")
+        cls.run_git("-c", "user.name=Build input test", "-c", "user.email=build-input@example.invalid",
+                    "-c", "commit.gpgSign=false", "commit", "-qm", "fixture")
+        cls.commit = cls.run_git("rev-parse", "HEAD").decode().strip()
+        # Dirty and untracked build inputs must never be packaged.
+        (mobile / "src/main.ts").write_bytes(b"working tree poison")
+        (mobile / "src/untracked.ts").write_bytes(b"untracked poison")
+        cls.archive = Path(cls.temporary.name) / "input.zip"
+        cls.result = KIT.pack(cls.repo, cls.commit, cls.archive)
+        cls.data = cls.archive.read_bytes()
+
+    @classmethod
+    def run_git(cls, *args):
+        return subprocess.check_output(["git", "-c", "core.autocrlf=false", *args], cwd=cls.repo)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temporary.cleanup()
+
+    def test_original_commit_and_cng_files_survive_independent_extract(self):
+        target = Path(self.temporary.name) / "independent"
+        result = KIT.verify(self.archive, self.result["sha256"], target, self.repo)
+        self.assertTrue(result["gitBlobsVerified"])
+        self.assertEqual((target / "src/main.ts").read_bytes(), b"export const app = true;\r\n")
+        for path in ("plugins/withOwned.cjs", "modules/owned/ios/Owned.swift", "modules/owned/expo-module.config.json"):
+            self.assertTrue((target / path).is_file())
+        for path in ("README.md", ".env", "spikes", "src/untracked.ts"):
+            self.assertFalse((target / path).exists())
+        with self.assertRaises(FileExistsError):
+            KIT.verify(self.archive, self.result["sha256"], target)
+
+    def test_reproducible_bytes_and_no_overwrite(self):
+        second = Path(self.temporary.name) / "second.zip"
+        self.assertEqual(KIT.pack(self.repo, self.commit, second)["sha256"], self.result["sha256"])
+        with self.assertRaises(FileExistsError):
+            KIT.pack(self.repo, self.commit, second)
+
+    def test_requires_full_commit_and_trusted_digest(self):
+        with self.assertRaisesRegex(ValueError, "full commit"):
+            KIT.source(self.repo, "HEAD")
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            KIT.verify_bytes(self.data, "0" * 64)
+
+    def mutated(self, extra=None, changed=None):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(self.data)) as original, zipfile.ZipFile(buffer, "w") as target:
+            for entry in original.infolist():
+                target.writestr(entry, changed[1] if changed and entry.filename == changed[0] else original.read(entry))
+            if extra:
+                target.writestr(*extra)
+        return buffer.getvalue()
+
+    def test_content_tampering_fails_even_with_new_outer_digest(self):
+        data = self.mutated(changed=("mobile/App.tsx", b"different app"))
+        with self.assertRaisesRegex(ValueError, "source digest"):
+            KIT.verify_bytes(data, KIT.digest(data))
+
+    def test_zip_slip_is_rejected_before_extraction(self):
+        entry = zipfile.ZipInfo("../outside")
+        entry.create_system = 3
+        entry.external_attr = 0o100644 << 16
+        data = self.mutated(extra=(entry, b"bad"))
+        with self.assertRaisesRegex(ValueError, "unsafe path"):
+            KIT.verify_bytes(data, KIT.digest(data))
+
+    def test_symlink_and_case_alias_archive_entries_rejected(self):
+        for name, mode, error in (("mobile/link", 0o120777, "ordinary file"),
+                                   ("mobile/app.TSX", 0o100644, "case alias")):
+            with self.subTest(name=name):
+                entry = zipfile.ZipInfo(name)
+                entry.create_system = 3
+                entry.external_attr = mode << 16
+                data = self.mutated(extra=(entry, b"target"))
+                with self.assertRaisesRegex(ValueError, error):
+                    KIT.verify_bytes(data, KIT.digest(data))
+
+    def test_lock_drift_and_external_workspace_dependencies_fail(self):
+        _, files = KIT.verify_bytes(self.data, self.result["sha256"])
+        package = json.loads(files["package.json"][0])
+        for value, error in (("file:../../external", "exact registry"), ("99.0.0", "lock importer")):
+            with self.subTest(value=value):
+                package["dependencies"]["expo"] = value
+                changed = {**files, "package.json": (json.dumps(package).encode(), 0o100644)}
+                with self.assertRaisesRegex(ValueError, error):
+                    KIT.validate_project(changed)
+
+    def test_missing_asset_and_excluded_runtime_import_fail(self):
+        _, files = KIT.verify_bytes(self.data, self.result["sha256"])
+        for ref in ("./assets/missing.png", "./spikes/auth/App", "../external"):
+            with self.subTest(ref=ref):
+                changed = {**files, "App.tsx": (("require('" + ref + "');").encode(), 0o100644)}
+                with self.assertRaisesRegex(ValueError, "(?:missing relative|external relative) build input"):
+                    KIT.validate_project(changed)
+
+    def test_selected_git_symlink_rejected(self):
+        oid = self.run_git("rev-parse", self.commit + ":apps/mobile/App.tsx").decode().strip()
+        self.run_git("update-index", "--add", "--cacheinfo", "120000," + oid + ",apps/mobile/src/link")
+        tree = self.run_git("write-tree").decode().strip()
+        commit = self.run_git("-c", "user.name=Build input test", "-c", "user.email=build-input@example.invalid",
+                              "commit-tree", tree, "-p", self.commit, "-m", "symlink fixture").decode().strip()
+        with self.assertRaisesRegex(ValueError, "symlink/submodule"):
+            KIT.source(self.repo, commit)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
