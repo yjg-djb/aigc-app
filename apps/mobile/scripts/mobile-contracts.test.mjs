@@ -1975,7 +1975,7 @@ test("connects the staging market only after the public-read gate and never trea
   assert.match(connected, /搜索与数量仅作用于已加载/);
   assert.match(connected, /预发布市场暂未发布内容/);
   assert.match(connected, /查看真实详情 · 购买待账号接入/);
-  assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/app-api");
+  assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/mobile-candidate/app-api");
 });
 
 test("opens real public products with explicit authoritative cart-add boundaries", async () => {

@@ -47,9 +47,9 @@ assert.deepEqual(development.env, {
   ...base,
   MOBILE_ENV: "staging",
   MOBILE_DEVELOPMENT_CLIENT: "true",
-  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/app-api",
+  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
-  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/auth/realms/ido-staging",
+  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
 assert.equal(internalRelease.developmentClient, false);
 assert.equal(internalRelease.autoIncrement, true);
@@ -59,9 +59,9 @@ assert.deepEqual(internalRelease.env, {
   ...base,
   MOBILE_ENV: "staging",
   MOBILE_DEVELOPMENT_CLIENT: "false",
-  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/app-api",
+  EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api",
   EXPO_PUBLIC_API_TIMEOUT_MS: "12000",
-  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/auth/realms/ido-staging",
+  EXPO_PUBLIC_OIDC_ISSUER: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
 
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");
