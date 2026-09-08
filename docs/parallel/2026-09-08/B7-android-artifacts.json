@@ -1,0 +1,351 @@
+{
+  "format": "ido-android-artifact-acceptance-v1",
+  "date": "2026-09-08",
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "sourceCommit": "c001db231d7b2406f6b9094ccf3b7a34a1df2fa0",
+  "manifestSha256": "e041512ccc6c0bfae0444c13faea6def2578349ec49a45358fbe390c0a6179f7",
+  "launcherCommit": "ab3325f80bad7706d30881e2ff329fde72e0af4a",
+  "candidateExecutionId": "34bcd68236c945dcaa6c181b1d505867",
+  "candidateDeployed": false,
+  "deviceInstallationVerified": false,
+  "realLoginVerified": false,
+  "realAiVerified": false,
+  "realPaymentVerified": false,
+  "iosArtifactBuilt": false,
+  "builds": [
+    {
+      "profile": "development",
+      "buildId": "5dd3df4c-b722-47d0-82a3-79d449990202",
+      "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/5dd3df4c-b722-47d0-82a3-79d449990202",
+      "status": "FINISHED",
+      "createdAt": "2026-09-08T09:05:16.320Z",
+      "completedAt": "2026-09-08T09:12:32.517Z",
+      "downloadedAt": "2026-09-08T09:18:09.664Z",
+      "artifact": {
+        "fileName": "ido-development-0.1.0-2.apk",
+        "bytes": 167559605,
+        "sha256": "4d784158bf73538952eacf6d7f72f7fdc822b2af68fc1da01825a0d3241dff1d"
+      },
+      "manifest": {
+        "package": "com.fcztcx.mobile",
+        "versionCode": "2",
+        "versionName": "0.1.0"
+      },
+      "signerCertificateSha256": "53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba",
+      "officialSignatureVerifierPassed": true,
+      "signatureSchemeV2Verified": true,
+      "uniqueSignerCount": 1,
+      "aaptVersion": "Android Asset Packaging Tool (aapt) 2.20-13193326",
+      "apksignerVersion": "0.9",
+      "toolPins": {
+        "aapt2.exe": "babf3122e515ddb954c5ac4669e085ce990536c035e3072de30127bddd6e3608",
+        "lib/apksigner.jar": "3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec"
+      },
+      "downloadReceipt": ".tmp/android-artifacts-20260908/ido-development-0.1.0-2.apk.download.json",
+      "downloadReceiptSha256": "e0db67fba40853f26ba1f55237e17c88417c428452f947b818e3110b63fe0386",
+      "verificationReceipt": ".tmp/android-artifact-tools/36.0.0/runs/ab6ee9ebb0cc40d8a3bd8610170f5d5f/receipt.json",
+      "verificationReceiptSha256": "2fcbbf6471c58825c4fddb7b98eb1c93bd38924ab5923eff674c169849e6324f",
+      "verificationHelperSha256": "1e8b6ef3a51ab7f8bb22605535126a8187e53a788459f5461a2760db835023e7",
+      "cleanupVerified": true,
+      "apkExecuted": false,
+      "staticReview": {
+        "manifestDumpSha256": "183e09555443a1de7955aaf347e0ba3eac719c2630185ac0db57385afcf20d1a",
+        "debuggableExplicit": true,
+        "debuggableEffectiveFromManifestDefault": true,
+        "developerActivities": [
+          {
+            "name": "expo.modules.devlauncher.launcher.DevLauncherActivity",
+            "exported": true,
+            "intentFilters": []
+          },
+          {
+            "name": "expo.modules.devlauncher.compose.AuthActivity",
+            "exported": true,
+            "intentFilters": [
+              {
+                "actions": [
+                  "android.intent.action.VIEW"
+                ],
+                "categories": [
+                  "android.intent.category.DEFAULT",
+                  "android.intent.category.BROWSABLE"
+                ],
+                "data": [
+                  {
+                    "scheme": "expo-dev-launcher"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "expo.modules.devlauncher.launcher.errors.DevLauncherErrorActivity",
+            "exported": null,
+            "intentFilters": []
+          },
+          {
+            "name": "com.facebook.react.devsupport.DevSettingsActivity",
+            "exported": false,
+            "intentFilters": []
+          }
+        ],
+        "mainActivity": {
+          "name": "com.fcztcx.mobile.MainActivity",
+          "exported": true,
+          "intentFilters": [
+            {
+              "actions": [
+                "android.intent.action.MAIN"
+              ],
+              "categories": [
+                "android.intent.category.LAUNCHER"
+              ],
+              "data": []
+            },
+            {
+              "actions": [
+                "android.intent.action.VIEW"
+              ],
+              "categories": [
+                "android.intent.category.DEFAULT",
+                "android.intent.category.BROWSABLE"
+              ],
+              "data": [
+                {
+                  "scheme": "fcztcx"
+                },
+                {
+                  "scheme": "exp+ai-personalization-mobile"
+                }
+              ]
+            }
+          ]
+        },
+        "updateMetadata": {
+          "expo.modules.updates.ENABLED": false,
+          "expo.modules.updates.ENABLE_BSDIFF_PATCH_SUPPORT": true,
+          "expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH": "ALWAYS",
+          "expo.modules.updates.EXPO_UPDATES_LAUNCH_WAIT_MS": 0
+        },
+        "permissions": [
+          {
+            "name": "android.permission.SYSTEM_ALERT_WINDOW"
+          },
+          {
+            "name": "android.permission.INTERNET"
+          },
+          {
+            "name": "android.permission.READ_EXTERNAL_STORAGE",
+            "maxSdkVersion": 32
+          },
+          {
+            "name": "android.permission.VIBRATE"
+          },
+          {
+            "name": "android.permission.WRITE_EXTERNAL_STORAGE",
+            "maxSdkVersion": 32
+          },
+          {
+            "name": "android.permission.CHANGE_WIFI_MULTICAST_STATE"
+          },
+          {
+            "name": "android.permission.USE_BIOMETRIC"
+          },
+          {
+            "name": "android.permission.USE_FINGERPRINT"
+          },
+          {
+            "name": "com.fcztcx.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          },
+          {
+            "name": "android.permission.ACCESS_NETWORK_STATE"
+          },
+          {
+            "name": "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
+          }
+        ],
+        "packagedBundles": [],
+        "bindingEvidence": {
+          "status": "not-provable-from-development-apk",
+          "reason": "No packaged business JS bundle; loaded Metro/development JS must be verified separately."
+        }
+      }
+    },
+    {
+      "profile": "internal-release",
+      "buildId": "2d0f5345-be7a-40fc-98f8-8178617f109d",
+      "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/2d0f5345-be7a-40fc-98f8-8178617f109d",
+      "status": "FINISHED",
+      "createdAt": "2026-09-08T09:07:23.915Z",
+      "completedAt": "2026-09-08T09:14:28.303Z",
+      "downloadedAt": "2026-09-08T09:19:02.428Z",
+      "artifact": {
+        "fileName": "ido-internal-release-0.1.0-3.apk",
+        "bytes": 75099298,
+        "sha256": "8f20a64ed0b71f5a7c6b7525767536fdcbfa073113bef08924fc05e98f541758"
+      },
+      "manifest": {
+        "package": "com.fcztcx.mobile",
+        "versionCode": "3",
+        "versionName": "0.1.0"
+      },
+      "signerCertificateSha256": "53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba",
+      "officialSignatureVerifierPassed": true,
+      "signatureSchemeV2Verified": true,
+      "uniqueSignerCount": 1,
+      "aaptVersion": "Android Asset Packaging Tool (aapt) 2.20-13193326",
+      "apksignerVersion": "0.9",
+      "toolPins": {
+        "aapt2.exe": "babf3122e515ddb954c5ac4669e085ce990536c035e3072de30127bddd6e3608",
+        "lib/apksigner.jar": "3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec"
+      },
+      "downloadReceipt": ".tmp/android-artifacts-20260908/ido-internal-release-0.1.0-3.apk.download.json",
+      "downloadReceiptSha256": "01f217dee6a3466aac9dacd1cdce02577f0add27c37f194c4bf321f6bcbadcd9",
+      "verificationReceipt": ".tmp/android-artifact-tools/36.0.0/runs/c5c71e7ef8ce4e2e97e842efa65cfaa4/receipt.json",
+      "verificationReceiptSha256": "6fb7419d89be6ecd90ab6658c04acc57beeb464d056f2f5dd5ddbbcb48fce800",
+      "verificationHelperSha256": "1e8b6ef3a51ab7f8bb22605535126a8187e53a788459f5461a2760db835023e7",
+      "cleanupVerified": true,
+      "apkExecuted": false,
+      "staticReview": {
+        "manifestDumpSha256": "91c576f86746ffe811c9752964e503fbd57e8ba5a681cafe6f5559a59cabadf8",
+        "debuggableExplicit": null,
+        "debuggableEffectiveFromManifestDefault": false,
+        "developerActivities": [],
+        "mainActivity": {
+          "name": "com.fcztcx.mobile.MainActivity",
+          "exported": true,
+          "intentFilters": [
+            {
+              "actions": [
+                "android.intent.action.MAIN"
+              ],
+              "categories": [
+                "android.intent.category.LAUNCHER"
+              ],
+              "data": []
+            },
+            {
+              "actions": [
+                "android.intent.action.VIEW"
+              ],
+              "categories": [
+                "android.intent.category.DEFAULT",
+                "android.intent.category.BROWSABLE"
+              ],
+              "data": [
+                {
+                  "scheme": "fcztcx"
+                },
+                {
+                  "scheme": "exp+ai-personalization-mobile"
+                }
+              ]
+            }
+          ]
+        },
+        "updateMetadata": {
+          "expo.modules.updates.ENABLED": false,
+          "expo.modules.updates.ENABLE_BSDIFF_PATCH_SUPPORT": true,
+          "expo.modules.updates.EXPO_UPDATES_CHECK_ON_LAUNCH": "ALWAYS",
+          "expo.modules.updates.EXPO_UPDATES_LAUNCH_WAIT_MS": 0
+        },
+        "permissions": [
+          {
+            "name": "android.permission.INTERNET"
+          },
+          {
+            "name": "android.permission.READ_EXTERNAL_STORAGE",
+            "maxSdkVersion": 32
+          },
+          {
+            "name": "android.permission.SYSTEM_ALERT_WINDOW"
+          },
+          {
+            "name": "android.permission.VIBRATE"
+          },
+          {
+            "name": "android.permission.WRITE_EXTERNAL_STORAGE",
+            "maxSdkVersion": 32
+          },
+          {
+            "name": "android.permission.USE_BIOMETRIC"
+          },
+          {
+            "name": "android.permission.USE_FINGERPRINT"
+          },
+          {
+            "name": "com.fcztcx.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          },
+          {
+            "name": "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
+          }
+        ],
+        "packagedBundles": [
+          {
+            "path": "assets/index.android.bundle",
+            "bytes": 2316164
+          }
+        ],
+        "bindingEvidence": {
+          "status": "exact-public-binding-bytes-found-in-packaged-hermes",
+          "bundleBytes": 2316164,
+          "bundleSha256": "8ceb4b17804d61236fd27eba3871756b4b34e0978d3c56aa459dac6a80ed95ee",
+          "hermesVersion": 98,
+          "headerHex": "c61fbc03c103191f62000000f6530601",
+          "matches": {
+            "apiBaseUrl": {
+              "value": "https://staging.fcztcx.com/mobile-candidate/app-api",
+              "encoding": "UTF-8",
+              "count": 1,
+              "firstByteOffset": 221668
+            },
+            "oidcIssuer": {
+              "value": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+              "encoding": "UTF-8",
+              "count": 1,
+              "firstByteOffset": 232075
+            },
+            "oidcClientId": {
+              "value": "ido-mobile",
+              "encoding": "UTF-8",
+              "count": 1,
+              "firstByteOffset": 230311
+            },
+            "callback": {
+              "value": "fcztcx://oauth/callback",
+              "encoding": "UTF-8",
+              "count": 1,
+              "firstByteOffset": 225376
+            },
+            "oldApi": {
+              "value": "https://staging.fcztcx.com/app-api",
+              "encoding": "UTF-8",
+              "count": 0,
+              "firstByteOffset": -1
+            },
+            "oldIssuer": {
+              "value": "https://staging.fcztcx.com/auth/realms/ido-staging",
+              "encoding": "UTF-8",
+              "count": 0,
+              "firstByteOffset": -1
+            }
+          },
+          "limitation": "Exact bytes in an HBC file, not a parsed string table, control-flow proof, network execution, server readiness, or login acceptance."
+        }
+      }
+    }
+  ],
+  "staticReview": {
+    "receipt": ".tmp/android-artifacts-20260908/static-review-b/receipt.json",
+    "receiptSha256": "6f5d19b6e4ad82813c1439c328957d10be9d7ac8df8898f928c2eda2bb033637",
+    "scope": "download-receipt-binding-manifest-and-packaged-js-exact-bytes",
+    "observedAt": "2026-09-08T09:25:10.086274+00:00",
+    "limitations": [
+      "Signature checks intentionally delegated to separate official-apksigner receipts.",
+      "No installation, launch, networking, login, deep-link delivery, credential persistence, or real-device behavior verified.",
+      "Development APK contains no business JS bundle, so its actual loaded API/issuer remains unverified.",
+      "Release retains exp+ai-personalization-mobile intent scheme and SYSTEM_ALERT_WINDOW permission; absence of DevLauncher activities does not mean all developer-related native code or metadata is absent.",
+      "Candidate server binding remains prepared-not-deployed / remoteVerified=false in the reviewed configuration."
+    ]
+  }
+}
