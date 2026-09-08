@@ -89,6 +89,16 @@ class ReceiveTests(unittest.TestCase):
     def test_actual_decryption_and_public_binding(self):
         self.assertEqual(self.verify(), self.bundle)
 
+    def test_full_outer_install_cli(self):
+        raw = self.raw()
+        result = subprocess.run(["/usr/bin/python3", "-I", "-B", str(ROOT / "ops/mobile-candidate/linux-receive.py"),
+                                 "--install", ID, self.pin, hashlib.sha256(raw).hexdigest()],
+                                input=raw, capture_output=True, timeout=65, env=R.S.ENVIRONMENT)
+        self.assertEqual(result.returncode, 0, "outer install CLI failed")
+        self.assertEqual(json.loads(result.stdout)["status"], "installed-not-activated")
+        self.assertTrue(Path("/etc/ido-mobile-candidate-v1/runtime.cred").is_file())
+        self.assertEqual(result.stderr, b"")
+
     def test_receipt_and_independent_pin(self):
         raw = self.raw()
         for pin, receipt in ((self.pin, "0" * 64), ("0" * 64, hashlib.sha256(raw).hexdigest())):
@@ -183,8 +193,16 @@ class ReceiveTests(unittest.TestCase):
         self.assertFalse(Path("/etc/ido-mobile-candidate-v1").exists())
 
     def test_write_failure_leaves_no_partial_install(self):
-        with mock.patch.object(R.os, "write", side_effect=OSError("synthetic")), self.assertRaises(Exception):
+        original = os.write
+        attempted = []
+        def fail_file(fd, data):
+            if os.readlink("/proc/self/fd/" + str(fd)).endswith("/authority.pem"):
+                attempted.append(True)
+                raise OSError("synthetic")
+            return original(fd, data)
+        with mock.patch.object(R.os, "write", side_effect=fail_file), self.assertRaises(Exception):
             self.install()
+        self.assertEqual(attempted, [True])
         self.assertFalse(Path("/etc/ido-mobile-candidate-v1").exists())
 
     def test_fsync_failure_after_commit_keeps_complete_pair(self):
