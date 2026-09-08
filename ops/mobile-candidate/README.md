@@ -227,3 +227,10 @@ DX真实回执已收到，无需重复执行旧命令。`nginx-candidate.locatio
 
 
 DZ实际nginx验证：`tests/ops/verify_mobile_candidate_nginx.py --nginx <已有可执行文件绝对路径> --output <新的证据目录绝对路径>`。需已有Python cryptography，不安装软件或改服务器。三个草案按真实字节载入，合成TLS后端及本机临时nginx验收43项通过并清理；目标Linux、实际edge与公网TLS仍待验。第一轮端口占用、第二轮错误页夹具状态预期的失败保留于`.tmp/verification-6.3-DZ/nginx-integration-{1,2}/`，最终通过在`nginx-integration-3/`。访问日志过滤通过，error_log仍能包含查询参数。
+
+
+## 公网证书与凭据加密交接（EA）
+
+`linux-seal.py`默认只预览；显式`--seal <executionId> <authorityPin>`由目标root运行，非TTY管道输入严格的runtime/TLS包，在私有只读host-key视图中完成两份systemd加密和内存回解，一次性交付密文与公开CA。拒绝缺key、错绑定、半包和达到输出上限，不生成或安装主机key/凭据/服务。不要把真实输入粘贴到聊天、终端命令、环境变量或仓库。
+
+21项隔离Linux检查通过，公网TLS实测有效至2026-11-22；目标255完整加密激活、材料提供方/CA轮换、密文接收、主机恢复和转储/交换策略尚未验收。新模块不属于此前DW固定包，原DN/DO/runtime均未改写。[EA接口、边界与后续顺序](../../docs/design/IDO消费者移动端-6.3-EA公网证书核验与启动凭据加密交接-2026-09-08.md)。
