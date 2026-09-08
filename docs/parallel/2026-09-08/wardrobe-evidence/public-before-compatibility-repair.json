@@ -1,0 +1,512 @@
+{
+  "format": "ido-wardrobe-public-check-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "observedAt": "2026-09-08T15:28:50.094Z",
+  "status": "wardrobe-public-not-yet-verified",
+  "failure": "公开作品服务返回的数据格式无效。",
+  "failures": [
+    {
+      "name": "feed-decode",
+      "message": "公开作品服务返回的数据格式无效。",
+      "code": "INVALID_PUBLIC_CONTENT_RESPONSE",
+      "path": "contentFeed.items[0].kind"
+    },
+    {
+      "name": "publication-218823a3-327c-5a4a-b2b3-7a4e2a6a7674",
+      "message": "publication-218823a3-327c-5a4a-b2b3-7a4e2a6a7674",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "publication-8cff496c-3f4a-53cf-b329-21706aff5366",
+      "message": "publication-8cff496c-3f4a-53cf-b329-21706aff5366",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "publication-e56fbe82-17a7-5a42-b9a5-79f5f1fdfaf9",
+      "message": "publication-e56fbe82-17a7-5a42-b9a5-79f5f1fdfaf9",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "publication-cc9c79c1-2d03-5985-a5e5-2def74b045e8",
+      "message": "publication-cc9c79c1-2d03-5985-a5e5-2def74b045e8",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "publication-4625afa2-b129-5bc2-acc8-ce26e54bcad7",
+      "message": "publication-4625afa2-b129-5bc2-acc8-ce26e54bcad7",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "publication-c930ba96-0a20-502c-9e21-0542b84881e6",
+      "message": "publication-c930ba96-0a20-502c-9e21-0542b84881e6",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "publication-d80381ca-46d3-550f-96fa-9cfe3bf74c03",
+      "message": "publication-d80381ca-46d3-550f-96fa-9cfe3bf74c03",
+      "code": "ERR_ASSERTION",
+      "path": null
+    },
+    {
+      "name": "market-published",
+      "message": "market-published",
+      "code": "ERR_ASSERTION",
+      "path": null
+    }
+  ],
+  "diagnostics": {
+    "market": {
+      "version": {
+        "id": "466e0a58-4631-58bd-8c2f-0e99fdfd7e3a",
+        "number": 1,
+        "label": "IDO衣橱 · 滑雪机能与城市通勤",
+        "cacheVersion": "61f8ba42-e881-52c1-acc9-e5099da8a79f",
+        "source": "database"
+      },
+      "fallback": false,
+      "items": [
+        {
+          "id": "e2f8e15b-d70d-5a49-a47f-69d3122b4544",
+          "assetUrl": null
+        },
+        {
+          "id": "3f72264b-f46a-5c8d-8dfc-3e3c925c5e86",
+          "assetUrl": null
+        },
+        {
+          "id": "187cf3a4-5697-5236-b4e7-e03d7d96afa8",
+          "assetUrl": null
+        },
+        {
+          "id": "51527e6a-5459-5c42-8970-3700044b1726",
+          "assetUrl": null
+        },
+        {
+          "id": "c1904bb1-8245-5699-961c-ef37688c41c9",
+          "assetUrl": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "e2f8e15b-d70d-5a49-a47f-69d3122b4544",
+          "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-campaign.webp"
+        },
+        {
+          "id": "3f72264b-f46a-5c8d-8dfc-3e3c925c5e86",
+          "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/creator-zdy-avatar.webp"
+        },
+        {
+          "id": "187cf3a4-5697-5236-b4e7-e03d7d96afa8",
+          "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/ski-campaign.webp"
+        },
+        {
+          "id": "51527e6a-5459-5c42-8970-3700044b1726",
+          "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/architectural-coat-ivory.webp"
+        },
+        {
+          "id": "c1904bb1-8245-5699-961c-ef37688c41c9",
+          "assetUrl": "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/longsleeve-lilac.webp"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "ready-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "candidate-database-ready",
+      "passed": true
+    },
+    {
+      "name": "products-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "feed-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "feed-decode-complete",
+      "passed": false
+    },
+    {
+      "name": "market-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "anonymous-account-stays-protected",
+      "passed": true
+    },
+    {
+      "name": "listed-lava",
+      "passed": true
+    },
+    {
+      "name": "detail-lava-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-lava",
+      "passed": true
+    },
+    {
+      "name": "sizes-lava",
+      "passed": true
+    },
+    {
+      "name": "listed-polar",
+      "passed": true
+    },
+    {
+      "name": "detail-polar-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-polar",
+      "passed": true
+    },
+    {
+      "name": "sizes-polar",
+      "passed": true
+    },
+    {
+      "name": "listed-frost",
+      "passed": true
+    },
+    {
+      "name": "detail-frost-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-frost",
+      "passed": true
+    },
+    {
+      "name": "sizes-frost",
+      "passed": true
+    },
+    {
+      "name": "listed-coat",
+      "passed": true
+    },
+    {
+      "name": "detail-coat-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-coat",
+      "passed": true
+    },
+    {
+      "name": "sizes-coat",
+      "passed": true
+    },
+    {
+      "name": "listed-bag",
+      "passed": true
+    },
+    {
+      "name": "detail-bag-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-bag",
+      "passed": true
+    },
+    {
+      "name": "sizes-bag",
+      "passed": true
+    },
+    {
+      "name": "listed-shell",
+      "passed": true
+    },
+    {
+      "name": "detail-shell-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-shell",
+      "passed": true
+    },
+    {
+      "name": "sizes-shell",
+      "passed": true
+    },
+    {
+      "name": "listed-lilac",
+      "passed": true
+    },
+    {
+      "name": "detail-lilac-200-json-tls",
+      "passed": true
+    },
+    {
+      "name": "detail-binding-lilac",
+      "passed": true
+    },
+    {
+      "name": "sizes-lilac",
+      "passed": true
+    },
+    {
+      "name": "publication-218823a3-327c-5a4a-b2b3-7a4e2a6a7674",
+      "passed": false
+    },
+    {
+      "name": "publication-218823a3-327c-5a4a-b2b3-7a4e2a6a7674-complete",
+      "passed": false
+    },
+    {
+      "name": "publication-8cff496c-3f4a-53cf-b329-21706aff5366",
+      "passed": false
+    },
+    {
+      "name": "publication-8cff496c-3f4a-53cf-b329-21706aff5366-complete",
+      "passed": false
+    },
+    {
+      "name": "publication-e56fbe82-17a7-5a42-b9a5-79f5f1fdfaf9",
+      "passed": false
+    },
+    {
+      "name": "publication-e56fbe82-17a7-5a42-b9a5-79f5f1fdfaf9-complete",
+      "passed": false
+    },
+    {
+      "name": "publication-cc9c79c1-2d03-5985-a5e5-2def74b045e8",
+      "passed": false
+    },
+    {
+      "name": "publication-cc9c79c1-2d03-5985-a5e5-2def74b045e8-complete",
+      "passed": false
+    },
+    {
+      "name": "publication-4625afa2-b129-5bc2-acc8-ce26e54bcad7",
+      "passed": false
+    },
+    {
+      "name": "publication-4625afa2-b129-5bc2-acc8-ce26e54bcad7-complete",
+      "passed": false
+    },
+    {
+      "name": "publication-c930ba96-0a20-502c-9e21-0542b84881e6",
+      "passed": false
+    },
+    {
+      "name": "publication-c930ba96-0a20-502c-9e21-0542b84881e6-complete",
+      "passed": false
+    },
+    {
+      "name": "publication-d80381ca-46d3-550f-96fa-9cfe3bf74c03",
+      "passed": false
+    },
+    {
+      "name": "publication-d80381ca-46d3-550f-96fa-9cfe3bf74c03-complete",
+      "passed": false
+    },
+    {
+      "name": "market-published",
+      "passed": false
+    },
+    {
+      "name": "market-published-complete",
+      "passed": false
+    },
+    {
+      "name": "image-ski-lava-ridge.webp",
+      "passed": true
+    },
+    {
+      "name": "image-ski-polar-glacier.webp",
+      "passed": true
+    },
+    {
+      "name": "image-trousers-frost-grey.webp",
+      "passed": true
+    },
+    {
+      "name": "image-architectural-coat-ivory.webp",
+      "passed": true
+    },
+    {
+      "name": "image-crescent-bag-smoke.webp",
+      "passed": true
+    },
+    {
+      "name": "image-technical-shell-black.webp",
+      "passed": true
+    },
+    {
+      "name": "image-longsleeve-lilac.webp",
+      "passed": true
+    },
+    {
+      "name": "image-ski-campaign.webp",
+      "passed": true
+    },
+    {
+      "name": "image-creator-zdy-avatar.webp",
+      "passed": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "detail-shell",
+      "status": 200,
+      "bytes": 3646,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-ski-polar-glacier.webp",
+      "status": 200,
+      "bytes": 41366,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-creator-zdy-avatar.webp",
+      "status": 200,
+      "bytes": 28790,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "ready",
+      "status": 200,
+      "bytes": 582,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "products",
+      "status": 200,
+      "bytes": 11609,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "anonymous-account",
+      "status": 401,
+      "bytes": 126,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "detail-bag",
+      "status": 200,
+      "bytes": 2471,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-ski-campaign.webp",
+      "status": 200,
+      "bytes": 132830,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "feed",
+      "status": 200,
+      "bytes": 5331,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-longsleeve-lilac.webp",
+      "status": 200,
+      "bytes": 43746,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-architectural-coat-ivory.webp",
+      "status": 200,
+      "bytes": 36926,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "detail-lilac",
+      "status": 200,
+      "bytes": 3612,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "detail-frost",
+      "status": 200,
+      "bytes": 3615,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-technical-shell-black.webp",
+      "status": 200,
+      "bytes": 48746,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "market",
+      "status": 200,
+      "bytes": 2170,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "detail-lava",
+      "status": 200,
+      "bytes": 4179,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "detail-coat",
+      "status": 200,
+      "bytes": 3667,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-trousers-frost-grey.webp",
+      "status": 200,
+      "bytes": 38416,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-ski-lava-ridge.webp",
+      "status": 200,
+      "bytes": 72318,
+      "type": "image/webp",
+      "tlsVerified": true
+    },
+    {
+      "name": "detail-polar",
+      "status": 200,
+      "bytes": 4232,
+      "type": "application/json",
+      "tlsVerified": true
+    },
+    {
+      "name": "asset-crescent-bag-smoke.webp",
+      "status": 200,
+      "bytes": 94110,
+      "type": "image/webp",
+      "tlsVerified": true
+    }
+  ],
+  "authenticatedRequests": 0,
+  "realDeviceVerified": false
+}

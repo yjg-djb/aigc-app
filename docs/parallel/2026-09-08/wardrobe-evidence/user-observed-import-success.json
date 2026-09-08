@@ -1,0 +1,19 @@
+{
+  "format": "ido-user-screenshot-import-observation-v1",
+  "source": "user-provided-workbench-screenshot",
+  "sourceFile": "C:/Users/pp/AppData/Local/Temp/codex-clipboard-c678e4c2-c069-4e05-a342-dfad2e1c1ee5.png",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "observedStatus": "wardrobe-imported",
+  "phase": "complete",
+  "databaseCommitConfirmed": true,
+  "assetCount": 9,
+  "products": 7,
+  "variants": 21,
+  "publications": 7,
+  "draftSessions": 3,
+  "marketItems": 5,
+  "existingAccountsReset": false,
+  "loopbackAssetsVerified": true,
+  "publicInternetVerified": false,
+  "realDeviceVerified": false
+}

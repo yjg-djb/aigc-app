@@ -1,0 +1,18 @@
+{
+  "format": "ido-wardrobe-compatibility-repair-delivery-v1",
+  "executionId": "34bcd68236c945dcaa6c181b1d505867",
+  "command": ".tmp/ido-wardrobe-v1/delivery/修复分享和市场.txt",
+  "commandBytes": 13160,
+  "commandSha256": "c4a6abee62e21621f09fdacb9943325d50b06431fffd9953493575f0264b905d",
+  "sources": {
+    "scripts/staging-wardrobe/fix-public-kind.sql": "dd9979f44711ac4249b1d8db0a40f8c6e39b876d559515fac9cf319c38cde91a",
+    "scripts/staging-wardrobe/fix-market-assets.sql": "de85aa5a7d059491e339af996cee10a1de338f06bb9f49ca05c5c4bb08e81970",
+    "scripts/staging-wardrobe/make-public-repair.py": "84f36c380d6d400d38222aa148e9860a1218a2f04ee9e9a935002bc9eff1761c"
+  },
+  "singleTransaction": true,
+  "localPostgresChecks": 18,
+  "localLinuxWrapperChecks": 33,
+  "remoteRepairExecuted": false,
+  "publicVerificationPending": true,
+  "originalZipUnchanged": true
+}

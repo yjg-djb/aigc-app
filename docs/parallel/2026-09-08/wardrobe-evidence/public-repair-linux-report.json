@@ -1,0 +1,218 @@
+{
+  "format": "ido-public-repair-linux-proof-v1",
+  "helperSha256": "6e45931442505b8899ea7307fd00016577d1ccb52ad9e47292ca3cfc0d3fb289",
+  "generatorSha256": "84f36c380d6d400d38222aa148e9860a1218a2f04ee9e9a935002bc9eff1761c",
+  "realServerCommands": 0,
+  "databaseExecuted": false,
+  "linuxFileFixtures": true,
+  "syntheticCommandResponses": true,
+  "combinedRepair": true,
+  "commandSha256": "c4a6abee62e21621f09fdacb9943325d50b06431fffd9953493575f0264b905d",
+  "sqlSha256": {
+    "fix-public-kind.sql": "dd9979f44711ac4249b1d8db0a40f8c6e39b876d559515fac9cf319c38cde91a",
+    "fix-market-assets.sql": "de85aa5a7d059491e339af996cee10a1de338f06bb9f49ca05c5c4bb08e81970"
+  },
+  "status": "passed",
+  "passed": 33,
+  "checks": [
+    {
+      "name": "refuse-root",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-host",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-helper-sha",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-parent-write",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-parent-owner",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-helper-write",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-helper-link",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-helper-hardlink",
+      "passed": true,
+      "commandResponses": 0,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-inactive-runtime",
+      "passed": true,
+      "commandResponses": 1,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-format",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-executionId",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-status",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-phase",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-databaseCommitConfirmed",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-assetsManifestSha256",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-catalogManifestSha256",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-owner",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-receipt-link",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-sql-pin",
+      "passed": true,
+      "commandResponses": 2,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-duplicate-container",
+      "passed": true,
+      "commandResponses": 3,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-bad-image",
+      "passed": true,
+      "commandResponses": 4,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-bad-label",
+      "passed": true,
+      "commandResponses": 4,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-container-drift",
+      "passed": true,
+      "commandResponses": 9,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-wrong-account",
+      "passed": true,
+      "commandResponses": 7,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-duplicate-account",
+      "passed": true,
+      "commandResponses": 7,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-no-account",
+      "passed": true,
+      "commandResponses": 7,
+      "transactionsAttempted": 0
+    },
+    {
+      "name": "refuse-transaction-nonzero",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    },
+    {
+      "name": "refuse-transaction-timeout",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    },
+    {
+      "name": "refuse-invalid-json",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    },
+    {
+      "name": "refuse-bad-result",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    },
+    {
+      "name": "refuse-bad-assets-result",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    },
+    {
+      "name": "repeat-no-op-confirmed",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    },
+    {
+      "name": "successful-bounded-transaction",
+      "passed": true,
+      "commandResponses": 12,
+      "transactionsAttempted": 1
+    }
+  ],
+  "fixtureRemoved": true
+}

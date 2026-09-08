@@ -1,0 +1,119 @@
+{
+  "format": "ido-wardrobe-compatibility-proof-v1",
+  "executionId": "0fd2d73b-1808-44b6-94ae-cc0b77505b48",
+  "sqlSha256": "2daf1cf74184f819cc6cc701d2d8ad495be32275c46c7ae8c8393215a3682ff2",
+  "image": "sha256:7a396fd264a2067788b6551122b50f162bf6136312c7fc9d74381cb92c648382",
+  "tests": [
+    {
+      "name": "unmodified imported seed reproduces frozen code4 public feed decoder kind failure",
+      "passed": true
+    },
+    {
+      "name": "wrong database fails before schema or data writes",
+      "passed": true
+    },
+    {
+      "name": "profile owner identity and active status are required and do not get repaired",
+      "passed": true
+    },
+    {
+      "name": "other content kind, ownership and either product binding conflict reject the entire seven-row operation",
+      "passed": true
+    },
+    {
+      "name": "one missing publication rejects all changes without recreating it",
+      "passed": true
+    },
+    {
+      "name": "exactly seven content kinds change with every other column and all other tables preserved",
+      "passed": true
+    },
+    {
+      "name": "actual public repository wire JSON decodes completely with the unchanged frozen APK decoder",
+      "passed": true
+    },
+    {
+      "name": "repeat is a zero-write no-op, including versions and updated timestamps",
+      "passed": true
+    },
+    {
+      "name": "mixed already-correct and original rows repairs only the remaining original kind",
+      "passed": true
+    },
+    {
+      "name": "actual public catalog service reproduces five filtered-null images from original absolute URLs",
+      "passed": true
+    },
+    {
+      "name": "market repair rejects wrong database and changed version identity",
+      "passed": true
+    },
+    {
+      "name": "store owner or unexpected existing logo conflict prevents every image-path change",
+      "passed": true
+    },
+    {
+      "name": "wrong item binding or unexpected item image rejects all image modifications",
+      "passed": true
+    },
+    {
+      "name": "second SQL conflict rolls back the first kind repair in the same real psql transaction",
+      "passed": true
+    },
+    {
+      "name": "combined transaction changes only one remaining kind, five exact image paths and one store logo",
+      "passed": true
+    },
+    {
+      "name": "actual service JSON passes frozen code4 catalog decoder and origin normalization for all five images",
+      "passed": true
+    },
+    {
+      "name": "repeating combined repairs performs zero changes and preserves timestamps, versions and every table",
+      "passed": true
+    },
+    {
+      "name": "mixed corrected and original image paths update only the remaining matching item and store",
+      "passed": true
+    }
+  ],
+  "remoteExecuted": false,
+  "aiProviderInvoked": false,
+  "cleanup": {
+    "status": "removed",
+    "containerId": "b1e242f2430dc779a0c366a17b8cc5853ff2ed82f4aa609e8d108ea7c66810f8"
+  },
+  "marketFixSqlSha256": "de85aa5a7d059491e339af996cee10a1de338f06bb9f49ca05c5c4bb08e81970",
+  "marketFixSqlBytes": 5149,
+  "fixSqlSha256": "dd9979f44711ac4249b1d8db0a40f8c6e39b876d559515fac9cf319c38cde91a",
+  "fixSqlBytes": 3250,
+  "frozenDecoder": {
+    "sourceCommit": "895da562af20aaf7b1b743c7afa556a36aec6a92",
+    "path": "src/shared/content/publicContentDecoder.ts",
+    "sha256": "4fddb60d2b9dc4d5f23e2a352c524cef67c66347c497c2570e08fe6ebbd1e7ef",
+    "allSourceFilesVerified": 317,
+    "androidVersionCode": 4
+  },
+  "postgresqlVersion": "16.14",
+  "schemaMigrations": 102,
+  "reproducedFailure": {
+    "code": "INVALID_PUBLIC_CONTENT_RESPONSE",
+    "path": "contentFeed.items[0].kind"
+  },
+  "decodedPublicItems": 8,
+  "decodedWardrobeItems": 7,
+  "reproducedMarketNullImages": 5,
+  "combinedTransactionRollbackVerified": true,
+  "decodedMarketImages": 5,
+  "originalArtifactsUnchanged": true,
+  "passed": true,
+  "boundaries": {
+    "realPostgreSQL": true,
+    "completeCandidateSchema": true,
+    "realRepositoryAndFrozenDecoder": true,
+    "remoteExecuted": false,
+    "realDeviceExecuted": false,
+    "noApiServerOrExternalNetwork": true
+  },
+  "finishedAt": "2026-09-08T15:38:58.340Z"
+}
