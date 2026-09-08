@@ -1,6 +1,7 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { configuredPath, createImportResolver, isWithin, sourceImports } from "./mobile-guardrail-imports.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const policyPath = path.join(root, "config", "mobile-architecture-policy.json");
@@ -19,13 +20,24 @@ async function exists(target) {
   }
 }
 
-async function filesUnder(directory) {
+async function filesUnder(directory, spikePath, physicalSpikePath, visited = new Set()) {
   if (!await exists(directory)) return [];
+  // A declared spike tree is isolated, but a production junction into it is not.
+  if (spikePath && isWithin(spikePath, directory)) return [];
+  const physical = await realpath(directory);
+  if (physicalSpikePath && isWithin(physicalSpikePath, physical)) {
+    violations.push(`${relativeName(directory)} 生产源码路径指向隔离 spike`);
+    return [];
+  }
+  if (visited.has(physical)) return [];
+  visited.add(physical);
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
   for (const entry of entries) {
     const target = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await filesUnder(target));
+    if (entry.isDirectory() || (entry.isSymbolicLink() && (await stat(target)).isDirectory())) {
+      files.push(...await filesUnder(target, spikePath, physicalSpikePath, visited));
+    }
     else if (/\.[cm]?[jt]sx?$/.test(entry.name)) files.push(target);
   }
   return files;
@@ -42,13 +54,6 @@ function dependencyMap(packageJson) {
     ...packageJson.peerDependencies,
     ...packageJson.optionalDependencies,
   };
-}
-
-function importedPackages(source) {
-  const results = new Set();
-  const pattern = /(?:from\s+|import\s*\(|require\s*\()\s*["']([^"']+)["']/g;
-  for (const match of source.matchAll(pattern)) results.add(match[1]);
-  return results;
 }
 
 function packageName(specifier) {
@@ -112,7 +117,14 @@ for (const requiredId of policy.requiredCapabilityCards || []) {
 }
 
 const mobileRoot = path.join(root, policy.mobileRoot);
+const spikePath = configuredPath(mobileRoot, policy.spikeRoot);
+if (!spikePath) violations.push("policy spikeRoot 必须为不含逃逸段的移动端相对路径");
 if (await exists(mobileRoot)) {
+  const physicalMobileRoot = await realpath(mobileRoot);
+  const physicalSpikePath = spikePath ? path.resolve(physicalMobileRoot, policy.spikeRoot) : null;
+  if (spikePath && await exists(spikePath) && path.relative(physicalSpikePath, await realpath(spikePath)) !== "") {
+    violations.push(`${relativeName(spikePath)} 隔离 spike 根目录不得通过链接改指其他目录`);
+  }
   const mobilePackagePath = path.join(mobileRoot, "package.json");
   if (!await exists(mobilePackagePath)) {
     violations.push(`${policy.mobileRoot} 已存在但缺少 package.json`);
@@ -152,12 +164,28 @@ if (await exists(mobileRoot)) {
       }
     }
 
-    const allSourceFiles = [];
+    const allSourceFiles = new Set();
     for (const sourceRoot of policy.sourceRoots) {
-      allSourceFiles.push(...await filesUnder(path.join(mobileRoot, sourceRoot)));
+      for (const file of await filesUnder(path.join(mobileRoot, sourceRoot), spikePath, physicalSpikePath)) {
+        allSourceFiles.add(file);
+      }
     }
+    for (const entry of await readdir(mobileRoot)) {
+      if (/^(?:App|index)(?:\.(?:android|ios|native|web))?\.[cm]?[jt]sx?$/.test(entry)) {
+        allSourceFiles.add(path.join(mobileRoot, entry));
+      }
+    }
+    const resolveImport = createImportResolver(mobileRoot);
+    const inspectedPhysicalFiles = new Set();
 
     for (const file of allSourceFiles) {
+      const physicalFile = await realpath(file);
+      if (physicalSpikePath && isWithin(physicalSpikePath, physicalFile)) {
+        violations.push(`${relativeName(file)} 生产源码路径指向隔离 spike`);
+        continue;
+      }
+      if (inspectedPhysicalFiles.has(physicalFile)) continue;
+      inspectedPhysicalFiles.add(physicalFile);
       const source = await readFile(file, "utf8");
       const mobileRelative = path.relative(mobileRoot, file).replaceAll("\\", "/");
       const lineCount = source.split(/\r?\n/).length;
@@ -174,7 +202,22 @@ if (await exists(mobileRoot)) {
         violations.push(`${relativeName(file)} 疑似包含客户端密钥或私钥`);
       }
 
-      for (const specifier of importedPackages(source)) {
+      const imports = sourceImports(source, file);
+      if (imports.parseFailed || imports.computed) {
+        violations.push(`${relativeName(file)} 无法静态验证导入边界；请修复语法或使用字面量模块路径`);
+      }
+      for (const specifier of imports.specifiers) {
+        for (const target of resolveImport(specifier, file)) {
+          const physicalTarget = await exists(target) ? await realpath(target) : target;
+          if ((spikePath && isWithin(spikePath, target))
+            || (physicalSpikePath && isWithin(physicalSpikePath, physicalTarget))) {
+            violations.push(`${relativeName(file)} 不得导入或重导出隔离 spike: ${specifier}`);
+          } else if (isWithin(mobileRoot, target) && !path.relative(mobileRoot, target).split(path.sep).includes("node_modules")
+            && /\.[cm]?[jt]sx?$/.test(target) && await exists(target)) {
+            // Follow local barrels/entry helpers outside sourceRoots as well.
+            allSourceFiles.add(target);
+          }
+        }
         const name = packageName(specifier);
         const entry = packageEntries.get(name);
         if (!entry || entry.directImportAllowed !== false) continue;
@@ -188,8 +231,14 @@ if (await exists(mobileRoot)) {
 
   for (const capability of capabilityEntries.values()) {
     if (!capability.ownedModulePath) continue;
-    const modulePath = path.join(mobileRoot, capability.ownedModulePath);
+    const modulePath = configuredPath(mobileRoot, capability.ownedModulePath);
+    if (!modulePath) {
+      violations.push(`SDK capability ${capability.id} ownedModulePath 必须为不含逃逸段的移动端相对路径`);
+      continue;
+    }
     if (await exists(modulePath) && capability.status !== "approved") {
+      const physicalModulePath = await realpath(modulePath);
+      if (spikePath && isWithin(spikePath, modulePath) && isWithin(physicalSpikePath, physicalModulePath)) continue;
       violations.push(`${relativeName(modulePath)} 已进入生产移动端，但能力 ${capability.id} 尚未 approved`);
     }
   }
