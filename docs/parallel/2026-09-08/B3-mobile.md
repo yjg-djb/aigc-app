@@ -2,18 +2,19 @@
 
 2026-09-08。已制作指定 Git 提交的主 App 构建源输入，完成独立解包、固定依赖及两种 profile 的离线配置解析。**本记录不表示已生成 APK/IPA，也不表示签名、设备、Safe Area 或导航准入通过。**
 
-**最终交付源已冻结为 `eab14e246cc6c43e6be9c0ce0dd4188f1e1ec5bc`。`669771…` 包及报告 8feda428 仅为中间证据，已被本报告替代。**
+**最终交付源为 `0d04c417a0b501e4320764d16a5e4045d14fd65f`，包含两项测试契约修复。`669771…`、`eab14e2…` 原包均保留为中间证据、不覆盖；本报告最终包不再需要测试文件覆盖或差异豁免。**
+
 
 ## 最终交付与来源
 
 - 共同基线：`456b878a3f924ed148e0527ecf7537b43efbb750`；工作分支：`codex/parallel-b-round3-20260908`。
 - 工具提交：`0bb76a8`，仅新增两份脚本和一份专项测试；`d37c0fe` 补充禁用 Git replace objects 的溯源修复。本线不修改业务页面、依赖/锁、app/eas 配置、native registry、根测试配置或冻结 WIP。
-- 协调任务指定的最终输入源：**`eab14e246cc6c43e6be9c0ce0dd4188f1e1ec5bc`**，包含 D4、其并发修复 `6d83090b`、同会话引用修复 `ffad874` 和主 App paymentRecoveryBinding 实际接线。只生成了一次该最终包；未来 server/tools/PG/docs 提交不改变这里的 sourceCommit，由协调任务另核对输入 scope 逐 blob 等价，不把后来的文档 HEAD 写成包来源。
-- 最终包：[main-app-eab14e2.zip](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/main-app-eab14e2.zip)，**6,949,510 bytes**，SHA256 **`2c1bc60a0f1ef56154aee8d4bf273f38a52386d151915f9e46e52f1ca05ae9fe`**。
-- 最终包含 **308 个 Git 源文件 / 8,584,408 bytes**，assets 33 个，924 处字面相对引用均可解析。最终 App.tsx SHA256 为 `8fcf574508c37276857b0dc497f6719afc33d42f104cef783f2c919c67862f95`。
-- 独立解包位置：`C:/Users/pp/AppData/Local/Temp/ido-b4-main-app-final-eab14e2`。308 文件逐 blob 核对通过，离线两 profile 解析与 `tsc --noEmit` 均退出 0；检查后所有源摘要仍一致，未生成 android/ios 目录。
-- [最终汇总](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/final-summary.json)、[逐文件 manifest](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/final-manifest.json)、[Git/解包核验](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/final-verification.json)、[双 profile 证据](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/final-profile-check.json)、[ZIP 校验和](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/main-app-eab14e2.zip.sha256)。这些是本地忽略产物，不进 Git、不部署。
-- 同目录提供来自最终源提交的独立 [Python 打包/核验器](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/mobile-build-input.py) 和 [Node 配置解析器](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/eab14e2/check-mobile-build-profiles.mjs)。SHA256 分别为 `55a15a8449d11c676de7ef5f012aa1efed2f1e351ba087fdb5d0903d039aa6b4`、`7b151d99255af8b7884cd2263fd318292a710b319ceadc6c1e4f44b66ab44817`，也记录在最终汇总中。
+- 协调任务指定的最终输入源：**`0d04c417a0b501e4320764d16a5e4045d14fd65f`**，包含 D4、其并发修复 `6d83090b`、同会话引用修复 `ffad874` 和主 App paymentRecoveryBinding 实际接线，以及导航会话fixture、Node合同key所属组件两项仅测试修复。只生成了一次该最终包；未来 server/tools/PG/docs 提交不改变这里的 sourceCommit，由协调任务另核对后续输入 scope 的逐 blob 等价，不把后来的文档 HEAD 写成包来源。
+- 最终包：[main-app-0d04c41.zip](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/main-app-0d04c41.zip)，**6,950,082 bytes**，SHA256 **`befe9883768b141589e5051489184dbd566607d6600b83be6dcf858c06450616`**。
+- 最终包含 **308 个 Git 源文件 / 8,585,860 bytes**，assets 33 个，924 处字面相对引用均可解析。最终 App.tsx SHA256 为 `8fcf574508c37276857b0dc497f6719afc33d42f104cef783f2c919c67862f95`。
+- 独立解包位置：`C:/Users/pp/AppData/Local/Temp/ido-b4-main-app-final-0d04c41`。308 文件逐 blob 核对通过，离线两 profile 解析与 `tsc --noEmit` 均退出 0；检查后所有源摘要仍一致，未生成 android/ios 目录。
+- [最终汇总](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/final-summary.json)、[逐文件 manifest](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/final-manifest.json)、[Git/解包核验](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/final-verification.json)、[双 profile 证据](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/final-profile-check.json)、[ZIP 校验和](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/main-app-0d04c41.zip.sha256)。这些是本地忽略产物，不进 Git、不部署。
+- 同目录提供来自最终源提交的独立 [Python 打包/核验器](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/mobile-build-input.py) 和 [Node 配置解析器](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/check-mobile-build-profiles.mjs)。SHA256 分别为 `55a15a8449d11c676de7ef5f012aa1efed2f1e351ba087fdb5d0903d039aa6b4`、`7b151d99255af8b7884cd2263fd318292a710b319ceadc6c1e4f44b66ab44817`，也记录在最终汇总中。
 - 基线包：[baseline-checked.zip](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/baseline-checked.zip)，**6,944,017 bytes**，SHA256 `590afbf318f8cf447f11e2e6a541b200b0f0fb142826665c41c0f95db9631563`。
 - 早期基线包含305个源文件 / 8,562,591 bytes、914处字面相对引用。两阶段清单都保留逐文件 bytes、mode、SHA256；原始 Git blob 字节原样写入，包含原有换行格式，不采用工作区转换后的文件。
 - ZIP 根目录为 `manifest.json` 与 `mobile/`。校验工具的 `--extract` 将 `mobile/` 内容写入指定的新目录，该目录直接作为 Expo 工程根，不再嵌套一层 mobile。
@@ -60,6 +61,29 @@
 
 包是二进制构建源输入，保留的测试/脚本不是完整 monorepo 验证分发。尤其原 `check:config` 会读取有意排除的 `.env.example`，部分 tests 引用根仓库；不要在解包包内运行 `pnpm verify` 并把失败通过补 env 文件掩盖。应在原仓库运行既有完整门禁，在干净输入目录运行本轮配置解析与 typecheck。此次没有重复上一轮 JS export。
 
+## 最终独立测试复验
+
+根集成暴露的两项旧测试契约已包含在最终 pin 中：`tests/navigation-session.test.tsx` 以真实 `useMobileSession` 返回类型补全会话fixture（B修复80334d1）；`scripts/mobile-contracts.test.mjs` 将key所属结构断言对齐至包裹ConsumerApp的PaymentSessionProvider（协调任务修复）。生产App函数没有为测试添加宽松fallback。新包相对旧eab包仅这两个测试文件变化，运行源码/配置/资源相同；旧eab与0015881的“仅一项fixture差异”结论只属于当时中间阶段，不用于本次最终交付。
+
+最终配置/类型检查使用 `C:/Users/pp/AppData/Local/Temp/ido-b4-main-app-final-0d04c41`。为保留Node合同中的monorepo相对导入关系，另从同一ZIP独立解包到 `C:/Users/pp/AppData/Local/Temp/ido-b4-contracts-0d04c41/apps/mobile`；两处均308文件全部与最终manifest相符，没有覆写fixture。测试均从后者cwd运行，复用现有移动固定依赖及根React 18.3.1/Vitest 4.1.10 DOM测试依赖，未安装任何包。
+
+| 核验 | 最终实际结果 |
+| --- | --- |
+| development / internal-release config plugin解析 | 两者退出0 |
+| 主App `tsc --noEmit` | 退出0 |
+| navigation-session / screen-focus / connected-create-focus | 10 + 11 + 2 = **23/23**，0失败、0跳过，约4.9秒 |
+| Node mobile contracts | **892/892**，0失败、0跳过，约2.5秒 |
+| 检查后源文件 | 两个独立解包目录各308文件bytes/SHA256全部不变 |
+| 检查后测试支撑文件 | 22文件bytes/SHA256全部不变 |
+
+Node合同会导入包外的服务端支付路由/签名实现、合成测试fixture和postgres-verification-policy中的环境白名单函数。已沿相对导入从同一0d04c41 Git原对象提取 **22文件 / 147,258 bytes**，单独交付 [node-contract-test-support.zip](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/node-contract-test-support.zip)，SHA256 `c44c30c0655ba65879360241f249ba909d56d59cf02f6cc06981ca0d12ef0a7b`；[逐文件支撑清单](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/node-contract-test-support.json) 记录来源与摘要。这些不是移动二进制构建输入，没有加入main-app ZIP，也不用于EAS上传。没有复制工作区server WIP或凭据，没有执行PG/真实业务请求；测试中的签名数据与OIDC传输为合成验证。
+
+子进程采用独立HOME/TEMP和环境白名单，不继承DB/provider配置或token；设置NODE_ENV=test及Expo offline/no-dotenv/no-telemetry。导航只在RN平台边界用DOM替身，实际App/Provider/钩子来自解包源码。该结果仍不是原生设备验收。
+
+证据：[导航23 JSON](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/navigation.json)、[导航日志](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/navigation.log)、[892合同TAP](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/contracts.log)、[命令/cwd/退出码](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/0d04c41/test-commands.json)、[复跑包装](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/run-final-mobile-tests.py)、[导航独立配置](C:/Users/pp/.codex/worktrees/09f8/app-ui-opt/.tmp/b4-main-app/navigation-0d04c41.config.mjs)。最终汇总同时记录23、892及两个源码副本未变。
+
+在本机保留上述独立目录/现有deps后，从B仓库cwd运行 `python -I -B .tmp/b4-main-app/run-final-mobile-tests.py` 即可按同一隔离环境复跑两组；或按test-commands.json中的绝对命令与cwd分别执行。重建独立测试目录时，应把main-app ZIP通过核验器提取到 `<test-root>/apps/mobile`，把已核对摘要的test-support ZIP解包到 `<test-root>`，再提供已有固定deps并将临时导航配置root指向该mobile目录；支撑清单与移动manifest分别核对，不能混成一份构建源清单。
+
 ## 交叉审查闭环
 
 D 只读审查发现本工具未禁用 Git replace refs，可能把替换对象内容标注为原 SHA；B 在 `d37c0fe` 修复并增加真实激活 commit/blob replacement 的合成测试。
@@ -71,8 +95,8 @@ D 只读审查发现本工具未禁用 Git replace refs，可能把替换对象�
 以下命令只打包/核验，不构建二进制。`python` 需 Python 3.11+；本机可使用 bundled Python 绝对路径。先准备输出父目录，ZIP 和解包目录必须不存在；脚本拒绝覆盖。校验摘要必须来自本记录或另一可信交接渠道，manifest 自身不是签名。复制已交付 ZIP 时使用下列固定摘要；重新打包应记录命令返回的摘要，同一运行环境可复现本次值。
 
 ```powershell
-python -I -B scripts/mobile-build-input.py pack --repo . --commit eab14e246cc6c43e6be9c0ce0dd4188f1e1ec5bc --output C:/BuildInputs/main-app.zip
-python -I -B scripts/mobile-build-input.py verify --archive C:/BuildInputs/main-app.zip --sha256 2c1bc60a0f1ef56154aee8d4bf273f38a52386d151915f9e46e52f1ca05ae9fe --repo . --extract C:/BuildInputs/main-app
+python -I -B scripts/mobile-build-input.py pack --repo . --commit 0d04c417a0b501e4320764d16a5e4045d14fd65f --output C:/BuildInputs/main-app.zip
+python -I -B scripts/mobile-build-input.py verify --archive C:/BuildInputs/main-app.zip --sha256 befe9883768b141589e5051489184dbd566607d6600b83be6dcf858c06450616 --repo . --extract C:/BuildInputs/main-app
 python -I -B tests/unit/mobile-build-input.test.py
 node scripts/check-mobile-build-profiles.mjs C:/BuildInputs/main-app
 node C:/BuildInputs/main-app/node_modules/typescript/bin/tsc --noEmit -p C:/BuildInputs/main-app/tsconfig.json
