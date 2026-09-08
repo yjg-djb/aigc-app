@@ -46,7 +46,7 @@ export function ConnectedCreateScreen({ onOpenAccount }: { readonly onOpenAccoun
       {!configured ? <View accessibilityRole="alert" style={styles.card}><Text style={styles.cardTitle}>{copy.configurationTitle}</Text><Text style={styles.body}>{copy.configurationBody}</Text></View>
         : boundary.status !== "ready" ? <View accessibilityLiveRegion="polite" style={styles.card}>
           <Text style={styles.cardTitle}>{boundary.title}</Text><Text style={styles.body}>{boundary.body}</Text>
-          {boundary.action ? <Action label={boundary.action === "verify" ? copy.verify : copy.openAccount} onPress={boundary.action === "verify" ? () => void session.verify() : onOpenAccount} /> : null}
+          {boundary.action ? <Action label={boundary.action === "account" && session.status === "signed-out" ? copy.signIn : boundary.action === "verify" ? copy.verify : copy.openAccount} onPress={boundary.action === "verify" ? () => void session.verify() : onOpenAccount} /> : null}
         </View>
           : <>
             {!tasks.state.generationId ? <Action label={zhCN.aiDraft.open} onPress={openDraft} secondary /> : null}

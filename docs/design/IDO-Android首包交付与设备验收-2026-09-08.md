@@ -1,6 +1,8 @@
 # IDO Android 首包交付与设备验收
 
-2026-09-08，北京时间。用户已明确授权“启动开发包和内测 APK”。两个真实云构建均已完成，实际 APK 已下载，包名、版本号及既有签名证书核验通过。当前大阶段进入 **Android 安装包交付与设备验收准备**。
+**17:40 用户设备反馈后的状态更正：当前包存在 UI 偏差，首页/市场不可读，候选登录服务 404，产品体验验收未通过。** 以下构建与验签事实仍有效，但不再将其推荐为可正常使用的内测产品。用户已回传进入五个页面的截图，完整安装/登录用例尚未通过；详见 [问题核对与界面恢复](./IDO首包问题核对与界面恢复-2026-09-08.md)。
+
+2026-09-08，北京时间。用户已明确授权“启动开发包和内测 APK”。两个真实云构建均已完成，实际 APK 已下载，包名、版本号及既有签名证书核验通过。构建完成时进入安装包交付准备；实机反馈后的当前阶段为 **首包体验缺陷修复**。
 
 ## 安装包交付
 
@@ -9,7 +11,7 @@
 | 开发包 development | 0.1.0 / versionCode 2 | 167,559,605 字节，约 160 MiB | 17:12:32 | [EAS 开发包](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/5dd3df4c-b722-47d0-82a3-79d449990202) |
 | 内测包 internal-release | 0.1.0 / versionCode 3 | 75,099,298 字节，约 72 MiB | 17:14:28 | [EAS 内测 APK](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/2d0f5345-be7a-40fc-98f8-8178617f109d) |
 
-本人安装检查使用 **内测 APK**；开发包留给开发联调。两者包名均为 `com.fcztcx.mobile`，使用同一签名证书，不能作为两个独立 App 并排安装。设备安装、覆盖升级和回退尚未执行，不记为通过。
+以上两包目前保留为工程验包和问题复现制品，等待 UI 与环境修正后重新交付。两者包名均为 `com.fcztcx.mobile`，使用同一签名证书，不能作为两个独立 App 并排安装。用户已回传进入五个页面的截图；覆盖升级、回退、完整安装与业务验收未完成。
 
 本地副本位于仓库 `.tmp/android-artifacts-20260908/`，分别为 `ido-development-0.1.0-2.apk` 和 `ido-internal-release-0.1.0-3.apk`。APK 不加入 Git；公开证据、精确 build ID、下载与验签回执摘要见 [B7 制品回执](../parallel/2026-09-08/B7-android-artifacts.json)。
 
