@@ -1,0 +1,46 @@
+{
+  "format": "ido-private-operations-bootstrap-patch-v1",
+  "target": "server/bootstrap.mjs",
+  "applicationScope": "fresh-independent-clean-candidate-only",
+  "baseCommit": "9c361e69af2c73d9d59d4fdf099e7333da303e44",
+  "base": {
+    "bytes": 37712,
+    "sha256": "37e0264d933b2325f3cec872b22eb3ef3dccc54375e16da23fb91f4b7422a37b"
+  },
+  "patched": {
+    "bytes": 39549,
+    "sha256": "973c51bd2826951759bf1bd7c730c2ca353383bef893344a8e7cd3d266eafbc8"
+  },
+  "patch": {
+    "path": "ops/mobile-candidate/private-operations-bootstrap.patch",
+    "bytes": 45094,
+    "sha256": "e12aeb6c5cc8050404038db36c850567152af1112b2fe4e09e67e7cdcbda2689",
+    "fullFileContext": true
+  },
+  "runtimeDependency": {
+    "sourceCommit": "f879ae45148cf7ef19f27bbee107ab71df5c078d",
+    "path": "server/candidates/private-operations-runtime.ts"
+  },
+  "files": [
+    {
+      "path": "server/candidates/private-operations-entry.mjs",
+      "bytes": 1206,
+      "sha256": "f1ff54acde0f11bc021556ff2a1743cea8a77049cca6ab32bc225d99e558d6bd"
+    },
+    {
+      "path": "server/candidates/private-operations-configuration.mjs",
+      "bytes": 2827,
+      "sha256": "06c75da0e0fb229fbf91ac84711615d9d90c12edbe36bc37516e29baaf4647b5"
+    }
+  ],
+  "entry": "server/candidates/private-operations-entry.mjs",
+  "option": "privateOperationsCandidate:{submissionScope}",
+  "schema": "0102_ai_private_storage_identity_candidate",
+  "defaults": {
+    "candidateEnabled": false,
+    "schema": "0093_ai_generation_job_state_authority"
+  },
+  "rootFrozenBootstrapEdited": false,
+  "oldCleanSourceEdited": false,
+  "servicesStarted": false
+}

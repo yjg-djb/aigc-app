@@ -1,0 +1,3 @@
+# Full-context patch data preserves CRLF and the single-space marker on empty context lines.
+# Source output is independently checked against its reviewed byte length and SHA256.
+private-operations-bootstrap.patch -text whitespace=cr-at-eol,-blank-at-eol
