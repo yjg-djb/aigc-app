@@ -1,0 +1,68 @@
+# REVIEW DRAFT ONLY. Not installed or validated by target nginx.
+# Include INSIDE the existing staging.fcztcx.com HTTPS server, never at http level.
+# Requires the companion http and server fragments, including legacy log filtering.
+# Review target loaded configuration, runtime readiness and independently pinned CA.
+# authority.pem below is a PROPOSED public CA path, not an observed server file.
+
+location = /mobile-candidate {
+    access_log /var/log/nginx/ido-mobile-candidate.access.log ido_candidate_safe;
+    if ($ido_candidate_canonical_path = 0) {
+        return 400 '{"error":"CANDIDATE_PATH_REJECTED"}';
+    }
+    # A local error_page set also prevents inherited website error-page fallback.
+    error_page 500 502 503 504 =503 @ido_mobile_candidate_unavailable;
+    recursive_error_pages off;
+    return 404;
+}
+
+location ^~ /mobile-candidate/ {
+    access_log /var/log/nginx/ido-mobile-candidate.access.log ido_candidate_safe;
+    # Encoded aliases that normalize INTO this location are also rejected.
+    if ($ido_candidate_canonical_path = 0) {
+        return 400 '{"error":"CANDIDATE_PATH_REJECTED"}';
+    }
+    # No URI suffix or trailing slash: the edge receives the whole candidate URI.
+    proxy_pass https://127.0.0.1:18443;
+    proxy_http_version 1.1;
+    proxy_set_header Host staging.fcztcx.com;
+    proxy_set_header Connection close;
+    proxy_set_header Upgrade "";
+    proxy_pass_request_headers on;
+    proxy_pass_request_body on;
+
+    proxy_ssl_server_name on;
+    proxy_ssl_name staging.fcztcx.com;
+    proxy_ssl_verify on;
+    proxy_ssl_trusted_certificate /etc/nginx/ido-mobile-candidate/authority.pem;
+    proxy_ssl_verify_depth 4;
+    proxy_ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 1m;
+    client_body_timeout 8s;
+    proxy_connect_timeout 3s;
+    proxy_send_timeout 10s;
+    proxy_read_timeout 10s;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_buffer_size 32k;
+    proxy_buffers 4 32k;
+    proxy_busy_buffers_size 64k;
+    proxy_max_temp_file_size 0;
+    proxy_cache off;
+    proxy_store off;
+
+    proxy_redirect off;
+    proxy_next_upstream off;
+    proxy_intercept_errors off;
+    proxy_ignore_headers X-Accel-Redirect X-Accel-Buffering;
+    error_page 500 502 503 504 =503 @ido_mobile_candidate_unavailable;
+    recursive_error_pages off;
+}
+
+location @ido_mobile_candidate_unavailable {
+    access_log /var/log/nginx/ido-mobile-candidate.access.log ido_candidate_safe;
+    recursive_error_pages off;
+    default_type application/json;
+    add_header Cache-Control no-store always;
+    return 503 '{"error":"CANDIDATE_UNAVAILABLE"}';
+}

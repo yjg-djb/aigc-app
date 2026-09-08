@@ -1,0 +1,17 @@
+# REVIEW DRAFT ONLY. Inside the existing staging.fcztcx.com HTTPS server.
+# REQUIRED: edit EACH existing server access_log to retain its current path/format
+# and append if=$ido_candidate_legacy_access. Do not leave an unconditional copy.
+# If legacy logging was inherited from http, restate that effective log here with
+# the condition: adding this server log would otherwise cancel its inheritance.
+# Do not change the legacy log path, permissions, rotation, or error_log here.
+# Candidate log files need explicit owner, restricted permissions and rotation.
+access_log /var/log/nginx/ido-mobile-candidate.access.log ido_candidate_safe if=$ido_candidate_raw_scope;
+
+# Server rewrite phase runs before normalized URI location selection.
+# An explicit body avoids inheritance of a legacy error_page for this rejection.
+if ($ido_candidate_reject) {
+    return 400 '{"error":"CANDIDATE_PATH_REJECTED"}';
+}
+
+# Include nginx-candidate.locations.conf.example in the SAME HTTPS server.
+# The separate http fragment must be installed at http level first.

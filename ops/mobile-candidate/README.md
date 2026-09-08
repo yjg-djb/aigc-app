@@ -213,6 +213,17 @@ DT之后接续DU的单实例锁和进程外恢复。既有DQ准备包尚未加�
 
 `inspect-nginx.py`默认只预览；`--collect`先确认Linux/ido-staging-app-01/ecs-user，再只读nginx.conf和sites-available下default、ido-staging三个已知文件，另检查两个已知启用链接，不跟随读取。固定字段投影保留路由上下文、URI差别和TLS/include路径，常见敏感字段与复杂值省略；未知语法明确失败。逐级目录fd、root所有者、权限/链接/变更复核，单文件64 KiB、总输出64 KiB、10秒采集预算。
 
-include与证书/密钥路径仅是引用；不读取引用目标，不运行nginx、Docker或网络操作，不写服务器文件。磁盘投影取得后仍不证明当前worker已加载、路径无冲突或证书续期责任明确。19项Linux专项与3项仓库检查通过，实际服务器尚未执行。
+include与证书/密钥路径仅是引用；不读取引用目标，不运行nginx、Docker或网络操作，不写服务器文件。磁盘投影取得后仍不证明当前worker已加载、路径无冲突或证书续期责任明确。19项Linux专项与3项仓库检查通过；用户于9/8 08:23和08:25执行并回传成功结果，两个回执已在DZ接收。
 
 可复制命令为`.tmp/verification-6.3-DX/remote-nginx-readonly.txt`；在目标已有ecs-user终端全文执行后回传最后一行JSON，无需sudo或重复已有截图。[DX实现、证据和后续顺序](../../docs/design/IDO消费者移动端-6.3-DX已知nginx配置只读核对准备-2026-09-08.md)。
+
+## 实际路由与候选接入草案（DZ）
+
+DX真实回执已收到，无需重复执行旧命令。`nginx-candidate.locations.conf.example`是拟插入现有HTTPS server的审查草案：保留完整候选URI，固定Host/SNI，独立CA验证，无重试/缓存，候选连接失败使用固定503。尚未运行目标nginx验证、安装CA或应用配置；配套http/server片段已补路径保护与安全访问日志；原combined必须加条件，错误日志残余风险仍保留。
+
+`inspect-nginx-context.py`默认预览；`--collect`先验证目标，复用精确DX源码读取边界。固定读取原三文件以及已发现的`options-ssl-nginx.conf`和`mime.types`，浅枚举三个已知配置目录。结构投影补代理/错误页/条件/日志字段；敏感值省略，日志仅提供变量类别与格式名称摘要供关联，不读取日志或私钥。五文件各64KiB、每目录64项、10秒检查预算、输出64KiB；不递归读取新发现引用。
+
+新可复制命令：`.tmp/verification-6.3-DZ/remote-nginx-context-readonly.txt`。公开源在命令中绑定校验，免远端脚本落盘。新增18项Linux专项与原19项合计37项通过；Windows15通过、3Linux跳过。用户08:52已回传成功结果，两个扩展目录为空、启用站点仅两个已知链接；默认combined与HTTPS TLS引用已确认，所有部署门禁仍关闭。[DZ回执、草案和下一项](../../docs/design/IDO消费者移动端-6.3-DZ真实nginx路由回执与候选接入草案-2026-09-08.md)。
+
+
+DZ实际nginx验证：`tests/ops/verify_mobile_candidate_nginx.py --nginx <已有可执行文件绝对路径> --output <新的证据目录绝对路径>`。需已有Python cryptography，不安装软件或改服务器。三个草案按真实字节载入，合成TLS后端及本机临时nginx验收43项通过并清理；目标Linux、实际edge与公网TLS仍待验。第一轮端口占用、第二轮错误页夹具状态预期的失败保留于`.tmp/verification-6.3-DZ/nginx-integration-{1,2}/`，最终通过在`nginx-integration-3/`。访问日志过滤通过，error_log仍能包含查询参数。
