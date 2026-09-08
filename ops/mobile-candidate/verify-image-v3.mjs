@@ -31,6 +31,15 @@ for (const [path, item] of Object.entries(lock.packages)) {
   dependencies += 1;
 }
 assert.equal(dependencies, policy.packages.length);
+let nativeCandidateImportsVerified = false;
+if (manifest.schema === "0102_ai_private_storage_identity_candidate") {
+  // Build-time native Node smoke, without opening a pool/listener or applying migrations.
+  const { privateOperationsRuntimeMigrations } = await import("./server/candidates/private-operations-runtime.ts");
+  const { startPrivateOperationsCandidate } = await import("./server/candidates/private-operations-entry.mjs");
+  assert.equal(privateOperationsRuntimeMigrations.at(-1).id, manifest.schema);
+  assert.equal(typeof startPrivateOperationsCandidate, "function");
+  nativeCandidateImportsVerified = true;
+}
 console.log(JSON.stringify({ nodeVersion: process.version, platform: "linux/amd64", uid: process.getuid(),
   sourceCommit: manifest.sourceCommit, archiveSha256: manifest.archiveSha256, sourceFilesVerified: manifest.files.length,
-  lockedDependenciesVerified: dependencies, dependencyInstallScriptsEnabled: false }));
+  lockedDependenciesVerified: dependencies, dependencyInstallScriptsEnabled: false, nativeCandidateImportsVerified }));
