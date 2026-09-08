@@ -21,8 +21,14 @@ export interface PrivateResultStore extends PrivateResultReader {
   write(value: PrivateResultDescriptor, bytes: Uint8Array, options: { readonly signal: AbortSignal }): Promise<PrivateResultRecord>;
 }
 export class PrivateResultError extends Error {
+  readonly code: string;
+  readonly statusCode: number;
   readonly expose = true;
-  constructor(readonly code: string, readonly statusCode: number) { super("私有生成结果不可访问，请刷新后重试。"); }
+  constructor(code: string, statusCode: number) {
+    super("私有生成结果不可访问，请刷新后重试。");
+    this.code = code;
+    this.statusCode = statusCode;
+  }
 }
 export const privateResultError = (code = "AI_PRIVATE_RESULT_UNAVAILABLE", statusCode = 404) => new PrivateResultError(code, statusCode);
 export function privateResultId(value: unknown): string {
