@@ -35,8 +35,17 @@ export interface AgentAppTaskRepository {
   admit(userId: string, command: AgentAppCommand, policy: AgentAppPolicy): Promise<{ readonly id: string; readonly replayed: boolean }>;
   find(userId: string, id: string): Promise<AgentAppTaskView | null>;
   list(userId: string, projectId: string): Promise<readonly AgentAppTaskView[]>;
+  history(userId: string, query: AgentAppHistoryQuery): Promise<AgentAppHistoryPage>;
   claim(agent: AppAgentKind, scopeHash: string, workerId: string, leaseSeconds: number): Promise<AgentAppClaim | null>;
   defer(claim: AgentAppClaim, reason: string | null, seconds: number): Promise<void>;
+}
+export interface AgentAppHistoryQuery { readonly projectId?: string; readonly after?: string }
+export interface AgentAppHistoryPage { readonly items: readonly AgentAppTaskView[]; readonly nextAfter: string | null }
+export const AGENT_HISTORY_PAGE_SIZE = 50;
+export function captureAgentAppHistoryQuery(value: unknown): AgentAppHistoryQuery {
+  const query = agentAppObject(value, ["projectId", "after"]);
+  return Object.freeze({ ...(query.projectId === undefined ? {} : { projectId: privateResultId(query.projectId) }),
+    ...(query.after === undefined ? {} : { after: privateResultId(query.after) }) });
 }
 export function agentAppObject(value: unknown, keys: readonly string[]): Record<string, unknown> {
   requireJsonTree(value);

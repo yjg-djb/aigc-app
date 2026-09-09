@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
 import { AgentAppClientError, commandReference, createAgentAppClient, prepareConfirmation, prepareCreative, prepareDisplay,
   restoreConfirmedDesign, restoreConfirmCommand, restoreCreateCommand, visibleTaskAssets } from "../../clients/agent-app/index.ts";
-import { decodeModels, decodeTask } from "../../clients/agent-app/decoder.ts";
+import { decodeHistory, decodeModels, decodeTask } from "../../clients/agent-app/decoder.ts";
 import type { AgentTask, AgentTerms } from "../../clients/agent-app/types.ts";
 
 const accountId = randomUUID(), projectId = randomUUID(), id = randomUUID(), originalId = randomUUID();
@@ -166,5 +166,40 @@ describe("App dual Agent client through the existing mobile network boundary", (
     expect(() => restoreCreateCommand(hostile)).toThrow(AgentAppClientError); expect(getter).not.toHaveBeenCalled();
     expect(() => prepareCreative(accountId, id, terms, { projectId, requestText: "字".repeat(5001) })).toThrow(AgentAppClientError);
     expect(() => prepareCreative(accountId, id, terms, { projectId, requestText: "字", constraints: new Array(2) })).toThrow(AgentAppClientError);
+  });
+  it("reads account history and an explicit project page through the existing authenticated GET", async () => {
+    const other = task({ id: randomUUID(), projectId: randomUUID(), agent: "display" });
+    const f = fixture(async () => Response.json({ items: [task(), other], nextAfter: null }));
+    const page = await f.client.history();
+    expect(page.items).toEqual([task(), other]); expect(Object.isFrozen(page.items)).toBe(true);
+    expect(String(f.fetcher.mock.calls[0]![0])).toBe("http://127.0.0.1:1/api/ai/agent-tasks/history");
+    expect(f.fetcher.mock.calls[0]![1]!.method).toBe("GET");
+    expect(new Headers(f.fetcher.mock.calls[0]![1]!.headers).get("authorization")).toBe("Bearer synthetic-only");
+    const after = randomUUID(), scoped = fixture(async () => Response.json({ items: [task()], nextAfter: null }));
+    await scoped.client.history({ projectId, after });
+    expect(String(scoped.fetcher.mock.calls[0]![0])).toBe(`http://127.0.0.1:1/api/ai/agent-tasks/history?projectId=${projectId}&after=${after}`);
+    await expect(f.client.history({ projectId })).rejects.toBeInstanceOf(AgentAppClientError);
+    expect(() => f.client.history({ after: "?token=secret" })).toThrow(AgentAppClientError);
+  });
+  it("checks history lookahead cursors without confusing update time with admission order", () => {
+    const items = Array.from({ length: 50 }, () => task({ id: randomUUID() }));
+    const nextAfter = items.at(-1)!.id;
+    expect(decodeHistory({ items, nextAfter }, {}).nextAfter).toBe(nextAfter);
+    expect(decodeHistory({ items, nextAfter: null }, {}).items).toHaveLength(50);
+    for (const page of [{ items, nextAfter: randomUUID() }, { items: [], nextAfter },
+      { items: items.slice(1), nextAfter }, { items: [...items, task()], nextAfter },
+      { items: [task(), task()], nextAfter: null }]) expect(() => decodeHistory(page, {})).toThrow(AgentAppClientError);
+    expect(() => decodeHistory({ items, nextAfter }, { after: items[0]!.id })).toThrow(AgentAppClientError);
+    expect(decodeHistory({ items: [], nextAfter: null }, { after: nextAfter }).items).toEqual([]);
+  });
+  it("discards late history responses after logout and keeps cursor errors without restarting pagination", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const f = fixture(async () => { await gate; return Response.json({ items: [task()], nextAfter: null }); });
+    const pending = f.client.history(); await vi.waitFor(() => expect(f.fetcher).toHaveBeenCalledOnce());
+    f.dispose(); release(); await expect(pending).rejects.toMatchObject({ code: "TEST_SESSION_CHANGED" });
+    const missing = fixture(async () => Response.json({ code: "AI_AGENT_HISTORY_CURSOR_UNAVAILABLE" }, { status: 404 }));
+    await expect(missing.client.history({ after: id })).rejects.toMatchObject({ code: "AI_AGENT_HISTORY_CURSOR_UNAVAILABLE" });
+    expect(missing.fetcher).toHaveBeenCalledOnce();
   });
 });

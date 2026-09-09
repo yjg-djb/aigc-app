@@ -1,6 +1,6 @@
-import type { AgentAppTransport, ConfirmCommand, CreateCommand, TaskReference } from "./types.ts";
+import type { AgentAppTransport, AgentHistoryQuery, ConfirmCommand, CreateCommand, TaskReference } from "./types.ts";
 import { commandReference, restoreConfirmCommand, restoreCreateCommand } from "./commands.ts";
-import { decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
+import { decodeHistory, decodeHistoryQuery, decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
 import { boolean, choice, integer, invalid, record, timestamp, uuid } from "./validation.ts";
 
 const root = "/api/ai/agent-tasks";
@@ -44,6 +44,12 @@ export function createAgentAppClient(options: {
     },
     list(projectId: string, signal?: AbortSignal) {
       const project = uuid(projectId); return request(`${root}?projectId=${project}`, data => decodeTaskList(data, project), signal);
+    },
+    history(input: AgentHistoryQuery = {}, signal?: AbortSignal) {
+      const query = decodeHistoryQuery(input), parameters = [
+        ...(query.projectId ? [`projectId=${query.projectId}`] : []), ...(query.after ? [`after=${query.after}`] : []),
+      ].join("&");
+      return request(`${root}/history${parameters ? `?${parameters}` : ""}`, data => decodeHistory(data, query), signal);
     },
     confirm(value: ConfirmCommand, signal?: AbortSignal) {
       const command = restoreConfirmCommand(value); reference(command.source);

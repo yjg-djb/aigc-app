@@ -1,4 +1,4 @@
-import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppPolicy, type AgentAppPolicy, type AgentAppTaskRepository, type AppAgentKind } from "../context/agent-app-task.ts";
+import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppHistoryQuery, captureAgentAppPolicy, type AgentAppPolicy, type AgentAppTaskRepository, type AppAgentKind } from "../context/agent-app-task.ts";
 import { privateResultId } from "../context/ai-private-result.ts";
 import type { DisplayAgentIntent } from "../context/display-agent-submission.ts";
 import { captureAgentAppCancellation, type AgentAppTerminationRepository } from "../context/agent-app-termination.ts";
@@ -35,6 +35,7 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
       if (!value) throw agentAppError("AI_AGENT_APP_TASK_NOT_FOUND", 404); return value;
     },
     async list(user: string, project: string) { return { items: await repository.list(privateResultId(user), privateResultId(project)) }; },
+    async history(user: string, query: unknown) { return repository.history(privateResultId(user), captureAgentAppHistoryQuery(query)); },
     async confirm(user: string, id: string, body: unknown) {
       const input = agentAppObject(body, ["idempotencyKey", "taskId", "taskVersion", "identitySha256"]);
       const task = await service.get(user, id);

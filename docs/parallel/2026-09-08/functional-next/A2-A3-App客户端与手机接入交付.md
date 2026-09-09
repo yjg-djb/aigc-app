@@ -2,6 +2,8 @@
 
 2026-09-09。本批在 `clients/agent-app/` 交付框架无关任务客户端，通过真实现有 `MobileApiClient` 联调。创作调用原 CreativeAgent/ImageAgent；展示调用独立 PresentationAgent。没有修改 mobile 页面、原生 SDK、registry、主服务入口或部署配置。
 
+同日后续：[账号历史任务与分页恢复](A2-A3-账号历史任务与分页恢复.md) 已补 `history()`，支持当前账号跨项目或指定项目分页发现任务，再恢复原任务。旧 `list(projectId)` 保留，以下验证数字为原交付批次记录。
+
 ## 已交付的接口边界
 
 | 用户操作 | 客户端方法 | 核对与恢复 |

@@ -148,6 +148,11 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     const original = source.id; await host!.shutdown(); await upstream.close();
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     const client = appClient();
+    const history = await client.history();
+    expect(history.nextAfter).toBeNull(); expect(history.items).toHaveLength(2);
+    expect(new Set(history.items.map(item => item.agent))).toEqual(new Set(["creative", "display"]));
+    expect((await client.history({ projectId })).items).toEqual(history.items);
+    expect((await (await request("/api/ai/agent-tasks/history", undefined, foreign)).json()).items).toEqual([]);
     expect((await client.get(decodeReference(JSON.parse(savedCreativeReference)))).state).toBe("completed");
     expect((await client.get(decodeReference(JSON.parse(savedDisplayReference)))).assets).toHaveLength(2);
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
@@ -157,6 +162,7 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
     expect(visibleTaskAssets(await client.get(decodeReference(JSON.parse(savedCreativeReference))), Date.now())).toEqual([]);
+    expect((await client.history()).items.find(item => item.id === original)).toMatchObject({ state: "unavailable", assets: [] });
     expect((await (await request("/api/ai/system-models")).json()).models).toHaveLength(1);
     await companyOperations().revoke(userId, companyAssetIds[0]!);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);

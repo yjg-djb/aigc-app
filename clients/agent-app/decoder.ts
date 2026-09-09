@@ -1,4 +1,4 @@
-import type { AgentAsset, AgentKind, AgentTask, AgentTerms, DesignVersion, SystemModel, TaskReference } from "./types.ts";
+import type { AgentAsset, AgentHistoryPage, AgentHistoryQuery, AgentKind, AgentTask, AgentTerms, DesignVersion, SystemModel, TaskReference } from "./types.ts";
 import { array, boolean, choice, hash, integer, invalid, nullable, priceVersion, record, text, timestamp, uuid } from "./validation.ts";
 
 const undeliveredPolicies = ["hold_for_review_v1", "release_undelivered_v1"] as const;
@@ -56,6 +56,19 @@ export function decodeTaskList(value: unknown, projectId: string): readonly Agen
   const raw = record(value, ["items"]), project = uuid(projectId), tasks = array(raw.items, 50).map(item => decodeTask(item));
   if (tasks.some(item => item.projectId !== project) || new Set(tasks.map(item => item.id)).size !== tasks.length) return invalid();
   return Object.freeze(tasks);
+}
+export function decodeHistoryQuery(value: unknown): AgentHistoryQuery {
+  const query = record(value, ["projectId", "after"]);
+  return Object.freeze({ ...(query.projectId === undefined ? {} : { projectId: uuid(query.projectId) }),
+    ...(query.after === undefined ? {} : { after: uuid(query.after) }) });
+}
+export function decodeHistory(value: unknown, input: AgentHistoryQuery): AgentHistoryPage {
+  const query = decodeHistoryQuery(input), raw = record(value, ["items", "nextAfter"]);
+  const items = array(raw.items, 50).map(item => decodeTask(item)), nextAfter = nullable(raw.nextAfter, uuid);
+  if (new Set(items.map(item => item.id)).size !== items.length
+    || items.some(item => item.id === query.after || query.projectId !== undefined && item.projectId !== query.projectId)
+    || nextAfter !== null && (items.length !== 50 || nextAfter !== items.at(-1)!.id)) return invalid();
+  return Object.freeze({ items: Object.freeze(items), nextAfter });
 }
 export function decodeModels(value: unknown, after?: string): { readonly models: readonly SystemModel[]; readonly nextAfter: string | null } {
   const raw = record(value, ["models", "nextAfter"]);

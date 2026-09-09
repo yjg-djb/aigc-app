@@ -54,7 +54,8 @@ await agents.create(display, signal);
 
 ## 查询、取消与显示
 
-- `get(reference)` 验证任务号、项目、Agent 类型；`list(projectId)` 返回最近最多 50 条，没有分页参数。应保留既有任务引用，以便查询更早任务。
+- `get(reference)` 验证任务号、项目、Agent 类型；原 `list(projectId)` 继续返回最近最多 50 条。新增 `history()` 返回本账号跨项目历史，`history({ projectId })` 限定项目，每页最多 50 条及 `nextAfter`。有下一页时显式调用 `history({ projectId, after: page.nextAfter })`，没有项目筛选则省略 projectId；返回 null 时结束。服务端按不可修改的入队顺序分页，不能用 updatedAt 重新排序后生成游标。
+- 历史条目可用 `taskReference(accountId, item)` 构造引用，再调用 `get` 恢复最新状态。账号/项目变化时重置现有 Query 的分页状态；新建任务从第一页刷新。404 游标错误保留给现有错误处理，不自动换游标、回到第一页或创建任务。历史接口不替代草稿保存，也不会恢复未提交到服务器的本地输入。
 - `models(after?)` 返回最多 100 条及 `nextAfter`；有游标时显式请求下一页，不自动拉全库。
 - `cancel(reference, key)` 只接受用户明确操作。先在现有 repository 保存取消键，响应丢失时查询原任务；服务端 `canCancel` 是提示，最终以取消回执和已释放积分状态为准。不能把网络失败当取消成功。
 - 所有写入采用 `replayPolicy: "never"`，不在 401 或弱网时自动重发。安全 GET 可使用现有认证刷新。404、价格变化、未知结果保持原错误，不换键再创建。

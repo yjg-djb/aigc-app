@@ -42,6 +42,8 @@ export interface AgentTask {
   readonly assets: readonly AgentAsset[];
   readonly design: DesignVersion | null;
 }
+export interface AgentHistoryQuery { readonly projectId?: string; readonly after?: string }
+export interface AgentHistoryPage { readonly items: readonly AgentTask[]; readonly nextAfter: string | null }
 export interface CreativeInput {
   readonly projectId: string;
   readonly requestText: string;

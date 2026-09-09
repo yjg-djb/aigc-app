@@ -1,6 +1,6 @@
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety, requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
-import { agentAppError, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind, type AgentUndeliveredPolicy } from "../../context/agent-app-task.ts";
+import { AGENT_HISTORY_PAGE_SIZE, agentAppError, captureAgentAppHistoryQuery, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind, type AgentUndeliveredPolicy } from "../../context/agent-app-task.ts";
 import { captureDisplayManifest, displayAssetPath } from "../../context/display-agent-result.ts";
 import { privateResultId, privateResultPath } from "../../context/ai-private-result.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
@@ -103,6 +103,24 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
     },
     async list(user, project) {
       return (await database.query<Row>(`${viewSql} where a.user_id=$1::uuid and a.project_id=$2::uuid order by a.created_at desc,a.generation_id desc limit 50`, [privateResultId(user), privateResultId(project)])).rows.map(publicView);
+    },
+    async history(user, input) {
+      const userId = privateResultId(user), query = captureAgentAppHistoryQuery(input);
+      const parameters = [userId, query.projectId ?? null, query.after ?? null];
+      if (query.after && !(await database.query(`select a.generation_id from ai_agent_app_tasks a
+        join profiles owner on owner.id=a.user_id and owner.account_status='active'
+        where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid) and a.generation_id=$3::uuid`, parameters)).rows.length)
+        throw agentAppError("AI_AGENT_HISTORY_CURSOR_UNAVAILABLE", 404);
+      // Compare in PostgreSQL so sub-millisecond timestamps survive pagination unchanged.
+      // Admission time is immutable; progress updates cannot move an item between pages.
+      const rows = (await database.query<Row>(`${viewSql}
+        where a.user_id=$1::uuid and ($2::uuid is null or a.project_id=$2::uuid)
+          and ($3::uuid is null or (a.created_at,a.generation_id) < (
+            select cursor.created_at,cursor.generation_id from ai_agent_app_tasks cursor
+            where cursor.generation_id=$3::uuid and cursor.user_id=$1::uuid))
+        order by a.created_at desc,a.generation_id desc limit $4`, [...parameters, AGENT_HISTORY_PAGE_SIZE + 1])).rows;
+      const items = rows.slice(0, AGENT_HISTORY_PAGE_SIZE).map(publicView);
+      return { items, nextAfter: rows.length > AGENT_HISTORY_PAGE_SIZE ? items.at(-1)!.id : null };
     },
     async claim(agent, scope, worker, seconds) {
       const scopeHash = requireAgentScope(scope), workerId = requireAiWorkerId(worker), leaseSeconds = requireAiGenerationLeaseSeconds(seconds);
