@@ -11,6 +11,11 @@ import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { agentAppPythonTransport } from "../fixtures/agent-app-python-transport.ts";
 import { createPostgresAgentMediaRepository } from "../../server/storage/postgres/agent-app-media-repository.ts";
+import { safetyEnvironment, safetyPng, safetyTransport } from "../fixtures/agent-safety-review.ts";
+import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safety-configuration.ts";
+import { createTencentImageSafetyProvider } from "../../server/integrations/tencent-image-safety.ts";
+import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres/agent-safety-review-repository.ts";
+import { createAgentSafetyReviewService } from "../../server/orchestration/agent-safety-review-service.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL, python = process.env.AGENT_APP_TEST_PYTHON;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -21,12 +26,10 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
   const userId = randomUUID(), foreign = randomUUID(), projectId = randomUUID();
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   let environment: Record<string, string>;
-  const services: AgentAppExternalServices = {
-    review: { async preflight() {}, async review(meta, bytes) { return { decision: "allow", sha256: createHash("sha256").update(bytes).digest("hex"), reviewId: randomUUID(), policyVersion: "synthetic-only" }; } },
-  };
+  const services: AgentAppExternalServices = {}, safety = safetyTransport();
   async function boot() {
     host = await startConfiguredAgentAppHost({ environment: { ...fixture.environment, ...environment }, services,
-      transports: { ...fixture.transports, agent: upstream.fetcher, artifacts: upstream.download }, logger });
+      transports: { ...fixture.transports, agent: upstream.fetcher, artifacts: upstream.download, review: safety.fetcher }, logger });
     await vi.waitFor(() => expect(host!.snapshot().status).toBe("ready"), { timeout: 10000 });
     await upstream.mediaPort(host.address.port); await upstream.queues(true);
   }
@@ -38,7 +41,10 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     const config = loadAgentAppResourceConfiguration(fixture.environment);
     const policy = { provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const };
     environment = { ...agentAppHostEnvironment({ creative: { ...policy, scopeHash: config.creative.scopeHash }, display: { ...policy, scopeHash: config.display.scopeHash, provider: "presentation-agent", credits: 2, priceVersion: "synthetic-display-v1" } }), AGENT_APP_WORKER_STALE_MS: "30000",
-      AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000" };
+      AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000", ...safetyEnvironment() };
+    const safetyConfig = loadAgentSafetyConfiguration(environment), journal = createPostgresSafetyReviewJournal(database);
+    const probe = await createAgentSafetyReviewService(journal, createTencentImageSafetyProvider(safetyConfig, safety.fetcher), safetyConfig).probe(randomUUID(), safetyPng, "image/png", new AbortController().signal);
+    environment.AGENT_APP_REVIEW_ACCEPTANCE_ID = probe.dataId;
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
   }, 60000);
   afterAll(async () => {
@@ -82,6 +88,7 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     }
     expect(new Set(hashes).size).toBe(2);
     expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3 });
+    expect(safety.fetcher).toHaveBeenCalledTimes(4); // One explicit probe plus three exact image audits.
     const references = (await upstream.stats()).reference_reads as string[];
     expect(references.length).toBeGreaterThanOrEqual(3);
     expect(new Set(references)).toEqual(new Set([(await createPostgresAgentMediaRepository(database).source(userId, source.id)).sha256]));
@@ -96,6 +103,7 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect((await task(original)).state).toBe("completed");
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0 });
+    expect(safety.fetcher).toHaveBeenCalledTimes(4);
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);

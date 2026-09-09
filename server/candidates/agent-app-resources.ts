@@ -19,6 +19,10 @@ import { diagnoseAgentAppResources, loadAgentAppResourceConfiguration } from "./
 import { loadAgentAppMediaConfiguration } from "./agent-app-media-configuration.ts";
 import { createPostgresAgentMediaRepository } from "../storage/postgres/agent-app-media-repository.ts";
 import { createAgentMediaService } from "../orchestration/agent-app-media-service.ts";
+import { loadAgentSafetyConfiguration } from "./agent-safety-configuration.ts";
+import { createTencentImageSafetyProvider } from "../integrations/tencent-image-safety.ts";
+import { createPostgresSafetyReviewJournal } from "../storage/postgres/agent-safety-review-repository.ts";
+import { createAgentSafetyReviewService } from "../orchestration/agent-safety-review-service.ts";
 
 type Checked<T> = T & { preflight(signal: AbortSignal): Promise<void> };
 export interface AgentAppExternalServices {
@@ -30,17 +34,23 @@ export interface AgentAppResourceFactoryOptions {
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly services: AgentAppExternalServices;
   /** Test/transport injection only; production defaults use the existing HTTP and S3 SDK transports. */
-  readonly transports?: { readonly agent?: typeof fetch; readonly artifacts?: typeof fetch; readonly identity?: typeof fetch; readonly storage?: Parameters<typeof createPrivateResultStorage>[1] };
+  readonly transports?: { readonly agent?: typeof fetch; readonly artifacts?: typeof fetch; readonly identity?: typeof fetch; readonly review?: typeof fetch; readonly storage?: Parameters<typeof createPrivateResultStorage>[1] };
 }
 export function diagnoseAgentAppResourceFactory(options: AgentAppResourceFactoryOptions) {
   const report = diagnoseAgentAppResources(options.environment), issues = [...report.issues];
   const gateway = options.environment.AGENT_APP_MEDIA_MODE !== undefined;
+  const safety = options.environment.AGENT_APP_REVIEW_MODE !== undefined;
+  if (safety) {
+    try { loadAgentSafetyConfiguration(options.environment); if (options.services.review) throw Error(); }
+    catch { issues.push({ component: "review", code: "REVIEW_CONFIGURATION_REQUIRED" }); }
+  }
   if (gateway) {
     try { loadAgentAppMediaConfiguration(options.environment); if (options.services.issuer || options.services.models) throw Error(); }
     catch { issues.push({ component: "issuer", code: "MEDIA_CONFIGURATION_REQUIRED" }); }
   }
   for (const [component, method] of [["review", "review"], ["issuer", "issue"], ["models", "resolve"]] as const) {
     if (gateway && component !== "review") continue;
+    if (safety && component === "review") continue;
     const port = options.services[component];
     if (!port || typeof port.preflight !== "function" || !(method in port) || typeof port[method as keyof typeof port] !== "function") issues.push({ component, code: "SERVICE_ADAPTER_REQUIRED" });
   }
@@ -52,6 +62,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
   if (!diagnoseAgentAppResourceFactory(options).ready) throw agentAppError("AI_AGENT_APP_RESOURCE_CONFIGURATION_INVALID", 500);
   const input = loadAgentAppResourceConfiguration(options.environment), services = Object.freeze({ ...options.services });
   const mediaConfiguration = options.environment.AGENT_APP_MEDIA_MODE === undefined ? undefined : loadAgentAppMediaConfiguration(options.environment);
+  const safetyConfiguration = options.environment.AGENT_APP_REVIEW_MODE === undefined ? undefined : loadAgentSafetyConfiguration(options.environment);
   const transports = Object.freeze({ ...options.transports });
   return async (configuration: AgentAppHostConfiguration): Promise<AgentAppHostResources> => {
     if (input.creative.scopeHash !== configuration.policies.creative.scopeHash || input.display.scopeHash !== configuration.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
@@ -83,8 +94,9 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const accounts = createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true });
     const mediaRepository = mediaConfiguration ? createPostgresAgentMediaRepository(database) : undefined;
     const media = mediaRepository && mediaConfiguration ? createAgentMediaService(mediaRepository, storage, { ...mediaConfiguration, timeoutMs: input.storage.timeoutMs! }) : undefined;
+    const review = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createTencentImageSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : services.review!;
     let closePromise: Promise<void> | undefined;
-    return { database, creative, display, creativeArtifacts, displayArtifacts, storage, review: services.review!, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
+    return { database, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),
       async authenticate(request) { const principal = await identity.authenticate(request.headers.authorization); await accounts.ensurePrincipal(principal); return principal; },
       async preflight(signal) {
@@ -97,7 +109,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
             }));
             if (!usable) throw agentAppError("AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED", 503);
           }), Promise.resolve().then(() => storage.preflight(signal)),
-          ...[services.review!, ...(media ? [media] : [services.issuer!, services.models!])].map(service => Promise.resolve().then(() => service.preflight(signal))),
+          ...[review, ...(media ? [media] : [services.issuer!, services.models!])].map(service => Promise.resolve().then(() => service.preflight(signal))),
         ]);
         if (outcomes.some(result => result.status === "rejected")) throw agentAppError("AI_AGENT_APP_HOST_PREFLIGHT_REQUIRED", 503); signal.throwIfAborted();
       },

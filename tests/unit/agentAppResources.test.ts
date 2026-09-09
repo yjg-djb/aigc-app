@@ -4,6 +4,7 @@ import { diagnoseAgentAppResources, loadAgentAppResourceConfiguration } from "..
 import { createAgentAppResourceFactory, diagnoseAgentAppResourceFactory, type AgentAppExternalServices } from "../../server/candidates/agent-app-resources.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
+import { safetyEnvironment } from "../fixtures/agent-safety-review.ts";
 
 const fixture = agentAppResourceFixture("postgresql://synthetic:DO_NOT_LEAK@127.0.0.1:1/unused");
 const policy = { provider: "synthetic", model: "synthetic", credits: 1, priceVersion: "synthetic-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" as const };
@@ -17,6 +18,13 @@ function configuration() {
 }
 afterAll(() => fixture.close());
 describe("Agent App explicit deployment resources", () => {
+  it("requires complete review configuration and refuses an injected adapter overriding the selected provider", () => {
+    const environment = { ...fixture.environment, ...safetyEnvironment() }, external = { issuer: services.issuer, models: services.models };
+    expect(diagnoseAgentAppResourceFactory({ environment, services: external })).toEqual({ ready: true, issues: [] });
+    expect(diagnoseAgentAppResourceFactory({ environment, services }).issues).toEqual([{ component: "review", code: "REVIEW_CONFIGURATION_REQUIRED" }]);
+    const report = diagnoseAgentAppResourceFactory({ environment: { ...environment, AGENT_APP_REVIEW_SECRET_KEY: "DO_NOT_LEAK" }, services: external });
+    expect(report.issues).toEqual([{ component: "review", code: "REVIEW_CONFIGURATION_REQUIRED" }]); expect(JSON.stringify(report)).not.toContain("DO_NOT_LEAK");
+  });
   it("assembles the private media gateway only with explicit configuration and still requires actual review", async () => {
     expect(diagnoseAgentAppResourceFactory({ environment: gatewayEnvironment(), services: { review: services.review } })).toEqual({ ready: true, issues: [] });
     expect(diagnoseAgentAppResourceFactory({ environment: gatewayEnvironment(), services: {} }).issues).toEqual([{ component: "review", code: "SERVICE_ADAPTER_REQUIRED" }]);

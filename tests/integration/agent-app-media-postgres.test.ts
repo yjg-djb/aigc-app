@@ -10,6 +10,7 @@ import { createPostgresPrivateResultRepository } from "../../server/storage/post
 import { createAgentMediaService } from "../../server/orchestration/agent-app-media-service.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
+import { captureAgentModelImport, prepareAgentModelImport } from "../../server/candidates/agent-system-model-import.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -40,6 +41,33 @@ describe.skipIf(!url).sequential("Persisted Agent reference capabilities and app
     const revoke = () => createPostgresPrivateResultRepository(database).revoke(h.userId, source.generationId);
     return { h, repository, media, source, approval, approve, revoke };
   }
+  it("prepares a company model manifest from verified private bytes without changing catalog approval", async () => {
+    const { h, source, approve, approval } = await setup();
+    const manifest = { version: 1, batchId: randomUUID(), ownerId: h.userId, models: [{ id: approval.id, title: approval.title, approvalRef: approval.approvalRef, generationId: source.generationId, sha256: source.sha256 }] };
+    const before = h.object.calls.length, plan = await prepareAgentModelImport(database, h.object.storage, manifest, signal());
+    expect(plan.models[0]).toMatchObject({ catalogState: "not_registered", source }); expect(plan.planSha256).toMatch(/^[a-f0-9]{64}$/u);
+    expect(h.object.calls.slice(before).some(call => call.request.method === "PUT" || call.request.method === "DELETE")).toBe(false);
+    expect((await database.query("select 1 from ai_agent_system_models where id=$1", [approval.id])).rows).toHaveLength(0);
+    expect((await prepareAgentModelImport(database, h.object.storage, manifest, signal())).planSha256).toBe(plan.planSha256);
+    await approve(); expect((await prepareAgentModelImport(database, h.object.storage, manifest, signal())).models[0]?.catalogState).toBe("already_registered");
+    await expect(prepareAgentModelImport(database, h.object.storage, { ...manifest, models: [{ ...manifest.models[0], title: "Changed title" }] }, signal())).rejects.toMatchObject({ code: "AI_MODEL_IMPORT_CATALOG_CONFLICT" });
+  });
+  it("rejects foreign, changed and revoked import sources", async () => {
+    const { h, source, approval, revoke } = await setup();
+    const model = { id: approval.id, title: approval.title, approvalRef: approval.approvalRef, generationId: source.generationId, sha256: source.sha256 };
+    const manifest = { version: 1, batchId: randomUUID(), ownerId: h.userId, models: [model] };
+    await expect(prepareAgentModelImport(database, h.object.storage, { ...manifest, ownerId: h.foreign }, signal())).rejects.toThrow();
+    await expect(prepareAgentModelImport(database, h.object.storage, { ...manifest, models: [{ ...model, sha256: "b".repeat(64) }] }, signal())).rejects.toMatchObject({ code: "AI_MODEL_IMPORT_SOURCE_CONFLICT" });
+    await revoke(); await expect(prepareAgentModelImport(database, h.object.storage, manifest, signal())).rejects.toThrow();
+  });
+  it("captures a bounded manifest and rejects URL substitutions, missing rights references and duplicate identities", () => {
+    const model = { id: randomUUID(), title: "Company model", approvalRef: "rights-record", generationId: randomUUID(), sha256: "a".repeat(64) };
+    const manifest = { version: 1, batchId: randomUUID(), ownerId: randomUUID(), models: [model] };
+    const captured = captureAgentModelImport(manifest); manifest.models[0]!.title = "Mutated"; expect(captured.models[0]?.title).toBe("Company model");
+    for (const invalid of [null, { ...manifest, version: 2 }, { ...manifest, url: "https://untrusted.invalid/model" },
+      { ...manifest, models: [] }, { ...manifest, models: [model, model] }, { ...manifest, models: [{ ...model, approvalRef: "" }] },
+      { ...manifest, models: [{ ...model, sourceUrl: "https://untrusted.invalid/model" }] }]) expect(() => captureAgentModelImport(invalid)).toThrow();
+  });
   it("stores only a token digest, binds exact private bytes and reads the same grant after service reconstruction", async () => {
     const { h, repository, media, source } = await setup(), link = await media.issuer.issue(source), token = tokenOf(link);
     expect(link.url).not.toContain(source.objectKey); expect(link.url).not.toContain(source.userId);
