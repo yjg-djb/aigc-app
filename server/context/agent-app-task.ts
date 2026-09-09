@@ -14,14 +14,15 @@ export interface AgentAppCommand {
 }
 export interface AgentAppPolicy {
   readonly scopeHash: string; readonly provider: string; readonly model: string;
-  readonly priceVersion: string; readonly credits: number;
+  readonly priceVersion: string; readonly credits: number; readonly dispatchTtlSeconds: number;
 }
 export interface AgentAppClaim {
   readonly agent: AppAgentKind; readonly scopeHash: string; readonly job: GenerationJob; readonly fence: GenerationAttemptFence;
 }
 export interface AgentAppTaskView {
   readonly id: string; readonly agent: AppAgentKind; readonly projectId: string;
-  readonly state: "queued" | "processing" | "delivering" | "needs_review" | "completed" | "unavailable";
+  readonly state: "queued" | "processing" | "delivering" | "needs_review" | "completed" | "unavailable" | "cancelled";
+  readonly dispatchExpiresAt: string | null; readonly canCancel: boolean;
   readonly reason: string | null; readonly submissionState: string | null;
   readonly taskVersion: number | null; readonly updatedAt: string;
   readonly billing: { readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released" };
@@ -61,6 +62,7 @@ export function captureAgentAppCommand(agent: AppAgentKind, value: unknown): Age
 }
 export function captureAgentAppPolicy(value: AgentAppPolicy): AgentAppPolicy {
   if (!value || !Number.isSafeInteger(value.credits) || value.credits < 1 || value.credits > 10000
+    || !Number.isSafeInteger(value.dispatchTtlSeconds) || value.dispatchTtlSeconds < 60 || value.dispatchTtlSeconds > 86400
     || [value.provider, value.model, value.priceVersion].some(text => typeof text !== "string" || !/^[A-Za-z0-9._:-]{1,100}$/u.test(text))) throw agentAppError("AI_AGENT_APP_POLICY_INVALID", 500);
-  return Object.freeze({ scopeHash: requireAgentScope(value.scopeHash), provider: value.provider, model: value.model, priceVersion: value.priceVersion, credits: value.credits });
+  return Object.freeze({ scopeHash: requireAgentScope(value.scopeHash), provider: value.provider, model: value.model, priceVersion: value.priceVersion, credits: value.credits, dispatchTtlSeconds: value.dispatchTtlSeconds });
 }

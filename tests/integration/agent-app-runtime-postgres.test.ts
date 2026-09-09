@@ -9,6 +9,7 @@ import { displayAgentResultCandidateMigration } from "../../server/storage/postg
 import { displayAgentCleanupCandidateMigration } from "../../server/storage/postgres/display-agent-cleanup-candidate.ts";
 import { displayAgentReviewCandidateMigration } from "../../server/storage/postgres/display-agent-review-candidate.ts";
 import { agentAppTaskCandidateMigration } from "../../server/storage/postgres/agent-app-task-candidate.ts";
+import { agentAppTerminationCandidateMigration } from "../../server/storage/postgres/agent-app-termination-candidate.ts";
 import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
@@ -24,7 +25,7 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
     const connection = new URL(url!); connection.pathname = `/${dbName}`;
     database = createPostgresDatabase({ connectionString: connection.toString() }); await applyPostgresMigrations(database, [...privateStorageCandidateMigrations, confirmedDesignCandidateMigration,
-    displayAgentSubmissionCandidateMigration, displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration]); }, 30000);
+    displayAgentSubmissionCandidateMigration, displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration]); }, 30000);
   afterAll(async () => { for (const fixture of fixtures) await fixture.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
   async function setup() { const h = await agentAppFixture(database); fixtures.push(h); return h; }
   async function create(h: Awaited<ReturnType<typeof setup>>) {
@@ -146,7 +147,7 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
   it("rolls back the job and reservation if route creation fails", async () => {
     const h = await setup(), input = h.createInput();
     const failing: Database = { ...database, query: (sql, p) => database.query(sql, p), health: () => database.health(), close: async () => {},
-      run: fn => database.run(tx => fn({ async query<Row extends object>(sql: string, p?: readonly unknown[]) { const value = await tx.query<Row>(sql, p); if (sql.startsWith("insert into ai_agent_app_tasks")) throw Error("synthetic route write fault"); return value; } })) };
+      run: fn => database.run(tx => fn({ async query<Row extends object>(sql: string, p?: readonly unknown[]) { const value = await tx.query<Row>(sql, p); if (sql.includes("insert into ai_agent_app_tasks")) throw Error("synthetic route write fault"); return value; } })) };
     await expect(createPostgresAgentAppTaskRepository(failing).admit(h.userId, captureAgentAppCommand("creative", input), h.policies.creative)).rejects.toThrow("synthetic route write fault");
     expect(await h.generations.findJob(h.userId, input.idempotencyKey)).toBeNull();
     expect((await database.query("select * from ai_credit_reservations where generation_id=$1::uuid", [input.idempotencyKey])).rows).toEqual([]);

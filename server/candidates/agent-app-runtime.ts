@@ -11,6 +11,7 @@ import type { PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
 import { requireAgentScope } from "../context/creative-agent-submission.ts";
 import { agentAppError } from "../context/agent-app-task.ts";
 import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
+import { createPostgresAgentAppTerminationRepository } from "../storage/postgres/agent-app-termination-repository.ts";
 import { createPostgresAiGenerationRepository } from "../storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../storage/postgres/creative-agent-submission-repository.ts";
 import { createPostgresAgentPrivateReceiptRepository } from "../storage/postgres/creative-agent-private-result-repository.ts";
@@ -51,8 +52,8 @@ export function createAgentAppRuntime(options: {
   if (requireAgentScope(options.creative.submissionScope) !== options.policies.creative.scopeHash
     || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
     || requireAgentScope(options.display.submissionScope) !== options.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
-  const repository = createPostgresAgentAppTaskRepository(database), generations = createPostgresAiGenerationRepository(database);
-  const creativeRepository = createPostgresAgentSubmissionRepository(database), receipts = createPostgresAgentPrivateReceiptRepository(database);
+  const repository = createPostgresAgentAppTaskRepository(database), termination = createPostgresAgentAppTerminationRepository(database);
+  const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
   const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);
   const reconcile = createCreativeAgentSubmissionReconciliationService(creativeRepository, options.creative);
   const publications = createPostgresPrivatePublicationRepository(database), results = createPostgresPrivateResultRepository(database);
@@ -67,7 +68,7 @@ export function createAgentAppRuntime(options: {
   const displayRepository = createPostgresDisplaySubmissionRepository(database), displayResultsRepository = createPostgresDisplayResultRepository(database);
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display);
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage });
-  const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess, confirm: designs.confirm });
+  const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess, confirm: designs.confirm, cancel: termination.cancel });
   const execution = createAgentAppTaskWorker(repository, {
     creative: { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
       const { job, fence } = claim;
@@ -79,8 +80,7 @@ export function createAgentAppRuntime(options: {
       let submission = await creativeRepository.find(job.user_id, job.id); signal.throwIfAborted();
       if (!submission || submission.state === "prepared") {
         await publications.assertAttempt(fence); signal.throwIfAborted();
-        // This records the original attempt once; conservative unknown outcomes retain the reservation.
-        await generations.markProviderInvoked(fence); signal.throwIfAborted();
+        // Invocation is recorded atomically with the dispatch claim, after preflight succeeds.
         submission = (await creative.submit(fence, job.input.creative_agent as Record<string, unknown>)).submission;
       }
       if (submission.state !== "bound") submission = (await reconcile.reconcile(job.user_id, job.id, signal)).submission;
@@ -104,7 +104,7 @@ export function createAgentAppRuntime(options: {
       if (current.task.status !== "completed") return "pending";
       await displayResults.publish(fence, signal); return "completed";
     } },
-  }, options.workerId);
+  }, options.workerId, termination);
   const cleanup = createPrivateCleanupService(createPostgresPrivateCleanupRepository(database), storage);
   const displayCleanup = createPrivateCleanupService(createPostgresDisplayCleanupRepository(database), storage);
   const privateResults = createPrivateResultService(results, storage);

@@ -12,13 +12,14 @@ export function createAgentAppCandidateRoutes(dependencies: {
     get(userId: string, id: string): Promise<unknown>;
     list(userId: string, projectId: string): Promise<unknown>;
     confirm(userId: string, id: string, body: unknown): Promise<unknown>;
+    cancel(userId: string, id: string, body: unknown): Promise<unknown>;
   };
   readonly displayResults: { read(userId: string, id: string, assetId: string, signal: AbortSignal): Promise<{ readonly bytes: Uint8Array; readonly contentType: keyof typeof extensions; readonly expiresAt: string }> };
 }) {
   return async ({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) => {
     const root = "/api/ai/agent-tasks", path = url.pathname;
     const create = /^\/api\/ai\/agent-tasks\/(creative|display)$/u.exec(path);
-    const task = /^\/api\/ai\/agent-tasks\/([0-9a-f-]{36})(\/confirm)?$/u.exec(path);
+    const task = /^\/api\/ai\/agent-tasks\/([0-9a-f-]{36})(\/(?:confirm|cancel))?$/u.exec(path);
     const image = /^\/api\/ai\/display-results\/([0-9a-f-]{36})\/assets\/([0-9a-f-]{36})\/content$/u.exec(path);
     const policy = path === `${root}/policies`;
     if (!(req.method === "GET" && (path === root || policy || image || task && !task[2]) || req.method === "POST" && (create || task?.[2]))) return false;
@@ -42,9 +43,9 @@ export function createAgentAppCandidateRoutes(dependencies: {
       else if (req.method === "GET" && task) send(res, 200, await dependencies.service.get(actor.accountId, task[1]!));
       else {
         const body = await readJsonBody(req, 65536); controller.signal.throwIfAborted();
-        // Await admission/confirmation acknowledgement. Disconnecting cannot undo a committed command.
+        // Await command acknowledgement. Disconnecting cannot undo a committed command.
         if (create) send(res, 202, await dependencies.service.create(actor.accountId, create[1] as "creative" | "display", body));
-        else if (task) send(res, 200, await dependencies.service.confirm(actor.accountId, task[1]!, body));
+        else if (task) send(res, 200, await dependencies.service[task[2] === "/cancel" ? "cancel" : "confirm"](actor.accountId, task[1]!, body));
       }
       return true;
     } catch (cause) {

@@ -1,14 +1,21 @@
 import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppPolicy, type AgentAppPolicy, type AgentAppTaskRepository, type AppAgentKind } from "../context/agent-app-task.ts";
 import { privateResultId } from "../context/ai-private-result.ts";
 import type { DisplayAgentIntent } from "../context/display-agent-submission.ts";
+import { captureAgentAppCancellation, type AgentAppTerminationRepository } from "../context/agent-app-termination.ts";
 
 export function createAgentAppTaskService(repository: AgentAppTaskRepository, policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>, ports: {
+  cancel: AgentAppTerminationRepository["cancel"];
   assertModelAccess(userId: string, modelId: string): Promise<void>;
   confirm(userId: string, choice: { generationId: string; taskId: string; taskVersion: number; identitySha256: string; idempotencyKey: string }): Promise<{ confirmationId: string; replayed: boolean }>;
 }) {
   const captured = { creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) };
   const service = {
-    policies() { return { creative: { priceVersion: captured.creative.priceVersion, credits: captured.creative.credits }, display: { priceVersion: captured.display.priceVersion, credits: captured.display.credits } }; },
+    policies() { return { creative: { priceVersion: captured.creative.priceVersion, credits: captured.creative.credits, dispatchTtlSeconds: captured.creative.dispatchTtlSeconds }, display: { priceVersion: captured.display.priceVersion, credits: captured.display.credits, dispatchTtlSeconds: captured.display.dispatchTtlSeconds } }; },
+    async cancel(user: string, id: string, body: unknown) {
+      const userId = privateResultId(user), generationId = privateResultId(id), key = captureAgentAppCancellation(body);
+      const receipt = await ports.cancel(userId, generationId, key);
+      return { ...receipt, item: await service.get(userId, generationId) };
+    },
     async create(user: string, kind: AppAgentKind, body: unknown) {
       const userId = privateResultId(user), command = captureAgentAppCommand(kind, body);
       // Replays use the immutable admission even after processing; they never recreate a task.

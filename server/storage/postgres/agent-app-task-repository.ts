@@ -9,10 +9,11 @@ import { createPostgresAiGenerationRepository } from "./ai-generation-repository
 type Row = { generation_id: string; user_id: string; project_id: string; agent: AppAgentKind; scope_hash: string; request_fingerprint: string;
   status: string; reason: string | null; submission_state: string | null; updated_at: Date; estimated_credits: number; billing_price_version: string;
   billing_state: "reserved" | "charged" | "released"; usable: boolean; expires_at: Date | null; manifest_json: string | null;
-  review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean };
+  review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean;
+  dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null };
 const viewSql = `select a.*,j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
  coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,
- s.task_id,s.task_version,s.identity_sha256,r.expires_at,
+ s.task_id,s.task_version,s.identity_sha256,r.expires_at,t.reason termination_reason,agent_app_can_cancel(j.id) can_cancel,
  exists(select 1 from ai_private_publications p where p.generation_id=j.id) publication,
  coalesce(j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
   and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
@@ -22,13 +23,15 @@ const viewSql = `select a.*,j.status,j.updated_at,j.estimated_credits,j.billing_
  join ai_credit_reservations c on c.generation_id=j.id and c.attempt_count=greatest(1,j.attempt_count)
  left join ai_agent_submissions cs on cs.generation_id=j.id left join ai_display_agent_submissions ds on ds.generation_id=j.id
  left join ai_display_result_reviews dr on dr.generation_id=j.id left join ai_display_publications dp on dp.generation_id=j.id
- left join ai_private_results r on r.generation_id=j.id left join ai_confirmed_design_sources s on s.generation_id=j.id`;
+ left join ai_private_results r on r.generation_id=j.id left join ai_confirmed_design_sources s on s.generation_id=j.id
+ left join ai_agent_app_terminations t on t.generation_id=j.id`;
 function publicView(row: Row): AgentAppTaskView {
   let state: AgentAppTaskView["state"] = row.status === "queued" ? "queued" : "processing";
   let reason = row.review_reason ?? row.reason;
   if (row.review_reason || ["AI_AGENT_UPSTREAM_FAILED", "AI_AGENT_INPUT_REVIEW_REQUIRED", "AI_AGENT_CONTENT_REVIEW_REQUIRED"].includes(reason ?? "")) state = "needs_review";
   else if (row.status === "completed") state = row.usable ? (row.agent === "creative" && !row.task_id ? "delivering" : "completed") : "unavailable";
   else if (row.publication) state = "delivering";
+  if (row.status === "cancelled") { state = "cancelled"; reason = row.termination_reason; }
   if (state === "completed") reason = null;
   const assets: AgentAppTaskView["assets"][number][] = [];
   let taskVersion = row.task_version;
@@ -40,6 +43,7 @@ function publicView(row: Row): AgentAppTaskView {
     }
   }
   return { id: row.generation_id, agent: row.agent, projectId: row.project_id, state, reason, submissionState: row.submission_state,
+    dispatchExpiresAt: row.dispatch_expires_at?.toISOString() ?? null, canCancel: row.can_cancel,
     taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state }, assets,
     design: row.usable && row.task_id && row.task_version && row.identity_sha256 ? { taskId: row.task_id, taskVersion: row.task_version, identitySha256: row.identity_sha256 } : null };
 }
@@ -76,8 +80,10 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
           prompt: JSON.stringify(command.input), input: command.input, fingerprint: command.fingerprint, priceVersion: policy.priceVersion,
           estimatedCredits: policy.credits, provider: policy.provider, model: policy.model, mode: "live", safety });
         await tx.query("update ai_generation_jobs set project_id=$2::uuid where id=$1::uuid", [command.id, command.projectId]);
-        await tx.query(`insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)`,
-          [command.id, userId, command.projectId, command.agent, policy.scopeHash, command.fingerprint]);
+        await tx.query(`with stamp as materialized (select clock_timestamp() at)
+         insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint,created_at,dispatch_expires_at)
+         select $1::uuid,$2::uuid,$3::uuid,$4,$5,$6,at,at+$7*interval '1 second' from stamp`,
+          [command.id, userId, command.projectId, command.agent, policy.scopeHash, command.fingerprint, policy.dispatchTtlSeconds]);
         return { id: command.id, replayed: false };
       });
     },
@@ -133,7 +139,8 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
       await database.run(async tx => {
         await tx.query("select id from ai_generation_jobs where id=$1::uuid for update", [claim.job.id]);
         const updated = await tx.query(`update ai_agent_app_tasks set reason=$3,next_check_at=clock_timestamp()+$4*interval '1 second'
-         where generation_id=$1::uuid and user_id=$5::uuid and claim_worker=$2 returning generation_id`, [claim.job.id, claim.fence.workerId, reason, seconds, claim.job.user_id]);
+         where generation_id=$1::uuid and user_id=$5::uuid and claim_worker=$2
+          and not exists(select 1 from ai_agent_app_terminations t where t.generation_id=$1::uuid) returning generation_id`, [claim.job.id, claim.fence.workerId, reason, seconds, claim.job.user_id]);
         if (!updated.rows.length) throw agentAppError("AI_AGENT_APP_CLAIM_LOST", 409);
         await tx.query("update ai_generation_jobs set lease_until=clock_timestamp(),updated_at=clock_timestamp() where id=$1::uuid and status='processing' and lease_owner=$2", [claim.job.id, claim.fence.workerId]);
       });

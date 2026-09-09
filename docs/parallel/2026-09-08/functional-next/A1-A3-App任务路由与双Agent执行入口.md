@@ -2,6 +2,8 @@
 
 2026-09-09。本批把此前独立的创作派发、设计确认、展示派发、私有结果服务装配为可由宿主接入的 App API 和调度组件。已通过本机 HTTP＋隔离 PostgreSQL 联调；未部署、未修改 mobile，也未开启实际模型或真实用户流量。
 
+同日后续增量：0109 增加未派发取消、服务端等待期限及到期释放。下方原装配说明配合 [未派发取消与预留释放](A1-A3-未派发取消与预留释放.md) 使用；当前运行时须安装 0109 并显式配置两个 Agent 的 `dispatchTtlSeconds`。
+
 ## 本批实现
 
 - 新增候选迁移 `0108_agent_app_task_candidate`。任务、原积分预留、项目及创作/展示归属在同一事务内创建。请求只能选择产品输入和预期价格版本；用户身份取自宿主认证，价格、模型与服务范围由服务端配置。
@@ -20,12 +22,13 @@
 
 | 方法与路径 | 用途 |
 | --- | --- |
-| GET `/api/ai/agent-tasks/policies` | 读取创作/展示当前服务端价格版本与积分数 |
+| GET `/api/ai/agent-tasks/policies` | 读取创作/展示当前服务端价格版本、积分数及首次派发等待期限 |
 | POST `/api/ai/agent-tasks/creative` | 创建创作任务，202 返回任务与 `replayed` |
 | POST `/api/ai/agent-tasks/display` | 从确认设计创建展示任务，202 返回任务与 `replayed` |
 | GET `/api/ai/agent-tasks/{id}` | 原任务查询、退出重进恢复 |
 | GET `/api/ai/agent-tasks?projectId={id}` | 本人项目最近 50 项任务，按创建时间倒序；尚无更早历史分页 |
 | POST `/api/ai/agent-tasks/{id}/confirm` | 确认已交付创作结果；返回 `confirmationId` 与 `replayed` |
+| POST `/api/ai/agent-tasks/{id}/cancel` | 0109 增量：原子核对尚未派发后取消并释放原预留，接受取消幂等键 |
 | GET `/api/ai/display-results/{id}/assets/{assetId}/content` | 登录校验后的单张展示图字节 |
 | GET `/api/ai/private-results/{id}/content` | 复用既有创作/展示主图读取 |
 | DELETE `/api/ai/private-results/{id}` | 复用既有完整结果撤权；不能用于取消生成中的任务 |
@@ -36,7 +39,7 @@
 
 展示 `input`：`{ projectId, modelId, selection: { confirmationId, sourceTaskId, sourceTaskVersion, identityFingerprintSha256, outputs, scene, headline? } }`。`outputs` 为 `model_display`、`scene`、`poster` 的非重复子集；含 `model_display` 时必须有已授权的 `modelId`，否则为 null。三者不是正面/侧面/背面，尚不能向用户声称三视图验收通过。
 
-详情返回：`id`、`agent`、`projectId`、`state`、`reason`、`submissionState`、`taskVersion`、`updatedAt`、`billing`、`assets`、`design`。图片集合只含资产 ID、种类、受保护的 API 路径与期限；不含桶名、对象键、供应商 URL、派发凭据和存储身份。
+详情返回：`id`、`agent`、`projectId`、`state`、`reason`、`submissionState`、`taskVersion`、`updatedAt`、`billing`、`assets`、`design`，0109 增加 `dispatchExpiresAt` 与 `canCancel`。图片集合只含资产 ID、种类、受保护的 API 路径与期限；不含桶名、对象键、供应商 URL、派发凭据和存储身份。
 
 | state | 页面含义 |
 | --- | --- |
@@ -46,6 +49,7 @@
 | needs_review | 暂停自动推进，等待明确处置；不得提供自动重新生成或已扣款完成的提示 |
 | completed | 本平台私有结果已发布并完成原预留结算 |
 | unavailable | 历史结果已撤权或过期；assets 为空，不展示缓存的旧访问入口 |
+| cancelled | 0109 增量：本人取消或未派发等待超时；原预留已释放 |
 
 `billing.state` 单独显示预留/已结算/已释放。`reason` 中的 `AI_AGENT_RECEIPT_PENDING`、`AI_AGENT_EXECUTION_RECOVERY_REQUIRED` 表示继续查询同一任务；`AI_AGENT_DESIGN_METADATA_REQUIRED` 表示私有图片已完成、设计信息正在恢复。待核对类型有 `AI_AGENT_UPSTREAM_FAILED`、`AI_AGENT_INPUT_REVIEW_REQUIRED`、`AI_AGENT_CONTENT_REVIEW_REQUIRED`、`AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW` 和 `AI_DISPLAY_CONTENT_REVIEW_REQUIRED`。
 
@@ -63,6 +67,6 @@
 
 ## 后续顺序
 
-1. 补显式异常终态：未派发就失效的任务取消/释放预留；上游全部失败、部分成功、内容审核未过及原对象缺件的处置与费用策略。当前保留预留，避免没有依据的扣费或退款。
+1. 未派发任务取消/到期释放已由 0109 增量完成。继续补上游全部失败、部分成功、内容审核未过及原对象缺件的处置与费用策略；这些已派发异常目前保留原证据和预留。
 2. 在宿主启动/配置中接入本批完整组件，补配置校验、启动/关闭与运行状态；落实合格私有存储、内容审核和受控素材服务的具体验证。
 3. UI 所有者使用本合同接手机页面，跑当前双平台创作→确认→展示→保存/退出重进。其后继续统一计划中的支付闭环与其他 SDK。

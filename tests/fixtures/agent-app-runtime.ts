@@ -16,7 +16,7 @@ import { syntheticPrivateS3 } from "./private-result-s3.ts";
 import { reviewedDesignWire } from "./creative-agent-reviewed-design.ts";
 import { displayResultWire } from "./display-agent-result.ts";
 
-export async function agentAppFixture(database: Database) {
+export async function agentAppFixture(database: Database, dispatchTtlSeconds = 300) {
   const userId = randomUUID(), foreign = randomUUID(), projectId = randomUUID(), creativeScope = createHash("sha256").update(userId).digest("hex"), displayScope = createHash("sha256").update(foreign).digest("hex");
   const principal = (id: string): IdentityPrincipal => ({ accountId: id, issuer: "https://synthetic.invalid", subject: id, role: "consumer", email: null, displayName: "Synthetic App", avatarUrl: null, assuranceLevel: "aal2", authenticationMethods: [] });
   const generations = createPostgresAiGenerationRepository(database);
@@ -63,7 +63,7 @@ export async function agentAppFixture(database: Database) {
     return new Response(new Uint8Array(data), { headers: { "Content-Type": "image/png" } });
   }) });
   const review = { review: vi.fn(async (meta: { sha256: string }) => ({ decision: controls.block ? "block" as const : "allow" as const, sha256: meta.sha256, reviewId: randomUUID(), policyVersion: "synthetic-only" })) };
-  const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1" }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1" } };
+  const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1", dispatchTtlSeconds } };
   const make = () => createAgentAppRuntime({ database, workerId: "app-test", policies, creative, display, creativeArtifacts, displayArtifacts, review, storage: object.storage,
     issuer: { async issue(result) { return { url: "https://synthetic.invalid/authorized-design", expiresAt: result.expiresAt }; } },
     models: { async resolve() { return { url: "https://synthetic.invalid/approved-model" }; } },
