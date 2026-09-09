@@ -1,0 +1,38 @@
+{
+  "build": {
+    "id": "2745db33-6938-4a89-8704-cd83ff4c9817",
+    "status": "FINISHED",
+    "platform": "ANDROID",
+    "buildProfile": "internal-release",
+    "distribution": "INTERNAL",
+    "appVersion": "0.1.0",
+    "appBuildVersion": "9",
+    "createdAt": "2026-09-09T14:46:40.540Z",
+    "updatedAt": "2026-09-09T14:53:10.532Z",
+    "completedAt": "2026-09-09T14:53:10.304Z",
+    "project": {
+      "id": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3"
+    },
+    "artifacts": {
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/ijsvosJU_Sp8Ehw6XudAUf4lxOGjWkvxfU_AI78w7ZA.apk",
+      "buildUrl": "https://expo.dev/artifacts/eas/ijsvosJU_Sp8Ehw6XudAUf4lxOGjWkvxfU_AI78w7ZA.apk"
+    }
+  },
+  "summary": {
+    "observedAt": "2026-09-09T16:00:19.435Z",
+    "buildId": "2745db33-6938-4a89-8704-cd83ff4c9817",
+    "sourceCommit": "53b7854ca66bbf6f7ffdf3837143eb4f2686b527",
+    "manifestSha256": "0dbd5a6a893b4f14c8cdfb87cb2319e8cf68fa34efcb8ad10cbb15226a170ab0",
+    "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+    "status": "FINISHED",
+    "profile": "internal-release",
+    "platform": "ANDROID",
+    "appVersion": "0.1.0",
+    "versionCode": 9,
+    "createdAt": "2026-09-09T14:46:40.540Z",
+    "updatedAt": "2026-09-09T14:53:10.532Z",
+    "completedAt": "2026-09-09T14:53:10.304Z",
+    "artifactAvailable": true,
+    "queryMethod": "fixed existing-build GraphQL query; no mutation"
+  }
+}

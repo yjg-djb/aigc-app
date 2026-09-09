@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-09-09T16:03:08.7807487Z",
+  "buildId": "2745db33-6938-4a89-8704-cd83ff4c9817",
+  "checkpoint": "e413fbc9",
+  "existingBuildFinalStatus": "FINISHED",
+  "recoveryBuildSubmissions": 0,
+  "recoverySourceUploads": 0,
+  "recoveryRemoteMutations": 0,
+  "buildGuardModified": false,
+  "signingGuardModified": false,
+  "manifestModified": false,
+  "localQueryFailure": "Pinned EAS CLI path unavailable; not a cloud build failure",
+  "recoveryMethod": "One fixed-ID authenticated GraphQL read, existing artifact download, official static verification",
+  "scriptsSha256": {
+    "read-build-recovery.cjs": "17a264c9c8bca6788d1f5cbbefbf686679dfc3c9329525b32f00f8d986a9a077",
+    "read-recovered-result.cjs": "a5a7a40116296ae92e7ae90395d53e5eb56cd2c0daa2785e298492a9a8451f50",
+    "download-recovered-apk.cjs": "753ea8a3498b26584b533d296cc1afbaf419d67f207758c6358c8b5887d59c81",
+    "review-apk.py": "7ef9fcb6adee57308db08365c40921403988943e12d45be3569e6ee31b14a782"
+  },
+  "realDeviceVerified": false
+}
