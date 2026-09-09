@@ -11,7 +11,7 @@ import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolic
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon";
+import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { CreateAngleRail, type CreateAngle } from "./CreateAngleRail";
 import { RoundButton } from "../../shared/ui/Primitives";
@@ -175,12 +175,12 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
           <View style={styles.heroTop}>
-            <RoundButton label="切换模板" onPress={() => setTemplatePickerOpen(true)}><FigmaIcon name="canvas-template" size={36} /></RoundButton>
-            <RoundButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} dark><FigmaIcon name="canvas-confirm" size={36} /></RoundButton>
+            <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="canvas-template-glyph" />
+            <CanvasActionButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} dark icon="canvas-confirm-glyph" />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
-              <RoundButton label="产品属性" onPress={() => setPanel("attributes")}><FigmaIcon name="canvas-attributes" size={36} /></RoundButton>
+              <CanvasActionButton label="产品属性" onPress={() => setPanel("attributes")} icon="canvas-attributes-glyph" />
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
@@ -235,10 +235,11 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { flex: 1, paddingHorizontal: 10, paddingTop: Platform.OS === "android" ? 6 : 2, paddingBottom: 6, gap: 7 },
-  hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xxl, backgroundColor: colors.surface, padding: spacing.sm, justifyContent: "space-between", ...shadows.card },
+  content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs, gap: spacing.xs },
+  hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between", ...shadows.card },
   liveHero: { backgroundColor: colors.canvas, elevation: 0, shadowOpacity: 0 },
-  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
+  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", backgroundColor: colors.surface, borderRadius: radii.pill },

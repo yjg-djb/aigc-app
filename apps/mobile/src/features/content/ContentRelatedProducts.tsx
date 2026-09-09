@@ -5,15 +5,16 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { useContentRelatedProducts } from "./useContentRelatedProducts.ts";
 
-export function ContentRelatedProducts({ productIds, onOpenProduct }: {
+export function ContentRelatedProducts({ productIds, onOpenProduct, showHeading = true }: {
   readonly productIds: readonly string[];
   readonly onOpenProduct: (id: string) => void;
+  readonly showHeading?: boolean;
 }) {
   const [visibleCount, setVisibleCount] = useState(6);
   const ids = [...new Set(productIds)].slice(0, visibleCount);
   const products = useContentRelatedProducts(ids);
   return <View style={styles.section}>
-    <Text accessibilityRole="header" style={styles.heading}>关联商品</Text>
+    {showHeading ? <Text accessibilityRole="header" style={styles.heading}>关联商品</Text> : null}
     {!ids.length ? <Text style={styles.empty}>暂无关联商品</Text> : ids.map((id, index) => {
       const result = products.items[id];
       const product = result?.status === "content" ? result.data : null;

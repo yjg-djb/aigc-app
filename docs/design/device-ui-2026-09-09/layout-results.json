@@ -1,0 +1,191 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "before": true,
+      "page": "discover",
+      "buttons": 18
+    },
+    {
+      "before": true,
+      "page": "create",
+      "buttons": 18
+    },
+    {
+      "before": true,
+      "page": "studio",
+      "buttons": 16
+    },
+    {
+      "before": true,
+      "page": "market",
+      "buttons": 21
+    },
+    {
+      "before": false,
+      "page": "discover",
+      "buttons": 18
+    },
+    {
+      "before": false,
+      "page": "create",
+      "buttons": 18
+    },
+    {
+      "before": false,
+      "page": "studio",
+      "buttons": 16
+    },
+    {
+      "before": false,
+      "page": "market",
+      "buttons": 21
+    }
+  ],
+  "matrix": [
+    {
+      "width": 375,
+      "font": 1,
+      "page": "create",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 1,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 1,
+      "page": "market",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 1,
+      "page": "discover",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 2,
+      "page": "create",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 2,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 2,
+      "page": "market",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "font": 2,
+      "page": "discover",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 1,
+      "page": "create",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 1,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 1,
+      "page": "market",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 1,
+      "page": "discover",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 2,
+      "page": "create",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 2,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 2,
+      "page": "market",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "font": 2,
+      "page": "discover",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 1,
+      "page": "create",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 1,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 1,
+      "page": "market",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 1,
+      "page": "discover",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 2,
+      "page": "create",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 2,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 2,
+      "page": "market",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "font": 2,
+      "page": "discover",
+      "failures": []
+    }
+  ]
+}

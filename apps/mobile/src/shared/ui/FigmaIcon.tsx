@@ -2,6 +2,16 @@ import { Image } from "react-native";
 
 // Exact exports from 10 · Full Consumer Prototype; provenance travels with the assets.
 const assets = {
+  "canvas-template-glyph": require("../../../assets/figma-consumer/canvas-template-glyph.png"),
+  "canvas-confirm-glyph": require("../../../assets/figma-consumer/canvas-confirm-glyph.png"),
+  "canvas-attributes-glyph": require("../../../assets/figma-consumer/canvas-attributes-glyph.png"),
+  "canvas-angle-glyph": require("../../../assets/figma-consumer/canvas-angle-glyph.png"),
+  "studio-subject-glyph": require("../../../assets/figma-consumer/studio-subject-glyph.png"),
+  "studio-share-glyph": require("../../../assets/figma-consumer/studio-share-glyph.png"),
+  "studio-confirm-glyph": require("../../../assets/figma-consumer/studio-confirm-glyph.png"),
+  "send-glyph": require("../../../assets/figma-consumer/send-glyph.png"),
+  // Reused Lucide storefront from the existing web dependency; see glyph provenance.
+  "store-glyph": require("../../../assets/figma-consumer/store-glyph.png"),
   "wechat": require("../../../assets/figma-consumer/wechat.png"),
   "moments": require("../../../assets/figma-consumer/moments.png"),
   "copy-link": require("../../../assets/figma-consumer/copy-link.png"),

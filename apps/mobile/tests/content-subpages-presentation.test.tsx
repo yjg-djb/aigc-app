@@ -129,6 +129,7 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   await view.findByRole("button", { name: `查看商品${product.name}` });
   expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
   expect(view.getByText("¥1,280")).toBeDefined(); expect(view.queryByText("商品 1")).toBeNull();
+  expect(view.getAllByText("关联商品")).toHaveLength(1);
   expect(boundary.catalog).toHaveBeenCalledExactlyOnceWith("product-A", { variantLimit: 1, reviewLimit: 1 });
   fireEvent.click(view.getByRole("button", { name: "展开关联商品为全屏" }));
   expect(view.getByRole("button", { name: "收起关联商品为半屏" })).toBeDefined();
@@ -141,7 +142,7 @@ it("shows actual linked products in both feed sheet sizes without repeating read
 it("opens author summaries from feed and content without claiming search results belong to that author", async () => {
   const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
   fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
-  expect(view.getByText(content.author.name)).toBeDefined(); expect(view.getAllByText("—")).toHaveLength(3);
+  expect(view.getByText(content.author.name)).toBeDefined(); expect(within(view.getByRole("dialog")).getAllByText("—")).toHaveLength(3);
   expect(view.queryByText("相关作品搜索")).toBeNull(); expect(view.getByText("作品信息暂不可用")).toBeDefined();
   expect(boundary.queries.every(query => query.query === "")).toBe(true); expect(boundary.follow).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "返回首页" })); expect(view.queryByRole("dialog")).toBeNull();

@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
-import { FlatList, Image, type ImageSourcePropType, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
-import { colors, radii, shadows, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon";
-import { RoundButton } from "../../shared/ui/Primitives";
+import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
 import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
@@ -144,10 +143,10 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         <Image source={heroSource} resizeMode="cover" style={styles.heroImage} />
         <View style={styles.heroShade} />
         <View style={styles.heroTop}>
-          <RoundButton label="切换数字人" onPress={() => setPickerOpen(true)}><FigmaIcon name="studio-subject" size={36} /></RoundButton>
+          <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="studio-subject-glyph" />
           <View style={styles.heroTopActions}>
-            {generationState === "generated" ? <RoundButton label={`360度旋转，当前${angleLabel}`} onPress={rotate}><FigmaIcon name="canvas-angle" size={36} /></RoundButton> : null}
-            <RoundButton label="分享当前预览" onPress={() => setShareVisible(true)}><FigmaIcon name="studio-share" size={36} /></RoundButton>
+            {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="canvas-angle-glyph" /> : null}
+            <CanvasActionButton label="分享当前预览" onPress={() => setShareVisible(true)} icon="studio-share-glyph" />
           </View>
         </View>
         {generationState === "generated" ? (
@@ -162,22 +161,17 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(true)} style={styles.matchButton}>
-            <Image source={primaryWork?.source} style={styles.matchImage} />
-            <View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
+          <CanvasActionButton label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(true)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
-            </View>
-          </Pressable>
-          <Pressable accessibilityHint={zhCN.boundaries.localStudio} accessibilityRole="button" accessibilityLabel={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} accessibilityState={{ disabled: generationState === "generating" }} disabled={generationState === "generating"} onPress={generate} style={styles.generateButton}>
-            <FigmaIcon name="studio-confirm" size={44} />
-          </Pressable>
+            </View>}><Image source={primaryWork?.source} style={styles.matchImage} /></CanvasActionButton>
+          <CanvasActionButton hint={zhCN.boundaries.localStudio} label={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} dark icon="studio-confirm-glyph" />
         </View>
       </View>
 
 
       <View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
-          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, index === activeTab && styles.tabActive]}>
+          <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
             <Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>
             <Text style={[styles.tabCount, index === activeTab && styles.tabCountActive]}>{tabCounts[index]}</Text>
           </Pressable>
@@ -185,26 +179,27 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
       </View>
 
       <FlatList<WorkCard>
+        key={layoutPolicy.isLargeText ? "large-text-list" : "two-column-list"}
         data={visibleCards}
-        numColumns={2}
+        numColumns={layoutPolicy.isLargeText ? 1 : 2}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         style={styles.workScroller}
         contentContainerStyle={styles.workList}
         ListFooterComponent={<LocalPreviewNotice message={zhCN.boundaries.localStudio} style={styles.previewBoundary} />}
-        columnWrapperStyle={styles.workRow}
+        columnWrapperStyle={layoutPolicy.isLargeText ? undefined : styles.workRow}
         ListEmptyComponent={<View style={styles.emptyCart}><View style={styles.emptyCartIcon}><AppIcon color={colors.muted} name="cart" size={22} /></View><Text style={styles.emptyCartTitle}>购物车还是空的</Text><Text style={styles.emptyCartBody}>先去市场加入商品，再回来生成场景展示。</Text><Pressable accessibilityRole="button" onPress={onMarket} style={styles.emptyCartButton}><Text style={styles.emptyCartButtonText}>去市场看看</Text></Pressable></View>}
         renderItem={({ item }) => {
           const selected = selectedIds.includes(item.id);
           return (
-            <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${selected ? "移出" : "加入"}本地试穿预览：${item.title}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, selected && styles.workCardActive]}>
+            <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${selected ? "移出" : "加入"}本地试穿预览：${item.title}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, layoutPolicy.isLargeText && styles.workCardLargeText, selected && styles.workCardActive]}>
               <View style={styles.workImageWrap}>
                 <Image source={item.source} resizeMode="cover" style={styles.workImage} />
                 <View style={styles.workType}><Text style={styles.workTypeText}>{item.type}</Text></View>
                 <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
               </View>
               <View style={styles.workFooter}>
-                <Text numberOfLines={1} style={styles.workTitle}>{item.title}</Text>
+                <Text numberOfLines={layoutPolicy.isLargeText ? undefined : 1} style={styles.workTitle}>{item.title}</Text>
                 <View style={styles.workMetaRow}>
                   <Text numberOfLines={1} style={styles.workMeta}>{item.tag}</Text>
                   <Text style={styles.workAction}>{selected ? "本地已选" : item.action}</Text>
@@ -260,11 +255,12 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 8, paddingTop: Platform.OS === "android" ? 5 : 0, backgroundColor: colors.canvas },
-  hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: 10, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
+  screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
+  hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
   heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },
   heroBackdropTint: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(196,197,201,0.48)" },
-  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
+  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.08)" },
   previewBoundary: { marginTop: 7 },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -280,16 +276,14 @@ const styles = StyleSheet.create({
   errorText: { ...typography.label, color: colors.inverse, textAlign: "center" },
   heroMessageLargeText: { left: 12, right: 12, borderRadius: radii.md },
   heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  matchButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, padding: (touchTargets.minimum - 36) / 2, backgroundColor: colors.darkGlass },
   matchImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.softFill },
-  matchBadge: { position: "absolute", right: -3, bottom: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 3, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  matchBadge: { position: "absolute", right: -3, bottom: -3, minWidth: 16, minHeight: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, borderWidth: 1, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   matchBadgeDone: { backgroundColor: colors.success },
   matchBadgeLoading: { backgroundColor: colors.teal },
   matchBadgeText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
-  generateButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", ...shadows.card },
-  generateIcon: { color: colors.inverse, fontSize: 17, lineHeight: 19 },
-  tabs: { marginTop: 12, minHeight: touchTargets.minimum, borderRadius: radii.pill, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row" },
+  tabs: { marginTop: spacing.xs, minHeight: touchTargets.minimum, borderRadius: radii.pill, padding: 4, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row" },
   tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 4 },
+  tabLargeText: { flexDirection: "column", minWidth: 0, paddingVertical: spacing.xxs, gap: 0 },
   tabActive: { backgroundColor: colors.ink },
   tabText: { ...typography.label, color: colors.muted },
   tabTextActive: { color: colors.inverse },
@@ -299,6 +293,7 @@ const styles = StyleSheet.create({
   workList: { paddingTop: 8, paddingBottom: 10 },
   workRow: { gap: 8, marginBottom: 8 },
   workCard: { width: "48.8%", borderRadius: 18, overflow: "hidden", backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  workCardLargeText: { width: "100%", marginBottom: spacing.sm },
   workCardActive: { borderWidth: 2, borderColor: colors.ink },
   emptyCart: { minHeight: 230, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
   emptyCartIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },

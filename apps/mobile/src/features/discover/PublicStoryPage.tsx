@@ -48,8 +48,9 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       </View>
       <RailAction name="favorite" label={content.viewer.liked ? copy.unlike : copy.like} value={formatCount(content.metrics.likes)} selected={content.viewer.liked} disabled={disabled} onPress={() => run(actions.toggleLike)} />
       <RailAction name="comment" label={copy.comment} value={formatCount(content.metrics.comments)} onPress={() => setCommentsVisible(true)} />
-      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value={copy.save} selected={content.viewer.saved} disabled={disabled} onPress={() => run(actions.toggleSave)} />
-      <RailAction name="share" label={copy.share} value={copy.share} onPress={() => setShareVisible(true)} />
+      {/* The public contract exposes saved state, but no aggregate save count. */}
+      <RailAction name="bookmark" label={content.viewer.saved ? copy.unsave : copy.save} value="—" selected={content.viewer.saved} disabled={disabled} onPress={() => run(actions.toggleSave)} />
+      <RailAction name="share" label={copy.share} value={formatCount(content.metrics.shares)} onPress={() => setShareVisible(true)} />
     </ScrollView>
     <View style={styles.bottom}>
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
@@ -68,13 +69,12 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     <Modal transparent visible={productMode !== null} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setProductMode(current => current === "full" ? "half" : null)}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={() => setProductMode(null)} style={styles.scrim} />
         <SafeAreaView accessibilityViewIsModal testID={`related-products-${productMode ?? "closed"}`} style={[styles.productsSheet, { height: productMode === "full" ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%" }]}>
-          <View style={styles.sheetHandle} />
+          <Pressable accessibilityRole="button" accessibilityLabel={productMode === "full" ? "收起关联商品为半屏" : "展开关联商品为全屏"} accessibilityState={{ expanded: productMode === "full" }} onPress={() => setProductMode(current => current === "full" ? "half" : "full")} style={styles.sheetHandleTarget}><View style={styles.sheetHandle} /></Pressable>
           <View style={styles.productsHeader}><Text accessibilityRole="header" style={styles.sheetTitle}>{copy.related}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={productMode === "full" ? "收起关联商品为半屏" : "展开关联商品为全屏"} onPress={() => setProductMode(current => current === "full" ? "half" : "full")} style={styles.close}><AppIcon name={productMode === "full" ? "chevron-down" : "chevron-up"} color={colors.ink} size={18} /></Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={() => setProductMode(null)} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
           </View>
           <ScrollView style={styles.productsScroll} contentContainerStyle={styles.productsContent}>
-            {productMode !== null ? <ContentRelatedProducts productIds={content.relatedProductIds} onOpenProduct={id => { setProductMode(null); onOpenProduct(id); }} /> : null}
+            {productMode !== null ? <ContentRelatedProducts showHeading={false} productIds={content.relatedProductIds} onOpenProduct={id => { setProductMode(null); onOpenProduct(id); }} /> : null}
           </ScrollView>
         </SafeAreaView>
       </View>
@@ -105,10 +105,10 @@ const styles = StyleSheet.create({
   rail: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: spacing.xxs, paddingVertical: spacing.xxs },
   railText: { ...typography.label, color: colors.inverse, textAlign: "center" },
-  avatarAction: { width: 52, height: 84, alignItems: "center" }, avatarLink: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
+  avatarAction: { width: 52, height: touchTargets.minimum + 36, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
   avatarPlaceholder: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
-  followAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginTop: -6 },
-  followBadge: { borderRadius: radii.pill, backgroundColor: colors.rose, padding: spacing.xxs },
+  followAction: { position: "absolute", top: touchTargets.minimum - 12, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
+  followBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.rose, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
   authorLink: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },
@@ -119,11 +119,12 @@ const styles = StyleSheet.create({
   productMark: { padding: spacing.xs }, relatedText: { ...typography.label, color: colors.inverse, flex: 1 },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   productsSheet: { backgroundColor: colors.canvas, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, width: "100%", maxWidth: 600, alignSelf: "center", overflow: "hidden" },
-  sheetHandle: { width: 36, height: 4, backgroundColor: colors.subduedFill, borderRadius: 2, alignSelf: "center", marginTop: spacing.sm },
-  productsHeader: { paddingLeft: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  sheetHandleTarget: { position: "absolute", top: 0, zIndex: 1, width: 72, height: touchTargets.minimum, alignSelf: "center", alignItems: "center", paddingTop: spacing.sm },
+  sheetHandle: { width: 36, height: 4, backgroundColor: colors.subduedFill, borderRadius: 2 },
+  productsHeader: { paddingTop: spacing.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   productsScroll: { flex: 1, minHeight: 0 }, productsContent: { paddingBottom: spacing.lg },
   sheet: { maxHeight: "80%", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: spacing.lg, paddingBottom: spacing.xl },
-  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, sheetTitle: { ...typography.heading, color: colors.ink },
+  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, sheetTitle: { ...typography.heading, color: colors.ink, flex: 1 },
   sheetBody: { ...typography.body, color: colors.muted, marginBottom: spacing.md }, close: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
   productRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm }, productPlaceholder: { width: 64, height: 64, borderRadius: radii.sm, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   productLabel: { ...typography.body, color: colors.ink, flex: 1 }, pressed: { opacity: 0.65 },

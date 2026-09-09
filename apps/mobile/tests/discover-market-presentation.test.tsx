@@ -72,8 +72,10 @@ it("opens the sign-in panel for a protected following feed without starting brow
 it("opens sign-in for anonymous interactions and never resumes a write automatically after login", () => {
   boundary.feed = { status: "content", data: { items: [content], nextCursor: null, capped: false, presentationEvidence: { ...evidence, auth: "optional", scope: "public-content-feed-recommend" } } };
   const view = render(discover()); expect(view.getByTestId("paged-feed")).toBeDefined(); expect(view.getByText(content.title)).toBeDefined();
+  expect(view.getByRole("button", { name: `分享，${content.metrics.shares}` })).toBeDefined();
+  expect(view.queryByText("收藏")).toBeNull(); expect(view.queryByText("分享")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "点赞，7" }));
-  fireEvent.click(view.getByRole("button", { name: "收藏，收藏" }));
+  fireEvent.click(view.getByRole("button", { name: "收藏，—" }));
   fireEvent.click(within(view.getByTestId("public-story-page")).getByRole("button", { name: "关注" }));
   expect(openAccount).toHaveBeenCalledTimes(3); expect(boundary.signIn).not.toHaveBeenCalled(); expect(boundary.verify).not.toHaveBeenCalled();
   boundary.status = "authenticated"; view.rerender(discover());

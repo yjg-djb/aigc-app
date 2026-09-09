@@ -8,6 +8,7 @@ import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTy
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
 import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog";
@@ -133,7 +134,7 @@ function MarketHeader({ onOpenSearch, section, onSection, state, data, query, on
     <View style={styles.headerRow}>
       <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: section === value }} onPress={() => onSection(value)} style={styles.topTab}><Text style={[styles.topTabText, section === value && styles.topTabSelected]}>{messages.sections[value]}</Text>{section === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
       <View style={styles.headerActions}>
-        <Pressable accessibilityLabel={messages.stores} accessibilityRole="button" onPress={() => setStoresVisible(true)} style={styles.headerAction}><Image source={require("../../../assets/market-store-action.png")} style={styles.storeIcon} /></Pressable>
+        <Pressable accessibilityLabel={messages.stores} accessibilityRole="button" onPress={() => setStoresVisible(true)} style={styles.headerAction}><FigmaIcon name="store-glyph" size={24} /></Pressable>
         <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
       </View>
     </View>
@@ -141,7 +142,7 @@ function MarketHeader({ onOpenSearch, section, onSection, state, data, query, on
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
     {state.status === "loading" ? <MarketStateCard title={messages.loading} body="" busy /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
-      {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={[styles.categoryChip, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></Pressable>)}
+      {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={styles.categoryChip}><View style={[styles.categoryChipSurface, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></View></Pressable>)}
     </ScrollView>
     {data && presentation.products.length === 0 ? <MarketStateCard title={query || category || filter !== "all" ? messages.searchEmpty : messages.empty} body={query || category || filter !== "all" ? messages.searchEmptyBody : messages.emptyBody} action={messages.reset} onAction={() => { onQueryChange(""); onCategory(null); onFilter("all"); }} /> : null}
     {!data ? <View style={styles.gridPlaceholder}><View style={styles.emptyProduct} /><View style={styles.emptyProduct} /></View> : null}
@@ -274,14 +275,14 @@ const styles = StyleSheet.create({
   topTabText: { ...typography.body, color: colors.muted },
   topTabSelected: { color: colors.ink, fontWeight: "700" },
   topUnderline: { position: "absolute", bottom: 4, height: 2, width: 24, backgroundColor: colors.ink },
-  categoryChips: { gap: spacing.xxs, paddingVertical: spacing.xs },
-  categoryChip: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center", borderRadius: radii.pill },
+  categoryChips: { gap: spacing.xxs, paddingVertical: 0 },
+  categoryChip: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  categoryChipSurface: { paddingHorizontal: 12, paddingVertical: 5, alignItems: "center", justifyContent: "center", borderRadius: radii.sm },
   categoryChipSelected: { backgroundColor: colors.ink },
   categoryChipText: { ...typography.small, color: colors.muted },
   categoryChipTextSelected: { color: colors.inverse },
   headerActions: { flexDirection:"row",alignItems:"center" },
   headerAction: { minWidth:touchTargets.minimum,minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },
-  storeIcon: { width:24,height:24 },
   gridPlaceholder: { flexDirection:"row",gap:spacing.sm,marginTop:spacing.md },
   emptyProduct: { flex:1,height:180,borderRadius:radii.lg,backgroundColor:colors.softFill },
   connectionDetails: { minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },

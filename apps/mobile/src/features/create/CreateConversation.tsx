@@ -2,6 +2,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { zhCN } from "../../shared/messages/zh-CN";
 
 export type CreateConcept = {
@@ -103,12 +104,10 @@ export function CreateConversation({
         <Pressable accessibilityRole="button" accessibilityLabel="自定义 AI 设计师" onPress={onEditDesigner} style={styles.identityButton}>
           <Image source={designerAvatar} style={styles.headerAvatar} />
           <Text numberOfLines={1} style={styles.identityName}>{designerName}</Text>
-          <Text style={styles.editMark}>✎</Text>
+          <FigmaIcon name="pen" size={14} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="AI 额度尚未接入账号服务" onPress={onBudgetRefresh} style={styles.budgetPill}>
-          <Text style={styles.budgetIcon}>◉</Text>
-          <Text style={styles.budgetText}>AI</Text>
-          <Text style={styles.budgetValue}>未接入</Text>
+          <View style={styles.budgetBadge}><Text style={styles.budgetText}>AI 额度 —</Text></View>
         </Pressable>
       </View>
 
@@ -203,9 +202,9 @@ export function CreateConversation({
           <View style={styles.toolRow}>
             <View style={styles.tools}>
               <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
-              <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="music" size={14} /><Text style={styles.toolText}>语音</Text></Pressable>
+              <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><FigmaIcon name="mic" color={colors.secondaryInk} size={16} /><Text style={styles.toolText}>语音</Text></Pressable>
             </View>
-            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}>{generating ? <Text style={styles.submitText}>…</Text> : <AppIcon color={colors.inverse} name="play" size={14} />}</Pressable></View>
+            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}><View style={styles.submitCircle}>{generating ? <Text style={styles.submitText}>…</Text> : <FigmaIcon name="send-glyph" size={20} />}</View></Pressable></View>
           </View>
         </View>
       </View>
@@ -219,11 +218,9 @@ const styles = StyleSheet.create({
   identityButton: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },
   identityName: { ...typography.small, color: colors.ink, fontWeight: "900", maxWidth: 130, flexShrink: 1 },
-  editMark: { ...typography.small, color: colors.muted },
-  budgetPill: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 4 },
-  budgetIcon: { color: colors.warning, fontSize: 9 },
+  budgetPill: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  budgetBadge: { borderRadius: radii.sm, backgroundColor: colors.roseSoft, paddingHorizontal: 8, paddingVertical: 4 },
   budgetText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  budgetValue: { ...typography.utility, color: colors.ink, fontWeight: "900" },
   conversationContent: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 },
   conversationScroll: { flex: 1, minHeight: 0 },
   assistantRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
@@ -311,7 +308,8 @@ const styles = StyleSheet.create({
   toolText: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900" },
   submitGroup: { flexDirection: "row", alignItems: "center", gap: 7, marginLeft: "auto" },
   counter: { ...typography.utility, color: colors.muted },
-  submitButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: 13, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  submitButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  submitCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   submitDisabled: { opacity: 0.35 },
   submitText: { color: colors.inverse, fontSize: 14, fontWeight: "900" },
 });

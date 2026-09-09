@@ -4393,7 +4393,9 @@ test("keeps main entries fluid at compact phone widths with tokenized touch targ
 
   assert.match(discover, /storyProgressTarget: \{ width: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
   const createAngleRail = await readFile(new URL("../src/features/create/CreateAngleRail.tsx", import.meta.url), "utf8");
-  assert.match(createAngleRail, /toggle: \{ width: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
+  assert.match(createAngleRail, /<CanvasActionButton/);
+  const canvasAction = await readFile(new URL("../src/shared/ui/CanvasActionButton.tsx", import.meta.url), "utf8");
+  assert.match(canvasAction, /target: \{ width: touchTargets\.minimum, height: touchTargets\.minimum/);
   assert.match(studio, /workCard: \{ width: "48\.8%"/);
   assert.match(studio, /angleTab: \{ minWidth: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
   assert.match(market, /productCard: \{ width: "48\.4%"/);
