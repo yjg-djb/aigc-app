@@ -90,7 +90,8 @@ describe("account service boundary",()=>{
     expect(first.replayed).toBe(false);
     await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"买家 A",bio:"A 的简介",avatar_url:null,idempotency_key:key })).resolves.toEqual({item:updated,replayed:true});
     await expect(service.updateProfile(buyerA,{ expected_version:1,display_name:"变更载荷",bio:null,avatar_url:null,idempotency_key:key })).rejects.toMatchObject({ statusCode:409,code:"ACCOUNT_IDEMPOTENCY_CONFLICT" });
-    await expect(service.getCenter(buyerB)).resolves.toMatchObject({ profile:{ display_name:"b" } });
+    await expect(service.getCenter(buyerA)).resolves.toMatchObject({ account_id:buyerA.accountId,profile:{ display_name:"买家 A",bio:"A 的简介" } });
+    await expect(service.getCenter(buyerB)).resolves.toMatchObject({ account_id:buyerB.accountId,profile:{ display_name:"b" } });
     expect((await service.getCenter(buyerB)).profile.bio).toBeNull();
   });
 

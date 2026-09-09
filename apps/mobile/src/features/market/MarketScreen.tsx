@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   styleChipText: { ...typography.label, color: colors.muted },
   styleChipActive: { borderColor: colors.ink, backgroundColor: colors.ink },
   styleChipTextActive: { color: colors.inverse },
-  grid: { marginTop: 8, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 15 },
+  grid: { marginTop: 8, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.sm },
   productCard: { width: "48.4%", borderRadius: 20, overflow: "hidden", backgroundColor: colors.surface, ...shadows.card },
   productImageWrap: { height: 185, overflow: "hidden", backgroundColor: colors.softFill },
   productImage: { width: "100%", height: "100%" },

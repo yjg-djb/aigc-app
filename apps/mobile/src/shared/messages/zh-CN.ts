@@ -163,6 +163,7 @@ export const zhCN = {
     offlineName: "账号资料暂时无法连接", offlineBody: "请恢复网络后重新验证账号。",
     errorName: "账号资料暂不可用", errorBody: "请重新验证账号或前往账号设置查看详情。",
     unnamed: "未设置昵称", signedIn: "已登录", deletionScheduled: "账号已申请注销",
+    accountId: "ID：{id}", accountIdUnavailable: "ID：暂未提供", emptyBio: "暂无简介",
     verify: "重新验证", signIn: "登录", openAccount: "账号设置", avatar: "个人头像", avatarFallback: "个人头像占位",
     works: "我的作品", worksUnknown: "作品数量尚未读取", worksLoaded: "已加载 {count} 件作品，还有更多",
     worksTotal: "共 {count} 件作品", ordersValue: "查看", ordersHint: "打开我的订单，读取最新订单列表",

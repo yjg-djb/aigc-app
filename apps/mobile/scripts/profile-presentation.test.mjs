@@ -6,6 +6,7 @@ import { profileUnreadCount, profileWorkCount, resolveProfileIdentity } from "..
 const session = {
   status: "authenticated", operation: null, sessionBinding: "synthetic-session-binding-a", accountRead: { status: "ready" },
   account: {
+    accountId: "11111111-1111-4111-8111-111111111111",
     profile: { displayName: "真实测试昵称", bio: "自己的简介", avatarUrl: "https://synthetic.invalid/avatar.webp", accountStatus: "active", version: 2, updatedAt: null },
     preferences: { autoSaveCreations: true, publishPublicByDefault: false, personalizedRecommendations: false, analyticsConsent: false, discoverableProfile: false, version: 1, updatedAt: null },
     exportCount: 0, hasDeletionRequest: false,
@@ -18,6 +19,8 @@ test("profile derives nickname, bio and avatar only from the verified account", 
   assert.equal(identity.status, "ready");
   assert.equal(identity.name, session.account.profile.displayName);
   assert.equal(identity.description, session.account.profile.bio);
+  assert.equal(identity.bio, session.account.profile.bio);
+  assert.equal(identity.accountId, session.account.accountId);
   assert.equal(identity.avatarUrl, session.account.profile.avatarUrl);
   assert.equal(identity.action, "account");
 });
@@ -35,6 +38,8 @@ test("profile never exposes the retained previous account while identity is unve
     assert.notEqual(identity.name, session.account.profile.displayName);
     assert.notEqual(identity.description, session.account.profile.bio);
     assert.equal(identity.avatarUrl, null);
+    assert.equal(identity.accountId, null);
+    assert.equal(identity.bio, null);
   }
 });
 
@@ -48,10 +53,12 @@ test("profile suppresses old identity throughout sign-in, sign-out, refresh and 
 });
 
 test("profile account switch derives B immediately instead of retaining A in a local copy", () => {
-  const next = { ...session, sessionBinding: "synthetic-session-binding-b", account: { ...session.account, profile: { ...session.account.profile, displayName: "第二个账号", bio: null, avatarUrl: null } } };
+  const next = { ...session, sessionBinding: "synthetic-session-binding-b", account: { ...session.account, accountId: "22222222-2222-4222-8222-222222222222", profile: { ...session.account.profile, displayName: "第二个账号", bio: null, avatarUrl: null } } };
   assert.equal(resolveProfileIdentity(session).name, "真实测试昵称");
   const identity = resolveProfileIdentity(next);
   assert.equal(identity.name, "第二个账号");
+  assert.equal(identity.accountId, next.account.accountId);
+  assert.equal(identity.bio, null);
   assert.equal(identity.avatarUrl, null);
   assert.notEqual(identity.description, session.account.profile.bio);
 });
@@ -60,6 +67,13 @@ test("profile reports network and authentication recovery distinctly", () => {
   assert.equal(resolveProfileIdentity({ ...session, status: "signed-out", accountRead: { status: "authentication-required" } }).action, "account");
   assert.equal(resolveProfileIdentity({ ...session, status: "unverified", accountRead: { status: "offline" } }).status, "offline");
   assert.equal(resolveProfileIdentity({ ...session, status: "unverified" }).action, "verify");
+});
+
+test("profile leaves missing account ID and blank bio empty instead of fabricating identity", () => {
+  const identity = resolveProfileIdentity({ ...session, account: { ...session.account, accountId: undefined, profile: { ...session.account.profile, bio: "   " } } });
+  assert.equal(identity.status, "ready");
+  assert.equal(identity.accountId, null);
+  assert.equal(identity.bio, null);
 });
 
 test("profile uses a neutral avatar for unsafe or absent references", () => {

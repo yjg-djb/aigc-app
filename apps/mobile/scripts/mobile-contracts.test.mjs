@@ -587,6 +587,23 @@ test("classifies account 401, offline, and protocol failures without demo fallba
   assert.equal(classifyMobileAccountReadFailure(rejectedRefresh).status, "authentication-required");
 });
 
+test("reads the authoritative account ID, tolerates older deployments and rejects invalid IDs", async () => {
+  const accountId = "11111111-1111-4111-8111-111111111111";
+  const repositoryFor = data => createAccountSessionRepository({
+    request() { throw new Error("Account identity requires response metadata"); },
+    async requestWithMetadata(path, options) {
+      assert.equal(path, "/api/account");
+      assert.equal(options.auth, "required");
+      return { data, status: 200, clientRequestId: "identity-client", requestId: "identity-server", traceId: null };
+    },
+  });
+  assert.equal((await repositoryFor({ ...accountCenterFixture, account_id: accountId }).verify()).account.accountId, accountId);
+  assert.equal((await repositoryFor(accountCenterFixture).verify()).account.accountId, null);
+  for (const invalidId of ["", "session-binding-a", 123, null]) {
+    await assert.rejects(repositoryFor({ ...accountCenterFixture, account_id: invalidId }).verify(), { code: "ACCOUNT_RESPONSE_INVALID" });
+  }
+});
+
 test("writes account profile with version and idempotency before an authoritative re-read", async () => {
   const calls = [];
   const idempotencyKey = "10000000-0000-4000-8000-000000000010";

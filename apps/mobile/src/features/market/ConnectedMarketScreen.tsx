@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   assetPlaceholder: { flex:1,minHeight:150,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center" },
   assetPlaceholderText: { ...typography.heading,color:colors.quiet,fontWeight:"900",letterSpacing:1.5 },
   catalogHeading: { marginTop:spacing.lg,marginBottom:spacing.sm },
-  productRow: { flexDirection:"row",justifyContent:"space-between",gap:spacing.sm,marginBottom:spacing.md },
+  productRow: { flexDirection:"row",justifyContent:"space-between",gap:spacing.sm,marginBottom:spacing.sm },
   productRowSingle: { flexDirection:"column" },
   productCard: { width:"48.4%",borderRadius:18,overflow:"hidden",backgroundColor:colors.surface },
   productCardSingle: { width:"100%" },

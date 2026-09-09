@@ -17,6 +17,8 @@ export type ProfileIdentity = {
   readonly status: "ready" | "loading" | "authentication-required" | "offline" | "error";
   readonly name: string;
   readonly description: string;
+  readonly accountId: string | null;
+  readonly bio: string | null;
   readonly avatarUrl: string | null;
   readonly action: "verify" | "account" | null;
 };
@@ -31,7 +33,7 @@ function safeAvatar(value: string | null): string | null {
 
 export function resolveProfileIdentity(session: ProfileSession): ProfileIdentity {
   const result = (status: ProfileIdentity["status"], name: string, description: string, action: ProfileIdentity["action"]): ProfileIdentity => (
-    { status, name, description, action, avatarUrl: null }
+    { status, name, description, action, avatarUrl: null, accountId: null, bio: null }
   );
   if (session.status === "booting" || session.operation !== null || session.accountRead.status === "loading") {
     return result("loading", copy.loadingName, copy.loadingBody, null);
@@ -49,6 +51,7 @@ export function resolveProfileIdentity(session: ProfileSession): ProfileIdentity
   return {
     status: "ready", name: account.profile.displayName.trim() || copy.unnamed,
     description: account.profile.accountStatus === "deletion_scheduled" ? copy.deletionScheduled : account.profile.bio?.trim() || copy.signedIn,
+    accountId: account.accountId ?? null, bio: account.profile.bio?.trim() || null,
     avatarUrl: safeAvatar(account.profile.avatarUrl), action: "account",
   };
 }

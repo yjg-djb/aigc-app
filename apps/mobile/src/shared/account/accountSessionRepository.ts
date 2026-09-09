@@ -24,6 +24,8 @@ export type MobileAccountPreferences = {
 };
 
 export type MobileAccountCenter = {
+  /** Absent on older API deployments; never derive this from a session binding. */
+  readonly accountId?: string | null;
   readonly profile: MobileAccountProfile;
   readonly preferences: MobileAccountPreferences;
   readonly exportCount: number;
@@ -231,7 +233,10 @@ function decodePreferences(value: unknown): MobileAccountPreferences {
 function decodeAccountCenter(value: unknown): MobileAccountCenter {
   const center = record(value, "账号中心");
   const rights = decodeAccountRights(center.exports, center.deletion);
+  const accountId = center.account_id === undefined ? null : stringValue(center.account_id, "账号 ID");
+  if (accountId !== null && !UUID_PATTERN.test(accountId)) throw protocolError("账号 ID 格式无效。");
   return {
+    accountId,
     profile: decodeProfile(center.profile),
     preferences: decodePreferences(center.preferences),
     exportCount: rights.exports.length,

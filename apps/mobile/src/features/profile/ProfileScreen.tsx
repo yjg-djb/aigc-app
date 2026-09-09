@@ -70,16 +70,20 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
     <>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.profileRow, stackedIdentity && styles.profileRowStacked]}>
-          <ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} />
+          <View style={styles.headerAvatar}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /></View>
           <View accessibilityLiveRegion={identity.status === "offline" || identity.status === "error" ? "assertive" : "polite"} accessibilityRole={identity.status === "offline" || identity.status === "error" ? "alert" : undefined} style={[styles.identity, stackedIdentity && styles.identityStacked]}>
             <Text accessibilityRole="header" style={styles.name}>{identity.name}</Text>
-            <Text style={styles.account}>{worksNeedVerification ? zhCN.profileWorks.verificationNeeded : identity.description}</Text>
+            {identityReady ? <>
+              <Text selectable numberOfLines={1} ellipsizeMode="middle" accessibilityLabel={identity.accountId ? accountCopy.accountId.replace("{id}", identity.accountId) : accountCopy.accountIdUnavailable} style={styles.accountId}>{identity.accountId ? accountCopy.accountId.replace("{id}", identity.accountId) : accountCopy.accountIdUnavailable}</Text>
+              <Text style={styles.account}>{identity.bio ?? accountCopy.emptyBio}</Text>
+              {worksNeedVerification || ownedWorks.session.account?.profile.accountStatus === "deletion_scheduled" ? <Text style={styles.account}>{worksNeedVerification ? zhCN.profileWorks.verificationNeeded : accountCopy.deletionScheduled}</Text> : null}
+            </> : <Text style={styles.account}>{identity.description}</Text>}
           </View>
           <View style={[styles.headerActions, stackedIdentity && styles.headerActionsStacked]}>
             <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => openDestination("messages")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <OutlineIcon name="message" size={22} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
+              <OutlineIcon name="message" size={24} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="settings" color={colors.ink} size={20} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="settings" color={colors.ink} size={24} /></Pressable>
           </View>
         </View>
 
@@ -101,7 +105,6 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
           <>
             <View style={styles.workFilters}>
               {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: workFilter === value }} onPress={() => setWorkFilter(value)} style={[styles.workFilter, workFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
-              <Pressable accessibilityRole="button" accessibilityLabel={zhCN.profileHome.manage} onPress={onOpenPublishing} style={styles.manageIcon}><AppIcon name="plus" color={colors.ink} size={18} /></Pressable>
             </View>
             {identityReady ? <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
           </>
@@ -204,21 +207,23 @@ function SettingsGlyph() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing.md, paddingTop: 12, paddingBottom: 20, backgroundColor: colors.canvas },
-  profileRow: { minHeight: 136, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  content: { paddingHorizontal: spacing.md, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: colors.canvas },
+  profileRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingBottom: spacing.lg },
   profileRowStacked: { flexDirection: "column", alignItems: "stretch" },
+  headerAvatar: { paddingTop: (touchTargets.minimum - 24) / 2 },
   identityAction: { marginTop: spacing.sm, alignItems: "flex-start", minHeight: touchTargets.minimum },
   previewBoundary: { marginTop: spacing.sm },
-  avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
   avatarPlaceholder: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
   avatarHead: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.muted },
   avatarShoulders: { width: 26, height: 13, borderTopLeftRadius: 13, borderTopRightRadius: 13, backgroundColor: colors.muted },
-  identity: { flex: 1, minWidth: 90 },
-  identityStacked: { flex: 0, minWidth: 0, width: "100%" },
+  identity: { flex: 1, minWidth: 0, paddingTop: (touchTargets.minimum - 24) / 2 },
+  identityStacked: { flex: 0, minWidth: 0, width: "100%", paddingTop: 0 },
   name: { ...typography.title, color: colors.ink },
+  accountId: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
   account: { ...typography.small, color: colors.muted, marginTop: 4 },
   headerActions: { flexDirection: "row", gap: 0, marginLeft: "auto" },
-  headerActionsStacked: { position: "absolute", right: 0, top: 16 },
+  headerActionsStacked: { position: "absolute", right: 0, top: 0 },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   settingsGlyph: { width: 20, height: 20 },
   settingsGlyphLine: { position: "absolute", left: 2, right: 2, height: 2, borderRadius: 1, backgroundColor: colors.ink },
@@ -229,7 +234,7 @@ const styles = StyleSheet.create({
   settingsGlyphKnobTop: { left: 5, top: 2.5 },
   settingsGlyphKnobMiddle: { right: 5, top: 7.5 },
   settingsGlyphKnobBottom: { left: 7, top: 12.5 },
-  headerBadge: { position: "absolute", top: -4, right: -2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  headerBadge: { position: "absolute", top: spacing.xxs, right: spacing.xxs, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   headerBadgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
   stats: { minHeight: 76, marginTop: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", flexWrap: "wrap", overflow: "hidden", ...shadows.card },
   stat: { flexGrow: 1, flexBasis: 96, minHeight: 76, padding: spacing.xs, alignItems: "center", justifyContent: "center" },
@@ -246,7 +251,6 @@ const styles = StyleSheet.create({
   workFilters: { flexDirection: "row", backgroundColor: colors.softFill, borderRadius: radii.pill, marginVertical: spacing.sm },
   workFilter: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, padding: spacing.xs },
   workFilterActive: { backgroundColor: colors.surface },
-  manageIcon: { width: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   tabText: { ...typography.small, color: colors.muted, fontWeight: "600" },
   tabTextActive: { color: colors.ink, fontWeight: "800" },
   tabBadge: { position: "absolute", top: -8, right: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },

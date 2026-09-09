@@ -15,7 +15,8 @@ export function createAccountService(repository: AccountRepository) {
   }
   async function getCenter(principal: IdentityPrincipal) {
     await prepare(principal);
-    return repository.getCenter(principal.accountId);
+    const center = await repository.getCenter(principal.accountId);
+    return { ...center, account_id: principal.accountId };
   }
   return {
     getCenter,
