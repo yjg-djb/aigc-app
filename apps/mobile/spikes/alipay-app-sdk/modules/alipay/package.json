@@ -1,0 +1,6 @@
+{
+  "name": "@fcztcx-spikes/alipay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Owned Alipay module for an isolated Android payment spike only"
+}

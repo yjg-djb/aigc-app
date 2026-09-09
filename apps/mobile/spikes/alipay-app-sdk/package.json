@@ -1,0 +1,17 @@
+{
+  "name": "@mobile-spikes/alipay-app-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "mobileSpike": {
+    "capabilityId": "alipay-app-sdk",
+    "productionEligible": false,
+    "kind": "native-module-validation-kit",
+    "platformsImplemented": ["android"],
+    "evidencePath": "README.md"
+  },
+  "scripts": {
+    "test": "node --test tests/adapter.test.mjs tests/config.test.mjs tests/cng.test.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
