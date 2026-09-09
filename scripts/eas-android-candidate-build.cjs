@@ -13,10 +13,10 @@ const fixed = Object.freeze({
   apiBaseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api",
   oidcIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
-// Android device UI and subpage corrections, source commit 104748c. No argument or environment
+// Android device UI and subpage corrections, source commit 25d9512. No argument or environment
 // variable can substitute a manifest, source directory, junction target or binding.
-const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-09/B11-mobile-upload-manifest.json",
-  sha256: "6174a0d59f1f3cd37990f9659ab7136e6a5de5c6afa6cd4c8b47e61a55301747",
+const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-09/B13-mobile-upload-manifest.json",
+  sha256: "bc49aa38a0308b9f083d876ec931054ba2cad925dad8a5c416072038a2db8787",
   nodeModulesTarget: "C:/Users/pp/.codex/worktrees/f53f/app-ui-opt/apps/mobile/node_modules" });
 const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
 const stepsRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@expo/steps/21.5.0/7073d17216e7e8340778c628da5ab7e6c99e282a28e5c2a61177f3e078b39dbc/node_modules/@expo/steps";
