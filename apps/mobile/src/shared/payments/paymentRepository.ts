@@ -52,7 +52,7 @@ export function createPaymentRepository(
   };
   async function read(path: string, options?: MobileApiRequestOptions): Promise<unknown> {
     assertSession();
-    const result = await client.request<unknown>(path, { ...options, auth: "required", assertSessionBinding: assertSession });
+    const result = await client.request<unknown>(path, { ...options, auth: "required", assertSessionBinding: assertSession, expectedSessionBinding: sessionBinding });
     assertSession();
     return result;
   }
@@ -80,7 +80,7 @@ export function createPaymentRepository(
       assertSession();
       const response = await client.requestWithMetadata<unknown>(`/api/orders/${reference.orderId}/payment-intents`, {
         method: "POST", auth: "required", body: { provider: reference.provider },
-        idempotencyKey: reference.idempotencyKey, assertSessionBinding: assertSession,
+        idempotencyKey: reference.idempotencyKey, assertSessionBinding: assertSession, expectedSessionBinding: sessionBinding,
       });
       assertSession();
       if (response.idempotencyKey !== reference.idempotencyKey || typeof response.idempotencyReplayed !== "boolean"

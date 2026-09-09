@@ -87,3 +87,16 @@ test("Alipay action uses the real unified client and original payment repository
   const payments = createPaymentRepository(client, session, () => session), repository = createAlipayActionRepository(client, payments, { ...expected, sessionBinding: session, currentSessionBinding: () => session, now: () => alipayNow });
   assert.deepEqual(await repository.read(reference), ready); assert.equal(calls.length, 5);
 });
+
+test('Alipay cashier action refuses a replaced credential even if the UI and prior owned read still match', async () => {
+  let fetches = 0;
+  const client = createMobileApiClient({ configuration: { status: 'configured', baseUrl: 'https://synthetic.example.test', timeoutMs: 1000 },
+    metadata: { platform: 'android', version: 'synthetic' },
+    sessionProvider: { async readAccessSession() { return { accessToken: 'synthetic-other-token', sessionBinding: 'synthetic-new-credential-session' }; },
+      async recoverAccessSession() { assert.fail('Must not refresh'); } },
+    async fetchImplementation() { fetches++; assert.fail('Must not fetch signed cashier data with another session'); } });
+  const repository = createAlipayActionRepository(client, { async recoverIntent() { return clone({ attempt, authority }); } },
+    { ...expected, sessionBinding: session, currentSessionBinding: () => session, now: () => alipayNow });
+  await assert.rejects(repository.read(reference), code('REQUEST_SESSION_CHANGED'));
+  assert.equal(fetches, 0);
+});
