@@ -5,7 +5,8 @@ from app.agents.presentation import PresentationAgent
 from app.config.settings import get_settings
 from app.models.dependencies import get_model_gateway
 from app.presentation.service import PresentationService
-from app.presentation.store import InMemoryPresentationTaskStore
+from app.presentation.store import RuntimePresentationTaskStore
+from app.tasks.dependencies import get_task_store
 
 
 @lru_cache
@@ -20,4 +21,4 @@ def get_presentation_service() -> PresentationService:
             min_aesthetic_score=settings.presentation_min_aesthetic_score,
         )
     )
-    return PresentationService(manager, InMemoryPresentationTaskStore())
+    return PresentationService(manager, RuntimePresentationTaskStore(get_task_store()))

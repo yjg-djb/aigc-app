@@ -45,6 +45,10 @@ def validate_task_update(previous: TaskResponse, task: TaskResponse) -> None:
 
 class TaskStore(ABC):
     @abstractmethod
+    async def queued_ids(self, workflow: str, limit: int) -> list[UUID]:
+        """List bounded queued candidates for exactly one workflow; execution must CAS claim."""
+
+    @abstractmethod
     async def create(
         self, task: TaskResponse, submission: TaskSubmission | None = None
     ) -> TaskResponse:
@@ -79,6 +83,20 @@ class InMemoryTaskStore(TaskStore):
         self._traces: dict[UUID, list[TaskTraceEvent]] = {}
         self._submissions: dict[tuple[UUID, str, str], tuple[TaskSubmission, UUID]] = {}
         self._lock = asyncio.Lock()
+
+    async def queued_ids(self, workflow: str, limit: int) -> list[UUID]:
+        if not 1 <= limit <= 32:
+            raise ValueError("queue limit must be between 1 and 32")
+        async with self._lock:
+            candidates = sorted(
+                (
+                    task
+                    for task in self._tasks.values()
+                    if task.workflow == workflow and task.status is TaskStatus.QUEUED
+                ),
+                key=lambda task: (task.created_at, task.task_id),
+            )
+            return [task.task_id for task in candidates[:limit]]
 
     async def create(
         self, task: TaskResponse, submission: TaskSubmission | None = None

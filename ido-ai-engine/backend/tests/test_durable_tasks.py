@@ -19,6 +19,7 @@ from app.schemas.tasks import CreateTaskRequest, TaskResponse, TaskStatus, TaskT
 from app.tasks.dependencies import get_task_orchestrator
 from app.tasks.orchestrator import TaskOrchestrator
 from app.tasks.postgres_store import PostgresTaskStore
+from app.tasks.queue import TaskQueueWorker
 from app.tasks.store import TaskNotFoundError, TaskVersionConflictError
 from app.tasks.submissions import TaskSubmissionConflictError, TaskSubmissionKey
 from tests.test_orchestrator import build_orchestrator
@@ -29,9 +30,10 @@ configured = os.environ.get("AGENT_DURABLE_TEST_DATABASE_URL")
 if configured is not None and configured != TEST_URL:
     raise RuntimeError("Only the task-owned isolated PostgreSQL test database is allowed")
 pytestmark = pytest.mark.skipif(configured is None, reason="isolated PostgreSQL not configured")
-MIGRATION_SQL = (
-    Path(__file__).parents[1] / "migrations/0003_durable_creative_tasks.sql"
-).read_text(encoding="utf-8")
+MIGRATION_SQL = "\n".join(
+    (Path(__file__).parents[1] / "migrations" / name).read_text(encoding="utf-8")
+    for name in ("0003_durable_creative_tasks.sql", "0004_task_queue_index.sql")
+)
 
 
 @pytest.fixture
@@ -323,6 +325,8 @@ async def test_production_http_auth_replay_lookup_and_conflict(
             ).status_code == 422
             created = await client.post("/api/v1/production/tasks", json=payload, headers=headers)
             assert created.status_code == 202
+            assert created.json()["status"] == "queued" and len(provider.calls) == 0
+            await TaskQueueWorker("creative-test", runtime).run_once()
             assert len(provider.calls) == 1
             replay = await client.post("/api/v1/production/tasks", json=payload, headers=headers)
             assert replay.status_code == 202

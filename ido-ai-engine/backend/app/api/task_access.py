@@ -1,12 +1,14 @@
 import re
 from secrets import compare_digest
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, Header, HTTPException
 
 from app.config.settings import get_settings
 from app.schemas.tasks import CreateTaskRequest, TaskResponse
 from app.tasks.orchestrator import TaskOrchestrator
+from app.tasks.queue import QueueExecutor
 from app.tasks.submissions import TaskSubmissionConflictError
 
 
@@ -41,6 +43,15 @@ def require_submission_key(
 
 
 SubmissionKeyDependency = Annotated[str | None, Depends(require_submission_key)]
+
+
+def schedule_task(
+    background_tasks: BackgroundTasks, executor: QueueExecutor, task_id: UUID
+) -> None:
+    if get_settings().task_store_backend == "postgres":
+        # Durable mode is enqueue-only; process-local callbacks must not bypass queue bounds.
+        return
+    background_tasks.add_task(executor.execute, task_id)
 
 
 async def submit_task(

@@ -30,6 +30,11 @@ def build_mobile_integration_manifest() -> dict[str, object]:
             "durable": get_settings().task_store_backend == "postgres",
             "request_digest": "sha256_raw_http_body",
         },
+        "presentation_submission_lookup": {
+            "version": "1.0.0",
+            "durable": get_settings().task_store_backend == "postgres",
+            "request_digest": "sha256_raw_http_body",
+        },
         "task_statuses": [status.value for status in MobileTaskStatus],
         "internal_status_mapping": {
             "queued": "queued",

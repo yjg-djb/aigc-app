@@ -3,7 +3,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
-from app.api.task_access import SubmissionKeyDependency, require_task_service, submit_task
+from app.api.task_access import (
+    SubmissionKeyDependency,
+    require_task_service,
+    schedule_task,
+    submit_task,
+)
 from app.schemas.tasks import CreateTaskRequest, TaskResponse, TaskTraceResponse
 from app.tasks.dependencies import get_task_orchestrator
 from app.tasks.orchestrator import TaskOrchestrator
@@ -21,7 +26,7 @@ async def create_task(
     submission_key: SubmissionKeyDependency,
 ) -> TaskResponse:
     task = await submit_task(orchestrator, request, submission_key, "tasks.create")
-    background_tasks.add_task(orchestrator.execute, task.task_id)
+    schedule_task(background_tasks, orchestrator, task.task_id)
     return task
 
 

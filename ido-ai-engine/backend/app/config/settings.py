@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     dependency_connect_timeout_seconds: float = Field(default=2.0, gt=0, le=30)
     task_store_backend: Literal["memory", "postgres"] = "memory"
     task_service_token: SecretStr | None = None
+    task_queue_enabled: bool = False
+    task_queue_poll_seconds: float = Field(default=1.0, ge=0.05, le=30)
+    task_queue_concurrency: int = Field(default=1, ge=1, le=8)
+    task_queue_shutdown_seconds: float = Field(default=10, ge=0, le=30)
     healthcheck_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
 
     openai_api_key: SecretStr | None = None

@@ -6,7 +6,12 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Re
 
 from app.agents.creative import CREATIVE_AGENT_NAME
 from app.agents.image import IMAGE_AGENT_NAME
-from app.api.task_access import SubmissionKeyDependency, require_task_service, submit_task
+from app.api.task_access import (
+    SubmissionKeyDependency,
+    require_task_service,
+    schedule_task,
+    submit_task,
+)
 from app.schemas.creative import CreativeAgentOutput
 from app.schemas.image_generation import ImageAgentOutput
 from app.schemas.production import (
@@ -49,7 +54,7 @@ async def create_production_task(
         "production.create",
         sha256(await http_request.body()).hexdigest(),
     )
-    background_tasks.add_task(orchestrator.execute, task.task_id)
+    schedule_task(background_tasks, orchestrator, task.task_id)
     return task
 
 
@@ -174,5 +179,5 @@ async def revise_production_task(
         f"production.revise:{source_task_id}",
         sha256(await http_request.body()).hexdigest(),
     )
-    background_tasks.add_task(orchestrator.execute, task.task_id)
+    schedule_task(background_tasks, orchestrator, task.task_id)
     return task

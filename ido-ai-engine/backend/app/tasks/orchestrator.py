@@ -11,7 +11,7 @@ from app.schemas.tasks import (
     TaskTraceEvent,
     TaskTraceResponse,
 )
-from app.tasks.store import TaskStore, TaskVersionConflictError
+from app.tasks.store import TaskNotFoundError, TaskStore, TaskVersionConflictError
 from app.tasks.submissions import TaskSubmissionKey, TaskSubmissionLookup, submission_for
 from app.workflows.engine import WorkflowEngine
 from app.workflows.progress import reset_progress_callback, set_progress_callback
@@ -65,10 +65,16 @@ class TaskOrchestrator:
         return await self._store.create(task, submission)
 
     async def find_submission(self, key: TaskSubmissionKey) -> TaskSubmissionLookup:
-        return await self._store.find_submission(key)
+        found = await self._store.find_submission(key)
+        if found.task.workflow != self._workflow_engine.workflow_name:
+            raise TaskNotFoundError("Task workflow not found")
+        return found
+
+    async def queued_ids(self, limit: int) -> list[UUID]:
+        return await self._store.queued_ids(self._workflow_engine.workflow_name, limit)
 
     async def execute(self, task_id: UUID) -> TaskResponse:
-        task = await self._store.get(task_id)
+        task = await self.status(task_id)
         if task.status in {TaskStatus.RUNNING, TaskStatus.COMPLETED, TaskStatus.FAILED}:
             return task
         context = task.context
@@ -84,7 +90,7 @@ class TaskOrchestrator:
             )
         except TaskVersionConflictError:
             # Another executor claimed this exact task. Never run the graph twice.
-            return await self._store.get(task_id)
+            return await self.status(task_id)
 
         async def record_progress(
             event_type: str,
@@ -152,8 +158,12 @@ class TaskOrchestrator:
         return await self._store.save(task, event)
 
     async def status(self, task_id: UUID) -> TaskResponse:
-        return await self._store.get(task_id)
+        task = await self._store.get(task_id)
+        if task.workflow != self._workflow_engine.workflow_name:
+            raise TaskNotFoundError("Task workflow not found")
+        return task
 
     async def trace(self, task_id: UUID) -> TaskTraceResponse:
+        await self.status(task_id)
         events = await self._store.trace(task_id)
         return TaskTraceResponse(task_id=task_id, events=events)

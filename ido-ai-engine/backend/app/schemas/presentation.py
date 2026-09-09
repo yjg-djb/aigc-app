@@ -205,6 +205,7 @@ class PresentationTask(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     task_id: UUID = Field(default_factory=uuid4)
+    task_version: int = Field(default=1, ge=1)
     status: PresentationStatus = PresentationStatus.QUEUED
     request: CreatePresentationRequest
     result: PresentationAgentOutput | None = None

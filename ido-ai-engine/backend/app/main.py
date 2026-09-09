@@ -9,13 +9,17 @@ from app.cache.redis import close_redis
 from app.config.settings import get_settings
 from app.database.session import close_database
 from app.schemas.health import ServiceStatus
+from app.tasks.queue import configured_task_queues
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    yield
-    await close_redis()
-    await close_database()
+    try:
+        async with configured_task_queues():
+            yield
+    finally:
+        await close_redis()
+        await close_database()
 
 
 settings = get_settings()
