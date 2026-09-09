@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { zhCN } from "../../shared/messages/zh-CN";
+import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 
 export type TemplateCategory = "recommended" | "shop" | "mine" | "saved";
 
@@ -64,13 +66,13 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
 
 export type AttributeState = { material: string; tone: string; accent: string; size: string; engraving: string; position: string };
 
-export function AttributePanel({ value, onChange, onClose }: { value: AttributeState; onChange: (next: AttributeState) => void; onClose: () => void }) {
+export function AttributePanel({ value, title, onChange, onClose }: { value: AttributeState; title: string; onChange: (next: AttributeState) => void; onClose: () => void }) {
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const set = <K extends keyof AttributeState>(key: K, next: AttributeState[K]) => onChange({ ...value, [key]: next });
   return (
     <View style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
       <View style={styles.handle} />
-      <View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>极昼拼色短袖</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.smallClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable></View>
+      <View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>{title}</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.smallClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable></View>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
         <ChoiceSection label="材质" options={["防水尼龙", "再生聚酯", "轻量棉"]} selected={value.material} onSelect={(next) => set("material", next)} />
         <ColorSection label="主色" options={[["黑 / 白", "#111827"], ["熔岩红", "#B4232C"], ["冰川蓝", "#9ED8E5"], ["雾灰", "#9CA3AF"]]} selected={value.tone} onSelect={(next) => set("tone", next)} />
@@ -105,9 +107,27 @@ export function VoicePanel({ state, onAllow, onStop, onRetry }: { state: "permis
   return <StatePanel icon="♩" title="允许使用麦克风" body="语音输入会在你主动使用时请求麦克风权限。" action="继续" onPress={onAllow} />;
 }
 
-export function DesignerPanel({ name, avatar, onName, onAvatar, onClose }: { name: string; avatar: number; onName: (value: string) => void; onAvatar: (value: number) => void; onClose: () => void }) {
-  const avatars = [require("../../../assets/ido-auth-original.png"), require("../../../assets/model-female-bob.webp"), require("../../../assets/model-female-braids.webp"), require("../../../assets/model-male-east-asian.webp")] as const;
-  return <View style={styles.designerPanel}><View style={styles.handle} /><View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>我的 AI 设计师</Text><Text style={styles.sheetSubtitle}>名字和头像只改变共创陪伴方式</Text></View><Pressable accessibilityLabel="关闭设计师设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.smallClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable></View><Text style={styles.sectionLabel}>称呼</Text><TextInput accessibilityLabel="AI 设计师称呼" maxLength={12} value={name} onChangeText={onName} style={styles.nameInput} /><Text style={[styles.sectionLabel, styles.avatarLabel]}>头像</Text><View style={styles.avatarRow}>{avatars.map((item, index) => <Pressable key={index} accessibilityLabel={`选择头像 ${index + 1}`} accessibilityRole="button" accessibilityState={{ selected: avatar === item }} onPress={() => onAvatar(item)} style={[styles.avatarChoice, avatar === item && styles.avatarChoiceActive]}><Image source={item} style={styles.avatarImage} /></Pressable>)}</View><Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>保存设计师设置</Text></Pressable></View>;
+export function DesignerPanel({ name, onSave, onClose }: { name: string; onSave: (value: string) => void; onClose: () => void }) {
+  const [draft, setDraft] = useState(name);
+  const copy = createStudioOverlays.designer;
+  const save = () => {
+    const value = draft.trim();
+    if (!value) return;
+    onSave(value);
+    onClose();
+  };
+  return (
+    <View accessibilityViewIsModal style={styles.designerPanel}>
+      <Text accessibilityRole="header" style={styles.designerTitle}>{copy.title}</Text>
+      <Text style={styles.designerField}>{copy.field}</Text>
+      <TextInput accessibilityLabel={copy.input} maxLength={32} value={draft} onChangeText={setDraft} onSubmitEditing={save} returnKeyType="done" style={styles.nameInput} />
+      <Text style={styles.designerHint}>{copy.hint}</Text>
+      <View style={styles.designerActions}>
+        <Pressable accessibilityRole="button" onPress={onClose} style={styles.designerCancel}><Text style={styles.designerCancelText}>{copy.cancel}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() }} disabled={!draft.trim()} onPress={save} style={[styles.designerSave, !draft.trim() && styles.pressed]}><Text style={styles.designerSaveText}>{copy.save}</Text></Pressable>
+      </View>
+    </View>
+  );
 }
 
 function StatePanel({ icon, title, body, action, onPress }: { icon: string; title: string; body: string; action: string; onPress: () => void }) {
@@ -192,11 +212,14 @@ const styles = StyleSheet.create({
   voicePulseText: { color: colors.inverse, fontSize: 27 },
   secondaryButton: { minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", marginTop: 15 },
   secondaryButtonText: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
-  designerPanel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 8, paddingBottom: 28 },
-  nameInput: { minHeight: touchTargets.minimum, borderRadius: 13, backgroundColor: colors.softFill, paddingHorizontal: 12, marginTop: 7, ...typography.body, color: colors.ink },
-  avatarLabel: { marginTop: 14 },
-  avatarRow: { flexDirection: "row", gap: 10, marginTop: 8 },
-  avatarChoice: { width: 58, height: 58, borderRadius: 19, padding: 3, borderWidth: 2, borderColor: "transparent" },
-  avatarChoiceActive: { borderColor: colors.ink },
-  avatarImage: { width: "100%", height: "100%", borderRadius: 15 },
+  designerPanel: { alignSelf: "center", width: "100%", maxWidth: 420, borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.lg },
+  designerTitle: { ...typography.title, fontSize: 20, color: colors.ink },
+  designerField: { ...typography.small, fontSize: 13, color: colors.muted, marginTop: spacing.sm },
+  nameInput: { minHeight: 52, borderRadius: 14, backgroundColor: colors.raisedSurface, paddingHorizontal: 14, marginTop: spacing.sm, ...typography.body, fontSize: 15, color: colors.ink },
+  designerHint: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
+  designerActions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  designerCancel: { flex: 1, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  designerSave: { flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  designerCancelText: { ...typography.body, color: colors.ink, fontWeight: "700" },
+  designerSaveText: { ...typography.body, color: colors.inverse, fontWeight: "700" },
 });

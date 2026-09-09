@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { OwnedContentKind, OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+
+import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 
 type PublishKind = Exclude<OwnedContentKind, "design">;
 
@@ -30,6 +32,7 @@ export function PublicationComposer({ selected, busy, payloadLocked, onClearSele
   const [titleTouched, setTitleTouched] = useState(false);
   const [bodyTouched, setBodyTouched] = useState(false);
 
+  const cover = selected ? publicOwnedCover(selected) : null;
   const invalidTitle = titleError(title);
   const invalidBody = bodyError(body);
   const disabled = busy || payloadLocked || Boolean(invalidTitle || invalidBody) || selected?.moderationStatus === "hidden";
@@ -43,10 +46,11 @@ export function PublicationComposer({ selected, busy, payloadLocked, onClearSele
 
   return (
     <View style={styles.section}>
+      {cover ? <Image source={{ uri: cover }} accessibilityLabel={selected?.title} style={styles.cover} resizeMode="cover" /> : null}
       <View style={styles.headingRow}>
         <View style={styles.headingCopy}>
           <Text accessibilityRole="header" style={styles.heading}>{selected ? "编辑公开内容" : "新建文字草稿"}</Text>
-          <Text style={styles.subtitle}>{selected ? `当前服务端版本 ${selected.publicationVersion}，提交后按新版本重读` : "先保存为仅自己可见的草稿，不会自动公开"}</Text>
+          <Text style={styles.subtitle}>{selected ? "编辑作品介绍后发布" : "草稿仅自己可见"}</Text>
         </View>
         {selected ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: payloadLocked }} disabled={payloadLocked} onPress={onClearSelection} style={({ pressed }) => [styles.minorButton, payloadLocked && styles.buttonDisabled, pressed && !payloadLocked && styles.pressed]}><Text style={styles.minorButtonText}>新建草稿</Text></Pressable> : null}
       </View>
@@ -71,13 +75,14 @@ export function PublicationComposer({ selected, busy, payloadLocked, onClearSele
         <TextInput accessibilityLabel="作品说明" accessibilityState={{ disabled: payloadLocked }} editable={!payloadLocked} maxLength={2000} multiline onBlur={() => setBodyTouched(true)} onChangeText={setBody} placeholder="介绍创作灵感、材质或使用场景" placeholderTextColor={colors.quiet} style={[styles.input, styles.textarea, bodyTouched && invalidBody && styles.inputError]} textAlignVertical="top" value={body} />
         {bodyTouched && invalidBody ? <Text accessibilityLiveRegion="polite" style={styles.errorText}>{invalidBody}</Text> : null}
       </View>
-      <View style={styles.boundary}><Text style={styles.boundaryTitle}>素材与发布边界</Text><Text style={styles.boundaryBody}>移动端当前不上传或替换图片、视频；若作品已有服务端资产，发布时仅保留该作品已验证的素材引用。分享、举报和真实 AI 不在本阶段。</Text></View>
-      <Pressable accessibilityHint={selected ? "使用当前版本提交，并重新读取服务端发布状态" : "保存为仅自己可见的服务端草稿"} accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={submit} style={({ pressed }) => [styles.primaryButton, disabled && styles.buttonDisabled, pressed && !disabled && styles.pressed]}><Text style={styles.primaryButtonText}>{busy ? "等待服务端确认…" : selected ? selected.publicationStatus === "published" ? "更新公开内容" : "提交发布" : "保存真实草稿"}</Text></Pressable>
+      <Text style={styles.subtitle}>图片与视频上传暂未开放</Text>
+      <Pressable accessibilityHint={selected ? "使用当前版本提交，并重新读取服务端发布状态" : "保存为仅自己可见的服务端草稿"} accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={submit} style={({ pressed }) => [styles.primaryButton, disabled && styles.buttonDisabled, pressed && !disabled && styles.pressed]}><Text style={styles.primaryButtonText}>{busy ? "正在保存…" : selected ? selected.publicationStatus === "published" ? "更新公开内容" : "提交发布" : "保存草稿"}</Text></Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  cover: { width: "100%", height: 220, borderRadius: radii.md, backgroundColor: colors.softFill },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.md },
   headingRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.sm },
   headingCopy: { flex: 1, minWidth: 210 },

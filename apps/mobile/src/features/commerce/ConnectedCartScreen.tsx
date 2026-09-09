@@ -22,20 +22,20 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket }: { readonly
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回市场" title="购物车" subtitle="真实数量、版本写入与结算预检" onBack={onBack} />
+      <DetailHeader backLabel="返回市场" title="购物车"  onBack={onBack} />
       {mutation.feedback.status === "idle" || mutation.feedback.status === "submitting"
         ? null
         : <View style={styles.bannerSlot}><CartMutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} /></View>}
       {cart.state.status === "loading"
-        ? <CommerceReadStateView busy title="正在读取购物车" body="正在从交易服务核对商品、数量和价格版本。" />
+        ? <CommerceReadStateView busy title="正在读取购物车" body="请稍候。" />
         : cart.state.status === "authentication-required"
           ? <CommerceReadStateView title="需要安全登录" body={cart.state.message} failure={cart.state} actionLabel={session.status === "unverified" ? "重新验号" : "安全登录"} onAction={() => void authenticate()} />
           : cart.state.status === "offline"
-            ? <CommerceReadStateView title="当前网络不可用" body={`${cart.state.message} 购物车状态未被本地数据替代。`} failure={cart.state} actionLabel="重新读取" onAction={cart.retry} />
+            ? <CommerceReadStateView title="当前网络不可用" body={`${cart.state.message}`} failure={cart.state} actionLabel="重新读取" onAction={cart.retry} />
             : cart.state.status === "error"
               ? <CommerceReadStateView title="购物车读取失败" body={cart.state.message} failure={cart.state} actionLabel={cart.state.retryable ? "重新读取" : "返回市场"} onAction={cart.state.retryable ? cart.retry : onBack} />
               : cart.state.status === "empty"
-                ? <CommerceReadStateView title="购物车为空" body="交易服务没有返回购物车条目。请从真实商品详情显式选择规格后加入，再运行结算预检。" actionLabel="浏览市场" onAction={onMarket} />
+                ? <CommerceReadStateView title="购物车为空" body="去市场挑选喜欢的商品吧。" actionLabel="浏览市场" onAction={onMarket} />
                 : <CartContent items={cart.state.data.items} mutation={mutation} onAuthoritative={cart.acceptAuthoritative} onCheckout={onCheckout} onRefresh={cart.retry} />}
     </View>
   );
@@ -58,7 +58,7 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       fingerprint: commerceMutationFingerprint({ id: item.id, expectedUpdatedAt: item.updatedAt, quantity, customization: item.customization }),
       operation: "commerce-cart-update",
       targetId: item.id,
-      successMessage: `数量已更新为 ${quantity}，并完成服务端权威重读。`,
+      successMessage: `数量已更新为 ${quantity}。`,
       mutate: async (key, commerceRepository) => { written = await commerceRepository.updateCartItem(item.id, { quantity, customization: item.customization }, item.updatedAt, key); },
       readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
@@ -76,7 +76,7 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
       fingerprint: commerceMutationFingerprint({ id: item.id, expectedUpdatedAt: item.updatedAt }),
       operation: "commerce-cart-delete",
       targetId: item.id,
-      successMessage: "商品已移出购物车，并完成服务端权威重读。",
+      successMessage: "商品已移出购物车。",
       mutate: (key, commerceRepository) => commerceRepository.removeCartItem(item.id, item.updatedAt, key),
       readAuthority: (commerceRepository) => commerceRepository.listCartSnapshot(),
       acceptAuthority: onAuthoritative,
@@ -88,21 +88,17 @@ function CartContent({ items, mutation, onAuthoritative, onCheckout, onRefresh }
   return (
     <>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View accessibilityLiveRegion="polite" style={styles.authorityCard}>
-          <Text style={styles.authorityTitle}>已连接真实购物车</Text>
-          <Text style={styles.authorityBody}>数量修改和删除都会校验幂等回执、携带当前版本，并在成功后重新读取服务端；不会先在本地伪造成功。</Text>
-        </View>
         {items.map((item) => <CartRow deleting={mutation.busy && mutation.feedback.status === "submitting" && mutation.feedback.operation === "commerce-cart-delete" && mutation.feedback.targetId === item.id} locked={controlsLocked} confirmDelete={confirmDeleteId === item.id} item={item} key={item.id} onCancelDelete={() => setConfirmDeleteId(null)} onConfirmDelete={() => void remove(item)} onDelete={() => setConfirmDeleteId(item.id)} onQuantity={(quantity) => void updateQuantity(item, quantity)} />)}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onRefresh} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>
-          <Text style={styles.refreshText}>重新读取服务端</Text>
+          <Text style={styles.refreshText}>刷新购物车</Text>
         </Pressable>
       </ScrollView>
       <View style={styles.footer}>
         <View style={styles.footerCopy}>
           <Text style={styles.footerMeta}>{totalQuantity} 件 · {items.length} 个条目</Text>
-          <Text style={styles.footerPrice}>金额以结算预检为准</Text>
+          <Text style={styles.footerPrice}>金额在结算时确认</Text>
         </View>
-        <Pressable accessibilityHint="进入真实地址、购物车和价格版本预检，不会发起支付" accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onCheckout} style={({ pressed }) => [styles.checkoutAction, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.checkoutActionText}>结算预检</Text></Pressable>
+        <Pressable accessibilityHint="确认收货地址和订单金额" accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onCheckout} style={({ pressed }) => [styles.checkoutAction, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.checkoutActionText}>去结算</Text></Pressable>
       </View>
     </>
   );
@@ -127,7 +123,7 @@ function CartRow({ item, deleting, locked, confirmDelete, onQuantity, onDelete, 
       <View style={styles.cardCopy}>
         <Text numberOfLines={2} style={styles.name}>{product?.name ?? "商品信息暂不可用"}</Text>
         <Text style={styles.meta}>数量 {item.quantity}{item.variantId ? " · 已选规格" : " · 基础规格"}</Text>
-        <Text style={styles.price}>{product ? `商品基础价 ${formatCommerceMoney(product.basePrice, product.currency)}` : "价格待服务端恢复"}</Text>
+        <Text style={styles.price}>{product ? `参考价 ${formatCommerceMoney(product.basePrice, product.currency)}` : "价格暂不可用"}</Text>
         <View style={styles.cartActions}>
           <View style={styles.quantityControl}>
             <Pressable accessibilityLabel="减少一件" accessibilityRole="button" accessibilityState={{ disabled: locked || item.quantity <= 1 }} disabled={locked || item.quantity <= 1} onPress={() => onQuantity(item.quantity - 1)} style={({ pressed }) => [styles.quantityButton, (locked || item.quantity <= 1) && styles.disabled, pressed && !locked && item.quantity > 1 && styles.pressed]}><Text style={styles.quantityGlyph}>−</Text></Pressable>
@@ -143,7 +139,7 @@ function CartRow({ item, deleting, locked, confirmDelete, onQuantity, onDelete, 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
+  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
   authorityCard: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
   authorityTitle: { ...typography.heading, color: colors.info },
   authorityBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },

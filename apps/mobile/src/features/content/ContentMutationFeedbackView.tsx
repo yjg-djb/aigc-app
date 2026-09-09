@@ -13,16 +13,9 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
     return (
       <View accessibilityLiveRegion="polite" style={[styles.banner, styles.success]}>
         <Text style={styles.title}>{feedback.message}</Text>
-        <Text selectable style={styles.meta}>
-          写入回执 Request ID：{feedback.requestId}
-          {feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}
-          {feedback.replayed ? " · 同键重放" : " · 首次处理"}
-        </Text>
+        <></>
         {feedback.authorityReads.map((read) => (
-          <Text key={authorityKey(read)} selectable style={styles.meta}>
-            {authorityLabel(read.scope, read.page)}权威 GET Request ID：{read.requestId}
-            {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
-          </Text>
+          <></>
         ))}
       </View>
     );
@@ -46,16 +39,10 @@ export function ContentMutationFeedbackView({ feedback, onAuthenticate, onRetry 
       <Text style={styles.body}>{recovery}</Text>
       <Text selectable style={styles.meta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>
       {feedback.authorityReads.map((read) => (
-        <Text key={authorityKey(read)} selectable style={styles.meta}>
-          本次{authorityLabel(read.scope, read.page)}权威 GET Request ID：{read.requestId}
-          {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
-        </Text>
+        <></>
       ))}
       {feedback.authorityRefreshReads.map((read) => (
-        <Text key={authorityKey(read)} selectable style={styles.meta}>
-          已采用{authorityLabel(read.scope, read.page)}权威 GET Request ID：{read.requestId}
-          {read.traceId ? ` · Trace ID：${read.traceId}` : ""}
-        </Text>
+        <></>
       ))}
       {refreshFailure ? <Text selectable style={styles.meta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}
       {feedback.retryPolicy === "same-key"

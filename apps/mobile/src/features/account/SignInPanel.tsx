@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -8,14 +8,24 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 
 const copy = zhCN.signIn;
 
-export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
+export function SignInPanel({ onBack, pendingDestination, autoStart = false }: { onBack: () => void; pendingDestination?: string; autoStart?: boolean }) {
   const session = useMobileSession();
   const contentWidth = Math.min(useWindowDimensions().width, 520) - spacing.lg * 2;
   const [detailsVisible, setDetailsVisible] = useState(false);
+  const automaticAttempted = useRef(false);
   const verifying = session.status === "unverified";
   const error = session.accountRead.status === "error" || session.accountRead.status === "offline"
     || (session.accountRead.status === "authentication-required" && (verifying || session.accountRead.code !== "AUTHENTICATION_REQUIRED"));
   const busy = session.busy || session.status === "booting";
+
+  // Protected navigation can open the real browser form directly. Cancellation
+  // or failure leaves this page available for an explicit retry, without loops.
+  useEffect(() => {
+    if (!autoStart || automaticAttempted.current || busy || error) return;
+    if (session.status !== "signed-out" && session.status !== "unverified") return;
+    automaticAttempted.current = true;
+    void (verifying ? session.verify() : session.signIn());
+  }, [autoStart, busy, error, session.status, session.signIn, session.verify, verifying]);
 
   return <View style={styles.screen}>
     <Pressable accessibilityLabel={copy.returning} accessibilityRole="button" onPress={onBack} style={styles.back}><AppIcon name="back" size={18} color={colors.ink} /></Pressable>
@@ -32,8 +42,8 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
           <View accessibilityRole="tab" accessibilityState={{ disabled: true }} style={styles.tab}><Text style={styles.unavailableTab}>{copy.codeTab}</Text><Text style={styles.caption}>{copy.unavailable}</Text></View>
           <View accessibilityRole="tab" accessibilityState={{ selected: true }} style={styles.tab}><Text style={styles.tabTitle}>{copy.passwordTab}</Text><View style={styles.tabUnderline} /></View>
         </View>
-        <View style={styles.accountEntry}><Text style={styles.accountTitle}>{copy.companyAccount}</Text><Text style={styles.caption}>{copy.accountHint}</Text></View>
-        {pendingDestination ? <View style={styles.pending}><Text style={styles.caption}>{copy.pending}</Text><Text style={styles.pendingName}>{pendingDestination}</Text></View> : null}
+        <Text style={styles.accountTitle}>{copy.companyAccount}</Text>
+        {pendingDestination ? <Text style={styles.pending}><Text style={styles.caption}>{copy.pending}</Text>{pendingDestination}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
           onPress={() => void (verifying ? session.verify() : session.signIn())}
           style={({ pressed }) => [styles.primary, (busy || pressed) && styles.dimmed]}>
@@ -67,16 +77,14 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.muted, textAlign: "center" },
   body: { ...typography.body, color: colors.muted },
   caption: { ...typography.small, color: colors.muted },
-  pending: { backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.md, gap: spacing.xs },
-  pendingName: { ...typography.heading, color: colors.ink },
+  pending: { ...typography.body, color: colors.ink, textAlign: "center" },
   actions: { gap: spacing.md, backgroundColor: colors.surface, borderRadius: radii.xxl, padding: spacing.lg },
   tabs: { flexDirection: "row", alignItems: "flex-start", marginBottom: spacing.md },
   tab: { flex: 1, minHeight: 56, alignItems: "center", gap: spacing.xxs },
   tabTitle: { ...typography.heading, color: colors.ink },
   unavailableTab: { ...typography.heading, color: colors.muted },
   tabUnderline: { height: 3, width: 48, borderRadius: radii.pill, backgroundColor: colors.brandBlue, experimental_backgroundImage: brandGradients.primary, marginTop: spacing.xs },
-  accountEntry: { minHeight: 88, backgroundColor: colors.raisedSurface, borderRadius: radii.lg, padding: spacing.md, justifyContent: "center", gap: spacing.xs },
-  accountTitle: { ...typography.heading, color: colors.ink },
+  accountTitle: { ...typography.body, color: colors.muted, textAlign: "center" },
   browserHint: { ...typography.small, color: colors.muted, textAlign: "center" },
   primary: { minHeight: 52, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.brandBlue, experimental_backgroundImage: brandGradients.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   primaryText: { ...typography.heading, color: colors.inverse },

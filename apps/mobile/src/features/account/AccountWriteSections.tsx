@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps, type ReactNode, type Ref } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type {
@@ -48,8 +48,9 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
       {restriction ? <View accessibilityLiveRegion="polite" style={styles.feedback}><Text style={styles.feedbackTitle}>{restriction}</Text></View> : null}
       {controller.editingLocked ? <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.pendingFeedback]}><Text style={styles.feedbackTitle}>{zhCN.accountWrites.pending}</Text><Text style={styles.feedbackMeta}>{zhCN.accountWrites.localOnly}</Text></View> : null}
       <WriteSection
+        collapsed
         title="公开资料"
-        subtitle={`真实服务端资料 · 版本 ${props.account.profile.version} · 保存后强制重读`}
+        subtitle={props.account.profile.displayName}
       >
         <WriteFeedbackView feedback={controller.profileFeedback} />
         {controller.profileConflict && controller.pendingKind !== "profile" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.conflict}</Text> : null}
@@ -101,7 +102,7 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
 
       <WriteSection
         title="隐私与创作偏好"
-        subtitle={`真实服务端偏好 · 版本 ${props.account.preferences.version} · 不做乐观成功`}
+        subtitle=""
       >
         <WriteFeedbackView feedback={controller.preferencesFeedback} />
         {controller.preferencesConflict && controller.pendingKind !== "preferences" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.preferencesConflict}</Text> : null}
@@ -127,12 +128,13 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
 
 type Controller = ReturnType<typeof useAccountWriteController>;
 
-function WriteSection({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+function WriteSection({ title, subtitle, children, collapsed = false }: { title: string; subtitle: string; children: ReactNode; collapsed?: boolean }) {
+  const [expanded, setExpanded] = useState(!collapsed);
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
-      <Text style={styles.sectionSubtitle}>{subtitle}</Text>
-      <View style={styles.sectionBody}>{children}</View>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={{ minHeight: 48, justifyContent: "center" }}><Text accessibilityRole="header" style={styles.sectionTitle}>{title} {expanded ? "⌃" : "›"}</Text></Pressable>
+      {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
+      {expanded ? <View style={styles.sectionBody}>{children}</View> : null}
     </View>
   );
 }
@@ -240,8 +242,8 @@ function WriteFeedbackView({ feedback }: { readonly feedback: AccountWriteFeedba
     return (
       <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.feedbackSuccess]}>
         <Text style={styles.feedbackTitle}>{feedback.message}</Text>
-        <Text selectable style={styles.feedbackMeta}>写入 Request ID：{feedback.mutationRequestId}</Text>
-        <Text selectable style={styles.feedbackMeta}>重读 Request ID：{feedback.accountRequestId}</Text>
+        <></>
+        <></>
       </View>
     );
   }

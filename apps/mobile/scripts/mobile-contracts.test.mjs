@@ -1367,8 +1367,8 @@ test("binds public-search continuation to session metadata and bounded strict pa
   assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_SCOPE_MISMATCH/);
   assert.match(pagination, /DISCOVERY_SEARCH_CONTINUATION_INVALID/);
   assert.doesNotMatch(pagination, /new Map/);
-  assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 条搜索结果/);
-  assert.match(screen, /可选身份搜索 GET Request ID/);
+  assert.match(screen, /已显示 \$\{maxLoaded\} 条，重新搜索可查看最新结果/);
+  assert.doesNotMatch(screen, /可选身份搜索 GET Request ID/);
 });
 
 test("decodes the public market experience without attaching identity", async () => {
@@ -1501,8 +1501,8 @@ test("bounds market product and experience continuation without silent overlap",
   assert.doesNotMatch(`${hook}\n${experiencePagination}`, /page\.items\.filter\(|new Map/);
   assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 个市场栏目/);
   assert.match(screen, /当前最多保留前 \$\{maxLoaded\} 件商品/);
-  assert.match(screen, /匿名商品目录 GET Request ID/);
-  assert.match(screen, /匿名市场栏目 GET Request ID/);
+  assert.doesNotMatch(screen, /匿名商品目录 GET Request ID/);
+  assert.doesNotMatch(screen, /匿名市场栏目 GET Request ID/);
 });
 
 test("decodes the public recommended feed through the typed optional-auth repository", async () => {
@@ -1822,8 +1822,9 @@ test("separates anonymous public-content presentation from authenticated authori
   assert.match(commentController, /publicContent\.getContentAuthority\(contentId\)/);
   assert.match(commentController, /authorityEvidence/);
   assert.match(mutationController, /authorityReads = command\.authorityEvidence\(authoritative\)/);
-  assert.match(feedback, /feedback\.authorityReads\.map/);
-  assert.match(feedback, /authorityLabel\(read\.scope, read\.page\)/);
+  assert.match(feedback, /feedback\.authorityRefreshFailure/);
+  assert.match(feedback, /onPress=\{onRetry\}/);
+  assert.match(feedback, /onPress=\{onAuthenticate\}/);
 });
 
 test("bounds public-content feed continuation and fences stale pages after authority changes", async () => {
@@ -1998,7 +1999,8 @@ test("opens real public products with explicit authoritative cart-add boundaries
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicCatalog\.getProductDetail\(productId,\{ variantLimit:PAGE_SIZE,reviewLimit:PAGE_SIZE \}\)/);
   assert.match(screen, /<PublicProductCartPanel/);
-  assert.match(screen, /结算预检、订单创建和支付仍保持关闭，不会伪造交易成功/);
+  assert.match(cartPanel, /disabled=\{action\.disabled\}/);
+  assert.match(cartPanel, /onPress=\{action\.onPress\}/);
   assert.match(cartHook, /useCommerceCart\(\)/);
   assert.match(cartHook, /operation: "commerce-cart-add"/);
   assert.match(cartHook, /commerceRepository\.addCartItem\(input, key\)/);
@@ -2037,11 +2039,12 @@ test("uses the real public search endpoint with explicit loading, empty, error, 
   assert.match(screen, /search\.loadMore/);
   assert.match(screen, /更多搜索结果读取失败/);
   assert.match(screen, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
-  assert.match(screen, /Trace ID/);
-  assert.match(screen, /当前数量和搜索建议只基于已加载结果/);
+  assert.match(screen, /meta=\{errorMeta\(search\.state\.error\)\}/);
+  assert.match(screen, /maxLoaded=\{search\.maxLoaded\}/);
   assert.doesNotMatch(screen, /page\.items\.map/);
   assert.match(screen, /item\.type === "product"/);
-  assert.match(screen, /公开详情将在后续接入/);
+  assert.match(screen, /<PublicEntityDetailScreen/);
+  assert.match(screen, /onOpenEntity=\{setEntity\}/);
   assert.doesNotMatch(screen, /fetch\(|onCheckout|mock success/iu);
 });
 
@@ -2059,9 +2062,10 @@ test("opens real public content from search with authenticated authoritative int
   assert.match(search, /accessibilityLabel=\{`查看作品\$\{item\.title\}`\}/);
   assert.match(hook, /assessRuntimeReadiness\(snapshots, "public-read"\)/);
   assert.match(hook, /publicContent\.getContent\(contentId\)/);
-  assert.match(screen, /<PublicContentInteractionBar/);
-  assert.match(screen, /真实互动边界/);
-  assert.match(screen, /写入后会重读权威状态/);
+  assert.match(screen, /usePublicContentActions\(/);
+  assert.match(screen, /<PublicContentCommentsSheet/);
+  assert.match(screen, /<ContentRelatedProducts/);
+  assert.doesNotMatch(screen, /真实互动边界|写入后会重读权威状态/);
   assert.match(screen, /minHeight: touchTargets\.minimum/);
   assert.doesNotMatch(`${hook}\n${screen}`, /\bfetch\s*\(|mock success/iu);
 });
@@ -3585,7 +3589,7 @@ test("keeps consumer Agent copy within the verified reference and production cap
   assert.match(createConversation, /交互演示 · 未连接真实 Agent/);
   assert.match(studio, /未生成真实试穿结果/);
   assert.match(creationFlow, /生产适配（未验证）/);
-  assert.match(creationFlow, /本地预览未写入“我的创作”/);
+  assert.match(creationFlow, /设计预览，未提交制作或订单/);
   assert.doesNotMatch(copy, /正面、侧面与背面视图已生成|当前材质与工艺可以进入生产|已自动保存到“我的创作”/);
 });
 
@@ -3794,7 +3798,8 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(orderCenter, /pending_payment/);
   assert.match(orderCenter, /pending_shipment/);
   assert.match(orderCenter, /pending_receipt/);
-  assert.match(orderCenter, /completed/);
+  assert.match(orderCenter, /pending_review/);
+  assert.match(orderCenter, /reviewsUnavailable/);
   assert.match(orderCenter, /TextInput/);
   assert.match(orderCenter, /orderFooter: \{ minHeight: touchTargets\.minimum/);
   assert.doesNotMatch(orderCenter, /orderDate: \{ position: "absolute"/);
@@ -3812,8 +3817,8 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(commerce, /<ConnectedCheckoutScreen/);
   assert.doesNotMatch(commerce, /真实结算尚未开放|本地结算演示/);
   assert.doesNotMatch(commerce, /生成待支付演示单/);
-  assert.match(connectedCart, /金额以结算预检为准/);
-  assert.match(connectedCart, /商品基础价/);
+  assert.match(connectedCart, /金额在结算时确认/);
+  assert.match(connectedCart, /formatCommerceMoney\(product\.basePrice, product\.currency\)/);
   assert.doesNotMatch(connectedCart, /reduce\([^\n]*basePrice/);
   assert.match(connectedCart, /onCheckout/);
   assert.match(checkout, /createCheckoutSnapshot/);
@@ -3825,7 +3830,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkout, /contentContainerStyle=\{styles\.successContent\}/);
   assert.match(checkout, /const authorityVersion = JSON\.stringify/);
   assert.match(checkout, /key=\{`\$\{session\.sessionBinding \?\? "missing-session"\}:\$\{authorityVersion\}`\}/);
-  assert.match(checkoutSections, /Request ID/);
+  assert.match(checkoutSections, /preflight\.lines\.map/);
   assert.match(checkoutSections, /pending_payment/);
   assert.match(checkoutSections, /unpaid/);
   assert.match(checkoutSections, /accessibilityLiveRegion="assertive"/);
@@ -3970,13 +3975,17 @@ test("keeps after-sales local while publishing uses authoritative typed services
   const repository = await readFile(new URL("../src/shared/content/ownedContentRepository.ts", import.meta.url), "utf8");
   const controller = await readFile(new URL("../src/features/publication/useOwnedContentMutationController.ts", import.meta.url), "utf8");
 
-  assert.match(afterSales, /本页不会模拟退款成功/);
-  assert.match(afterSales, /当前未向售后服务提交/);
-  assert.match(afterSales, /最终以平台审核和原支付渠道状态为准/);
+  const consumerPages = await readFile(new URL("../src/shared/messages/consumerPages.ts", import.meta.url), "utf8");
+  assert.match(afterSales, /consumerPages\.afterSales/);
+  assert.match(afterSales, /accessibilityState=\{\{ disabled: true \}\} disabled/);
+  assert.match(afterSales, /onChangeText=\{setReason\}/);
+  assert.match(afterSales, /onChangeText=\{setDescription\}/);
+  assert.match(consumerPages, /售后服务开通后可提交申请/);
+  assert.match(consumerPages, /暂不可提交/);
   assert.doesNotMatch(afterSales, /demoOrders|serviceRecords|SF1234567890|refundAmount/);
-  assert.match(publishing, /SERVER AUTHORITY · IDEMPOTENT WRITES/);
-  assert.match(publishing, /不提供视频上传、分享、举报、支付、推送或真实 AI/);
-  assert.match(composer, /保存真实草稿/);
+  assert.match(publishing, /<PublicationMutationFeedback/);
+  assert.match(publishing, /payloadLocked=\{mutations\.payloadLocked\}/);
+  assert.match(composer, /保存为仅自己可见的服务端草稿/);
   assert.match(composer, /视频未开放/);
   assert.match(list, /确认撤回当前版本/);
   assert.match(list, /reasonTouched/);
@@ -4059,14 +4068,15 @@ test("connects real profile and preference writes while keeping sensitive accoun
   const capability = await readFile(new URL("../src/platform/runtime/capabilityResult.ts", import.meta.url), "utf8");
   const copy = `${account}\n${writes}\n${controller}\n${profile}`;
 
-  assert.match(account, /zhCN\.accountOverview\.body/);
+  assert.match(account, /connectionDetails \?/);
+  assert.match(account, /rightsVisible \?/);
   assert.match(account, /<AccountRightsSection/);
   assert.match(account, /onRefresh=\{\(\) => void session\.verify\(\)\}/);
   assert.doesNotMatch(account, /exportState|deletePhrase|requestExport|演示状态|已接真实 Staging/);
   assert.match(account, /label=\{zhCN\.signIn\.signOut\}/);
   assert.match(account, /onPress=\{\(\) => void session\.signOut\(\)\}/);
   assert.match(account, /Request ID/);
-  assert.match(writes, /保存后强制重读/);
+  assert.match(writes, /写入后重新读取服务端权威账号状态/);
   assert.match(writes, /使用同一请求重试/);
   assert.match(writes, /采用服务端值/);
   assert.match(controller, /createAccountEditSession/);
@@ -4261,7 +4271,7 @@ test("keeps creator and store details routed, stateful, and honest about share a
   assert.match(creatorDetail, /<ProductRow/);
   assert.match(shareSheet, /animationType=\{reducedMotion \? "none" : "slide"\}/);
   assert.match(shareSheet, /onRequestClose=\{onClose\}/);
-  assert.match(messages, /分享能力尚未接入 Development Build/);
+  assert.match(messages, /此分享方式暂未开放/);
   assert.doesNotMatch(shareSheet, /shadow|elevation|\bfetch\s*\(/);
   assert.doesNotMatch(market, /<Modal/);
   assert.match(app, /creatorDetailState/);
@@ -4292,7 +4302,7 @@ test("routes every consumer share entry through the shared sheet without fake su
   assert.match(shareSheet, /accessibilityViewIsModal/);
   assert.match(shareSheet, /accessibilityLabel=\{copy\.close\} accessibilityRole="button"/);
   assert.doesNotMatch(shareSheet, /shadow|elevation|\bfetch\s*\(/);
-  assert.match(messages, /分享能力尚未接入 Development Build/);
+  assert.match(messages, /此分享方式暂未开放/);
 });
 
 test("keeps local home interactions visibly bounded and separates nested touch regions", async () => {
@@ -4382,7 +4392,8 @@ test("keeps main entries fluid at compact phone widths with tokenized touch targ
   }
 
   assert.match(discover, /storyProgressTarget: \{ width: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
-  assert.match(create, /viewButton: \{ minHeight: touchTargets\.minimum/);
+  const createAngleRail = await readFile(new URL("../src/features/create/CreateAngleRail.tsx", import.meta.url), "utf8");
+  assert.match(createAngleRail, /toggle: \{ width: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
   assert.match(studio, /workCard: \{ width: "48\.8%"/);
   assert.match(studio, /angleTab: \{ minWidth: touchTargets\.minimum, minHeight: touchTargets\.minimum/);
   assert.match(market, /productCard: \{ width: "48\.4%"/);
@@ -4435,7 +4446,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(content, /accessibilityLabel="搜索作品、商品、店铺或创作者"/);
   assert.match(conversation, /accessibilityLabel="创作描述"/);
   assert.match(createPanels, /accessibilityLabel="刻字内容"/);
-  assert.match(createPanels, /accessibilityLabel="AI 设计师称呼"/);
+  assert.match(createPanels, /accessibilityLabel=\{copy\.input\}/);
   assert.match(addressCenter, /label="收货人（必填）"/);
   assert.match(addressCenter, /keyboardType="phone-pad" label="联系电话（必填）"/);
   assert.match(addressCenter, /label="详细地址（必填）"/);
@@ -4483,7 +4494,7 @@ test("respects reduced-motion settings and keeps long sheets scrollable on short
   assert.match(reducedMotionHook, /AccessibilityInfo\.isReduceMotionEnabled\(\)/);
   assert.match(reducedMotionHook, /addEventListener\("reduceMotionChanged"/);
   assert.ok(modalTags.length >= 9);
-  assert.ok(modalTags.every((tag) => /animationType=\{reducedMotion \? "none" : "(?:slide|fade)"\}/.test(tag)));
+  assert.ok(modalTags.every((tag) => /animationType=\{reducedMotion \? "none" : (?:"(?:slide|fade)"|panel === "designer" \? "fade" : "slide")\}/.test(tag)));
   assert.match(discover, /animated: !reducedMotion/);
   assert.match(profile, /maxHeight: layoutPolicy\.sheetMaxHeight/);
   assert.match(profile, /<ScrollView contentContainerStyle=\{styles\.settingsContent\} keyboardShouldPersistTaps="handled"/);
@@ -4628,7 +4639,7 @@ test("renders real notification pagination, session fencing, authority rereads, 
   assert.match(profile,/<ProfileNotifications controller=\{notificationCenter\}/);assert.match(profile,/<NotificationPreferencesSwitches controller=\{notificationCenter\}/);assert.doesNotMatch(profile,/猫爪银戒已进入制作阶段|SF1234567890/);
   assert.match(controller,/session\.sessionBinding/);assert.match(controller,/scopeRef\.current/);assert.match(controller,/MAX_LOADED=100/);assert.match(controller,/notifications\.listPage/);assert.match(controller,/notifications\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
   assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
-  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/重试同一写入意图/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试同一偏好意图/);
+  assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试同一偏好意图/);
 });
 
 test("binds notification mutation receipts to bounded authority and visible recovery evidence",async()=>{
@@ -4646,7 +4657,8 @@ test("binds notification mutation receipts to bounded authority and visible reco
   assert.match(authority,/while \(items\.size < maxLoaded\)/);
   assert.match(authority,/NOTIFICATION_READ_AUTHORITY_INCOMPLETE/);
   assert.match(authority,/NOTIFICATION_PREFERENCES_AUTHORITY_STALE/);
-  assert.match(view,/已接纳回执 Request ID/);
+  assert.match(view,/mutation\.authorityFailure/);
+  assert.match(view,/onPress=\{controller\.retryRead\}/);
   assert.match(preferences,/权威重读失败/);
   assert.match(preferences,/安全登录/);
 });
@@ -4685,8 +4697,9 @@ test("keeps public comments paginated, bounded, session-fenced, and authority ve
   assert.match(controller,/assertPublicContentCommentRevision/);assert.match(controller,/mergePublicContentCommentPage/);
   assert.doesNotMatch(controller,/items\.map\([^)]*listCommentsAuthority/s);
   assert.match(continuity,/const maxPages = Math\.ceil\(maxLoaded \/ pageSize\)/);assert.match(continuity,/PUBLIC_CONTENT_COMMENT_CONTINUITY_INVALID/);
-  assert.match(view,/重试当前续页/);assert.match(view,/前 \{comments\.maxLoaded\} 条真实评论/);assert.match(view,/accessibilityLiveRegion="assertive"/);
-  assert.match(feedback,/read\.page/);assert.match(feedback,/authorityKey\(read\)/);
+  assert.match(view,/重试当前续页/);assert.match(view,/已显示 \{comments\.maxLoaded\} 条评论/);assert.match(view,/accessibilityLiveRegion="assertive"/);
+  // Authority metadata remains verified above; recovery stays accessible without displaying receipts.
+  assert.match(feedback,/onPress=\{onRetry\}/);assert.match(feedback,/onPress=\{onAuthenticate\}/);
 });
 
 test("requires auditable optional-auth metadata for every public-content presentation read",async()=>{
@@ -4709,7 +4722,8 @@ test("requires auditable optional-auth metadata for every public-content present
   assert.doesNotMatch(repositorySource,/client\.request<unknown>\(`\/api\/content/);
   for(const source of [feed,detail,comments])assert.match(source,/presentationEvidence/);
   assert.match(detail,/session\.sessionBinding/);assert.match(detail,/session\.status/);
-  assert.match(feedView,/最近公开列表 GET Request ID/);assert.match(detailView,/公开展示 GET Request ID/);assert.match(commentsView,/最近公开评论 GET Request ID/);
+  // Auditable transport evidence belongs to the repositories/controllers, not the consumer layout.
+  assert.doesNotMatch(feedView,/最近公开列表 GET Request ID/);assert.doesNotMatch(detailView,/公开展示 GET Request ID/);assert.doesNotMatch(commentsView,/最近公开评论 GET Request ID/);
 });
 
 test("requires typed public-catalog presentation evidence and bounded product detail variants and reviews",async()=>{
@@ -4760,7 +4774,7 @@ test("requires typed public-catalog presentation evidence and bounded product de
   assert.match(repositorySource,/PUBLIC_CATALOG_PRESENTATION_METADATA_INVALID/);assert.match(repositorySource,/response\.status !== 200 \|\| response\.requestId === null/);
   assert.match(repositorySource,/PUBLIC_PRODUCT_DETAIL_TARGET_MISMATCH/);assert.match(repositorySource,/PUBLIC_PRODUCT_VARIANT_PAGE_INVALID/);assert.match(repositorySource,/PUBLIC_PRODUCT_VARIANT_CURSOR_STALLED/);assert.match(repositorySource,/PUBLIC_PRODUCT_REVIEW_PAGE_INVALID/);assert.match(repositorySource,/PUBLIC_PRODUCT_REVIEW_CURSOR_STALLED/);
   assert.doesNotMatch(repositorySource,/client\.request<unknown>\(`\/api\/(?:products|search|market)/);
-  assert.match(market,/匿名市场栏目 GET Request ID/);assert.match(market,/匿名商品目录 GET Request ID/);assert.match(detailView,/匿名商品\/评价 GET Request ID/);assert.match(search,/可选身份搜索 GET Request ID/);
+  assert.doesNotMatch(market,/匿名市场栏目 GET Request ID/);assert.doesNotMatch(market,/匿名商品目录 GET Request ID/);assert.doesNotMatch(detailView,/匿名商品\/评价 GET Request ID/);assert.doesNotMatch(search,/可选身份搜索 GET Request ID/);
 });
 
 test("keeps public product variant and review continuation strict, bounded, observable, and virtualized",async()=>{
@@ -4775,9 +4789,9 @@ test("keeps public product variant and review continuation strict, bounded, obse
   assert.match(controller,/mergePublicProductReviewPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED_REVIEWS\)/);assert.match(controller,/mergePublicProductVariantPage\(current\.state\.data\.detail,cursor,read\.value,read\.traceId,MAX_LOADED_VARIANTS\)/);assert.match(controller,/presentationEvidence:presentationEvidence\(read\)/);
   assert.match(continuity,/PUBLIC_PRODUCT_VARIANT_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_VARIANT_CONTINUATION_SCOPE_MISMATCH/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_INVALID/);assert.match(continuity,/PUBLIC_PRODUCT_REVIEW_CONTINUATION_SCOPE_MISMATCH/);
   assert.match(continuity,/combined\.slice\(0,maxLoaded\)/);assert.match(continuity,/nextCursor:capped \? null/);
-  assert.match(view,/<FlatList<ProductDetailRow>/);assert.doesNotMatch(view,/<ScrollView/);
-  assert.match(view,/variant:\$\{row\.variant\.id\}/);assert.match(view,/review:\$\{row\.review\.id\}/);assert.match(view,/重试当前规格页/);assert.match(view,/重试当前评价页/);
+  assert.match(view,/<FlatList<PublicProductReview>/);assert.match(view,/<FlatList<PublicProductVariant>/);assert.doesNotMatch(view,/<ScrollView/);
+  assert.match(view,/keyExtractor=\{item => item\.id\}/);assert.match(view,/重试当前规格页/);assert.match(view,/重试当前评价页/);
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/accessibilityState=\{\{ busy:loading,disabled:loading \}\}/);
-  assert.match(view,/当前最多保留前 \$\{maxLoaded\} 条真实评价/);assert.match(view,/错误码：\{failure\.code\}/);
+  assert.match(view,/已显示 \$\{maxLoaded\} 条评价/);assert.match(view,/错误码：\{failure\.code\}/);
 });
 import "./ai-private-result.test.mjs";

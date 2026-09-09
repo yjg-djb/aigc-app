@@ -7,9 +7,13 @@ import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, touchTargets, typography } from "../../shared/theme/tokens";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { RoundButton } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
+import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
+import { StudioProductMiniCard } from "./StudioProductMiniCard";
+import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -41,6 +45,8 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(false);
+  const [miniCardOpen, setMiniCardOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
   const [subjectId, setSubjectId] = useState(studioSubjects[0]!.id);
   const [scene, setScene] = useState("生活方式");
@@ -135,13 +141,13 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
       <View style={[styles.hero, { height: heroHeight }]}>
         <Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
         <View style={styles.heroBackdropTint} />
-        <Image source={heroSource} resizeMode="contain" style={styles.heroImage} />
+        <Image source={heroSource} resizeMode="cover" style={styles.heroImage} />
         <View style={styles.heroShade} />
         <View style={styles.heroTop}>
-          <RoundButton label="切换数字人" onPress={() => setPickerOpen(true)}>◎</RoundButton>
+          <RoundButton label="切换数字人" onPress={() => setPickerOpen(true)}><FigmaIcon name="studio-subject" size={36} /></RoundButton>
           <View style={styles.heroTopActions}>
-            <RoundButton label={`360度旋转，当前${angleLabel}`} onPress={rotate}>↻</RoundButton>
-            <RoundButton label="分享当前预览" onPress={() => setShareVisible(true)}>↗</RoundButton>
+            {generationState === "generated" ? <RoundButton label={`360度旋转，当前${angleLabel}`} onPress={rotate}><FigmaIcon name="canvas-angle" size={36} /></RoundButton> : null}
+            <RoundButton label="分享当前预览" onPress={() => setShareVisible(true)}><FigmaIcon name="studio-share" size={36} /></RoundButton>
           </View>
         </View>
         {generationState === "generated" ? (
@@ -156,14 +162,14 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setProductsOpen(true)} style={styles.matchButton}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(true)} style={styles.matchButton}>
             <Image source={primaryWork?.source} style={styles.matchImage} />
             <View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
             </View>
           </Pressable>
           <Pressable accessibilityHint={zhCN.boundaries.localStudio} accessibilityRole="button" accessibilityLabel={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} accessibilityState={{ disabled: generationState === "generating" }} disabled={generationState === "generating"} onPress={generate} style={styles.generateButton}>
-            <Text style={styles.generateIcon}>{generationState === "generating" ? "↻" : "✦"}</Text>
+            <FigmaIcon name="studio-confirm" size={44} />
           </Pressable>
         </View>
       </View>
@@ -214,16 +220,31 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         subjectId={subjectId}
         scene={scene}
         sourceMode={sourceMode}
-        uploadError={uploadError}
-        privacyAccepted={privacyAccepted}
-        hasSelfPhoto={hasSelfPhoto}
         onClose={() => setPickerOpen(false)}
-        onDeleteSelfPhoto={() => { setHasSelfPhoto(false); setSourceMode("system"); resetGeneration(); setUploadError(""); flash("本人照片已从当前试穿会话移除"); }}
         onSelectSubject={(id) => { setSubjectId(id); setSourceMode("system"); resetGeneration(); }}
         onSelectScene={(value) => { setScene(value); resetGeneration(); }}
-        onSelectSource={(value) => { setSourceMode(value); resetGeneration(); setUploadError(""); }}
-        onTogglePrivacy={() => { setPrivacyAccepted((value) => !value); setUploadError(""); }}
-        onUpload={() => setUploadError(privacyAccepted ? "当前开发构建尚未接入媒体适配器，不会伪造照片选择成功" : "请先阅读并同意本人照片隐私说明")}
+        onSelectSource={(value) => {
+          setUploadError("");
+          if (value === "self") { setPickerOpen(false); setPrivacyOpen(true); return; }
+          setSourceMode("system"); resetGeneration();
+        }}
+      />
+      <StudioSubjectPrivacySheet
+        visible={privacyOpen}
+        accepted={privacyAccepted}
+        hasPhoto={hasSelfPhoto}
+        error={uploadError}
+        onClose={() => { setPrivacyOpen(false); setPickerOpen(true); }}
+        onToggleConsent={() => { setPrivacyAccepted((value) => !value); setUploadError(""); }}
+        onChoosePhoto={() => setUploadError(createStudioOverlays.privacy.unavailable)}
+        onDeletePhoto={() => { setHasSelfPhoto(false); setSourceMode("system"); resetGeneration(); setUploadError(""); }}
+        onUseSystem={() => { setSourceMode("system"); setPrivacyOpen(false); setPickerOpen(false); setUploadError(""); }}
+      />
+      <StudioProductMiniCard
+        visible={miniCardOpen}
+        product={primaryWork}
+        onClose={() => setMiniCardOpen(false)}
+        onOpenProduct={() => { setMiniCardOpen(false); setProductsOpen(true); }}
       />
       <MatchedProductsSheet
         visible={productsOpen}

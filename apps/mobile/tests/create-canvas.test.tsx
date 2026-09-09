@@ -26,16 +26,53 @@ vi.mock("react-native", async importOriginal => {
     Image: ({ accessibilityLabel }: { accessibilityLabel?: string }) => <span role="img" aria-label={accessibilityLabel} />,
     Modal: ({ visible, children }: { visible?: boolean; children?: import("react").ReactNode }) => visible ? <div role="dialog">{children}</div> : null,
     useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1, scale: 1 }),
-    Pressable: ({ accessibilityLabel, children, disabled, onPress }: { accessibilityLabel?: string; children?: import("react").ReactNode; disabled?: boolean; onPress?: () => void }) => <button aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button>,
+    Pressable: ({ accessibilityRole, accessibilityState, accessibilityLabel, children, disabled, onPress }: { accessibilityRole?: "button" | "tab"; accessibilityState?: { selected?: boolean }; accessibilityLabel?: string; children?: import("react").ReactNode; disabled?: boolean; onPress?: () => void }) => <button role={accessibilityRole} aria-selected={accessibilityState?.selected} aria-label={accessibilityLabel} disabled={disabled} onClick={onPress}>{children}</button>,
   };
 });
 
 import { CreateScreen } from "../src/features/create/CreateScreen";
 import { AiDesignDraftWorkspace } from "../src/features/create/AiDesignDraftWorkspace";
 import { initialAiDesignDraftState } from "../src/shared/ai/aiDesignDraftState";
+import { createStudioOverlays } from "../src/shared/messages/createStudioOverlays.zh-CN";
 
 beforeEach(() => { state.status = "signed-out"; state.binding = null; state.draft = null; state.request.mockReset(); state.write.mockReset(); state.saveIntent.mockReset(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+it("keeps all four selected viewpoints without replacing the front image or issuing a render", () => {
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} />);
+  fireEvent.click(view.getByRole("button", { name: "切换产品视角，当前正面" }));
+  for (const angle of ["正面", "背面", "左侧", "右侧"]) expect(view.getByRole("tab", { name: angle })).toBeDefined();
+  for (const angle of ["背面", "左侧", "右侧"]) {
+    fireEvent.click(view.getByRole("tab", { name: angle }));
+    expect(view.getByRole("tab", { name: angle }).getAttribute("aria-selected")).toBe("true");
+    expect(view.getByText(createStudioOverlays.missingAngle(angle))).toBeDefined();
+  }
+  fireEvent.click(view.getByRole("button", { name: createStudioOverlays.closeAngles }));
+  expect(view.queryByRole("tab", { name: "右侧" })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "切换产品视角，当前右侧" }));
+  expect(view.getByRole("tab", { name: "右侧" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.click(view.getByRole("tab", { name: "正面" }));
+  expect(view.queryByText(createStudioOverlays.missingAngle("右侧"))).toBeNull();
+  expect(state.request).not.toHaveBeenCalled();
+  expect(state.write).not.toHaveBeenCalled();
+});
+
+it("saves a designer display note only on save, and discards a cancelled edit", () => {
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} />);
+  fireEvent.click(view.getByRole("button", { name: "自定义 AI 设计师" }));
+  fireEvent.change(view.getByLabelText(createStudioOverlays.designer.input), { target: { value: "不保存的备注" } });
+  fireEvent.click(view.getByRole("button", { name: "取消" }));
+  expect(view.queryByText("不保存的备注")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "自定义 AI 设计师" }));
+  expect((view.getByLabelText(createStudioOverlays.designer.input) as HTMLInputElement).value).toBe("AI 设计师");
+  fireEvent.change(view.getByLabelText(createStudioOverlays.designer.input), { target: { value: "   " } });
+  expect((view.getByRole("button", { name: "保存" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(view.getByLabelText(createStudioOverlays.designer.input), { target: { value: "  服装设计师  " } });
+  fireEvent.click(view.getByRole("button", { name: "保存" }));
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect(view.getByText("服装设计师")).toBeDefined();
+  expect(state.write).not.toHaveBeenCalled();
+});
 
 it("keeps the canvas browsable and redirects a signed-out save action to login", () => {
   const account = vi.fn(), complete = vi.fn();

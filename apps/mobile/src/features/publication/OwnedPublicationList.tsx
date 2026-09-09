@@ -1,9 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { OwnedContentPublication, OwnedPublicationStatus } from "../../shared/content/ownedContentTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentPageFailure } from "./useOwnedContentPublications.ts";
+
+import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 
 const filters = ["all", "draft", "pending_review", "published", "rejected", "deleted"] as const;
 type Filter = (typeof filters)[number];
@@ -56,7 +58,7 @@ export function OwnedPublicationList({ header, ready, items, nextCursor,capped,m
         {header}
         {ready ? <View style={styles.sectionHeader}>
           <Text accessibilityRole="header" style={styles.heading}>个人作品与发布记录</Text>
-          <Text style={styles.subtitle}>以下均为当前账号的服务端权威状态；当前已加载 {items.length} 件。</Text>
+          <Text style={styles.subtitle}>已加载 {items.length} 件作品</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
             {filters.map((value) => <Pressable key={value} accessibilityLabel={`筛选${labels[value]}作品`} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => setFilter(value)} style={({ pressed }) => [styles.filter, filter === value && styles.filterActive, pressed && styles.pressed]}><Text style={[styles.filterText, filter === value && styles.filterTextActive]}>{labels[value]}</Text></Pressable>)}
           </ScrollView>
@@ -94,12 +96,14 @@ function PublicationCard({ publication, editing, withdrawing, reason, reasonTouc
   readonly onToggleWithdraw: () => void;
   readonly onWithdraw: () => void;
 }) {
+  const cover = publicOwnedCover(publication);
   const canWithdraw = publication.publicationStatus === "published" || publication.publicationStatus === "pending_review";
   const cannotEdit = busy || publication.moderationStatus === "hidden";
   return (
     <View accessibilityLabel={`${publication.title || "未命名草稿"}，${statusLabel(publication.publicationStatus)}，版本 ${publication.publicationVersion}`} style={[styles.card, editing && styles.cardSelected]}>
       <View style={styles.cardTop}>
-        <View style={styles.cardCopy}><Text style={styles.cardTitle}>{publication.title || "未命名草稿"}</Text><Text style={styles.cardMeta}>{kindLabel(publication.kind)} · 版本 {publication.publicationVersion} · {new Date(publication.updatedAt).toLocaleString("zh-CN")}</Text></View>
+        {cover ? <Image source={{ uri: cover }} accessibilityLabel={publication.title} style={styles.cover} /> : null}
+        <View style={styles.cardCopy}><Text style={styles.cardTitle}>{publication.title || "未命名草稿"}</Text><Text style={styles.cardMeta}>{kindLabel(publication.kind)} · {new Date(publication.updatedAt).toLocaleString("zh-CN")}</Text></View>
         <View style={[styles.status, publication.publicationStatus === "published" && styles.statusPublished, (publication.publicationStatus === "rejected" || publication.moderationStatus === "hidden") && styles.statusError]}><Text style={styles.statusText}>{publication.moderationStatus === "hidden" ? "平台已隐藏" : statusLabel(publication.publicationStatus)}</Text></View>
       </View>
       {publication.body ? <Text numberOfLines={3} style={styles.cardBody}>{publication.body}</Text> : null}
@@ -114,8 +118,9 @@ function PublicationCard({ publication, editing, withdrawing, reason, reasonTouc
 }
 
 const styles = StyleSheet.create({
+  cover: { width: 76, height: 92, borderRadius: radii.sm, backgroundColor: colors.softFill },
   list: { flex: 1 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.md },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.md },
   headerStack: { gap: spacing.md },
   sectionHeader: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, paddingBottom: 0 },
   heading: { ...typography.heading, color: colors.ink },
@@ -128,7 +133,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md },
   cardSelected: { borderLeftWidth: 3, borderLeftColor: colors.teal },
   cardTop: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.sm },
-  cardCopy: { flex: 1, minWidth: 190 },
+  cardCopy: { flex: 1, minWidth: 100 },
   cardTitle: { ...typography.heading, color: colors.ink },
   cardMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs },
   cardBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.sm },

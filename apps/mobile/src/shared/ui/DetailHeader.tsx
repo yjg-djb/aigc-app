@@ -14,7 +14,6 @@ type DetailHeaderProps = {
 export function DetailHeader({ backLabel, title, subtitle, onBack, right }: DetailHeaderProps) {
   return (
     <View style={styles.header}>
-      <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={backLabel}
@@ -22,22 +21,24 @@ export function DetailHeader({ backLabel, title, subtitle, onBack, right }: Deta
           onPress={onBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}
         >
-          <AppIcon color={colors.muted} name="back" size={18} /><Text style={styles.backLabel}>{backLabel}</Text>
+          <AppIcon color={colors.ink} name="back" size={22} />
         </Pressable>
-        {right}
+      <View style={styles.copy}>
+        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
-      <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      {right}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexShrink: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, backgroundColor: colors.canvas, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 11 },
+  header: { flexShrink: 0, minHeight: 56, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 6, paddingVertical: 4 },
+  copy: { flex: 1, minWidth: 0, paddingVertical: 4, paddingRight: 6 },
   topRow: { minHeight: 32, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  backButton: { minHeight: 30, flexDirection: "row", alignItems: "center" },
+  backButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   backButtonPressed: { opacity: 0.62 },
   backLabel: { ...typography.small, color: colors.muted, fontWeight: "600", marginLeft: 3 },
-  title: { ...typography.title, color: colors.ink, marginTop: 2 },
+  title: { ...typography.heading, fontSize: 18, lineHeight: 26, color: colors.ink },
   subtitle: { ...typography.small, color: colors.muted, marginTop: 1 },
 });

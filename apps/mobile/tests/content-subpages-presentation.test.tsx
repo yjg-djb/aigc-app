@@ -1,0 +1,242 @@
+import { createElement, type ReactNode } from "react";
+import { act, cleanup, fireEvent, render, renderHook, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { PublicContent } from "../src/shared/content/publicContentTypes.ts";
+import type { PublicSearchResult } from "../src/shared/catalog/publicCatalogTypes.ts";
+
+const boundary = vi.hoisted(() => {
+  vi.stubGlobal("require", () => 1);
+  return {
+    status: "signed-out", commentOutcome: "failure", authenticationOrder: [] as string[],
+    recommendations: [] as PublicContent[], recommendationRetry: vi.fn(),
+    detail: null as PublicContent | null, catalog: vi.fn(), authenticate: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(), accept: vi.fn(), createComment: vi.fn(), deleteComment: vi.fn(), retry: vi.fn(),
+    searchResults: [] as PublicSearchResult[], queries: [] as { query: string; type: string }[], back: null as null | (() => boolean),
+  };
+});
+
+// Render actual TSX and controllers with only the native surface and service boundaries replaced.
+vi.mock("react-native", () => {
+  const View = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
+  const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
+  return {
+    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View,
+    Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
+    Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
+    ActivityIndicator: () => createElement("span", null, "loading"),
+    Modal: ({ visible, children }: { visible?: boolean; children?: ReactNode }) => visible ? createElement("section", { role: "dialog" }, children) : null,
+    TextInput: ({ value, onChangeText, onSubmitEditing, accessibilityLabel, editable }: { value?: string; onChangeText?: (value: string) => void; onSubmitEditing?: () => void; accessibilityLabel?: string; editable?: boolean }) => createElement("input", { value, disabled: editable === false, "aria-label": accessibilityLabel, onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value), onKeyDown: (event: { key: string }) => { if (event.key === "Enter") onSubmitEditing?.(); } }),
+    FlatList: ({ data, renderItem, ListHeaderComponent, ListEmptyComponent, ListFooterComponent }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListEmptyComponent?: ReactNode; ListFooterComponent?: ReactNode }) => createElement("div", null, ListHeaderComponent, data.length ? data.map((item, key) => createElement("div", { key }, renderItem({ item }))) : ListEmptyComponent, ListFooterComponent),
+    BackHandler: { addEventListener: (_event: string, callback: () => boolean) => { boundary.back = callback; return { remove: () => { if (boundary.back === callback) boundary.back = null; } }; } },
+    Platform: { OS: "android", select: (values: { android?: unknown; default?: unknown }) => values.android ?? values.default },
+    StyleSheet: { create: <T,>(value: T) => value, absoluteFill: {}, hairlineWidth: 1 }, useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
+  };
+});
+vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
+vi.mock("../src/shared/api/runtimeReadiness.ts", () => ({ runtimeReadinessRepository: { getSnapshots: async () => [] } }));
+vi.mock("../src/shared/api/runtimeReadinessRepository.ts", () => ({ assessRuntimeReadiness: () => ({ status: "ready" }) }));
+vi.mock("../src/shared/catalog/publicCatalog.ts", () => ({ publicCatalog: { getProductDetail: boundary.catalog } }));
+vi.mock("../src/features/content/usePublicContentDetail.ts", () => ({ usePublicContentDetail: () => ({ state: boundary.detail ? { status: "content", data: { content: boundary.detail } } : { status: "loading" }, retry: boundary.retry, acceptAuthoritative: boundary.accept }) }));
+vi.mock("../src/features/content/usePublicContentActions.ts", () => ({ usePublicContentActions: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.authenticate, toggleLike: boundary.like, toggleSave: boundary.save, toggleFollow: boundary.follow, mutation: { busy: false, feedback: { status: "idle" }, retry: boundary.retry } }) }));
+vi.mock("../src/features/content/usePublicContentComments.ts", () => ({ usePublicContentComments: () => ({ sessionStatus: boundary.status, sessionBusy: false, authenticate: boundary.authenticate, loadingMore: false, loadMoreError: null, maxLoaded: 100, mutation: { busy: false, feedback: { status: "idle" }, retry: boundary.retry }, createComment: boundary.createComment, deleteComment: boundary.deleteComment, retryRead: boundary.retry, state: { status: "empty", data: { items: [], nextCursor: null } } }) }));
+vi.mock("../src/features/content/usePublicContentFeed.ts", () => ({ usePublicContentFeed: () => ({ state: boundary.recommendations.length ? { status: "content", data: { items: boundary.recommendations } } : { status: "empty", data: { items: [] } }, retry: boundary.recommendationRetry }) }));
+vi.mock("../src/features/content/usePublicSearch.ts", () => ({ usePublicSearch: (query: string, type: string) => {
+  boundary.queries.push({ query, type });
+  const items = boundary.searchResults.filter((item) => type === "all" || item.type === type);
+  return { state: !query ? { status: "idle" } : { status: "content", data: { items, suggestions: [], nextCursor: null, capped: false } }, retry: boundary.retry, loadMore: boundary.retry, pageFailure: null, loadingMore: false, maxLoaded: 100 };
+} }));
+
+import { PublicContentDetailScreen } from "../src/features/content/PublicContentDetailScreen.tsx";
+import { PublicContentCommentsSheet } from "../src/features/content/PublicContentCommentsSheet.tsx";
+import { PublicSearchScreen } from "../src/features/content/PublicSearchScreen.tsx";
+import { PublicStoryPage } from "../src/features/discover/PublicStoryPage.tsx";
+import { useContentRelatedProducts } from "../src/features/content/useContentRelatedProducts.ts";
+
+const content: PublicContent = { id: "content-A", title: "雪线跃迁", body: "两套雪服的运动细节", kind: "product", coverUrl: "https://assets.example/content.webp", videoUrl: null, author: { id: "author-A", name: "设计师甲", avatarUrl: "https://assets.example/avatar.webp" }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-09T00:00:00Z", metrics: { likes: 7, comments: 2, shares: 1 }, viewer: { liked: false, saved: false, followingAuthor: false } };
+const product = { id: "product-A", name: "熔岩雪脊滑雪服", coverUrl: "https://assets.example/product.webp", basePrice: 1280, currency: "CNY", category: "滑雪服", customizable: true };
+const result = (type: PublicSearchResult["type"], id: string, title: string): PublicSearchResult => ({ type, id, title, subtitle: "公开简介", imageUrl: `https://assets.example/${id}.webp`, badge: "", score: 1, target: { type, resourceId: id } });
+const openContent = vi.fn(), openProduct = vi.fn(), back = vi.fn();
+beforeEach(() => {
+  vi.clearAllMocks(); boundary.status = "signed-out"; boundary.detail = content; boundary.authenticationOrder = []; boundary.queries = []; boundary.searchResults = []; boundary.recommendations = [];
+  boundary.authenticate.mockImplementation(async () => { boundary.authenticationOrder.push("authenticate"); });
+  boundary.createComment.mockImplementation(async () => boundary.commentOutcome);
+  boundary.catalog.mockResolvedValue({ value: { product } }); boundary.commentOutcome = "failure";
+});
+afterEach(() => cleanup());
+
+it("renders linked product images and prices from the repository and opens the exact product ID", async () => {
+  const view = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
+  await view.findByRole("button", { name: `查看商品${product.name}` });
+  expect(boundary.catalog).toHaveBeenCalledWith("product-A", { variantLimit: 1, reviewLimit: 1 });
+  expect(view.getByText("¥1,280")).toBeDefined(); expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
+  expect(view.queryByText("product-A")).toBeNull(); expect(view.queryByText(/Request ID|权威|真实发布/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` })); expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A");
+});
+
+it("routes protected detail actions to login without replaying writes or inventing counts", async () => {
+  const view = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
+  fireEvent.click(view.getByRole("button", { name: "点赞，7" })); fireEvent.click(view.getByRole("button", { name: "关注创作者" }));
+  expect(boundary.authenticate).toHaveBeenCalledTimes(2); expect(boundary.like).not.toHaveBeenCalled(); expect(boundary.follow).not.toHaveBeenCalled();
+  boundary.status = "authenticated"; view.rerender(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
+  expect(boundary.like).not.toHaveBeenCalled(); fireEvent.click(view.getByRole("button", { name: "点赞，7" })); expect(boundary.like).toHaveBeenCalledTimes(1);
+  expect(view.getByRole("button", { name: "点赞，7" })).toBeDefined(); await view.findByText(product.name);
+});
+
+it("closes the comments sheet before opening login and preserves a failed draft until confirmed success", async () => {
+  const close = vi.fn(() => { boundary.authenticationOrder.push("close"); });
+  const view = render(<PublicContentCommentsSheet content={content} visible onClose={close} onContentChange={vi.fn()} />);
+  fireEvent.click(view.getByRole("button", { name: "登录" })); expect(boundary.authenticationOrder).toEqual(["close", "authenticate"]); expect(boundary.createComment).not.toHaveBeenCalled();
+  boundary.status = "authenticated"; view.rerender(<PublicContentCommentsSheet content={content} visible onClose={close} onContentChange={vi.fn()} />);
+  const input = view.getByRole("textbox", { name: "评论内容" }); fireEvent.change(input, { target: { value: "雪服 比例很好" } });
+  fireEvent.click(view.getByRole("button", { name: "提交评论" })); await waitFor(() => expect(boundary.createComment).toHaveBeenCalledWith("雪服 比例很好"));
+  expect((input as HTMLInputElement).value).toBe("雪服 比例很好"); boundary.commentOutcome = "success";
+  fireEvent.click(view.getByRole("button", { name: "提交评论" })); await waitFor(() => expect((input as HTMLInputElement).value).toBe(""));
+});
+
+it("opens creator and store subpages, preserves search state on back, and keeps missing totals unknown", async () => {
+  boundary.searchResults = [result("creator", "creator-A", "创作者甲"), result("store", "store-A", "雪线店铺"), result("product", "product-A", "熔岩雪服")];
+  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
+  let input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); fireEvent.change(input, { target: { value: "雪服" } }); fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.click(view.getByRole("button", { name: "查看创作者创作者甲" })); expect(view.getByText("相关作品搜索")).toBeDefined(); expect(view.getAllByText("—")).toHaveLength(3); expect(view.queryByText(/1.8万|42/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "返回搜索" })); input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); expect((input as HTMLInputElement).value).toBe("雪服");
+  fireEvent.click(view.getByRole("button", { name: "查看店铺雪线店铺" })); expect(view.getByText("店铺介绍")).toBeDefined(); expect(view.getByText("相关商品搜索")).toBeDefined();
+  expect(boundary.queries.some((query) => query.query === "雪线店铺" && query.type === "product")).toBe(true);
+  fireEvent.click(view.getByRole("button", { name: "查看商品熔岩雪服" })); expect(openProduct).toHaveBeenCalledWith("product-A");
+  act(() => { expect(boundary.back?.()).toBe(true); }); expect(view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" })).toBeDefined();
+});
+
+it("records only searches made in this screen and clears their history independently", () => {
+  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
+  expect(view.getByText("暂无搜索历史")).toBeDefined();
+  const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" }); fireEvent.change(input, { target: { value: "  ＩＤＯ  雪服 " } }); fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.click(view.getByRole("button", { name: "清空搜索" })); expect(view.getByRole("button", { name: "再次搜索IDO 雪服" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "清空搜索历史" })); expect(view.getByText("暂无搜索历史")).toBeDefined();
+});
+
+it("ignores a related-product read that completes after the content changes", async () => {
+  let finishOld: ((value: unknown) => void) | undefined;
+  boundary.catalog.mockImplementation((id: string) => id === "old" ? new Promise((resolve) => { finishOld = resolve; }) : Promise.resolve({ value: { product: { ...product, id, name: "新商品" } } }));
+  const hook = renderHook(({ ids }) => useContentRelatedProducts(ids), { initialProps: { ids: ["old"] } });
+  await waitFor(() => expect(boundary.catalog).toHaveBeenCalledWith("old", expect.anything()));
+  hook.rerender({ ids: ["new"] }); await waitFor(() => expect(hook.result.current.items.new?.status).toBe("content"));
+  await act(async () => { finishOld?.({ value: { product: { ...product, id: "old" } } }); });
+  expect(hook.result.current.items.old).toBeUndefined(); expect(hook.result.current.items.new?.status).toBe("content");
+});
+
+it("shows actual linked products in both feed sheet sizes without repeating reads when resizing", async () => {
+  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
+  expect(boundary.catalog).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
+  await view.findByRole("button", { name: `查看商品${product.name}` });
+  expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
+  expect(view.getByText("¥1,280")).toBeDefined(); expect(view.queryByText("商品 1")).toBeNull();
+  expect(boundary.catalog).toHaveBeenCalledExactlyOnceWith("product-A", { variantLimit: 1, reviewLimit: 1 });
+  fireEvent.click(view.getByRole("button", { name: "展开关联商品为全屏" }));
+  expect(view.getByRole("button", { name: "收起关联商品为半屏" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "收起关联商品为半屏" }));
+  expect(view.getByRole("button", { name: "展开关联商品为全屏" })).toBeDefined(); expect(boundary.catalog).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` }));
+  expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A"); expect(view.queryByRole("dialog")).toBeNull();
+});
+
+it("opens author summaries from feed and content without claiming search results belong to that author", async () => {
+  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
+  fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
+  expect(view.getByText(content.author.name)).toBeDefined(); expect(view.getAllByText("—")).toHaveLength(3);
+  expect(view.queryByText("相关作品搜索")).toBeNull(); expect(view.getByText("作品信息暂不可用")).toBeDefined();
+  expect(boundary.queries.every(query => query.query === "")).toBe(true); expect(boundary.follow).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "返回首页" })); expect(view.queryByRole("dialog")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: `打开${content.author.name}的主页` }));
+  fireEvent.click(view.getByRole("button", { name: "返回首页" })); view.unmount();
+  const detail = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
+  fireEvent.click(detail.getByRole("button", { name: `查看创作者${content.author.name}` }));
+  expect(detail.getByText("作品信息暂不可用")).toBeDefined(); expect(back).not.toHaveBeenCalled();
+  fireEvent.click(detail.getByRole("button", { name: "返回作品" })); expect(detail.getByText("作品说明")).toBeDefined();
+  await detail.findByText(product.name); expect(boundary.queries.every(query => query.query === "")).toBe(true);
+});
+
+it("preserves a typed search while opening and closing each search input overlay", () => {
+  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
+  const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
+  fireEvent.change(input, { target: { value: "雪服 面料" } });
+  for (const method of ["语音搜索", "图片搜索"]) {
+    fireEvent.click(view.getByRole("button", { name: method }));
+    const dialog = view.getByRole("dialog");
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "关闭搜索方式" }).at(-1)!);
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect((input as HTMLInputElement).value).toBe("雪服 面料");
+  }
+  expect(boundary.queries.every(query => query.query === "")).toBe(true);
+  expect(back).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(boundary.queries.some(query => query.query === "雪服 面料")).toBe(true);
+});
+
+it("keeps unavailable voice and image search honest without recording or attaching a fake result", () => {
+  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
+  fireEvent.click(view.getByRole("button", { name: "语音搜索" }));
+  let dialog = within(view.getByRole("dialog"));
+  expect(dialog.getByText("语音搜索暂未开放，请输入关键词。")).toBeDefined();
+  expect(dialog.queryByRole("button", { name: /开始录音|停止录音|完成录音/ })).toBeNull();
+  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]);
+  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
+  dialog = within(view.getByRole("dialog"));
+  for (const source of ["拍照搜索", "从相册选择", "从文件选择"]) {
+    fireEvent.click(dialog.getByRole("button", { name: source }));
+    expect(dialog.getByText("图片搜索暂未开放，请输入关键词。")).toBeDefined();
+    expect(dialog.queryByRole("img")).toBeNull();
+    expect(dialog.queryByText(/采集成功|上传成功|识别成功|正在录音/)).toBeNull();
+  }
+  expect(boundary.queries.every(query => query.query === "")).toBe(true);
+  expect(boundary.catalog).not.toHaveBeenCalled(); expect(openContent).not.toHaveBeenCalled(); expect(openProduct).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getAllByRole("button", { name: "关闭搜索方式" })[0]);
+  fireEvent.click(view.getByRole("button", { name: "图片搜索" }));
+  expect(within(view.getByRole("dialog")).queryByText("图片搜索暂未开放，请输入关键词。")).toBeNull();
+});
+
+it("keeps search and browsing history separate and records only content actually opened", () => {
+  boundary.searchResults = [result("product", "product-A", "熔岩雪服"), result("store", "store-A", "雪线店铺")];
+  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
+  fireEvent.click(view.getByRole("button", { name: "浏览历史" })); expect(view.getByText("暂无浏览历史")).toBeDefined();
+  const input = view.getByRole("textbox", { name: "搜索作品、商品、店铺或创作者" });
+  fireEvent.change(input, { target: { value: "雪服" } }); fireEvent.keyDown(input, { key: "Enter" });
+  fireEvent.click(view.getByRole("button", { name: "查看商品熔岩雪服" })); expect(openProduct).toHaveBeenCalledWith("product-A");
+  fireEvent.click(view.getByRole("button", { name: "清空搜索" }));
+  fireEvent.click(view.getByRole("button", { name: "浏览历史" }));
+  expect(view.getByRole("button", { name: "重新查看熔岩雪服" })).toBeDefined();
+  expect(view.queryByRole("button", { name: "重新查看雪线店铺" })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "重新查看熔岩雪服" }));
+  expect(view.getAllByRole("button", { name: "重新查看熔岩雪服" })).toHaveLength(1);
+  fireEvent.click(view.getByRole("button", { name: "清空浏览历史" }));
+  expect(view.getByText("浏览历史已清空")).toBeDefined(); expect(view.getByText("暂无浏览历史")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "搜索历史" }));
+  expect(view.getByRole("button", { name: "再次搜索雪服" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "清空搜索历史" }));
+  expect(view.getByText("搜索历史已清空")).toBeDefined(); expect(view.getByText("暂无搜索历史")).toBeDefined();
+});
+
+it("rotates recommendation words with feedback and opens real feed cards without fake browsing entries", () => {
+  boundary.recommendations = [content, { ...content, id: "content-B", title: "冰川系列", coverUrl: "https://assets.example/ice.webp" }];
+  const view = render(<PublicSearchScreen onBack={back} onOpenContent={openContent} onOpenProduct={openProduct} />);
+  const words = () => view.getAllByRole("button", { name: /^搜索推荐词/ }).map(button => button.getAttribute("aria-label"));
+  const before = words(); fireEvent.click(view.getByRole("button", { name: "换一换" }));
+  expect(words()).not.toEqual(before); expect(new Set(words())).toEqual(new Set(before));
+  expect(view.getByText("推荐词已更新")).toBeDefined(); expect(boundary.recommendationRetry).not.toHaveBeenCalled();
+  expect(view.getByAltText(`${content.title}推荐图片`).getAttribute("src")).toBe(content.coverUrl);
+  fireEvent.click(view.getByRole("button", { name: `查看推荐作品${content.title}` }));
+  expect(openContent).toHaveBeenCalledExactlyOnceWith(content.id);
+  fireEvent.click(view.getByRole("button", { name: "浏览历史" }));
+  expect(view.getByRole("button", { name: `重新查看${content.title}` })).toBeDefined();
+  expect(view.queryByRole("button", { name: "重新查看冰川系列" })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "搜索推荐词机能穿搭设计" }));
+  expect(boundary.queries.some(query => query.query === "机能穿搭设计")).toBe(true);
+});
+
+it("shows the actual static cover above comments without claiming video playback", () => {
+  const view = render(<PublicContentCommentsSheet content={{ ...content, kind: "video", videoUrl: "https://assets.example/clip.mp4" }} visible onClose={vi.fn()} onContentChange={vi.fn()} />);
+  const cover = view.getByAltText(`${content.title} · 作品静态封面`);
+  expect(cover.getAttribute("src")).toBe(content.coverUrl);
+  expect(cover.compareDocumentPosition(view.getByText("评论 2")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(view.queryByRole("button", { name: /播放|暂停/ })).toBeNull();
+  expect(view.container.querySelector("video")).toBeNull();
+  expect(view.getByRole("textbox", { name: "评论内容" })).toBeDefined();
+});

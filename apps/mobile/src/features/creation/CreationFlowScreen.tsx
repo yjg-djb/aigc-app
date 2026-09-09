@@ -5,6 +5,7 @@ import type { ProductEntryKey } from "../../platform/navigation/contract";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 
 const options = [
@@ -64,7 +65,25 @@ function AIResults({ selected, expanded, setSelected, setExpanded, onBack, onCon
 }
 
 function CreatedProduct({ inCart, onBack, onBuy, onAddCart, onCart, onStudio }: { inCart: boolean; onBack: () => void; onBuy: () => void; onAddCart: () => void; onCart: () => void; onStudio: () => void }) {
-  return <View style={styles.screen}><View style={styles.createdHeader}><Pressable accessibilityRole="button" accessibilityLabel="返回创作" onPress={onBack} style={styles.backCircle}><Text style={styles.backCircleText}>‹</Text></Pressable><View style={styles.donePill}><Text style={styles.donePillText}>演示预览</Text></View></View><ScrollView contentContainerStyle={styles.createdContent} showsVerticalScrollIndicator={false}><View style={styles.createdHeroCard}><Image source={options[0].image} style={styles.createdHeroImage} /><View style={styles.createdHeroShade} /><Tag label="本地演示作品" /><View style={styles.createdHeroCopy}><Text style={styles.createdEyebrow}>滑雪服 · Z.D.Y LAB 店铺</Text><Text style={styles.createdTitle}>熔岩雪脊滑雪服 · 专属版</Text><Text style={styles.createdDescription}>我想穿着它去一个特别的地方，希望照片里很有辨识度。</Text></View></View><View style={styles.createdInfo}><View style={styles.createdInfoHeader}><View style={styles.createdInfoCopy}><Text style={styles.createdInfoTitle}>产品信息</Text><Text style={styles.createdInfoBody}>本地预览未写入“我的创作”；试穿、购买和购物车仅用于界面验收。</Text></View><Text style={styles.createdPrice}>¥1,280</Text></View><View style={styles.attributeGrid}>{[["设计方案", "雪场主视觉"], ["材质", "三层防水"], ["颜色", "熔岩红 / 黑"], ["点缀", "银灰反光"], ["尺寸", "M"], ["位置", "胸前 / 袖口"]].map(([label, value]) => <View key={label} style={styles.attributeCard}><Text style={styles.attributeLabel}>{label}</Text><Text numberOfLines={1} style={styles.attributeValue}>{value}</Text></View>)}</View></View></ScrollView><View style={styles.createdFooter}><Pressable accessibilityRole="button" onPress={onBuy} style={styles.createdActionPrimary}><Text style={styles.createdActionPrimaryText}>▱ 购买</Text></Pressable><Pressable accessibilityRole="button" onPress={inCart ? onCart : onAddCart} style={[styles.createdAction, inCart && styles.createdActionDone]}><Text style={[styles.createdActionText, inCart && styles.createdActionTextDone]}>{inCart ? "✓ 已加购" : "▰ 购物车"}</Text></Pressable><Pressable accessibilityRole="button" onPress={onStudio} style={styles.createdAction}><Text style={styles.createdActionText}>◇ 去试穿</Text></Pressable></View></View>;
+  return <View style={styles.screen}>
+    <ScrollView contentContainerStyle={styles.createdContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.createdHeroCard}>
+        <Image accessibilityLabel="熔岩雪脊滑雪服" source={options[0].image} resizeMode="cover" style={styles.createdHeroImage} />
+        <Pressable accessibilityRole="button" accessibilityLabel="返回创作" onPress={onBack} style={[styles.backCircle, styles.createdBack]}><AppIcon name="back" size={20} color={colors.ink} /></Pressable>
+      </View>
+      <View style={styles.createdHeroCopy}><Text style={styles.createdEyebrow}>滑雪服 · Z.D.Y LAB</Text><Text style={styles.createdTitle}>熔岩雪脊滑雪服 · 专属版</Text><Text style={styles.createdDescription}>雪场上的热爱，成为我的专属设计。</Text></View>
+      <View style={styles.createdInfo}>
+        <View style={styles.createdInfoHeader}><Text style={styles.createdInfoTitle}>产品信息</Text><Text style={styles.createdPrice}>¥1,280</Text></View>
+        <View style={styles.attributeGrid}>{[["设计方案", "雪场主视觉"], ["材质", "三层防水"], ["颜色", "熔岩红 / 黑"], ["点缀", "银灰反光"], ["尺寸", "M"], ["位置", "胸前 / 袖口"]].map(([label, value]) => <View key={label} style={styles.attributeCard}><Text style={styles.attributeLabel}>{label}</Text><Text style={styles.attributeValue}>{value}</Text></View>)}</View>
+        <Text style={styles.createdInfoBody}>设计预览，未提交制作或订单。</Text>
+      </View>
+    </ScrollView>
+    <View style={styles.createdFooter}>
+      <Pressable accessibilityRole="button" onPress={onBuy} style={styles.createdActionPrimary}><Text style={styles.createdActionPrimaryText}>购买</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={inCart ? onCart : onAddCart} style={[styles.createdAction, inCart && styles.createdActionDone]}><Text style={[styles.createdActionText, inCart && styles.createdActionTextDone]}>{inCart ? "已加购" : "购物车"}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onStudio} style={styles.createdAction}><Text style={styles.createdActionText}>去试穿</Text></Pressable>
+    </View>
+  </View>;
 }
 
 function ProductionCheck({ manualOpen, optimized, optimizing, onBack, onContinue, onOptimize, onToggleManual }: { manualOpen: boolean; optimized: boolean; optimizing: boolean; onBack: () => void; onContinue: () => void; onOptimize: () => void; onToggleManual: () => void }) {
@@ -128,28 +147,29 @@ const styles = StyleSheet.create({
   backCircleText: { color: colors.ink, fontSize: 27, lineHeight: 30 },
   donePill: { borderRadius: radii.pill, backgroundColor: "#ECFDF5", paddingHorizontal: 12, paddingVertical: 7 },
   donePillText: { ...typography.label, color: colors.success },
-  createdContent: { paddingHorizontal: spacing.lg, paddingBottom: 16 },
-  createdHeroCard: { height: 430, borderRadius: 28, overflow: "hidden", backgroundColor: colors.ink, ...shadows.card },
+  createdBack: { position: "absolute", top: spacing.md, left: spacing.md },
+  createdContent: { paddingBottom: spacing.md },
+  createdHeroCard: { height: 340, overflow: "hidden", backgroundColor: colors.softFill },
   createdHeroImage: { width: "100%", height: "100%" },
   createdHeroShade: { ...StyleSheet.absoluteFill, backgroundColor: colors.imageShadeStrong },
-  createdHeroCopy: { position: "absolute", left: 16, right: 16, bottom: 17 },
-  createdEyebrow: { ...typography.small, color: colors.inverseMuted, fontWeight: "800" },
-  createdTitle: { fontSize: 25, lineHeight: 30, fontWeight: "900", color: colors.inverse, marginTop: 3 },
-  createdDescription: { ...typography.small, color: colors.inverseMuted, marginTop: 7 },
-  createdInfo: { borderRadius: 24, backgroundColor: colors.surface, padding: 15, marginTop: 13, ...shadows.card },
-  createdInfoHeader: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  createdHeroCopy: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
+  createdEyebrow: { ...typography.small, color: colors.muted },
+  createdTitle: { ...typography.title, color: colors.ink, marginTop: spacing.xs },
+  createdDescription: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
+  createdInfo: { borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.md, marginHorizontal: spacing.md, marginTop: spacing.md },
+  createdInfoHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   createdInfoCopy: { flex: 1 },
   createdInfoTitle: { ...typography.heading, color: colors.ink },
   createdInfoBody: { ...typography.small, color: colors.muted, marginTop: 4 },
-  createdPrice: { fontSize: 21, lineHeight: 25, fontWeight: "900", color: colors.teal },
+  createdPrice: { ...typography.title, color: colors.ink },
   attributeGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8, marginTop: 13 },
-  attributeCard: { width: "48.5%", borderRadius: 15, backgroundColor: colors.softFill, padding: 10 },
+  attributeCard: { width: "48%", paddingVertical: spacing.xs },
   attributeLabel: { ...typography.utility, color: colors.muted },
   attributeValue: { ...typography.small, color: colors.ink, fontWeight: "900", marginTop: 3 },
   createdFooter: { minHeight: 72, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingVertical: 10, flexDirection: "row", gap: 8 },
-  createdActionPrimary: { flex: 1, borderRadius: 16, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  createdActionPrimary: { flex: 1, minHeight: 48, borderRadius: radii.sm, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   createdActionPrimaryText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
-  createdAction: { flex: 1, borderRadius: 16, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  createdAction: { flex: 1, minHeight: 48, borderRadius: radii.sm, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   createdActionDone: { backgroundColor: "#ECFDF5" },
   createdActionText: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   createdActionTextDone: { color: colors.success },

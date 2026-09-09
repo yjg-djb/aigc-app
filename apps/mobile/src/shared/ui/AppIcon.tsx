@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { FigmaIcon, type FigmaIconName } from "./FigmaIcon";
 
 export type AppIconName =
   | "back"
@@ -23,6 +24,11 @@ export function AppIcon({ name, color, size = 20, filled = false }: {
   size?: number;
   filled?: boolean;
 }) {
+  const exported: Partial<Record<AppIconName, FigmaIconName>> = {
+    back: "back", bookmark: "star", favorite: "like", comment: "comment", cart: "cart", share: "share", "chevron-up": "chevron-up",
+  };
+  const asset = exported[name];
+  if (asset) return <FigmaIcon name={asset} color={color} size={size} />;
   const stroke = Math.max(1.5, size / 11);
   const line = { backgroundColor: color, borderRadius: stroke, height: stroke } as const;
 

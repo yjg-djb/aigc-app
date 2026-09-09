@@ -1,4 +1,6 @@
 export const marketMessages = {
+  sections: { recommended: "推荐", following: "关注", crowdfunding: "众筹" },
+  followingUnavailable: "店铺关注暂未开放", crowdfundingUnavailable: "众筹暂未开放", backToRecommended: "浏览推荐商品",
   templates: "精选创作模板", brands: "品牌与店铺", categories: "产品分类", products: "热门产品", topics: "灵感专题",
   all: "全部", customizable: "可定制", template: "创作模板", cart: "购物车", stores: "品牌店铺", close: "关闭",
   loading: "正在加载市场…", error: "市场暂时无法连接", errorBody: "请检查网络连接，稍后再试。", retry: "重新加载",

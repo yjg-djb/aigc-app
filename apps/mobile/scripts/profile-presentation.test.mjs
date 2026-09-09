@@ -109,7 +109,7 @@ test("profile wires authoritative presentation and segregates samples without ex
   assert.match(screen, /profileUnreadCount\(notificationCenter\.state, identityReady\)/u);
   assert.doesNotMatch(screen, /demoOrders|copy\.name|copy\.account|stat\.value|setAutoSaveEnabled|setPublicByDefault|\bfetch\s*\(/u);
   assert.match(screen, /activeTab === 2 && allowLocalPreview/u);
-  assert.match(screen, /activeTab === 2 && !allowLocalPreview/u);
+  assert.match(screen, /activeTab === 2 && \(!allowLocalPreview \|\| savedFilter === "sharing"\)/u);
   assert.match(screen, /identityReady \? <ProfileOwnedWorks/u);
   assert.match(screen, /identityReady \? <ProfileNotifications/u);
   assert.match(screen, /identityReady \? <NotificationPreferencesSwitches/u);

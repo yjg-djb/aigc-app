@@ -1,6 +1,8 @@
 import { Component, useState, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect";
 import type { MobileApiError } from "../../platform/network/apiError";
 import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes";
 import { zhCN } from "../../shared/messages/zh-CN";
@@ -14,6 +16,7 @@ import { selectMarketPresentation, type MarketProductFilter } from "./marketPres
 import { marketMessages as messages } from "./marketMessages.ts";
 
 const copy = zhCN.entries.market;
+type MarketSection = keyof typeof messages.sections;
 type ConnectedMarketState = Exclude<MarketCatalogState, { readonly status: "preview" }>;
 
 type Props = {
@@ -28,6 +31,7 @@ type Props = {
   readonly onOpenProduct: (id: string) => void;
   readonly onRetry: () => void;
   readonly onOpenCart: () => void;
+  readonly onOpenSearch: () => void;
 };
 
 export function ConnectedMarketScreen(props: Props) {
@@ -56,10 +60,17 @@ class MarketFeatureBoundary extends Component<{
   }
 }
 
-function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, loadingMoreExperience, experiencePageFailure, maxLoaded, onLoadMoreProducts, onLoadMoreExperience, onOpenProduct, onRetry, onOpenCart }: Props) {
+function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure, loadingMoreExperience, experiencePageFailure, maxLoaded, onLoadMoreProducts, onLoadMoreExperience, onOpenProduct, onRetry, onOpenCart, onOpenSearch }: Props) {
   const [query,setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [filter, setFilter] = useState<MarketProductFilter>("all");
+  const [section, setSection] = useState<MarketSection>("recommended");
+  const session = useMobileSession();
+  const requestLogin = useLoginRedirect();
+  const selectSection = (next: MarketSection) => {
+    if (next === "following" && session.status !== "authenticated" && requestLogin) { requestLogin(); return; }
+    setSection(next);
+  };
   const viewport = useWindowDimensions();
   const data = state.status === "content" || state.status === "empty" ? state.data : null;
   const presentation = selectMarketPresentation(data, query, category, filter);
@@ -67,12 +78,12 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
   return <FlatList<ConnectedMarketRow>
     contentContainerStyle={styles.content}
-    data={rows}
+    data={section === "recommended" ? rows : []}
     extraData={`${state.status}:${query}:${category}:${filter}:${singleColumn}:${loadingMoreExperience}:${experiencePageFailure?.code ?? "none"}:${loadingMoreProducts}:${productPageFailure?.code ?? "none"}`}
     keyboardDismissMode="on-drag"
     keyboardShouldPersistTaps="handled"
     keyExtractor={(row) => row.id}
-    ListFooterComponent={data ? <ProductPagination
+    ListFooterComponent={data && section === "recommended" ? <ProductPagination
       failure={productPageFailure}
       loading={loadingMoreProducts}
       nextCursor={data.nextProductCursor}
@@ -82,7 +93,7 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
       onLoadMore={onLoadMoreProducts}
       onRestart={onRetry}
     /> : null}
-    ListHeaderComponent={<MarketHeader
+    ListHeaderComponent={<MarketHeader onOpenSearch={onOpenSearch} section={section} onSection={selectSection}
       data={data}
       query={query}
       state={state}
@@ -106,7 +117,9 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   />;
 }
 
-function MarketHeader({ state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
+function MarketHeader({ onOpenSearch, section, onSection, state, data, query, onQueryChange, onRetry, presentation, category, filter, onCategory, onFilter, onOpenProduct, onOpenCart, experiencePagination }: {
+  readonly onOpenSearch: () => void;
+  readonly section: MarketSection; readonly onSection: (value: MarketSection) => void;
   readonly state: ConnectedMarketState; readonly data: ConnectedMarketData | null; readonly query: string;
   readonly onQueryChange: (value: string) => void; readonly onRetry: () => void;
   readonly presentation: ReturnType<typeof selectMarketPresentation>;
@@ -118,15 +131,14 @@ function MarketHeader({ state, data, query, onQueryChange, onRetry, presentation
   const [storesVisible, setStoresVisible] = useState(false);
   return <>
     <View style={styles.headerRow}>
-      <View accessibilityRole="tablist" style={styles.topTabs}>{(["all", "customizable", "template"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: filter === value }} onPress={() => onFilter(value)} style={styles.topTab}><Text style={[styles.topTabText, filter === value && styles.topTabSelected]}>{zhCN.marketHome[value]}</Text>{filter === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
+      <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: section === value }} onPress={() => onSection(value)} style={styles.topTab}><Text style={[styles.topTabText, section === value && styles.topTabSelected]}>{messages.sections[value]}</Text>{section === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
       <View style={styles.headerActions}>
         <Pressable accessibilityLabel={messages.stores} accessibilityRole="button" onPress={() => setStoresVisible(true)} style={styles.headerAction}><Image source={require("../../../assets/market-store-action.png")} style={styles.storeIcon} /></Pressable>
         <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
       </View>
     </View>
-    <View style={styles.search}><SearchGlyph /><TextInput accessibilityHint={messages.scope} accessibilityLabel={copy.search} autoCapitalize="none" onChangeText={onQueryChange} placeholder={copy.search} placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchInput} value={query} />
-      {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" onPress={() => onQueryChange("")} style={styles.clearSearch}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
-    </View>
+    {section !== "recommended" ? <MarketStateCard title={section === "following" ? messages.followingUnavailable : messages.crowdfundingUnavailable} body="" action={messages.backToRecommended} onAction={() => onSection("recommended")} /> : <>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
     {state.status === "loading" ? <MarketStateCard title={messages.loading} body="" busy /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
       {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={[styles.categoryChip, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></Pressable>)}
@@ -136,9 +148,10 @@ function MarketHeader({ state, data, query, onQueryChange, onRetry, presentation
     {state.status === "error" ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable> : null}
     {details ? <View style={styles.connectionPanel}>
       {state.status === "error" ? <Text selectable style={styles.presentationMeta}>{failureMeta(state.error)}</Text> : null}
-      {data ? <><Text selectable style={styles.presentationMeta}>匿名市场栏目 GET Request ID：{data.experiencePresentationEvidence.requestId}{data.experiencePresentationEvidence.traceId ? ` · Trace ID：${data.experiencePresentationEvidence.traceId}` : ""}</Text><Text selectable style={styles.presentationMeta}>匿名商品目录 GET Request ID：{data.productPresentationEvidence.requestId}{data.productPresentationEvidence.traceId ? ` · Trace ID：${data.productPresentationEvidence.traceId}` : ""}</Text></> : null}
+      {data ? <><></><></></> : null}
       <Pressable accessibilityRole="button" onPress={onRetry} style={styles.headerAction}><Text style={styles.loadedScope}>{messages.refresh}</Text></Pressable>
     </View> : null}
+    </>}
     <Modal transparent visible={storesVisible} animationType="none" onRequestClose={() => setStoresVisible(false)}><View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={messages.close} onPress={() => setStoresVisible(false)} style={styles.modalScrim} /><View accessibilityViewIsModal style={styles.storeSheet}><View style={styles.headerRow}><Text style={styles.title}>{messages.brands}</Text><Pressable accessibilityRole="button" onPress={() => setStoresVisible(false)} style={styles.headerAction}><Text>{messages.close}</Text></Pressable></View><ScrollView><MarketCatalogSections presentation={presentation} ready={data !== null} category={category} filter={filter} onCategory={value => { onCategory(value); setStoresVisible(false); }} onFilter={value => { onFilter(value); setStoresVisible(false); }} onOpenProduct={id => { setStoresVisible(false); onOpenProduct(id); }} />{experiencePagination}</ScrollView></View></View></Modal>
   </>;
 }
@@ -255,6 +268,7 @@ function failureMeta(error: MobileApiError): string {
 }
 
 const styles = StyleSheet.create({
+  searchPlaceholder: { ...typography.body, color: colors.quiet, flex: 1 },
   topTabs: { flexDirection: "row", gap: spacing.xxs },
   topTab: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   topTabText: { ...typography.body, color: colors.muted },

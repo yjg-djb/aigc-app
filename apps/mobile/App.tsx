@@ -398,7 +398,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
 
   const detailScreen = activeRoute
     ? activeRoute === "login"
-      ? <SignInPanel onBack={popRoute} />
+      ? <SignInPanel autoStart onBack={popRoute} />
     : activeRoute === "viewing-history"
       ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
       : activeRoute === "order-center"

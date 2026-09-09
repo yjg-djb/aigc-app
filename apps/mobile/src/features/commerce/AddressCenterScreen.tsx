@@ -116,7 +116,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       fingerprint,
       operation: base ? "commerce-address-update" : "commerce-address-create",
       targetId: base?.id ?? null,
-      successMessage: base ? "收货地址已保存，并完成服务端权威重读。" : "收货地址已创建，并完成服务端权威重读。",
+      successMessage: base ? "收货地址已保存。" : "收货地址已创建。",
       mutate: async (key, commerceRepository) => {
         written = base
           ? await commerceRepository.updateAddress(base.id, input, base.updatedAt, key)
@@ -134,7 +134,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
       fingerprint: commerceMutationFingerprint({ id: address.id, expectedUpdatedAt: address.updatedAt }),
       operation: "commerce-address-delete",
       targetId: address.id,
-      successMessage: "收货地址已删除，并完成服务端权威重读。",
+      successMessage: "收货地址已删除。",
       mutate: (key, commerceRepository) => commerceRepository.deleteAddress(address.id, address.updatedAt, key),
       readAuthority: (commerceRepository) => commerceRepository.listAddresses(),
       acceptAuthority: addresses.acceptAuthoritative,
@@ -145,9 +145,9 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title="收货地址" subtitle="真实服务端写入 · 幂等回执 · 版本冲突保护" onBack={onBack} />
+      <DetailHeader backLabel="我的" title="收货地址"  onBack={onBack} />
       {addresses.state.status === "loading"
-        ? <CommerceReadStateView busy title="正在读取收货地址" body="正在从交易服务核对当前账号的权威地址列表。" />
+        ? <CommerceReadStateView busy title="正在读取收货地址" body="请稍候。" />
         : addresses.state.status === "authentication-required"
           ? <CommerceReadStateView title="需要安全登录" body={addresses.state.message} failure={addresses.state} actionLabel={session.status === "unverified" ? "重新验号" : "安全登录"} onAction={() => void authenticate()} />
           : addresses.state.status === "offline"
@@ -156,10 +156,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
               ? <CommerceReadStateView title="地址读取失败" body={addresses.state.message} failure={addresses.state} actionLabel={addresses.state.retryable ? "重新读取" : "返回"} onAction={addresses.state.retryable ? addresses.retry : onBack} />
               : (
                 <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                  <View accessibilityLiveRegion="polite" style={styles.authorityCard}>
-                    <Text style={styles.authorityTitle}>服务端权威地址</Text>
-                    <Text style={styles.authorityBody}>每次创建、修改或删除都校验幂等回执，再重新读取服务端。若其他设备已修改，会显示冲突并采用最新服务端状态。</Text>
-                  </View>
+                  <></>
                   <MutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} />
                   {editor ? (
                     <AddressEditor
@@ -179,7 +176,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
                     </Pressable>
                   )}
                   {addresses.state.status === "empty" ? (
-                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text><Text style={styles.emptyBody}>创建后才会写入真实账号；当前不会自动填充演示地址。</Text></View>
+                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text><Text style={styles.emptyBody}>添加地址，下次购买更方便。</Text></View>
                   ) : addresses.state.data.map((address) => (
                     <View key={address.id} style={styles.addressCard}>
                       <View style={styles.addressHeader}><Text style={styles.addressName}>{address.recipient}</Text>{address.isDefault ? <Text style={styles.defaultBadge}>默认</Text> : null}</View>
@@ -196,7 +193,7 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
                       </View>
                     </View>
                   ))}
-                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={addresses.retry} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.refreshText}>重新读取服务端</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={addresses.retry} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.refreshText}>刷新地址</Text></Pressable>
                 </ScrollView>
               )}
     </View>
@@ -226,7 +223,7 @@ function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onDe
       <AddressInput label="区县" maxLength={80} value={editor.draft.district} onChangeText={(value) => onChange("district", value)} editable={!locked} />
       <AddressInput inputRef={inputRefs.detail} label="详细地址（必填）" maxLength={300} multiline value={editor.draft.detail} error={errors.detail} onChangeText={(value) => onChange("detail", value)} editable={!locked} />
       <Pressable accessibilityHint="保存成功后，服务端会将其他地址取消默认" accessibilityLabel="设为默认收货地址" accessibilityRole="switch" accessibilityState={{ checked: editor.draft.isDefault, disabled: locked }} disabled={locked} onPress={onDefaultChange} style={({ pressed }) => [styles.defaultRow, locked && styles.disabled, pressed && !locked && styles.pressed]}>
-        <View><Text style={styles.defaultTitle}>设为默认地址</Text><Text style={styles.defaultBody}>最终默认状态以服务端重读为准</Text></View><View style={[styles.switchTrack, editor.draft.isDefault && styles.switchTrackActive]}><View style={[styles.switchThumb, editor.draft.isDefault && styles.switchThumbActive]} /></View>
+        <View><Text style={styles.defaultTitle}>设为默认地址</Text><Text style={styles.defaultBody}>下次下单自动优先选择</Text></View><View style={[styles.switchTrack, editor.draft.isDefault && styles.switchTrackActive]}><View style={[styles.switchThumb, editor.draft.isDefault && styles.switchThumbActive]} /></View>
       </Pressable>
       <View style={styles.editorActions}>
         <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: locked }} disabled={locked} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, locked && styles.disabled, pressed && !locked && styles.pressed]}>{busy ? <ActivityIndicator accessibilityLabel="正在保存地址" color={colors.inverse} /> : null}<Text style={styles.submitText}>{busy ? "保存并重读中…" : "保存地址"}</Text></Pressable>
@@ -246,14 +243,14 @@ function MutationFeedbackView({ feedback, onAuthenticate, onRetry }: { readonly 
   if (feedback.status === "idle" || feedback.status === "submitting") return null;
   if (feedback.status === "success") return <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.feedbackSuccess]}><Text style={styles.feedbackTitle}>{feedback.message}</Text></View>;
   const refreshFailure = feedback.authorityRefreshFailure;
-  const recovery = feedback.retryPolicy === "same-key" ? "结果尚未确认；保持内容不变再次提交会复用同一幂等键。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "已自动读取最新服务端状态，请重新发起操作。" : refreshFailure?.status === "authentication-required" ? "自动重读需要重新完成安全登录。" : "自动重读失败，请先手动重新读取服务端。") : feedback.retryPolicy === "sign-in" ? "请重新完成安全登录。" : "请修正问题后再试。";
+  const recovery = feedback.retryPolicy === "same-key" ? "结果尚未确认，请重试。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "已自动读取最新服务端状态，请重新发起操作。" : refreshFailure?.status === "authentication-required" ? "自动重读需要重新完成安全登录。" : "自动重读失败，请先手动刷新地址。") : feedback.retryPolicy === "sign-in" ? "请重新完成安全登录。" : "请修正问题后再试。";
   const requiresAuthentication = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";
-  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, styles.feedbackError]}><Text style={styles.feedbackTitle}>{feedback.message}</Text><Text style={styles.feedbackBody}>{recovery}</Text><Text selectable style={styles.feedbackMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>{refreshFailure ? <Text selectable style={styles.feedbackMeta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="复用上次幂等键并重新核对服务端状态" accessibilityRole="button" onPress={onRetry} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>使用同一请求重试并核对</Text></Pressable> : requiresAuthentication ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>安全登录</Text></Pressable> : null}</View>;
+  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.feedback, styles.feedbackError]}><Text style={styles.feedbackTitle}>{feedback.message}</Text><Text style={styles.feedbackBody}>{recovery}</Text><Text selectable style={styles.feedbackMeta}>错误代码：{feedback.code}{feedback.traceId ? ` · Trace ID：${feedback.traceId}` : ""}</Text>{refreshFailure ? <Text selectable style={styles.feedbackMeta}>重读失败：{refreshFailure.message}{` · 错误代码：${refreshFailure.code}`}{refreshFailure.traceId ? ` · Trace ID：${refreshFailure.traceId}` : ""}</Text> : null}{feedback.retryPolicy === "same-key" ? <Pressable accessibilityHint="复用上次幂等键并重新核对服务端状态" accessibilityRole="button" onPress={onRetry} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>重试</Text></Pressable> : requiresAuthentication ? <Pressable accessibilityRole="button" onPress={onAuthenticate} style={styles.feedbackAction}><Text style={styles.feedbackActionText}>安全登录</Text></Pressable> : null}</View>;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.sm },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
   authorityCard: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
   authorityTitle: { ...typography.heading, color: colors.info }, authorityBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
   addButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }, addButtonText: { ...typography.label, color: colors.inverse },

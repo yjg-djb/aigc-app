@@ -1,12 +1,18 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
-import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
-import { SectionHeading } from "../../shared/ui/Primitives.tsx";
+import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
+import { ContentMutationFeedbackView } from "./ContentMutationFeedbackView.tsx";
+import { ContentRelatedProducts } from "./ContentRelatedProducts.tsx";
+import { PublicContentCommentsSheet } from "./PublicContentCommentsSheet.tsx";
+import { contentAuthorSummary, PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
+import { usePublicContentActions } from "./usePublicContentActions.ts";
 import { usePublicContentDetail } from "./usePublicContentDetail.ts";
-import { PublicContentInteractionBar } from "./PublicContentInteractionBar.tsx";
 
 type Props = {
   readonly contentId: string;
@@ -17,169 +23,125 @@ type Props = {
 
 export function PublicContentDetailScreen({ contentId, onBack, onContentChange, onOpenProduct }: Props) {
   const detail = usePublicContentDetail(contentId);
-  const title = detail.state.status === "content" ? detail.state.data.content.title : "作品详情";
-
-  return (
-    <View style={styles.screen}>
-      <DetailHeader backLabel="返回" title={title} subtitle="预发布真实数据 · 登录后可互动" onBack={onBack} />
-      {detail.state.status === "loading"
-        ? <ContentDetailState busy title="正在读取作品详情" body="正在读取作者、作品内容与关联商品。" />
-        : detail.state.status === "error"
-          ? <ContentDetailState title="作品详情暂时无法读取" body={detail.state.error.message} meta={errorMeta(detail.state.error)} action="重新加载" onAction={detail.retry} />
-          : detail.state.status === "empty"
-            ? <ContentDetailState title="作品暂未发布" body="这个作品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
-            : <ContentDetailContent content={detail.state.data.content} presentationRequestId={detail.state.data.presentationEvidence?.requestId ?? null} presentationTraceId={detail.state.data.presentationEvidence?.traceId ?? null} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} onOpenProduct={onOpenProduct} />}
-    </View>
-  );
+  if (detail.state.status === "content") return <ContentDetailContent key={contentId} content={detail.state.data.content} onBack={onBack} onOpenProduct={onOpenProduct} onContentChange={(content) => { detail.acceptAuthoritative(content); onContentChange(); }} />;
+  return <View style={styles.screen}>
+    <DetailHeader backLabel="返回" title="作品详情" onBack={onBack} />
+    {detail.state.status === "loading" ? <ContentDetailState busy title="正在加载作品…" />
+      : detail.state.status === "error" ? <ContentDetailState title="作品暂时无法加载" body={detail.state.error.message} error={detail.state.error} action="重新加载" onAction={detail.retry} />
+        : <ContentDetailState title="作品暂未发布" body="这个作品目前无法公开查看。" action="重新加载" onAction={detail.retry} />}
+  </View>;
 }
 
-function ContentDetailState({ title, body, action, meta, busy = false, onAction }: {
-  readonly title: string;
-  readonly body: string;
-  readonly action?: string;
-  readonly meta?: string | null;
-  readonly busy?: boolean;
-  readonly onAction?: () => void;
+function ContentDetailState({ title, body, action, error, busy = false, onAction }: {
+  readonly title: string; readonly body?: string; readonly action?: string; readonly error?: unknown;
+  readonly busy?: boolean; readonly onAction?: () => void;
 }) {
-  return (
-    <View accessibilityLiveRegion="polite" accessibilityState={{ busy }} style={styles.stateRoot}>
-      <View style={styles.stateMark}>{busy ? <ActivityIndicator color={colors.inverse} /> : <Text style={styles.stateMarkText}>IDO</Text>}</View>
-      <Text style={styles.stateTitle}>{title}</Text>
-      <Text style={styles.stateBody}>{body}</Text>
-      {meta ? <Text selectable style={styles.stateMeta}>{meta}</Text> : null}
-      {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}><Text style={styles.retryButtonText}>{action}</Text></Pressable> : null}
-    </View>
-  );
+  const [expanded, setExpanded] = useState(false);
+  return <View accessibilityLiveRegion="polite" accessibilityState={{ busy }} style={styles.stateRoot}>
+    {busy ? <ActivityIndicator color={colors.ink} /> : null}
+    <Text style={styles.stateTitle}>{title}</Text>
+    {body ? <Text style={styles.stateBody}>{body}</Text> : null}
+    {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={styles.retryButton}><Text style={styles.inverseLabel}>{action}</Text></Pressable> : null}
+    {isMobileApiError(error) ? <><Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded((value) => !value)} style={styles.diagnostics}><Text style={styles.meta}>{expanded ? "收起详情" : "查看连接详情"}</Text></Pressable>{expanded ? <Text selectable style={styles.meta}>{error.code}{error.traceId ? ` · ${error.traceId}` : ""}</Text> : null}</> : null}
+  </View>;
 }
 
-function errorMeta(error: unknown): string | null {
-  return isMobileApiError(error) ? `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}` : null;
-}
-
-function ContentDetailContent({ content, presentationRequestId, presentationTraceId, onContentChange, onOpenProduct }: {
-  readonly content: PublicContent;
-  readonly presentationRequestId: string | null;
-  readonly presentationTraceId: string | null;
-  readonly onContentChange: (content: PublicContent) => void;
-  readonly onOpenProduct: (productId: string) => void;
+function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct }: {
+  readonly content: PublicContent; readonly onBack: () => void;
+  readonly onContentChange: (content: PublicContent) => void; readonly onOpenProduct: (productId: string) => void;
 }) {
-  return (
+  const [commentsVisible, setCommentsVisible] = useState(false);
+  const [shareVisible, setShareVisible] = useState(false);
+  const [authorVisible, setAuthorVisible] = useState(false);
+  const dimensions = useWindowDimensions();
+  const actions = usePublicContentActions(content, onContentChange);
+  const firstProductId = content.relatedProductIds[0];
+  const disabled = actions.sessionBusy || actions.mutation.busy;
+  const run = (operation: () => Promise<unknown>) => actions.sessionStatus === "authenticated" ? void operation() : void actions.authenticate();
+
+  if (authorVisible) return <PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回作品" relatedSearch={false} onBack={() => setAuthorVisible(false)} />;
+
+  return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.hero}>
-        {content.coverUrl
-          ? <Image accessibilityLabel={`${content.title}作品封面`} source={{ uri: content.coverUrl }} resizeMode="cover" style={styles.heroImage} />
-          : <View accessibilityLabel="作品封面待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>{kindLabel(content.kind)}封面待补充</Text></View>}
-        <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>{kindLabel(content.kind)} · 真实发布</Text></View>
+      <View style={[styles.hero, dimensions.fontScale >= 1.5 && styles.heroLargeText]}>
+        {content.coverUrl ? <Image accessibilityLabel={`${content.title}作品封面`} source={{ uri: content.coverUrl }} resizeMode="cover" style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><Text style={styles.placeholderMark}>IDO</Text></View>}
+        <View pointerEvents="none" style={styles.heroShade} />
+        <View style={styles.heroCaption}>
+          <View style={styles.heroBadge}><Text style={styles.inverseLabel}>{kindLabel(content.kind)}</Text></View>
+          <Text accessibilityRole="header" style={styles.heroTitle}>{content.title}</Text>
+          <Text style={styles.heroMeta}>{content.author.name} · {new Date(content.publishedAt).toLocaleDateString("zh-CN")}</Text>
+        </View>
+        <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={20} /></Pressable>
+        <Pressable accessibilityLabel="分享作品" accessibilityRole="button" onPress={() => setShareVisible(true)} style={[styles.heroAction, styles.share]}><AppIcon name="share" color={colors.inverse} size={20} /></Pressable>
       </View>
-
-      <View style={styles.summaryCard}>
-        <Text style={styles.eyebrow}>{content.author.name} · {formatDate(content.publishedAt)}</Text>
-        {presentationRequestId ? <Text selectable style={styles.presentationMeta}>公开展示 GET Request ID：{presentationRequestId}{presentationTraceId ? ` · Trace ID：${presentationTraceId}` : ""}</Text> : <Text accessibilityLiveRegion="polite" style={styles.presentationMeta}>当前详情已由登录后的写后权威 GET 更新；关联号见互动回执。</Text>}
-        <Text accessibilityRole="header" style={styles.title}>{content.title}</Text>
+      <View style={styles.creatorCard}>
+        <Pressable accessibilityLabel={`查看创作者${content.author.name}`} accessibilityRole="button" onPress={() => setAuthorVisible(true)} style={styles.creatorIdentity}>
+        {content.author.avatarUrl ? <Image accessibilityLabel={`${content.author.name}头像`} source={{ uri: content.author.avatarUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.inverseLabel}>{content.author.name.slice(0, 1)}</Text></View>}
+        <View style={styles.creatorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.meta}>创作者</Text></View>
+        </Pressable>
+        <Pressable accessibilityLabel={content.viewer.followingAuthor ? "取消关注创作者" : "关注创作者"} accessibilityRole="button" accessibilityState={{ disabled, selected: content.viewer.followingAuthor }} disabled={disabled} onPress={() => run(actions.toggleFollow)} style={[styles.follow, content.viewer.followingAuthor && styles.following]}><Text style={content.viewer.followingAuthor ? styles.label : styles.inverseLabel}>{content.viewer.followingAuthor ? "已关注" : "关注"}</Text></Pressable>
+      </View>
+      <View style={styles.storyCard}>
+        <Text accessibilityRole="header" style={styles.authorName}>作品说明</Text>
         <Text style={styles.body}>{content.body || "创作者尚未补充作品说明。"}</Text>
-        <View style={styles.metrics}>
-          <Metric label="喜欢" value={formatCount(content.metrics.likes)} />
-          <Metric label="评论" value={formatCount(content.metrics.comments)} />
-          <Metric label="分享" value={formatCount(content.metrics.shares)} />
-        </View>
-        <View style={styles.interactions}><PublicContentInteractionBar compact content={content} onContentChange={onContentChange} /></View>
       </View>
-
-      <View style={styles.sectionCard}>
-        <SectionHeading title="创作者" action="公开信息" />
-        <View style={styles.authorRow}>
-          {content.author.avatarUrl
-            ? <Image accessibilityLabel={`${content.author.name}头像`} source={{ uri: content.author.avatarUrl }} style={styles.avatar} />
-            : <View accessibilityLabel="创作者头像待补充" style={styles.avatarPlaceholder}><Text style={styles.avatarPlaceholderText}>ID</Text></View>}
-          <View style={styles.authorCopy}><Text style={styles.authorName}>{content.author.name}</Text><Text style={styles.authorMeta}>真实关注状态会在写入后重新读取服务端</Text></View>
-        </View>
+      <View style={styles.metrics}>
+        <Pressable accessibilityLabel={`${content.viewer.liked ? "取消点赞" : "点赞"}，${content.metrics.likes}`} accessibilityRole="button" accessibilityState={{ disabled, selected: content.viewer.liked }} disabled={disabled} onPress={() => run(actions.toggleLike)} style={styles.metric}><AppIcon name="favorite" size={18} color={content.viewer.liked ? colors.rose : colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.likes)}</Text></Pressable>
+        <Pressable accessibilityLabel={`查看评论，${content.metrics.comments}`} accessibilityRole="button" onPress={() => setCommentsVisible(true)} style={styles.metric}><AppIcon name="comment" size={18} color={colors.muted} /><Text style={styles.meta}>{formatCount(content.metrics.comments)}</Text></Pressable>
+        <Pressable accessibilityLabel={content.viewer.saved ? "取消收藏" : "收藏作品"} accessibilityRole="button" accessibilityState={{ disabled, selected: content.viewer.saved }} disabled={disabled} onPress={() => run(actions.toggleSave)} style={styles.metric}><AppIcon name="bookmark" size={18} color={content.viewer.saved ? colors.ink : colors.muted} /><Text style={styles.meta}>{content.viewer.saved ? "已收藏" : "收藏"}</Text></Pressable>
       </View>
-
-      <View style={styles.sectionCard}>
-        <SectionHeading title="关联商品" action={`${content.relatedProductIds.length} 项`} />
-        {content.relatedProductIds.length
-          ? content.relatedProductIds.map((productId, index) => (
-              <Pressable key={productId} accessibilityRole="button" accessibilityLabel={`查看关联商品${index + 1}`} onPress={() => onOpenProduct(productId)} style={({ pressed }) => [styles.productRow, pressed && styles.pressed]}>
-                <View style={styles.productIndex}><Text style={styles.productIndexText}>{String(index + 1).padStart(2, "0")}</Text></View>
-                <View style={styles.productCopy}><Text style={styles.productTitle}>关联商品 {index + 1}</Text><Text numberOfLines={1} style={styles.productMeta}>{productId}</Text></View>
-                <Text style={styles.productAction}>查看详情</Text>
-              </Pressable>
-            ))
-          : <Text style={styles.emptyCopy}>该作品暂时没有关联公开商品。</Text>}
-      </View>
-
-      <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
-        <Text style={styles.readOnlyTitle}>真实互动边界</Text>
-        <Text style={styles.readOnlyBody}>作品、作者与互动来自 staging；点赞、收藏、关注和评论需要安全登录，写入后会重读权威状态。分享仍不会伪造成功。</Text>
-      </View>
+      {actions.mutation.feedback.status === "failure" ? <View style={styles.feedback}><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => void actions.authenticate()} onRetry={() => void actions.mutation.retry()} /></View> : null}
+      {actions.mutation.feedback.status === "submitting" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>正在更新…</Text> : actions.mutation.feedback.status === "success" ? <Text accessibilityLiveRegion="polite" style={styles.mutationStatus}>已更新</Text> : null}
+      <ContentRelatedProducts productIds={content.relatedProductIds} onOpenProduct={onOpenProduct} />
     </ScrollView>
-  );
+    <View style={styles.actionBar}>
+      <Pressable accessibilityRole="button" onPress={() => setCommentsVisible(true)} style={styles.secondaryAction}><Text style={styles.label}>说点什么…</Text></Pressable>
+      {firstProductId ? <Pressable accessibilityRole="button" onPress={() => onOpenProduct(firstProductId)} style={styles.primaryAction}><Text style={styles.inverseLabel}>查看商品</Text></Pressable> : null}
+      <Pressable accessibilityRole="button" onPress={() => setShareVisible(true)} style={styles.secondaryAction}><Text style={styles.label}>分享</Text></Pressable>
+    </View>
+    <PublicContentCommentsSheet content={content} visible={commentsVisible} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} />
+    <ShareSheet title={content.title} visible={shareVisible} onClose={() => setShareVisible(false)} />
+  </View>;
 }
 
-function kindLabel(kind: PublicContent["kind"]): string {
-  return ({ product: "设计作品", scene: "场景作品", video: "视频作品" } as const)[kind];
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("zh-CN");
-}
-
-function formatCount(value: number): string {
-  if (value >= 10_000) return `${(value / 10_000).toFixed(value >= 100_000 ? 0 : 1)}万`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}千`;
-  return String(value);
-}
-
-function Metric({ label, value }: { readonly label: string; readonly value: string }) {
-  return <View style={styles.metric}><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricLabel}>{label}</Text></View>;
-}
+function kindLabel(kind: PublicContent["kind"]): string { return ({ product: "设计作品", scene: "场景作品", video: "视频作品" } as const)[kind]; }
+function formatCount(value: number): string { return value >= 10_000 ? `${(value / 10_000).toFixed(1)}万` : value >= 1_000 ? `${(value / 1_000).toFixed(1)}千` : String(value); }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  pressed: { opacity: 0.7 },
-  stateRoot: { flex: 1, paddingHorizontal: spacing.xl, alignItems: "center", justifyContent: "center" },
-  stateMark: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  stateMarkText: { ...typography.label, color: colors.inverse },
+  content: { paddingBottom: spacing.lg },
+  stateRoot: { flex: 1, padding: spacing.xl, alignItems: "center", justifyContent: "center" },
   stateTitle: { ...typography.heading, color: colors.ink, marginTop: spacing.md, textAlign: "center" },
   stateBody: { ...typography.body, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
-  stateMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
   retryButton: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  retryButtonText: { ...typography.label, color: colors.inverse },
-  hero: { height: 300, borderRadius: radii.xl, overflow: "hidden", backgroundColor: colors.softFill, ...shadows.card },
-  heroImage: { width: "100%", height: "100%" },
-  heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
-  heroPlaceholderText: { ...typography.display, color: colors.quiet },
-  heroPlaceholderMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
-  heroBadge: { position: "absolute", left: spacing.md, top: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.darkGlass },
-  heroBadgeText: { ...typography.label, color: colors.inverse },
-  summaryCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
-  eyebrow: { ...typography.label, color: colors.success },
-  presentationMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs },
-  title: { ...typography.title, color: colors.ink, marginTop: spacing.xxs },
-  body: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.sm },
-  metrics: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },
-  interactions: { marginTop: spacing.md },
-  metric: { flex: 1, minHeight: 64, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface, alignItems: "center", justifyContent: "center" },
-  metricValue: { ...typography.heading, color: colors.ink },
-  metricLabel: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  sectionCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
-  authorRow: { minHeight: 64, marginTop: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  avatar: { width: 52, height: 52, borderRadius: radii.md, backgroundColor: colors.softFill },
-  avatarPlaceholder: { width: 52, height: 52, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  avatarPlaceholderText: { ...typography.label, color: colors.muted },
-  authorCopy: { flex: 1, minWidth: 0 },
+  diagnostics: { minHeight: touchTargets.minimum, justifyContent: "center" },
+  hero: { minHeight: 298, backgroundColor: colors.ink, overflow: "hidden", justifyContent: "flex-end" },
+  heroLargeText: { minHeight: 360 },
+  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  heroPlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  placeholderMark: { ...typography.display, color: colors.inverseQuiet },
+  heroShade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
+  heroCaption: { paddingHorizontal: spacing.md, paddingTop: 150, paddingBottom: spacing.lg, gap: spacing.xs },
+  heroBadge: { alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.ink, borderRadius: radii.pill },
+  heroTitle: { ...typography.title, color: colors.inverse },
+  heroMeta: { ...typography.small, color: colors.inverseMuted },
+  heroAction: { position: "absolute", top: spacing.xs, width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.imageShadeStrong, alignItems: "center", justifyContent: "center" },
+  back: { left: spacing.xs }, share: { right: spacing.xs },
+  creatorCard: { minHeight: 82, margin: spacing.md, marginBottom: 0, padding: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  creatorIdentity: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  avatar: { width: 50, height: 50, borderRadius: radii.pill, backgroundColor: colors.softFill },
+  avatarPlaceholder: { width: 50, height: 50, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  creatorCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
   authorName: { ...typography.heading, color: colors.ink },
-  authorMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  productRow: { minHeight: 68, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  productIndex: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  productIndexText: { ...typography.label, color: colors.muted },
-  productCopy: { flex: 1, minWidth: 0 },
-  productTitle: { ...typography.label, color: colors.ink },
-  productMeta: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs },
-  productAction: { ...typography.label, color: colors.ink },
-  emptyCopy: { ...typography.body, color: colors.muted, marginTop: spacing.sm },
-  readOnlyCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
-  readOnlyTitle: { ...typography.heading, color: colors.info },
-  readOnlyBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
+  follow: { minWidth: 76, minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  following: { backgroundColor: colors.softFill },
+  storyCard: { minHeight: 116, marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg, gap: spacing.xs },
+  body: { ...typography.body, color: colors.muted }, meta: { ...typography.small, color: colors.muted },
+  label: { ...typography.label, color: colors.ink }, inverseLabel: { ...typography.label, color: colors.inverse },
+  metrics: { marginHorizontal: spacing.md, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.md },
+  metric: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: spacing.xs },
+  feedback: { marginHorizontal: spacing.md }, mutationStatus: { ...typography.small, textAlign: "center", color: colors.muted },
+  actionBar: { padding: spacing.md, gap: spacing.sm, flexDirection: "row", flexWrap: "wrap", backgroundColor: colors.surface },
+  secondaryAction: { flex: 1, minHeight: touchTargets.minimum, minWidth: 84, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center", padding: spacing.xs },
+  primaryAction: { flex: 1, minHeight: touchTargets.minimum, minWidth: 84, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", padding: spacing.xs },
 });

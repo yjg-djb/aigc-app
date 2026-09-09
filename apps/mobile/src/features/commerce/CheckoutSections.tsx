@@ -1,4 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
+import { AppIcon } from "../../shared/ui/AppIcon";
 
 import { commerceOrderStatusLabel, commercePaymentStatusLabel, formatCommerceDate, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
@@ -9,39 +12,51 @@ function ChoiceMark({ selected }: { readonly selected: boolean }) {
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.choiceMark, selected && styles.choiceMarkSelected]}><Text style={[styles.choiceMarkText, selected && styles.choiceMarkTextSelected]}>{selected ? "已选" : "选择"}</Text></View>;
 }
 
-export function CheckoutAddressSection({ addresses, selectedId, disabled, onSelect }: {
+export function CheckoutAddressSection({ addresses, selectedId, disabled, onSelect, onManage }: {
   readonly addresses: readonly CommerceAddress[];
   readonly selectedId: string | null;
   readonly disabled: boolean;
   readonly onSelect: (id: string) => void;
+  readonly onManage?: () => void;
 }) {
+  const [visible, setVisible] = useState(false);
+  const current = addresses.find(address => address.id === selectedId);
   return (
+    <>
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>1. 选择收货地址</Text>
-      <Text style={styles.sectionBody}>订单创建前会再次核对该地址仍属于当前账号且版本未变化。</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>收货地址</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="选择收货地址" disabled={disabled} accessibilityState={{ disabled }} onPress={() => setVisible(true)} style={styles.choiceCard}>
+        <View style={styles.choiceCopy}><Text style={styles.choiceTitle}>{current ? `${current.recipient} · ${current.phone}` : "选择收货地址"}</Text>{current ? <Text style={styles.choiceBody}>{current.province}{current.city}{current.district}{current.detail}</Text> : null}</View><AppIcon name="chevron-right" size={18} color={colors.muted} />
+      </Pressable>
+    </View>
+    <ConsumerSheet visible={visible} title="选择收货地址" onClose={() => setVisible(false)}>
+      <ScrollView contentContainerStyle={styles.addressChoices}>
       {addresses.map((address) => {
         const selected = address.id === selectedId;
         return (
           <Pressable
-            accessibilityHint="选择后仍需锁定购物车和每条价格版本"
+            accessibilityHint="选择本次订单的收货地址"
             accessibilityLabel={`${address.recipient}，${address.phone}，${address.province}${address.city}${address.district}${address.detail}`}
             accessibilityRole="radio"
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             key={address.id}
-            onPress={() => onSelect(address.id)}
+            onPress={() => { onSelect(address.id); setVisible(false); }}
             style={({ pressed }) => [styles.choiceCard, selected && styles.choiceCardSelected, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
           >
             <View style={styles.choiceCopy}>
               <Text style={styles.choiceTitle}>{address.recipient} · {address.phone}</Text>
               <Text style={styles.choiceBody}>{address.province}{address.city}{address.district}{address.detail}</Text>
-              <Text style={styles.versionText}>地址版本：{formatCommerceDate(address.updatedAt)}{address.isDefault ? " · 默认地址" : ""}</Text>
+              {address.isDefault ? <Text style={styles.versionText}>默认地址</Text> : null}
             </View>
             <ChoiceMark selected={selected} />
           </Pressable>
         );
       })}
-    </View>
+      {onManage ? <Pressable accessibilityRole="button" onPress={() => { setVisible(false); onManage(); }} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>管理收货地址</Text></Pressable> : null}
+      </ScrollView>
+    </ConsumerSheet>
+    </>
   );
 }
 
@@ -53,14 +68,13 @@ export function CheckoutCartVersionSection({ items, selectedIds, cartVersionSele
   readonly onToggleItem: (id: string) => void;
   readonly onToggleCartVersion: () => void;
 }) {
-  const latest = [...items].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0]?.updatedAt;
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>2. 锁定购物车与价格版本</Text>
-      <Text style={styles.sectionBody}>逐条选择当前服务端价格版本。任何数量、规格或价格变化都会让本次快照失效。</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>确认商品</Text>
+      <Text style={styles.sectionBody}>请选择本次购买的商品，并确认当前数量与价格。</Text>
       <Pressable
-        accessibilityHint="确认当前购物车条目、数量和更新时间作为本次预检快照"
-        accessibilityLabel="锁定当前购物车版本"
+        accessibilityHint="确认使用当前商品数量和价格"
+        accessibilityLabel="确认当前购物车"
         accessibilityRole="checkbox"
         accessibilityState={{ checked: cartVersionSelected, disabled }}
         disabled={disabled}
@@ -68,8 +82,8 @@ export function CheckoutCartVersionSection({ items, selectedIds, cartVersionSele
         style={({ pressed }) => [styles.choiceCard, cartVersionSelected && styles.choiceCardSelected, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
       >
         <View style={styles.choiceCopy}>
-          <Text style={styles.choiceTitle}>当前购物车版本</Text>
-          <Text style={styles.choiceBody}>{items.length} 个条目 · 最近更新 {latest ? formatCommerceDate(latest) : "未知"}</Text>
+          <Text style={styles.choiceTitle}>确认当前购物车</Text>
+          <Text style={styles.choiceBody}>{items.length} 件商品</Text>
         </View>
         <ChoiceMark selected={cartVersionSelected} />
       </Pressable>
@@ -77,8 +91,8 @@ export function CheckoutCartVersionSection({ items, selectedIds, cartVersionSele
         const selected = selectedIds.has(item.id);
         return (
           <Pressable
-            accessibilityHint="确认订单将提交这里显示的服务端价格版本"
-            accessibilityLabel={`${item.product?.name ?? "商品信息不可用"}，数量${item.quantity}，价格版本${item.product?.priceVersion ?? "不可用"}`}
+            accessibilityHint="选择本次购买的商品"
+            accessibilityLabel={`${item.product?.name ?? "商品信息不可用"}，数量${item.quantity}`}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: selected, disabled: disabled || !item.product?.priceVersion }}
             disabled={disabled || !item.product?.priceVersion}
@@ -89,7 +103,7 @@ export function CheckoutCartVersionSection({ items, selectedIds, cartVersionSele
             <View style={styles.choiceCopy}>
               <Text style={styles.choiceTitle}>{item.product?.name ?? "商品信息暂不可用"}</Text>
               <Text style={styles.choiceBody}>数量 {item.quantity} · {item.variantId ? "已选规格" : "基础规格"}</Text>
-              <Text selectable style={styles.versionText}>价格版本：{item.product?.priceVersion ?? "不可用，请刷新购物车"}</Text>
+              <Text style={styles.versionText}>{item.product ? `参考价 ${formatCommerceMoney(item.product.basePrice, item.product.currency)}` : "价格暂不可用"}</Text>
             </View>
             <ChoiceMark selected={selected} />
           </Pressable>
@@ -105,22 +119,22 @@ export function CheckoutPreflightSection({ preflight, requestId }: {
 }) {
   return (
     <View accessibilityLiveRegion={preflight.ready ? "polite" : "assertive"} accessibilityRole={preflight.ready ? "summary" : "alert"} style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>3. 服务端结算预检</Text>
-      <Text style={styles.resultTitle}>{preflight.ready ? "预检通过，可以创建待支付订单" : "预检未通过，订单尚未创建"}</Text>
-      <Text style={styles.sectionBody}>核对时间：{formatCommerceDate(preflight.checkedAt)}</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>订单金额</Text>
+      <Text style={styles.resultTitle}>{preflight.ready ? "商品与价格已确认" : "请检查商品或收货信息"}</Text>
+      <Text style={styles.sectionBody}>更新于 {formatCommerceDate(preflight.checkedAt)}</Text>
       {preflight.lines.map((line) => (
         <View key={line.key} style={styles.resultLine}>
-          <Text style={styles.resultLineTitle}>{line.status === "ready" ? "通过" : "阻断"} · 数量 {line.quantity}</Text>
-          <Text style={styles.choiceBody}>{line.message ?? (line.priceVersion ? `价格版本 ${line.priceVersion}` : "服务端未返回价格版本")}</Text>
+          <Text style={styles.resultLineTitle}>{line.status === "ready" ? "已确认" : "需处理"} · 数量 {line.quantity}</Text>
+          <Text style={styles.choiceBody}>{line.message ?? (line.priceVersion ? "价格已确认" : "价格暂不可用")}</Text>
           {line.code ? <Text selectable style={styles.versionText}>代码：{line.code}</Text> : null}
         </View>
       ))}
       <View style={styles.amounts}>
         <Amount label="商品金额" value={formatCommerceMoney(preflight.subtotal, preflight.currency)} />
         <Amount label="运费" value={formatCommerceMoney(preflight.shippingFee, preflight.currency)} />
-        <Amount emphasized label="预检合计" value={formatCommerceMoney(preflight.total, preflight.currency)} />
+        <Amount emphasized label="合计" value={formatCommerceMoney(preflight.total, preflight.currency)} />
       </View>
-      <Text selectable style={styles.requestId}>Request ID：{requestId}</Text>
+      <></>
     </View>
   );
 }
@@ -166,7 +180,7 @@ export function CheckoutSuccessSection({ order, requestId, replayed, onOpenOrder
         <Amount emphasized label={copy.amount} value={formatCommerceMoney(order.total, order.currency)} />
         <Amount label={copy.updatedAt} value={formatCommerceDate(order.updatedAt)} />
       </View>
-      <Text selectable style={styles.requestId}>Request ID：{requestId}{replayed ? " · 同一幂等请求回放" : " · 首次写入"}</Text>
+      <></>
       <Pressable accessibilityHint={copy.openHint} accessibilityRole="button" onPress={onOpenOrder} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}><Text style={styles.primaryButtonText}>{copy.open}</Text></Pressable>
     </View>
   );
@@ -177,6 +191,7 @@ function Amount({ label, value, emphasized = false }: { readonly label: string; 
 }
 
 const styles = StyleSheet.create({
+  addressChoices: { padding: spacing.md, gap: spacing.md },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card },
   sectionTitle: { ...typography.heading, color: colors.ink },
   sectionBody: { ...typography.body, color: colors.muted },

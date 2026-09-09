@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Canvas Action &#194;&#183; Switch template">
+<g id="Visual Circle" filter="url(#filter0_d_0_78)">
+<circle cx="28" cy="25" r="18" fill="white"/>
+</g>
+<g id="Icon / Switch template" clip-path="url(#clip0_0_78)">
+<path id="Vector" d="M20.5 25C20.4996 25.1435 20.5404 25.284 20.6175 25.405C20.6946 25.5259 20.8048 25.6223 20.935 25.6825L27.385 28.615C27.5794 28.703 27.7903 28.7486 28.0037 28.7486C28.2171 28.7486 28.4281 28.703 28.6225 28.615L35.0575 25.69C35.1902 25.6303 35.3028 25.5333 35.3813 25.4108C35.4599 25.2883 35.5011 25.1455 35.5 25M20.5 28.75C20.4996 28.8935 20.5404 29.034 20.6175 29.155C20.6946 29.2759 20.8048 29.3723 20.935 29.4325L27.385 32.365C27.5794 32.453 27.7903 32.4986 28.0037 32.4986C28.2171 32.4986 28.4281 32.453 28.6225 32.365L35.0575 29.44C35.1902 29.3803 35.3028 29.2833 35.3813 29.1608C35.4599 29.0383 35.5011 28.8955 35.5 28.75M28.6225 17.635C28.4271 17.5459 28.2148 17.4997 28 17.4997C27.7852 17.4997 27.5729 17.5459 27.3775 17.635L20.95 20.56C20.8169 20.6187 20.7037 20.7148 20.6243 20.8366C20.5449 20.9585 20.5026 21.1008 20.5026 21.2463C20.5026 21.3917 20.5449 21.534 20.6243 21.6559C20.7037 21.7777 20.8169 21.8738 20.95 21.9325L27.385 24.865C27.5804 24.9541 27.7927 25.0003 28.0075 25.0003C28.2223 25.0003 28.4346 24.9541 28.63 24.865L35.065 21.94C35.1981 21.8813 35.3112 21.7852 35.3907 21.6634C35.4701 21.5415 35.5124 21.3992 35.5124 21.2538C35.5124 21.1083 35.4701 20.966 35.3907 20.8441C35.3112 20.7223 35.1981 20.6262 35.065 20.5675L28.6225 17.635Z" stroke="#111111" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_78" x="0" y="0" width="56" height="56" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="3"/>
+<feGaussianBlur stdDeviation="5"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.13 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_78"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_78" result="shape"/>
+</filter>
+<clipPath id="clip0_0_78">
+<rect width="18" height="18" fill="white" transform="translate(19 16)"/>
+</clipPath>
+</defs>
+</svg>

@@ -12,6 +12,7 @@ import {
 import type { CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
 import type { CommerceReadFailure } from "../../shared/commerce/commerceReadState.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
+import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { CommerceReadStateView } from "../commerce/CommerceReadStateView.tsx";
@@ -20,14 +21,14 @@ import { useCommerceOrders } from "../commerce/useCommerceReads.ts";
 const copy = zhCN.entries.orders;
 
 const statusEntries: readonly {
-  id: Exclude<CommerceOrderFilter, "all"> | "after_sales";
+  id: Exclude<CommerceOrderFilter, "all"> | "after_sales" | "pending_review";
   icon: number;
   label: string;
 }[] = [
   { id: "pending_payment", label: "待支付", icon: require("../../../assets/order-payment.png") },
   { id: "pending_shipment", label: "待发货", icon: require("../../../assets/order-shipment.png") },
   { id: "pending_receipt", label: "待收货", icon: require("../../../assets/order-receipt.png") },
-  { id: "completed", label: "已完成", icon: require("../../../assets/order-review.png") },
+  { id: "pending_review", label: consumerPages.orders.pendingReview, icon: require("../../../assets/order-review.png") },
   { id: "after_sales", label: "退款/售后", icon: require("../../../assets/order-after-sales.png") },
 ] as const;
 
@@ -42,25 +43,23 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
   const orders = useCommerceOrders();
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
 
+  if (orders.state.status === "empty") return <OrderCenterContent orders={[]} hasMore={false} loadingMore={false} loadMoreFailure={null} onAfterSales={onAfterSales} onBack={onBack} onLoadMore={orders.loadMore} onOpenOrder={onOpenOrder} onRefresh={orders.retry} />;
+
   if (orders.state.status !== "content") {
     const body = orders.state.status === "loading"
-      ? "正在从订单服务重新核对状态、金额与履约信息。"
-      : orders.state.status === "empty"
-        ? "订单服务没有返回当前账号的订单。这里不会用演示数据补位。"
-        : orders.state.status === "offline"
-          ? `${orders.state.message} 未展示任何本地演示订单。`
+      ? "请稍候。"
+      : orders.state.status === "offline"
+          ? `${orders.state.message}`
           : orders.state.message;
     const title = orders.state.status === "loading"
       ? "正在读取订单"
-      : orders.state.status === "empty"
-        ? "暂无真实订单"
-        : orders.state.status === "authentication-required"
+      : orders.state.status === "authentication-required"
           ? "需要安全登录"
           : orders.state.status === "offline"
             ? "当前网络不可用"
             : "订单读取失败";
     const authenticationRequired = orders.state.status === "authentication-required";
-    const retryableFailure = orders.state.status !== "loading" && orders.state.status !== "empty" && orders.state.retryable;
+    const retryableFailure = orders.state.status !== "loading" && orders.state.retryable;
     return (
       <View style={styles.screen}>
         <SearchHeader canReset={false} query="" readOnly onBack={onBack} onQueryChange={() => undefined} />
@@ -68,9 +67,9 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
           busy={orders.state.status === "loading"}
           title={title}
           body={body}
-          failure={orders.state.status === "loading" || orders.state.status === "empty" ? undefined : orders.state}
-          actionLabel={authenticationRequired ? (session.status === "unverified" ? "重新验号" : "安全登录") : orders.state.status === "loading" ? undefined : retryableFailure || orders.state.status === "empty" ? "重新读取" : "返回我的"}
-          onAction={orders.state.status === "loading" ? undefined : authenticationRequired ? () => void authenticate() : retryableFailure || orders.state.status === "empty" ? orders.retry : onBack}
+          failure={orders.state.status === "loading" ? undefined : orders.state}
+          actionLabel={authenticationRequired ? (session.status === "unverified" ? "重新验号" : "安全登录") : orders.state.status === "loading" ? undefined : retryableFailure ? "重新读取" : "返回我的"}
+          onAction={orders.state.status === "loading" ? undefined : authenticationRequired ? () => void authenticate() : retryableFailure ? orders.retry : onBack}
         />
       </View>
     );
@@ -101,13 +100,13 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
   readonly onRefresh: () => void;
 }) {
   const { width } = useWindowDimensions();
-  const [filter, setFilter] = useState<CommerceOrderFilter>("all");
+  const [filter, setFilter] = useState<CommerceOrderFilter | "pending_review">("all");
   const [query, setQuery] = useState("");
   const horizontalPadding = width >= 430 ? spacing.lg : spacing.md;
   const normalizedQuery = query.normalize("NFKC").trim().toLocaleLowerCase("zh-CN");
   const visibleOrders = useMemo(() => orders.filter((order) => {
     const haystack = `${order.number} ${order.firstItem?.productName ?? ""}`.toLocaleLowerCase("zh-CN");
-    return matchesCommerceOrderFilter(order.status, filter) && (!normalizedQuery || haystack.includes(normalizedQuery));
+    return filter !== "pending_review" && matchesCommerceOrderFilter(order.status, filter) && (!normalizedQuery || haystack.includes(normalizedQuery));
   }), [filter, normalizedQuery, orders]);
 
   const handleBack = () => {
@@ -127,7 +126,7 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
       <View style={styles.statusRow}>
         {statusEntries.map((entry) => {
           let count = 0;
-          if (entry.id !== "after_sales") {
+          if (entry.id !== "after_sales" && entry.id !== "pending_review") {
             const filterId = entry.id;
             count = orders.filter((order) => matchesCommerceOrderFilter(order.status, filterId)).length;
           }
@@ -135,7 +134,7 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
           return (
             <Pressable
               key={entry.id}
-              accessibilityLabel={entry.id === "after_sales" ? entry.label : `${entry.label}，当前已加载 ${count}${copy.countSuffix}`}
+              accessibilityLabel={entry.id === "after_sales" || entry.id === "pending_review" ? entry.label : `${entry.label}，当前已加载 ${count}${copy.countSuffix}`}
               accessibilityRole="button"
               accessibilityState={entry.id === "after_sales" ? undefined : { selected }}
               onPress={() => entry.id === "after_sales" ? onAfterSales() : setFilter(entry.id)}
@@ -150,7 +149,7 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
           );
         })}
       </View>
-      <FlatList
+      {filter === "pending_review" ? <CommerceReadStateView title={consumerPages.orders.reviewsUnavailable} body={consumerPages.orders.reviewsBody} /> : <FlatList
         contentContainerStyle={[styles.listContent, { paddingHorizontal: horizontalPadding }, !visibleOrders.length && styles.emptyListContent]}
         data={visibleOrders}
         keyboardDismissMode="on-drag"
@@ -161,7 +160,7 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
         ListFooterComponent={<OrderListFooter failure={loadMoreFailure} hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} onRefresh={onRefresh} />}
         renderItem={({ item }) => <OrderCard order={item} onOpen={() => onOpenOrder(item.id)} />}
         showsVerticalScrollIndicator={false}
-      />
+      />}
     </View>
   );
 }
@@ -176,8 +175,8 @@ function OrderListFooter({ failure, hasMore, loading, onLoadMore, onRefresh }: {
   return (
     <View style={styles.listFooter}>
       {failure ? <View accessibilityRole="alert" style={styles.pageFailure}><Text style={styles.pageFailureTitle}>更多订单读取失败</Text><Text style={styles.pageFailureBody}>{failure.message}</Text>{failure.traceId ? <Text selectable style={styles.pageFailureTrace}>请求 ID：{failure.traceId}</Text> : null}</View> : null}
-      {hasMore ? <Pressable accessibilityRole="button" accessibilityState={{ busy: loading, disabled: loading }} disabled={loading} onPress={onLoadMore} style={({ pressed }) => [styles.loadMoreButton, loading && styles.loadMoreButtonDisabled, pressed && !loading && styles.pressed]}><Text style={styles.loadMoreButtonText}>{loading ? "正在读取更多订单…" : failure ? "重试加载更多" : "加载更多真实订单"}</Text></Pressable> : <Text accessibilityRole="summary" style={styles.pageEnd}>已展示全部已读取订单</Text>}
-      <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}><Text style={styles.refreshButtonText}>从第一页重新读取服务端</Text></Pressable>
+      {hasMore ? <Pressable accessibilityRole="button" accessibilityState={{ busy: loading, disabled: loading }} disabled={loading} onPress={onLoadMore} style={({ pressed }) => [styles.loadMoreButton, loading && styles.loadMoreButtonDisabled, pressed && !loading && styles.pressed]}><Text style={styles.loadMoreButtonText}>{loading ? "正在读取更多订单…" : failure ? "重试加载更多" : "加载更多"}</Text></Pressable> : <Text accessibilityRole="summary" style={styles.pageEnd}>没有更多订单了</Text>}
+      <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}><Text style={styles.refreshButtonText}>刷新订单</Text></Pressable>
     </View>
   );
 }

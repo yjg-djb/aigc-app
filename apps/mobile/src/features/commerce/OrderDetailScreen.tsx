@@ -31,11 +31,11 @@ export function OrderDetailScreen({ orderId, onAfterSales, onBack }: Props) {
     <View style={styles.screen}>
       <DetailHeader backLabel="我的订单" title="订单详情" subtitle={subtitle} onBack={onBack} />
       {order.state.status === "loading"
-        ? <CommerceReadStateView busy title="正在核对订单" body="链接与本地路由不裁决订单状态，正在按订单标识重新读取服务端。" />
+        ? <CommerceReadStateView busy title="正在读取订单" body="请稍候。" />
         : order.state.status === "authentication-required"
           ? <CommerceReadStateView title="需要安全登录" body={order.state.message} failure={order.state} actionLabel={session.status === "unverified" ? "重新验号" : "安全登录"} onAction={() => void authenticate()} />
           : order.state.status === "offline"
-            ? <CommerceReadStateView title="当前网络不可用" body={`${order.state.message} 未使用缓存或演示订单代替。`} failure={order.state} actionLabel="重新读取" onAction={order.retry} />
+            ? <CommerceReadStateView title="当前网络不可用" body={order.state.message} failure={order.state} actionLabel="重新读取" onAction={order.retry} />
             : order.state.status === "error"
               ? <CommerceReadStateView title="订单详情读取失败" body={order.state.message} failure={order.state} actionLabel={order.state.retryable ? "重新读取" : "返回订单"} onAction={order.state.retryable ? order.retry : onBack} />
               : order.state.status === "empty"
@@ -55,10 +55,6 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   const trackingNumber = latestTracking?.trackingNumber ?? order.trackingNumber;
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View accessibilityLiveRegion="polite" style={styles.authorityCard}>
-        <Text style={styles.authorityTitle}>{zhCN.paymentStatus.orderSummaryTitle}</Text>
-        <Text style={styles.authorityBody}>{zhCN.paymentStatus.orderSummaryBody}</Text>
-      </View>
 
       <View style={styles.hero}>
         <View style={styles.heroIcon}><AppIcon color={colors.inverse} name={order.status === "completed" ? "check" : "cart"} size={20} /></View>
@@ -101,14 +97,14 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>履约与物流</Text>
-        {order.fulfillments.length ? order.fulfillments.map((fulfillment) => <FulfillmentRow fulfillment={fulfillment} key={fulfillment.id} />) : <Text style={styles.emptyCopy}>服务端尚未创建履约记录。</Text>}
-        <MetaRow label="承运方" value={trackingCarrier ?? "服务端尚未提供"} />
-        <MetaRow label="物流单号" value={trackingNumber ?? "服务端尚未提供"} selectable={Boolean(trackingNumber)} />
+        {order.fulfillments.length ? order.fulfillments.map((fulfillment) => <FulfillmentRow fulfillment={fulfillment} key={fulfillment.id} />) : <Text style={styles.emptyCopy}>暂未发货</Text>}
+        <MetaRow label="承运方" value={trackingCarrier ?? "暂无"} />
+        <MetaRow label="物流单号" value={trackingNumber ?? "暂无"} selectable={Boolean(trackingNumber)} />
       </View>
 
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>重新读取订单</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>查看售后边界</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable>
       </View>
     </ScrollView>
   );
@@ -139,7 +135,7 @@ function MetaRow({ label, value, emphasized = false, selectable = false }: { rea
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl },
   authorityCard: { borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info, padding: spacing.md, marginBottom: spacing.sm },
   authorityTitle: { ...typography.heading, color: colors.info },
   authorityBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },

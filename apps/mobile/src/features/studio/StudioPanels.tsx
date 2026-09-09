@@ -4,6 +4,7 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
+import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { AppIcon } from "../../shared/ui/AppIcon";
 
@@ -27,19 +28,13 @@ type PickerProps = {
   subjectId: string;
   scene: string;
   sourceMode: "system" | "self";
-  uploadError: string;
-  privacyAccepted: boolean;
-  hasSelfPhoto: boolean;
   onClose: () => void;
-  onDeleteSelfPhoto: () => void;
   onSelectSubject: (id: string) => void;
   onSelectScene: (scene: string) => void;
   onSelectSource: (source: "system" | "self") => void;
-  onTogglePrivacy: () => void;
-  onUpload: () => void;
 };
 
-export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, uploadError, privacyAccepted, hasSelfPhoto, onClose, onDeleteSelfPhoto, onSelectSubject, onSelectScene, onSelectSource, onTogglePrivacy, onUpload }: PickerProps) {
+export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onClose, onSelectSubject, onSelectScene, onSelectSource }: PickerProps) {
   const reducedMotion = useReducedMotion();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   return (
@@ -51,7 +46,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
           <View style={styles.sheetHeader}>
             <View style={styles.headingCopy}>
               <Text style={styles.sheetTitle}>选择数字人</Text>
-              <Text style={styles.sheetBody}>数字人只关联服装、鞋包和饰品；也可上传本人全身照片完成试穿。</Text>
+              <Text style={styles.sheetBody}>{createStudioOverlays.privacy.pickerDescription}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
           </View>
@@ -65,7 +60,6 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} style={styles.pickerScroll}>
-            {sourceMode === "system" ? (
               <View style={styles.subjectGrid}>
                 {studioSubjects.map((subject) => (
                   <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected: subject.id === subjectId }} onPress={() => onSelectSubject(subject.id)} style={[styles.subjectCard, subject.id === subjectId && styles.subjectCardActive]}>
@@ -75,21 +69,6 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, upl
                   </Pressable>
                 ))}
               </View>
-            ) : (
-              <View>
-                <View style={styles.privacyCard}><Text style={styles.privacyTitle}>本人照片隐私说明</Text><Text style={styles.privacyBody}>仅用于本次虚拟试穿，由 AI 服务处理；默认保留 24 小时或在你主动删除时提前清除，不用于模型训练。</Text><Pressable accessibilityRole="switch" accessibilityState={{ checked: privacyAccepted }} onPress={onTogglePrivacy} style={({ pressed }) => [styles.consentRow, pressed && styles.rowPressed]}><View style={[styles.consentBox, privacyAccepted && styles.consentBoxActive]}>{privacyAccepted ? <AppIcon color={colors.inverse} name="check" size={11} /> : null}</View><Text style={styles.consentText}>我已阅读并同意用于虚拟试穿处理</Text></Pressable></View>
-                <Pressable accessibilityRole="button" accessibilityState={{ disabled: !privacyAccepted }} disabled={!privacyAccepted} onPress={onUpload} style={[styles.uploadCard, !privacyAccepted && styles.uploadCardDisabled]}>
-                  <View style={styles.uploadIcon}><Text style={styles.uploadIconText}>↑</Text></View>
-                  <View style={styles.uploadCopy}>
-                    <Text style={styles.uploadTitle}>上传本人全身照片</Text>
-                    <Text style={styles.uploadBody}>{privacyAccepted ? "建议正面站立、光线均匀、完整露出全身" : "同意隐私说明后才可选择照片"}</Text>
-                  </View>
-                  <AppIcon color={colors.muted} name="chevron-right" size={17} />
-                </Pressable>
-                <View style={styles.photoState}><View><Text style={styles.photoStateTitle}>{hasSelfPhoto ? "本人照片已选择" : "当前没有本人照片"}</Text><Text style={styles.photoStateBody}>{hasSelfPhoto ? "可立即删除；删除后回到系统模特" : "照片不会在本地演示中伪造保存"}</Text></View><Pressable accessibilityRole="button" accessibilityState={{ disabled: !hasSelfPhoto }} disabled={!hasSelfPhoto} onPress={onDeleteSelfPhoto} style={[styles.deletePhoto, !hasSelfPhoto && styles.deletePhotoDisabled]}><Text style={styles.deletePhotoText}>删除</Text></Pressable></View>
-              </View>
-            )}
-            {uploadError ? <Pressable accessibilityHint="再次尝试选择本人照片" accessibilityRole="button" onPress={onUpload} style={styles.errorBanner}><Text style={styles.errorText}>{uploadError}</Text></Pressable> : null}
 
             <Text style={styles.sectionTitle}>展示环境</Text>
             <View style={styles.sceneGrid}>
@@ -193,35 +172,12 @@ const styles = StyleSheet.create({
   subjectImage: { width: "100%", height: 138, backgroundColor: colors.softFill },
   subjectName: { ...typography.label, color: colors.ink, marginTop: 7, marginHorizontal: 8 },
   subjectMeta: { ...typography.utility, color: colors.muted, marginTop: 1, marginHorizontal: 8 },
-  uploadCard: { minHeight: 84, borderRadius: 18, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine, backgroundColor: colors.raisedSurface, padding: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  uploadCardDisabled: { opacity: 0.46 },
-  uploadIcon: { width: 54, height: 54, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
-  uploadIconText: { fontSize: 22, color: colors.ink },
-  uploadCopy: { flex: 1 },
-  uploadTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  uploadBody: { ...typography.utility, color: colors.muted, marginTop: 3 },
-  privacyCard: { borderRadius: 17, backgroundColor: colors.infoSoft, padding: 13, marginBottom: 10 },
-  privacyTitle: { ...typography.small, color: colors.info, fontWeight: "900" },
-  privacyBody: { ...typography.small, color: colors.info, marginTop: 4 },
-  consentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 8, marginTop: 7 },
-  consentBox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1, borderColor: colors.info, alignItems: "center", justifyContent: "center" },
-  consentBoxActive: { backgroundColor: colors.info },
-  consentText: { ...typography.label, color: colors.info, flex: 1 },
-  photoState: { minHeight: 61, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: 12, marginTop: 9, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  photoStateTitle: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
-  photoStateBody: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  deletePhoto: { minHeight: touchTargets.minimum, borderRadius: 11, backgroundColor: colors.roseSoft, paddingHorizontal: 11, alignItems: "center", justifyContent: "center" },
-  deletePhotoDisabled: { opacity: 0.35 },
-  deletePhotoText: { ...typography.label, color: colors.rose, fontWeight: "900" },
-  errorBanner: { borderRadius: 13, backgroundColor: colors.roseSoft, padding: 10, marginTop: 9 },
-  errorText: { ...typography.small, color: colors.rose, fontWeight: "800" },
   sectionTitle: { ...typography.small, color: colors.ink, fontWeight: "900", marginTop: 16, marginBottom: 8 },
   sceneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sceneButton: { width: "48.7%", minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sceneButtonActive: { backgroundColor: colors.ink },
   sceneText: { ...typography.small, color: colors.secondaryInk, fontWeight: "800" },
   sceneTextActive: { color: colors.inverse },
-  rowPressed: { backgroundColor: colors.raisedSurface },
   pressed: { opacity: 0.68 },
   applyButton: { minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 14, paddingHorizontal: spacing.sm },
   applyText: { ...typography.small, color: colors.inverse, fontWeight: "900" },

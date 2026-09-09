@@ -1,0 +1,49 @@
+import { useState } from "react";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { useContentRelatedProducts } from "./useContentRelatedProducts.ts";
+
+export function ContentRelatedProducts({ productIds, onOpenProduct }: {
+  readonly productIds: readonly string[];
+  readonly onOpenProduct: (id: string) => void;
+}) {
+  const [visibleCount, setVisibleCount] = useState(6);
+  const ids = [...new Set(productIds)].slice(0, visibleCount);
+  const products = useContentRelatedProducts(ids);
+  return <View style={styles.section}>
+    <Text accessibilityRole="header" style={styles.heading}>关联商品</Text>
+    {!ids.length ? <Text style={styles.empty}>暂无关联商品</Text> : ids.map((id, index) => {
+      const result = products.items[id];
+      const product = result?.status === "content" ? result.data : null;
+      return <Pressable key={id} accessibilityRole="button" accessibilityLabel={product ? `查看商品${product.name}` : `查看关联商品${index + 1}`} onPress={() => onOpenProduct(id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+        {product?.coverUrl ? <Image accessibilityLabel={`${product.name}图片`} resizeMode="cover" source={{ uri: product.coverUrl }} style={styles.image} />
+          : <View style={styles.imagePlaceholder}>{!result ? <ActivityIndicator color={colors.muted} /> : <Text style={styles.placeholderText}>IDO</Text>}</View>}
+        <View style={styles.copy}>
+          <Text style={styles.name}>{product?.name ?? (result?.status === "error" ? "商品暂时无法加载" : "正在加载商品…")}</Text>
+          {product ? <><Text style={styles.meta}>{product.category}{product.customizable ? " · 可定制" : ""}</Text><Text style={styles.price}>{product.currency === "CNY" ? "¥" : `${product.currency} `}{product.basePrice.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}</Text></> : <Text style={styles.meta}>查看详情</Text>}
+        </View>
+        <AppIcon name="chevron-right" color={colors.muted} size={16} />
+      </Pressable>;
+    })}
+    {Object.values(products.items).some((item) => item.status === "error") ? <Pressable accessibilityRole="button" onPress={products.retry} style={styles.more}><Text style={styles.meta}>重新加载商品</Text></Pressable> : null}
+    {visibleCount < new Set(productIds).size ? <Pressable accessibilityRole="button" onPress={() => setVisibleCount((value) => value + 6)} style={styles.more}><Text style={styles.meta}>查看更多商品</Text></Pressable> : null}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  section: { marginHorizontal: spacing.md, marginTop: spacing.md, gap: spacing.sm },
+  heading: { ...typography.heading, color: colors.ink },
+  empty: { ...typography.body, color: colors.muted, paddingVertical: spacing.md },
+  row: { minHeight: 104, padding: spacing.sm, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  image: { width: 84, height: 84, borderRadius: radii.sm, backgroundColor: colors.softFill },
+  imagePlaceholder: { width: 84, height: 84, borderRadius: radii.sm, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  placeholderText: { ...typography.label, color: colors.muted },
+  copy: { flex: 1, minWidth: 0, gap: spacing.xxs },
+  name: { ...typography.heading, color: colors.ink },
+  meta: { ...typography.small, color: colors.muted },
+  price: { ...typography.heading, color: colors.ink },
+  more: { minHeight: touchTargets.minimum, alignSelf: "center", justifyContent: "center", paddingHorizontal: spacing.md },
+  pressed: { opacity: 0.65 },
+});

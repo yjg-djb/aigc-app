@@ -13,16 +13,28 @@ import { SignInPanel } from "./SignInPanel.tsx";
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
+  const [rightsVisible, setRightsVisible] = useState(false);
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title="账号与隐私" subtitle="公开资料、隐私偏好、安全与账号数据" onBack={onBack} />
+      <DetailHeader backLabel="我的" title="账号与隐私" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.scopeBanner}><Text style={styles.scopeEyebrow}>{zhCN.accountOverview.eyebrow}</Text><Text style={styles.scopeTitle}>{zhCN.accountOverview.title}</Text><Text style={styles.scopeBody}>{zhCN.accountOverview.body}</Text></View>
 
-        <Section title={zhCN.signIn.accountTitle} subtitle={zhCN.signIn.accountBody}>
+
+
+        {session.account ? (
+          <>
+            <AccountWriteSections
+              account={session.account}
+              disabled={session.busy || session.accountRead.status !== "ready" || session.status !== "authenticated"}
+              sessionBinding={session.sessionBinding}
+              updatePreferences={session.updatePreferences}
+              updateProfile={session.updateProfile}
+            />
+
+        <Section title={zhCN.accountOverview.securityTitle} subtitle="">
           {pendingDestination ? (
             <View accessibilityLiveRegion="polite" style={styles.pendingDestination}>
               <Text style={styles.pendingDestinationLabel}>{zhCN.accountSession.pendingDestination}</Text>
@@ -60,24 +72,15 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
           </> : null}
         </Section>
 
-        {session.account ? (
-          <>
-            <AccountWriteSections
-              account={session.account}
-              disabled={session.busy || session.accountRead.status !== "ready" || session.status !== "authenticated"}
-              sessionBinding={session.sessionBinding}
-              updatePreferences={session.updatePreferences}
-              updateProfile={session.updateProfile}
-            />
-
-            <AccountRightsSection
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: rightsVisible }} onPress={() => setRightsVisible(value => !value)} style={styles.rightsEntry}><Text style={styles.sectionTitle}>账号数据与注销 {rightsVisible ? "⌃" : "›"}</Text></Pressable>
+            {rightsVisible ? <AccountRightsSection
               account={session.account}
               current={session.status === "authenticated" && session.accountRead.status === "ready"}
               busy={session.busy}
               canRefresh={session.status === "authenticated" || session.status === "unverified"}
               onRefresh={() => void session.verify()}
-            />
-            <Section title={zhCN.accountOverview.securityTitle} subtitle={zhCN.accountOverview.securityBody} />
+            /> : null}
+
           </>
         ) : null}
       </ScrollView>
@@ -159,6 +162,7 @@ function SessionButton({ label, disabled, onPress }: { label: string; disabled: 
 }
 
 const styles = StyleSheet.create({
+  rightsEntry: { minHeight: 56, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, justifyContent: "center" },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 13 },
   scopeBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: 16 },

@@ -76,3 +76,26 @@ it("surfaces a server-rejected retained login instead of confusing it with a fir
   expect(state.verify).toHaveBeenCalledTimes(1);
   expect(state.signIn).not.toHaveBeenCalled();
 });
+
+it("automatically opens the approved browser once for protected navigation and does not reopen after a cancellation", () => {
+  const view = render(<SignInPanel onBack={() => undefined} autoStart pendingDestination="购物车" />);
+  expect(state.signIn).toHaveBeenCalledTimes(1);
+  state.message = "你已取消登录";
+  state.accountRead = { status: "authentication-required", code: "USER_CANCELLED", message: state.message, retryable: false, traceId: null };
+  view.rerender(<SignInPanel onBack={() => undefined} autoStart pendingDestination="购物车" />);
+  expect(state.signIn).toHaveBeenCalledTimes(1);
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  expect(state.signIn).toHaveBeenCalledTimes(2);
+});
+
+it("waits for boot and an outstanding session operation before starting the navigation login", () => {
+  state.status = "booting";
+  const view = render(<SignInPanel onBack={() => undefined} autoStart />);
+  expect(state.signIn).not.toHaveBeenCalled();
+  state.status = "signed-out"; state.busy = true;
+  view.rerender(<SignInPanel onBack={() => undefined} autoStart />);
+  expect(state.signIn).not.toHaveBeenCalled();
+  state.busy = false;
+  view.rerender(<SignInPanel onBack={() => undefined} autoStart />);
+  expect(state.signIn).toHaveBeenCalledTimes(1);
+});

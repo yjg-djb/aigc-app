@@ -26,17 +26,13 @@ export function ContentPublishingScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title="内容发布" subtitle="草稿、发布、审核与撤回均以服务端为准" onBack={onBack} />
+      <DetailHeader backLabel="我的" title="内容发布"  onBack={onBack} />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
         <OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}
           capped={capped}
           header={<>
-            <View style={styles.authorityBanner}>
-            <Text style={styles.authorityEyebrow}>SERVER AUTHORITY · IDEMPOTENT WRITES</Text>
-            <Text accessibilityRole="header" style={styles.authorityTitle}>只确认真实草稿与发布状态</Text>
-            <Text style={styles.authorityBody}>每次写入都校验幂等回执，再重新读取作品权威状态。当前不提供视频上传、分享、举报、支付、推送或真实 AI。</Text>
-            </View>
+
             <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={() => void publications.session.signIn()} />
             {ready ? (
             <>
@@ -76,8 +72,8 @@ function PublicationReadState({ state, busy, onRetry, onSignIn }: {
   readonly onRetry: () => void;
   readonly onSignIn: () => void;
 }) {
-  if (state.status === "content" || state.status === "empty") return <Text accessibilityLiveRegion="polite" selectable style={styles.readMeta}>列表权威 Request ID：{state.authority.requestId}{state.authority.traceId?` · Trace ID：${state.authority.traceId}`:""}</Text>;
-  if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={[styles.readPanel, styles.readLoading]}><ActivityIndicator accessibilityLabel="正在读取个人作品" color={colors.info} /><View style={styles.readCopy}><Text accessibilityRole="header" style={styles.readTitle}>正在读取个人作品</Text><Text style={styles.readBody}>正在向服务端确认当前账号的草稿和发布版本。</Text></View></View>;
+  if (state.status === "content" || state.status === "empty") return <></>;
+  if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={[styles.readPanel, styles.readLoading]}><ActivityIndicator accessibilityLabel="正在读取个人作品" color={colors.info} /><View style={styles.readCopy}><Text accessibilityRole="header" style={styles.readTitle}>正在读取个人作品</Text><Text style={styles.readBody}>正在加载作品…</Text></View></View>;
   const signIn = state.status === "authentication-required";
   return (
     <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={[styles.readPanel, state.status === "offline" ? styles.readOffline : styles.readError]}>

@@ -1,25 +1,12 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { MobileApiError } from "../../platform/network/apiError.ts";
-import { normalizePublicAssetUrl } from "../../shared/api/publicAssetUrl.ts";
+import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 import type { OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
 
 const copy = zhCN.profileWorks;
-
-function publicCover(work: OwnedContentPublication): string | null {
-  // Owned records can also contain private storage references, which are not public image URLs.
-  if (work.publicationStatus !== "published" || work.visibility !== "public" || work.moderationStatus !== "active" || work.policyDecision !== "allow") return null;
-  if (!work.coverAssetRef || !/^https:\/\//i.test(work.coverAssetRef.trim())) return null;
-  try {
-    return normalizePublicAssetUrl(work.coverAssetRef, null);
-  } catch (error) {
-    if (error instanceof MobileApiError && error.code === "INVALID_PUBLIC_ASSET_URL") return null;
-    throw error;
-  }
-}
 
 export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSignIn, filter }: {
   readonly filter?: "creation" | "sharing";
@@ -42,13 +29,14 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
   return (
     <View style={styles.grid}>
       {visibleItems.map((work) => {
-        const coverUrl = publicCover(work);
+        const coverUrl = publicOwnedCover(work);
         return (
           <Pressable key={work.id} accessibilityHint={copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.card, singleColumn && styles.singleCard, pressed && styles.pressed]}>
             <View style={styles.cardContent}>
               {coverUrl ? <Image accessible={false} resizeMode="cover" source={{ uri: coverUrl }} style={styles.cover} /> : <View style={styles.cover} />}
+              <View style={styles.status}><Text style={styles.statusText}>{work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}</Text></View>
               <View style={styles.cardDetails}>
-                <View style={styles.cardTop}><Text numberOfLines={2} style={styles.cardTitle}>{work.title || copy.unnamed}</Text><View style={styles.status}><Text style={styles.statusText}>{work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}</Text></View></View>
+                <View style={styles.cardTop}><Text numberOfLines={2} style={styles.cardTitle}>{work.title || copy.unnamed}</Text></View>
                 {work.body ? <Text numberOfLines={1} style={styles.cardBody}>{work.body}</Text> : null}
               </View>
             </View>
@@ -66,12 +54,12 @@ const styles = StyleSheet.create({
   card: { width: "48.4%", borderRadius: radii.sm, backgroundColor: colors.surface, overflow: "hidden" },
   singleCard: { width: "100%" },
   cardContent: { position: "relative" },
-  cover: { width: "100%", aspectRatio: 0.84, backgroundColor: colors.softFill },
+  cover: { width: "100%", aspectRatio: 0.95, backgroundColor: colors.softFill },
   cardDetails: { padding: spacing.sm },
   cardTop: { gap: spacing.xxs },
   cardTitle: { ...typography.label, color: colors.ink },
   cardBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.sm },
-  status: { alignSelf: "flex-start", borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
+  status: { position: "absolute", left: 6, top: 6, alignSelf: "flex-start", borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
   statusText: { ...typography.utility, color: colors.secondaryInk, fontWeight: "800" },
   meta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs },
   state: { minHeight: 150, borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.lg, alignItems: "center", justifyContent: "center", gap: spacing.sm },

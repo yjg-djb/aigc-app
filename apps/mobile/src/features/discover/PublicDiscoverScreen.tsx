@@ -55,7 +55,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         ListFooterComponent={<View style={styles.footer}>
           {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showDetails }} onPress={() => setShowDetails(value => !value)} style={styles.detailsButton}><Text style={styles.footerText}>{showDetails ? copy.hideDetails : copy.details}</Text></Pressable>
-          {showDetails ? <View><Text selectable style={styles.footerText}>最近公开列表 GET Request ID：{feed.state.data.presentationEvidence.requestId}{feed.state.data.presentationEvidence.traceId ? ` · Trace ID：${feed.state.data.presentationEvidence.traceId}` : ""}</Text>{feed.state.data.capped ? <Text style={styles.footerText}>{`当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。`}</Text> : null}</View> : null}
+          {showDetails ? <View><></>{feed.state.data.capped ? <Text style={styles.footerText}>{`当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。`}</Text> : null}</View> : null}
         </View>}
       /> : null}
     </View>

@@ -45,7 +45,7 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
           : { label: "重新读取", run: refreshAuthority };
     return (
       <View style={styles.screen}>
-        <DetailHeader backLabel="返回购物车" title="结算预检" subtitle="真实地址、购物车与价格版本" onBack={onBack} />
+        <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
         <CommerceReadStateView busy={boundary.kind === "loading"} title={boundary.title} body={boundary.body} failure={boundary.failure} actionLabel={boundary.kind === "loading" ? undefined : action.label} onAction={boundary.kind === "loading" ? undefined : action.run} />
       </View>
     );
@@ -54,7 +54,7 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
   if (addresses.state.status !== "content" || cart.state.status !== "content") {
     return (
       <View style={styles.screen}>
-        <DetailHeader backLabel="返回购物车" title="结算预检" subtitle="真实地址、购物车与价格版本" onBack={onBack} />
+        <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
         <CommerceReadStateView title="结算依据状态异常" body="地址或购物车没有进入可确认状态，已停止结算。" actionLabel="重新读取" onAction={refreshAuthority} />
       </View>
     );
@@ -74,18 +74,20 @@ export function ConnectedCheckoutScreen({ onBack, onMarket, onOpenAddresses, onO
       cart={cartData}
       onBack={onBack}
       onOpenOrder={onOpenOrder}
+      onOpenAddresses={onOpenAddresses}
       onRefreshAuthority={refreshAuthority}
       sessionBinding={session.sessionBinding}
     />
   );
 }
 
-function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenOrder, onRefreshAuthority, sessionBinding }: {
+function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
   readonly addresses: readonly CommerceAddress[];
   readonly authenticate: () => void | Promise<unknown>;
   readonly cart: CommerceCartSnapshot;
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
+  readonly onOpenAddresses: () => void;
   readonly onRefreshAuthority: () => void;
   readonly sessionBinding: string | null;
 }) {
@@ -119,12 +121,12 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
   const submitLabel = checkout.state.status === "recovering"
     ? "正在恢复未确认提交"
     : checkout.state.status === "preflighting"
-    ? "正在预检"
+    ? "正在核对金额"
     : checkout.state.status === "creating"
-      ? "正在创建并权威重读"
+      ? "正在提交订单"
       : preflightReady
-        ? "创建待支付订单"
-        : "运行服务端预检";
+        ? "提交订单"
+        : "确认商品与金额";
   const submitDisabled = checkout.busy
     || checkout.payloadLocked
     || checkout.state.status === "failure"
@@ -150,14 +152,11 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回购物车" title="结算预检" subtitle="选择真实版本后，仅创建 pending_payment / unpaid 订单" onBack={onBack} />
+      <DetailHeader backLabel="返回购物车" title="确认订单"  onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.scroll}>
-        <View accessibilityRole="summary" style={styles.boundaryCard}>
-          <Text style={styles.boundaryTitle}>支付边界保持关闭</Text>
-          <Text style={styles.boundaryBody}>本流程只核对地址、库存、价格和购物车版本；成功后订单仍为待支付/未支付，不调用任何支付 SDK。</Text>
-        </View>
+
         {checkout.state.status === "recovering" ? <View accessible accessibilityLabel={zhCN.checkoutRecovery.accessibility} accessibilityLiveRegion="polite" style={styles.recoveryCard}><ActivityIndicator color={colors.ink} /><View style={styles.recoveryCopy}><Text style={styles.recoveryTitle}>{zhCN.checkoutRecovery.title}</Text><Text style={styles.recoveryBody}>{zhCN.checkoutRecovery.body}</Text></View></View> : null}
-        <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onSelect={(id) => { invalidatePreflight(); setSelectedAddressId(id); }} />
+        <CheckoutAddressSection addresses={addresses} selectedId={selectedAddressId} disabled={controlsLocked} onManage={onOpenAddresses} onSelect={(id) => { invalidatePreflight(); setSelectedAddressId(id); }} />
         <CheckoutCartVersionSection items={cartItems} selectedIds={selectedPriceVersionIds} cartVersionSelected={cartVersionSelected} disabled={controlsLocked} onToggleCartVersion={() => { invalidatePreflight(); setCartVersionSelected((current) => !current); }} onToggleItem={togglePriceVersion} />
         {checkout.state.status === "preflight-ready" ? (
           <CheckoutPreflightSection preflight={checkout.state.receipt.preflight} requestId={checkout.state.receipt.requestId ?? checkout.state.receipt.clientRequestId} />
@@ -168,14 +167,14 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
             code={checkout.state.failure.code}
             message={checkout.state.failure.message}
             requestId={checkout.state.failure.requestId ?? checkout.state.failure.traceId}
-            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? "重读后重新选择" : checkout.state.failure.retryPolicy === "none" ? "返回购物车" : checkout.state.failure.phase === "create" ? "使用同一幂等键重试" : "重新运行预检"}
+            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? "重读后重新选择" : checkout.state.failure.retryPolicy === "none" ? "返回购物车" : checkout.state.failure.phase === "create" ? "重试提交" : "重新核对"}
             onRetry={checkout.state.failure.retryPolicy === "sign-in" ? () => void authenticate() : checkout.state.failure.retryPolicy === "refresh" ? onRefreshAuthority : checkout.state.failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
           />
         ) : null}
         {preflightReady ? (
           <Pressable
-            accessibilityHint="确认后仍不会发起支付，只会创建待支付订单"
-            accessibilityLabel="确认仅创建待支付订单"
+            accessibilityHint="确认后仍不会发起支付，只会提交订单"
+            accessibilityLabel="确认仅提交订单"
             accessibilityRole="checkbox"
             accessibilityState={{ checked: pendingPaymentAcknowledged, disabled: controlsLocked }}
             disabled={controlsLocked}
@@ -183,13 +182,13 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
             style={({ pressed }) => [styles.acknowledgement, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
           >
             <View style={[styles.checkbox, pendingPaymentAcknowledged && styles.checkboxChecked]}><Text style={[styles.checkboxText, pendingPaymentAcknowledged && styles.checkboxTextChecked]}>{pendingPaymentAcknowledged ? "已确认" : "未确认"}</Text></View>
-            <Text style={styles.acknowledgementText}>我确认当前步骤只创建待支付/未支付订单，不代表支付成功。</Text>
+            <Text style={styles.acknowledgementText}>我已确认订单信息，支付暂未开放。</Text>
           </Pressable>
         ) : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onRefreshAuthority} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.refreshText}>重新读取地址与购物车</Text></Pressable>
       </ScrollView>
       <View style={styles.footer}>
-        <Text style={styles.footerHint}>{preflightReady ? "提交后将校验幂等回执并重读订单" : "先完成地址、购物车和全部价格版本选择"}</Text>
+        <Text style={styles.footerHint}>{preflightReady ? "确认金额后提交订单" : "请选择地址，并确认商品"}</Text>
         <Pressable
           accessibilityHint={preflightReady ? "创建后重新读取服务端订单，确认状态仍为待支付和未支付" : "向服务端核对库存、价格和版本，不创建订单"}
           accessibilityRole="button"
@@ -208,11 +207,11 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
 type Boundary = { readonly kind: "loading" | "addresses-empty" | "cart-empty" | "failure"; readonly title: string; readonly body: string; readonly failure?: CommerceReadFailure };
 
 function resolveBoundary(addresses: CommerceReadState<readonly CommerceAddress[]>, cart: CommerceReadState<CommerceCartSnapshot>): Boundary | null {
-  if (addresses.status === "loading" || cart.status === "loading") return { kind: "loading", title: "正在读取结算依据", body: "正在从服务端读取真实地址、购物车和价格版本。" };
+  if (addresses.status === "loading" || cart.status === "loading") return { kind: "loading", title: "正在读取结算依据", body: "正在加载地址与购物车。" };
   if (addresses.status === "authentication-required" || addresses.status === "offline" || addresses.status === "error") return { kind: "failure", title: addresses.status === "authentication-required" ? "需要安全登录" : addresses.status === "offline" ? "当前网络不可用" : "地址读取失败", body: addresses.message, failure: addresses };
   if (cart.status === "authentication-required" || cart.status === "offline" || cart.status === "error") return { kind: "failure", title: cart.status === "authentication-required" ? "需要安全登录" : cart.status === "offline" ? "当前网络不可用" : "购物车读取失败", body: cart.message, failure: cart };
-  if (addresses.status === "empty") return { kind: "addresses-empty", title: "还没有可用地址", body: "请先在地址管理中保存真实收货地址，再返回结算预检。" };
-  if (cart.status === "empty") return { kind: "cart-empty", title: "购物车为空", body: "请先从真实商品详情选择规格并加入购物车。" };
+  if (addresses.status === "empty") return { kind: "addresses-empty", title: "还没有可用地址", body: "添加收货地址后即可继续。" };
+  if (cart.status === "empty") return { kind: "cart-empty", title: "购物车为空", body: "先去市场挑选喜欢的商品。" };
   return null;
 }
 

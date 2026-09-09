@@ -63,6 +63,7 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
       onOpenProduct={onOpenProduct}
       onRetry={connectedMarket.retry}
       onOpenCart={() => onOpen("cart")}
+      onOpenSearch={() => onOpen("search")}
     />;
   }
   const normalizedQuery = query.trim().toLocaleLowerCase();

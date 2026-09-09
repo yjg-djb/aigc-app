@@ -4,8 +4,13 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { zhCN } from "../messages/zh-CN";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { colors, radii, spacing, touchTargets, typography } from "../theme/tokens";
+import { FigmaIcon } from "./FigmaIcon";
 
 const copy = zhCN.entries.shareSheet;
+const options = [
+  { label: copy.options[0], icon: "wechat" }, { label: copy.options[1], icon: "moments" },
+  { label: copy.options[2], icon: "copy-link" }, { label: copy.options[3], icon: "save-poster" },
+] as const;
 
 type ShareSheetProps = {
   title: string;
@@ -34,14 +39,15 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
             <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><Text style={styles.closeText}>{copy.close}</Text></Pressable>
           </View>
           <View style={styles.options}>
-            {copy.options.map((option) => (
+            {options.map(({ label: option, icon }) => (
               <Pressable key={option} accessibilityHint={copy.unavailable} accessibilityRole="button" onPress={() => setNotice(copy.unavailable)} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
-                <View style={styles.optionMark}><Text style={styles.optionMarkText}>{option.slice(0, 2)}</Text></View>
+                <FigmaIcon name={icon} size={36} />
                 <Text style={styles.optionText}>{option}</Text>
               </Pressable>
             ))}
           </View>
-          <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice || copy.boundary}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}><Text style={styles.optionText}>{copy.cancel}</Text></Pressable>
         </View>
       </View>
     </Modal>
@@ -59,8 +65,9 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
   closeButton: { minWidth: 52, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   closeText: { ...typography.body, color: colors.ink, fontWeight: "700" },
-  options: { flexDirection: "row", gap: spacing.sm },
-  option: { flex: 1, minHeight: 92, borderRadius: radii.md, backgroundColor: colors.raisedSurface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xxs },
+  options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  option: { flex: 1, minWidth: 68, minHeight: 92, borderRadius: radii.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xxs },
+  cancel: { minHeight: 48, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   optionMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   optionMarkText: { ...typography.label, color: colors.inverse },
   optionText: { ...typography.small, color: colors.ink, marginTop: spacing.xs },

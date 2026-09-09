@@ -7,11 +7,13 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { useOwnedContentPublications } from "../publication/useOwnedContentPublications.ts";
 import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitches.tsx";
+import { ProfileDestinations, type ProfileDestination } from "./ProfileDestinations";
 import { ProfileNotifications } from "./ProfileNotifications.tsx";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
@@ -46,8 +48,11 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   const ownedWorks = useOwnedContentPublications();
   const notificationCenter = useNotificationCenter();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useState(initialTab === 3 ? 0 : initialTab);
+  const [destinations, setDestinations] = useState<ProfileDestination[]>(initialTab === 3 ? ["messages"] : []);
+  const openDestination = (destination: ProfileDestination) => setDestinations(current => [...current, destination]);
   const [workFilter, setWorkFilter] = useState<"creation" | "sharing">("creation");
+  const [savedFilter, setSavedFilter] = useState<"creation" | "sharing">("creation");
   const [settingsVisible, setSettingsVisible] = useState(false);
   const identity = resolveProfileIdentity(ownedWorks.session);
   const identityReady = identity.status === "ready";
@@ -68,10 +73,10 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <Text style={styles.account}>{identity.description}</Text>
           </View>
           <View style={[styles.headerActions, stackedIdentity && styles.headerActionsStacked]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => setActiveTab(3)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => openDestination("messages")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <AppIcon name="comment" color={colors.ink} size={20} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><SettingsGlyph /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="settings" color={colors.ink} size={20} /></Pressable>
           </View>
         </View>
 
@@ -80,10 +85,10 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
         </View> : null}
 
         <View style={styles.services}>
-          <Pressable accessibilityRole="button" onPress={onOpenOrders} style={styles.service}><AppIcon name="cart" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.orders}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={onOpenOrders} style={styles.service}><FigmaIcon name="orders" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.orders}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={onOpenHistory} style={styles.service}><Image source={require("../../../assets/figma-main/history.png")} style={styles.serviceIcon} /><Text style={styles.serviceText}>{zhCN.profileHome.history}</Text></Pressable>
-          <View accessibilityLabel={zhCN.profileHome.walletUnavailable} accessibilityState={{ disabled: true }} style={styles.service}><AppIcon name="bookmark" color={colors.muted} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.wallet}</Text></View>
-          <Pressable accessibilityRole="button" onPress={() => setSettingsVisible(true)} style={styles.service}><SettingsGlyph /><Text style={styles.serviceText}>{zhCN.profileHome.functions}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => openDestination("wallet")} style={styles.service}><FigmaIcon name="wallet" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.wallet}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => openDestination("features")} style={styles.service}><FigmaIcon name="grid" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.functions}</Text></Pressable>
         </View>
         <View accessibilityRole="tablist" style={styles.tabs}>
           {([{ value: 0, label: zhCN.profileHome.works }, { value: 2, label: zhCN.profileHome.saved }] as const).map(tab => <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.value }} onPress={() => setActiveTab(tab.value)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab.value && styles.tabTextActive]}>{tab.label}</Text>{activeTab === tab.value ? <View style={styles.tabUnderline} /> : null}</Pressable>)}
@@ -99,14 +104,17 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
           </>
         ) : null}
 
-        {activeTab === 2 && allowLocalPreview ? (
+        {activeTab === 2 ? <View accessibilityRole="tablist" style={styles.workFilters}>
+          {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: savedFilter === value }} onPress={() => setSavedFilter(value)} style={[styles.workFilter, savedFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
+        </View> : null}
+        {activeTab === 2 && allowLocalPreview && savedFilter === "creation" ? (
           <>
             <LocalPreviewNotice message={zhCN.boundaries.localProfile} style={styles.previewBoundary} />
             <View style={styles.worksHeader}><SectionHeading title={`${accountCopy.localSaved} · ${savedWorks.length}`} /></View>
             {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><AppIcon color={colors.muted} name="favorite" size={25} /></View><Text style={styles.emptyTitle}>还没有收藏</Text><Text style={styles.emptyBody}>在首页或市场收藏喜欢的产品，{`\n`}它们就会出现在这里。</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={({ pressed }) => [styles.emptyAction, pressed && styles.pressed]}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
           </>
         ) : null}
-        {activeTab === 2 && !allowLocalPreview ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
+        {activeTab === 2 && (!allowLocalPreview || savedFilter === "sharing") ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
 
         {activeTab === 3 ? (
           <View style={styles.notificationsSection}>
@@ -115,6 +123,16 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
         ) : null}
       </ScrollView>
 
+      <ProfileDestinations destination={destinations.at(-1) ?? null} notifications={notificationCenter}
+        onBack={() => setDestinations(current => current.slice(0, -1))}
+        onFeature={feature => {
+          if (feature === "wallet" || feature === "messages") { openDestination(feature); return; }
+          setDestinations([]);
+          if (feature === "orders") onOpenOrders();
+          else if (feature === "history") onOpenHistory();
+          else if (feature === "account") onOpenAccount();
+          else setActiveTab(2);
+        }} />
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSettingsVisible(false)} transparent visible={settingsVisible}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭设置" accessibilityRole="button" onPress={() => setSettingsVisible(false)} style={styles.scrim} />
@@ -122,11 +140,11 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             <View style={styles.sheetHandle} />
             <ScrollView contentContainerStyle={styles.settingsContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.settingsScroll}>
               <View style={styles.settingsHeader}>
-                <View style={styles.settingCopy}><Text style={styles.settingsTitle}>偏好设置</Text><Text style={styles.settingsSubtitle}>{accountCopy.settingsSubtitle}</Text></View>
+                <View style={styles.settingCopy}><Text style={styles.settingsTitle}>偏好设置</Text></View>
                 <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setSettingsVisible(false)} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={16} /></Pressable>
               </View>
               <View style={styles.accountCard}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /><View style={styles.accountCopy}><Text style={styles.accountName}>{identity.name}</Text><Text style={styles.accountMeta}>{identity.description}</Text></View></View>
-              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、数据副本、MFA 与账号注销</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
+              <Pressable accessibilityHint="打开账号、隐私与安全" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAccount(); }} style={({ pressed }) => [styles.accountCenterRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>账号、隐私与安全</Text><Text style={styles.accountCenterBody}>资料、隐私与账号安全</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               <Pressable accessibilityHint="打开真实收货地址管理" accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenAddresses(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>收货地址</Text><Text style={styles.accountCenterBody}>{accountCopy.addressesBody}</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               <Pressable accessibilityHint={`打开${zhCN.entries.history.title}`} accessibilityRole="button" onPress={() => { setSettingsVisible(false); onOpenHistory(); }} style={({ pressed }) => [styles.historyRow, pressed && styles.rowPressed]}><View style={styles.settingCopy}><Text style={styles.accountCenterTitle}>{zhCN.entries.history.title}</Text><Text style={styles.accountCenterBody}>作品、商品与创作者浏览记录</Text></View><AppIcon color={colors.muted} name="chevron-right" size={17} /></Pressable>
               {identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null}
@@ -183,12 +201,12 @@ function SettingsGlyph() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing.lg, paddingTop: 18, paddingBottom: 20, backgroundColor: colors.canvas },
-  profileRow: { minHeight: 140, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  content: { paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 20, backgroundColor: colors.canvas },
+  profileRow: { minHeight: 152, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   profileRowStacked: { flexDirection: "column", alignItems: "stretch" },
   identityAction: { marginTop: spacing.sm, alignItems: "flex-start", minHeight: touchTargets.minimum },
   previewBoundary: { marginTop: spacing.sm },
-  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
+  avatar: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
   avatarPlaceholder: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: spacing.xxs },
   avatarHead: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.muted },
   avatarShoulders: { width: 26, height: 13, borderTopLeftRadius: 13, borderTopRightRadius: 13, backgroundColor: colors.muted },
@@ -216,7 +234,7 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 20, lineHeight: 25, color: colors.ink, fontWeight: "900" },
   statLabel: { ...typography.small, color: colors.secondaryInk, marginTop: 2, textAlign: "center" },
   services: { flexDirection: "row", flexWrap: "wrap", borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: spacing.sm },
-  service: { flexGrow: 1, flexBasis: 76, minHeight: 86, alignItems: "center", justifyContent: "center", padding: spacing.xs, gap: spacing.xs },
+  service: { flexGrow: 1, flexBasis: 76, minHeight: 80, alignItems: "center", justifyContent: "center", padding: spacing.xs, gap: spacing.xs },
   serviceIcon: { width: 21, height: 21 },
   serviceText: { ...typography.small, color: colors.ink, textAlign: "center" },
   tabs: { minHeight: 48, flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },

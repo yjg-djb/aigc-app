@@ -1,4 +1,5 @@
 export const zhCN = {
+  searchInputs: { voice: "语音搜索", image: "图片搜索", addImage: "添加图片", close: "关闭搜索方式", sources: ["拍照搜索", "从相册选择", "从文件选择"], voiceUnavailable: "语音搜索暂未开放，请输入关键词。", imageUnavailable: "图片搜索暂未开放，请输入关键词。" },
   marketHome: { all: "推荐", customizable: "定制", template: "模板" },
   profileHome: { orders: "我的订单", history: "观看历史", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", manage: "管理与发布作品" },
   profileWorks: {
@@ -270,7 +271,7 @@ export const zhCN = {
     },
     market: {
       title: "市场",
-      search: "搜索产品模板、风格或品牌",
+      search: "搜索商品、模板或品牌",
       featured: "精选创作模板",
       daily: "每日精选",
       categories: ["全部", "可定制", "热门创作", "新品", "品牌模板"],
@@ -360,9 +361,9 @@ export const zhCN = {
     shareSheet: {
       title: "分享",
       close: "关闭",
-      options: ["发送给朋友", "复制链接", "更多方式"],
+      options: ["微信好友", "朋友圈", "复制链接", "保存海报"], cancel: "取消",
       boundary: "演示界面，不会调用系统分享或复制服务",
-      unavailable: "分享能力尚未接入 Development Build",
+      unavailable: "此分享方式暂未开放",
     },
   },
 } as const;

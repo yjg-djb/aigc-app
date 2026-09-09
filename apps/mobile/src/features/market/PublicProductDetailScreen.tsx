@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
 import { PublicProductCartPanel, PublicProductVariantChoice } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
@@ -33,7 +36,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
 
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="返回市场" title={title} subtitle="真实目录 · 安全加购" onBack={onBack} />
+      {detail.state.status !== "content" ? <DetailHeader backLabel="返回市场" title={title} onBack={onBack} /> : null}
       {detail.state.status === "loading"
         ? <ProductDetailState busy title="正在读取商品详情" body="正在核对价格、规格与交付信息。" />
         : detail.state.status === "error"
@@ -41,6 +44,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
           : detail.state.status === "empty"
             ? <ProductDetailState title="商品暂未发布" body="这个商品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
             : <ProductDetailContent
+                onBack={onBack}
                 detail={detail.state.data.detail}
                 loadingMoreVariants={detail.loadingMoreVariants}
                 loadingMoreReviews={detail.loadingMoreReviews}
@@ -79,9 +83,10 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
 
 function ProductDetailContent({
   detail,requestId,traceId,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
-  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,onBack,
 }: {
   readonly detail: PublicProductDetailPageView;
+  readonly onBack: () => void;
   readonly requestId: string;
   readonly traceId: string | null;
   readonly loadingMoreVariants: boolean;
@@ -96,69 +101,42 @@ function ProductDetailContent({
   readonly onOpenCart: () => void;
   readonly onRefresh: () => void;
 }) {
+  const [specificationsOpen, setSpecificationsOpen] = useState(false);
   const product: PublicProduct = { ...detail.product,variants:detail.variants.items };
   const productCart = usePublicProductCart(product);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
-  const rows: ProductDetailRow[] = [
-    { type:"variant-heading" },
-    ...detail.variants.items.map((variant): ProductDetailRow => ({ type:"variant",variant })),
-    { type:"variant-pagination" },
-    { type:"cart" },
-    { type:"review-heading" },
-    ...detail.reviews.items.map((review): ProductDetailRow => ({ type:"review",review })),
-    { type:"review-pagination" },
-    { type:"boundary" },
-  ];
-  return (
-    <FlatList<ProductDetailRow>
+  const selected = product.variants.find(item => item.id === productCart.selectedVariantId);
+  const closeThenAuthenticate = () => { setSpecificationsOpen(false); return productCart.authenticate(); };
+  return <>
+    <FlatList<PublicProductReview>
       contentContainerStyle={styles.content}
-      data={rows}
-      initialNumToRender={10}
-      keyExtractor={(row) => row.type === "variant" ? `variant:${row.variant.id}`
-        : row.type === "review" ? `review:${row.review.id}` : row.type}
-      ListHeaderComponent={<ProductDetailOverview detail={detail} requestId={requestId} traceId={traceId} />}
-      renderItem={({ item }) => {
-        if (item.type === "variant-heading") return <VariantSectionHeader detail={detail} />;
-        if (item.type === "variant") return <View style={styles.variantRow}><PublicProductVariantChoice
-          currency={product.currency}
-          disabled={variantLocked || item.variant.stock < 1}
-          selected={productCart.selectedVariantId === item.variant.id}
-          variant={item.variant}
-          onSelect={() => productCart.selectVariant(item.variant)}
-        /></View>;
-        if (item.type === "variant-pagination") return <VariantPagination
-          capped={detail.variants.capped}
-          count={detail.variants.items.length}
-          failure={variantPageFailure}
-          loading={loadingMoreVariants}
-          maxLoaded={maxLoadedVariants}
-          nextCursor={detail.variants.nextCursor}
-          total={detail.variants.total}
-          onLoadMore={onLoadMoreVariants}
-          onRestart={onRefresh}
-        />;
-        if (item.type === "cart") return <PublicProductCartPanel controller={productCart} onOpenAccount={onOpenAccount} onOpenCart={onOpenCart} onRefreshProduct={onRefresh} product={product} />;
-        if (item.type === "review-heading") return <ReviewSectionHeader detail={detail} />;
-        if (item.type === "review") return <ProductReviewRow review={item.review} />;
-        if (item.type === "review-pagination") return <ReviewPagination
-          capped={detail.reviews.capped}
-          count={detail.reviews.items.length}
-          failure={reviewPageFailure}
-          loading={loadingMoreReviews}
-          maxLoaded={maxLoadedReviews}
-          nextCursor={detail.reviews.nextCursor}
-          onLoadMore={onLoadMoreReviews}
-          onRestart={onRefresh}
-        />;
-        return <View accessibilityLiveRegion="polite" style={styles.readOnlyCard}>
-          <Text style={styles.readOnlyTitle}>真实交易边界</Text>
-          <Text style={styles.readOnlyBody}>商品详情与购物车新增已接入真实服务；结算预检、订单创建和支付仍保持关闭，不会伪造交易成功。</Text>
-        </View>;
-      }}
-      showsVerticalScrollIndicator={false}
-      windowSize={7}
+      data={detail.reviews.items}
+      keyExtractor={review => review.id}
+      ListHeaderComponent={<>
+        <ProductDetailOverview detail={detail} requestId={requestId} traceId={traceId} />
+        <Pressable accessibilityRole="button" accessibilityLabel="选择商品规格" onPress={() => setSpecificationsOpen(true)} style={styles.specificationEntry}>
+          <View style={styles.summaryCopy}><Text style={styles.factLabel}>已选规格</Text><Text style={styles.specificationValue}>{selected ? Object.values(selected.attributes).join(" · ") || selected.name : product.variants.length ? "请选择尺码与颜色" : "标准规格"}</Text></View>
+          <AppIcon name="chevron-right" color={colors.muted} size={18} />
+        </Pressable>
+        <ReviewSectionHeader detail={detail} />
+      </>}
+      renderItem={({item}) => <ProductReviewRow review={item} />}
+      ListFooterComponent={<ReviewPagination capped={detail.reviews.capped} count={detail.reviews.items.length} failure={reviewPageFailure} loading={loadingMoreReviews} maxLoaded={maxLoadedReviews} nextCursor={detail.reviews.nextCursor} onLoadMore={onLoadMoreReviews} onRestart={onRefresh} />}
     />
-  );
+    <View style={styles.floatingBack}><Pressable accessibilityRole="button" accessibilityLabel="返回市场" onPress={onBack} style={styles.iconAction}><AppIcon name="back" color={colors.ink} size={22} /></Pressable></View>
+    <View style={styles.purchaseBar}>
+      <Pressable accessibilityRole="button" accessibilityLabel="购物车" onPress={onOpenCart} style={styles.cartShortcut}><AppIcon name="cart" color={colors.ink} size={22} /><Text style={styles.factLabel}>购物车</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setSpecificationsOpen(true)} style={styles.purchaseAction}><Text style={styles.retryButtonText}>选择规格 · 加入购物车</Text></Pressable>
+    </View>
+    <ConsumerSheet title="选择规格" visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
+      <FlatList<PublicProductVariant> data={detail.variants.items} keyExtractor={item => item.id} contentContainerStyle={styles.specifications}
+        ListHeaderComponent={<View style={styles.specificationProduct}>{product.coverUrl ? <Image source={{uri:product.coverUrl}} style={styles.specificationImage} /> : null}<View style={styles.summaryCopy}><Text style={styles.productName}>{product.name}</Text><Text style={styles.price}>{formatPrice(product)}</Text></View></View>}
+        renderItem={({item}) => <View style={styles.specificationRow}><PublicProductVariantChoice currency={product.currency} variant={item} disabled={variantLocked || item.stock < 1} selected={productCart.selectedVariantId === item.id} onSelect={() => productCart.selectVariant(item)} /></View>}
+        ListFooterComponent={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />}
+      />
+      <PublicProductCartPanel controller={{...productCart, authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onOpenCart={() => {setSpecificationsOpen(false);onOpenCart();}} onRefreshProduct={onRefresh} product={product} />
+    </ConsumerSheet>
+  </>;
 }
 
 function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail: PublicProductDetailPageView;readonly requestId: string;readonly traceId: string | null }) {
@@ -168,10 +146,10 @@ function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail
       {product.coverUrl
         ? <Image accessibilityLabel={`${product.name}商品图`} source={{ uri: product.coverUrl }} resizeMode="cover" style={styles.heroImage} />
         : <View accessibilityLabel="商品图片待补充" style={styles.heroPlaceholder}><Text style={styles.heroPlaceholderText}>IDO</Text><Text style={styles.heroPlaceholderMeta}>商品图片待补充</Text></View>}
-      <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>真实目录</Text></View>
+
     </View>
     <View style={styles.summaryCard}>
-      <Text selectable style={styles.presentationMeta}>最近匿名商品/评价 GET Request ID：{requestId}{traceId ? ` · Trace ID：${traceId}` : ""}</Text>
+      <></>
       <View style={styles.summaryTop}>
         <View style={styles.summaryCopy}>
           <Text style={styles.eyebrow}>{product.category}{product.customizable ? " · 支持定制" : ""}</Text>
@@ -187,7 +165,7 @@ function ProductDetailOverview({ detail, requestId, traceId }: { readonly detail
       </View>
     </View>
     <View style={styles.sectionCard}>
-      <SectionHeading title="制作与服务" action="服务端信息" />
+      <SectionHeading title="制作与服务"  />
       <Meta label="交付周期" value={`${detail.commerce.deliveryDays.minimum}–${detail.commerce.deliveryDays.maximum} 天`} />
       <Meta label="配送方式" value={shippingLabel(detail)} />
       <Meta label="售后说明" value={detail.commerce.afterSalesSummary || "以订单售后政策为准"} />
@@ -232,8 +210,8 @@ function VariantPagination({ count, total, nextCursor, capped, maxLoaded, loadin
   readonly onRestart: () => void;
 }) {
   const summary = capped
-    ? `当前最多保留前 ${maxLoaded} 个真实规格；重新读取可获取最新排序。`
-    : nextCursor ? `已读取 ${count} / ${total} 个真实规格，服务端仍有后续页面。` : `已读取当前全部 ${count} 个真实规格。`;
+    ? `已显示 ${maxLoaded} 种规格，刷新可查看最新结果。`
+    : nextCursor ? `已显示 ${count} / ${total} 种规格` : "";
   return <View style={styles.variantPagination}>
     <Text accessibilityLiveRegion="polite" style={styles.paginationStatus}>{summary}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
@@ -265,8 +243,8 @@ function ReviewPagination({ count, nextCursor, capped, maxLoaded, loading, failu
   readonly onRestart: () => void;
 }) {
   const summary = capped
-    ? `当前最多保留前 ${maxLoaded} 条真实评价；重新读取可获取最新排序。`
-    : nextCursor ? `已读取 ${count} 条真实评价，服务端仍有后续页面。` : `已读取当前全部 ${count} 条真实评价。`;
+    ? `已显示 ${maxLoaded} 条评价，刷新可查看最新结果。`
+    : nextCursor ? `已显示 ${count} 条评价` : "";
   return <View style={styles.reviewPagination}>
     <Text accessibilityLiveRegion="polite" style={styles.paginationStatus}>{summary}</Text>
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.paginationFailure}>
@@ -311,7 +289,18 @@ function Meta({ label, value }: { readonly label: string; readonly value: string
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  content: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
+  floatingBack: { position: "absolute", left: 8, top: 8 },
+  iconAction: { width: 44, height: 44, borderRadius: radii.pill, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
+  purchaseBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  cartShortcut: { minWidth: 56, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  purchaseAction: { flex: 1, minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", padding: spacing.sm },
+  specificationEntry: { minHeight: 64, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
+  specificationValue: { ...typography.heading, color: colors.ink },
+  specifications: { padding: spacing.md },
+  specificationProduct: { flexDirection: "row", gap: spacing.md, marginBottom: spacing.md, alignItems: "center" },
+  specificationImage: { width: 84, height: 100, borderRadius: radii.sm },
+  specificationRow: { marginBottom: spacing.sm },
   pressed: { opacity: 0.72 },
   stateRoot: { flex: 1, paddingHorizontal: spacing.xl, alignItems: "center", justifyContent: "center" },
   stateMark: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
@@ -320,23 +309,23 @@ const styles = StyleSheet.create({
   stateBody: { ...typography.body, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
   retryButton: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   retryButtonText: { ...typography.label, color: colors.inverse },
-  hero: { height: 300, borderRadius: radii.xl, overflow: "hidden", backgroundColor: colors.softFill, ...shadows.card },
+  hero: { height: 340, marginHorizontal: -spacing.md, overflow: "hidden", backgroundColor: colors.softFill },
   heroImage: { width: "100%", height: "100%" },
   heroPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   heroPlaceholderText: { ...typography.display, color: colors.quiet },
   heroPlaceholderMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
   heroBadge: { position: "absolute", left: spacing.md, top: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.darkGlass },
   heroBadgeText: { ...typography.label, color: colors.inverse },
-  summaryCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
+  summaryCard: { marginTop: spacing.md, paddingVertical: spacing.xs },
   presentationMeta: { ...typography.utility, color: colors.muted, marginBottom: spacing.xs },
   summaryTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   summaryCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { ...typography.label, color: colors.success },
+  eyebrow: { ...typography.small, color: colors.muted },
   productName: { ...typography.title, color: colors.ink, marginTop: spacing.xxs },
   price: { ...typography.heading, color: colors.ink },
   description: { ...typography.body, color: colors.muted, marginTop: spacing.sm },
   factRow: { flexDirection: "row", gap: spacing.xs, marginTop: spacing.md },
-  fact: { flex: 1, minHeight: 70, padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface },
+  fact: { flex: 1, paddingVertical: spacing.xs },
   factLabel: { ...typography.small, color: colors.muted },
   factValue: { ...typography.label, color: colors.ink, marginTop: spacing.xxs },
   sectionCard: { marginTop: spacing.md, padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, ...shadows.card },
