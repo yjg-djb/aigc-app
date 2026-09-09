@@ -19,7 +19,12 @@ Implemented and checked locally:
 - All locally created login test containers were stopped and removed by verified
   container ID, ownership label and pinned image. The public server was unchanged.
 
-**Not yet verified:** 200% text enlargement, Android/iOS keyboard and return
+The integration owner also checked the actual locally rendered form at 375/390/430
+px with 100% and a controlled 200% CSS text enlargement: six checks passed, no
+horizontal overflow, and the login button remained reachable by scrolling.
+This is browser layout evidence, not a physical-device font or keyboard check.
+
+**Not yet verified:** Android/iOS keyboard, OS font scaling and return
 behavior on the physical device, and the theme installed on the public candidate
 identity service. These require the runtime activation in CANDIDATE-UPDATE and
 the new mobile package; this record is not Release-device acceptance.
