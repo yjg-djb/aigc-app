@@ -8,4 +8,6 @@ TypeScript、移动端门禁、staging 绑定、109 项组件交互和 892 项�
 
 固定上传输入：567 文件，10,437,381 字节；[清单](B14-mobile-upload-manifest.json) SHA-256 为 `d3958cbf4831641c911b833c83b9e48b170882b57da596677a4debc32cb2e5e9`。ZIP 为 8,671,509 字节，SHA-256 `97c33698afc5330eef462c3669f4bba7be3cac9a47e452e14c9632886dc53188`。Git 源文件、封装目录及固定 CLI 的复制目录逐文件核对一致。不含服务器源码、凭据、环境文件或签名私钥。
 
-目标保持为现有 EAS `ido_pp/ai-personalization-mobile` 项目、`com.fcztcx.mobile` 应用、`internal-release` Android APK，沿用现有签名和远端递增版本。尚未上传或生成二进制；本记录将在实际构建及核验后更新。
+目标保持为现有 EAS `ido_pp/ai-personalization-mobile` 项目、`com.fcztcx.mobile` 应用、`internal-release` Android APK，沿用现有签名和远端递增版本。固定清单离线检查及 69 项构建/签名守卫测试均通过。
+
+首次上传命令在启动前被自动审批拒绝，理由是先前授权对应 B13 的不同提交与文件范围，尚未明确覆盖本轮 `4614992` 的 567 文件载荷。未发生上传、远端版本递增或构建扣费。已经向用户提出包含本轮源码范围和指定 EAS 目的地的确认；不通过其他命令绕过该拒绝。尚未生成二进制，本记录将在获准构建和静态核验后更新。
