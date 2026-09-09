@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     top: -5,
     right: -6,
     minWidth: 17,
-    height: 17,
+    minHeight: 17,
     borderRadius: 9,
     paddingHorizontal: 4,
     backgroundColor: colors.ink,
