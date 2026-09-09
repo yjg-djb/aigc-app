@@ -3,6 +3,7 @@ from functools import lru_cache
 from app.agents.manager import AgentManager
 from app.agents.presentation import PresentationAgent
 from app.config.settings import get_settings
+from app.image_generation.capture import configured_image_capture
 from app.models.dependencies import get_model_gateway
 from app.presentation.service import PresentationService
 from app.presentation.store import RuntimePresentationTaskStore
@@ -19,6 +20,7 @@ def get_presentation_service() -> PresentationService:
             require_visual_review=settings.presentation_review_required,
             min_fidelity_score=settings.presentation_min_fidelity_score,
             min_aesthetic_score=settings.presentation_min_aesthetic_score,
+            asset_capture=configured_image_capture(),
         )
     )
     return PresentationService(manager, RuntimePresentationTaskStore(get_task_store()))

@@ -109,12 +109,17 @@ class PresentationAsset(BaseModel):
     height: int | None = Field(default=None, gt=0)
     provider: str
     model: str
+    content_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    byte_length: int | None = Field(default=None, ge=1, le=8 * 1024 * 1024)
 
 
 class PresentationAssetReview(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     asset_id: UUID
+    review_id: UUID = Field(default_factory=uuid4)
+    reference_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    content_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     kind: PresentationAssetKind
     reviewed: bool
     passed: bool

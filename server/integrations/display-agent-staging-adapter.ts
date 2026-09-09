@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { requireCreativeAgentId } from "../context/creative-agent-task.ts";
 import { displaySubmissionError,validateDisplaySubmission,type DisplayAgentPort,type DisplayAgentTask,type DisplaySubmission } from "../context/display-agent-submission.ts";
 import { createCreativeAgentRequest } from "./creative-agent-http.ts";
+import type { DisplayAgentResultPort } from "../context/display-agent-result.ts";
 
 const object=(value:unknown):Record<string,unknown>=>value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};
 const enabled=(value:unknown):boolean=>/^(1|true|yes)$/iu.test(String(value||"").trim());
@@ -17,10 +18,10 @@ function task(value:unknown,submission:DisplaySubmission):DisplayAgentTask {
 }
 
 /** Explicit pre-integration adapter for the independent PresentationAgent API. */
-export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetcher:typeof fetch=fetch):DisplayAgentPort {
+export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=process.env,fetcher:typeof fetch=fetch):DisplayAgentPort&DisplayAgentResultPort {
   if(enabled(environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED))fail("AI_ENGINE_TRAFFIC_GATE_INVALID",500);
   if(!enabled(environment.AI_ENGINE_ENABLED))return {submissionScope:null,
-    async preflightSubmission(){fail("AI_ENGINE_DISABLED",503);},async createTask(){return fail("AI_ENGINE_DISABLED",503);},async findSubmission(){return fail("AI_ENGINE_DISABLED",503);}};
+    async preflightSubmission(){fail("AI_ENGINE_DISABLED",503);},async createTask(){return fail("AI_ENGINE_DISABLED",503);},async findSubmission(){return fail("AI_ENGINE_DISABLED",503);},async completedResult(){return fail("AI_ENGINE_DISABLED",503);}};
   const contractVersion=String(environment.AI_ENGINE_CONTRACT_VERSION||"1.0.0"),releaseScope=String(environment.AI_ENGINE_RELEASE_SCOPE||"pre_integration_only");
   const token=String(environment.AI_ENGINE_API_TOKEN||"").trim();
   let base:URL;try{base=new URL(String(environment.AI_ENGINE_BASE_URL||""));}catch{return fail("AI_ENGINE_CONFIGURATION_INVALID",500);}
@@ -34,7 +35,7 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
     if(manifest.contract_version!==contractVersion||manifest.release_scope!==releaseScope||manifest.real_user_traffic_allowed!==false
       ||lookup.version!=="1.0.0"||lookup.durable!==true||lookup.request_digest!=="sha256_raw_http_body")fail("AI_ENGINE_CONTRACT_MISMATCH");
   }
-  async function findSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<DisplayAgentTask|null>{
+  async function readSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<Record<string,unknown>|null>{
     validateDisplaySubmission(submission,submission.userId);
     if(submission.scopeHash!==submissionScope)fail("AI_DISPLAY_SCOPE_CONFLICT");
     signal?.throwIfAborted();await preflightSubmission(signal);
@@ -44,7 +45,11 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
     const row=object(response);
     if(row.operation!=="presentation.create"||row.user_id!==submission.userId||row.project_id!==submission.projectId
       ||row.idempotency_key!==submission.idempotencyKey||row.request_sha256!==submission.requestFingerprint)fail("AI_DISPLAY_RECEIPT_MISMATCH");
-    return task(row.task,submission);
+    task(row.task,submission);
+    return object(row.task);
+  }
+  async function findSubmission(submission:DisplaySubmission,signal?:AbortSignal):Promise<DisplayAgentTask|null>{
+    const row=await readSubmission(submission,signal);return row?task(row,submission):null;
   }
   return {submissionScope,preflightSubmission,
     async createTask(submission){
@@ -59,5 +64,12 @@ export function createDisplayAgentStagingAdapter(environment:NodeJS.ProcessEnv=p
       const found=await findSubmission(submission);
       if(!found||found.taskId!==created.taskId||found.taskVersion<created.taskVersion)return fail("AI_DISPLAY_RECEIPT_MISMATCH");
       return found;
-    },findSubmission};
+    },findSubmission,
+    async completedResult(submission,signal){
+      if(submission.state!=="bound"||!submission.taskId)fail("AI_DISPLAY_RESULT_BINDING_REQUIRED");
+      const row=await readSubmission(submission,signal);
+      if(!row||row.status!=="completed"||Number(row.task_version)<3||typeof row.updated_at!=="string"
+        ||!Number.isFinite(Date.parse(row.updated_at)))return fail("AI_DISPLAY_RESULT_NOT_READY");
+      return {taskId:submission.taskId!,taskVersion:Number(row.task_version),updatedAt:row.updated_at,result:row.result};
+    }};
 }

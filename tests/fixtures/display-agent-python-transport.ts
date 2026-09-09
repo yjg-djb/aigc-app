@@ -25,7 +25,11 @@ export async function displayPythonTransport(python:string){
   if(result.failure)throw Error(`Python bridge request failed: ${String(result.failure)}`);
   return new Response(String(result.body),{status:Number(result.status),headers:{"Content-Type":"application/json"}});
  };
- return {fetcher,drain:()=>send({drain:true}),async close(){
+ const download:typeof fetch=async address=>{
+  const result=await send({image:String(address)});
+  return new Response(Buffer.from(String(result.bytes),"base64"),{headers:{"Content-Type":"image/png"}});
+ };
+ return {fetcher,download,drain:()=>send({drain:true}),async close(){
   const ended=once(child,"exit");child.stdin.end(JSON.stringify({stop:true})+"\n");
   const timer=setTimeout(()=>child.kill(),10000);
   try{const [code]=await ended;if(code!==0)throw Error(`Python bridge cleanup failed: ${stderr}`);}finally{clearTimeout(timer);lines.close();}

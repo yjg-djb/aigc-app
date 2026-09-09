@@ -4,6 +4,7 @@ No listener, credentials from the host, or live model provider is used.
 """
 
 import asyncio
+import base64
 import json
 import os
 import sys
@@ -33,6 +34,7 @@ async def main() -> None:
 
     from app.agents.manager import AgentManager
     from app.agents.presentation import PresentationAgent
+    from app.image_generation.capture import ImageAssetCapture
     from app.main import app
     from app.presentation.dependencies import get_presentation_service
     from app.presentation.service import PresentationService
@@ -40,6 +42,7 @@ async def main() -> None:
     from app.tasks.postgres_store import PostgresTaskStore
     from app.tasks.queue import TaskQueueWorker
     from tests.test_presentation_agent import build_presentation_gateway
+    from tests.test_presentation_capture import png_bytes
 
     schema = "display_bridge_" + uuid4().hex
     engine = create_async_engine(
@@ -57,7 +60,17 @@ async def main() -> None:
 
     gateway, provider = build_presentation_gateway()
     manager = AgentManager()
-    manager.register(PresentationAgent(gateway))
+    capture = ImageAssetCapture(
+        ["https://assets.example"],
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(
+                200,
+                content=png_bytes(str(request.url)),
+                headers={"content-type": "image/png"},
+            )
+        ),
+    )
+    manager.register(PresentationAgent(gateway, asset_capture=capture))
 
     def service() -> PresentationService:
         store = PostgresTaskStore(async_sessionmaker(engine, expire_on_commit=False))
@@ -74,7 +87,11 @@ async def main() -> None:
                 command = json.loads(line)
                 if command.get("stop"):
                     break
-                if command.get("drain"):
+                if command.get("image"):
+                    output = {
+                        "bytes": base64.b64encode(png_bytes(command["image"])).decode()
+                    }
+                elif command.get("drain"):
                     tick = await TaskQueueWorker("display-bridge", service()).run_once()
                     output = {
                         "scanned": tick.scanned,

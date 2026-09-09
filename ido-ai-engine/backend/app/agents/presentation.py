@@ -1,4 +1,5 @@
 import re
+from hashlib import sha256
 from typing import Any, cast
 
 from pydantic import JsonValue
@@ -6,9 +7,11 @@ from pydantic import JsonValue
 from app.agents.base import BaseAgent
 from app.agents.context import AgentContext
 from app.agents.image import normalize_image_assets
+from app.image_generation.capture import ImageAssetCapture
 from app.models.gateway import ModelGateway, ModelGatewayError
 from app.models.types import ModelCapability, ModelRequest
 from app.schemas.creative import ProductRiskTier
+from app.schemas.image_generation import ImageAsset
 from app.schemas.presentation import (
     PresentationAgentInput,
     PresentationAgentOutput,
@@ -77,6 +80,7 @@ class PresentationAgent(BaseAgent):
         min_fidelity_score: float = 0.80,
         min_aesthetic_score: float = 0.80,
         min_presentation_intent_score: float = 0.80,
+        asset_capture: ImageAssetCapture | None = None,
     ) -> None:
         super().__init__(gateway)
         if not 0 <= min_fidelity_score <= 1:
@@ -86,6 +90,7 @@ class PresentationAgent(BaseAgent):
         if not 0 <= min_presentation_intent_score <= 1:
             raise ValueError("min_presentation_intent_score must be between 0 and 1")
         self._require_visual_review = require_visual_review
+        self._asset_capture = asset_capture
         self._min_fidelity_score = min_fidelity_score
         self._min_aesthetic_score = min_aesthetic_score
         self._min_presentation_intent_score = min_presentation_intent_score
@@ -312,6 +317,7 @@ class PresentationAgent(BaseAgent):
         context: AgentContext,
         *,
         auto_refine_count: int,
+        review_url: str | None = None,
     ) -> PresentationAssetReview:
         try:
             response = await self.invoke_model(
@@ -329,7 +335,7 @@ class PresentationAgent(BaseAgent):
                         "was visibly completed."
                     ),
                     parameters={
-                        "image_url": asset.url,
+                        "image_url": review_url or asset.url,
                         "requirements": self._review_requirements(agent_input, asset.kind),
                     },
                     metadata={},
@@ -472,18 +478,13 @@ class PresentationAgent(BaseAgent):
             corrections.append(
                 "match the requested environment, use context, lighting and composition"
             )
-        if (
-            review.product_fidelity_score < min_product_fidelity
-            or review.score < min_overall_score
-        ):
+        if review.product_fidelity_score < min_product_fidelity or review.score < min_overall_score:
             corrections.append(
                 "restore exact product fidelity from the source image and reach the locked "
                 f"minimum fidelity score of {min_product_fidelity:.2f}"
             )
         if review.aesthetic_coherence < min_aesthetic:
-            corrections.append(
-                "improve scene coherence while keeping the source product immutable"
-            )
+            corrections.append("improve scene coherence while keeping the source product immutable")
         correction_text = _normalize_visual_mark_terms("; ".join(corrections)) or (
             "match the source product more exactly in shape, palette, materials and details"
         )
@@ -512,11 +513,38 @@ class PresentationAgent(BaseAgent):
                 context,
                 generation_variant=("initial" if refine_count == 0 else f"refine-{refine_count}"),
             )
+            review_url = asset.url
+            if self._asset_capture is not None:
+                captured = await self._asset_capture.capture(
+                    ImageAsset(
+                        asset_id=asset.asset_id,
+                        url=asset.url,
+                        mime_type=asset.mime_type,
+                        width=asset.width,
+                        height=asset.height,
+                        provider=asset.provider,
+                        model=asset.model,
+                    )
+                )
+                asset = asset.model_copy(
+                    update={
+                        "content_sha256": captured.content_sha256,
+                        "byte_length": captured.byte_length,
+                    }
+                )
+                review_url = captured.review_image.url
             review = await self._review_asset(
                 asset,
                 agent_input,
                 context,
                 auto_refine_count=refine_count,
+                review_url=review_url,
+            )
+            review = review.model_copy(
+                update={
+                    "reference_sha256": sha256(asset.url.encode("utf-8")).hexdigest(),
+                    "content_sha256": asset.content_sha256,
+                }
             )
             if review.passed or refine_count >= agent_input.options.max_auto_refine:
                 return asset, review
@@ -537,9 +565,7 @@ class PresentationAgent(BaseAgent):
             skill_context,
         )
         capability = (
-            agent_input.design_brief.category_capability
-            if agent_input.design_brief
-            else None
+            agent_input.design_brief.category_capability if agent_input.design_brief else None
         )
         contract = capability.professional_contract if capability else None
         needs_high_fidelity_refine = bool(
@@ -547,18 +573,11 @@ class PresentationAgent(BaseAgent):
         )
         if (
             contract
-            and (
-                contract.risk_tier is ProductRiskTier.HIGH_SAFETY
-                or needs_high_fidelity_refine
-            )
+            and (contract.risk_tier is ProductRiskTier.HIGH_SAFETY or needs_high_fidelity_refine)
             and agent_input.options.max_auto_refine < 2
         ):
             agent_input = agent_input.model_copy(
-                update={
-                    "options": agent_input.options.model_copy(
-                        update={"max_auto_refine": 2}
-                    )
-                },
+                update={"options": agent_input.options.model_copy(update={"max_auto_refine": 2})},
                 deep=True,
             )
         design_summary = (

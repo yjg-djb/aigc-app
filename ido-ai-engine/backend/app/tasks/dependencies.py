@@ -44,6 +44,7 @@ def get_task_orchestrator() -> TaskOrchestrator:
             require_visual_review=settings.presentation_review_required,
             min_fidelity_score=settings.presentation_min_fidelity_score,
             min_aesthetic_score=settings.presentation_min_aesthetic_score,
+            asset_capture=configured_image_capture(),
         )
     )
     manager.register(
