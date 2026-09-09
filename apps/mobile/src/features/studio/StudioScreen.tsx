@@ -145,10 +145,10 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         <View style={styles.heroShade} />
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.heroTop}>
-          <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="studio-subject-glyph" />
+          <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
           <View style={styles.heroTopActions}>
-            {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="canvas-angle-glyph" /> : null}
-            <CanvasActionButton label="分享当前预览" onPress={() => setShareVisible(true)} icon="studio-share-glyph" />
+            {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
+            <CanvasActionButton label="分享当前预览" onPress={() => setShareVisible(true)} icon="share" />
           </View>
         </View>
         {generationState === "generated" ? (
@@ -166,7 +166,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
           <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
             </View>}><Image source={primaryWork?.source} style={styles.matchImage} /></CanvasActionButton>
-          <CanvasActionButton hint={zhCN.boundaries.localStudio} label={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} dark icon="studio-confirm-glyph" />
+          <CanvasActionButton hint={zhCN.boundaries.localStudio} label={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} icon="wand" />
         </View>
       <StudioProductMiniCard
         visible={miniCardOpen}

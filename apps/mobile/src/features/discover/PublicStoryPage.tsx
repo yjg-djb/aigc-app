@@ -1,6 +1,6 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { memo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -8,9 +8,8 @@ import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
 import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackView.tsx";
-import { ContentRelatedProducts } from "../content/ContentRelatedProducts.tsx";
+import { RelatedProductsSheet } from "./RelatedProductsSheet";
 import { contentAuthorSummary, PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
-import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy.ts";
 import { usePublicContentActions } from "../content/usePublicContentActions.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
@@ -28,7 +27,6 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
   const [shareVisible, setShareVisible] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
   const reducedMotion = useReducedMotion();
-  const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const actions = usePublicContentActions(content, onContentChange);
   const disabled = actions.mutation.busy || actions.sessionBusy;
   const run = (operation: () => Promise<unknown>) => {
@@ -67,19 +65,8 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
         <View style={styles.productMark}><AppIcon name="cart" color={colors.inverse} size={20} /></View><Text style={styles.relatedText}>{copy.related} · {content.relatedProductIds.length}</Text><AppIcon name="chevron-up" color={colors.inverse} size={18} />
       </Pressable> : null}
     </View>
-    <Modal transparent visible={productMode !== null} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setProductMode(current => current === "full" ? "half" : null)}>
-      <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={() => setProductMode(null)} style={styles.scrim} />
-        <View accessibilityViewIsModal testID={`related-products-${productMode ?? "closed"}`} style={[styles.productsSheet, { height: productMode === "full" ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%" }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={productMode === "full" ? "收起关联商品为半屏" : "展开关联商品为全屏"} accessibilityState={{ expanded: productMode === "full" }} onPress={() => setProductMode(current => current === "full" ? "half" : "full")} style={styles.sheetHandleTarget}><View style={styles.sheetHandle} /></Pressable>
-          <View style={styles.productsHeader}><Text accessibilityRole="header" style={styles.sheetTitle}>{copy.related}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={() => setProductMode(null)} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
-          </View>
-          <ScrollView style={styles.productsScroll} contentContainerStyle={styles.productsContent}>
-            {productMode !== null ? <ContentRelatedProducts showHeading={false} productIds={content.relatedProductIds} onOpenProduct={id => { setProductMode(null); onOpenProduct(id); }} /> : null}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    <RelatedProductsSheet mode={productMode} productIds={content.relatedProductIds} onChangeMode={setProductMode}
+      onClose={() => setProductMode(null)} onOpenProduct={onOpenProduct} />
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
       {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></View> : null}
     </Modal>
@@ -119,11 +106,6 @@ const styles = StyleSheet.create({
   related: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, backgroundColor: colors.darkGlass },
   productMark: { padding: spacing.xs }, relatedText: { ...typography.label, color: colors.inverse, flex: 1 },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  productsSheet: { backgroundColor: colors.canvas, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, width: "100%", maxWidth: 600, alignSelf: "center", overflow: "hidden" },
-  sheetHandleTarget: { position: "absolute", top: 0, zIndex: 1, width: 72, height: touchTargets.minimum, alignSelf: "center", alignItems: "center", paddingTop: spacing.sm },
-  sheetHandle: { width: 36, height: 4, backgroundColor: colors.subduedFill, borderRadius: 2 },
-  productsHeader: { paddingTop: spacing.lg, paddingLeft: spacing.md, paddingRight: spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  productsScroll: { flex: 1, minHeight: 0 }, productsContent: { paddingBottom: spacing.lg },
   sheet: { maxHeight: "80%", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: spacing.lg, paddingBottom: spacing.xl },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, sheetTitle: { ...typography.heading, color: colors.ink, flex: 1 },
   sheetBody: { ...typography.body, color: colors.muted, marginBottom: spacing.md }, close: { minHeight: touchTargets.minimum, minWidth: touchTargets.minimum, justifyContent: "center", alignItems: "center" },

@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, useEffect, type ReactNode } from "react";
 import { act, cleanup, fireEvent, render, renderHook, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PublicContent } from "../src/shared/content/publicContentTypes.ts";
@@ -15,15 +15,19 @@ const boundary = vi.hoisted(() => {
 });
 
 // Render actual TSX and controllers with only the native surface and service boundaries replaced.
-vi.mock("react-native", () => {
+vi.mock("react-native", async importOriginal => {
+  const { Animated } = await importOriginal<typeof import("react-native")>();
   const View = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   return {
-    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View,
+    View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, Animated,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable,
     Image: ({ accessibilityLabel, source }: { accessibilityLabel?: string; source?: { uri?: string } }) => createElement("img", { alt: accessibilityLabel ?? "", src: source?.uri }),
     ActivityIndicator: () => createElement("span", null, "loading"),
-    Modal: ({ visible, children }: { visible?: boolean; children?: ReactNode }) => visible ? createElement("section", { role: "dialog" }, children) : null,
+    Modal: ({ visible, children, onShow }: { visible?: boolean; children?: ReactNode; onShow?: () => void }) => {
+      useEffect(() => { if (visible) onShow?.(); }, [visible]);
+      return visible ? createElement("section", { role: "dialog" }, children) : null;
+    },
     TextInput: ({ value, onChangeText, onSubmitEditing, accessibilityLabel, editable }: { value?: string; onChangeText?: (value: string) => void; onSubmitEditing?: () => void; accessibilityLabel?: string; editable?: boolean }) => createElement("input", { value, disabled: editable === false, "aria-label": accessibilityLabel, onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value), onKeyDown: (event: { key: string }) => { if (event.key === "Enter") onSubmitEditing?.(); } }),
     FlatList: ({ data, renderItem, ListHeaderComponent, ListEmptyComponent, ListFooterComponent }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListEmptyComponent?: ReactNode; ListFooterComponent?: ReactNode }) => createElement("div", null, ListHeaderComponent, data.length ? data.map((item, key) => createElement("div", { key }, renderItem({ item }))) : ListEmptyComponent, ListFooterComponent),
     BackHandler: { addEventListener: (_event: string, callback: () => boolean) => { boundary.back = callback; return { remove: () => { if (boundary.back === callback) boundary.back = null; } }; } },

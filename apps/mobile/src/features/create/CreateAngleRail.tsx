@@ -19,7 +19,7 @@ export function CreateAngleRail({ open, selected, onToggle, onSelect }: {
       </Pressable>)}
     </ScrollView> : null}
     <CanvasActionButton label={open ? copy.closeAngles : copy.angleToggle(copy.angles[selected])}
-      expanded={open} onPress={onToggle} icon="canvas-angle-glyph" />
+      expanded={open} onPress={onToggle} icon="eye" />
   </View>;
 }
 

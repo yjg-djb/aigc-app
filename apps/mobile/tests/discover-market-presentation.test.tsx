@@ -14,7 +14,8 @@ const boundary = vi.hoisted(() => ({
   status: "signed-out", retry: vi.fn(), loadMore: vi.fn(), signIn: vi.fn(), verify: vi.fn(), accept: vi.fn(), like: vi.fn(), save: vi.fn(), follow: vi.fn(),
 }));
 // DOM rendering checks real page composition and event wiring, not native pixels or API acceptance.
-vi.mock("react-native", () => {
+vi.mock("react-native", async importOriginal => {
+  const { Animated } = await importOriginal<typeof import("react-native")>();
   function View({ children, testID, onLayout }: { children?: ReactNode; testID?: string; onLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void }) {
     useEffect(() => { onLayout?.({ nativeEvent: { layout: { height: 640 } } }); }, [onLayout]);
     return createElement("div", { "data-testid": testID }, children);
@@ -25,8 +26,11 @@ vi.mock("react-native", () => {
   function FlatList({ data, renderItem, ListHeaderComponent, ListFooterComponent, pagingEnabled }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListFooterComponent?: ReactNode; pagingEnabled?: boolean }) {
     return createElement("div", { "data-testid": pagingEnabled ? "paged-feed" : "catalog-list" }, ListHeaderComponent, data.map((item, i) => createElement("div", { key: i }, renderItem({ item }))), ListFooterComponent);
   }
-  return { View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList,
-    Modal: ({ visible, children }: { visible?: boolean; children?: ReactNode }) => visible ? createElement("section", null, children) : null,
+  return { View, SafeAreaView: View, ScrollView: View, Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children), Pressable, FlatList, Animated,
+    Modal: ({ visible, children, onShow }: { visible?: boolean; children?: ReactNode; onShow?: () => void }) => {
+      useEffect(() => { if (visible) onShow?.(); }, [visible]);
+      return visible ? createElement("section", null, children) : null;
+    },
     Image: ({ accessibilityLabel }: { accessibilityLabel?: string }) => createElement("img", { alt: accessibilityLabel ?? "" }),
     TextInput: ({ value, onChangeText, accessibilityLabel }: { value: string; onChangeText: (value: string) => void; accessibilityLabel?: string }) => createElement("input", { value, "aria-label": accessibilityLabel, onChange: (event: { target: { value: string } }) => onChangeText(event.target.value) }),
     ActivityIndicator: () => createElement("span", null, "loading"), useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),

@@ -1,0 +1,27 @@
+import { Image } from "react-native";
+import { colors } from "../theme/tokens";
+
+// Lucide vectors compiled at 1x/2x/3x; see assets/control-outline/README.md.
+const assets = {
+  layers: require("../../../assets/control-outline/layers.png"),
+  check: require("../../../assets/control-outline/check.png"),
+  sliders: require("../../../assets/control-outline/sliders-horizontal.png"),
+  eye: require("../../../assets/control-outline/eye.png"),
+  user: require("../../../assets/control-outline/user-round.png"),
+  share: require("../../../assets/control-outline/share-2.png"),
+  wand: require("../../../assets/control-outline/wand-sparkles.png"),
+  send: require("../../../assets/control-outline/send.png"),
+  search: require("../../../assets/control-outline/search.png"),
+  trash: require("../../../assets/control-outline/trash-2.png"),
+  back: require("../../../assets/control-outline/chevron-left.png"),
+  payment: require("../../../assets/control-outline/credit-card.png"),
+  package: require("../../../assets/control-outline/package.png"),
+  truck: require("../../../assets/control-outline/truck.png"),
+  review: require("../../../assets/control-outline/message-square.png"),
+  refund: require("../../../assets/control-outline/rotate-ccw.png"),
+} as const;
+export type OutlineIconName = keyof typeof assets;
+export function OutlineIcon({ name, size = 24, color = colors.ink }: { name: OutlineIconName; size?: number; color?: string }) {
+  return <Image accessible={false} importantForAccessibility="no-hide-descendants" source={assets[name]}
+    resizeMode="contain" style={{ width: size, height: size, tintColor: color }} />;
+}

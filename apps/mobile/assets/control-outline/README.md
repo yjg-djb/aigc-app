@@ -1,0 +1,13 @@
+# Outline controls
+
+These transparent controls replace the low-resolution order/history exports and the ring-backed canvas controls in the September 9 Android review. Source geometry comes from the repository's existing `lucide-react` 0.487.0 dependency. Every icon uses the same 24×24 viewBox, 2-unit rounded stroke, and 1×/2×/3× density exports. No background, shadow, badge or button frame is baked into these images.
+
+Run `apps/mobile/scripts/export-outline-icons.mjs` with the desktop runtime's `sharp` available on `NODE_PATH` to regenerate. SVGs remain the editable source representation; React Native selects bundled density-specific PNGs through the existing Image component. No mobile runtime dependency was added. Original Figma exports and their provenance remain intact.
+
+Controls: layers / bare check / horizontal sliders / eye for creation; user / sharing nodes / magic wand for studio; paper plane for sending; standard magnifying glass / trash / chevron for headers; credit card / package / truck / message / return arrow for orders. The studio product thumbnail and its count badge are unchanged.
+
+Lucide license (ISC): Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

@@ -15,6 +15,7 @@ import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon";
 import { CommerceReadStateView } from "../commerce/CommerceReadStateView.tsx";
 import { useCommerceOrders } from "../commerce/useCommerceReads.ts";
 
@@ -22,14 +23,14 @@ const copy = zhCN.entries.orders;
 
 const statusEntries: readonly {
   id: Exclude<CommerceOrderFilter, "all"> | "after_sales" | "pending_review";
-  icon: number;
+  icon: OutlineIconName;
   label: string;
 }[] = [
-  { id: "pending_payment", label: "待支付", icon: require("../../../assets/order-payment.png") },
-  { id: "pending_shipment", label: "待发货", icon: require("../../../assets/order-shipment.png") },
-  { id: "pending_receipt", label: "待收货", icon: require("../../../assets/order-receipt.png") },
-  { id: "pending_review", label: consumerPages.orders.pendingReview, icon: require("../../../assets/order-review.png") },
-  { id: "after_sales", label: "退款/售后", icon: require("../../../assets/order-after-sales.png") },
+  { id: "pending_payment", label: "待支付", icon: "payment" },
+  { id: "pending_shipment", label: "待发货", icon: "package" },
+  { id: "pending_receipt", label: "待收货", icon: "truck" },
+  { id: "pending_review", label: consumerPages.orders.pendingReview, icon: "review" },
+  { id: "after_sales", label: "退款/售后", icon: "refund" },
 ] as const;
 
 type OrderCenterScreenProps = {
@@ -141,7 +142,7 @@ function OrderCenterContent({ orders, hasMore, loadingMore, loadMoreFailure, onA
               style={({ pressed }) => [styles.statusEntry, selected && styles.statusEntrySelected, pressed && styles.pressed]}
             >
               <View style={styles.iconZone}>
-                <Image accessible={false} source={entry.icon} style={styles.statusIcon} />
+                <OutlineIcon name={entry.icon} />
                 {entry.id === "pending_payment" && count > 0 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.badge}><Text style={styles.badgeText}>{count > 9 ? "9+" : count}</Text></View> : null}
               </View>
               <Text numberOfLines={2} style={[styles.statusLabel, selected && styles.statusLabelSelected]}>{entry.label}</Text>
@@ -222,7 +223,6 @@ const styles = StyleSheet.create({
   statusEntry: { flex: 1, minWidth: 0, minHeight: 88, paddingVertical: spacing.xs, borderRadius: radii.md, alignItems: "center", justifyContent: "center" },
   statusEntrySelected: { backgroundColor: colors.raisedSurface },
   iconZone: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  statusIcon: { width: 24, height: 24, resizeMode: "contain" },
   badge: { position: "absolute", top: 2, right: 1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.surface },
   badgeText: { color: colors.inverse, fontSize: 9, lineHeight: 11, fontWeight: "900" },
   statusLabel: { ...typography.label, color: colors.secondaryInk, marginTop: 1, textAlign: "center" },

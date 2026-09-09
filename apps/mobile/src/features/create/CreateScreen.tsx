@@ -176,12 +176,12 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
           <View style={styles.heroTop}>
-            <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="canvas-template-glyph" />
-            <CanvasActionButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} dark icon="canvas-confirm-glyph" />
+            <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
+            <CanvasActionButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} icon="check" />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
-              <CanvasActionButton label="产品属性" onPress={() => setPanel("attributes")} icon="canvas-attributes-glyph" />
+              <CanvasActionButton label="产品属性" onPress={() => setPanel("attributes")} icon="sliders" />
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />

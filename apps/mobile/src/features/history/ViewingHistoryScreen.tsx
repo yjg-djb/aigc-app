@@ -17,11 +17,9 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 
 const copy = zhCN.entries.history;
-const backIcon = require("../../../assets/history-back.png");
-const searchIcon = require("../../../assets/history-search.png");
-const clearIcon = require("../../../assets/history-clear.png");
 
 type HistoryPrimary = keyof typeof copy.primary;
 type HistoryCompletion = keyof typeof copy.completion;
@@ -127,15 +125,15 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenConte
     <View style={styles.screen}>
       <View style={styles.header}>
         <Pressable accessibilityLabel={state.searchVisible || state.query ? "关闭搜索" : "返回我的"} accessibilityRole="button" hitSlop={touchTargets.compactHeaderHitSlop} onPress={handleBack} style={({ pressed }) => [styles.headerAction, styles.backAction, pressed && styles.pressed]}>
-          <Image accessible={false} source={backIcon} style={styles.headerIcon} />
+          <OutlineIcon name="back" />
         </Pressable>
         <Text accessibilityRole="header" style={styles.headerTitle}>{copy.title}</Text>
         <View style={styles.headerActions}>
           <Pressable accessibilityLabel={state.searchVisible ? "关闭观看历史搜索" : "搜索观看历史"} accessibilityRole="button" accessibilityState={{ expanded: state.searchVisible }} onPress={() => state.searchVisible ? closeSearch() : updateState({ searchVisible: true })} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
-            <Image accessible={false} source={searchIcon} style={styles.headerIcon} />
+            <OutlineIcon name="search" />
           </Pressable>
           <Pressable accessibilityHint="打开确认后清空当前设备上的记录" accessibilityLabel={copy.clearAction} accessibilityRole="button" accessibilityState={{ disabled: cleared }} disabled={cleared} onPress={() => setClearVisible(true)} style={({ pressed }) => [styles.headerAction, cleared && styles.disabled, pressed && styles.pressed]}>
-            <Image accessible={false} source={clearIcon} style={styles.headerIcon} />
+            <OutlineIcon name="trash" />
           </Pressable>
         </View>
       </View>
@@ -239,11 +237,10 @@ function HistorySection({ entries, section, cardWidth, onOpen }: { entries: read
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   header: { minHeight: 56, padding: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center" },
-  headerTitle: { fontSize: 18, lineHeight: 26, color: colors.ink, fontWeight: "800", flex: 1, minWidth: 0, textAlign: "center" },
+  headerTitle: { fontSize: 18, lineHeight: 26, color: colors.ink, fontWeight: "800", flex: 1, minWidth: 0, textAlign: "left" },
   headerActions: { flexDirection: "row", alignItems: "center" },
   headerAction: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   backAction: { marginRight: spacing.xs },
-  headerIcon: { width: 24, height: 24, resizeMode: "contain" },
   searchRow: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   searchInput: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },
   cancelSearch: { minWidth: 52, minHeight: touchTargets.minimum, marginLeft: spacing.xs, alignItems: "center", justifyContent: "center" },

@@ -2,6 +2,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../theme/tokens";
+import { OutlineIcon } from "./OutlineIcon";
 
 export function SoftCard({ children, style }: PropsWithChildren<{ style?: object }>) {
   return <View style={[styles.card, style]}>{children}</View>;
@@ -33,12 +34,7 @@ export function SectionHeading({ title, action }: { title: string; action?: stri
 }
 
 export function SearchGlyph({ color = colors.muted }: { color?: string }) {
-  return (
-    <View style={styles.searchGlyph}>
-      <View style={[styles.searchCircle, { borderColor: color }]} />
-      <View style={[styles.searchHandle, { backgroundColor: color }]} />
-    </View>
-  );
+  return <OutlineIcon name="search" color={color} size={20} />;
 }
 
 export function Surface({ children }: PropsWithChildren) {
@@ -95,9 +91,6 @@ const styles = StyleSheet.create({
   sectionHeading: { minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionTitle: { ...typography.heading, color: colors.ink },
   sectionAction: { ...typography.label, color: colors.muted, backgroundColor: colors.softFill, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  searchGlyph: { width: 18, height: 18 },
-  searchCircle: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5 },
-  searchHandle: { position: "absolute", left: 10, top: 10, width: 7, height: 1.5, transform: [{ rotate: "45deg" }] },
   legacySectionTitle: { marginTop: spacing.xl, marginBottom: spacing.md },
   eyebrow: { ...typography.label, color: colors.muted, marginBottom: 2 },
   reservedAction: { minHeight: 54, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
