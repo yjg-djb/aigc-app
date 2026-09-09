@@ -17,7 +17,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & PrivateObjectCleaner & { close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
@@ -103,6 +103,7 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
   return Object.freeze({
     storageIdentity,
     close: () => client.destroy(),
+    preflight: (signal: AbortSignal) => bounded(signal, privacy),
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity);
       keyMetadata(key);
