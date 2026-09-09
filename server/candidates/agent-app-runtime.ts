@@ -40,6 +40,8 @@ import { createAgentAppTaskService } from "../orchestration/agent-app-task-servi
 import { createAgentAppTaskWorker } from "../orchestration/agent-app-task-worker.ts";
 import { createAgentAppCandidateRoutes } from "../api/routes/agent-app-candidate-routes.ts";
 import { createPrivateResultCandidateRoutes } from "../api/routes/ai-private-result-candidate-routes.ts";
+import type { AgentMediaAccess } from "../context/agent-app-media.ts";
+import { createAgentMediaRoutes } from "../api/routes/agent-app-media-routes.ts";
 
 export interface AgentAppRuntimeOptions {
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
@@ -47,6 +49,8 @@ export interface AgentAppRuntimeOptions {
   readonly display: DisplayAgentPort & DisplayAgentResultPort; readonly displayArtifacts: DisplayResultArtifactPort;
   readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
+  readonly media?: AgentMediaAccess;
+  readonly pruneMediaGrants?: () => Promise<number>;
   authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
 }
 
@@ -116,13 +120,14 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   let running = false;
   return Object.freeze({ service,
     routes: [createAgentAppCandidateRoutes({ authenticate: options.authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
-      createPrivateResultCandidateRoutes({ authenticate: options.authenticate, service: privateResults })],
+      createPrivateResultCandidateRoutes({ authenticate: options.authenticate, service: privateResults }),
+      ...(options.media ? [createAgentMediaRoutes({ authenticate: options.authenticate, media: options.media })] : [])],
     // The host must use this instance for its remaining generic work when activating the candidate.
     genericGenerations: createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true }),
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal)]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), options.pruneMediaGrants?.()]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

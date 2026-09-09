@@ -34,7 +34,7 @@ export function createDisplayAgentPreparationService(confirmations:DisplayPrepar
       const asset=record.design_asset;
       if(!asset||typeof asset!=="object"||!("sha256" in asset)||asset.sha256!==authorized.sha256
         ||!("mime_type" in asset)||asset.mime_type!==authorized.contentType)throw unavailable();
-      let model:Readonly<{url:string}>|null=null;
+      let model:Readonly<{url:string;expiresAt?:string}>|null=null;
       if(chosenModel){model=await models.resolve(userId,chosenModel);signal?.throwIfAborted();if(!model)throw unavailable();}
       captureDisplayAgentCommand({userId,projectId,selection:chosen,confirmedRecordJson:original.recordJson,modelReferenceUrl:model?.url});
       // Recheck after media resolution; preparation cannot revive a deleted source.
@@ -46,7 +46,13 @@ export function createDisplayAgentPreparationService(confirmations:DisplayPrepar
       if(!latest||latest.userId!==userId||latest.projectId!==projectId||latest.generationId!==generationId
         ||displayConfirmationSnapshot(latest.recordJson)!==displayConfirmationSnapshot(original.recordJson))throw unavailable();
       // Use the final authorized reference, not one that may have expired while resolving media.
-      return captureDisplayAgentCommand({userId,projectId,selection:chosen,confirmedRecordJson:latest.recordJson,modelReferenceUrl:model?.url});
+      const command=captureDisplayAgentCommand({userId,projectId,selection:chosen,confirmedRecordJson:latest.recordJson,modelReferenceUrl:model?.url});
+      if(model?.expiresAt!==undefined){
+        const expiry=Date.parse(model.expiresAt);
+        if(!Number.isFinite(expiry)||expiry<=Date.now())throw unavailable();
+        return Object.freeze({...command,designReferenceExpiresAt:new Date(Math.min(expiry,Date.parse(command.designReferenceExpiresAt))).toISOString()});
+      }
+      return command;
     },
   };
 }

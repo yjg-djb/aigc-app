@@ -10,6 +10,7 @@ import { loadAgentAppResourceConfiguration } from "../../server/candidates/agent
 import { agentAppHostEnvironment } from "../fixtures/agent-app-host.ts";
 import { agentAppResourceFixture } from "../fixtures/agent-app-resources.ts";
 import { agentAppPythonTransport } from "../fixtures/agent-app-python-transport.ts";
+import { createPostgresAgentMediaRepository } from "../../server/storage/postgres/agent-app-media-repository.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL, python = process.env.AGENT_APP_TEST_PYTHON;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -22,13 +23,12 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
   let environment: Record<string, string>;
   const services: AgentAppExternalServices = {
     review: { async preflight() {}, async review(meta, bytes) { return { decision: "allow", sha256: createHash("sha256").update(bytes).digest("hex"), reviewId: randomUUID(), policyVersion: "synthetic-only" }; } },
-    issuer: { async preflight() {}, async issue(record) { return { url: "https://assets.example/design.png", expiresAt: record.expiresAt }; } },
-    models: { async preflight() {}, async resolve() { return { url: "https://assets.example/model.png" }; } },
   };
   async function boot() {
     host = await startConfiguredAgentAppHost({ environment: { ...fixture.environment, ...environment }, services,
       transports: { ...fixture.transports, agent: upstream.fetcher, artifacts: upstream.download }, logger });
     await vi.waitFor(() => expect(host!.snapshot().status).toBe("ready"), { timeout: 10000 });
+    await upstream.mediaPort(host.address.port); await upstream.queues(true);
   }
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
@@ -37,8 +37,9 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     fixture = agentAppResourceFixture(connection);
     const config = loadAgentAppResourceConfiguration(fixture.environment);
     const policy = { provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const };
-    environment = { ...agentAppHostEnvironment({ creative: { ...policy, scopeHash: config.creative.scopeHash }, display: { ...policy, scopeHash: config.display.scopeHash, provider: "presentation-agent", credits: 2, priceVersion: "synthetic-display-v1" } }), AGENT_APP_WORKER_STALE_MS: "30000" };
-    upstream = await agentAppPythonTransport(python!, schema); await boot();
+    environment = { ...agentAppHostEnvironment({ creative: { ...policy, scopeHash: config.creative.scopeHash }, display: { ...policy, scopeHash: config.display.scopeHash, provider: "presentation-agent", credits: 2, priceVersion: "synthetic-display-v1" } }), AGENT_APP_WORKER_STALE_MS: "30000",
+      AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "3600000" };
+    upstream = await agentAppPythonTransport(python!, schema, false); await boot();
   }, 60000);
   afterAll(async () => {
     await host?.shutdown(); await upstream?.close(); fixture?.close(); await database?.close();
@@ -57,12 +58,19 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect(response.status, await response.clone().text()).toBe(202); return input;
   }
   let source: Awaited<ReturnType<typeof task>>;
+  async function approveModel() {
+    const repository = createPostgresAgentMediaRepository(database), id = randomUUID();
+    await repository.approveModel({ id, title: "Synthetic model reference", approvalRef: "synthetic-only", source: await repository.source(userId, source.id) });
+    return id;
+  }
   it("runs the independent original workflows and verifies signed identity, distinct images and one settlement", async () => {
-    expect(diagnoseAgentAppResourceFactory({ environment: fixture.environment, services })).toEqual({ ready: true, issues: [] });
+    expect(diagnoseAgentAppResourceFactory({ environment: { ...fixture.environment, ...environment }, services })).toEqual({ ready: true, issues: [] });
     const input = await create(); source = await completed(input.idempotencyKey);
     expect(source.assets).toHaveLength(1); expect(source.design.taskVersion).toBeGreaterThanOrEqual(3);
     const confirmation = await request(`/api/ai/agent-tasks/${source.id}/confirm`, { ...source.design, idempotencyKey: randomUUID() }); expect(confirmation.status).toBe(200);
-    const display = { idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-display-v1", input: { projectId, modelId: randomUUID(), selection: {
+    const modelId = await approveModel();
+    expect((await (await request("/api/ai/system-models")).json()).models).toEqual([{ id: modelId, title: "Synthetic model reference", contentPath: `/api/ai/system-models/${modelId}/content` }]);
+    const display = { idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-display-v1", input: { projectId, modelId, selection: {
       confirmationId: (await confirmation.json()).confirmationId, sourceTaskId: source.design.taskId, sourceTaskVersion: source.design.taskVersion, identityFingerprintSha256: source.design.identitySha256,
       outputs: ["model_display", "scene"], scene: "雪地" } } };
     expect((await request("/api/ai/agent-tasks/display", display)).status).toBe(202);
@@ -74,18 +82,23 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     }
     expect(new Set(hashes).size).toBe(2);
     expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3 });
+    const references = (await upstream.stats()).reference_reads as string[];
+    expect(references.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(references)).toEqual(new Set([(await createPostgresAgentMediaRepository(database).source(userId, source.id)).sha256]));
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain("access_token=");
     expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual({ reserved_credits: 0, lifetime_charged_credits: 3 });
     const forged = fixture.token(userId).slice(0, -16) + "a".repeat(16);
     expect((await fetch(`http://127.0.0.1:${host!.address.port}/api/ai/agent-tasks/policies`, { headers: { Authorization: `Bearer ${forged}` } })).status).toBe(401);
   }, 60000);
   it("restarts both processes with original completed tasks and keeps deleted private access revoked", async () => {
     const original = source.id; await host!.shutdown(); await upstream.close();
-    upstream = await agentAppPythonTransport(python!, schema); await boot();
+    upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     expect((await task(original)).state).toBe("completed");
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0 });
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
+    expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);
     await host!.shutdown(); await boot(); expect((await request(source.assets[0].contentPath)).status).toBe(404);
   }, 30000);
   it("recovers a lost creative POST receipt from durable Python storage after both process restarts", async () => {
@@ -93,20 +106,20 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     const input = await create();
     await expect.poll(async () => (await upstream.stats()).creative_posts, { timeout: 10000 }).toBe(1);
     await host!.shutdown(); await upstream.close();
-    upstream = await agentAppPythonTransport(python!, schema); await boot();
+    upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     const result = await completed(input.idempotencyKey, 45000); source = result; expect(result.billing.state).toBe("charged");
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, provider_calls: 1 });
     expect((await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks where operation='production.create'`)).rows[0]).toEqual({ total: 2 });
   }, 60000);
   it("recovers a lost display receipt through its own scoped lookup without a second presentation POST", async () => {
     const confirmation = await request(`/api/ai/agent-tasks/${source.id}/confirm`, { ...source.design, idempotencyKey: randomUUID() }); expect(confirmation.status).toBe(200);
-    const input = { idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-display-v1", input: { projectId, modelId: randomUUID(), selection: {
+    const input = { idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-display-v1", input: { projectId, modelId: await approveModel(), selection: {
       confirmationId: (await confirmation.json()).confirmationId, sourceTaskId: source.design.taskId, sourceTaskVersion: source.design.taskVersion,
       identityFingerprintSha256: source.design.identitySha256, outputs: ["model_display", "scene"], scene: "雪地" } } };
     await upstream.queues(false); upstream.controls.loseDisplay = true;
     expect((await request("/api/ai/agent-tasks/display", input)).status).toBe(202);
     await expect.poll(async () => (await upstream.stats()).display_posts, { timeout: 10000 }).toBe(1);
-    await host!.shutdown(); await upstream.close(); upstream = await agentAppPythonTransport(python!, schema); await boot();
+    await host!.shutdown(); await upstream.close(); upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     const result = await completed(input.idempotencyKey, 45000); expect(result.assets).toHaveLength(2); expect(result.billing.state).toBe("charged");
     expect(await upstream.stats()).toMatchObject({ display_posts: 0, provider_calls: 2 });
     expect((await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks where operation='presentation.create'`)).rows[0]).toEqual({ total: 2 });

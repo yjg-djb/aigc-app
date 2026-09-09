@@ -48,6 +48,7 @@ export async function agentAppPythonTransport(python: string, schema: string, qu
   };
   let closing: Promise<void> | undefined;
   return { fetcher, download, controls, stats: () => command({}), queues: (enabled: boolean) => command({ queues: enabled }),
+    mediaPort: (value: number) => command({ media_port: value }),
     close() { return closing ??= (async () => {
       if (!ended) child.stdin.end(JSON.stringify({ stop: true }) + "\n");
       const timer = setTimeout(() => child.kill(), 10000);

@@ -9,14 +9,15 @@ import { displayAgentReviewCandidateMigration } from "../storage/postgres/displa
 import { agentAppTaskCandidateMigration } from "../storage/postgres/agent-app-task-candidate.ts";
 import { agentAppTerminationCandidateMigration } from "../storage/postgres/agent-app-termination-candidate.ts";
 import { agentAppFailureCandidateMigration } from "../storage/postgres/agent-app-failure-candidate.ts";
+import { agentAppMediaCandidateMigration } from "../storage/postgres/agent-app-media-candidate.ts";
 
 /** Installation input for the migration owner. The HTTP host only verifies it. */
 export const agentAppRuntimeMigrations = Object.freeze([
   ...privateOperationsRuntimeMigrations, confirmedDesignCandidateMigration, displayAgentSubmissionCandidateMigration,
   displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration,
-  agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration, agentAppFailureCandidateMigration,
+  agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration, agentAppFailureCandidateMigration, agentAppMediaCandidateMigration,
 ]);
-export const AGENT_APP_SCHEMA = agentAppFailureCandidateMigration.id;
+export const AGENT_APP_SCHEMA = agentAppMediaCandidateMigration.id;
 
 export async function verifyAgentAppSchema(database: Database): Promise<void> {
   try {

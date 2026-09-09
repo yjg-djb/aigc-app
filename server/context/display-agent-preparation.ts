@@ -10,7 +10,7 @@ export interface DisplayPreparationRepository {
 }
 export interface DisplayModelResolver {
   /** Resolve an approved system model or owned photo by ID, never a client URL. */
-  resolve(userId:string,modelId:string):Promise<{readonly url:string}|null>;
+  resolve(userId:string,modelId:string):Promise<{readonly url:string;readonly expiresAt?:string}|null>;
 }
 export interface DisplayDesignAssetIssuer {
   /** Must issue a bounded, upstream-readable reference to this exact private object.

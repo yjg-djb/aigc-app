@@ -71,6 +71,16 @@ function preparation(){
   return {source,result,resolve,authorize,model,options,service:createDisplayAgentPreparationService({resolve},{authorize},{resolve:model})};
 }
 describe("owned display preparation",()=>{
+  it("bounds dispatch by the earlier model capability expiry",async()=>{
+    const h=preparation(),expiresAt=new Date(h.options.now+60000).toISOString();
+    const service=createDisplayAgentPreparationService({resolve:h.resolve},{authorize:h.authorize},{async resolve(){return {url:h.options.modelReferenceUrl,expiresAt};}});
+    expect((await service.prepare(id,other,h.options.selection,id)).designReferenceExpiresAt).toBe(expiresAt);
+  });
+  it.each(["invalid","2026-09-09T00:00:00Z"])("refuses a model capability with unusable expiry %s",async expiresAt=>{
+    const h=preparation();
+    const service=createDisplayAgentPreparationService({resolve:h.resolve},{authorize:h.authorize},{async resolve(){return {url:h.options.modelReferenceUrl,expiresAt};}});
+    await expect(service.prepare(id,other,h.options.selection,id)).rejects.toMatchObject({code:"AI_DISPLAY_DESIGN_UNAVAILABLE"});
+  });
   it("resolves selected model by ID and checks source access again before returning",async()=>{
     const h=preparation(),result=await h.service.prepare(id,other,h.options.selection,id);
     expect(JSON.parse(result.body).options.model_reference_url).toBe(h.options.modelReferenceUrl);

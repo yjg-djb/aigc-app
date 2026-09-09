@@ -5,6 +5,7 @@ The parent owns the unique test schema, preserving it across explicit process re
 """
 
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import socket
 import sys
 from contextlib import AsyncExitStack
 from pathlib import Path
+from urllib.parse import urlsplit
 
 BACKEND = Path(__file__).resolve().parents[2] / "ido-ai-engine" / "backend"
 
@@ -88,7 +90,30 @@ async def main() -> None:
             )
         ),
     )
-    provider = ProductionImageProvider()
+    media_port = 0
+    reference_reads = []
+
+    class ReferenceReadingProvider(ProductionImageProvider):
+        async def generate(self, request):
+            for reference in request.parameters.get("reference_images", []):
+                parsed = urlsplit(reference)
+                if (
+                    parsed.scheme != "https"
+                    or parsed.netloc != "media.synthetic.invalid"
+                    or parsed.path != "/api/ai/agent-media/content"
+                    or not media_port
+                ):
+                    raise ValueError("explicit fixture media gateway required")
+                # Actual cross-process HTTP; HTTPS-to-loopback mapping is test-only.
+                async with httpx.AsyncClient(trust_env=False, follow_redirects=False) as client:
+                    response = await client.get(
+                        f"http://127.0.0.1:{media_port}{parsed.path}?{parsed.query}", timeout=5
+                    )
+                    response.raise_for_status()
+                    reference_reads.append(hashlib.sha256(response.content).hexdigest())
+            return await super().generate(request)
+
+    provider = ReferenceReadingProvider()
     gateway = ModelGateway()
     gateway.register(provider)
     gateway.register(ProductionVisionProvider())
@@ -154,12 +179,23 @@ async def main() -> None:
             item = json.loads(line)
             if item.get("stop"):
                 break
+            if "media_port" in item:
+                media_port = item["media_port"]
+                if not isinstance(media_port, int) or not 1 <= media_port <= 65535:
+                    raise ValueError("invalid fixture media port")
             if "queues" in item:
                 await queues.aclose()
                 if item["queues"]:
                     await start_queues()
             print(
-                json.dumps({"id": item["id"], **counters, "provider_calls": len(provider.calls)}),
+                json.dumps(
+                    {
+                        "id": item["id"],
+                        **counters,
+                        "provider_calls": len(provider.calls),
+                        "reference_reads": reference_reads,
+                    }
+                ),
                 flush=True,
             )
     finally:

@@ -10,12 +10,32 @@ const policy = { provider: "synthetic", model: "synthetic", credits: 1, priceVer
 const services: AgentAppExternalServices = {
   review: { preflight: vi.fn(async () => {}), review: vi.fn() }, issuer: { preflight: vi.fn(async () => {}), issue: vi.fn() }, models: { preflight: vi.fn(async () => {}), resolve: vi.fn() },
 };
+const gatewayEnvironment = () => ({ ...fixture.environment, AGENT_APP_MEDIA_MODE: "private-gateway", AGENT_APP_MEDIA_ORIGIN: "https://media.synthetic.invalid", AGENT_APP_MEDIA_TTL_MS: "300000" });
 function configuration() {
   const input = loadAgentAppResourceConfiguration(fixture.environment);
   return loadAgentAppHostConfiguration(agentAppHostEnvironment({ creative: { ...policy, scopeHash: input.creative.scopeHash }, display: { ...policy, scopeHash: input.display.scopeHash } }));
 }
 afterAll(() => fixture.close());
 describe("Agent App explicit deployment resources", () => {
+  it("assembles the private media gateway only with explicit configuration and still requires actual review", async () => {
+    expect(diagnoseAgentAppResourceFactory({ environment: gatewayEnvironment(), services: { review: services.review } })).toEqual({ ready: true, issues: [] });
+    expect(diagnoseAgentAppResourceFactory({ environment: gatewayEnvironment(), services: {} }).issues).toEqual([{ component: "review", code: "SERVICE_ADAPTER_REQUIRED" }]);
+    expect(diagnoseAgentAppResourceFactory({ environment: gatewayEnvironment(), services }).ready).toBe(false);
+    const resources = await createAgentAppResourceFactory({ environment: gatewayEnvironment(), services: { review: services.review }, transports: fixture.transports })(configuration());
+    try { expect(resources.media).toBeDefined(); expect(resources.pruneMediaGrants).toBeTypeOf("function"); }
+    finally { await resources.close(); }
+  });
+  it.each([
+    ["AGENT_APP_MEDIA_MODE", "true"], ["AGENT_APP_MEDIA_ORIGIN", "http://media.invalid"], ["AGENT_APP_MEDIA_ORIGIN", "https://user:DO_NOT_LEAK@media.invalid"],
+    ["AGENT_APP_MEDIA_ORIGIN", "https://media.invalid/path"], ["AGENT_APP_MEDIA_ORIGIN", "https://media.invalid?secret=DO_NOT_LEAK"],
+    ["AGENT_APP_MEDIA_ORIGIN", "https://media.invalid#fragment"], ["AGENT_APP_MEDIA_TTL_MS", "59999"], ["AGENT_APP_MEDIA_TTL_MS", "3600001"],
+    ["AGENT_APP_MEDIA_TTL_MS", "6e4"], ["AGENT_APP_MEDIA_TTL_MS", ""],
+  ])("refuses invalid gateway %s without falling back to injected placeholder services", (key, value) => {
+    const options = { environment: { ...gatewayEnvironment(), [key]: value }, services: { review: services.review } };
+    expect(diagnoseAgentAppResourceFactory(options)).toEqual({ ready: false, issues: [{ component: "issuer", code: "MEDIA_CONFIGURATION_REQUIRED" }] });
+    expect(JSON.stringify(diagnoseAgentAppResourceFactory(options))).not.toContain("DO_NOT_LEAK");
+    expect(() => createAgentAppResourceFactory(options)).toThrow();
+  });
   it("reports every missing component without echoing input values or allocating network resources", () => {
     expect(diagnoseAgentAppResourceFactory({ environment: {}, services: {} })).toEqual({ ready: false, issues: [
       ...["database", "identity", "creative", "display", "artifacts", "storage"].map(component => ({ component, code: "CONFIGURATION_REQUIRED" })),
