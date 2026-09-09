@@ -70,13 +70,14 @@ export function decodeHistory(value: unknown, input: AgentHistoryQuery): AgentHi
     || nextAfter !== null && (items.length !== 50 || nextAfter !== items.at(-1)!.id)) return invalid();
   return Object.freeze({ items: Object.freeze(items), nextAfter });
 }
+export function decodeSystemModel(value: unknown): SystemModel {
+  const model = record(value, ["id", "title", "contentPath"]), id = uuid(model.id), path = `/api/ai/system-models/${id}/content`;
+  if (model.contentPath !== path) return invalid();
+  return Object.freeze({ id, title: text(model.title, 200), contentPath: path });
+}
 export function decodeModels(value: unknown, after?: string): { readonly models: readonly SystemModel[]; readonly nextAfter: string | null } {
   const raw = record(value, ["models", "nextAfter"]);
-  const models = array(raw.models, 100).map(item => {
-    const model = record(item, ["id", "title", "contentPath"]), id = uuid(model.id), path = `/api/ai/system-models/${id}/content`;
-    if (model.contentPath !== path) return invalid();
-    return Object.freeze({ id, title: text(model.title, 200), contentPath: path });
-  });
+  const models = array(raw.models, 100).map(decodeSystemModel);
   const nextAfter = nullable(raw.nextAfter, uuid);
   if (models.some((model, index) => model.id <= (models[index - 1]?.id ?? after ?? ""))
     || nextAfter !== (models.length === 100 ? models.at(-1)!.id : null)) return invalid();

@@ -86,12 +86,18 @@ export interface SystemModel {
   readonly title: string;
   readonly contentPath: string;
 }
+/** Short-lived display value. Keep in the current view only; never persist or share. */
+export interface AgentImagePreview {
+  readonly dataUri: string;
+  readonly expiresAt: string;
+}
 /** Structurally accepted by the existing MobileApiClient. Auth remains its responsibility. */
 export interface AgentAppTransport {
   requestWithMetadata<T>(path: string, options: {
     readonly method: "GET" | "POST";
     readonly auth: "required";
     readonly replayPolicy: "never" | "safe-read";
+    readonly responseType?: "private-image";
     readonly signal?: AbortSignal;
     readonly body?: unknown;
     readonly idempotencyKey?: string;

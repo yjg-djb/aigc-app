@@ -4,6 +4,7 @@
   "include": [
     "clients/agent-app/**/*.ts",
     "tests/unit/agent-app-client.test.ts",
+    "tests/unit/agent-app-images.test.ts",
     "tests/integration/agent-app-python-e2e-postgres.test.ts",
     "tests/fixtures/agent-app-client.config.ts",
     "vitest.config.ts"

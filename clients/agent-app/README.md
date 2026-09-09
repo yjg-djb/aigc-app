@@ -65,7 +65,16 @@ await agents.create(display, signal);
 
 ## mobile 所有者仍需接入
 
-现有手机私有图片读取白名单只接受 `/api/ai/private-results/{id}/content`。还需在**同一个私有媒体边界**严格加入 `/api/ai/display-results/{taskId}/assets/{assetId}/content` 和 `/api/ai/system-models/{id}/content`，沿用登录校验、同源、无重定向、大小/类型/期限、内存资源与会话清理；本 SDK 不提供第二个下载器。不得直接把路径拼成无鉴权 Image URL，也不得保存网关 capability token。
+SDK 已提供 `taskImage(reference, assetId, signal?)` 和 `modelImage(catalogModel, signal?)`，仍调用所注入网络客户端的 `responseType: "private-image"`。任务图下载前后都查原任务，只有仍为 completed 且所选素材未过期才返回 `{ dataUri, expiresAt }`；服务端查询失败、删除、取消或会话改变均不返回图片。模特使用目录中的完整条目，不接受任意 URL。所有请求都是有鉴权的 GET，不生成或扣费。
+
+```ts
+const preview = await agents.taskImage(reference, selectedAssetId, signal);
+const modelPreview = await agents.modelImage(selectedCatalogModel, signal);
+```
+
+预览只交给当前页面内存，不能放入任务 JSON、草稿、Query 持久化、全局状态、日志或分享载荷。返回期限取图片响应期限、任务期限和返回时刻后 60 秒的最早值。现有页面/controller 需按 `expiresAt` 清空，离页/后台/换号时取消请求并释放内存；重新查看显式调用读取方法。SDK 不创建定时器或缓存，也不能撤回调用方已保存的字符串；预览不能证明任务仍可用。
+
+现有手机私有图片白名单只接受 `/api/ai/private-results/{id}/content`。`isAgentPrivateImagePath` 已提供三类严格路径规则，供**同一个平台网络边界**整合：还包括 `/api/ai/display-results/{taskId}/assets/{assetId}/content` 和 `/api/ai/system-models/{id}/content`。沿用现有登录校验、同源、无重定向、流式限长/类型/期限与会话检查；不要改变响应读取器或增设第二个下载器。当前未整合的网络层会以 `PRIVATE_IMAGE_REQUEST_INVALID` 拒绝展示图与模特图，SDK 保留该错误，没有绕过策略。不得直接把路径拼成无鉴权 Image URL，也不得保存网关 capability token。
 
 页面、Query/repository、SQLite 草稿、Metro 打包与私有预览适配尚未接入；需要当前 Android/iOS Development/Release 包验收。调用记录中的积分是 App 任务预留/结算，不是模型供应商人民币成本。
 
@@ -75,6 +84,7 @@ await agents.create(display, signal);
 node node_modules/typescript/bin/tsc -p tsconfig.agent-app-client.json
 node node_modules/typescript/bin/tsc -p tsconfig.agent-app-client-tests.json
 node node_modules/vitest/vitest.mjs run tests/unit/agent-app-client.test.ts
+node node_modules/vitest/vitest.mjs run tests/unit/agent-app-images.test.ts
 ```
 
 跨进程套件为 `tests/integration/agent-app-python-e2e-postgres.test.ts`，需专属 loopback PostgreSQL 与原 Python 环境；其启动变量与隔离检查见测试文件及本批交付记录。测试使用实际移动网络客户端、实际 App HTTP、原 Python 两条工作流和 PostgreSQL，但供应商、审核、对象存储仍为合成传输，不是付费模型或真机验收。

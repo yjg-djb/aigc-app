@@ -1,4 +1,5 @@
 import type { AgentAppTransport, AgentHistoryQuery, ConfirmCommand, CreateCommand, TaskReference } from "./types.ts";
+import { createImageReader, decodeImagePreview } from "./images.ts";
 import { commandReference, restoreConfirmCommand, restoreCreateCommand } from "./commands.ts";
 import { decodeHistory, decodeHistoryQuery, decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
 import { boolean, choice, integer, invalid, record, timestamp, uuid } from "./validation.ts";
@@ -16,17 +17,22 @@ export function createAgentAppClient(options: {
     if (account !== accountId) return invalid("AI_AGENT_APP_ACCOUNT_MISMATCH");
   }
   function reference(value: TaskReference) { const ref = decodeReference(value); owner(ref.accountId); return ref; }
-  async function request<T>(path: string, decode: (data: unknown) => T, signal?: AbortSignal, write?: { body: unknown; key: string; status: number }): Promise<T> {
+  async function request<T>(path: string, decode: (data: unknown) => T, signal?: AbortSignal, write?: { body: unknown; key: string; status: number }, responseType?: "private-image"): Promise<T> {
     fence();
     try {
       const result = await transport.requestWithMetadata<unknown>(path, { method: write ? "POST" : "GET", auth: "required",
-        replayPolicy: write ? "never" : "safe-read", assertSessionBinding: fence, signal,
+        replayPolicy: write ? "never" : "safe-read", assertSessionBinding: fence, signal, ...(responseType ? { responseType } : {}),
         ...(write ? { body: write.body, idempotencyKey: write.key } : {}) });
       fence();
       if (result.status !== (write?.status ?? 200)) return invalid();
       return decode(result.data);
     } catch (error) { fence(); throw error; }
   }
+  function get(value: TaskReference, signal?: AbortSignal) {
+    const ref = reference(value); return request(`${root}/${ref.id}`, data => decodeTask(data, ref), signal);
+  }
+  const images = createImageReader({ get, assertSessionBinding: fence,
+    read: (path, signal) => request(path, decodeImagePreview, signal, undefined, "private-image") });
   return Object.freeze({
     policies: (signal?: AbortSignal) => request(`${root}/policies`, decodePolicies, signal),
     create(value: CreateCommand, signal?: AbortSignal) {
@@ -39,9 +45,9 @@ export function createAgentAppClient(options: {
         return Object.freeze({ item, replayed: boolean(raw.replayed), reference: ref });
       }, signal, { body: command.body, key: command.body.idempotencyKey, status: 202 });
     },
-    get(value: TaskReference, signal?: AbortSignal) {
-      const ref = reference(value); return request(`${root}/${ref.id}`, data => decodeTask(data, ref), signal);
-    },
+    get,
+    taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
+    modelImage: images.model,
     list(projectId: string, signal?: AbortSignal) {
       const project = uuid(projectId); return request(`${root}?projectId=${project}`, data => decodeTaskList(data, project), signal);
     },
