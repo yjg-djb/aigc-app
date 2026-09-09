@@ -43,7 +43,9 @@ async def database() -> AsyncIterator[AsyncEngine]:
     async with engine.begin() as connection:
         await connection.execute(text(f'CREATE SCHEMA "{schema}"'))
         raw = await connection.get_raw_connection()
-        await raw.driver_connection.execute(
+        driver = raw.driver_connection
+        assert driver is not None
+        await driver.execute(
             (
                 Path(__file__).parents[1] / "migrations" / "0005_model_invocation_allowances.sql"
             ).read_text(encoding="utf-8")
@@ -273,10 +275,11 @@ async def test_no_active_allowance_never_contacts_provider(
     api = provider(database, fixture)
     if mode != "missing":
         await provision(database, api)
-        statement = (
-            "UPDATE agent_model_allowances SET revoked=true"
+        statement = "UPDATE agent_model_allowances SET "
+        statement += (
+            "revoked=true"
             if mode == "revoked"
-            else "UPDATE agent_model_allowances SET expires_at=clock_timestamp()-interval '1 second'"
+            else "expires_at=clock_timestamp()-interval '1 second'"
         )
         async with database.begin() as connection:
             await connection.execute(text(statement))

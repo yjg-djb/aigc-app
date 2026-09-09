@@ -214,6 +214,7 @@ async def test_market_priority_subcategory_drives_its_own_display_profile(
 
     output = PresentationAgentOutput.model_validate(execution.output)
     assert output.plan.subcategory == subcategory
+    assert brief.category_capability is not None
     assert output.plan.specialist_profile_id == (
         f"presentation.{brief.category_capability.family}.{subcategory}"
     )
@@ -295,6 +296,7 @@ async def test_template_products_keep_exact_identity_in_scene_presentation(
     )
 
     output = PresentationAgentOutput.model_validate(execution.output)
+    assert brief.category_capability is not None
     assert brief.category_capability.family == family
     assert output.plan.subcategory == subcategory
     assert output.plan.specialist_profile_id == f"presentation.{family}.{subcategory}"
@@ -406,6 +408,7 @@ async def test_p1_professional_categories_drive_creation_to_display_contract(
     )
 
     output = PresentationAgentOutput.model_validate(execution.output)
+    assert brief.category_capability is not None
     assert brief.category_capability.family == family
     assert output.plan.subcategory == subcategory
     assert output.plan.specialist_profile_id == f"presentation.{family}.{subcategory}"
@@ -492,6 +495,7 @@ async def test_controlled_categories_keep_fit_structure_and_safety_in_display(
     )
 
     output = PresentationAgentOutput.model_validate(execution.output)
+    assert brief.category_capability is not None
     assert brief.category_capability.family == family
     assert output.plan.subcategory == subcategory
     assert output.plan.specialist_profile_id == f"presentation.{family}.{subcategory}"
@@ -651,8 +655,9 @@ async def test_high_safety_scene_gets_two_refinements_and_forbids_collage_output
     assert output.reviews[0].auto_refine_count == 2
     assert "one single full-bleed" in image.calls[0].prompt
     assert "contact sheet" in str(image.calls[0].parameters["negative_prompt"])
-    assert "grid, collage, contact sheet" in (
-        vision.calls[0].parameters["requirements"]["presentation_intent"]
+    assert (
+        "grid, collage, contact sheet"
+        in (vision.calls[0].parameters["requirements"]["presentation_intent"])
     )
 
 

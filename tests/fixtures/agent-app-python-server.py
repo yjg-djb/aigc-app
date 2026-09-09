@@ -12,6 +12,7 @@ import re
 import socket
 import sys
 from contextlib import AsyncExitStack
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -29,12 +30,13 @@ async def main() -> None:
     sys.path.insert(0, str(backend))
     import httpx
     import uvicorn
-    from app.config import settings as settings_module
     from fastapi import Response
     from pydantic import SecretStr
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import NullPool
+
+    from app.config import settings as settings_module
 
     settings = settings_module.Settings(
         _env_file=None,
@@ -51,6 +53,8 @@ async def main() -> None:
     from app.agents.validation import DesignValidationAgent
     from app.image_generation.capture import ImageAssetCapture
     from app.main import app
+    from app.models.allowance_operations import ModelAllowanceOperations
+    from app.models.allowance_plan import parse_manifest
     from app.models.dependencies import build_model_gateway
     from app.models.invocations import PostgresModelJournal
     from app.models.providers.ark import ArkModelProvider
@@ -86,6 +90,15 @@ async def main() -> None:
             raw = await connection.get_raw_connection()
             await raw.driver_connection.execute(
                 (backend / "migrations" / "0005_model_invocation_allowances.sql").read_text(
+                    encoding="utf-8"
+                )
+            )
+        if not (
+            await connection.execute(text("select to_regclass('agent_model_allowance_provisions')"))
+        ).scalar():
+            raw = await connection.get_raw_connection()
+            await raw.driver_connection.execute(
+                (backend / "migrations" / "0006_model_allowance_provisions.sql").read_text(
                     encoding="utf-8"
                 )
             )
@@ -144,16 +157,45 @@ async def main() -> None:
         image_origins=configured_models.image_capture_allowed_origins,
         transport=model_transport,
     )
-    async with engine.begin() as connection:
-        # Explicit synthetic test provisioning. Restart never resets spent counts.
-        await connection.execute(
-            text("""
-            INSERT INTO agent_model_allowances(id,policy_sha256,image_limit,vision_limit,expires_at)
-            VALUES ('e2e-model-allowance',:policy,18,18,clock_timestamp()+interval '1 hour')
-            ON CONFLICT (id) DO NOTHING
-        """),
-            {"policy": model_provider.policy_sha256},
-        )
+    async with engine.connect() as connection:
+        saved = (
+            await connection.execute(
+                text("""
+            SELECT manifest FROM agent_model_allowance_provisions
+            WHERE allowance_id='e2e-model-allowance'
+        """)
+            )
+        ).scalar_one_or_none()
+    # Explicit synthetic test provisioning. Restart reuses the complete original plan.
+    public_plan = saved or {
+        "version": 1,
+        "deployment_ref": "synthetic-process-e2e",
+        "authorization_ref": "synthetic-test-only",
+        "allowance_id": model_journal.allowance_id,
+        "target": {
+            "hostname": "127.0.0.1",
+            "port": 56437,
+            "database": "agent_app",
+            "role": "agent_app_test",
+            "schema_name": schema,
+        },
+        "configuration": {
+            "image_model": "synthetic-image-model",
+            "vision_model": "synthetic-vision-model",
+            "reference_origins": configured_models.direct_ark_reference_origins,
+            "image_origins": configured_models.image_capture_allowed_origins,
+            "vision_max_output_tokens": configured_models.direct_ark_vision_max_output_tokens,
+        },
+        "image_limit": 18,
+        "vision_limit": 18,
+        "expires_at": (datetime.now(UTC) + timedelta(hours=1))
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z"),
+    }
+    manifest = parse_manifest(json.dumps(public_plan).encode())
+    if manifest.policy_sha256 != model_provider.policy_sha256:
+        raise ValueError("synthetic model configuration changed across restart")
+    await ModelAllowanceOperations(engine, manifest).apply(manifest.plan_sha256)
     gateway = build_model_gateway(
         configured_models, model_journal=model_journal, model_transport=model_transport
     )
