@@ -1,0 +1,208 @@
+{
+  "scope": "B1-public-payment-service-and-local-tooling-only",
+  "recordedAt": "2026-09-09T15:17:17.158Z",
+  "sourceBaseCommit": "2dd6f3f6",
+  "sourceChanges": "Read-only payment service CLI and shared public OIDC validator exports; no app/native configuration changes.",
+  "localTooling": {
+    "node": "24.19.0",
+    "pnpm": "11.9.0",
+    "pnpmEntry": "bin/pnpm.mjs",
+    "recovery": "Backed up only the original root dependency junction; retained its target and installed an independent root node_modules from the unchanged lockfile offline.",
+    "installCommand": "node <pnpm-11.9.0>/bin/pnpm.mjs install --frozen-lockfile --offline --reporter append-only",
+    "rootLockfileSha256": "3808e57efef5f2100873d59e38f6a22656937640c9a5e29b0199d7f22fb79531",
+    "originalSharedLockfileSha256": "3dba482e44f6ad9b93b774576fd62b6aa03658b3d00b4309b3b3d858676ab6a0",
+    "originalSharedTargetChanged": false,
+    "mobileDependencyJunctionChanged": false,
+    "checksDisabled": false,
+    "guardrailsCommand": "node <pnpm-11.9.0>/bin/pnpm.mjs run check:mobile-guardrails",
+    "guardrails": "passed",
+    "supersedes": "Earlier pnpm-wrapper-blocked status in B1-AndroidDevelopment构建验证.json; original APK evidence remains historical."
+  },
+  "validation": {
+    "mobileAndSpikeContracts": {
+      "passed": 964,
+      "failed": 0
+    },
+    "newServicePreflightTestsIncluded": 7,
+    "sharedHttpsOidcTests": {
+      "passed": 43,
+      "failed": 0
+    },
+    "spikeStrictTypes": "passed",
+    "sharedPreflightStrictTypesIncludingIndexedAccess": "passed",
+    "relevantEslint": "passed",
+    "fullProjectTypes": {
+      "status": "failed-existing-diagnostics",
+      "currentErrors": 19,
+      "sourceBaselineErrors": 19,
+      "identicalToSourceBaseline": true,
+      "method": "Same installed dependencies and root app tsconfig; compiler read host substitutes the HEAD version of the only modified TypeScript source, without modifying disk files.",
+      "affectedFiles": [
+        "tests/fixtures/display-agent-submission.ts",
+        "tests/unit/agent-app-client.test.ts",
+        "tests/unit/agent-app-images.test.ts",
+        "tests/unit/agentAppResources.test.ts",
+        "tests/unit/agentSafetyReview.test.ts",
+        "tests/unit/creativeAgentReviewedDesign.test.ts",
+        "tests/unit/creativeAgentSubmissionReconciliation.test.ts",
+        "tests/unit/displayAgentResult.test.ts",
+        "tests/unit/displayAgentSubmission.test.ts"
+      ],
+      "issue": "Existing AI test fetch overload types conflict under the frozen root dependencies; separate repair pending."
+    }
+  },
+  "blankConfiguration": {
+    "exitCode": 2,
+    "result": {
+      "scope": "public-payment-service-preflight-only",
+      "status": "blocked",
+      "checkedAt": "2026-09-09T15:10:07.901Z",
+      "target": {
+        "environment": "development",
+        "apiBaseUrl": null,
+        "oidcIssuer": null
+      },
+      "requiredClient": {
+        "applicationId": "com.fcztcx.spike.alipay",
+        "clientId": "ido-alipay-spike",
+        "redirectUri": "ido-alipay-spike://oauth/callback",
+        "audience": "ido-app-api",
+        "publicClient": true,
+        "pkceMethod": "S256"
+      },
+      "probes": [
+        {
+          "name": "api",
+          "status": "blocked",
+          "code": "API_BASE_URL_MISSING"
+        },
+        {
+          "name": "oidc-discovery",
+          "status": "blocked",
+          "code": "OIDC_ISSUER_MISSING"
+        }
+      ],
+      "observed": {
+        "releaseSha": null,
+        "apiContractVersion": null,
+        "databaseSchemaVersion": null,
+        "paymentConfigured": null,
+        "refundConfigured": null
+      },
+      "pending": [
+        "expected-deployment-source-and-payment-routes",
+        "isolated-client-registration-and-api-issuer-audience-binding",
+        "real-login-refresh-logout-and-account-switch",
+        "merchant-and-apk-signing-registration",
+        "device-wallet-payment-query-and-refund"
+      ],
+      "clientRegistrationVerified": false,
+      "alipayRuntimeVerified": false,
+      "paymentAuthorized": false,
+      "productionEligible": false
+    }
+  },
+  "historicalReference": {
+    "role": "historical-reference-only-not-deployment-acceptance",
+    "exitCode": 2,
+    "result": {
+      "scope": "public-payment-service-preflight-only",
+      "status": "blocked",
+      "checkedAt": "2026-09-09T15:10:08.473Z",
+      "target": {
+        "environment": "development",
+        "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+        "oidcIssuer": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867"
+      },
+      "requiredClient": {
+        "applicationId": "com.fcztcx.spike.alipay",
+        "clientId": "ido-alipay-spike",
+        "redirectUri": "ido-alipay-spike://oauth/callback",
+        "audience": "ido-app-api",
+        "publicClient": true,
+        "pkceMethod": "S256"
+      },
+      "probes": [
+        {
+          "name": "api-health",
+          "status": "passed",
+          "code": "PUBLIC_PROBE_PASSED",
+          "httpStatus": 200,
+          "requestId": "544b9373-167e-4bc8-b1cf-31abe2395182"
+        },
+        {
+          "name": "api-readiness",
+          "status": "passed",
+          "code": "PUBLIC_PROBE_PASSED",
+          "httpStatus": 200,
+          "requestId": "5abb9ab5-de16-4696-b9c9-4dbcb89dac11"
+        },
+        {
+          "name": "anonymous-account",
+          "status": "passed",
+          "code": "PUBLIC_PROBE_PASSED",
+          "httpStatus": 401,
+          "requestId": "1573cca4-2a5f-484d-9eb4-8a07708cbc6d"
+        },
+        {
+          "name": "reported-payment-and-refund-config",
+          "status": "blocked",
+          "code": "PAYMENT_OR_REFUND_NOT_CONFIGURED"
+        },
+        {
+          "name": "oidc-discovery",
+          "status": "passed",
+          "code": "PUBLIC_PROBE_PASSED",
+          "httpStatus": 200,
+          "requestId": null
+        },
+        {
+          "name": "oidc-jwks",
+          "status": "passed",
+          "code": "PUBLIC_PROBE_PASSED",
+          "httpStatus": 200,
+          "requestId": null
+        }
+      ],
+      "observed": {
+        "releaseSha": "5629a7f37413d1248fc9c884d69d00ea2dcd6250",
+        "apiContractVersion": "2026-09-05-b80",
+        "databaseSchemaVersion": "0102_ai_private_storage_identity_candidate",
+        "paymentConfigured": false,
+        "refundConfigured": false
+      },
+      "pending": [
+        "expected-deployment-source-and-payment-routes",
+        "isolated-client-registration-and-api-issuer-audience-binding",
+        "real-login-refresh-logout-and-account-switch",
+        "merchant-and-apk-signing-registration",
+        "device-wallet-payment-query-and-refund"
+      ],
+      "clientRegistrationVerified": false,
+      "alipayRuntimeVerified": false,
+      "paymentAuthorized": false,
+      "productionEligible": false
+    }
+  },
+  "deviceObservation": {
+    "offline": 0,
+    "authorized": 0,
+    "installationPerformed": false,
+    "unauthorized": 0,
+    "checkedAt": "2026-09-09T22:56:13.0046429+08:00"
+  },
+  "merchantIntake": {
+    "appPayStatus": "user-confirmed-open-not-remotely-verified",
+    "merchantNumber": "received-from-user-screenshot-retained-in-local-intake",
+    "appId": "pending",
+    "signingMode": "pending",
+    "sellerApplicationBinding": "pending"
+  },
+  "limitations": [
+    "Generic payment/refund booleans do not establish Alipay route or signer activation.",
+    "Public service probes do not verify registration, real login, merchant signing or the intended payment deployment revision.",
+    "Runtime spike.public.json remains empty and unverified; reference address was supplied only to this explicit probe.",
+    "No binary rebuild, install, deployment, wallet invocation, payment or refund performed."
+  ],
+  "productionEligible": false
+}

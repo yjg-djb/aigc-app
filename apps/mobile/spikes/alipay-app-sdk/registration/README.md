@@ -25,11 +25,25 @@ node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs check relea
 
 ## 支付宝登记与签名
 
-需要确认支付宝开放平台应用已经开通 App 支付，并按实际 Android 包登记相应公开参数。当前两个验证包使用 CNG 的 Android Debug 测试证书；即使 APK 签名验证通过，也不代表商户登记通过。独立签名和商户绑定均为待办，不能拿主 App 的包名或旧 APK 指纹代填。
+2026-09-09 用户已确认开通 APP 支付，并提供商户信息截图；这属于用户提供的开通状态，尚未远端核验。截图中的商户号已收到，卖家 PID 与目标应用的绑定关系待核对，AppID 和加签模式仍待提供。随后按实际 Android 包登记相应公开参数。当前两个验证包使用 CNG 的 Android Debug 测试证书；即使 APK 签名验证通过，也不代表商户登记通过。独立签名和商户绑定均为待办，不能拿主 App 的包名或旧 APK 指纹代填。
 
 待核对的公开材料：实际 applicationId、对应 APK 的签名证书指纹、支付宝 AppID、卖家 ID、服务端 HTTPS 通知地址，以及具体测试订单/金额/退款范围。不得把 APK 签名证书、支付宝应用公钥、支付宝验签公钥混为一种材料。商户私钥和支付签名在服务端，当前候选支持 public_key 模式；证书模式另行适配。
 
 `spike.public.json` 最后填写已授权的 API/Issuer、核验过的登录标志和商户公开信息。通知路径为 `/api/payments/provider-events/alipay`；手机通过 `alipay-app-action` 读取服务端生成的订单串，不接受粘贴支付串。布尔开关本身不构成真实资金授权，实际付款与退款按具体测试范围执行。
+
+## 公开服务检查
+
+在仓库根目录运行以下命令，输入是与 `spike.public.json` 相同结构的独立公开 JSON；未登记商户时保留 `alipay=null` 和 `oidcRegistrationVerified=false`。不读取环境变量或自动补用主 App 地址，不修改 App 配置。
+
+```powershell
+node apps/mobile/spikes/alipay-app-sdk/scripts/verify-service-readiness.mjs <公开检查配置.json>
+```
+
+工具只做五个无凭据 GET：API health、ready、匿名 account，以及身份服务 Discovery/JWKS。检查 staging 模式、合同/受支持 schema、两个探针的一致发布标识、受保护接口匿名 401、PKCE S256、身份端点归属和实际可用的验证公钥。复用现有 HTTPS 传输的严格证书校验、8 秒整请求期限和 256 KB 响应限制；不跟随重定向，不输出密钥材料或原始错误响应。缺少地址时不发请求。
+
+退出码 `0` 只表示这些公开检查通过；`2` 表示配置缺失或服务检查阻塞；`1` 表示输入或调用不合法。`reported-payment-and-refund-config` 检查的只是服务端通用布尔状态，不能证明支付宝商户、路由或签名器实际启用。输出始终保留 `clientRegistrationVerified=false`、`alipayRuntimeVerified=false`、`paymentAuthorized=false` 和 `productionEligible=false`，不采信输入布尔值作为授权。目标发布版本与支付路由、隔离客户端实际登记、真实登录、签名/商户绑定及真机收退款须分别核验。
+
+2026-09-09 的历史参考服务检查：API 与身份公开探针通过，支付和退款状态均为 false，因此 CLI 返回 `2`。该地址只用于显式参考检查，未填入运行配置；详见 [本轮检查记录](../../../../../docs/parallel/2026-09-08/functional-next/B1-支付服务预检与工具环境验证.json)。
 
 ## Development 真机连接
 
