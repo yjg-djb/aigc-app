@@ -20,6 +20,19 @@ const cover = "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/sk
 const authority = { requestId: "owned-works-fixture", traceId: null };
 const copy = zhCN.profileWorks;
 
+it("distinguishes a rejected works session from a signed-out account and retains the verification action", () => {
+  const actions = handlers();
+  const state = { status: "authentication-required" as const, message: "请先登录后再继续。", code: "AUTHENTICATION_REQUIRED", traceId: null };
+  const view = render(<ProfileOwnedWorks {...actions} sessionAuthenticated state={state} />);
+  expect(view.queryByText(copy.signInTitle)).toBeNull();
+  expect(view.getByText(copy.verifyTitle)).toBeDefined();
+  expect(view.container.querySelectorAll("img")).toHaveLength(0);
+  fireEvent.click(view.getByRole("button", { name: copy.verify }));
+  expect(actions.onSignIn).toHaveBeenCalledTimes(1);
+  view.rerender(<ProfileOwnedWorks {...actions} state={state} />);
+  expect(view.getByText(copy.signInTitle)).toBeDefined();
+});
+
 function work(id: string, overrides: Partial<OwnedContentPublication> = {}): OwnedContentPublication {
   return {
     id, title: `衣橱作品 ${id}`, body: "熔岩色滑雪服，防风外层与可调节袖口。", kind: "design", creationStatus: "published",

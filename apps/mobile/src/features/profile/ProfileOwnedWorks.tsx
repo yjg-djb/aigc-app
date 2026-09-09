@@ -8,7 +8,8 @@ import type { OwnedContentReadState } from "../publication/useOwnedContentPublic
 
 const copy = zhCN.profileWorks;
 
-export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSignIn, filter }: {
+export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSignIn, filter, sessionAuthenticated = false }: {
+  readonly sessionAuthenticated?: boolean;
   readonly filter?: "creation" | "sharing";
   readonly state: OwnedContentReadState;
   readonly busy: boolean;
@@ -21,7 +22,8 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
   if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={styles.state}><ActivityIndicator accessibilityLabel={copy.loadingLabel} color={colors.info} /><Text style={styles.stateText}>{copy.loading}</Text></View>;
   if (state.status === "authentication-required" || state.status === "offline" || state.status === "error") {
     const signIn = state.status === "authentication-required";
-    return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{signIn ? copy.signInTitle : state.status === "offline" ? copy.offline : copy.errorTitle}</Text><Text style={styles.stateText}>{state.message}</Text><Text selectable style={styles.meta}>{copy.errorCode}：{state.code}{state.traceId ? ` · ${copy.traceId}：${state.traceId}` : ""}</Text><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={signIn ? onSignIn : onRetry} style={({ pressed }) => [styles.action, busy && styles.disabled, pressed && !busy && styles.pressed]}><Text style={styles.actionText}>{signIn ? copy.signIn : copy.retry}</Text></Pressable></View>;
+    const reverify = signIn && sessionAuthenticated;
+    return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{reverify ? copy.verifyTitle : signIn ? copy.signInTitle : state.status === "offline" ? copy.offline : copy.errorTitle}</Text><Text style={styles.stateText}>{reverify ? copy.verifyBody : state.message}</Text><Text selectable style={styles.meta}>{copy.errorCode}：{state.code}{state.traceId ? ` · ${copy.traceId}：${state.traceId}` : ""}</Text><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={signIn ? onSignIn : onRetry} style={({ pressed }) => [styles.action, busy && styles.disabled, pressed && !busy && styles.pressed]}><Text style={styles.actionText}>{reverify ? copy.verify : signIn ? copy.signIn : copy.retry}</Text></Pressable></View>;
   }
   if (state.status === "empty") return <View style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{copy.emptyTitle}</Text><Text style={styles.stateText}>{copy.emptyBody}</Text><Pressable accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{copy.create}</Text></Pressable></View>;
   const filteredItems = filter ? state.items.filter(work => filter === "creation" ? work.kind === "design" || work.kind === "product" : work.kind === "scene" || work.kind === "video") : state.items;
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
   state: { minHeight: 150, borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.lg, alignItems: "center", justifyContent: "center", gap: spacing.sm },
   stateTitle: { ...typography.heading, color: colors.ink, textAlign: "center" },
   stateText: { ...typography.small, color: colors.secondaryInk, textAlign: "center" },
-  action: { minHeight: 48, borderRadius: radii.md, backgroundColor: colors.ink, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  action: { minWidth: 96, minHeight: 48, borderRadius: radii.md, backgroundColor: colors.ink, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   actionText: { ...typography.label, color: colors.inverse },
   disabled: { opacity: 0.38 },
   pressed: { opacity: 0.72 },

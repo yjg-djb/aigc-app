@@ -62,6 +62,7 @@ export const motion = {
 const bodyFont = Platform.select({ ios: "PingFang SC", android: "sans-serif", default: "sans-serif" });
 
 export const typography = {
+  caption: { fontFamily: bodyFont, fontSize: 11, lineHeight: 16, fontWeight: "400" as const },
   display: { fontFamily: bodyFont, fontSize: 30, lineHeight: 36, fontWeight: "800" as const, letterSpacing: -0.7 },
   title: { fontFamily: bodyFont, fontSize: 22, lineHeight: 28, fontWeight: "800" as const, letterSpacing: -0.35 },
   heading: { fontFamily: bodyFont, fontSize: 16, lineHeight: 22, fontWeight: "700" as const },

@@ -1,4 +1,5 @@
 import { AppSafeArea } from "./src/shared/ui/AppSafeArea";
+import { useKeyboardVisible } from "./src/shared/layout/useKeyboardVisible";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
 
@@ -97,6 +98,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
 }) {
   const session = useMobileSession();
   const signingOut = session.operation === "sign-out";
+  const keyboardVisible = useKeyboardVisible();
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [displaySource, setDisplaySource] = useState<{ binding: string | null; reference: TaskReference } | null>(null);
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
@@ -444,7 +446,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
         </View>
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
-        {!activeRoute ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
+        {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
     </AppSafeArea></LoginRedirectContext.Provider>

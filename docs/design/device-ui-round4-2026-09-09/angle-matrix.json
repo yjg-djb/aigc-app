@@ -1,0 +1,152 @@
+{
+  "errors": [],
+  "matrix": [
+    {
+      "width": 375,
+      "height": 844,
+      "font": 1,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 844,
+      "font": 1,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 844,
+      "font": 1,
+      "screen": "create-keyboard",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 667,
+      "font": 2,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 667,
+      "font": 2,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 667,
+      "font": 2,
+      "screen": "create-keyboard",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "screen": "create-keyboard",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 667,
+      "font": 2,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 667,
+      "font": 2,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 667,
+      "font": 2,
+      "screen": "create-keyboard",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 844,
+      "font": 1,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 844,
+      "font": 1,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 844,
+      "font": 1,
+      "screen": "create-keyboard",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 667,
+      "font": 2,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 667,
+      "font": 2,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 667,
+      "font": 2,
+      "screen": "create-keyboard",
+      "failures": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "screen": "create",
+      "failures": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "screen": "create-angle",
+      "failures": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "screen": "create-keyboard",
+      "failures": []
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { useOwnedContentPublications } from "../publication/useOwnedContentPublications.ts";
@@ -57,6 +58,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
   const [settingsVisible, setSettingsVisible] = useState(false);
   const identity = resolveProfileIdentity(ownedWorks.session);
   const identityReady = identity.status === "ready";
+  const worksNeedVerification = identityReady && ownedWorks.state.status === "authentication-required";
   const stackedIdentity = layoutPolicy.isLargeText || identity.name.length > 16;
   const unread = profileUnreadCount(notificationCenter.state, identityReady);
   const unreadCount = unread.count;
@@ -71,11 +73,11 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
           <ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} />
           <View accessibilityLiveRegion={identity.status === "offline" || identity.status === "error" ? "assertive" : "polite"} accessibilityRole={identity.status === "offline" || identity.status === "error" ? "alert" : undefined} style={[styles.identity, stackedIdentity && styles.identityStacked]}>
             <Text accessibilityRole="header" style={styles.name}>{identity.name}</Text>
-            <Text style={styles.account}>{identity.description}</Text>
+            <Text style={styles.account}>{worksNeedVerification ? zhCN.profileWorks.verificationNeeded : identity.description}</Text>
           </View>
           <View style={[styles.headerActions, stackedIdentity && styles.headerActionsStacked]}>
             <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => openDestination("messages")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <AppIcon name="comment" color={colors.ink} size={20} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
+              <OutlineIcon name="message" size={22} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="settings" color={colors.ink} size={20} /></Pressable>
           </View>
@@ -101,7 +103,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
               {(["creation", "sharing"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: workFilter === value }} onPress={() => setWorkFilter(value)} style={[styles.workFilter, workFilter === value && styles.workFilterActive]}><Text style={styles.tabText}>{zhCN.profileHome[value]}</Text></Pressable>)}
               <Pressable accessibilityRole="button" accessibilityLabel={zhCN.profileHome.manage} onPress={onOpenPublishing} style={styles.manageIcon}><AppIcon name="plus" color={colors.ink} size={18} /></Pressable>
             </View>
-            {identityReady ? <ProfileOwnedWorks filter={workFilter} busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
+            {identityReady ? <ProfileOwnedWorks sessionAuthenticated filter={workFilter} busy={ownedWorks.session.busy} onOpenPublishing={onOpenPublishing} onRetry={ownedWorks.retry} onSignIn={onOpenAccount} state={ownedWorks.state} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
           </>
         ) : null}
 
@@ -202,8 +204,8 @@ function SettingsGlyph() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing.md, paddingTop: 4, paddingBottom: 20, backgroundColor: colors.canvas },
-  profileRow: { minHeight: 152, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  content: { paddingHorizontal: spacing.md, paddingTop: 12, paddingBottom: 20, backgroundColor: colors.canvas },
+  profileRow: { minHeight: 136, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   profileRowStacked: { flexDirection: "column", alignItems: "stretch" },
   identityAction: { marginTop: spacing.sm, alignItems: "flex-start", minHeight: touchTargets.minimum },
   previewBoundary: { marginTop: spacing.sm },
@@ -216,7 +218,7 @@ const styles = StyleSheet.create({
   name: { ...typography.title, color: colors.ink },
   account: { ...typography.small, color: colors.muted, marginTop: 4 },
   headerActions: { flexDirection: "row", gap: 0, marginLeft: "auto" },
-  headerActionsStacked: { position: "absolute", right: 0, top: 0 },
+  headerActionsStacked: { position: "absolute", right: 0, top: 16 },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   settingsGlyph: { width: 20, height: 20 },
   settingsGlyphLine: { position: "absolute", left: 2, right: 2, height: 2, borderRadius: 1, backgroundColor: colors.ink },

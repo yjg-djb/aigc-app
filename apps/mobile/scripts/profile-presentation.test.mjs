@@ -115,7 +115,8 @@ test("profile wires authoritative presentation and segregates samples without ex
   assert.match(screen, /identityReady \? <NotificationPreferencesSwitches/u);
   assert.match(screen, /accountCopy\.preferencesBody/u);
   assert.match(screen, /onError=\{\(\) => setFailed\(true\)\}/u);
-  assert.match(screen, /profileRow: \{[^}]*flexWrap: "wrap"/u);
+  assert.match(screen, /profileRowStacked: \{[^}]*flexDirection: "column"/u);
+  assert.match(screen, /stackedIdentity = layoutPolicy\.isLargeText \|\| identity\.name\.length > 16/u);
   assert.match(screen, /worksHeader: \{[^}]*flexWrap: "wrap"/u);
   assert.doesNotMatch(screen, /<Text[^>]*numberOfLines[^>]*style=\{styles\.(?:name|account|accountName|accountMeta)\}/u);
 });

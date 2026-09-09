@@ -3,6 +3,7 @@ export const zhCN = {
   marketHome: { all: "推荐", customizable: "定制", template: "模板" },
   profileHome: { orders: "我的订单", history: "观看历史", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", manage: "管理与发布作品" },
   profileWorks: {
+    verificationNeeded: "作品访问需验证", verifyTitle: "重新验证后查看作品", verifyBody: "账号资料已读取，但作品服务未接受当前会话。请重新验证后再试。", verify: "重新验证",
     loading: "正在读取我的作品…", loadingLabel: "正在读取我的作品", signInTitle: "登录后查看我的作品",
     offline: "网络不可用", errorTitle: "作品读取失败", errorCode: "错误代码", traceId: "Trace ID", signIn: "登录", retry: "重新读取",
     emptyTitle: "还没有作品", emptyBody: "前往发布管理保存第一个仅自己可见的草稿。", create: "新建作品", openPublishing: "打开发布管理",
@@ -264,7 +265,7 @@ export const zhCN = {
       quickPrompts: ["我有一段经历想放进设计里，但还不知道该用什么图案表达", "这是送给某个人的礼物，希望他第一眼就知道是为他做的", "我想从现有版型开始，再慢慢调整材质和细节"],
     },
     studio: {
-      tabs: ["我的创作", "我的收藏", "购物车"],
+      tabs: ["我的作品", "我的收藏", "购物车"],
       previewMeta: "当前搭配 · 1 件作品",
       action: "生成展示效果",
       works: ["熔岩雪脊滑雪服", "极昼冰川滑雪服", "夜航几何机能外套"],

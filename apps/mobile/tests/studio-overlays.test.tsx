@@ -27,6 +27,16 @@ import { nativeEvents } from "./native-test-boundary";
 beforeEach(() => { agent.configured = false; agent.binding = "synthetic-session-account-A"; agent.request.mockReset(); });
 afterEach(cleanup);
 
+it("lists every selected product in the side card and preserves selection when closing it", () => {
+  const view = render(<StudioScreen cartIds={[]} onAddToCart={vi.fn()} onCheckout={vi.fn()} onMarket={vi.fn()} onOpenAccount={vi.fn()} onCreate={vi.fn()} />);
+  for (const title of ["熔岩雪脊滑雪服", "极昼冰川滑雪服"]) fireEvent.click(view.getByRole("button", { name: `加入本地试穿预览：${title}` }));
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，2件" }));
+  const card = within(view.getByRole("dialog"));
+  for (const title of ["熔岩雪脊滑雪服", "极昼冰川滑雪服"]) expect(card.getByRole("button", { name: copy.products.view(title) })).toBeDefined();
+  fireEvent.click(card.getByRole("button", { name: copy.products.close }));
+  expect(view.getByRole("button", { name: "查看当前搭配商品，2件" })).toBeDefined();
+});
+
 it("opens a separate photo consent sheet, refuses acquisition until consent, and never invents a selected photo", () => {
   const view = render(<StudioScreen cartIds={[]} onAddToCart={vi.fn()} onCheckout={vi.fn()} onMarket={vi.fn()} onOpenAccount={vi.fn()} onCreate={vi.fn()} />);
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
@@ -85,7 +95,7 @@ it("retains the canvas until explicit Agent entry, reports the live gate and cle
   expect(agent.request.mock.calls.map(call => call[1].method)).toEqual(["GET"]);
   act(() => { expect(nativeEvents.back?.()).toBe(true); });
   expect(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay })).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: agentWorkspaceCopy.workspace }));
+  fireEvent.click(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay }));
   agent.binding = "synthetic-session-account-B"; view.rerender(<StudioScreen {...props} />);
   expect(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay })).toBeDefined();
   expect(agent.request.mock.calls.every(call => call[1].method === "GET")).toBe(true);

@@ -24,6 +24,22 @@ export function View({ children, accessibilityElementsHidden, importantForAccess
 }) { return createElement("div", { "data-hidden": accessibilityElementsHidden, "data-accessibility": importantForAccessibility }, children); }
 export const SafeAreaView = View;
 export const KeyboardAvoidingView = View;
+export const keyboardListeners = new Map<string, Set<() => void>>();
+export const Keyboard = {
+  visible: false,
+  isVisible() { return this.visible; },
+  addListener(name: string, callback: () => void) {
+    const listeners = keyboardListeners.get(name) ?? new Set<() => void>();
+    keyboardListeners.set(name, listeners); listeners.add(callback);
+    return { remove() { listeners.delete(callback); } };
+  },
+};
+export function emitKeyboard(visible: boolean) {
+  Keyboard.visible = visible;
+  for (const event of visible ? ["keyboardWillShow", "keyboardDidShow"] : ["keyboardWillHide", "keyboardDidHide"]) {
+    for (const callback of keyboardListeners.get(event) ?? []) callback();
+  }
+}
 export const ScrollView = View;
 export function useWindowDimensions() { return { width: 390, height: 844, fontScale: 1 }; }
 export function Text({ children }: { children?: ReactNode }) { return createElement("span", null, children); }

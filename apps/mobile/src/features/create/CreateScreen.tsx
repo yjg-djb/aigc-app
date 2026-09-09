@@ -16,6 +16,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { CreateAngleRail, type CreateAngle } from "./CreateAngleRail";
+import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
 import { RoundButton } from "../../shared/ui/Primitives";
 import {
   createConcepts,
@@ -53,6 +54,7 @@ export function CreateScreen({ onComplete, onOpenAccount, onDisplay }: { onCompl
 function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; onDisplay?: (source: TaskReference) => void }) {
   const session = useMobileSession();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const keyboardVisible = useKeyboardVisible();
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
@@ -171,7 +173,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: 
     <View onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View style={styles.content}>
-        <View accessibilityLabel={canvasCopy.canvasOnly} style={[styles.hero, !localPreview && styles.liveHero, { height: heroHeight }]}>
+        <View testID="create-hero" accessibilityLabel={canvasCopy.canvasOnly} style={[styles.hero, !localPreview && styles.liveHero, { height: heroHeight }, keyboardVisible && styles.heroHidden]}>
           {localPreview || referenceSelected ? <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></> : null}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
@@ -239,6 +241,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs, gap: spacing.xs },
   hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between", ...shadows.card },
+  heroHidden: { display: "none" },
   liveHero: { backgroundColor: colors.canvas, elevation: 0, shadowOpacity: 0 },
   // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
   heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },

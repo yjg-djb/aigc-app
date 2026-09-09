@@ -188,21 +188,15 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         </View>
       <StudioProductMiniCard
         visible={miniCardOpen}
-        product={primaryWork}
+        products={previewWorks}
         onClose={() => setMiniCardOpen(false)}
         onOpenProduct={() => { setMiniCardOpen(false); setProductsOpen(true); }}
       />
       </View>
 
 
-      {!localPreview ? <View style={styles.workspaceRow}>
-        <Text style={styles.workMeta}>{agentWorkspaceCopy.stylePreview}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setWorkspaceOpen(true)} style={styles.workspaceLink}>
-          <Text style={styles.workAction}>{agentWorkspaceCopy.workspace}</Text>
-        </Pressable>
-      </View> : null}
       <View accessibilityRole="tablist" style={styles.tabs}>
-        {(localPreview ? copy.tabs : agentWorkspaceCopy.previewTabs).map((tab, index) => (
+        {copy.tabs.map((tab, index) => (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
             <Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>
             <Text style={[styles.tabCount, index === activeTab && styles.tabCountActive]}>{tabCounts[index]}</Text>
@@ -227,7 +221,6 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${selected ? "移出" : "加入"}本地试穿预览：${item.title}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, layoutPolicy.isLargeText && styles.workCardLargeText, selected && styles.workCardActive]}>
               <View style={styles.workImageWrap}>
                 <Image source={item.source} resizeMode="cover" style={styles.workImage} />
-                <View style={styles.workType}><Text style={styles.workTypeText}>{item.type}</Text></View>
                 <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
               </View>
               <View style={styles.workFooter}>
@@ -281,8 +274,6 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 }
 
 const styles = StyleSheet.create({
-  workspaceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.sm },
-  workspaceLink: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
   hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
   heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },
@@ -334,8 +325,6 @@ const styles = StyleSheet.create({
   emptyCartButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
   workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill },
   workImage: { width: "100%", height: "100%" },
-  workType: { position: "absolute", left: 8, top: 8, borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: 8, paddingVertical: 4 },
-  workTypeText: { ...typography.utility, color: colors.ink, fontWeight: "900" },
   selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
   selectMarkActive: { backgroundColor: colors.ink },
   workFooter: { minHeight: 54, padding: 9 },

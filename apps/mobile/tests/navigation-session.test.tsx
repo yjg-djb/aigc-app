@@ -1,7 +1,7 @@
 import { createElement, useContext, type ReactNode } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { nativeEvents } from "./native-test-boundary";
+import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners } from "./native-test-boundary";
 import type { useMobileSession } from "../src/platform/auth/MobileSessionProvider";
 
 type SessionFixture = ReturnType<typeof useMobileSession>;
@@ -95,8 +95,23 @@ beforeEach(() => {
   harness.props = {}; harness.data.clear(); harness.writeGate = null; harness.consumeGate = null;
   harness.readCount = 0; harness.gateAt = 0;
   nativeEvents.initialUrl = null;
+  Keyboard.visible = false;
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+it("hides navigation for the native keyboard and restores it after back-dismiss without changing the current page", async () => {
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "create");
+  expect(view.container.querySelector('[data-screen="create"]')).not.toBeNull();
+  act(() => emitKeyboard(true));
+  expect(view.container.querySelector('[data-screen="bar"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="create"]')).not.toBeNull();
+  act(() => emitKeyboard(false));
+  expect(view.container.querySelector('[data-screen="bar"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="create"]')).not.toBeNull();
+  view.unmount();
+  expect([...keyboardListeners.values()].every(listeners => listeners.size === 0)).toBe(true);
+});
 
 it("opens login for My and returns to My only after a verified account", async () => {
   const view = render(<App />); await flush();
