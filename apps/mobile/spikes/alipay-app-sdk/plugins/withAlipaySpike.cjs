@@ -1,5 +1,6 @@
-const { withAndroidManifest, withGradleProperties } = require('expo/config-plugins');
+const { withAndroidManifest, withGradleProperties, withDangerousMod } = require('expo/config-plugins');
 const { assertAlipaySpikeConfig, configureAlipaySpikeManifest, configureAlipaySpikeGradleProperties } = require('./spikePolicy.cjs');
+const { configureDebugManifests } = require('./configureDebugManifests.cjs');
 
 module.exports = function withAlipaySpike(config) {
   assertAlipaySpikeConfig(config);
@@ -7,8 +8,12 @@ module.exports = function withAlipaySpike(config) {
     mod.modResults = configureAlipaySpikeManifest(mod.modResults);
     return mod;
   });
-  return withGradleProperties(config, mod => {
+  config = withGradleProperties(config, mod => {
     mod.modResults = configureAlipaySpikeGradleProperties(mod.modResults);
     return mod;
   });
+  return withDangerousMod(config, ['android', async mod => {
+    await configureDebugManifests(mod.modRequest.platformProjectRoot);
+    return mod;
+  }]);
 };

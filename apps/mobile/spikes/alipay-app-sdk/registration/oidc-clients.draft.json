@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "status": "prepared-not-applied",
+  "remoteVerified": false,
+  "productionEligible": false,
+  "issuer": null,
+  "apiBaseUrl": null,
+  "registrations": [
+    {
+      "environment": "development",
+      "applicationId": "com.fcztcx.spike.alipay",
+      "callback": "ido-alipay-spike://oauth/callback",
+      "client": {
+        "clientId": "ido-alipay-spike",
+        "protocol": "openid-connect",
+        "enabled": false,
+        "publicClient": true,
+        "standardFlowEnabled": true,
+        "implicitFlowEnabled": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "bearerOnly": false,
+        "fullScopeAllowed": false,
+        "redirectUris": [
+          "ido-alipay-spike://oauth/callback"
+        ],
+        "webOrigins": [],
+        "defaultClientScopes": [
+          "basic",
+          "profile",
+          "email"
+        ],
+        "optionalClientScopes": [],
+        "attributes": {
+          "pkce.code.challenge.method": "S256",
+          "post.logout.redirect.uris": "ido-alipay-spike://oauth/callback"
+        },
+        "protocolMappers": [
+          {
+            "name": "app-api-audience",
+            "protocol": "openid-connect",
+            "protocolMapper": "oidc-audience-mapper",
+            "consentRequired": false,
+            "config": {
+              "included.custom.audience": "ido-app-api",
+              "access.token.claim": "true",
+              "id.token.claim": "false"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "environment": "release-evidence",
+      "applicationId": "com.fcztcx.spike.alipay.release",
+      "callback": "ido-alipay-spike-release://oauth/callback",
+      "client": {
+        "clientId": "ido-alipay-spike-release",
+        "protocol": "openid-connect",
+        "enabled": false,
+        "publicClient": true,
+        "standardFlowEnabled": true,
+        "implicitFlowEnabled": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "bearerOnly": false,
+        "fullScopeAllowed": false,
+        "redirectUris": [
+          "ido-alipay-spike-release://oauth/callback"
+        ],
+        "webOrigins": [],
+        "defaultClientScopes": [
+          "basic",
+          "profile",
+          "email"
+        ],
+        "optionalClientScopes": [],
+        "attributes": {
+          "pkce.code.challenge.method": "S256",
+          "post.logout.redirect.uris": "ido-alipay-spike-release://oauth/callback"
+        },
+        "protocolMappers": [
+          {
+            "name": "app-api-audience",
+            "protocol": "openid-connect",
+            "protocolMapper": "oidc-audience-mapper",
+            "consentRequired": false,
+            "config": {
+              "included.custom.audience": "ido-app-api",
+              "access.token.claim": "true",
+              "id.token.claim": "false"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

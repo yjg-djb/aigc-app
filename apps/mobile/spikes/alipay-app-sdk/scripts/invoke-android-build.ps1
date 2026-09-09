@@ -53,6 +53,8 @@ foreach ($required in @((Join-Path $env:JAVA_HOME 'bin/javac.exe'), $gradle,
 Push-Location -LiteralPath $androidRoot
 try {
   # Build only. No install, upload, native-source edits, signing retrieval or provider calls.
-  & $gradle @gradleTasks '--no-daemon' '--console=plain' '--max-workers=2' '-PreactNativeArchitectures=arm64-v8a' '--init-script' (Join-Path $PSScriptRoot 'windows-build-paths.init.gradle')
+  # Keep Maven artifact reuse local to this workspace. Gradle still verifies the remote repository checksum.
+  $localMavenCache = '-Dmaven.repo.local=' + (Join-Path $nativeCache 'maven-cache')
+  & $gradle @gradleTasks '--no-daemon' '--console=plain' '--max-workers=2' $localMavenCache '-PreactNativeArchitectures=arm64-v8a' '--init-script' (Join-Path $PSScriptRoot 'windows-build-paths.init.gradle')
   if ($LASTEXITCODE -ne 0) { throw ('Native ' + $Target + ' build failed with exit code ' + $LASTEXITCODE) }
 } finally { Pop-Location }

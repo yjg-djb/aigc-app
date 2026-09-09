@@ -37,6 +37,8 @@
 
 `spike.public.json` 是唯一公开配置输入，当前 API/Issuer/商户均为空，注册核验标志为 false。可先构建查看准备状态；配置缺失时登录/付款不开放。禁止增加私钥、secret 或任意附加字段。
 
+两个 OIDC 客户端的公开草案和离线检查工具已准备，见 [登录与商户登记](registration/README.md)。草案默认禁用；检查公开导出中的精确回调、PKCE S256、授权流程、scope 和 API audience。工具不联网、不注册客户端、不修改本文件中的核验标志；错误输入只返回固定原因，不回显文件内容。实际登录、刷新、退出、换号和 `/me` 账号匹配通过后才算登记验收。
+
 填写顺序：
 
 1. 选择 `environment`：只允许 `development` / `release-evidence`；包名/回调由固定映射生成。
@@ -59,6 +61,8 @@ node apps/mobile/spikes/alipay-app-sdk/scripts/verify-android-assembly.mjs
 
 装配验证脚本临时生成 Development / Release 配置，检查 CNG、包名/回调、权限、R8 配置和实际 Expo autolinking，随后恢复原公开配置并重新生成其 Android 工程。执行 `--clean` 前校验目标路径必须是本 Spike 内的真实生成目录；发现 junction/symlink 即拒绝。生成目录忽略且不可手改。Release R8 和资源裁剪现已通过实际 native build。
 
+Expo 模板的 `debug` 和 `debugOptimized` Manifest 原本会重新开启明文 HTTP，覆盖主 Manifest 的限制。自有 CNG 插件现同时配置两个变体为禁止明文 HTTP/备份，保留 Development 调试所需权限；两个文件先检查再写入，模板缺件或路径重定向会停止生成。实际两种 profile 重复 CNG 检查和 XML 处理回归已通过。
+
 Windows 本地工具链由 `scripts/android-toolchain.json` 记录：Temurin 17.0.20.1+1、Gradle 9.3.1、Google command-line tools 19.0、Android API 36、Build Tools 36.0.0 / 35.0.0、NDK 27.1.12297006、CMake 3.22.1。Java/Gradle/命令行工具均校验下载归档 SHA-256，Android 包由官方 SDK Manager 验证。Java 17 和 NDK 版本与 [Expo SDK 57 构建环境](https://docs.expo.dev/build-reference/infrastructure/) 对照；命令行工具采用 [SDK Manager 文档](https://developer.android.com/tools/sdkmanager) 建议的明确版本。额外 Build Tools 35 是现有原生依赖在真实构建中请求的工具，不改变主 App 的 SDK 基线。
 
 ```powershell
@@ -76,10 +80,14 @@ Windows 本地工具链由 `scripts/android-toolchain.json` 记录：Temurin 17.
 
 Windows 的 pnpm 实际路径使 Expo CMake 测试目录达到 263 字符，首次 APK 构建因此失败。`windows-build-paths.init.gradle` 仅针对本独立 Android 工程，将 Android 模块构建产物放入 `.tmp/alipay-native/build/<module>`，将 [CMake staging](https://developer.android.com/reference/tools/gradle-api/8.3/null/com/android/build/api/dsl/Cmake) 放入独立的 `.tmp/alipay-native/cxx/<module>`；不改生成工程或依赖源码，不调整系统长路径策略。对应 APK 输出位于 `.tmp/alipay-native/build/app/outputs/apk/`。
 
-- 本 Spike 53 项契约通过：原生适配器、配置/锁文件、实际 Expo OIDC 协议（专用回调）、安全凭据隔离、账号切换/迟到响应/订单恢复、CNG，以及支付宝专用接口装配。
+Development 首次构建的 Google 下载多次超时，定位到已有 Expo Dev Launcher 的传递依赖 `com.google.mlkit:barcode-scanning:17.3.0`。从同一 Google HTTPS 地址分段续传并核对完整文件的官方 SHA-1 `b65c206f33542482530605592cc2513a876b44c4`，另记录 SHA-256 `64c5cf48bb94b6c54f2c785c660640a7d167aff6ad72bc2c920706dc4187b79a`。构建入口将 Maven 缓存限制在 `.tmp/alipay-native/maven-cache`；没有增加 `mavenLocal()` 仓库、修改远程仓库或 Gradle 二进制元数据。缓存文件只在与远端校验和匹配时由 [Gradle 复用](https://docs.gradle.org/current/userguide/dependency_caching.html#sec:artifact_reuse)，依赖解析和原生校验继续正常执行。
+
+- 本 Spike 59 项契约通过：原生适配器、配置/锁文件、实际 Expo OIDC 协议（专用回调）、安全凭据隔离、账号切换/迟到响应/订单恢复、CNG 两个调试变体、支付宝专用接口装配，以及公开登录登记和 CLI 错误脱敏。
 - 主 App 898 项契约、50 项页面生命周期回归通过；严格类型、相关 ESLint、移动端架构门禁和 staging 绑定检查通过。
 - Android Hermes JS 导出通过。Development / Release CNG 重复生成和 autolinking 通过，确认支付宝仅出现在独立工程，主 App 不包含该模块。相关验证是配置/JS 证据，不是 Kotlin/Gradle 编译或 APK 安装证据。
 - 已通过真实 `compileReleaseKotlin`（含 SDK 校验）和 `assembleRelease`，后者 528 个任务，R8、资源裁剪、Release lint 均通过。修复了自有模块版本声明和 Windows CMake 路径过长两个真实构建问题。详细记录见 [原生构建验证](../../../../docs/parallel/2026-09-08/functional-next/B1-Android原生构建验证.json)。
 - 本地 APK：`.tmp/alipay-native/artifacts/ido-alipay-spike-release-0.1.0-2-arm64.apk`，21,464,205 字节，SHA-256 `e684b3affcc64d814b6669678d6e3c3953f4879c0e7dfa89664155cc7eb86375`。包名 `com.fcztcx.spike.alipay.release`，0.1.0 (2)，仅 arm64。APK 内确认支付宝/安全存储/网页登录模块和 Hermes；无 DevLauncherActivity、调试标志、明文 HTTP 或应用备份，OTA 关闭。
 - APK v2 签名验证通过，但使用 CNG Android Debug 测试证书，尚未登记商户。按 [Android 官方方法](https://developer.android.com/guide/practices/page-sizes) 核对 ZIP 16 KB 对齐，14 个 arm64 ELF 的 LOAD 对齐均为 16 KB 且有 RELRO；这些静态检查不能替代设备验收。公开 API/身份/商户配置仍为空，构建后已恢复默认 development JSON 与生成工程。
-- 待完成：Development APK、独立签名和 OIDC/商户登记、SDK 完整隐私/许可核对、Development / Release 真机安装、钱包已安装/未安装、取消/失败/成功、冷启动/杀进程、重复点击、弱网/超时、换号和前后台恢复、无敏感日志、服务端到账/退款，随后 iOS 同等证据与 SDK 准入。
+- Development `assembleDebug` 已通过，325 个任务；产物 `.tmp/alipay-native/artifacts/ido-alipay-spike-development-0.1.0-1-arm64.apk`，包名 `com.fcztcx.spike.alipay`，0.1.0 (1)，62,977,368 字节，SHA-256 `77ecdd6648c5356b00cddd3de26ed689871c3208fba3ffbec57c761d995113a1`。包内支付宝、安全存储、网页登录、DevLauncher 与 Hermes 原生库齐全，未内嵌业务 JS，需可信 HTTPS Metro。v2 测试签名及 ZIP 16 KB 对齐通过，16 个 arm64 库均满足 ELF 16 KB 对齐和 RELRO；实际合并 Manifest 禁止 HTTP/备份/OTA，开发调试标志开启。Development 额外保留调试覆盖层和局域网发现权限，不是 Release 权限证据。
+- Development 详细记录见 [开发包构建验证](../../../../docs/parallel/2026-09-08/functional-next/B1-AndroidDevelopment构建验证.json)。门禁对应的两个 Node 脚本均通过；直接调用 pnpm 及已安装的 11.9.0 入口时，自动依赖检查仍尝试用系统 11.19.0 子进程安装并被版本门禁拒绝。本批没有重装共享依赖或关闭版本检查，pnpm 包装命令尚需修复运行环境。
+- 待完成：独立签名和 OIDC/商户登记、SDK 完整隐私/许可核对、Development / Release 真机安装、钱包已安装/未安装、取消/失败/成功、冷启动/杀进程、重复点击、弱网/超时、换号和前后台恢复、无敏感日志、服务端到账/退款，随后 iOS 同等证据与 SDK 准入。

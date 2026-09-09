@@ -39,6 +39,11 @@ function verify(environment) {
     assert.ok(!manifest.includes(`android:scheme="${other}"`)); assert.ok(!manifest.includes(`android:scheme="exp+${other}"`));
   }
   assert.ok(manifest.includes('android:allowBackup="false"')); assert.ok(manifest.includes('android:usesCleartextTraffic="false"'));
+  for (const variant of ['debug', 'debugOptimized']) {
+    const overlay = readFileSync(path.join(project, `android/app/src/${variant}/AndroidManifest.xml`), 'utf8');
+    assert.ok(overlay.includes('android:usesCleartextTraffic="false"'), `${variant} must not re-enable cleartext HTTP`);
+    assert.ok(overlay.includes('android:allowBackup="false"'));
+  }
   for (const permission of ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'VIBRATE', ...(environment === 'release-evidence' ? ['SYSTEM_ALERT_WINDOW'] : [])]) {
     const declaration = manifest.match(new RegExp(`<uses-permission[^>]*android:name="android.permission.${permission}"[^>]*>`, 'u'))?.[0];
     assert.ok(!declaration || declaration.includes('tools:node="remove"'), `${permission} must be absent or removed by manifest merger`);

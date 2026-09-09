@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createOidcRegistrationPlan, checkOidcRegistration } from '../registration/oidcRegistration.cjs';
+
+test('two disabled registration drafts use the fixed isolated callbacks and never claim deployment', () => {
+  const plan = createOidcRegistrationPlan();
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../registration/oidc-clients.draft.json', import.meta.url), 'utf8')), plan);
+  assert.equal(plan.remoteVerified, false); assert.equal(plan.productionEligible, false);
+  assert.equal(plan.issuer, null);
+  assert.deepEqual(plan.registrations.map(item => item.client.clientId), ['ido-alipay-spike', 'ido-alipay-spike-release']);
+  assert.deepEqual(plan.registrations.map(item => item.callback), ['ido-alipay-spike://oauth/callback', 'ido-alipay-spike-release://oauth/callback']);
+  for (const { environment, client } of plan.registrations) {
+    assert.equal(client.enabled, false);
+    assert.deepEqual(checkOidcRegistration(environment, client).issues, ['client-enabled-mismatch']);
+    const ready = checkOidcRegistration(environment, { ...client, id: 'server-generated-id', enabled: true });
+    assert.deepEqual(ready, { configurationMatches: true, remoteVerified: false, issues: [] });
+  }
+});
+
+test('wildcard, cross-profile, password/implicit, confidential and wider audience exports are rejected', () => {
+  const original = { ...createOidcRegistrationPlan().registrations[0].client, enabled: true };
+  const changes = [
+    value => { value.redirectUris = ['ido-alipay-spike://*']; },
+    value => { value.redirectUris.push('fcztcx://oauth/callback'); },
+    value => { value.clientId = 'ido-alipay-spike-release'; },
+    value => { value.attributes['post.logout.redirect.uris'] = '+'; },
+    value => { value.attributes['pkce.code.challenge.method'] = 'plain'; },
+    value => { value.directAccessGrantsEnabled = true; },
+    value => { value.implicitFlowEnabled = true; },
+    value => { value.publicClient = false; },
+    value => { value.serviceAccountsEnabled = true; },
+    value => { value.fullScopeAllowed = true; },
+    value => { value.optionalClientScopes = ['offline_access']; },
+    value => { value.defaultClientScopes.push('roles'); },
+    value => { value.protocolMappers[0].config['included.custom.audience'] = 'another-api'; },
+    value => { value.protocolMappers[0].config['id.token.claim'] = 'true'; },
+    value => { value.protocolMappers[0].config['included.client.audience'] = 'another-client'; },
+  ];
+  for (const change of changes) {
+    const value = structuredClone(original); change(value);
+    const result = checkOidcRegistration('development', value);
+    assert.equal(result.configurationMatches, false); assert.ok(result.issues.length > 0);
+  }
+});
+
+test('rejected private material and malformed exports never appear in the public report', () => {
+  const value = { ...createOidcRegistrationPlan().registrations[0].client, enabled: true, secret: 'synthetic-private-marker' };
+  const result = checkOidcRegistration('development', value);
+  assert.equal(result.configurationMatches, false);
+  assert.ok(result.issues.includes('private-material-not-accepted'));
+  assert.equal(JSON.stringify(result).includes(value.secret), false);
+  assert.equal(checkOidcRegistration('development', null).configurationMatches, false);
+  assert.throws(() => checkOidcRegistration('production', value));
+});
+
+test('registration CLI checks a local public export and redacts malformed or oversized input', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'alipay-registration-'));
+  const file = path.join(root, 'public-client.json');
+  const cli = fileURLToPath(new URL('../scripts/oidc-registration.mjs', import.meta.url));
+  const run = () => spawnSync(process.execPath, [cli, 'check', 'development', file], {
+    encoding: 'utf8', windowsHide: true, timeout: 10000,
+  });
+  const marker = 'synthetic-private-marker';
+  try {
+    writeFileSync(file, JSON.stringify({ ...createOidcRegistrationPlan().registrations[0].client, enabled: true }));
+    const accepted = run();
+    assert.equal(accepted.status, 0, accepted.stderr);
+    assert.deepEqual(JSON.parse(accepted.stdout), { configurationMatches: true, remoteVerified: false, issues: [] });
+    for (const input of [`{"secret":"${marker}",`, JSON.stringify({ secret: marker }), marker.repeat(5000)]) {
+      writeFileSync(file, input);
+      const rejected = run();
+      assert.equal(rejected.status, 1);
+      assert.equal(`${rejected.stdout}${rejected.stderr}`.includes(marker), false);
+      assert.equal(`${rejected.stdout}${rejected.stderr}`.includes(root), false);
+    }
+  } finally {
+    const actual = realpathSync(root);
+    assert.equal(actual.toLowerCase(), path.resolve(root).toLowerCase());
+    assert.equal(path.dirname(actual).toLowerCase(), realpathSync(tmpdir()).toLowerCase());
+    assert.ok(path.basename(actual).startsWith('alipay-registration-'));
+    rmSync(actual, { recursive: true, force: true });
+  }
+});

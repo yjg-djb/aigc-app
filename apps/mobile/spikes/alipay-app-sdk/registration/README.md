@@ -1,0 +1,38 @@
+# 支付隔离应用的登录与商户登记
+
+本目录只准备公开配置与离线核对，不创建或修改身份服务、支付宝应用、商户、账号和订单。`oidc-clients.draft.json` 的两个客户端默认禁用，`remoteVerified=false`；不能把文件存在或离线核对通过当作登录已开通。
+
+## 身份服务登记
+
+在已经批准使用、且保留原用户 subject/账号映射的同一身份域中，分别审查并登记两个客户端。不要把此文件当成完整 realm 导入，不要重新创建用户。
+
+| 构建 | Android 包名 | OIDC client | 登录和退出的精确回调 |
+|---|---|---|---|
+| Development | `com.fcztcx.spike.alipay` | `ido-alipay-spike` | `ido-alipay-spike://oauth/callback` |
+| Release 验收 | `com.fcztcx.spike.alipay.release` | `ido-alipay-spike-release` | `ido-alipay-spike-release://oauth/callback` |
+
+客户端采用系统浏览器授权码流程、public client、强制 PKCE S256 和精确回调；关闭密码、implicit 和 service-account 流程，限制默认 scope 为 basic/profile/email，API audience 只加入 access token。关闭 full scope，保持消费者测试端不继承管理员/商户角色范围；服务端现有 subject 映射和 consumer 判定见 `server/engines/identity-provider.ts`。这些字段与 [Keycloak 官方客户端配置](https://www.keycloak.org/docs/latest/server_admin/#_oidc_clients) 对照；所用 realm 还需实际核验 profile/email/basic scope、令牌签名、刷新轮换与会话撤销。
+
+每项 `registrations[].client` 是一个客户端的草案。管理员核对环境和回调后才启用对应客户端。随后从实际身份服务导出该客户端的**公开配置**，不要导出 secret、用户、凭据或令牌，在仓库根目录执行：
+
+```powershell
+node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs draft
+node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs check development <公开客户端配置.json>
+node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs check release-evidence <公开客户端配置.json>
+```
+
+核对工具只读本地 JSON，不联网、不更新服务端，也不改 `spike.public.json`；返回 `configurationMatches` 只表示上述字段一致。通配或跨包回调、未强制 S256、错误 audience、密码/implicit 流程、额外角色 scope 和私密字段会阻止通过。还须通过真实 Discovery/JWKS、设备登录→刷新→退出→换号及服务端 `/me` 账号匹配，才能将该 profile 的 `oidcRegistrationVerified` 设为 true。
+
+## 支付宝登记与签名
+
+需要确认支付宝开放平台应用已经开通 App 支付，并按实际 Android 包登记相应公开参数。当前两个验证包使用 CNG 的 Android Debug 测试证书；即使 APK 签名验证通过，也不代表商户登记通过。独立签名和商户绑定均为待办，不能拿主 App 的包名或旧 APK 指纹代填。
+
+待核对的公开材料：实际 applicationId、对应 APK 的签名证书指纹、支付宝 AppID、卖家 ID、服务端 HTTPS 通知地址，以及具体测试订单/金额/退款范围。不得把 APK 签名证书、支付宝应用公钥、支付宝验签公钥混为一种材料。商户私钥和支付签名在服务端，当前候选支持 public_key 模式；证书模式另行适配。
+
+`spike.public.json` 最后填写已授权的 API/Issuer、核验过的登录标志和商户公开信息。通知路径为 `/api/payments/provider-events/alipay`；手机通过 `alipay-app-action` 读取服务端生成的订单串，不接受粘贴支付串。布尔开关本身不构成真实资金授权，实际付款与退款按具体测试范围执行。
+
+## Development 真机连接
+
+Development APK 包含 Expo Dev Client，需要连接提供本工程 JS 的 Metro；它不是可离线直接体验完整流程的 Release 包。`debug` 与 `debugOptimized` 均禁止明文 HTTP，必须使用设备信任证书的 HTTPS 开发入口。不要为连接 Metro 将 `usesCleartextTraffic` 改回 true 或关闭证书校验。调试覆盖层所需的 `SYSTEM_ALERT_WINDOW` 仅属于 Development 包，Release 验收包继续移除该权限。
+
+验收顺序：准备签名/登录登记与可信 HTTPS 开发入口 → Development/Release 分别安装启动 → 隐私同意前行为 → 登录和真实订单读取 → 钱包安装/未安装、取消/失败/成功 → 断网、杀进程、换号和前后台恢复 → 服务端到账及原路退款。两个包均需留下当前构建的独立证据，随后才申请 SDK 准入。
