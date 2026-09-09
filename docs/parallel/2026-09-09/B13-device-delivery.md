@@ -17,4 +17,4 @@ Merchant product management remains unconnected: the mobile account contract doe
 - Source ZIP SHA-256: `4668938c9d34523df9c266718edf7f7bf35fe4ca4379b5643ac1963f481f0484`.
 - Fixed CLI and exact source tree passed offline verification; no native dependencies or app identity changed.
 
-Build submission and artifact verification are pending. This document will record the actual build identity and download once verified. The user previously authorized upload and requested a new APK for device review.
+Build submission and artifact verification are pending. The user previously authorized upload and requested a new APK for device review. Automatic approval review rejected the execution before process launch: it requires explicit user authorization for this exact 498-file source payload and the specific `ido_pp/ai-personalization-mobile` EAS destination. No upload, remote version increment, or build charge occurred. A scoped confirmation has been requested; do not bypass the rejection or submit via another route. This document will record the actual build identity and download once approved and verified.
