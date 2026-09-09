@@ -13,11 +13,11 @@ const fixed = Object.freeze({
   apiBaseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api",
   oidcIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
-// Figma consumer subpages and login navigation source commit 3a30f22. No argument or environment
+// Android device UI and subpage corrections, source commit 104748c. No argument or environment
 // variable can substitute a manifest, source directory, junction target or binding.
-const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-09/B10-mobile-upload-manifest.json",
-  sha256: "74c5eb44c40e21e23886d3358705e55053ded639ab435626d3ce212a6ff2d764",
-  nodeModulesTarget: "C:/Users/pp/.codex/worktrees/a31e/app-ui-opt/apps/mobile/node_modules" });
+const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-09/B11-mobile-upload-manifest.json",
+  sha256: "6174a0d59f1f3cd37990f9659ab7136e6a5de5c6afa6cd4c8b47e61a55301747",
+  nodeModulesTarget: "C:/Users/pp/.codex/worktrees/f53f/app-ui-opt/apps/mobile/node_modules" });
 const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
 const stepsRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@expo/steps/21.5.0/7073d17216e7e8340778c628da5ab7e6c99e282a28e5c2a61177f3e078b39dbc/node_modules/@expo/steps";
 const fastGlobRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@/fast-glob/3.3.2/b6ca985ba3427e14ff62b1067453a21596c80edd0f25dd26796621c88738397a/node_modules/fast-glob";
