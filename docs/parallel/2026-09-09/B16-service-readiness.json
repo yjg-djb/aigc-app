@@ -1,0 +1,44 @@
+{
+  "observedAt": "2026-09-09T12:23:57.512Z",
+  "base": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "authenticated": false,
+  "mutations": false,
+  "routes": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "code": null
+    },
+    {
+      "path": "/api/health/ready",
+      "status": 200,
+      "type": "application/json; charset=utf-8",
+      "code": null
+    },
+    {
+      "path": "/api/ai/agent-tasks/session",
+      "status": 503,
+      "type": "application/json; charset=utf-8",
+      "code": "AI_REAL_USER_TRAFFIC_DISABLED"
+    },
+    {
+      "path": "/api/ai/agent-tasks/policies",
+      "status": 503,
+      "type": "application/json; charset=utf-8",
+      "code": "AI_REAL_USER_TRAFFIC_DISABLED"
+    },
+    {
+      "path": "/api/ai/agent-tasks/drafts",
+      "status": 503,
+      "type": "application/json; charset=utf-8",
+      "code": "AI_REAL_USER_TRAFFIC_DISABLED"
+    },
+    {
+      "path": "/api/ai/system-models",
+      "status": 503,
+      "type": "application/json; charset=utf-8",
+      "code": "AI_REAL_USER_TRAFFIC_DISABLED"
+    }
+  ]
+}

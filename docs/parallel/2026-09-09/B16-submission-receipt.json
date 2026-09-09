@@ -1,0 +1,17 @@
+{
+  "observedAt": "2026-09-09T12:23:57.050Z",
+  "buildId": "46b638d6-c004-4649-b849-08936f7341b6",
+  "sourceCommit": "7fb4c9f5cca3a5d09e14080dcfec456d01689ce7",
+  "manifestSha256": "e9a064e6f0f678e457bd2fb109eca70aea50d4ff438a430e9c236320f3a4eb01",
+  "fileCount": 579,
+  "sourceBytes": 10517465,
+  "project": "ido_pp/ai-personalization-mobile",
+  "profile": "internal-release",
+  "platform": "android",
+  "versionCode": 8,
+  "previousVersionCode": 7,
+  "uploaded": true,
+  "buildSubmissions": 1,
+  "userUploadApprovalReceived": true,
+  "extraFingerprintUploadBlocked": true
+}

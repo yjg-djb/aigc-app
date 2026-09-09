@@ -1,0 +1,50 @@
+{
+  "observedAt": "2026-09-09T12:28:58.315Z",
+  "account": "ido_pp",
+  "plan": "Starter",
+  "concurrencies": {
+    "total": 1,
+    "android": 1,
+    "ios": 1
+  },
+  "billingPeriodEnd": "2026-09-25T11:46:16.000Z",
+  "usedDollars": 15,
+  "limitDollars": 45,
+  "remainingDollars": 30,
+  "overageDollars": 0,
+  "buildPlan": {
+    "used": 1500,
+    "limit": 4500,
+    "percentUsed": 33
+  },
+  "buildOverage": {
+    "count": 12,
+    "costCents": 0,
+    "byWorkerSize": [
+      {
+        "platform": "android",
+        "resourceClass": "medium",
+        "count": 9,
+        "costCents": 900
+      },
+      {
+        "platform": "ios",
+        "resourceClass": "medium",
+        "count": 3,
+        "costCents": 600
+      }
+    ]
+  },
+  "buildsByPlatformAndSize": [
+    {
+      "platform": "android",
+      "resourceClass": "medium",
+      "count": 9
+    },
+    {
+      "platform": "ios",
+      "resourceClass": "medium",
+      "count": 3
+    }
+  ]
+}
