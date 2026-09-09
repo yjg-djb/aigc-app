@@ -1,13 +1,20 @@
 import type { Database } from "../../core/database.ts";
-import { agentMediaSnapshot, type AgentMediaRepository, type AgentSystemModel } from "../../context/agent-app-media.ts";
+import { agentMediaSnapshot, type AgentMediaRepository, type AgentSystemModel, type AgentMediaSource } from "../../context/agent-app-media.ts";
+import { captureCompanyAsset } from "../../context/agent-company-asset.ts";
 import { privateResultError, privateResultId, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
 import { createPostgresPrivateResultRepository } from "./ai-private-result-repository.ts";
 
 interface SourceRow {
   source_user_id: string; generation_id: string; object_key: string; sha256: string; byte_length: number;
   content_type: PrivateResultRecord["contentType"]; storage_identity: string; source_expires_at: Date;
+  company_asset_id: string | null; rights_ref: string;
 }
-function sourceFromRow(row: SourceRow): PrivateResultRecord {
+function sourceFromRow(row: SourceRow): AgentMediaSource {
+  if (row.company_asset_id) {
+    const source = captureCompanyAsset({ assetId: row.company_asset_id, userId: row.source_user_id, rightsRef: row.rights_ref,
+      sha256: row.sha256, byteLength: Number(row.byte_length), contentType: row.content_type, storageIdentity: row.storage_identity, expiresAt: row.source_expires_at.toISOString() });
+    if (source.objectKey !== row.object_key) throw privateResultError(); return source;
+  }
   return { ...validatePrivateResult({ userId: row.source_user_id, generationId: row.generation_id, sha256: row.sha256,
     byteLength: Number(row.byte_length), contentType: row.content_type, storageIdentity: row.storage_identity, expiresAt: row.source_expires_at.toISOString() }), objectKey: row.object_key };
 }
@@ -24,12 +31,10 @@ export function createPostgresAgentMediaRepository(database: Database): AgentMed
   }
   async function model(userId: string, modelId: string): Promise<AgentSystemModel | null> {
     const row = (await database.query<SourceRow & { id: string; title: string; source_json: string }>(
-      `select m.*,r.object_key,r.sha256,r.byte_length,r.content_type,r.storage_identity,r.expires_at as source_expires_at
+      `select m.*,r.object_key,r.sha256,r.byte_length,r.content_type,r.storage_identity,r.rights_ref,r.expires_at as source_expires_at
       from ai_agent_system_models m join profiles viewer on viewer.id=$2::uuid and viewer.account_status='active'
-      join ai_private_results r on r.generation_id=m.generation_id and r.user_id=m.source_user_id
-      join profiles owner on owner.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
-      where m.id=$1::uuid and m.state='approved' and r.state='active' and r.expires_at>clock_timestamp() and owner.account_status='active'
-      and j.status='completed' and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'`, [privateResultId(modelId), privateResultId(userId)])).rows[0];
+      join ai_agent_media_sources r on r.generation_id is not distinct from m.generation_id and r.company_asset_id is not distinct from m.company_asset_id and r.user_id=m.source_user_id
+      where m.id=$1::uuid and m.state='approved'`, [privateResultId(modelId), privateResultId(userId)])).rows[0];
     if (!row) return null;
     const source = sourceFromRow(row);
     if (agentMediaSnapshot(source) !== row.source_json) throw privateResultError();
@@ -40,29 +45,26 @@ export function createPostgresAgentMediaRepository(database: Database): AgentMed
     async listModels(userId, after) {
       await assertViewer(userId);
       return (await database.query<{ id: string; title: string }>(`select m.id,m.title from ai_agent_system_models m
-        join ai_private_results r on r.generation_id=m.generation_id and r.user_id=m.source_user_id
-        join profiles p on p.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
-        where m.state='approved' and r.state='active' and r.expires_at>clock_timestamp() and p.account_status='active'
-        and j.status='completed' and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
-        and ($1::uuid is null or m.id>$1::uuid) order by m.id limit 100`, [after ? privateResultId(after) : null])).rows;
+        join ai_agent_media_sources r on r.generation_id is not distinct from m.generation_id and r.company_asset_id is not distinct from m.company_asset_id and r.user_id=m.source_user_id
+        join profiles viewer on viewer.id=$2::uuid and viewer.account_status='active'
+        where m.state='approved'
+        and ($1::uuid is null or m.id>$1::uuid) order by m.id limit 100`, [after ? privateResultId(after) : null, privateResultId(userId)])).rows;
     },
     async saveGrant(hash, grant) {
-      await database.query(`insert into ai_agent_media_grants(token_sha256,viewer_id,source_user_id,generation_id,source_json,model_id,expires_at)
-        values($1,$2::uuid,$3::uuid,$4::uuid,$5,$6::uuid,$7::timestamptz)`,
-      [hash, grant.viewerId, grant.source.userId, grant.source.generationId, agentMediaSnapshot(grant.source), grant.modelId, grant.expiresAt]);
+      await database.query(`insert into ai_agent_media_grants(token_sha256,viewer_id,source_user_id,generation_id,source_json,model_id,expires_at,company_asset_id)
+        values($1,$2::uuid,$3::uuid,$4::uuid,$5,$6::uuid,$7::timestamptz,$8::uuid)`,
+      [hash, grant.viewerId, grant.source.userId, "generationId" in grant.source ? grant.source.generationId : null, agentMediaSnapshot(grant.source), grant.modelId, grant.expiresAt, "assetId" in grant.source ? grant.source.assetId : null]);
     },
     async authorizeGrant(hash) {
       const row = (await database.query<SourceRow & { viewer_id: string; source_json: string; model_id: string | null; expires_at: Date }>(
-        `select g.*,r.object_key,r.sha256,r.byte_length,r.content_type,r.storage_identity,r.expires_at as source_expires_at
+        `select g.*,r.object_key,r.sha256,r.byte_length,r.content_type,r.storage_identity,r.rights_ref,r.expires_at as source_expires_at
         from ai_agent_media_grants g join profiles p on p.id=g.viewer_id
-        join ai_private_results r on r.generation_id=g.generation_id and r.user_id=g.source_user_id
-        join profiles owner on owner.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
+        join ai_agent_media_sources r on r.generation_id is not distinct from g.generation_id and r.company_asset_id is not distinct from g.company_asset_id and r.user_id=g.source_user_id
         left join ai_agent_system_models m on m.id=g.model_id
         where g.token_sha256=$1 and g.expires_at>clock_timestamp() and p.account_status='active'
-        and owner.account_status='active' and r.state='active' and r.expires_at>clock_timestamp()
-        and j.status='completed' and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
-        and ((g.model_id is null and g.viewer_id=g.source_user_id) or
-          (m.state='approved' and m.source_user_id=g.source_user_id and m.generation_id=g.generation_id and m.source_json=g.source_json))`, [hash])).rows[0];
+        and ((g.model_id is null and g.company_asset_id is null and g.viewer_id=g.source_user_id) or
+          (m.state='approved' and m.source_user_id=g.source_user_id and m.generation_id is not distinct from g.generation_id
+           and m.company_asset_id is not distinct from g.company_asset_id and m.source_json=g.source_json))`, [hash])).rows[0];
       if (!row) throw privateResultError();
       // One SQL statement is the authorization point for viewer, catalog, source and job together.
       const source = sourceFromRow(row);
@@ -86,6 +88,6 @@ export function createPostgresAgentMediaRepository(database: Database): AgentMed
       return (await database.query(`delete from ai_agent_media_grants where token_sha256 in
         (select token_sha256 from ai_agent_media_grants where expires_at<=clock_timestamp() order by expires_at limit 1000)`)).rowCount;
     },
-    async preflight(signal) { signal.throwIfAborted(); await database.query("select g.token_sha256 from ai_agent_media_grants g join ai_agent_system_models m on m.id=g.model_id limit 0"); signal.throwIfAborted(); },
+    async preflight(signal) { signal.throwIfAborted(); await database.query("select g.token_sha256 from ai_agent_media_grants g join ai_agent_system_models m on m.id=g.model_id join ai_agent_media_sources s on s.user_id=g.source_user_id limit 0"); signal.throwIfAborted(); },
   };
 }

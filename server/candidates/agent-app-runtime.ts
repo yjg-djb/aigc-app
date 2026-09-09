@@ -51,6 +51,7 @@ export interface AgentAppRuntimeOptions {
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
   readonly media?: AgentMediaAccess;
   readonly pruneMediaGrants?: () => Promise<number>;
+  readonly cleanupCompanyAssets?: (signal: AbortSignal) => Promise<boolean>;
   authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
 }
 
@@ -127,7 +128,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), options.pruneMediaGrants?.()]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal)]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

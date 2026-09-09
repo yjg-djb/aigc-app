@@ -1,4 +1,5 @@
 import { isUint8Array } from "node:util/types";
+import { captureCompanyAsset, companyAssetSnapshot, type CompanyAssetDescriptor } from "../context/agent-company-asset.ts";
 import { captureAgentPrivateReceipt, type AgentPrivateReviewPort } from "../context/creative-agent-private-result.ts";
 import { privateResultId, type PrivateResultDescriptor } from "../context/ai-private-result.ts";
 import { safetyError, safetyHash, type SafetyReviewInput, type SafetyReviewJournal, type SafetyReviewProvider } from "../context/agent-safety-review.ts";
@@ -35,6 +36,13 @@ export function createAgentSafetyReviewService(journal: SafetyReviewJournal, pro
   };
   return {
     review,
+    async reviewCompany(metadata: CompanyAssetDescriptor, received: Uint8Array, signal: AbortSignal) {
+      const source = captureCompanyAsset(metadata), bytes = validate(received, source);
+      await journal.assertAcceptance(acceptanceId, scopeHash); signal.throwIfAborted();
+      const dataId = safetyHash(JSON.stringify({ scopeHash, companyAssetId: source.assetId, userId: source.userId }));
+      const result = await run({ dataId, scopeHash, inputSha256: safetyHash(companyAssetSnapshot(source)), purpose: "company_asset", sha256: source.sha256, policyVersion }, bytes, signal);
+      return { dataId, ...result };
+    },
     async preflight(signal: AbortSignal) { signal.throwIfAborted(); await journal.assertAcceptance(acceptanceId, scopeHash); signal.throwIfAborted(); },
     /** Explicit operator acceptance operation; never called by host startup. Counts against the same finite allowance. */
     async probe(probeId: string, received: Uint8Array, contentType: PrivateResultDescriptor["contentType"], signal: AbortSignal) {

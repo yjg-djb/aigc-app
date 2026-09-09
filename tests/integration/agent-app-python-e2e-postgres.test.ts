@@ -16,6 +16,8 @@ import { loadAgentSafetyConfiguration } from "../../server/candidates/agent-safe
 import { createTencentImageSafetyProvider } from "../../server/integrations/tencent-image-safety.ts";
 import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres/agent-safety-review-repository.ts";
 import { createAgentSafetyReviewService } from "../../server/orchestration/agent-safety-review-service.ts";
+import { createAgentCompanyAssetOperations } from "../../server/candidates/agent-company-model-import.ts";
+import { safetyHash } from "../../server/context/agent-safety-review.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL, python = process.env.AGENT_APP_TEST_PYTHON;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -64,9 +66,19 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect(response.status, await response.clone().text()).toBe(202); return input;
   }
   let source: Awaited<ReturnType<typeof task>>;
+  const companyAssetIds: string[] = [];
+  function companyOperations() {
+    const config = loadAgentSafetyConfiguration(environment);
+    const review = createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createTencentImageSafetyProvider(config, safety.fetcher), config);
+    return createAgentCompanyAssetOperations(database, fixture.object.storage, review);
+  }
   async function approveModel() {
-    const repository = createPostgresAgentMediaRepository(database), id = randomUUID();
-    await repository.approveModel({ id, title: "Synthetic model reference", approvalRef: "synthetic-only", source: await repository.source(userId, source.id) });
+    const id = randomUUID(), assetId = randomUUID(), operations = companyOperations(); companyAssetIds.push(assetId);
+    const asset = await operations.ingest({ assetId, userId, rightsRef: "synthetic-only", sha256: safetyHash(safetyPng), byteLength: safetyPng.length,
+      contentType: "image/png", storageIdentity: fixture.object.storage.storageIdentity!, expiresAt: new Date(Date.now() + 3600000).toISOString() }, safetyPng, new AbortController().signal);
+    const manifest = { version: 1, batchId: randomUUID(), ownerId: userId, models: [{ id, title: "Synthetic model reference", approvalRef: asset.rightsRef, assetId, sha256: asset.sha256 }] };
+    const plan = await operations.prepareImport(manifest, new AbortController().signal);
+    await operations.executeImport(manifest, plan.planSha256, new AbortController().signal);
     return id;
   }
   it("runs the independent original workflows and verifies signed identity, distinct images and one settlement", async () => {
@@ -76,6 +88,8 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     const confirmation = await request(`/api/ai/agent-tasks/${source.id}/confirm`, { ...source.design, idempotencyKey: randomUUID() }); expect(confirmation.status).toBe(200);
     const modelId = await approveModel();
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([{ id: modelId, title: "Synthetic model reference", contentPath: `/api/ai/system-models/${modelId}/content` }]);
+    const preview = await request(`/api/ai/system-models/${modelId}/content`, undefined, foreign);
+    expect(preview.status).toBe(200); expect(safetyHash(Buffer.from(await preview.arrayBuffer()))).toBe(safetyHash(safetyPng));
     const display = { idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-display-v1", input: { projectId, modelId, selection: {
       confirmationId: (await confirmation.json()).confirmationId, sourceTaskId: source.design.taskId, sourceTaskVersion: source.design.taskVersion, identityFingerprintSha256: source.design.identitySha256,
       outputs: ["model_display", "scene"], scene: "雪地" } } };
@@ -88,10 +102,12 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     }
     expect(new Set(hashes).size).toBe(2);
     expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3 });
-    expect(safety.fetcher).toHaveBeenCalledTimes(4); // One explicit probe plus three exact image audits.
+    expect(safety.fetcher).toHaveBeenCalledTimes(5); // Probe, independent company photo, and three generated images.
     const references = (await upstream.stats()).reference_reads as string[];
     expect(references.length).toBeGreaterThanOrEqual(3);
-    expect(new Set(references)).toEqual(new Set([(await createPostgresAgentMediaRepository(database).source(userId, source.id)).sha256]));
+    const designSha256 = (await createPostgresAgentMediaRepository(database).source(userId, source.id)).sha256;
+    expect(designSha256).not.toBe(safetyHash(safetyPng));
+    expect(new Set(references)).toEqual(new Set([designSha256, safetyHash(safetyPng)]));
     expect(JSON.stringify(logger.info.mock.calls)).not.toContain("access_token=");
     expect((await database.query("select reserved_credits,lifetime_charged_credits from ai_credit_accounts where user_id=$1", [userId])).rows[0]).toEqual({ reserved_credits: 0, lifetime_charged_credits: 3 });
     const forged = fixture.token(userId).slice(0, -16) + "a".repeat(16);
@@ -103,9 +119,11 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect((await task(original)).state).toBe("completed");
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0 });
-    expect(safety.fetcher).toHaveBeenCalledTimes(4);
+    expect(safety.fetcher).toHaveBeenCalledTimes(5);
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
+    expect((await (await request("/api/ai/system-models")).json()).models).toHaveLength(1);
+    await companyOperations().revoke(userId, companyAssetIds[0]!);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);
     await host!.shutdown(); await boot(); expect((await request(source.assets[0].contentPath)).status).toBe(404);
   }, 30000);

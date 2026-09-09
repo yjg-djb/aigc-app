@@ -23,6 +23,7 @@ import { loadAgentSafetyConfiguration } from "./agent-safety-configuration.ts";
 import { createTencentImageSafetyProvider } from "../integrations/tencent-image-safety.ts";
 import { createPostgresSafetyReviewJournal } from "../storage/postgres/agent-safety-review-repository.ts";
 import { createAgentSafetyReviewService } from "../orchestration/agent-safety-review-service.ts";
+import { createAgentCompanyAssetOperations } from "./agent-company-model-import.ts";
 
 type Checked<T> = T & { preflight(signal: AbortSignal): Promise<void> };
 export interface AgentAppExternalServices {
@@ -94,10 +95,13 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     const accounts = createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true });
     const mediaRepository = mediaConfiguration ? createPostgresAgentMediaRepository(database) : undefined;
     const media = mediaRepository && mediaConfiguration ? createAgentMediaService(mediaRepository, storage, { ...mediaConfiguration, timeoutMs: input.storage.timeoutMs! }) : undefined;
-    const review = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createTencentImageSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : services.review!;
+    const companyReview = safetyConfiguration ? createAgentSafetyReviewService(createPostgresSafetyReviewJournal(database), createTencentImageSafetyProvider(safetyConfiguration, transports.review), safetyConfiguration) : undefined;
+    const review = companyReview ?? services.review!;
+    const companyAssets = companyReview ? createAgentCompanyAssetOperations(database, storage, companyReview) : undefined;
     let closePromise: Promise<void> | undefined;
     return { database, creative, display, creativeArtifacts, displayArtifacts, storage, review, issuer: media?.issuer ?? services.issuer!, models: media?.models ?? services.models!,
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),
+      ...(companyAssets ? { cleanupCompanyAssets: companyAssets.cleanupNext } : {}),
       async authenticate(request) { const principal = await identity.authenticate(request.headers.authorization); await accounts.ensurePrincipal(principal); return principal; },
       async preflight(signal) {
         signal.throwIfAborted();

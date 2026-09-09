@@ -1,4 +1,5 @@
 import { privateStorageIdentity, assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { isUint8Array } from "node:util/types";
@@ -17,7 +18,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & CompanyAssetStore & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
@@ -70,7 +71,7 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     if (version.$metadata.httpStatusCode !== 200 || version.Status !== undefined || version.MFADelete !== undefined) throw invalid();
   }
   function keyMetadata(key: string) {
-    const match = /^ai-private-results\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
+    const match = /^(?:ai-private-results|company-private-assets)\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
     if (!match) throw invalid();
     const contentType = Object.entries(privateResultTypes).find(([, extension]) => extension === match[4])![0] as keyof typeof privateResultTypes;
     privateResultId(match[1]); privateResultId(match[2]);
@@ -99,6 +100,26 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
       if (size !== object.ContentLength || hash(bytes) !== meta.sha256) throw corrupt();
       return bytes;
     } finally { signal.removeEventListener("abort", stop); body.destroy(); }
+  }
+  async function writeObject(value: { readonly byteLength: number; readonly sha256: string; readonly contentType: string; readonly storageIdentity?: string }, key: string, received: Uint8Array, external: AbortSignal) {
+    assertPrivateStorageIdentity(value.storageIdentity, storageIdentity); keyMetadata(key);
+    if (!isUint8Array(received) || received.byteLength !== value.byteLength) throw corrupt();
+    const bytes = Buffer.from(received);
+    if (hash(bytes) !== value.sha256) throw corrupt();
+    await bounded(external, async signal => {
+      await privacy(signal);
+      try {
+        await client.send(new PutObjectCommand({ ...target, Key: key, Body: bytes, ContentLength: bytes.length, ContentType: value.contentType,
+          CacheControl: "private, no-store", ServerSideEncryption: "AES256", IfNoneMatch: "*", ChecksumSHA256: Buffer.from(value.sha256, "hex").toString("base64") }), { abortSignal: signal });
+      } catch (cause) {
+        // Only an authenticated 412 permits checking the existing object. Unknown/409 outcomes never trigger another PUT.
+        if (!(cause && typeof cause === "object" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number })?.httpStatusCode === 412)) throw cause;
+      }
+      signal.throwIfAborted();
+      const stored = await readObject(key, value.byteLength, signal);
+      if (stored.length !== value.byteLength) throw corrupt();
+      await privacy(signal);
+    });
   }
   return Object.freeze({
     storageIdentity,
@@ -132,26 +153,13 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
       return bounded(options.signal, async signal => { await privacy(signal); const bytes = await readObject(key, options.maxBytes, signal); await privacy(signal); return bytes; });
     },
     async write(input: Parameters<PrivateResultStore["write"]>[0], received: Uint8Array, options: Parameters<PrivateResultStore["write"]>[2]) {
-      assertPrivateStorageIdentity(input.storageIdentity, storageIdentity);
       const value = validatePrivateResult(input), key = privateResultKey(value);
-      if (!isUint8Array(received) || received.byteLength !== value.byteLength) throw corrupt();
-      const bytes = Buffer.from(received);
-      if (hash(bytes) !== value.sha256) throw corrupt();
-      return bounded(options.signal, async signal => {
-        await privacy(signal);
-        try {
-          await client.send(new PutObjectCommand({ ...target, Key: key, Body: bytes, ContentLength: bytes.length, ContentType: value.contentType,
-            CacheControl: "private, no-store", ServerSideEncryption: "AES256", IfNoneMatch: "*", ChecksumSHA256: Buffer.from(value.sha256, "hex").toString("base64") }), { abortSignal: signal });
-        } catch (cause) {
-          // Only an authenticated 412 permits checking the existing object. Unknown/409 outcomes never trigger another PUT.
-          if (!(cause && typeof cause === "object" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number })?.httpStatusCode === 412)) throw cause;
-        }
-        signal.throwIfAborted();
-        const stored = await readObject(key, value.byteLength, signal);
-        if (stored.length !== value.byteLength) throw corrupt();
-        await privacy(signal);
-        return { ...value, objectKey: key };
-      });
+      await writeObject(value, key, received, options.signal);
+      return { ...value, objectKey: key };
+    },
+    async writeCompanyAsset(input: Parameters<CompanyAssetStore["writeCompanyAsset"]>[0], received: Uint8Array, options: Parameters<CompanyAssetStore["writeCompanyAsset"]>[2]) {
+      const value = captureCompanyAsset(input);
+      await writeObject(value, value.objectKey, received, options.signal); return value;
     },
   });
 }

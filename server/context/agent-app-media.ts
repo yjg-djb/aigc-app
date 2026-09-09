@@ -1,14 +1,17 @@
 import { createHash } from "node:crypto";
 import { privateResultError, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "./ai-private-result.ts";
 import { requirePrivateStorageIdentity } from "./ai-private-storage-identity.ts";
+import { companyAssetSnapshot, type CompanyAssetRecord } from "./agent-company-asset.ts";
+
+export type AgentMediaSource = PrivateResultRecord | CompanyAssetRecord;
 
 export interface AgentMediaGrant {
   readonly viewerId: string;
-  readonly source: PrivateResultRecord;
+  readonly source: AgentMediaSource;
   readonly modelId: string | null;
   readonly expiresAt: string;
 }
-export interface AgentSystemModel { readonly id: string; readonly title: string; readonly source: PrivateResultRecord; }
+export interface AgentSystemModel { readonly id: string; readonly title: string; readonly source: AgentMediaSource; }
 export interface AgentMediaRepository {
   assertViewer(userId: string): Promise<void>;
   source(userId: string, generationId: string): Promise<PrivateResultRecord>;
@@ -25,7 +28,8 @@ export interface AgentMediaAccess {
 }
 
 /** Canonical, complete object identity, including storage destination and original retention. */
-export function agentMediaSnapshot(source: PrivateResultRecord): string {
+export function agentMediaSnapshot(source: AgentMediaSource): string {
+  if ("assetId" in source) return companyAssetSnapshot(source);
   const value = validatePrivateResult(source);
   requirePrivateStorageIdentity(value.storageIdentity);
   if (source.objectKey !== privateResultKey(value)) throw privateResultError();
