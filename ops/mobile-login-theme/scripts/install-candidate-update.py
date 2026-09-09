@@ -33,7 +33,30 @@ ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C', 'LC_ALL': 'C'}
 LIMIT = 3 * 1024 * 1024
 
 
-class UpdateError(Exception): pass
+class UpdateError(Exception):
+    def __init__(self, code, *, stage=None, exit_code=None, error_type=None):
+        super().__init__(code)
+        self.stage, self.exit_code, self.error_type = stage, exit_code, error_type
+
+
+def in_stage(stage, operation, *args, **kwargs):
+    """Retain a fixed operation label without copying child errors or private input."""
+    try:
+        return operation(*args, **kwargs)
+    except UpdateError as error:
+        if error.stage is None: error.stage = stage
+        raise
+    except Exception as error:
+        raise UpdateError('UPDATE_STAGE_FAILED', stage=stage, error_type=type(error).__name__) from None
+
+
+def failure_report(error):
+    result = {'code': str(error) if isinstance(error, UpdateError) else 'UPDATE_UNEXPECTED_FAILURE',
+              'stage': getattr(error, 'stage', None) or 'validation'}
+    if isinstance(error, UpdateError) and error.exit_code is not None:
+        result['exitCode'] = error.exit_code
+    result['errorType'] = getattr(error, 'error_type', None) or type(error).__name__
+    return result
 def require(condition, code):
     if not condition: raise UpdateError(code)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
@@ -102,7 +125,8 @@ def run(args, timeout=30, allowed=(0,)):
     with tempfile.TemporaryFile() as sink:
         process = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=sink, stderr=subprocess.DEVNULL,
                                  env=ENV, timeout=timeout, check=False)
-        require(process.returncode in allowed, 'UPDATE_COMMAND_FAILED')
+        if process.returncode not in allowed:
+            raise UpdateError('UPDATE_COMMAND_FAILED', exit_code=process.returncode)
         require(sink.tell() <= 65536, 'UPDATE_COMMAND_OUTPUT_LIMIT')
         sink.seek(0)
         return sink.read()
@@ -245,6 +269,30 @@ def stop_owned():
         require(value in (b'inactive', b'failed'), 'UPDATE_SERVICE_STILL_RUNNING')
 
 
+def reset_failed_owned():
+    """A stopped oneshot may be garbage-collected after daemon-reload.
+
+    ResetFailedUnit does not load absent units on systemd 255. Inspect fresh
+    state and only reset an actual failure/start limit; never allow a generic
+    nonzero command to pass. The fixed unit files are verified by the caller.
+    """
+    def inspect(name):
+        raw = systemctl('show', name, '--property=LoadState,ActiveState,Result')
+        lines = raw.decode('ascii').splitlines()
+        fields = dict(line.split('=', 1) for line in lines)
+        require(len(lines) == 3 and set(fields) == {'LoadState', 'ActiveState', 'Result'}, 'UPDATE_RESET_STATE_INVALID')
+        require(fields['LoadState'] == 'loaded' and fields['ActiveState'] in ('inactive', 'failed'), 'UPDATE_RESET_STATE_UNEXPECTED')
+        return fields
+
+    for name, role in ((MAIN, 'main'), (RECOVERY, 'recovery')):
+        current = in_stage('inspect-' + role + '-reset-state', inspect, name)
+        if current['ActiveState'] == 'failed' or current['Result'] == 'start-limit-hit':
+            in_stage('reset-' + role + '-failed', systemctl, 'reset-failed', name)
+            current = in_stage('verify-' + role + '-reset-state', inspect, name)
+        in_stage('verify-' + role + '-reset-state', require,
+                 current['ActiveState'] == 'inactive' and current['Result'] == 'success', 'UPDATE_RESET_NOT_CONFIRMED')
+
+
 def write_dropins(authority):
     for name, raw in dropins(authority).items():
         directory = UNITS / (name + '.d')
@@ -300,21 +348,50 @@ def verify_login(manifest):
 
 
 def rollback(manifest, authority):
-    verify_units(authority)
-    stop_owned()
-    current = state_snapshot(manifest)
+    in_stage('rollback-unit-verification', verify_units, authority)
+    in_stage('rollback-stop', stop_owned)
+    current = in_stage('rollback-state-inspection', state_snapshot, manifest)
     if current['runtimeTemplateSha256'] == manifest['newTemplateSha256']:
-        as_service('--migrate-back')
+        in_stage('rollback-template-migration', as_service, '--migrate-back')
     else:
-        require(current['status'] == 'stopped' and not current['resources']['container']
-                and not current['resources']['network'] and current['pending'] is None, 'UPDATE_ROLLBACK_STOP_REQUIRED')
-    remove_dropins(authority)
-    systemctl('daemon-reload')
-    systemctl('reset-failed', MAIN, RECOVERY)
-    systemctl('start', MAIN, timeout=630)
-    require(systemctl('is-active', MAIN).strip() == b'active', 'UPDATE_ROLLBACK_START_FAILED')
-    require(state_snapshot(manifest)['runtimeTemplateSha256'] == manifest['oldTemplateSha256'], 'UPDATE_ROLLBACK_PIN_FAILED')
+        in_stage('rollback-stop-confirmation', require,
+                 current['status'] == 'stopped' and not current['resources']['container']
+                 and not current['resources']['network'] and current['pending'] is None, 'UPDATE_ROLLBACK_STOP_REQUIRED')
+    in_stage('rollback-dropin-removal', remove_dropins, authority)
+    in_stage('rollback-daemon-reload', systemctl, 'daemon-reload')
+    in_stage('rollback-reset-failed', reset_failed_owned)
+    in_stage('rollback-start', systemctl, 'start', MAIN, timeout=630)
+    active = in_stage('rollback-active-inspection', systemctl, 'is-active', MAIN).strip()
+    in_stage('rollback-active-confirmation', require, active == b'active', 'UPDATE_ROLLBACK_START_FAILED')
+    current = in_stage('rollback-final-state', state_snapshot, manifest)
+    in_stage('rollback-pin-confirmation', require, current['runtimeTemplateSha256'] == manifest['oldTemplateSha256'], 'UPDATE_ROLLBACK_PIN_FAILED')
     return {'status': 'login-theme-rolled-back', 'databaseVolumesRetained': True, 'credentialsChanged': False}
+
+
+def activate(manifest, authority):
+    try:
+        in_stage('activation-stop', stop_owned)
+        in_stage('activation-template-migration', as_service, '--migrate-forward')
+        in_stage('activation-dropin-installation', write_dropins, authority)
+        in_stage('activation-daemon-reload', systemctl, 'daemon-reload')
+        in_stage('activation-reset-failed', reset_failed_owned)
+        in_stage('activation-start', systemctl, 'start', MAIN, timeout=630)
+        active = in_stage('activation-active-inspection', systemctl, 'is-active', MAIN).strip()
+        in_stage('activation-active-confirmation', require, active == b'active', 'UPDATE_SERVICE_NOT_ACTIVE')
+        print(json.dumps(in_stage('activation-login-verification', verify_login, manifest)))
+    except Exception as error:
+        activation_failure = failure_report(error)
+        try:
+            report = rollback(manifest, authority)
+            report['rollbackStage'] = 'complete'
+        except Exception as rollback_error:
+            rollback_failure = failure_report(rollback_error)
+            report = {'status': 'login-theme-update-needs-recovery', 'automaticRollbackConfirmed': False,
+                      'rollbackStage': rollback_failure['stage'], 'rollbackFailure': rollback_failure,
+                      'nextCommand': '/usr/bin/python3 -I -B ' + str(Path(__file__).absolute()) + ' --rollback'}
+        report.update({'activationStage': activation_failure['stage'], 'activationFailure': activation_failure})
+        print(json.dumps(report), flush=True)
+        raise UpdateError('UPDATE_ACTIVATION_FAILED', stage=activation_failure['stage']) from None
 
 
 def main():
@@ -352,26 +429,12 @@ def main():
         else:
             require(current['runtimeTemplateSha256'] == manifest['oldTemplateSha256'] and current['status'] == 'ready', 'UPDATE_ORIGINAL_READY_REQUIRED')
             verify_files(DEST, manifest['files'])
-            try:
-                stop_owned()
-                as_service('--migrate-forward')
-                write_dropins(authority)
-                systemctl('daemon-reload')
-                systemctl('reset-failed', MAIN, RECOVERY)
-                systemctl('start', MAIN, timeout=630)
-                require(systemctl('is-active', MAIN).strip() == b'active', 'UPDATE_SERVICE_NOT_ACTIVE')
-                print(json.dumps(verify_login(manifest)))
-            except Exception:
-                try: report = rollback(manifest, authority)
-                except Exception: report = {'status': 'login-theme-update-needs-recovery', 'automaticRollbackConfirmed': False,
-                    'nextCommand': '/usr/bin/python3 -I -B ' + str(DEST / 'install-login-theme.py') + ' --rollback'}
-                print(json.dumps(report), flush=True)
-                raise UpdateError('UPDATE_ACTIVATION_FAILED') from None
+            activate(manifest, authority)
 
 
 if __name__ == '__main__':
     try: main()
     except (Exception, KeyboardInterrupt) as error:
-        print(json.dumps({'status': 'login-theme-update-stopped', 'code': str(error) if isinstance(error, UpdateError) else type(error).__name__,
+        print(json.dumps({'status': 'login-theme-update-stopped', **failure_report(error),
                           'credentialsRead': False, 'automaticDataDeletionExecuted': False, 'stopHere': True}), flush=True)
         sys.exit(1)

@@ -1,5 +1,6 @@
 """Exercise sealed public derivation, migration refusal and private limits locally."""
 import copy
+from contextlib import ExitStack, redirect_stdout
 import hashlib
 import importlib.util
 import io
@@ -144,6 +145,162 @@ class UpdateTests(unittest.TestCase):
             self.assertIn(b'/login-theme-20260909-v1/runtime/linux-runner.py', unit)
         main = load(SOURCE / 'runtime/linux-service.py', 'units').render(ID, PIN)[self.update.MAIN]
         self.assertIn('LoadCredentialEncrypted=runtime:', main)
+
+
+class InstallerLifecycleTests(unittest.TestCase):
+    """Current source only: do not regenerate or modify the sealed v1 package."""
+    @classmethod
+    def setUpClass(cls):
+        cls.update = load(ROOT / 'ops/mobile-login-theme/scripts/install-candidate-update.py', 'installer_current_source')
+
+    def stopped(self, template='old'):
+        return {'runtimeTemplateSha256': template, 'status': 'stopped', 'pending': None,
+                'resources': {'container': {}, 'network': {}, 'volume': {'app-db': 'app-db', 'identity-db': 'identity-db'}}}
+
+    def unit_state(self, active='inactive', result='success'):
+        return ('LoadState=loaded\nActiveState=' + active + '\nResult=' + result + '\n').encode()
+
+    def rollback_boundaries(self, stack, *, snapshot=None):
+        update = self.update
+        for name in ('verify_units', 'stop_owned', 'remove_dropins'):
+            stack.enter_context(patch.object(update, name))
+        return stack.enter_context(patch.object(update, 'state_snapshot', return_value=snapshot or self.stopped()))
+
+    def test_daemon_reload_gc_of_normal_stopped_units_does_not_block_original_restart(self):
+        calls = []
+        def systemctl(*args, **kwargs):
+            calls.append(args)
+            if args[0] == 'show': return self.unit_state()
+            if args[0] == 'is-active': return b'active\n'
+            if args[0] == 'reset-failed': raise AssertionError('A garbage-collected healthy unit must not be reset')
+            return b''
+        with ExitStack() as stack:
+            self.rollback_boundaries(stack)
+            stack.enter_context(patch.object(self.update, 'systemctl', side_effect=systemctl))
+            result = self.update.rollback({'oldTemplateSha256': 'old', 'newTemplateSha256': 'new'}, PIN)
+        self.assertEqual(result['status'], 'login-theme-rolled-back')
+        self.assertEqual(calls[0], ('daemon-reload',))
+        self.assertEqual([args[1] for args in calls if args[0] == 'show'], [self.update.MAIN, self.update.RECOVERY])
+        self.assertIn(('start', self.update.MAIN), calls)
+
+    def test_failed_unit_and_inactive_start_limit_are_reset_individually_then_rechecked(self):
+        for active, result in (('failed', 'exit-code'), ('inactive', 'start-limit-hit')):
+            with self.subTest(active=active, result=result):
+                rows = iter((self.unit_state(active, result), self.unit_state(), self.unit_state()))
+                calls = []
+                def systemctl(*args, **kwargs):
+                    calls.append(args)
+                    return next(rows) if args[0] == 'show' else b''
+                with patch.object(self.update, 'systemctl', side_effect=systemctl):
+                    self.update.reset_failed_owned()
+                self.assertEqual([args for args in calls if args[0] == 'reset-failed'], [('reset-failed', self.update.MAIN)])
+                self.assertEqual([args[1] for args in calls if args[0] == 'show'], [self.update.MAIN, self.update.MAIN, self.update.RECOVERY])
+
+    def test_unknown_reset_error_is_reported_and_never_reaches_start(self):
+        calls = []
+        def systemctl(*args, **kwargs):
+            calls.append(args)
+            if args[0] == 'show': return self.unit_state('failed', 'exit-code')
+            if args[0] == 'reset-failed': raise self.update.UpdateError('UPDATE_COMMAND_FAILED', exit_code=1)
+            return b''
+        with ExitStack() as stack:
+            self.rollback_boundaries(stack)
+            stack.enter_context(patch.object(self.update, 'systemctl', side_effect=systemctl))
+            with self.assertRaises(self.update.UpdateError) as caught:
+                self.update.rollback({'oldTemplateSha256': 'old', 'newTemplateSha256': 'new'}, PIN)
+        self.assertEqual(self.update.failure_report(caught.exception),
+                         {'code': 'UPDATE_COMMAND_FAILED', 'stage': 'reset-main-failed', 'exitCode': 1, 'errorType': 'UpdateError'})
+        self.assertFalse(any(args[0] == 'start' for args in calls))
+
+    def test_reset_must_actually_clear_failure_before_restart(self):
+        with patch.object(self.update, 'systemctl', return_value=self.unit_state('failed', 'exit-code')):
+            with self.assertRaises(self.update.UpdateError) as caught:
+                self.update.reset_failed_owned()
+        self.assertEqual(str(caught.exception), 'UPDATE_RESET_NOT_CONFIRMED')
+        self.assertEqual(caught.exception.stage, 'verify-main-reset-state')
+
+    def test_reset_refuses_unexpected_active_unit_or_ambiguous_property_output(self):
+        rows = [self.unit_state('active'), b'LoadState=loaded\nActiveState=inactive\n',
+                b'LoadState=loaded\nActiveState=inactive\nResult=success\nResult=success\n']
+        for row in rows:
+            with self.subTest(row=row):
+                with patch.object(self.update, 'systemctl', return_value=row) as command:
+                    with self.assertRaises(self.update.UpdateError): self.update.reset_failed_owned()
+                self.assertEqual(len(command.call_args_list), 1)
+
+    def test_child_exit_is_preserved_without_child_stdout_stderr_or_exception_text(self):
+        marker = 'PRIVATE-CHILD-DETAIL-DO-NOT-REPORT'
+        def child(args, **kwargs):
+            kwargs['stdout'].write(marker.encode())
+            self.assertEqual(kwargs['stderr'], subprocess.DEVNULL)
+            return subprocess.CompletedProcess(args, 17)
+        with patch.object(self.update.subprocess, 'run', side_effect=child):
+            with self.assertRaises(self.update.UpdateError) as caught:
+                self.update.in_stage('activation-template-migration', self.update.as_service, '--migrate-forward')
+        report = self.update.failure_report(caught.exception)
+        self.assertEqual(report['exitCode'], 17)
+        self.assertEqual(report['stage'], 'activation-template-migration')
+        self.assertNotIn(marker, json.dumps(report))
+        try:
+            self.update.in_stage('rollback-start', lambda: (_ for _ in ()).throw(RuntimeError(marker)))
+        except self.update.UpdateError as error:
+            report = self.update.failure_report(error)
+        self.assertEqual(report['errorType'], 'RuntimeError')
+        self.assertNotIn(marker, json.dumps(report))
+
+    def test_activation_and_automatic_rollback_keep_both_distinct_failure_stages(self):
+        output = io.StringIO()
+        fixed_installer = str(PACKAGE / 'install-login-theme-r2.py')
+        with ExitStack() as stack:
+            for name in ('stop_owned', 'as_service', 'write_dropins'):
+                stack.enter_context(patch.object(self.update, name))
+            stack.enter_context(patch.object(self.update, 'systemctl', side_effect=self.update.UpdateError('UPDATE_COMMAND_FAILED', exit_code=1)))
+            stack.enter_context(patch.object(self.update, 'rollback', side_effect=self.update.UpdateError(
+                'UPDATE_COMMAND_FAILED', stage='rollback-template-migration', exit_code=2)))
+            stack.enter_context(patch.object(self.update, '__file__', fixed_installer))
+            stack.enter_context(redirect_stdout(output))
+            with self.assertRaises(self.update.UpdateError) as caught:
+                self.update.activate({}, PIN)
+        report = json.loads(output.getvalue())
+        self.assertEqual(report['activationStage'], 'activation-daemon-reload')
+        self.assertEqual(report['rollbackStage'], 'rollback-template-migration')
+        self.assertEqual(report['activationFailure']['exitCode'], 1)
+        self.assertEqual(report['rollbackFailure']['exitCode'], 2)
+        self.assertFalse(report['automaticRollbackConfirmed'])
+        self.assertEqual(str(caught.exception), 'UPDATE_ACTIVATION_FAILED')
+        self.assertEqual(report['nextCommand'], '/usr/bin/python3 -I -B ' + str(Path(fixed_installer).absolute()) + ' --rollback')
+
+    def test_activation_reaches_start_and_login_verification_after_inactive_units_reload(self):
+        calls, output = [], io.StringIO()
+        def systemctl(*args, **kwargs):
+            calls.append(args)
+            if args[0] == 'show': return self.unit_state()
+            if args[0] == 'is-active': return b'active\n'
+            if args[0] == 'reset-failed': raise AssertionError('Healthy inactive units need no reset')
+            return b''
+        with ExitStack() as stack:
+            for name in ('stop_owned', 'as_service', 'write_dropins'):
+                stack.enter_context(patch.object(self.update, name))
+            stack.enter_context(patch.object(self.update, 'systemctl', side_effect=systemctl))
+            login = stack.enter_context(patch.object(self.update, 'verify_login', return_value={'status': 'login-theme-active-loopback-verified'}))
+            rollback = stack.enter_context(patch.object(self.update, 'rollback'))
+            stack.enter_context(redirect_stdout(output))
+            self.update.activate({'fixed': 'manifest'}, PIN)
+        self.assertEqual(json.loads(output.getvalue())['status'], 'login-theme-active-loopback-verified')
+        self.assertIn(('start', self.update.MAIN), calls)
+        login.assert_called_once_with({'fixed': 'manifest'})
+        rollback.assert_not_called()
+
+    def test_activation_reports_original_failure_even_when_rollback_succeeds(self):
+        output = io.StringIO()
+        with patch.object(self.update, 'stop_owned', side_effect=self.update.UpdateError('UPDATE_SERVICE_STILL_RUNNING')), \
+             patch.object(self.update, 'rollback', return_value={'status': 'login-theme-rolled-back'}), redirect_stdout(output):
+            with self.assertRaises(self.update.UpdateError): self.update.activate({}, PIN)
+        report = json.loads(output.getvalue())
+        self.assertEqual(report['activationFailure']['code'], 'UPDATE_SERVICE_STILL_RUNNING')
+        self.assertEqual(report['activationStage'], 'activation-stop')
+        self.assertEqual(report['rollbackStage'], 'complete')
+        self.assertEqual(report['status'], 'login-theme-rolled-back')
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)

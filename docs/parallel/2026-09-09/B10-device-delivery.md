@@ -20,10 +20,19 @@
 - 18类页面×3宽度共54项布局检查通过；17类弹层×2字号共34项检查通过。
 - 浏览器布局检查使用实际组件与受控本地数据；不能当作Android/iOS原生、键盘、Safe Area或业务成功证据。
 - [完整Figma覆盖表](../../design/2026-09-09-consumer-figma-coverage.md)逐项保留未接服务及设计差异。真实视频、AI生成/试穿、短信/第三方登录、钱包和售后等未接服务不能认定为可用。
-- [服务器登录主题更新](../../../ops/mobile-login-theme/CANDIDATE-UPDATE.md)已封装并本地验证，远端主题安装及候选服务重启等待明确授权；旧服务器登录页不会因单独安装APK自动改变。
-- 尚未生成本轮APK/IPA；本轮真机验收尚未执行。旧版本code4不能当作本轮交付。
-- 本轮Android构建在进程创建前被自动审批拒绝，未上传、未消耗构建额度、未递增远端版本号。拒绝理由：455个未公开源码/素材文件的外发及EAS目的地尚未获得审批认可的明确授权。已向用户列明固定项目、文件清单、现有签名和版本行为，等待回复；不得换上传方式绕过。
+- [服务器登录主题更新](../../../ops/mobile-login-theme/CANDIDATE-UPDATE.md)已由用户手工上传、核验并安装公开文件。首次启用与v1恢复均失败；诊断确认原模板、干净停止、两个数据库卷保留。用户直接启动原service成功，12:20公网确认登录、健康检查、内容流和市场均恢复HTTP200。r2修复了正常停止的unit被无条件reset-failed阻断启动的兼容路径，并保留具体失败阶段；23项测试与独立命令审查通过，已提供无需上传ZIP的修复/启用命令，等待执行结果。当前仍旧登录主题，新主题和真机登录尚未验收。
+- 本轮Android构建已于12:05完成，远端versionCode=5，构建ID `b882f456-91e4-48ac-b15c-17a98ea9ec6f`。APK已下载并通过官方apksigner及环境绑定静态核验；本轮真机验收尚未执行，旧版本code4不能当作本轮交付。
+- 先前自动审批拒绝之后，用户明确回复“允许”455文件上传指定EAS项目及现有签名构建。本次经正常审批提交成功，仅提交一次；没有换上传路径绕过。[构建页面](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/b882f456-91e4-48ac-b15c-17a98ea9ec6f)。
 - [35项页面/弹层/登录预览](http://127.0.0.1:4319/acceptance.html)可在当前电脑查看；是本地布局预览，不是安装包或已上线服务。
+
+## Android安装包
+
+- 版本`0.1.0 (5)`，应用ID`com.fcztcx.mobile`，76,196,253字节。
+- 本地文件：`.tmp/ui-build-3a30f22/android-artifacts/ido-internal-release-0.1.0-5.apk`。
+- SHA256：`2e4ed0a4c6cef71b0e8852459b10a02949ede6ff0c00c9f76dc585c41a4d8f59`。
+- 签名证书SHA256：`53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba`，与既有内测包一致；签名v2验证通过。
+- 非debug，无DevLauncher activities，OTA关闭；候选API、issuer、callback绑定匹配。完整静态报告：`.tmp/ui-build-3a30f22/android-artifact-review.json`。
+- 安装包核验与服务器更新独立：APK构建成功不能证明服务已恢复、手机已安装或登录流程已通过。
 
 ## 真机验收顺序
 
