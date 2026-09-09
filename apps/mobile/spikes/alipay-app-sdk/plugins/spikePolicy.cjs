@@ -24,4 +24,10 @@ function configureAlipaySpikeManifest(manifest) {
   return manifest;
 }
 
-module.exports = { assertAlipaySpikeConfig, configureAlipaySpikeManifest };
+function configureAlipaySpikeGradleProperties(properties) {
+  const required = ['android.enableMinifyInReleaseBuilds', 'android.enableShrinkResourcesInReleaseBuilds'];
+  return [...properties.filter(item => item.type !== 'property' || !required.includes(item.key)),
+    ...required.map(key => ({ type: 'property', key, value: 'true' }))];
+}
+
+module.exports = { assertAlipaySpikeConfig, configureAlipaySpikeManifest, configureAlipaySpikeGradleProperties };

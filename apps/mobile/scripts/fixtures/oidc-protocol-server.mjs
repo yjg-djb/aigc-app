@@ -2,10 +2,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 export const candidateIssuer = "https://oidc.candidate.example.test/realms/ido";
-const clientId = "ido-mobile", redirectUri = "fcztcx://oauth/callback";
 
 /** Stateful protocol fixture; never a deployable IdP. All identities and grants are synthetic. */
-export async function startOidcProtocolServer() {
+export async function startOidcProtocolServer({ clientId = "ido-mobile", redirectUri = "fcztcx://oauth/callback" } = {}) {
   const codes = new Map(), refreshTokens = new Map(), accessTokens = new Map();
   const state = { subject: "buyer-a", browser: "success", discoveryPatch: {}, tokenFailure: null, revokeFailure: false, refreshGate: null,
     requests: [], exchanges: 0, refreshes: 0, revocations: 0, logouts: 0, pkceVerified: 0, lastCode: null };

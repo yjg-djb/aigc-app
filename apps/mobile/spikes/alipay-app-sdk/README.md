@@ -22,10 +22,45 @@
 
 后续设备工程需要：专用包名和签名、已登记的独立 OIDC 回调、已授权测试商户公开 AppID/卖家 ID/通知 URL、配套支付候选 API，以及具体可履约订单和金额。商户私钥只进入服务端密钥环境。当前没有商户资料、设备构建及实际付款授权，不能自动提交真实资金动作。
 
-## 验证与剩余工作
+## 独立 App 装配（2026-09-09）
 
-- 本地契约：`node --test apps/mobile/spikes/alipay-app-sdk/tests/adapter.test.mjs apps/mobile/spikes/alipay-app-sdk/tests/config.test.mjs apps/mobile/spikes/alipay-app-sdk/tests/cng.test.mjs`。共 26 项通过，其中 CNG 为已安装 Expo 编译器的只读 introspection，不代替 native build。
-- 类型：`node node_modules/typescript/bin/tsc -p apps/mobile/spikes/alipay-app-sdk/tsconfig.json`。
-- 原生模块位于 `modules/alipay`；CNG plugin 只在独立 app config 中注册。不得移动到主 App `modules/` 以绕过 registry。
-- 本目录复用父工程已安装且锁定的 Expo 依赖做类型/CNG 验证，不新增 npm 包或独立的未锁定依赖集合。设备工程装配时需保留独立依赖锁、原生二进制和环境证据。
-- 待验收：Android Development / Release 构建、R8 后安装、已安装/未安装钱包、取消/失败/成功、冷启动/杀进程、重复点击、弱网、超时、换号与后台恢复、无敏感日志、服务端到账/退款事实；然后补 iOS 同等证据并申请 SDK 准入。
+已提供 Expo App 入口、冻结依赖锁、Metro 配置、独立回调、登录/账号验证、服务端订单列表与详情、隐私同意和付款确认页面。复用主工程的 OIDC PKCE/安全凭据记录、typed API、账号/订单 repository、支付控制器、页面状态模型及主题 Token。主 App 的固定 OIDC 注册保持原样。
+
+| 用途 | Android applicationId | OIDC client（待登记） | 精确回调（登录与退出） |
+|---|---|---|---|
+| Development | `com.fcztcx.spike.alipay` | `ido-alipay-spike` | `ido-alipay-spike://oauth/callback` |
+| Release 验收 | `com.fcztcx.spike.alipay.release` | `ido-alipay-spike-release` | `ido-alipay-spike-release://oauth/callback` |
+
+这两个包和主 App `com.fcztcx.mobile` 使用不同标识；未声称上述 OIDC client 已在服务端登记。两种 profile 的 Expo development scheme 也不重叠。独立安全存储的记录绑定包名、API、Issuer、client 和回调，换环境重建后清理不匹配凭据。
+
+`spike.public.json` 是唯一公开配置输入，当前 API/Issuer/商户均为空，注册核验标志为 false。可先构建查看准备状态；配置缺失时登录/付款不开放。禁止增加私钥、secret 或任意附加字段。
+
+填写顺序：
+
+1. 选择 `environment`：只允许 `development` / `release-evidence`；包名/回调由固定映射生成。
+2. 填写已授权的 HTTPS `apiBaseUrl`、`oidcIssuer`。身份服务需登记本 profile 的 public client、授权码/PKCE S256、精确登录和退出回调、原账号映射与 `ido-app-api` audience；实际核对后才设 `oidcRegistrationVerified=true`。
+3. `alipay` 必须是 null 或仅含 `appId`、`sellerId`、`notifyUrl`、`testPaymentAuthorized` 的对象。通知 URL 指向候选 `/api/payments/provider-events/alipay`（允许现有公共代理前缀）。商户私钥及签名在服务端；授权须落到具体订单、金额和退款范围，不能凭配置布尔值自行发起资金动作。
+4. 在独立二进制中登录，选择服务端已有实物订单，阅读隐私说明，再明确点击金额确认/付款按钮。进入页面、同意说明、恢复前台、换号和重新安装均不自动发起付款。
+
+页面离开后只在账号范围内保留支付引用和幂等键；不保留签名参数或到账事实。杀进程后重新登录/选择原订单，由服务端查单恢复；本批没有新增跨进程支付引用持久化。开发包仍禁止明文 HTTP，Metro 联机调试须使用受信任 HTTPS 入口，不能为连接方便关闭 TLS。
+
+## 构建与验证
+
+在仓库根目录执行：
+
+```powershell
+pnpm --dir apps/mobile/spikes/alipay-app-sdk install --frozen-lockfile
+pnpm --dir apps/mobile/spikes/alipay-app-sdk prebuild
+pnpm --dir apps/mobile/spikes/alipay-app-sdk export:android
+node apps/mobile/spikes/alipay-app-sdk/scripts/verify-android-assembly.mjs
+```
+
+装配验证脚本临时生成 Development / Release 配置，检查 CNG、包名/回调、权限、R8 配置和实际 Expo autolinking，随后恢复原公开配置并重新生成其 Android 工程。执行 `--clean` 前校验目标路径必须是本 Spike 内的真实生成目录；发现 junction/symlink 即拒绝。生成目录忽略且不可手改。Release 配置启用 R8 和资源裁剪，实际 R8 执行结果仍须 native build 验证。
+
+安装了受支持的 Java/Android SDK 后，可从本目录执行 `pnpm exec expo run:android --variant release` 验证原生编译/安装。签名与商户登记必须核对；CNG 默认测试签名不是已验收商户签名。本批没有配置或复用主 App 的 EAS 项目，没有云端构建/上传。
+
+- 本 Spike 52 项契约通过：原生适配器、配置/锁文件、实际 Expo OIDC 协议（专用回调）、安全凭据隔离、账号切换/迟到响应/订单恢复、CNG。
+- 主 App 898 项契约、50 项页面生命周期回归通过；严格类型、相关 ESLint、移动端架构门禁和 staging 绑定检查通过。
+- Android Hermes JS 导出通过。Development / Release CNG 重复生成和 autolinking 通过，确认支付宝仅出现在独立工程，主 App 不包含该模块。相关验证是配置/JS 证据，不是 Kotlin/Gradle 编译或 APK 安装证据。
+- 本机未发现可调用的 Java/Javac/adb；本批没有 Gradle 编译、新支付 APK、真机支付、退款、部署或 iOS 实现。
+- 待完成：独立签名和 OIDC/商户登记、SDK 完整隐私/许可核对、原生 Development/Release 编译、R8 后安装、钱包已安装/未安装、取消/失败/成功、冷启动/杀进程、重复点击、弱网/超时、换号和前后台恢复、无敏感日志、服务端到账/退款，随后 iOS 同等证据与 SDK 准入。
