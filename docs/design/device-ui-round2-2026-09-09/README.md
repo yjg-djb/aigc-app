@@ -15,6 +15,7 @@
 - 892 项既有移动端契约通过。
 - 72 组布局检查通过：12 类页面 × 375/390/430 宽 × 普通/双倍字号，双倍字号使用 667 短屏。
 - [布局矩阵](layout-matrix.json)及截图是实际 TSX 的 DOM 边界预览，不是 Android 真机或原生动画逐帧证据。
+- 最终补充：商品卡挂在展示图的完整父容器内，避免原生触控被 48/44 点小按钮父边界截断；商品交互 2 项及 [6 组边界复核](studio-final-layout.json)再次通过。
 - `react-native-safe-area-context` / 全新原生 inset provider 仍未批准。本轮复用原有核心兼容方案，不改 SDK registry、不宣称完整 edge-to-edge 原生能力验收。Android 底部导航模式、键盘与真实回跳仍须新包真机验证。
 
 官方依据：[RN SafeAreaView](https://reactnative.dev/docs/safeareaview)、[Modal statusBarTranslucent](https://reactnative.dev/docs/modal#statusbartranslucent)。

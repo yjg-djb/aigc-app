@@ -7,7 +7,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import type { MatchedProduct } from "./StudioPanels";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 
-/** Mounted beside the matching-product button, so the panel follows its anchor. */
+/** Anchored to the matching-product button within the full hero hit-test boundary. */
 export function StudioProductMiniCard({ visible, product, onClose, onOpenProduct }: {
   visible: boolean; product: MatchedProduct | undefined; onClose: () => void; onOpenProduct: () => void;
 }) {
@@ -53,7 +53,7 @@ export function StudioProductMiniCard({ visible, product, onClose, onOpenProduct
 }
 
 const styles = StyleSheet.create({
-  anchor: { position: "absolute", left: touchTargets.minimum + spacing.xs, bottom: 0, zIndex: 2,
+  anchor: { position: "absolute", left: touchTargets.minimum + spacing.xs * 2, bottom: spacing.xs, zIndex: 2,
     borderRadius: radii.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, ...shadows.card },
   card: { minHeight: 88, padding: spacing.sm, paddingRight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   image: { width: 44, height: 56, borderRadius: radii.xs, backgroundColor: colors.softFill },

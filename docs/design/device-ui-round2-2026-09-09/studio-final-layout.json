@@ -1,0 +1,47 @@
+{
+  "errors": [],
+  "matrix": [
+    {
+      "baseline": false,
+      "width": 375,
+      "font": 1,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "baseline": false,
+      "width": 375,
+      "font": 2,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "baseline": false,
+      "width": 390,
+      "font": 1,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "baseline": false,
+      "width": 390,
+      "font": 2,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "baseline": false,
+      "width": 430,
+      "font": 1,
+      "page": "studio",
+      "failures": []
+    },
+    {
+      "baseline": false,
+      "width": 430,
+      "font": 2,
+      "page": "studio",
+      "failures": []
+    }
+  ]
+}
