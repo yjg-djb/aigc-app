@@ -42,6 +42,9 @@ import { createAgentAppCandidateRoutes } from "../api/routes/agent-app-candidate
 import { createPrivateResultCandidateRoutes } from "../api/routes/ai-private-result-candidate-routes.ts";
 import type { AgentMediaAccess } from "../context/agent-app-media.ts";
 import { createAgentMediaRoutes } from "../api/routes/agent-app-media-routes.ts";
+import { createAgentAppDraftRoutes } from "../api/routes/agent-app-draft-routes.ts";
+import { createPostgresAgentAppDraftRepository } from "../storage/postgres/agent-app-draft-repository.ts";
+import { createAgentAppDraftService } from "../orchestration/agent-app-draft-service.ts";
 
 export interface AgentAppRuntimeOptions {
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
@@ -79,6 +82,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display);
   const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage, onFailure: failures.record });
   const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess, confirm: designs.confirm, cancel: termination.cancel });
+  const drafts = createPostgresAgentAppDraftRepository(database);
   const execution = createAgentAppTaskWorker(repository, {
     creative: { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
       const { job, fence } = claim;
@@ -120,7 +124,8 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const privateResults = createPrivateResultService(results, storage);
   let running = false;
   return Object.freeze({ service,
-    routes: [createAgentAppCandidateRoutes({ authenticate: options.authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
+    routes: [createAgentAppDraftRoutes({ authenticate: options.authenticate, service: createAgentAppDraftService(drafts, service) }),
+      createAgentAppCandidateRoutes({ authenticate: options.authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
       createPrivateResultCandidateRoutes({ authenticate: options.authenticate, service: privateResults }),
       ...(options.media ? [createAgentMediaRoutes({ authenticate: options.authenticate, media: options.media })] : [])],
     // The host must use this instance for its remaining generic work when activating the candidate.
@@ -128,7 +133,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal)]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal)]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

@@ -2,7 +2,8 @@ import { isMobileApiSessionRecoveryError, type MobileApiAccessSession, type Mobi
 import type { MobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { MobileApiError } from "./apiError.ts";
 import { createMobileRequestLifetime } from "./requestLifetime.ts";
-import { privateImagePathPattern, readPrivateImage } from "./privateImageResponse.ts";
+import { readPrivateImage } from "./privateImageResponse.ts";
+import { isAgentPrivateImagePath } from "../../shared/ai/agentClient/images.ts";
 
 export type MobileApiMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type MobileApiAuthMode = "none" | "optional" | "required";
@@ -19,6 +20,8 @@ export type MobileApiRequestOptions = {
   readonly timeoutMs?: number;
   /** Local lifecycle fence around token/recovery, network attempts and response decoding. Never sent on the wire. */
   readonly assertSessionBinding?: () => void;
+  /** Bind a sequence of requests to the originating view's verified account session. Never sent as a header. */
+  readonly expectedSessionBinding?: string;
 };
 
 export type MobileApiClientMetadata = {
@@ -311,7 +314,7 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     const method = requestOptions.method ?? "GET";
     const auth = requestOptions.auth ?? "required";
     const privateImage = requestOptions.responseType === "private-image";
-    if (privateImage && (method !== "GET" || auth !== "required" || !privateImagePathPattern.test(path))) {
+    if (privateImage && (method !== "GET" || auth !== "required" || !isAgentPrivateImagePath(path))) {
       throw new MobileApiError({ kind: "configuration", code: "PRIVATE_IMAGE_REQUEST_INVALID", message: "私有图片必须通过本人结果入口读取。" });
     }
     const idempotencyKey = validatedIdempotencyKey(requestOptions.idempotencyKey);
@@ -389,6 +392,10 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
 
     try {
       const initialSession = await lifetime.wait(() => accessSession(options.sessionProvider, auth));
+      if (requestOptions.expectedSessionBinding !== undefined && (requestOptions.expectedSessionBinding.length < 16
+        || requestOptions.expectedSessionBinding !== initialSession?.sessionBinding)) {
+        throw new MobileApiError({ kind: "authentication", code: "REQUEST_SESSION_CHANGED", message: "请求所属的安全会话已变化，请重新验证。" });
+      }
       let response = await send(initialSession);
       lifetime.assertActive();
       await assertCapturedSession(initialSession);

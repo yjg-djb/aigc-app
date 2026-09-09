@@ -10,6 +10,10 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { RoundButton } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioSubjects } from "./StudioPanels";
+import { AgentWorkspaceScreen } from "../agents/AgentWorkspaceScreen.tsx";
+import { creationUsesLocalPreview } from "../create/aiTaskPresentation.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -33,7 +37,13 @@ const cartCards: readonly WorkCard[] = [
   { id: "bag", title: "烟雾新月手袋", type: "配饰", tag: "购物车", action: "加入搭配", material: "烟灰 · 标准", price: "¥760", source: require("../../../assets/crescent-bag-smoke.webp") },
 ] as const;
 
-export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void }) {
+type StudioProps = { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void;
+  onOpenAccount: () => void; onCreate: () => void; source?: TaskReference };
+export function StudioScreen(props: StudioProps) {
+  return creationUsesLocalPreview(mobileApiConfiguration) ? <StudioPreviewScreen {...props} />
+    : <AgentWorkspaceScreen agent="display" onOpenAccount={props.onOpenAccount} onCreate={props.onCreate} source={props.source} />;
+}
+function StudioPreviewScreen({ cartIds, onAddToCart, onCheckout, onMarket }: StudioProps) {
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();

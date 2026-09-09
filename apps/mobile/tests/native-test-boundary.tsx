@@ -38,5 +38,8 @@ export function TextInput({ accessibilityLabel, value, onChangeText, onSubmitEdi
   });
 }
 export const StatusBar = Object.assign(() => null, { currentHeight: 0 });
+export function Image({ source, accessibilityLabel }: { source?: { uri?: string }; accessibilityLabel?: string }) {
+  return createElement("img", { src: source?.uri, alt: accessibilityLabel });
+}
 export const Platform = { OS: "ios", select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default };
 export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {}, hairlineWidth: 1 };

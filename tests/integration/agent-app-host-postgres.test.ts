@@ -132,6 +132,12 @@ describe.skipIf(!url).sequential("Agent App managed candidate host over real Pos
     fail = true; await expect.poll(() => host.snapshot().status).toBe("degraded");
     const send = request(host, h.userId); expect((await send("/api/health/ready")).status).toBe(503); expect((await send("/api/health")).status).toBe(200);
     expect((await send("/api/ai/agent-tasks/creative", h.createInput())).status).toBe(503);
+    const saved = h.createInput();
+    expect((await send("/api/ai/agent-tasks/drafts", { version: 1, accountId: h.userId, agent: "creative", terms: h.runtime().service.policies().creative, body: saved })).status).toBe(200);
+    const before = await h.credit();
+    expect((await send(`/api/ai/agent-tasks/drafts/${saved.idempotencyKey}/submit`, {})).status).toBe(503);
+    expect(await h.credit()).toEqual(before);
+    expect((await send("/api/ai/agent-tasks/drafts")).status).toBe(200);
     expect((await send(`/api/ai/agent-tasks?projectId=${h.projectId}`)).status).toBe(200);
     fail = false; await ready(host); expect((await send("/api/health/ready")).status).toBe(200);
   });

@@ -152,12 +152,20 @@ describe("existing mobile private-image transport compatibility", () => {
     const client = createAgentAppClient({ accountId, transport: mobile(handler), assertSessionBinding() {} });
     expect((await client.taskImage(ref, id)).dataUri).toBe(preview().dataUri); expect(handler).toHaveBeenCalledTimes(3);
   });
-  it("reports the current mobile path gap without falling back to a second fetch", async () => {
-    const value = task("display"), handler = vi.fn<typeof fetch>(async () => Response.json(value));
+  it("reads display and system model images through the same bounded mobile transport", async () => {
+    const value = task("display"), handler = vi.fn<typeof fetch>(async (url, init) => {
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer synthetic-only");
+      return String(url).endsWith("/content") ? new Response(png, { headers: { "Content-Type": "image/png", "Content-Length": String(png.length), "Cache-Control": "private, no-store", "X-AI-Result-Expires-At": future() } }) : Response.json(value);
+    });
     const client = createAgentAppClient({ accountId, transport: mobile(handler), assertSessionBinding() {} });
-    await expect(client.taskImage({ ...ref, agent: "display" }, assetId)).rejects.toMatchObject({ code: "PRIVATE_IMAGE_REQUEST_INVALID" });
-    await expect(client.modelImage(model)).rejects.toMatchObject({ code: "PRIVATE_IMAGE_REQUEST_INVALID" });
-    expect(handler).toHaveBeenCalledOnce(); // Only the authoritative display task query.
+    expect((await client.taskImage({ ...ref, agent: "display" }, assetId)).dataUri).toBe(preview().dataUri);
+    expect((await client.modelImage(model)).dataUri).toBe(preview().dataUri);
+    expect(handler).toHaveBeenCalledTimes(4);
+  });
+  it("rejects a view from an earlier login before any network request", async () => {
+    const handler = vi.fn<typeof fetch>();
+    await expect(mobile(handler).request("/api/ai/agent-tasks/session", { expectedSessionBinding: "another-account-session" })).rejects.toMatchObject({ code: "REQUEST_SESSION_CHANGED" });
+    expect(handler).not.toHaveBeenCalled();
   });
   it("decodes real display/model HTTP route responses with the existing bounded media decoder", async () => {
     const expiresAt = future(), read = vi.fn(async () => ({ bytes: png, contentType: "image/png" as const, expiresAt }));

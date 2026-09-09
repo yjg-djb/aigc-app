@@ -4,7 +4,7 @@
 
 ## 接入顺序
 
-在 mobile 的 repository/适配边界创建客户端，页面仍调用该边界。导入位置与 Metro 工作区打包由 mobile 所有者整合；本目录没有另建 npm 包或增加 Expo 配置。
+实现现位于 `apps/mobile/src/shared/ai/agentClient/`，本目录保留兼容重导出。手机 `useAgentWorkspace` 通过既有 typed network 与页面活动门禁调用，不新增 npm 包、原生依赖或 Metro 配置。两端本地 Metro 导出已验证包含新客户端。
 
 ```ts
 import {
@@ -63,7 +63,7 @@ await agents.create(display, signal);
 - 传输层 `MobileApiError` 原样抛出；合同/归属错误为 `AgentAppClientError`（`kind=protocol`、固定 code、`retryable=false`），由现有错误映射边界处理。
 - `assets` 只包含已验证的任务私有路径。展示前调用 `visibleTaskAssets(task, Date.now())` 过滤到期素材，并在媒体 404/失效后重查任务；不得把历史预览当作任务仍可用的依据。
 
-## mobile 所有者仍需接入
+## 已接入的手机边界
 
 SDK 已提供 `taskImage(reference, assetId, signal?)` 和 `modelImage(catalogModel, signal?)`，仍调用所注入网络客户端的 `responseType: "private-image"`。任务图下载前后都查原任务，只有仍为 completed 且所选素材未过期才返回 `{ dataUri, expiresAt }`；服务端查询失败、删除、取消或会话改变均不返回图片。模特使用目录中的完整条目，不接受任意 URL。所有请求都是有鉴权的 GET，不生成或扣费。
 
@@ -74,9 +74,9 @@ const modelPreview = await agents.modelImage(selectedCatalogModel, signal);
 
 预览只交给当前页面内存，不能放入任务 JSON、草稿、Query 持久化、全局状态、日志或分享载荷。返回期限取图片响应期限、任务期限和返回时刻后 60 秒的最早值。现有页面/controller 需按 `expiresAt` 清空，离页/后台/换号时取消请求并释放内存；重新查看显式调用读取方法。SDK 不创建定时器或缓存，也不能撤回调用方已保存的字符串；预览不能证明任务仍可用。
 
-现有手机私有图片白名单只接受 `/api/ai/private-results/{id}/content`。`isAgentPrivateImagePath` 已提供三类严格路径规则，供**同一个平台网络边界**整合：还包括 `/api/ai/display-results/{taskId}/assets/{assetId}/content` 和 `/api/ai/system-models/{id}/content`。沿用现有登录校验、同源、无重定向、流式限长/类型/期限与会话检查；不要改变响应读取器或增设第二个下载器。当前未整合的网络层会以 `PRIVATE_IMAGE_REQUEST_INVALID` 拒绝展示图与模特图，SDK 保留该错误，没有绕过策略。不得直接把路径拼成无鉴权 Image URL，也不得保存网关 capability token。
+手机平台网络边界现已采用 `isAgentPrivateImagePath` 同时支持创作、展示与系统模特三种私有路径，继续使用原响应读取器。页面只保留当前视图内存中的预览，60 秒上限、后台、离页及账号替换均会清理；不存在第二个下载器。
 
-页面、Query/repository、SQLite 草稿、Metro 打包与私有预览适配尚未接入；需要当前 Android/iOS Development/Release 包验收。调用记录中的积分是 App 任务预留/结算，不是模型供应商人民币成本。
+手机页面、在线草稿、Metro 打包与私有预览适配已接入；未引入 SQLite 离线草稿。当前 Android/iOS Development/Release 包仍需真机验收。调用记录中的积分是 App 任务预留/结算，不是模型供应商人民币成本。
 
 ## 可重复验证
 
@@ -88,3 +88,13 @@ node node_modules/vitest/vitest.mjs run tests/unit/agent-app-images.test.ts
 ```
 
 跨进程套件为 `tests/integration/agent-app-python-e2e-postgres.test.ts`，需专属 loopback PostgreSQL 与原 Python 环境；其启动变量与隔离检查见测试文件及本批交付记录。测试使用实际移动网络客户端、实际 App HTTP、原 Python 两条工作流和 PostgreSQL，但供应商、审核、对象存储仍为合成传输，不是付费模型或真机验收。
+
+## 手机在线草稿流程（2026-09-09）
+
+`connectAgentAppClient` 通过受保护 `/session` 获取真实账号 ID；手机网络的 `expectedSessionBinding` 在读取令牌后核对原会话，防止一系列操作中途换号。
+
+`saveDraft(command)` 保存不可变命令，不预留积分；`drafts(after?)` 在重启后分页发现本账号待生成请求；用户核对费用后调用 `submitDraft(draft)`，服务端只使用已保存的原键与原输入。待生成请求保留 7 天，每账号最多保存 100 份未到期请求，服务端清理到期/已注销账号内容。没有离线存储或 SecureStore 业务数据。
+
+提交回执丢失时保留原请求，刷新先查询已知任务 ID；未确认前不能在当前流程换一份请求。页面恢复不自动提交。确认设计采用源创作任务 ID 作为确认幂等键，重新进入展示页后可重放同一确认。历史和草稿每页 50 条，模特目录每页最多 100 条；手机翻页替换当前页，不无限累积账户数据。
+
+服务器需显式安装完整 `0115_agent_app_draft_candidate` 迁移清单，并把 Agent 路由挂到与账号服务共用的应用 API 入口。本批没有替换既有部署绑定或开放真实付费调用。完整证据见 `docs/parallel/2026-09-08/functional-next/A2-A3-双Agent手机页面接入.md`。

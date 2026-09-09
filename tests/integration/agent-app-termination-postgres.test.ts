@@ -1,3 +1,4 @@
+import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
@@ -6,18 +7,9 @@ import { assessGenerationSafety } from "../../server/context/ai-generation.ts";
 import { captureAgentSubmission } from "../../server/context/creative-agent-submission.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { confirmedDesignCandidateMigration } from "../../server/storage/postgres/confirmed-design-candidate.ts";
-import { displayAgentSubmissionCandidateMigration } from "../../server/storage/postgres/display-agent-submission-candidate.ts";
-import { displayAgentResultCandidateMigration } from "../../server/storage/postgres/display-agent-result-candidate.ts";
-import { displayAgentCleanupCandidateMigration } from "../../server/storage/postgres/display-agent-cleanup-candidate.ts";
-import { displayAgentReviewCandidateMigration } from "../../server/storage/postgres/display-agent-review-candidate.ts";
-import { agentAppTaskCandidateMigration } from "../../server/storage/postgres/agent-app-task-candidate.ts";
-import { agentAppTerminationCandidateMigration } from "../../server/storage/postgres/agent-app-termination-candidate.ts";
-import { agentAppFailureCandidateMigration } from "../../server/storage/postgres/agent-app-failure-candidate.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { createPostgresAgentAppTerminationRepository } from "../../server/storage/postgres/agent-app-termination-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
-import { privateStorageCandidateMigrations } from "../fixtures/ai-private-storage-migrations.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
@@ -35,8 +27,7 @@ describe.skipIf(!url).sequential("Agent App cancellation and undispatched expiry
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
     const connection = new URL(url!); connection.pathname = `/${dbName}`;
     database = createPostgresDatabase({ connectionString: connection.toString() });
-    await applyPostgresMigrations(database, [...privateStorageCandidateMigrations, confirmedDesignCandidateMigration, displayAgentSubmissionCandidateMigration,
-      displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration, agentAppFailureCandidateMigration]);
+    await applyPostgresMigrations(database, agentAppRuntimeMigrations);
   }, 30000);
   afterAll(async () => { for (const h of fixtures) await h.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
   async function setup(ttl = 300) { const h = await agentAppFixture(database, ttl); fixtures.push(h); return h; }

@@ -14,8 +14,8 @@ describe("Agent App host explicit configuration", () => {
     expect(result.policies.creative).toEqual(policy); expect(Object.isFrozen(result)).toBe(true);
     expect(Object.isFrozen(result.policies)).toBe(true); expect(Object.isFrozen(result.policies.creative)).toBe(true);
     expect(JSON.stringify(result)).not.toMatch(/do-not-copy|DATABASE_URL/u);
-    expect(agentAppRuntimeMigrations).toHaveLength(114);
-    expect(new Set(agentAppRuntimeMigrations.map(row => row.id)).size).toBe(114);
+    expect(agentAppRuntimeMigrations).toHaveLength(115);
+    expect(new Set(agentAppRuntimeMigrations.map(row => row.id)).size).toBe(115);
   });
   it.each([
     ["CANDIDATE_AGENT_APP_ENABLED", "true"], ["APP_RUNTIME_MODE", "production"], ["AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED", "true"],

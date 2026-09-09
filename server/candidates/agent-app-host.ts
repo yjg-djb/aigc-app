@@ -128,7 +128,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         if (req.method === "GET" && url.pathname === "/api/health") { send(res, 200, { ok: true, status: stopping ? "stopping" : "alive" }); return; }
         if (stopping || stopped) throw agentAppError("AI_AGENT_APP_HOST_STOPPING", 503);
         // Allow recovery/read access during a worker outage; new mutations require a healthy scheduler.
-        if (req.method === "POST" && /^\/api\/ai\/agent-tasks\/(creative|display)$/u.test(url.pathname) && !snapshot().ok) {
+        if (req.method === "POST" && /^\/api\/ai\/agent-tasks\/(creative|display|drafts\/[0-9a-f-]{36}\/submit)$/u.test(url.pathname) && !snapshot().ok) {
           throw agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503);
         }
         for (const route of runtime.routes) if (await route({ req, res, url })) return;

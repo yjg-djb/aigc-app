@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { zhCN } from "../src/shared/messages/zh-CN";
+import { agentWorkspaceCopy as agentCopy } from "../src/shared/messages/agentWorkspace";
 
 const state = vi.hoisted(() => {
   // Metro's bundled static assets are inert numbers in this DOM-only native boundary.
@@ -58,7 +59,9 @@ it("keeps chosen and submitted text without fake AI output, completion or networ
   fireEvent.click(view.getByRole("button", { name: prompt }));
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
   fireEvent.click(view.getByRole("button", { name: "发送给 AI" }));
-  expect(view.getByText(zhCN.createCanvas.generationUnavailable)).toBeDefined();
+  expect(view.getByText(agentCopy.title.creative)).toBeDefined();
+  expect(view.getByRole("button", { name: agentCopy.account })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: agentCopy.back }));
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
   expect(view.queryByText("选择一个设计方向")).toBeNull();
@@ -72,8 +75,8 @@ it("opens task tools only by explicit navigation, returns with input intact, and
   const view = render(<CreateScreen {...props} />);
   fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "仅属于 A 的描述" } });
   fireEvent.click(view.getAllByRole("button", { name: zhCN.createCanvas.openWorkspace })[0]!);
-  expect(view.getByText(zhCN.aiWorkspace.title)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.back }));
+  expect(view.getByText(agentCopy.title.creative)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: agentCopy.back }));
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("仅属于 A 的描述");
   state.status = "authenticated"; state.binding = "synthetic-session-account-B";
   view.rerender(<CreateScreen {...props} />);

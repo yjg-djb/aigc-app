@@ -1,20 +1,12 @@
+import { agentAppRuntimeMigrations } from "../../server/candidates/agent-app-migrations.ts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../server/core/database.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
-import { confirmedDesignCandidateMigration } from "../../server/storage/postgres/confirmed-design-candidate.ts";
-import { displayAgentSubmissionCandidateMigration } from "../../server/storage/postgres/display-agent-submission-candidate.ts";
-import { displayAgentResultCandidateMigration } from "../../server/storage/postgres/display-agent-result-candidate.ts";
-import { displayAgentCleanupCandidateMigration } from "../../server/storage/postgres/display-agent-cleanup-candidate.ts";
-import { displayAgentReviewCandidateMigration } from "../../server/storage/postgres/display-agent-review-candidate.ts";
-import { agentAppTaskCandidateMigration } from "../../server/storage/postgres/agent-app-task-candidate.ts";
-import { agentAppTerminationCandidateMigration } from "../../server/storage/postgres/agent-app-termination-candidate.ts";
-import { agentAppFailureCandidateMigration } from "../../server/storage/postgres/agent-app-failure-candidate.ts";
 import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
-import { privateStorageCandidateMigrations } from "../fixtures/ai-private-storage-migrations.ts";
 import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL;
@@ -25,8 +17,7 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
   beforeAll(async () => {
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
     const connection = new URL(url!); connection.pathname = `/${dbName}`;
-    database = createPostgresDatabase({ connectionString: connection.toString() }); await applyPostgresMigrations(database, [...privateStorageCandidateMigrations, confirmedDesignCandidateMigration,
-    displayAgentSubmissionCandidateMigration, displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration, agentAppFailureCandidateMigration]); }, 30000);
+    database = createPostgresDatabase({ connectionString: connection.toString() }); await applyPostgresMigrations(database, agentAppRuntimeMigrations); }, 30000);
   afterAll(async () => { for (const fixture of fixtures) await fixture.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
   async function setup() { const h = await agentAppFixture(database); fixtures.push(h); return h; }
   async function create(h: Awaited<ReturnType<typeof setup>>) {
