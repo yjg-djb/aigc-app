@@ -5,14 +5,17 @@ import { privatePublicationFence } from "../context/ai-private-publication.ts";
 import { privateResultKey,AI_PRIVATE_RESULT_MAX_BYTES,type PrivateResultStore } from "../context/ai-private-result.ts";
 import { assertPrivateStorageIdentity,requirePrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 import type { AgentPrivateReviewPort } from "../context/creative-agent-private-result.ts";
-import type { DisplaySubmissionRepository } from "../context/display-agent-submission.ts";
+import { validateDisplaySubmission, type DisplaySubmissionRepository } from "../context/display-agent-submission.ts";
 import { captureDisplayManifest,assertDisplayResultBinding,displayResultError,type DisplayAgentResultPort,type DisplayResultArtifactPort,type DisplayResultManifest,type DisplayResultRepository } from "../context/display-agent-result.ts";
+import { partialDisplayFailure, rejectedAgentContent, type AgentFailureSink } from "../context/agent-app-failure.ts";
+import { captureAgentPrivateBinding } from "../context/creative-agent-private-result.ts";
 
 const sha=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
 export function createDisplayAgentResultService(dependencies:{
  readonly submissions:Pick<DisplaySubmissionRepository,"find">;readonly agent:DisplayAgentResultPort;
  readonly artifacts:DisplayResultArtifactPort;readonly review:AgentPrivateReviewPort;
  readonly repository:DisplayResultRepository;readonly storage:PrivateResultStore;
+ readonly onFailure?:AgentFailureSink;
 }){
  const {repository,storage}=dependencies,storageIdentity=requirePrivateStorageIdentity(storage.storageIdentity);
  async function bounded<T>(operation:(signal:AbortSignal)=>Promise<T>,external?:AbortSignal):Promise<T>{
@@ -34,6 +37,7 @@ export function createDisplayAgentResultService(dependencies:{
  return {
   async publish(value:GenerationAttemptFence,external?:AbortSignal){
    const fence=privatePublicationFence(value);
+   let recordedFailure=false;
    external?.throwIfAborted();const pending=await repository.findReview(fence.userId,fence.generationId);external?.throwIfAborted();
    if(pending)throw displayResultError(pending.reason,409);
    await bounded(async signal=>{
@@ -43,9 +47,16 @@ export function createDisplayAgentResultService(dependencies:{
     const submission=await dependencies.submissions.find(fence.userId,fence.generationId);signal.throwIfAborted();
     if(!submission||submission.userId!==fence.userId||submission.generationId!==fence.generationId||submission.scopeHash!==dependencies.agent.submissionScope)throw displayResultError();
     const snapshot=Object.freeze({...await dependencies.agent.completedResult(submission,signal)});signal.throwIfAborted();
+    if(dependencies.onFailure){
+     const failure=partialDisplayFailure(submission,snapshot);
+     if(failure){await dependencies.onFailure(fence,failure);recordedFailure=true;throw displayResultError("AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW",409);}
+    }
     const received=await dependencies.artifacts.read(submission,snapshot,signal);signal.throwIfAborted();
     if(!Array.isArray(received.assets)||received.assets.length<1||received.assets.length>3||received.taskVersion!==snapshot.taskVersion)throw displayResultError();
     const result=Object.freeze({...received,assets:Object.freeze(received.assets.map(asset=>Object.freeze({...asset})))});
+    const expected=validateDisplaySubmission(submission,submission.userId).selection.outputs;
+    if(result.assets.length!==expected.length||new Set(result.assets.map(asset=>asset.kind)).size!==expected.length
+      ||result.assets.some(asset=>asset.userId!==fence.userId||asset.generationId!==fence.generationId||!expected.includes(asset.kind)))throw displayResultError();
     const reviewed=[],images=new Map<string,Uint8Array>();
     for(const asset of result.assets){
      if(!isUint8Array(asset.bytes)||asset.bytes.byteLength!==asset.byteLength||asset.byteLength>AI_PRIVATE_RESULT_MAX_BYTES)throw displayResultError();
@@ -57,6 +68,10 @@ export function createDisplayAgentResultService(dependencies:{
       projectId:submission.projectId,taskId:submission.taskId!,scopeHash:submission.scopeHash,idempotencyKey:submission.idempotencyKey,
       requestFingerprint:submission.requestFingerprint,artifactId:asset.assetId,providerRequestId:snapshot.taskId},Buffer.from(bytes),signal);
      signal.throwIfAborted();
+     if(dependencies.onFailure){
+      const failure=rejectedAgentContent(captureAgentPrivateBinding(submission),snapshot.taskVersion,asset.assetId,asset.sha256,checked);
+      if(failure){await dependencies.onFailure(fence,failure);recordedFailure=true;}
+     }
      if(checked.decision!=="allow"||checked.sha256!==asset.sha256)throw displayResultError("AI_DISPLAY_CONTENT_REVIEW_REQUIRED",422);
      reviewed.push({...metadata,storageIdentity,safetyReviewId:checked.reviewId,safetyPolicy:checked.policyVersion});images.set(asset.assetId,bytes);
     }
@@ -75,7 +90,7 @@ export function createDisplayAgentResultService(dependencies:{
     }
     await verifyObjects(manifest,fence,signal);
    },external).catch(async (error:unknown)=>{
-    if(error&&typeof error==="object"&&"code" in error&&(error.code==="AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"||error.code==="AI_DISPLAY_CONTENT_REVIEW_REQUIRED")){
+    if(!recordedFailure&&error&&typeof error==="object"&&"code" in error&&(error.code==="AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"||error.code==="AI_DISPLAY_CONTENT_REVIEW_REQUIRED")){
      try{await repository.markNeedsReview(fence,error.code);}catch(recording){throw new AggregateError([error,recording],"Display review recording failed",{cause:recording});}
     }
     throw error;

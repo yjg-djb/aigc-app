@@ -3,6 +3,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { vi } from "vitest";
 import type { Database } from "../../server/core/database.ts";
+import type { AgentUndeliveredPolicy } from "../../server/context/agent-app-task.ts";
+import type { AgentPrivateReviewPort } from "../../server/context/creative-agent-private-result.ts";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import type { CreativeAgentTask } from "../../server/context/creative-agent-task.ts";
 import type { DisplaySubmission } from "../../server/context/display-agent-submission.ts";
@@ -16,13 +18,13 @@ import { syntheticPrivateS3 } from "./private-result-s3.ts";
 import { reviewedDesignWire } from "./creative-agent-reviewed-design.ts";
 import { displayResultWire } from "./display-agent-result.ts";
 
-export async function agentAppFixture(database: Database, dispatchTtlSeconds = 300) {
+export async function agentAppFixture(database: Database, dispatchTtlSeconds = 300, undeliveredPolicy: AgentUndeliveredPolicy = "hold_for_review_v1") {
   const userId = randomUUID(), foreign = randomUUID(), projectId = randomUUID(), creativeScope = createHash("sha256").update(userId).digest("hex"), displayScope = createHash("sha256").update(foreign).digest("hex");
   const principal = (id: string): IdentityPrincipal => ({ accountId: id, issuer: "https://synthetic.invalid", subject: id, role: "consumer", email: null, displayName: "Synthetic App", avatarUrl: null, assuranceLevel: "aal2", authenticationMethods: [] });
   const generations = createPostgresAiGenerationRepository(database);
   for (const id of [userId, foreign]) await generations.ensurePrincipal(principal(id));
   const object = syntheticPrivateS3(5000), bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
-  const controls = { creativeLost: false, displayLost: false, notFound: false, status: "completed" as CreativeAgentTask["status"], partial: false, block: false, metadataMissing: false };
+  const controls = { creativeLost: false, displayLost: false, notFound: false, status: "completed" as CreativeAgentTask["status"], partial: false, validPartial: false, block: false, metadataMissing: false };
   const creativeTasks = new Map<string, { task: CreativeAgentTask; userId: string; projectId: string; key: string; digest: string }>();
   const creative = { submissionScope: creativeScope, preflightSubmission: vi.fn(async () => {}),
     createTask: vi.fn(async (user: string, input: Record<string, unknown>) => {
@@ -47,7 +49,9 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
   const display = { submissionScope: displayScope, preflightSubmission: vi.fn(async () => {}),
     createTask: vi.fn(async (submission: DisplaySubmission) => {
       const taskId = randomUUID(), wire = displayResultWire({ ...submission, taskId });
-      if (controls.partial) { wire.result.completion_state = "partial"; wire.result.generated_assets.pop(); }
+      if (controls.partial) { wire.result.completion_state = "partial"; const missing = wire.result.generated_assets.pop();
+        if (controls.validPartial) wire.snapshot = { ...wire.snapshot, result: { ...wire.result, failed_assets: [{ kind: missing!.kind, stage: "generation", attempts: 1, reason: "synthetic generation failed" }] } };
+      }
       displayTasks.set(submission.generationId, wire);
       if (controls.displayLost) throw Error("synthetic lost display receipt"); return { taskId, taskVersion: 3, status: controls.status };
     }),
@@ -62,8 +66,8 @@ export async function agentAppFixture(database: Database, dispatchTtlSeconds = 3
     const data = [...displayTasks.values()].map(row => row.data.get(String(address))).find(Boolean)!;
     return new Response(new Uint8Array(data), { headers: { "Content-Type": "image/png" } });
   }) });
-  const review = { review: vi.fn(async (meta: { sha256: string }) => ({ decision: controls.block ? "block" as const : "allow" as const, sha256: meta.sha256, reviewId: randomUUID(), policyVersion: "synthetic-only" })) };
-  const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1", dispatchTtlSeconds } };
+  const review = { review: vi.fn(async (meta: { sha256: string }): Promise<Awaited<ReturnType<AgentPrivateReviewPort["review"]>>> => ({ decision: controls.block ? "block" : "allow", sha256: meta.sha256, reviewId: randomUUID(), policyVersion: "synthetic-only" })) };
+  const policies = { creative: { scopeHash: creativeScope, provider: "creative-agent", model: "synthetic", credits: 1, priceVersion: "synthetic-creative-v1", dispatchTtlSeconds, undeliveredPolicy }, display: { scopeHash: displayScope, provider: "presentation-agent", model: "synthetic", credits: 2, priceVersion: "synthetic-display-v1", dispatchTtlSeconds, undeliveredPolicy } };
   const make = () => createAgentAppRuntime({ database, workerId: "app-test", policies, creative, display, creativeArtifacts, displayArtifacts, review, storage: object.storage,
     issuer: { async issue(result) { return { url: "https://synthetic.invalid/authorized-design", expiresAt: result.expiresAt }; } },
     models: { async resolve() { return { url: "https://synthetic.invalid/approved-model" }; } },

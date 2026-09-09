@@ -7,6 +7,7 @@ import { privateResultId } from "./ai-private-result.ts";
 import { requireAgentScope } from "./creative-agent-submission.ts";
 
 export type AppAgentKind = "creative" | "display";
+export type AgentUndeliveredPolicy = "hold_for_review_v1" | "release_undelivered_v1";
 export const agentAppError = (code = "AI_AGENT_APP_INPUT_INVALID", status = 400) => aiGenerationError("Agent 任务需要刷新后核对", status, code);
 export interface AgentAppCommand {
   readonly id: string; readonly agent: AppAgentKind; readonly projectId: string; readonly expectedPriceVersion: string;
@@ -15,17 +16,18 @@ export interface AgentAppCommand {
 export interface AgentAppPolicy {
   readonly scopeHash: string; readonly provider: string; readonly model: string;
   readonly priceVersion: string; readonly credits: number; readonly dispatchTtlSeconds: number;
+  readonly undeliveredPolicy: AgentUndeliveredPolicy;
 }
 export interface AgentAppClaim {
   readonly agent: AppAgentKind; readonly scopeHash: string; readonly job: GenerationJob; readonly fence: GenerationAttemptFence;
 }
 export interface AgentAppTaskView {
   readonly id: string; readonly agent: AppAgentKind; readonly projectId: string;
-  readonly state: "queued" | "processing" | "delivering" | "needs_review" | "completed" | "unavailable" | "cancelled";
+  readonly state: "queued" | "processing" | "delivering" | "needs_review" | "completed" | "unavailable" | "cancelled" | "failed";
   readonly dispatchExpiresAt: string | null; readonly canCancel: boolean;
   readonly reason: string | null; readonly submissionState: string | null;
   readonly taskVersion: number | null; readonly updatedAt: string;
-  readonly billing: { readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released" };
+  readonly billing: { readonly credits: number; readonly priceVersion: string; readonly state: "reserved" | "charged" | "released"; readonly undeliveredPolicy: AgentUndeliveredPolicy };
   readonly assets: readonly { readonly id: string; readonly kind: string; readonly contentPath: string; readonly expiresAt: string }[];
   readonly design: { readonly taskId: string; readonly taskVersion: number; readonly identitySha256: string } | null;
 }
@@ -63,6 +65,7 @@ export function captureAgentAppCommand(agent: AppAgentKind, value: unknown): Age
 export function captureAgentAppPolicy(value: AgentAppPolicy): AgentAppPolicy {
   if (!value || !Number.isSafeInteger(value.credits) || value.credits < 1 || value.credits > 10000
     || !Number.isSafeInteger(value.dispatchTtlSeconds) || value.dispatchTtlSeconds < 60 || value.dispatchTtlSeconds > 86400
+    || !["hold_for_review_v1", "release_undelivered_v1"].includes(value.undeliveredPolicy)
     || [value.provider, value.model, value.priceVersion].some(text => typeof text !== "string" || !/^[A-Za-z0-9._:-]{1,100}$/u.test(text))) throw agentAppError("AI_AGENT_APP_POLICY_INVALID", 500);
-  return Object.freeze({ scopeHash: requireAgentScope(value.scopeHash), provider: value.provider, model: value.model, priceVersion: value.priceVersion, credits: value.credits, dispatchTtlSeconds: value.dispatchTtlSeconds });
+  return Object.freeze({ scopeHash: requireAgentScope(value.scopeHash), provider: value.provider, model: value.model, priceVersion: value.priceVersion, credits: value.credits, dispatchTtlSeconds: value.dispatchTtlSeconds, undeliveredPolicy: value.undeliveredPolicy });
 }

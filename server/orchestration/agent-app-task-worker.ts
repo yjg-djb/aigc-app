@@ -25,10 +25,12 @@ export function createAgentAppTaskWorker(repository: AgentAppTaskRepository, lan
         await repository.defer(claim, "AI_AGENT_INPUT_REVIEW_REQUIRED", 300); return { agent: kind, state: "needs_review" as const };
       }
       const outcome = await captured[kind].execute(claim, signal);
+      if ((await repository.find(claim.job.user_id, claim.job.id))?.state === "failed") return { agent: kind, state: "failed" as const };
       await repository.defer(claim, outcome === "receipt_pending" ? "AI_AGENT_RECEIPT_PENDING" : outcome === "upstream_failed" ? "AI_AGENT_UPSTREAM_FAILED" : null, 5);
       return { agent: kind, state: outcome };
     } catch (cause) {
-      if ((await repository.find(claim.job.user_id, claim.job.id))?.state === "cancelled") return { agent: kind, state: "cancelled" as const };
+      const terminal = (await repository.find(claim.job.user_id, claim.job.id))?.state;
+      if (terminal === "cancelled" || terminal === "failed") return { agent: kind, state: terminal };
       const metadata = claim.job.status === "completed" || cause && typeof cause === "object" && "code" in cause && cause.code === "AI_AGENT_DESIGN_METADATA_REQUIRED";
       const contentReview = cause && typeof cause === "object" && "code" in cause && cause.code === "AI_AGENT_PRIVATE_REVIEW_REQUIRED";
       try { await repository.defer(claim, contentReview ? "AI_AGENT_CONTENT_REVIEW_REQUIRED" : metadata ? "AI_AGENT_DESIGN_METADATA_REQUIRED" : "AI_AGENT_EXECUTION_RECOVERY_REQUIRED", 30); }

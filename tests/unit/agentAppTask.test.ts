@@ -27,10 +27,10 @@ describe("Agent App user intent boundary", () => {
     expect(() => captureAgentAppCommand("display", { ...base(), input })).toThrow();
   });
   it.each([0, -1, 1.5, 10001, NaN])("rejects invalid server credits %s", credits => {
-    expect(() => captureAgentAppPolicy({ credits, priceVersion: "v1", provider: "original", model: "test", scopeHash: "a".repeat(64), dispatchTtlSeconds: 300 })).toThrow();
+    expect(() => captureAgentAppPolicy({ credits, priceVersion: "v1", provider: "original", model: "test", scopeHash: "a".repeat(64), dispatchTtlSeconds: 300, undeliveredPolicy: "hold_for_review_v1" })).toThrow();
   });
   it.each([0, 59, 60.5, 86401, NaN])("rejects invalid dispatch TTL %s", dispatchTtlSeconds => {
-    expect(() => captureAgentAppPolicy({ credits: 1, priceVersion: "v1", provider: "original", model: "test", scopeHash: "a".repeat(64), dispatchTtlSeconds })).toThrow();
+    expect(() => captureAgentAppPolicy({ credits: 1, priceVersion: "v1", provider: "original", model: "test", scopeHash: "a".repeat(64), dispatchTtlSeconds, undeliveredPolicy: "hold_for_review_v1" })).toThrow();
   });
   it.each([null, {}, { idempotencyKey: "../escape" }, { idempotencyKey: randomUUID(), credits: 100 }, { idempotencyKey: randomUUID(), reason: "dispatch_expired" }])("rejects invalid cancellation %j", body => {
     expect(() => captureAgentAppCancellation(body)).toThrow();

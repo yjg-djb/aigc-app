@@ -1,6 +1,6 @@
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety, requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
-import { agentAppError, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind } from "../../context/agent-app-task.ts";
+import { agentAppError, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind, type AgentUndeliveredPolicy } from "../../context/agent-app-task.ts";
 import { captureDisplayManifest, displayAssetPath } from "../../context/display-agent-result.ts";
 import { privateResultId, privateResultPath } from "../../context/ai-private-result.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
@@ -10,9 +10,9 @@ type Row = { generation_id: string; user_id: string; project_id: string; agent: 
   status: string; reason: string | null; submission_state: string | null; updated_at: Date; estimated_credits: number; billing_price_version: string;
   billing_state: "reserved" | "charged" | "released"; usable: boolean; expires_at: Date | null; manifest_json: string | null;
   review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean;
-  dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null };
+  dispatch_expires_at: Date | null; can_cancel: boolean; termination_reason: string | null; failure_reason: string | null; undelivered_policy: AgentUndeliveredPolicy };
 const viewSql = `select a.*,j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
- coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,
+ coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,f.reason failure_reason,
  s.task_id,s.task_version,s.identity_sha256,r.expires_at,t.reason termination_reason,agent_app_can_cancel(j.id) can_cancel,
  exists(select 1 from ai_private_publications p where p.generation_id=j.id) publication,
  coalesce(j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
@@ -24,7 +24,7 @@ const viewSql = `select a.*,j.status,j.updated_at,j.estimated_credits,j.billing_
  left join ai_agent_submissions cs on cs.generation_id=j.id left join ai_display_agent_submissions ds on ds.generation_id=j.id
  left join ai_display_result_reviews dr on dr.generation_id=j.id left join ai_display_publications dp on dp.generation_id=j.id
  left join ai_private_results r on r.generation_id=j.id left join ai_confirmed_design_sources s on s.generation_id=j.id
- left join ai_agent_app_terminations t on t.generation_id=j.id`;
+ left join ai_agent_app_terminations t on t.generation_id=j.id left join ai_agent_app_failures f on f.generation_id=j.id`;
 function publicView(row: Row): AgentAppTaskView {
   let state: AgentAppTaskView["state"] = row.status === "queued" ? "queued" : "processing";
   let reason = row.review_reason ?? row.reason;
@@ -32,6 +32,11 @@ function publicView(row: Row): AgentAppTaskView {
   else if (row.status === "completed") state = row.usable ? (row.agent === "creative" && !row.task_id ? "delivering" : "completed") : "unavailable";
   else if (row.publication) state = "delivering";
   if (row.status === "cancelled") { state = "cancelled"; reason = row.termination_reason; }
+  if (row.failure_reason) {
+    state = row.status === "failed" ? "failed" : "needs_review";
+    reason = row.failure_reason === "upstream_failed" ? "AI_AGENT_UPSTREAM_FAILED" : row.failure_reason === "partial_result" ? "AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"
+      : row.agent === "creative" ? "AI_AGENT_CONTENT_REVIEW_REQUIRED" : "AI_DISPLAY_CONTENT_REVIEW_REQUIRED";
+  }
   if (state === "completed") reason = null;
   const assets: AgentAppTaskView["assets"][number][] = [];
   let taskVersion = row.task_version;
@@ -44,7 +49,7 @@ function publicView(row: Row): AgentAppTaskView {
   }
   return { id: row.generation_id, agent: row.agent, projectId: row.project_id, state, reason, submissionState: row.submission_state,
     dispatchExpiresAt: row.dispatch_expires_at?.toISOString() ?? null, canCancel: row.can_cancel,
-    taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state }, assets,
+    taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state, undeliveredPolicy: row.undelivered_policy }, assets,
     design: row.usable && row.task_id && row.task_version && row.identity_sha256 ? { taskId: row.task_id, taskVersion: row.task_version, identitySha256: row.identity_sha256 } : null };
 }
 export function createPostgresAgentAppTaskRepository(database: Database): AgentAppTaskRepository {
@@ -61,6 +66,11 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
           return { id: command.id, replayed: true };
         }
         if (command.expectedPriceVersion !== policy.priceVersion) throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
+        await tx.query(`insert into ai_agent_app_prices(agent,scope_hash,price_version,credits,provider,model,undelivered_policy)
+         values($1,$2,$3,$4,$5,$6,$7) on conflict do nothing`, [command.agent, policy.scopeHash, policy.priceVersion, policy.credits, policy.provider, policy.model, policy.undeliveredPolicy]);
+        if (!(await tx.query(`select 1 from ai_agent_app_prices where agent=$1 and scope_hash=$2 and price_version=$3
+         and credits=$4 and provider=$5 and model=$6 and undelivered_policy=$7`, [command.agent, policy.scopeHash, policy.priceVersion, policy.credits, policy.provider, policy.model, policy.undeliveredPolicy])).rows.length)
+          throw agentAppError("AI_AGENT_PRICE_POLICY_CONFLICT", 409);
         if ((await tx.query("select id from ai_generation_jobs where id=$1::uuid", [command.id])).rows.length) throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
         if (command.agent === "display") {
           const intent = command.input.display_agent as { selection: { confirmationId: string; sourceTaskId: string; sourceTaskVersion: number; identityFingerprintSha256: string } };
@@ -81,9 +91,9 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
           estimatedCredits: policy.credits, provider: policy.provider, model: policy.model, mode: "live", safety });
         await tx.query("update ai_generation_jobs set project_id=$2::uuid where id=$1::uuid", [command.id, command.projectId]);
         await tx.query(`with stamp as materialized (select clock_timestamp() at)
-         insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint,created_at,dispatch_expires_at)
-         select $1::uuid,$2::uuid,$3::uuid,$4,$5,$6,at,at+$7*interval '1 second' from stamp`,
-          [command.id, userId, command.projectId, command.agent, policy.scopeHash, command.fingerprint, policy.dispatchTtlSeconds]);
+         insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint,created_at,dispatch_expires_at,undelivered_policy)
+         select $1::uuid,$2::uuid,$3::uuid,$4,$5,$6,at,at+$7*interval '1 second',$8 from stamp`,
+          [command.id, userId, command.projectId, command.agent, policy.scopeHash, command.fingerprint, policy.dispatchTtlSeconds, policy.undeliveredPolicy]);
         return { id: command.id, replayed: false };
       });
     },
@@ -102,6 +112,7 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
        where a.agent=$1 and a.scope_hash=$2 and a.next_check_at<=clock_timestamp()
         and (a.reason is null or a.reason not in ('AI_AGENT_UPSTREAM_FAILED','AI_AGENT_INPUT_REVIEW_REQUIRED','AI_AGENT_CONTENT_REVIEW_REQUIRED'))
         and not exists(select 1 from ai_display_result_reviews r where r.generation_id=j.id)
+        and not exists(select 1 from ai_agent_app_failures f where f.generation_id=j.id)
         and not exists(select 1 from ai_private_results r where r.generation_id=j.id and (r.state='revoked' or r.expires_at<=clock_timestamp()))
         and (j.status='queued' and j.available_at<=clock_timestamp() or j.status='processing' and j.lease_until<=clock_timestamp()
          or j.status='completed' and a.agent='creative' and not exists(select 1 from ai_confirmed_design_sources s where s.generation_id=j.id))
@@ -116,6 +127,7 @@ export function createPostgresAgentAppTaskRepository(database: Database): AgentA
             and (j.status='queued' and j.available_at<=clock_timestamp() or j.status='processing' and j.lease_until<=clock_timestamp()
              or j.status='completed' and a.agent='creative' and not exists(select 1 from ai_confirmed_design_sources s where s.generation_id=j.id))
             and not exists(select 1 from ai_display_result_reviews r where r.generation_id=j.id)
+            and not exists(select 1 from ai_agent_app_failures f where f.generation_id=j.id)
             and not exists(select 1 from ai_private_results r where r.generation_id=j.id and (r.state='revoked' or r.expires_at<=clock_timestamp()))
             and (a.reason is null or a.reason not in ('AI_AGENT_UPSTREAM_FAILED','AI_AGENT_INPUT_REVIEW_REQUIRED','AI_AGENT_CONTENT_REVIEW_REQUIRED')) for update of a`, [candidate.generation_id, agent, scopeHash])).rows[0];
           if (!row) return null;

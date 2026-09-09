@@ -10,7 +10,10 @@ export function createAgentAppTaskService(repository: AgentAppTaskRepository, po
 }) {
   const captured = { creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) };
   const service = {
-    policies() { return { creative: { priceVersion: captured.creative.priceVersion, credits: captured.creative.credits, dispatchTtlSeconds: captured.creative.dispatchTtlSeconds }, display: { priceVersion: captured.display.priceVersion, credits: captured.display.credits, dispatchTtlSeconds: captured.display.dispatchTtlSeconds } }; },
+    policies() {
+      const view = (policy: AgentAppPolicy) => ({ priceVersion: policy.priceVersion, credits: policy.credits, dispatchTtlSeconds: policy.dispatchTtlSeconds, undeliveredPolicy: policy.undeliveredPolicy });
+      return { creative: view(captured.creative), display: view(captured.display) };
+    },
     async cancel(user: string, id: string, body: unknown) {
       const userId = privateResultId(user), generationId = privateResultId(id), key = captureAgentAppCancellation(body);
       const receipt = await ports.cancel(userId, generationId, key);

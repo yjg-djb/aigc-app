@@ -13,6 +13,7 @@ import { displayAgentCleanupCandidateMigration } from "../../server/storage/post
 import { displayAgentReviewCandidateMigration } from "../../server/storage/postgres/display-agent-review-candidate.ts";
 import { agentAppTaskCandidateMigration } from "../../server/storage/postgres/agent-app-task-candidate.ts";
 import { agentAppTerminationCandidateMigration } from "../../server/storage/postgres/agent-app-termination-candidate.ts";
+import { agentAppFailureCandidateMigration } from "../../server/storage/postgres/agent-app-failure-candidate.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { createPostgresAgentAppTerminationRepository } from "../../server/storage/postgres/agent-app-termination-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../../server/storage/postgres/creative-agent-submission-repository.ts";
@@ -35,7 +36,7 @@ describe.skipIf(!url).sequential("Agent App cancellation and undispatched expiry
     const connection = new URL(url!); connection.pathname = `/${dbName}`;
     database = createPostgresDatabase({ connectionString: connection.toString() });
     await applyPostgresMigrations(database, [...privateStorageCandidateMigrations, confirmedDesignCandidateMigration, displayAgentSubmissionCandidateMigration,
-      displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration]);
+      displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration, agentAppFailureCandidateMigration]);
   }, 30000);
   afterAll(async () => { for (const h of fixtures) await h.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
   async function setup(ttl = 300) { const h = await agentAppFixture(database, ttl); fixtures.push(h); return h; }

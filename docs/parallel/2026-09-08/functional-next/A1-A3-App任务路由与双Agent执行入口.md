@@ -4,6 +4,8 @@
 
 同日后续增量：0109 增加未派发取消、服务端等待期限及到期释放。下方原装配说明配合 [未派发取消与预留释放](A1-A3-未派发取消与预留释放.md) 使用；当前运行时须安装 0109 并显式配置两个 Agent 的 `dispatchTtlSeconds`。
 
+最新增量：当前运行时还须安装 0110，显式配置 `undeliveredPolicy`；已派发明确失败的保存与结算见 [已派发失败证据与积分处置](A1-A3-已派发失败证据与积分处置.md)。下方旧批次的 needs_review 行为继续适用于 hold 策略及没有足够证据的异常。
+
 ## 本批实现
 
 - 新增候选迁移 `0108_agent_app_task_candidate`。任务、原积分预留、项目及创作/展示归属在同一事务内创建。请求只能选择产品输入和预期价格版本；用户身份取自宿主认证，价格、模型与服务范围由服务端配置。
@@ -50,6 +52,7 @@
 | completed | 本平台私有结果已发布并完成原预留结算 |
 | unavailable | 历史结果已撤权或过期；assets 为空，不展示缓存的旧访问入口 |
 | cancelled | 0109 增量：本人取消或未派发等待超时；原预留已释放 |
+| failed | 0110 增量：已确认未交付异常，按任务入队时的释放策略结束；原预留已释放，无可访问资产 |
 
 `billing.state` 单独显示预留/已结算/已释放。`reason` 中的 `AI_AGENT_RECEIPT_PENDING`、`AI_AGENT_EXECUTION_RECOVERY_REQUIRED` 表示继续查询同一任务；`AI_AGENT_DESIGN_METADATA_REQUIRED` 表示私有图片已完成、设计信息正在恢复。待核对类型有 `AI_AGENT_UPSTREAM_FAILED`、`AI_AGENT_INPUT_REVIEW_REQUIRED`、`AI_AGENT_CONTENT_REVIEW_REQUIRED`、`AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW` 和 `AI_DISPLAY_CONTENT_REVIEW_REQUIRED`。
 
@@ -67,6 +70,6 @@
 
 ## 后续顺序
 
-1. 未派发任务取消/到期释放已由 0109 增量完成。继续补上游全部失败、部分成功、内容审核未过及原对象缺件的处置与费用策略；这些已派发异常目前保留原证据和预留。
+1. 未派发取消/到期释放及已派发明确失败、有效部分结果、内容审核 block 的入队策略处置已由 0109/0110 完成。原对象缺件、旧待核对记录和审核待定仍需人工处置与验收。
 2. 在宿主启动/配置中接入本批完整组件，补配置校验、启动/关闭与运行状态；落实合格私有存储、内容审核和受控素材服务的具体验证。
 3. UI 所有者使用本合同接手机页面，跑当前双平台创作→确认→展示→保存/退出重进。其后继续统一计划中的支付闭环与其他 SDK。

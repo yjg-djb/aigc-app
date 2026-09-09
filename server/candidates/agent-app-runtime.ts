@@ -12,6 +12,8 @@ import { requireAgentScope } from "../context/creative-agent-submission.ts";
 import { agentAppError } from "../context/agent-app-task.ts";
 import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
 import { createPostgresAgentAppTerminationRepository } from "../storage/postgres/agent-app-termination-repository.ts";
+import { createPostgresAgentAppFailureRepository } from "../storage/postgres/agent-app-failure-repository.ts";
+import { failedAgentTask } from "../context/agent-app-failure.ts";
 import { createPostgresAiGenerationRepository } from "../storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentSubmissionRepository } from "../storage/postgres/creative-agent-submission-repository.ts";
 import { createPostgresAgentPrivateReceiptRepository } from "../storage/postgres/creative-agent-private-result-repository.ts";
@@ -53,11 +55,12 @@ export function createAgentAppRuntime(options: {
     || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
     || requireAgentScope(options.display.submissionScope) !== options.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
   const repository = createPostgresAgentAppTaskRepository(database), termination = createPostgresAgentAppTerminationRepository(database);
+  const failures = createPostgresAgentAppFailureRepository(database);
   const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
   const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);
   const reconcile = createCreativeAgentSubmissionReconciliationService(creativeRepository, options.creative);
   const publications = createPostgresPrivatePublicationRepository(database), results = createPostgresPrivateResultRepository(database);
-  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: options.creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage) });
+  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: options.creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage), onFailure: failures.record });
   const designs = createPostgresConfirmedDesignRepository(database);
   const ingestion = createCreativeAgentDesignIngestionService({ submissions: creativeRepository, receipts, agent: options.creative, designs });
   async function ingest(userId: string, id: string, signal: AbortSignal) {
@@ -67,7 +70,7 @@ export function createAgentAppRuntime(options: {
   const preparation = createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database, options.issuer), results, options.models);
   const displayRepository = createPostgresDisplaySubmissionRepository(database), displayResultsRepository = createPostgresDisplayResultRepository(database);
   const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display);
-  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage });
+  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage, onFailure: failures.record });
   const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess, confirm: designs.confirm, cancel: termination.cancel });
   const execution = createAgentAppTaskWorker(repository, {
     creative: { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
@@ -86,7 +89,7 @@ export function createAgentAppRuntime(options: {
       if (submission.state !== "bound") submission = (await reconcile.reconcile(job.user_id, job.id, signal)).submission;
       if (submission.state !== "bound") return "receipt_pending";
       const observed = await creative.observeAttempt(fence, { signal });
-      if (observed.observation.task?.status === "failed") return "upstream_failed";
+      if (observed.observation.task?.status === "failed") { await failures.record(fence, failedAgentTask(submission, observed.observation.task)); return "upstream_failed"; }
       if (observed.observation.task?.status !== "completed") return "pending";
       await creativeResults.publishObservedAttempt(fence, signal);
       await ingest(job.user_id, job.id, signal); return "completed";
@@ -100,7 +103,7 @@ export function createAgentAppRuntime(options: {
       if (!submission || submission.state === "prepared") await display.submit(fence, job.input.display_agent as DisplayAgentIntent);
       const current = await display.reconcile(job.user_id, job.id, signal);
       if (current.submission.state !== "bound" || !current.task) return "receipt_pending";
-      if (current.task.status === "failed") return "upstream_failed";
+      if (current.task.status === "failed") { await failures.record(fence, failedAgentTask(current.submission, current.task)); return "upstream_failed"; }
       if (current.task.status !== "completed") return "pending";
       await displayResults.publish(fence, signal); return "completed";
     } },

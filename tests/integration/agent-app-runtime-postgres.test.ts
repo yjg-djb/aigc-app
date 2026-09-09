@@ -10,6 +10,7 @@ import { displayAgentCleanupCandidateMigration } from "../../server/storage/post
 import { displayAgentReviewCandidateMigration } from "../../server/storage/postgres/display-agent-review-candidate.ts";
 import { agentAppTaskCandidateMigration } from "../../server/storage/postgres/agent-app-task-candidate.ts";
 import { agentAppTerminationCandidateMigration } from "../../server/storage/postgres/agent-app-termination-candidate.ts";
+import { agentAppFailureCandidateMigration } from "../../server/storage/postgres/agent-app-failure-candidate.ts";
 import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
 import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
 import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
@@ -25,7 +26,7 @@ describe.skipIf(!url).sequential("Agent App admission, routing and private resul
     admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
     const connection = new URL(url!); connection.pathname = `/${dbName}`;
     database = createPostgresDatabase({ connectionString: connection.toString() }); await applyPostgresMigrations(database, [...privateStorageCandidateMigrations, confirmedDesignCandidateMigration,
-    displayAgentSubmissionCandidateMigration, displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration]); }, 30000);
+    displayAgentSubmissionCandidateMigration, displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration, agentAppTerminationCandidateMigration, agentAppFailureCandidateMigration]); }, 30000);
   afterAll(async () => { for (const fixture of fixtures) await fixture.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
   async function setup() { const h = await agentAppFixture(database); fixtures.push(h); return h; }
   async function create(h: Awaited<ReturnType<typeof setup>>) {
