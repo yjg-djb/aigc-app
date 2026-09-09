@@ -60,7 +60,7 @@ export function displayConfirmationSnapshot(serialized:string):string {
 export function captureDisplayAgentCommand(options:{
   readonly userId:string;readonly projectId:string;readonly selection:DisplayAgentSelection;
   readonly confirmedRecordJson:string;readonly modelReferenceUrl?:string;readonly now?:number;
-}):Readonly<{body:string;confirmationId:string;sourceTaskId:string;sourceTaskVersion:number;identityFingerprintSha256:string}> {
+}):Readonly<{body:string;confirmationId:string;sourceTaskId:string;sourceTaskVersion:number;identityFingerprintSha256:string;designReferenceExpiresAt:string}> {
   const userId=requireCreativeAgentId(options.userId,"用户"),projectId=requireCreativeAgentId(options.projectId,"项目");
   if(typeof options.confirmedRecordJson!=="string"||Buffer.byteLength(options.confirmedRecordJson)>512*1024)throw invalid();
   let record:Record<string,unknown>;try{record=object(JSON.parse(options.confirmedRecordJson));}catch{throw invalid();}
@@ -92,5 +92,5 @@ export function captureDisplayAgentCommand(options:{
       scene_description:text(selection.scene,1_000),...(selection.headline===undefined?{}:{headline:text(selection.headline,160)}),
       ...(model===undefined?{}:{model_reference_url:model})}});
   if(Buffer.byteLength(body)>512*1024)throw invalid();
-  return Object.freeze({body,confirmationId,sourceTaskId,sourceTaskVersion:selection.sourceTaskVersion,identityFingerprintSha256:digest});
+  return Object.freeze({body,confirmationId,sourceTaskId,sourceTaskVersion:selection.sourceTaskVersion,identityFingerprintSha256:digest,designReferenceExpiresAt:new Date(expiry).toISOString()});
 }

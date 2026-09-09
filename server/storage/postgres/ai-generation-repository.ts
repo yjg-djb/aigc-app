@@ -86,11 +86,20 @@ async function admitInTransaction(tx:QueryExecutor,userId:string,input:Generatio
 }
 
 /** The private-aware mode requires candidate tables. It never falls back if their schema is absent. */
-export function createPostgresAiGenerationRepository(database:Database, options:{readonly excludePrivateOwnedJobs?:boolean}={}):AiGenerationRepository{
+export function createPostgresAiGenerationRepository(database:Database, options:{readonly excludePrivateOwnedJobs?:boolean;readonly excludeDisplayOwnedJobs?:boolean}={}):AiGenerationRepository{
  const exclude=options.excludePrivateOwnedJobs===undefined?false:options.excludePrivateOwnedJobs;
  if(typeof exclude!=="boolean")throw aiGenerationError("AI Worker 任务范围配置无效",500,"AI_WORKER_SCOPE_INVALID");
- const privateExclusion=exclude?" and not exists(select 1 from ai_agent_submissions s where s.generation_id=ai_generation_jobs.id) and not exists(select 1 from ai_private_publications p where p.generation_id=ai_generation_jobs.id) and not exists(select 1 from ai_private_results r where r.generation_id=ai_generation_jobs.id)":"";
+ const excludeDisplay=options.excludeDisplayOwnedJobs===undefined?false:options.excludeDisplayOwnedJobs;
+ if(typeof excludeDisplay!=="boolean")throw aiGenerationError("AI Worker 任务范围配置无效",500,"AI_WORKER_SCOPE_INVALID");
+ // Display exclusion additionally requires candidate 0104. The default runtime manifest is unchanged.
+ const privateExclusion=(exclude?" and not exists(select 1 from ai_agent_submissions s where s.generation_id=ai_generation_jobs.id) and not exists(select 1 from ai_private_publications p where p.generation_id=ai_generation_jobs.id) and not exists(select 1 from ai_private_results r where r.generation_id=ai_generation_jobs.id)":"")
+  +(excludeDisplay?" and not exists(select 1 from ai_display_agent_submissions d where d.generation_id=ai_generation_jobs.id)":"");
  async function privatelyOwned(tx:QueryExecutor,id:unknown){
+  if(excludeDisplay){
+   const display=first(await tx.query<Row>("select exists(select 1 from ai_display_agent_submissions where generation_id=$1::uuid) as owned",[id]));
+   if(typeof display?.owned!=="boolean")throw aiGenerationError("AI Worker 任务归属不可确认",503,"AI_WORKER_SCOPE_UNAVAILABLE");
+   if(display.owned)return true;
+  }
   if(!exclude)return false;
   // A new statement after the job row lock observes a private binding committed after the scan snapshot.
   const found=first(await tx.query<Row>("select exists(select 1 from ai_agent_submissions where generation_id=$1::uuid) or exists(select 1 from ai_private_publications where generation_id=$1::uuid) or exists(select 1 from ai_private_results where generation_id=$1::uuid) as owned",[id]));

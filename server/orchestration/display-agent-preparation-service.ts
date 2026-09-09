@@ -10,6 +10,11 @@ function unavailable():Error{return aiGenerationError("该设计不可用于展�
  * credits, or claim that confirmation persistence/dispatch has been installed. */
 export function createDisplayAgentPreparationService(confirmations:DisplayPreparationRepository,results:Pick<PrivateResultRepository,"authorize">,models:DisplayModelResolver){
   return {
+    async assertModelAccess(user:string,model:string){
+      const userId=requireCreativeAgentId(user,"用户"),modelId=requireCreativeAgentId(model,"模特素材");
+      // Re-authorize the immutable media ID before dispatch, including a stored retry.
+      if(!await models.resolve(userId,modelId))throw unavailable();
+    },
     async prepare(user:string,project:string,selection:DisplayAgentSelection,modelId?:string,signal?:AbortSignal){
       const userId=requireCreativeAgentId(user,"用户"),projectId=requireCreativeAgentId(project,"项目");
       const confirmationId=requireCreativeAgentId(selection.confirmationId,"设计确认");
