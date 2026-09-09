@@ -25,7 +25,8 @@ it("calculates token rates, per-thousand requests and partial storage months usi
   const result = estimate(fullyPriced()), values = Object.fromEntries(result.lines.map(line => [line.item, line.estimatedMicros]));
   expect(values).toEqual({ image: 4500000, vision_input: 1843200, vision_output: 1152000, moderation: 25000, storage_month: 5850, storage_put: 405, storage_get: 67500, storage_egress: 933000 });
   expect(result.coveredEstimateMicros).toBe(8526955); expect(result.coveredEstimateWithinBudget).toBe(true);
-  expect(result.liveExecutionAuthorized).toBe(false); expect(result.implementationGaps).toContain("durable_model_call_allowance");
+  expect(result.liveExecutionAuthorized).toBe(false); expect(result.implementationGaps).toEqual(["mobile_agent_task_routes"]);
+  expect(result.acceptanceNeeded).toContain("model_allowance_provisioning"); expect(result.runtimeBudgetEnforced).toBe(false);
 });
 it("reports an exceeded proposal without treating a cheaper estimate as authorization", () => {
   const plan = fullyPriced(); plan.proposedBudgetMicros = 8000000;

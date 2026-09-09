@@ -82,7 +82,7 @@ export function planAgentFirstExperience(input: unknown, checkedOn: string) {
     lines: Object.freeze(lines), knownEstimateMicros, coveredEstimateMicros: unresolved.length ? null : knownEstimateMicros,
     coveredEstimateWithinBudget: unresolved.length ? null : knownEstimateMicros <= proposedBudgetMicros, unresolvedQuotes: Object.freeze(unresolved),
     exclusions: Object.freeze(["compute_database_gateway", "provider_tools_or_extra_outputs", "traffic_outside_plan", "cleanup_after_retention_window", "tax_or_account_specific_terms"]),
-    implementationGaps: Object.freeze(["agent_provider_bridge", "durable_model_call_allowance", "mobile_agent_task_routes"]),
-    acceptanceNeeded: Object.freeze(["company_sample_rights", "private_storage_lifecycle", "provider_model_and_visual_quality", "current_android_and_ios_flow"]),
+    implementationGaps: Object.freeze(["mobile_agent_task_routes"]),
+    acceptanceNeeded: Object.freeze(["company_sample_rights", "private_storage_lifecycle", "provider_model_and_visual_quality", "model_allowance_provisioning", "current_android_and_ios_flow"]),
   });
 }

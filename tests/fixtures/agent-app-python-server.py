@@ -51,8 +51,9 @@ async def main() -> None:
     from app.agents.validation import DesignValidationAgent
     from app.image_generation.capture import ImageAssetCapture
     from app.main import app
-    from app.models.gateway import ModelGateway
-    from app.models.types import ModelCapability
+    from app.models.dependencies import build_model_gateway
+    from app.models.invocations import PostgresModelJournal
+    from app.models.providers.ark import ArkModelProvider
     from app.presentation.dependencies import get_presentation_service
     from app.presentation.service import PresentationService
     from app.presentation.store import RuntimePresentationTaskStore
@@ -61,11 +62,8 @@ async def main() -> None:
     from app.tasks.postgres_store import PostgresTaskStore
     from app.tasks.queue import TaskQueueWorker, run_task_queues
     from app.workflows.engine import WorkflowEngine
+    from tests.ark_fixture import ArkFixture
     from tests.test_presentation_capture import png_bytes
-    from tests.test_production_workflow import (
-        ProductionImageProvider,
-        ProductionVisionProvider,
-    )
 
     engine = create_async_engine(
         "postgresql+asyncpg://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
@@ -82,6 +80,15 @@ async def main() -> None:
                 await raw.driver_connection.execute(
                     (backend / "migrations" / name).read_text(encoding="utf-8")
                 )
+        if not (
+            await connection.execute(text("select to_regclass('agent_model_allowances')"))
+        ).scalar():
+            raw = await connection.get_raw_connection()
+            await raw.driver_connection.execute(
+                (backend / "migrations" / "0005_model_invocation_allowances.sql").read_text(
+                    encoding="utf-8"
+                )
+            )
     capture = ImageAssetCapture(
         ["https://assets.example"],
         transport=httpx.MockTransport(
@@ -93,32 +100,63 @@ async def main() -> None:
     media_port = 0
     reference_reads = []
 
-    class ReferenceReadingProvider(ProductionImageProvider):
-        async def generate(self, request):
-            for reference in request.parameters.get("reference_images", []):
-                parsed = urlsplit(reference)
-                if (
-                    parsed.scheme != "https"
-                    or parsed.netloc != "media.synthetic.invalid"
-                    or parsed.path != "/api/ai/agent-media/content"
-                    or not media_port
-                ):
-                    raise ValueError("explicit fixture media gateway required")
-                # Actual cross-process HTTP; HTTPS-to-loopback mapping is test-only.
-                async with httpx.AsyncClient(trust_env=False, follow_redirects=False) as client:
-                    response = await client.get(
-                        f"http://127.0.0.1:{media_port}{parsed.path}?{parsed.query}", timeout=5
-                    )
-                    response.raise_for_status()
-                    reference_reads.append(hashlib.sha256(response.content).hexdigest())
-            return await super().generate(request)
+    async def read_reference(reference: str) -> None:
+        parsed = urlsplit(reference)
+        if (
+            parsed.scheme != "https"
+            or parsed.netloc != "media.synthetic.invalid"
+            or parsed.path != "/api/ai/agent-media/content"
+            or not media_port
+        ):
+            raise ValueError("explicit fixture media gateway required")
+        # Actual cross-process HTTP; HTTPS-to-loopback mapping is test-only.
+        async with httpx.AsyncClient(trust_env=False, follow_redirects=False) as client:
+            response = await client.get(
+                f"http://127.0.0.1:{media_port}{parsed.path}?{parsed.query}", timeout=5
+            )
+            response.raise_for_status()
+            reference_reads.append(hashlib.sha256(response.content).hexdigest())
 
-    provider = ReferenceReadingProvider()
-    gateway = ModelGateway()
-    gateway.register(provider)
-    gateway.register(ProductionVisionProvider())
-    gateway.route(ModelCapability.IMAGE, provider.provider_id)
-    gateway.route(ModelCapability.VISION, "production-vision")
+    vendor = ArkFixture(read_reference)
+    model_transport = httpx.MockTransport(vendor.handle)
+    model_journal = PostgresModelJournal(async_sessionmaker(engine), "e2e-model-allowance")
+    configured_models = settings.model_copy(
+        update={
+            "direct_ark_enabled": True,
+            "direct_ark_api_key": SecretStr("synthetic-ark-key"),
+            "direct_ark_image_model": "synthetic-image-model",
+            "direct_ark_vision_model": "synthetic-vision-model",
+            "direct_ark_allowance_id": model_journal.allowance_id,
+            "direct_ark_reference_origins": [
+                "https://media.synthetic.invalid",
+                "https://assets.example",
+            ],
+            "image_capture_enabled": True,
+            "image_capture_allowed_origins": ["https://assets.example"],
+        }
+    )
+    model_provider = ArkModelProvider(
+        api_key="synthetic-ark-key",
+        image_model="synthetic-image-model",
+        vision_model="synthetic-vision-model",
+        journal=model_journal,
+        reference_origins=configured_models.direct_ark_reference_origins,
+        image_origins=configured_models.image_capture_allowed_origins,
+        transport=model_transport,
+    )
+    async with engine.begin() as connection:
+        # Explicit synthetic test provisioning. Restart never resets spent counts.
+        await connection.execute(
+            text("""
+            INSERT INTO agent_model_allowances(id,policy_sha256,image_limit,vision_limit,expires_at)
+            VALUES ('e2e-model-allowance',:policy,18,18,clock_timestamp()+interval '1 hour')
+            ON CONFLICT (id) DO NOTHING
+        """),
+            {"policy": model_provider.policy_sha256},
+        )
+    gateway = build_model_gateway(
+        configured_models, model_journal=model_journal, model_transport=model_transport
+    )
     manager = AgentManager()
     manager.register(IntentRoutingAgent(gateway))
     manager.register(CreativeAgent(gateway))
@@ -187,12 +225,28 @@ async def main() -> None:
                 await queues.aclose()
                 if item["queues"]:
                     await start_queues()
+            async with engine.connect() as connection:
+                model_usage = (
+                    (
+                        await connection.execute(
+                            text("""
+                    SELECT image_used,vision_used FROM agent_model_allowances
+                    WHERE id='e2e-model-allowance'
+                """)
+                        )
+                    )
+                    .mappings()
+                    .one()
+                )
             print(
                 json.dumps(
                     {
                         "id": item["id"],
                         **counters,
-                        "provider_calls": len(provider.calls),
+                        "provider_calls": len(vendor.images),
+                        "vision_calls": len(vendor.visions),
+                        "model_image_used": model_usage["image_used"],
+                        "model_vision_used": model_usage["vision_used"],
                         "reference_reads": reference_reads,
                     }
                 ),

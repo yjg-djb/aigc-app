@@ -127,6 +127,9 @@ class PresentationAgent(BaseAgent):
                 },
                 metadata={
                     "task_id": str(context.task_id),
+                    "user_id": str(context.user_id),
+                    "project_id": str(context.project_id),
+                    "asset_index": "0",
                     "asset_kind": prompt.kind.value,
                     "generation_variant": generation_variant,
                     "title": (
@@ -156,6 +159,8 @@ class PresentationAgent(BaseAgent):
             height=image.height,
             provider=image.provider,
             model=image.model,
+            content_sha256=image.content_sha256,
+            byte_length=image.byte_length,
         )
 
     def _review_requirements(
@@ -338,7 +343,16 @@ class PresentationAgent(BaseAgent):
                         "image_url": review_url or asset.url,
                         "requirements": self._review_requirements(agent_input, asset.kind),
                     },
-                    metadata={},
+                    metadata={
+                        "task_id": str(context.task_id),
+                        "user_id": str(context.user_id),
+                        "project_id": str(context.project_id),
+                        "asset_kind": asset.kind.value,
+                        "generation_variant": (
+                            "initial" if auto_refine_count == 0 else f"refine-{auto_refine_count}"
+                        ),
+                        "asset_index": "0",
+                    },
                 )
             )
             if not isinstance(response.output, dict):
@@ -524,6 +538,8 @@ class PresentationAgent(BaseAgent):
                         height=asset.height,
                         provider=asset.provider,
                         model=asset.model,
+                        content_sha256=asset.content_sha256,
+                        byte_length=asset.byte_length,
                     )
                 )
                 asset = asset.model_copy(

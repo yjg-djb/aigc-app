@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     image_model_api_url: str | None = None
     image_model_provider: str = "external-image"
     image_model_default_model: str = "flux-1.1-pro"
+    direct_ark_enabled: bool = False
+    direct_ark_api_key: SecretStr | None = None
+    direct_ark_image_model: str | None = None
+    direct_ark_vision_model: str | None = None
+    direct_ark_allowance_id: str | None = None
+    direct_ark_reference_origins: list[str] = Field(default_factory=list)
+    direct_ark_vision_max_output_tokens: int = Field(default=4000, ge=1, le=4000)
     model_request_timeout_seconds: float = Field(default=120, gt=0, le=600)
     app_image_api_url: str | None = None
     app_image_api_token: SecretStr | None = None

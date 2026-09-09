@@ -135,14 +135,13 @@
     "tax_or_account_specific_terms"
   ],
   "implementationGaps": [
-    "agent_provider_bridge",
-    "durable_model_call_allowance",
     "mobile_agent_task_routes"
   ],
   "acceptanceNeeded": [
     "company_sample_rights",
     "private_storage_lifecycle",
     "provider_model_and_visual_quality",
+    "model_allowance_provisioning",
     "current_android_and_ios_flow"
   ]
 }

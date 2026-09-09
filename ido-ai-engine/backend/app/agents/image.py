@@ -50,6 +50,8 @@ class ProviderImage(BaseModel):
     width: int | None = Field(default=None, gt=0)
     height: int | None = Field(default=None, gt=0)
     seed: int | None = Field(default=None, ge=0)
+    content_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    byte_length: int | None = Field(default=None, ge=1, le=8 * 1024 * 1024)
 
 
 class ImageAgentConfigurationError(RuntimeError):
@@ -87,6 +89,8 @@ def normalize_image_assets(response: ModelResponse) -> list[ImageAsset]:
                 width=provider_image.width,
                 height=provider_image.height,
                 seed=provider_image.seed,
+                content_sha256=provider_image.content_sha256,
+                byte_length=provider_image.byte_length,
                 provider=response.provider,
                 model=response.model,
             )
@@ -143,6 +147,10 @@ class ImageAgent(BaseAgent):
                 },
                 metadata={
                     "task_id": str(context.task_id),
+                    "user_id": str(context.user_id),
+                    "project_id": str(context.project_id),
+                    "asset_kind": "design",
+                    "asset_index": "0",
                     "title": agent_input.design_brief.title,
                     "product_type": agent_input.design_brief.product_type or "creative product",
                     "generation_variant": generation_variant,
@@ -157,6 +165,8 @@ class ImageAgent(BaseAgent):
         image: ImageAsset | None,
         agent_input: ImageAgentInput,
         context: AgentContext,
+        generation_variant: str = "initial",
+        asset_index: int = 0,
     ) -> VisualDesignReview:
         if image is None:
             return VisualDesignReview(
@@ -309,7 +319,14 @@ class ImageAgent(BaseAgent):
                         "Judge only what is visibly present in the pixels."
                     ),
                     parameters={"image_url": image.url, "requirements": requirements},
-                    metadata={},
+                    metadata={
+                        "task_id": str(context.task_id),
+                        "user_id": str(context.user_id),
+                        "project_id": str(context.project_id),
+                        "asset_kind": "design",
+                        "generation_variant": generation_variant,
+                        "asset_index": str(asset_index),
+                    },
                 )
             )
             if not isinstance(response.output, dict):
@@ -561,7 +578,11 @@ class ImageAgent(BaseAgent):
                     )
                     images[index] = asset
                 visual = await self._review(
-                    image=review_image, agent_input=agent_input, context=context
+                    image=review_image,
+                    agent_input=agent_input,
+                    context=context,
+                    generation_variant=variant,
+                    asset_index=index,
                 )
                 quality = await self._quality.execute(
                     QualityEvaluationInput([asset], agent_input.design_brief, prompt),

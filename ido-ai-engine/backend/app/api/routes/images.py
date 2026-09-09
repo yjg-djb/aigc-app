@@ -3,12 +3,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
+from app.config.settings import get_settings
 from app.image_generation.dependencies import get_image_generation_service
 from app.image_generation.service import ImageGenerationService
 from app.image_generation.store import ImageTaskNotFoundError
 from app.schemas.image_generation import CreateImageGenerationRequest, ImageGenerationTask
 
-router = APIRouter()
+
+def require_legacy_image_mode() -> None:
+    if get_settings().direct_ark_enabled:
+        raise HTTPException(409, "Direct models require durable production tasks")
+
+
+router = APIRouter(dependencies=[Depends(require_legacy_image_mode)])
 ImageGenerationServiceDependency = Annotated[
     ImageGenerationService, Depends(get_image_generation_service)
 ]

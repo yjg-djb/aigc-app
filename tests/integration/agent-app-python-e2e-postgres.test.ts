@@ -101,7 +101,8 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
       expect((await request(asset.contentPath, undefined, foreign)).status).toBe(404);
     }
     expect(new Set(hashes).size).toBe(2);
-    expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3 });
+    expect(await upstream.stats()).toMatchObject({ creative_posts: 1, display_posts: 1, provider_calls: 3,
+      vision_calls: 3, model_image_used: 3, model_vision_used: 3 });
     expect(safety.fetcher).toHaveBeenCalledTimes(5); // Probe, independent company photo, and three generated images.
     const references = (await upstream.stats()).reference_reads as string[];
     expect(references.length).toBeGreaterThanOrEqual(3);
@@ -118,7 +119,8 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     expect((await task(original)).state).toBe("completed");
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
-    expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0 });
+    expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0,
+      vision_calls: 0, model_image_used: 3, model_vision_used: 3 });
     expect(safety.fetcher).toHaveBeenCalledTimes(5);
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
@@ -134,7 +136,8 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     await host!.shutdown(); await upstream.close();
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     const result = await completed(input.idempotencyKey, 45000); source = result; expect(result.billing.state).toBe("charged");
-    expect(await upstream.stats()).toMatchObject({ creative_posts: 0, provider_calls: 1 });
+    expect(await upstream.stats()).toMatchObject({ creative_posts: 0, provider_calls: 1,
+      vision_calls: 1, model_image_used: 4, model_vision_used: 4 });
     expect((await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks where operation='production.create'`)).rows[0]).toEqual({ total: 2 });
   }, 60000);
   it("recovers a lost display receipt through its own scoped lookup without a second presentation POST", async () => {
@@ -147,7 +150,8 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     await expect.poll(async () => (await upstream.stats()).display_posts, { timeout: 10000 }).toBe(1);
     await host!.shutdown(); await upstream.close(); upstream = await agentAppPythonTransport(python!, schema, false); await boot();
     const result = await completed(input.idempotencyKey, 45000); expect(result.assets).toHaveLength(2); expect(result.billing.state).toBe("charged");
-    expect(await upstream.stats()).toMatchObject({ display_posts: 0, provider_calls: 2 });
+    expect(await upstream.stats()).toMatchObject({ display_posts: 0, provider_calls: 2,
+      vision_calls: 2, model_image_used: 6, model_vision_used: 6 });
     expect((await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks where operation='presentation.create'`)).rows[0]).toEqual({ total: 2 });
   }, 60000);
 });

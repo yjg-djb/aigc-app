@@ -84,7 +84,13 @@ async def test_inline_capture_requires_valid_base64_and_matching_mime() -> None:
 
 class ByteReviewedAgent(ReviewedBatchAgent):
     async def _review(
-        self, *, image: ImageAsset | None, agent_input: ImageAgentInput, context: AgentContext
+        self,
+        *,
+        image: ImageAsset | None,
+        agent_input: ImageAgentInput,
+        context: AgentContext,
+        generation_variant: str = "initial",
+        asset_index: int = 0,
     ) -> VisualDesignReview:
         assert image is not None
         assert image.url == "data:image/png;base64," + base64.b64encode(PNG).decode()

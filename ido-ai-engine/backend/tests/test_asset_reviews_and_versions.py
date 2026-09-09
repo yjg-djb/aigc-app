@@ -49,7 +49,13 @@ class ReviewedBatchAgent(ImageAgent):
         ]
 
     async def _review(
-        self, *, image: ImageAsset | None, agent_input: ImageAgentInput, context: AgentContext
+        self,
+        *,
+        image: ImageAsset | None,
+        agent_input: ImageAgentInput,
+        context: AgentContext,
+        generation_variant: str = "initial",
+        asset_index: int = 0,
     ) -> VisualDesignReview:
         assert image is not None
         self.visited.append(image.url)
