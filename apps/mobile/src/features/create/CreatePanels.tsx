@@ -4,6 +4,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDim
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { CompactChip } from "../../shared/ui/CompactChip";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 
@@ -37,6 +38,7 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
   onClose: () => void;
 }) {
   const tabs: readonly [TemplateCategory, string][] = [["recommended", "推荐"], ["shop", "店铺"], ["mine", "我的作品"], ["saved", "我的收藏"]];
+  const { isLargeText } = resolveMobileLayoutPolicy(useWindowDimensions());
   const visible = referenceOnly ? createTemplates : createTemplates.filter((item) => item.category === activeCategory);
   return (
     <View accessibilityViewIsModal style={styles.fullPanel}>
@@ -49,11 +51,11 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
       </View> : null}
       <ScrollView contentContainerStyle={styles.templateList} showsVerticalScrollIndicator={false}>
         {visible.length ? visible.map((item) => (
-          <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} onPress={() => onSelect(item)} style={[styles.templateRow, selectedId === item.id && styles.templateRowSelected]}>
-            <Image source={item.image} style={styles.templateImage} />
+          <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} onPress={() => onSelect(item)} style={[styles.templateRow, isLargeText && styles.templateRowLarge, selectedId === item.id && styles.templateRowSelected]}>
+            <Image source={item.image} style={[styles.templateImage, isLargeText && styles.templateImageLarge]} />
             <View style={styles.templateCopy}>
               <View style={styles.templateBadgeRow}><View style={styles.productIcon}><Text style={styles.productIconText}>✦</Text></View><Text style={styles.sourceBadge}>{referenceOnly ? zhCN.createCanvas.localReference : item.sourceType}</Text></View>
-              <Text numberOfLines={1} style={styles.templateTitle}>{item.title}</Text>
+              <Text numberOfLines={isLargeText ? undefined : 2} style={styles.templateTitle}>{item.title}</Text>
               {!referenceOnly ? <Text style={styles.templateMeta}>{item.productType} · {item.source}</Text> : null}
               <View style={styles.templateFooter}>{!referenceOnly ? <Text style={styles.attributeCount}>可定制属性 5 组</Text> : null}<View style={styles.selectAction}><Text style={styles.selectLabel}>{selectedId === item.id ? "当前模板" : "选择"}</Text>{selectedId !== item.id ? <AppIcon color={colors.info} name="chevron-right" size={14} /> : null}</View></View>
             </View>
@@ -72,12 +74,12 @@ export function AttributePanel({ value, title, onChange, onClose }: { value: Att
   return (
     <View style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
       <View style={styles.handle} />
-      <View style={styles.sheetHeader}><View><Text style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>{title}</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.smallClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable></View>
+      <View style={styles.sheetHeader}><View style={styles.headerCopy}><Text accessibilityRole="header" style={styles.sheetTitle}>属性设置</Text><Text style={styles.sheetSubtitle}>{title}</Text><Text style={styles.attributeSummary}>{value.material} · {value.tone} · {value.size}</Text></View><Pressable accessibilityLabel="关闭属性设置" accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.smallClose, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={18} /></Pressable></View>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
         <ChoiceSection label="材质" options={["防水尼龙", "再生聚酯", "轻量棉"]} selected={value.material} onSelect={(next) => set("material", next)} />
         <ColorSection label="主色" options={[["黑 / 白", "#111827"], ["熔岩红", "#B4232C"], ["冰川蓝", "#9ED8E5"], ["雾灰", "#9CA3AF"]]} selected={value.tone} onSelect={(next) => set("tone", next)} />
         <ColorSection label="辅色" options={[["冷白", "#F8FAFC"], ["银灰", "#CBD5E1"], ["冷青", "#22D3EE"], ["炭黑", "#1F2937"]]} selected={value.accent} onSelect={(next) => set("accent", next)} />
-        <View style={styles.splitRow}>
+        <View style={[styles.splitRow, layoutPolicy.isLargeText && styles.splitRowLarge]}>
           <View style={styles.splitBlock}><ChoiceSection compact label="尺码" options={["S", "M", "L", "XL"]} selected={value.size} onSelect={(next) => set("size", next)} /></View>
           <View style={styles.splitBlock}><Text style={styles.sectionLabel}>刻字 <Text style={styles.sectionValue}>{value.engraving.length}/16</Text></Text><TextInput accessibilityLabel="刻字内容" maxLength={16} value={value.engraving} onChangeText={(next) => set("engraving", next)} placeholder="名字 / 日期 / 暗号" placeholderTextColor={colors.quiet} style={styles.engravingInput} /></View>
         </View>
@@ -89,11 +91,12 @@ export function AttributePanel({ value, title, onChange, onClose }: { value: Att
 }
 
 function ChoiceSection({ label, options, selected, onSelect, compact = false }: { label: string; options: readonly string[]; selected: string; onSelect: (value: string) => void; compact?: boolean }) {
-  return <View style={[styles.choiceSection, compact && styles.choiceSectionCompact]}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.choiceRow}>{options.map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: selected === item }} onPress={() => onSelect(item)} style={({ pressed }) => [styles.choice, selected === item && styles.choiceActive, pressed && styles.pressed]}>{selected === item ? <AppIcon color={colors.inverse} name="check" size={11} /> : null}<Text style={[styles.choiceText, selected === item && styles.choiceTextActive]}>{item}</Text></Pressable>)}</View></View>;
+  return <View style={[styles.choiceSection, compact && styles.choiceSectionCompact]}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.choiceRow}>{options.map((item) => <CompactChip key={item} label={item} selected={selected === item} onPress={() => onSelect(item)} />)}</View></View>;
 }
 
 function ColorSection({ label, options, selected, onSelect }: { label: string; options: readonly (readonly [string, string])[]; selected: string; onSelect: (value: string) => void }) {
-  return <View style={styles.choiceSection}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.colorRow}>{options.map(([name, color]) => <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: selected === name }} onPress={() => onSelect(name)} style={({ pressed }) => [styles.colorChoice, selected === name && styles.colorChoiceActive, pressed && styles.pressed]}><View style={[styles.swatch, { backgroundColor: color }]} /><Text numberOfLines={1} style={styles.colorName}>{name}</Text>{selected === name ? <View style={styles.colorCheck}><AppIcon color={colors.inverse} name="check" size={8} /></View> : null}</Pressable>)}</View></View>;
+  const { isLargeText } = resolveMobileLayoutPolicy(useWindowDimensions());
+  return <View style={styles.choiceSection}><Text style={styles.sectionLabel}>{label} <Text style={styles.sectionValue}>{selected}</Text></Text><View style={styles.colorRow}>{options.map(([name, color]) => <Pressable key={name} accessibilityRole="button" accessibilityState={{ selected: selected === name }} onPress={() => onSelect(name)} style={({ pressed }) => [styles.colorChoice, isLargeText && styles.colorChoiceLarge, selected === name && styles.colorChoiceActive, pressed && styles.pressed]}><View style={[styles.swatch, { backgroundColor: color }]} /><Text style={styles.colorName}>{name}</Text>{selected === name ? <View style={styles.colorCheck}><AppIcon color={colors.inverse} name="check" size={8} /></View> : null}</Pressable>)}</View></View>;
 }
 
 export function ReferencePanel({ error, onError, onRetry, onUse }: { error: boolean; onError: () => void; onRetry: () => void; onUse: (name: string) => void }) {
@@ -137,10 +140,10 @@ function StatePanel({ icon, title, body, action, onPress }: { icon: string; titl
 const styles = StyleSheet.create({
   fullPanel: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: 16, paddingTop: 16 },
   pickerHeader: { minHeight: 68, flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 },
-  headerCopy: { flex: 1 },
+  headerCopy: { flex: 1, minWidth: 0 },
   pickerTitle: { fontSize: 25, lineHeight: 30, fontWeight: "900", color: colors.ink },
   pickerSubtitle: { ...typography.small, color: colors.muted, marginTop: 3 },
-  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   tabs: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, padding: 4, flexDirection: "row", ...shadows.card },
   tab: { flex: 1, borderRadius: radii.pill, alignItems: "center", justifyContent: "center" },
   tabActive: { backgroundColor: colors.ink },
@@ -149,6 +152,8 @@ const styles = StyleSheet.create({
   templateList: { paddingVertical: 12, gap: 11, paddingBottom: 24 },
   templateRow: { minHeight: 140, borderRadius: 24, backgroundColor: colors.surface, padding: 8, flexDirection: "row", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, ...shadows.card },
   templateRowSelected: { borderWidth: 2, borderColor: colors.ink },
+  templateRowLarge: { flexDirection: "column" },
+  templateImageLarge: { width: "100%", height: 180 },
   templateImage: { width: 128, height: 122, borderRadius: 20, backgroundColor: colors.softFill },
   templateCopy: { flex: 1, minWidth: 0, paddingVertical: 5, paddingHorizontal: 10 },
   templateBadgeRow: { flexDirection: "row", alignItems: "center", gap: 7 },
@@ -157,7 +162,7 @@ const styles = StyleSheet.create({
   sourceBadge: { ...typography.utility, color: colors.muted, backgroundColor: colors.softFill, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 4, fontWeight: "900" },
   templateTitle: { ...typography.heading, color: colors.ink, marginTop: 7 },
   templateMeta: { ...typography.small, color: colors.muted, marginTop: 2 },
-  templateFooter: { flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 6 },
+  templateFooter: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 6 },
   attributeCount: { ...typography.utility, color: colors.muted },
   selectLabel: { ...typography.small, color: colors.teal, fontWeight: "900" },
   emptyTemplates: { minHeight: 230, borderRadius: 24, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
@@ -166,22 +171,19 @@ const styles = StyleSheet.create({
   emptyBody: { ...typography.small, color: colors.muted, marginTop: 4 },
   sheetPanel: { borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18 },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill, alignSelf: "center" },
-  sheetHeader: { minHeight: 72, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  sheetHeader: { minHeight: 64, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
   sheetTitle: { ...typography.title, color: colors.ink },
   sheetSubtitle: { ...typography.small, color: colors.muted, marginTop: 2 },
   attributeSummary: { ...typography.utility, color: colors.teal, fontWeight: "800", marginTop: 3 },
-  smallClose: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  smallClose: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginRight: -spacing.sm },
   attributeScroll: { flexShrink: 1 },
   choiceSection: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginBottom: 9 },
   choiceSectionCompact: { marginBottom: 0, padding: 0, borderWidth: 0, backgroundColor: "transparent" },
   sectionLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   sectionValue: { ...typography.utility, color: colors.muted, fontWeight: "700" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  choice: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: 10, flexDirection: "row", gap: spacing.xxs, alignItems: "center", justifyContent: "center", borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  choiceActive: { backgroundColor: colors.ink, borderColor: "#67E8F9", borderWidth: 2 },
-  choiceText: { ...typography.utility, color: colors.muted, fontWeight: "900" },
-  choiceTextActive: { color: colors.inverse },
-  colorRow: { flexDirection: "row", gap: 6, marginTop: 8 },
+  colorRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  colorChoiceLarge: { flexBasis: "45%" },
   colorChoice: { flex: 1, minWidth: 0, borderRadius: 14, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 7 },
   colorChoiceActive: { borderWidth: 2, borderColor: colors.ink },
   swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.surface },
@@ -190,6 +192,7 @@ const styles = StyleSheet.create({
   selectAction: { flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   pressed: { opacity: 0.68 },
   splitRow: { flexDirection: "row", gap: 9, marginBottom: 9 },
+  splitRowLarge: { flexDirection: "column" },
   splitBlock: { flex: 1, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11 },
   engravingInput: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.surface, paddingHorizontal: 10, marginTop: 8, ...typography.small, color: colors.ink },
   primaryButton: { minHeight: touchTargets.minimum, borderRadius: 15, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 7, marginBottom: 8 },

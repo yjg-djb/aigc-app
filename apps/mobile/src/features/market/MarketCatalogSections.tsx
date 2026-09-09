@@ -1,6 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
+import { CompactChip } from "../../shared/ui/CompactChip";
 import { marketMessages as copy } from "./marketMessages.ts";
 import type { MarketProductFilter, selectMarketPresentation } from "./marketPresentation.ts";
 
@@ -31,7 +32,7 @@ export function MarketBrandRail({ items, ready }: { readonly items: Presentation
   </View>)}</ScrollView> : <SectionPlaceholder label={ready ? copy.brandsEmpty : copy.pending} />;
 }
 function FilterChip({ label, selected, onPress }: { readonly label: string; readonly selected: boolean; readonly onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, selected && styles.chipActive]}><Text style={[styles.chipText, selected && styles.chipTextActive]}>{label}</Text></Pressable>;
+  return <CompactChip label={label} selected={selected} onPress={onPress} />;
 }
 function SectionPlaceholder({ label, tall = false }: { readonly label: string; readonly tall?: boolean }) {
   return <View style={[styles.sectionPlaceholder, tall && styles.tallPlaceholder]}><Text style={styles.muted}>{label}</Text></View>;
@@ -47,7 +48,6 @@ const styles = StyleSheet.create({
   tallPlaceholder: { minHeight: 200 }, topic: { width: 240, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radii.lg },
   topicImage: { width: "100%", height: 120, borderRadius: radii.sm }, topicTitle: { ...typography.heading, color: colors.ink, marginVertical: spacing.xs },
   categoryTitle: { ...typography.heading, color: colors.ink, marginBottom: spacing.sm }, categoryCard: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.sm },
-  chips: { gap: spacing.xs }, chip: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, justifyContent: "center", alignItems: "center" },
-  chipActive: { backgroundColor: colors.ink }, chipText: { ...typography.label, color: colors.secondaryInk }, chipTextActive: { color: colors.inverse },
+  chips: { gap: spacing.xs },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: spacing.xs },
 });

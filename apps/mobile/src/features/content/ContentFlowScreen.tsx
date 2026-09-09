@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   resultEnd: { ...typography.utility, color: colors.muted, textAlign: "center", paddingVertical: 9 },
   detailContent: { paddingBottom: 20 },
   contentHero: { height: 330, backgroundColor: colors.ink },
-  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: colors.imageShadeStrong },
   heroHeader: { position: "absolute", top: 12, left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
   circleButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center", ...shadows.card },

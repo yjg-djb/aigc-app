@@ -71,7 +71,7 @@ export function PublicEntityDetailScreen({ entity, onBack, onOpenContent, onOpen
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas }, content: { paddingBottom: spacing.lg },
   hero: { minHeight: 216, justifyContent: "flex-end", backgroundColor: colors.ink }, creatorHero: { minHeight: 166 },
-  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" }, shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
+  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined }, shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
   heroAction: { position: "absolute", top: spacing.xs, width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.imageShadeStrong, alignItems: "center", justifyContent: "center" }, back: { left: spacing.xs }, share: { right: spacing.xs },
   heroCopy: { padding: spacing.md, paddingTop: 84, gap: spacing.xs }, heroBadge: { ...typography.label, color: colors.inverseMuted }, heroTitle: { ...typography.title, color: colors.inverse }, heroMeta: { ...typography.small, color: colors.inverseMuted },
   creatorSummary: { backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, marginTop: -spacing.lg, paddingHorizontal: spacing.md, paddingTop: spacing.md },

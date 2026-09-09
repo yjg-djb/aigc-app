@@ -238,11 +238,11 @@ function HistorySection({ entries, section, cardWidth, onOpen }: { entries: read
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: { minHeight: 56, paddingVertical: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 18, lineHeight: 26, color: colors.ink, fontWeight: "800" },
-  headerActions: { position: "absolute", right: spacing.xxs, height: 56, flexDirection: "row", alignItems: "center" },
-  headerAction: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  backAction: { position: "absolute", left: spacing.xxs, top: spacing.xs },
+  header: { minHeight: 56, padding: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, flexDirection: "row", alignItems: "center" },
+  headerTitle: { fontSize: 18, lineHeight: 26, color: colors.ink, fontWeight: "800", flex: 1, minWidth: 0, textAlign: "center" },
+  headerActions: { flexDirection: "row", alignItems: "center" },
+  headerAction: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  backAction: { marginRight: spacing.xs },
   headerIcon: { width: 24, height: 24, resizeMode: "contain" },
   searchRow: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   searchInput: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },

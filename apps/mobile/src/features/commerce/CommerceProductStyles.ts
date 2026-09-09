@@ -6,7 +6,7 @@ export const commerceProductStyles = StyleSheet.create({
   flexScreen: { flex: 1, backgroundColor: colors.canvas },
   productContent: { paddingBottom: 18 },
   productHero: { height: 320, backgroundColor: colors.ink },
-  absoluteImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  absoluteImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: colors.imageShade },
   heroActions: { position: "absolute", top: 12, left: 16, right: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroActionGroup: { flexDirection: "row", gap: 8 },

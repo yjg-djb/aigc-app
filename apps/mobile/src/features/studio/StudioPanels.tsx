@@ -64,8 +64,8 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
                 {studioSubjects.map((subject) => (
                   <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected: subject.id === subjectId }} onPress={() => onSelectSubject(subject.id)} style={[styles.subjectCard, subject.id === subjectId && styles.subjectCardActive]}>
                     <Image source={subject.source} resizeMode="cover" style={styles.subjectImage} />
-                    <Text numberOfLines={1} style={styles.subjectName}>{subject.name}</Text>
-                    <Text numberOfLines={1} style={styles.subjectMeta}>{subject.meta}</Text>
+                    <Text numberOfLines={layoutPolicy.isLargeText ? undefined : 1} style={styles.subjectName}>{subject.name}</Text>
+                    <Text numberOfLines={layoutPolicy.isLargeText ? undefined : 1} style={styles.subjectMeta}>{subject.meta}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -127,14 +127,14 @@ export function MatchedProductsSheet({ visible, products, cartIds, onClose, onBu
             {products.map((product) => {
               const inCart = cartIds.includes(product.id);
               return (
-                <View key={product.id} style={styles.productRow}>
+                <View key={product.id} style={[styles.productRow, layoutPolicy.isLargeText && styles.productRowLarge]}>
                   <Image source={product.source} style={styles.productImage} />
                   <View style={styles.productCopy}>
-                    <Text numberOfLines={1} style={styles.productTitle}>{product.title}</Text>
+                    <Text numberOfLines={layoutPolicy.isLargeText ? undefined : 2} style={styles.productTitle}>{product.title}</Text>
                     <Text style={styles.productMeta}>{product.type} · {product.material}</Text>
                     <Text style={styles.productPrice}>{product.price}</Text>
                   </View>
-                  <View style={styles.productActions}>
+                  <View style={[styles.productActions, layoutPolicy.isLargeText && styles.productActionsLarge]}>
                     <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`进入${product.title}本地结算预览`} accessibilityRole="button" onPress={() => onBuy(product)} style={styles.buyButton}><Text style={styles.buyText}>结算预览</Text></Pressable>
                     <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${inCart ? "已在本地购物车预览" : "加入本地购物车预览"}：${product.title}`} accessibilityRole="button" accessibilityState={{ disabled: inCart }} disabled={inCart} onPress={() => onAddToCart(product)} style={styles.cartButton}><Text style={[styles.cartText, inCart && styles.cartTextDisabled]}>{inCart ? "本地已加购" : "本地加购"}</Text></Pressable>
                   </View>
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   sheetTitle: { ...typography.heading, color: colors.ink, fontWeight: "900" },
   sheetBody: { ...typography.small, color: colors.muted, marginTop: 3 },
   productBoundary: { marginTop: spacing.sm },
-  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   sourceTabs: { marginTop: 14, padding: 4, borderRadius: radii.md, backgroundColor: colors.softFill, flexDirection: "row" },
   sourceTab: { flex: 1, minHeight: touchTargets.minimum, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   sourceTabActive: { backgroundColor: colors.surface, ...shadows.card },
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   sceneGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sceneButton: { width: "48.7%", minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.softFill, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sceneButtonActive: { backgroundColor: colors.ink },
-  sceneText: { ...typography.small, color: colors.secondaryInk, fontWeight: "800" },
+  sceneText: { flexShrink: 1, ...typography.small, color: colors.secondaryInk, fontWeight: "800" },
   sceneTextActive: { color: colors.inverse },
   pressed: { opacity: 0.68 },
   applyButton: { minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: 14, paddingHorizontal: spacing.sm },
@@ -184,6 +184,8 @@ const styles = StyleSheet.create({
   productScroll: { flexShrink: 1 },
   productList: { paddingTop: 14, paddingBottom: 4, gap: 10 },
   productRow: { minHeight: 84, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 10, flexDirection: "row", alignItems: "center", gap: 10 },
+  productRowLarge: { flexDirection: "column", alignItems: "stretch" },
+  productActionsLarge: { width: "100%" },
   productImage: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.softFill },
   productCopy: { flex: 1, minWidth: 0 },
   productTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },

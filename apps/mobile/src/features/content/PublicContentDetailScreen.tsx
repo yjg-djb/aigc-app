@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   diagnostics: { minHeight: touchTargets.minimum, justifyContent: "center" },
   hero: { minHeight: 298, backgroundColor: colors.ink, overflow: "hidden", justifyContent: "flex-end" },
   heroLargeText: { minHeight: 360 },
-  heroImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroPlaceholder: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   placeholderMark: { ...typography.display, color: colors.inverseQuiet },
   heroShade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },

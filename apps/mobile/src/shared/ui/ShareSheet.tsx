@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../messages/zh-CN";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { colors, radii, spacing, touchTargets, typography } from "../theme/tokens";
 import { FigmaIcon } from "./FigmaIcon";
+import { AppIcon } from "./AppIcon";
+import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 
 const copy = zhCN.entries.shareSheet;
 const options = [
@@ -20,6 +22,7 @@ type ShareSheetProps = {
 
 export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
   const reducedMotion = useReducedMotion();
+  const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!visible) setNotice("");
@@ -29,26 +32,28 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.root}>
         <Pressable accessibilityLabel={copy.close} accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <View accessibilityViewIsModal style={styles.sheet}>
+        <SafeAreaView accessibilityViewIsModal style={[styles.sheet, { maxHeight: layout.sheetMaxHeight }]}>
+          <View style={styles.content}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <View style={styles.headerCopy}>
               <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{copy.title}</Text>
               <Text numberOfLines={1} style={styles.subtitle}>{title}</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><Text style={styles.closeText}>{copy.close}</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon name="close" size={18} color={colors.ink} /></Pressable>
           </View>
-          <View style={styles.options}>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.options}>
             {options.map(({ label: option, icon }) => (
-              <Pressable key={option} accessibilityHint={copy.unavailable} accessibilityRole="button" onPress={() => setNotice(copy.unavailable)} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
+              <Pressable key={option} accessibilityHint={copy.unavailable} accessibilityRole="button" onPress={() => setNotice(copy.unavailable)} style={({ pressed }) => [styles.option, layout.isLargeText && styles.optionLarge, pressed && styles.pressed]}>
                 <FigmaIcon name={icon} size={36} />
                 <Text style={styles.optionText}>{option}</Text>
               </Pressable>
             ))}
-          </View>
-          <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text>
+          </ScrollView>
+          {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}><Text style={styles.optionText}>{copy.cancel}</Text></Pressable>
-        </View>
+          </View>
+        </SafeAreaView>
       </View>
     </Modal>
   );
@@ -57,20 +62,20 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: 34 },
+  sheet: { width: "100%", maxWidth: 600, alignSelf: "center", backgroundColor: colors.surface, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
+  content: { flexShrink: 1, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  scroll: { flexShrink: 1 },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill, alignSelf: "center" },
-  header: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  header: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   headerCopy: { flex: 1, minWidth: 0 },
   title: { ...typography.title, color: colors.ink },
   subtitle: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  closeButton: { minWidth: 52, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  closeText: { ...typography.body, color: colors.ink, fontWeight: "700" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   options: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  option: { flex: 1, minWidth: 68, minHeight: 92, borderRadius: radii.md, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xxs },
+  option: { flexGrow: 1, flexBasis: 68, minHeight: 84, alignItems: "center", justifyContent: "center", padding: spacing.xxs },
+  optionLarge: { flexBasis: "40%" },
   cancel: { minHeight: 48, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
-  optionMark: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  optionMarkText: { ...typography.label, color: colors.inverse },
-  optionText: { ...typography.small, color: colors.ink, marginTop: spacing.xs },
-  notice: { ...typography.small, color: colors.muted, textAlign: "center", minHeight: 36, marginTop: spacing.md },
+  optionText: { ...typography.small, color: colors.ink, textAlign: "center", marginVertical: spacing.xs },
+  notice: { ...typography.small, color: colors.muted, textAlign: "center", marginVertical: spacing.sm },
   pressed: { opacity: 0.62 },
 });

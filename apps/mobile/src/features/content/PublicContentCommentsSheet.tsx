@@ -73,7 +73,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           <View style={styles.composer}>
             <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
-              ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : "提交评论"} style={[styles.send, (!draft.trim() || busy) && styles.sendDisabled]}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send" size={20} color={colors.inverse} />}</Pressable>
+              ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <FigmaIcon name="send-glyph" size={20} color={colors.inverse} />}</View></Pressable>
               : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
           </View>
         </SafeAreaView>
@@ -133,6 +133,8 @@ const styles = StyleSheet.create({
   composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   input: { flex: 1, minHeight: touchTargets.minimum, maxHeight: 110, borderRadius: radii.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, ...typography.body, color: colors.ink },
   send: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
+  sendTarget: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  sendSurface: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   sendDisabled: { opacity: 0.42 },
   sendText: { ...typography.label, color: colors.inverse },
   pressed: { opacity: 0.68 },

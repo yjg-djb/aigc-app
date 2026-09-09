@@ -10,6 +10,7 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon.tsx";
+import { CompactChip } from "../../shared/ui/CompactChip";
 import { PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import type { PublicSearchViewPage } from "./publicSearchPagination.ts";
@@ -166,13 +167,7 @@ function SearchHeader({ visits, onClearVisits, onOpenVisit, onOpenRecommendation
     {dark ? <Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onSubmit()} style={styles.submitSearch}><Text style={styles.lightLabel}>搜索</Text></Pressable> : null}
     </View>
     {!dark ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {filters.map((filter) => <Pressable
-        key={filter.type}
-        accessibilityRole="button"
-        accessibilityState={{ selected:filter.type === type }}
-        onPress={() => onTypeChange(filter.type)}
-        style={({ pressed }) => [styles.filter,filter.type === type && styles.filterActive,pressed && styles.pressed]}
-      ><Text style={[styles.filterText,filter.type === type && styles.filterTextActive]}>{filter.label}</Text></Pressable>)}
+      {filters.map((filter) => <CompactChip key={filter.type} label={filter.label} selected={filter.type === type} onPress={() => onTypeChange(filter.type)} />)}
     </ScrollView> : null}
     {dark ? <SearchInputOptions /> : null}
     {state === "idle" ? <SearchLandingPanel history={history} visits={visits} onSubmit={value => onSubmit(value)} onClearHistory={onClearHistory} onRemoveHistory={onRemoveHistory} onClearVisits={onClearVisits} onOpenVisit={onOpenVisit} onOpenRecommendation={onOpenRecommendation} /> : null}
@@ -288,10 +283,6 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...typography.body, color: colors.ink },
   clearButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   filters: { gap: spacing.xs, paddingVertical: spacing.sm },
-  filter: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
-  filterActive: { backgroundColor: colors.ink, borderColor: colors.ink },
-  filterText: { ...typography.small, color: colors.muted, fontWeight: "700" },
-  filterTextActive: { color: colors.inverse },
   suggestionSection: { marginTop: spacing.xs },
   stateCard: { minHeight: 230, marginTop: spacing.md, padding: spacing.xl, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },
   stateMark: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },

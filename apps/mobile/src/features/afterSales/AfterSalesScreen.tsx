@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
+import { CompactChip } from "../../shared/ui/CompactChip";
 
 const copy = consumerPages.afterSales;
 const serviceTypes = [copy.refund, copy.returnRefund, copy.exchange, copy.replace] as const;
@@ -18,7 +19,7 @@ export function AfterSalesScreen({ orderId, onBack }: { readonly orderId: string
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.card}><Text style={styles.label}>{copy.order}</Text><Text selectable numberOfLines={2} style={styles.order}>{orderId || copy.chooseOrder}</Text></View>
       <Text accessibilityRole="header" style={styles.heading}>{copy.type}</Text>
-      <View accessibilityRole="radiogroup" style={styles.types}>{serviceTypes.map(value => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ selected: type === value }} onPress={() => setType(value)} style={[styles.chip, type === value && styles.chipActive]}><Text style={[styles.chipText, type === value && styles.chipTextActive]}>{value}</Text></Pressable>)}</View>
+      <View accessibilityRole="radiogroup" style={styles.types}>{serviceTypes.map(value => <CompactChip key={value} role="radio" label={value} selected={type === value} onPress={() => setType(value)} />)}</View>
       <TextInput accessibilityLabel={copy.reason} placeholder={copy.reasonPlaceholder} placeholderTextColor={colors.muted} value={reason} onChangeText={setReason} maxLength={80} style={styles.reason} />
       <View style={styles.card}><Text style={styles.label}>{copy.description}</Text><TextInput accessibilityLabel={copy.description} multiline textAlignVertical="top" placeholder={copy.descriptionPlaceholder} placeholderTextColor={colors.muted} maxLength={300} value={description} onChangeText={setDescription} style={styles.description} /><Text style={styles.count}>{description.length}/300</Text></View>
       <View accessibilityState={{ disabled: true }} style={styles.evidence}><FigmaIcon name="image" size={24} color={colors.muted} /><View style={styles.evidenceCopy}><Text style={styles.heading}>{copy.addEvidence}</Text><Text style={styles.caption}>{copy.evidenceUnavailable}</Text></View></View>
@@ -36,10 +37,6 @@ const styles = StyleSheet.create({
   card: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.surface, gap: spacing.xs },
   order: { ...typography.body, color: colors.ink },
   types: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  chip: { minHeight: touchTargets.minimum, flexGrow: 1, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center", alignItems: "center" },
-  chipActive: { backgroundColor: colors.ink },
-  chipText: { ...typography.small, color: colors.ink },
-  chipTextActive: { color: colors.inverse },
   reason: { minHeight: 52, ...typography.body, color: colors.ink, borderRadius: radii.sm, padding: spacing.md, backgroundColor: colors.surface },
   description: { minHeight: 82, ...typography.body, color: colors.ink, paddingVertical: spacing.sm },
   count: { ...typography.small, textAlign: "right", color: colors.muted },

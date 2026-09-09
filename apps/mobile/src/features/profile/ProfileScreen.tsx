@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   settingsHeader: { minHeight: 66, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   settingsTitle: { ...typography.title, color: colors.ink },
   settingsSubtitle: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   accountCard: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", marginBottom: 8 },
   accountCopy: { flex: 1, marginLeft: 10 },
   accountName: { ...typography.small, color: colors.ink, fontWeight: "900" },
