@@ -1,0 +1,148 @@
+{
+  "kind": "offline-experience-estimate",
+  "planId": "company-ski-jacket-two-devices-v1",
+  "checkedOn": "2026-09-09",
+  "planSha256": "9aba9bdf013938738e891efde3536852c664e7aed98d5e74ac55001a5306bf9f",
+  "networkRequests": 0,
+  "liveExecutionAuthorized": false,
+  "runtimeBudgetEnforced": false,
+  "currency": "CNY",
+  "proposedBudgetMicros": 50000000,
+  "workload": {
+    "creativeTasks": 2,
+    "displayTasks": 2,
+    "deliveredImages": 6,
+    "refinementAllowancePerOutput": 2,
+    "plannedImageCalls": 18,
+    "plannedVisionCalls": 18,
+    "requiredModerationCalls": 8,
+    "moderationAllowance": 10
+  },
+  "lines": [
+    {
+      "item": "image",
+      "state": "quote_missing",
+      "quantityNumerator": "18",
+      "quantityDenominator": "1",
+      "estimatedMicros": null,
+      "quote": null
+    },
+    {
+      "item": "vision_input",
+      "state": "quote_missing",
+      "quantityNumerator": "576000",
+      "quantityDenominator": "1",
+      "estimatedMicros": null,
+      "quote": null
+    },
+    {
+      "item": "vision_output",
+      "state": "quote_missing",
+      "quantityNumerator": "72000",
+      "quantityDenominator": "1",
+      "estimatedMicros": null,
+      "quote": null
+    },
+    {
+      "item": "moderation",
+      "state": "estimated",
+      "quantityNumerator": "10",
+      "quantityDenominator": "1",
+      "estimatedMicros": 25000,
+      "quote": {
+        "subject": "tencent-ims:ImageModeration",
+        "currency": "CNY",
+        "priceMicros": 25000000,
+        "perUnits": 10000,
+        "sourceUrl": "https://cloud.tencent.com/document/product/1125/37108",
+        "checkedOn": "2026-09-09"
+      }
+    },
+    {
+      "item": "storage_month",
+      "state": "estimated",
+      "quantityNumerator": "1073741824",
+      "quantityDenominator": "32212254720",
+      "estimatedMicros": 5850,
+      "quote": {
+        "subject": "aws-s3:cn-northwest-1:standard",
+        "currency": "CNY",
+        "priceMicros": 175500,
+        "perUnits": 1,
+        "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+        "checkedOn": "2026-09-09"
+      }
+    },
+    {
+      "item": "storage_put",
+      "state": "estimated",
+      "quantityNumerator": "100",
+      "quantityDenominator": "1",
+      "estimatedMicros": 405,
+      "quote": {
+        "subject": "aws-s3:cn-northwest-1:standard",
+        "currency": "CNY",
+        "priceMicros": 4050,
+        "perUnits": 1000,
+        "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+        "checkedOn": "2026-09-09"
+      }
+    },
+    {
+      "item": "storage_get",
+      "state": "estimated",
+      "quantityNumerator": "50000",
+      "quantityDenominator": "1",
+      "estimatedMicros": 67500,
+      "quote": {
+        "subject": "aws-s3:cn-northwest-1:standard",
+        "currency": "CNY",
+        "priceMicros": 13500,
+        "perUnits": 10000,
+        "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+        "checkedOn": "2026-09-09"
+      }
+    },
+    {
+      "item": "storage_egress",
+      "state": "estimated",
+      "quantityNumerator": "1073741824",
+      "quantityDenominator": "1073741824",
+      "estimatedMicros": 933000,
+      "quote": {
+        "subject": "aws-s3:cn-northwest-1:standard",
+        "currency": "CNY",
+        "priceMicros": 933000,
+        "perUnits": 1,
+        "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+        "checkedOn": "2026-09-09"
+      }
+    }
+  ],
+  "knownEstimateMicros": 1031755,
+  "coveredEstimateMicros": null,
+  "coveredEstimateWithinBudget": null,
+  "unresolvedQuotes": [
+    "image",
+    "vision_input",
+    "vision_output"
+  ],
+  "exclusions": [
+    "compute_database_gateway",
+    "provider_tools_or_extra_outputs",
+    "traffic_outside_plan",
+    "cleanup_after_retention_window",
+    "tax_or_account_specific_terms"
+  ],
+  "implementationGaps": [
+    "agent_provider_bridge",
+    "durable_model_call_allowance",
+    "mobile_agent_task_routes"
+  ],
+  "acceptanceNeeded": [
+    "company_sample_rights",
+    "private_storage_lifecycle",
+    "provider_model_and_visual_quality",
+    "current_android_and_ios_flow"
+  ]
+}
