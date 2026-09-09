@@ -41,15 +41,17 @@ import { createAgentAppTaskWorker } from "../orchestration/agent-app-task-worker
 import { createAgentAppCandidateRoutes } from "../api/routes/agent-app-candidate-routes.ts";
 import { createPrivateResultCandidateRoutes } from "../api/routes/ai-private-result-candidate-routes.ts";
 
-/** Explicit assembly only: no listener, environment defaults, migrations, real-user gate or main-worker switch. */
-export function createAgentAppRuntime(options: {
+export interface AgentAppRuntimeOptions {
   readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
   readonly creative: AgentSubmissionPort & AgentSubmissionLookupPort; readonly creativeArtifacts: AgentPrivateArtifactPort;
   readonly display: DisplayAgentPort & DisplayAgentResultPort; readonly displayArtifacts: DisplayResultArtifactPort;
   readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
   readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
   authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
-}) {
+}
+
+/** Explicit assembly only: no listener, environment defaults, migrations, real-user gate or main-worker switch. */
+export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
   const { database, storage, review } = options;
   if (requireAgentScope(options.creative.submissionScope) !== options.policies.creative.scopeHash
     || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
