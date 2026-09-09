@@ -129,9 +129,12 @@ if ($readyDevices.Count -ne 1) {
 $serial = $readyDevices[0].Serial
 $adbPrefix = @("-s", $serial)
 
-$otherPackagePath = @(Invoke-Adb -Arguments ($adbPrefix + @("shell", "pm", "path", $selected.OtherPackageName)))
-if ($otherPackagePath.Count -gt 0 -and ($otherPackagePath -join "") -match "package:") {
-    throw "The other Spike profile ($($selected.OtherPackageName)) is installed. Remove it manually before testing $Profile because both apps use the fcztcx URI scheme."
+foreach ($conflictingPackage in @($selected.OtherPackageName, "com.fcztcx.mobile")) {
+    # A missing package is an empty successful list; match exactly, not a package-name prefix.
+    $installedPackages = @(Invoke-Adb -Arguments ($adbPrefix + @("shell", "pm", "list", "packages", $conflictingPackage)))
+    if ($installedPackages -contains "package:$conflictingPackage") {
+        throw "Callback conflict: $conflictingPackage is installed and also handles the fcztcx URI scheme. Use a separate device for this Spike. For main-app review, keep com.fcztcx.mobile and uninstall the old Spike profiles manually."
+    }
 }
 
 if ($Install) {
