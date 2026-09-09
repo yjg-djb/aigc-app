@@ -38,7 +38,7 @@ export function createWechatpayActionRepository(client: MobileApiClient, payment
       if (attempt.orderId !== reference.orderId || original.authority.order.id !== reference.orderId) throw mismatch();
       const binding = { appId, merchantId, orderId: reference.orderId, attemptId: attempt.id, providerPaymentId: attempt.providerPaymentId! };
       const response = await client.request<unknown>(`/api/orders/${reference.orderId}/payment-intents/by-idempotency/${reference.idempotencyKey}/app-action`,
-        { auth: "required", replayPolicy: "never", headers: { "Cache-Control": "no-store" }, assertSessionBinding: assertSession });
+        { auth: "required", replayPolicy: "never", headers: { "Cache-Control": "no-store" }, assertSessionBinding: assertSession, expectedSessionBinding: sessionBinding });
       assertSession(); const parsed = decodeWechatpayAction(response, binding, now());
       if (parsed.status !== "ready") return parsed;
       const latest = await payments.recoverIntent(reference); assertSession();

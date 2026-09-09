@@ -45,7 +45,7 @@ export function createAlipayActionRepository(client: MobileApiClient, payments: 
       const binding = { appId, sellerId, notifyUrl, orderId: reference.orderId, attemptId: attempt.id, idempotencyKey: reference.idempotencyKey,
         providerPaymentId: attempt.providerPaymentId!, amountMinor: attempt.amountMinor, currency: attempt.currency, orderDueAt: original.authority.order.paymentDueAt! };
       const response = await client.request<unknown>(`/api/orders/${reference.orderId}/payment-intents/by-idempotency/${reference.idempotencyKey}/${actionPath}`,
-        { auth: "required", replayPolicy: "never", headers: { "Cache-Control": "no-store" }, assertSessionBinding: assertSession });
+        { auth: "required", replayPolicy: "never", headers: { "Cache-Control": "no-store" }, assertSessionBinding: assertSession, expectedSessionBinding: sessionBinding });
       assertSession(); const parsed = decodeAlipayAction(response, binding, now()); if (parsed.status !== "ready") return parsed;
       const latest = await payments.recoverIntent(reference); assertSession(); bind(latest, reference);
       if (latest.attempt.id !== attempt.id || latest.attempt.providerPaymentId !== attempt.providerPaymentId || latest.attempt.amountMinor !== attempt.amountMinor || latest.attempt.currency !== attempt.currency

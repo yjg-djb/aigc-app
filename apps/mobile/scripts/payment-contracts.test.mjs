@@ -197,11 +197,28 @@ test("payment API session fence runs after token acquisition and prevents cross-
   const client = createMobileApiClient({
     configuration: { status: "configured", baseUrl: "https://synthetic.example.test", timeoutMs: 1000 },
     metadata: { platform: "ios", version: "synthetic" },
-    sessionProvider: syntheticSessionProvider({ async readAccessToken() { activeBinding = "synthetic-other-session"; return "synthetic-token"; } }),
+    sessionProvider: syntheticSessionProvider({ async readAccessToken() { activeBinding = "synthetic-other-session"; return "synthetic-token"; } }, () => binding),
     async fetchImplementation() { fetches++; throw new Error("must not fetch"); },
   });
   const repository = createPaymentRepository(client, binding, () => activeBinding);
   await assert.rejects(repository.createIntent(reference), code("PAYMENT_SESSION_CHANGED"));
+  assert.equal(fetches, 0);
+});
+
+for (const operation of ['getAuthority', 'createIntent', 'recoverIntent', 'refresh']) test(`payment ${operation} rejects a replaced credential before UI learns about the account switch`, async () => {
+  let fetches = 0;
+  const client = createMobileApiClient({
+    configuration: { status: 'configured', baseUrl: 'https://synthetic.example.test', timeoutMs: 1000 },
+    metadata: { platform: 'android', version: 'synthetic' },
+    sessionProvider: {
+      async readAccessSession() { return { accessToken: 'synthetic-other-token', sessionBinding: 'synthetic-new-credential-session' }; },
+      async recoverAccessSession() { assert.fail('Account mismatch must not refresh or retry'); },
+    },
+    async fetchImplementation() { fetches++; assert.fail('No payment request may use the replacement credential'); },
+  });
+  // The committed UI has not received the new session yet.
+  const repository = createPaymentRepository(client, binding, () => binding);
+  await assert.rejects(repository[operation](operation.endsWith('Intent') ? reference : orderId), code('REQUEST_SESSION_CHANGED'));
   assert.equal(fetches, 0);
 });
 
@@ -237,7 +254,7 @@ test("payment repository and real server routes agree on wire shape, receipt and
   const client = createMobileApiClient({
     configuration: { status: "configured", baseUrl: "https://synthetic.example.test", timeoutMs: 1000 },
     metadata: { platform: "ios", version: "synthetic" },
-    sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-token"; } }),
+    sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-token"; } }, () => binding),
     async fetchImplementation(url, options) {
       const headers = new Headers({ "Content-Type": "application/json" });
       const response = { setHeader(name, value) { headers.set(name, value); } };

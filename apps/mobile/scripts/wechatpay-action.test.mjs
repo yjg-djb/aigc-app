@@ -103,7 +103,7 @@ test("real mobile client, candidate route and server reader agree on auth, conte
     async authenticate(req) { assert.equal(req.headers.authorization, "Bearer synthetic-token"); return principal; },
     send(res, status, payload) { res.status = status; res.payload = payload; } });
   const client = createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.example.test", timeoutMs: 1000 },
-    metadata: { platform: "ios", version: "synthetic" }, sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-token"; } }),
+    metadata: { platform: "ios", version: "synthetic" }, sessionProvider: syntheticSessionProvider({ async readAccessToken() { return "synthetic-token"; } }, () => binding),
     async fetchImplementation(url, init) {
       const path = new URL(url).pathname; paths.push(path); assert.equal(init.method, "GET");
       if (!path.endsWith("/app-action")) return new Response(JSON.stringify(path.endsWith("/payment") ? authority : attempt), { headers: { "Content-Type": "application/json" } });
@@ -124,4 +124,17 @@ test("candidate action route authenticates before rejecting query injection and 
   await assert.rejects(route({ req: { method: "GET" }, res: { setHeader(k, v) { headers[k] = v; } },
     url: new URL(`https://synthetic.test/api/orders/${orderId}/payment-intents/by-idempotency/${key}/app-action?prepay_id=evil`) }), code("PAYMENT_ACTION_QUERY_INVALID"));
   assert.equal(auth, 1); assert.equal(calls, 0); assert.equal(headers["Cache-Control"], "no-store, private");
+});
+
+test('WeChat cashier action refuses a replaced credential before the UI receives the new session', async () => {
+  let fetches = 0;
+  const client = createMobileApiClient({ configuration: { status: 'configured', baseUrl: 'https://synthetic.example.test', timeoutMs: 1000 },
+    metadata: { platform: 'android', version: 'synthetic' },
+    sessionProvider: { async readAccessSession() { return { accessToken: 'synthetic-other-token', sessionBinding: 'synthetic-new-credential-session' }; },
+      async recoverAccessSession() { assert.fail('Must not refresh'); } },
+    async fetchImplementation() { fetches++; assert.fail('Must not fetch signed cashier data with another session'); } });
+  const repository = createWechatpayActionRepository(client, { async recoverIntent() { return clone({ attempt, authority }); } },
+    { ...expected, sessionBinding: binding, currentSessionBinding: () => binding, now: () => fixture.now });
+  await assert.rejects(repository.read(reference), code('REQUEST_SESSION_CHANGED'));
+  assert.equal(fetches, 0);
 });
