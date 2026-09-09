@@ -30,13 +30,12 @@ async def main() -> None:
     sys.path.insert(0, str(backend))
     import httpx
     import uvicorn
+    from app.config import settings as settings_module
     from fastapi import Response
     from pydantic import SecretStr
     from sqlalchemy import text
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import NullPool
-
-    from app.config import settings as settings_module
 
     settings = settings_module.Settings(
         _env_file=None,
@@ -67,7 +66,7 @@ async def main() -> None:
     from app.tasks.queue import TaskQueueWorker, run_task_queues
     from app.workflows.engine import WorkflowEngine
     from tests.ark_fixture import ArkFixture
-    from tests.test_presentation_capture import png_bytes
+    from tests.image_fixtures import generated_png_bytes
 
     engine = create_async_engine(
         "postgresql+asyncpg://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app",
@@ -80,7 +79,10 @@ async def main() -> None:
             await connection.execute(text("select to_regclass('agent_runtime_tasks')"))
         ).scalar():
             raw = await connection.get_raw_connection()
-            for name in ("0003_durable_creative_tasks.sql", "0004_task_queue_index.sql"):
+            for name in (
+                "0003_durable_creative_tasks.sql",
+                "0004_task_queue_index.sql",
+            ):
                 await raw.driver_connection.execute(
                     (backend / "migrations" / name).read_text(encoding="utf-8")
                 )
@@ -106,7 +108,9 @@ async def main() -> None:
         ["https://assets.example"],
         transport=httpx.MockTransport(
             lambda request: httpx.Response(
-                200, content=png_bytes(str(request.url)), headers={"content-type": "image/png"}
+                200,
+                content=generated_png_bytes(str(request.url)),
+                headers={"content-type": "image/png"},
             )
         ),
     )
@@ -168,7 +172,7 @@ async def main() -> None:
         ).scalar_one_or_none()
     # Explicit synthetic test provisioning. Restart reuses the complete original plan.
     public_plan = saved or {
-        "version": 1,
+        "version": 2,
         "deployment_ref": "synthetic-process-e2e",
         "authorization_ref": "synthetic-test-only",
         "allowance_id": model_journal.allowance_id,
@@ -215,7 +219,7 @@ async def main() -> None:
     async def image(url: str) -> Response:
         if not url.startswith("https://assets.example/"):
             return Response(status_code=400)
-        return Response(png_bytes(url), media_type="image/png")
+        return Response(generated_png_bytes(url), media_type="image/png")
 
     counters = {"creative_posts": 0, "display_posts": 0}
 
@@ -254,7 +258,10 @@ async def main() -> None:
                 await serving
                 raise RuntimeError("fixture HTTP startup failed")
             await asyncio.sleep(0.01)
-        print(json.dumps({"id": 0, "ready": True, "port": listener.getsockname()[1]}), flush=True)
+        print(
+            json.dumps({"id": 0, "ready": True, "port": listener.getsockname()[1]}),
+            flush=True,
+        )
         while line := await asyncio.to_thread(sys.stdin.readline):
             item = json.loads(line)
             if item.get("stop"):

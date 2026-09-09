@@ -1,6 +1,4 @@
 import base64
-import struct
-import zlib
 from hashlib import sha256
 from uuid import uuid4
 
@@ -12,27 +10,8 @@ from app.agents.context import AgentContext
 from app.agents.presentation import PresentationAgent
 from app.image_generation.capture import ImageAssetCapture
 from app.schemas.presentation import PresentationAgentOutput
+from tests.image_fixtures import generated_png_bytes
 from tests.test_presentation_agent import build_review_sequence_gateway
-
-
-def png_bytes(name: str) -> bytes:
-    """Distinct valid 2x2 PNG fixtures, generated without an image dependency."""
-
-    def chunk(kind: bytes, value: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(value))
-            + kind
-            + value
-            + struct.pack(">I", zlib.crc32(kind + value))
-        )
-
-    color = sha256(name.encode()).digest()[:3]
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress((b"\x00" + color * 2) * 2))
-        + chunk(b"IEND", b"")
-    )
 
 
 def context(*, scene_only: bool = False) -> AgentContext:
@@ -60,7 +39,9 @@ async def test_every_display_review_uses_exact_captured_pixels() -> None:
         ["https://assets.example"],
         transport=httpx.MockTransport(
             lambda request: httpx.Response(
-                200, content=png_bytes(str(request.url)), headers={"content-type": "image/png"}
+                200,
+                content=generated_png_bytes(str(request.url)),
+                headers={"content-type": "image/png"},
             )
         ),
     )
@@ -71,7 +52,7 @@ async def test_every_display_review_uses_exact_captured_pixels() -> None:
     for asset, review, call in zip(
         output.generated_assets, output.reviews, vision.calls, strict=True
     ):
-        data = png_bytes(asset.url)
+        data = generated_png_bytes(asset.url)
         assert asset.url.startswith("https://")
         assert asset.content_sha256 == review.content_sha256 == sha256(data).hexdigest()
         assert asset.byte_length == len(data) and review.asset_id == asset.asset_id
@@ -83,8 +64,8 @@ async def test_refinement_binds_only_the_final_candidate_pixels() -> None:
     gateway, images, vision = build_review_sequence_gateway([False, True])
     downloaded: list[bytes] = []
 
-    def transport(_: httpx.Request) -> httpx.Response:
-        data = png_bytes(str(len(downloaded)))
+    def transport(request: httpx.Request) -> httpx.Response:
+        data = generated_png_bytes(str(request.url), content_name=str(len(downloaded)))
         downloaded.append(data)
         return httpx.Response(200, content=data, headers={"content-type": "image/png"})
 

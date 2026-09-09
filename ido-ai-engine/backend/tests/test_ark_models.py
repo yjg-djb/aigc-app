@@ -21,7 +21,7 @@ from app.models.providers.ark import ArkModelProvider, ArkProviderError
 from app.models.types import ModelCapability, ModelRequest
 from app.schemas.image_generation import ImageAsset
 from tests.ark_fixture import ArkFixture, review_payload
-from tests.test_presentation_capture import png_bytes
+from tests.image_fixtures import generated_png_bytes, png_bytes
 
 TEST_URL = "postgresql+asyncpg://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app"
 configured = os.environ.get("AGENT_MODELS_TEST_DATABASE_URL")
@@ -133,8 +133,51 @@ async def test_receipt_survives_new_provider_without_another_http_call(
     assert await usage(database) == (1, 0, 1, 0)
     assert isinstance(result.output, dict)
     image = result.output["images"][0]
-    assert image["content_sha256"] == sha256(png_bytes(image["url"])).hexdigest()
+    assert image["content_sha256"] == sha256(generated_png_bytes(image["url"])).hexdigest()
     assert "synthetic-ark-key" not in result.model_dump_json()
+
+
+@pytest.mark.parametrize("fault", ["wrong_request_size", "wrong_pixel_size", "broken_pixels"])
+async def test_invalid_image_is_spent_unresolved_and_never_retried(
+    database: AsyncEngine, fault: str
+) -> None:
+    class InvalidImage(ArkFixture):
+        def __init__(self) -> None:
+            super().__init__()
+            self.downloads = 0
+
+        async def handle(self, req: httpx.Request) -> httpx.Response:
+            if req.method == "GET":
+                self.downloads += 1
+                data = (
+                    png_bytes("wrong", 2, 2)
+                    if fault == "wrong_pixel_size"
+                    else generated_png_bytes(str(req.url))[:33]
+                )
+                return httpx.Response(200, content=data, headers={"content-type": "image/png"})
+            response = await super().handle(req)
+            if fault == "wrong_request_size":
+                body = response.json()
+                body["data"][0]["size"] = "256x256"
+                return httpx.Response(200, json=body)
+            return response
+
+    fixture = InvalidImage()
+    api = provider(database, fixture)
+    await provision(database, api)
+    value = request()
+    with pytest.raises(ArkProviderError):
+        await api.generate(value)
+    for variant in ("initial", "refine-1"):
+        with pytest.raises(ModelAllowanceError, match="unresolved"):
+            await provider(database, fixture).generate(
+                value.model_copy(
+                    update={"metadata": {**value.metadata, "generation_variant": variant}}
+                )
+            )
+    assert await usage(database) == (1, 0, 1, 1)
+    assert len(fixture.posts) == 1 and not fixture.visions
+    assert fixture.downloads == (0 if fault == "wrong_request_size" else 1)
 
 
 async def test_same_identity_concurrent_claims_only_one_post(database: AsyncEngine) -> None:

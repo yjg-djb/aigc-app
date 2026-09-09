@@ -38,7 +38,7 @@ __all__ = ["database"]
 
 def payload(schema: str = "model_test_offline") -> dict[str, object]:
     return {
-        "version": 1,
+        "version": 2,
         "deployment_ref": "synthetic-deployment",
         "authorization_ref": "synthetic-test-only",
         "allowance_id": "test-allowance",
@@ -83,7 +83,7 @@ async def operations(database: AsyncEngine) -> ModelAllowanceOperations:
     return ModelAllowanceOperations(database, parsed(payload(schema)))
 
 
-def test_offline_policy_is_identical_to_the_existing_runtime_digest() -> None:
+def test_offline_policy_versions_decoded_images_and_invalidates_the_legacy_digest() -> None:
     manifest = parsed(payload())
     legacy = {
         "adapter": "ark-direct-v1",
@@ -100,9 +100,83 @@ def test_offline_policy_is_identical_to_the_existing_runtime_digest() -> None:
         "watermark": True,
         "thinking": "disabled",
     }
-    assert manifest.policy_sha256 == digest(legacy)
+    assert manifest.policy_sha256 != digest(legacy)
+    historical = manifest.model_copy(update={"version": 1})
+    assert historical.policy_sha256 == digest(legacy)
+    assert historical.plan_sha256 == digest(
+        {"manifest": historical.model_dump(mode="json"), "policy_sha256": digest(legacy)}
+    )
+    assert prepare_allowance(historical)["can_provision_new"] is False
+    assert manifest.configuration.policy() == {
+        **legacy,
+        "adapter": "ark-direct-v2",
+        "image_validation": "decoded-still-v1",
+        "max_image_pixels": 16_777_216,
+        "image_output_size": "exact_request",
+    }
     assert prepare_allowance(manifest)["live_execution_authorized"] is False
     assert parsed(json.loads(manifest.model_dump_json())).plan_sha256 == manifest.plan_sha256
+
+
+@pytest.mark.skipif(configured is None, reason="isolated model PostgreSQL not configured")
+async def test_legacy_plan_remains_inspectable_and_revocable_but_cannot_start_new_calls(
+    operations: ModelAllowanceOperations,
+) -> None:
+    historical = operations.manifest.model_copy(update={"version": 1})
+    old = ModelAllowanceOperations(operations.engine, historical)
+    with pytest.raises(AllowanceOperationError, match="POLICY_RETIRED"):
+        await old.apply(historical.plan_sha256)
+    # Reproduce rows already written by the previous release, without running its provider.
+    async with operations.engine.begin() as connection:
+        await connection.execute(
+            text("""
+                INSERT INTO agent_model_allowances
+                    (id,policy_sha256,image_limit,vision_limit,expires_at)
+                VALUES (:id,:policy,:images,:visions,:expiry)
+            """),
+            {
+                "id": historical.allowance_id,
+                "policy": historical.policy_sha256,
+                "images": historical.image_limit,
+                "visions": historical.vision_limit,
+                "expiry": historical.expiration,
+            },
+        )
+        await connection.execute(
+            text("""
+                INSERT INTO agent_model_allowance_provisions (allowance_id,plan_sha256,manifest)
+                VALUES (:id,:plan,CAST(:manifest AS jsonb))
+            """),
+            {
+                "id": historical.allowance_id,
+                "plan": historical.plan_sha256,
+                "manifest": historical.model_dump_json(),
+            },
+        )
+    value = request()
+    journal = PostgresModelJournal(async_sessionmaker(operations.engine), historical.allowance_id)
+    await journal.claim(InvocationIdentity.from_request(value), "a" * 64, historical.policy_sha256)
+    before = await old.inspect()
+    fixture = ArkFixture()
+    with pytest.raises(ModelAllowanceError, match="policy differs"):
+        await provider(operations.engine, fixture).generate(value)
+    assert not fixture.posts
+    assert (await old.apply(historical.plan_sha256))["snapshot"] == before
+    with pytest.raises(AllowanceOperationError, match="EXISTING_CONFLICT"):
+        await operations.apply(operations.manifest.plan_sha256)
+    stopped = cast(
+        dict[str, object], (await old.revoke(historical.plan_sha256, "retire-v1"))["snapshot"]
+    )
+    assert stopped["status"] == "revoked"
+    assert cast(dict[str, object], stopped["calls"])["image"] == {
+        "limit": 18,
+        "used": 1,
+        "remaining": 17,
+        "completed": 0,
+        "unresolved": 1,
+        "allows_new_calls": False,
+    }
+    assert (await old.revoke(historical.plan_sha256, "retire-v1"))["replayed"] is True
 
 
 @pytest.mark.parametrize(

@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.image_generation.validation import decoded_dimensions
 from app.schemas.image_generation import ImageAsset
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -83,7 +84,15 @@ class ImageAssetCapture:
                 buffer.extend(chunk)
             return bytes(buffer), mime
 
-    async def capture_remote(self, url: str, *, provider: str, model: str) -> CapturedImage:
+    async def capture_remote(
+        self,
+        url: str,
+        *,
+        provider: str,
+        model: str,
+        width: int | None = None,
+        height: int | None = None,
+    ) -> CapturedImage:
         data, mime = await self._download(url)
         return await self.capture(
             ImageAsset(
@@ -91,6 +100,8 @@ class ImageAssetCapture:
                 mime_type=mime,
                 provider=provider,
                 model=model,
+                width=width,
+                height=height,
             )
         )
 
@@ -112,28 +123,27 @@ class ImageAssetCapture:
             data, _mime = await self._download(image.url, image.mime_type)
         if not data or len(data) > MAX_IMAGE_BYTES:
             raise ImageCaptureError("invalid image length")
-        valid = (
-            image.mime_type == "image/png"
-            and data.startswith(b"\x89PNG\r\n\x1a\n")
-            or image.mime_type == "image/jpeg"
-            and data.startswith(b"\xff\xd8\xff")
-            or image.mime_type == "image/webp"
-            and data.startswith(b"RIFF")
-            and data[8:12] == b"WEBP"
-        )
-        if not valid:
-            raise ImageCaptureError("image signature mismatch")
         content_hash = sha256(data).hexdigest()
         if (image.content_sha256 is not None and image.content_sha256 != content_hash) or (
             image.byte_length is not None and image.byte_length != len(data)
         ):
             raise ImageCaptureError("image bytes differ from the model receipt")
+        try:
+            width, height = await asyncio.to_thread(decoded_dimensions, data, image.mime_type)
+        except ValueError:
+            raise ImageCaptureError("image file failed validation") from None
+        if (image.width is not None and image.width != width) or (
+            image.height is not None and image.height != height
+        ):
+            raise ImageCaptureError("image dimensions differ from the model receipt")
         return CapturedImage(
             review_image=image.model_copy(
                 update={
                     "url": prefix + base64.b64encode(data).decode("ascii"),
                     "content_sha256": content_hash,
                     "byte_length": len(data),
+                    "width": width,
+                    "height": height,
                 }
             ),
             content_sha256=content_hash,

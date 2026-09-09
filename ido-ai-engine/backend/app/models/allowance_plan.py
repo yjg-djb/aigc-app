@@ -57,13 +57,14 @@ class PublicArkConfiguration(PublicRecord):
     )
     vision_max_output_tokens: int = Field(ge=1, le=4000)
 
-    def policy(self) -> dict[str, object]:
+    def policy(self, *, version: Literal[1, 2] = 2) -> dict[str, object]:
         return ark_policy(
             image_model=self.image_model,
             vision_model=self.vision_model,
             reference_origins=list(self.reference_origins),
             image_origins=list(self.image_origins),
             vision_max_output_tokens=self.vision_max_output_tokens,
+            version=version,
         )
 
     @model_validator(mode="after")
@@ -73,7 +74,7 @@ class PublicArkConfiguration(PublicRecord):
 
 
 class AllowanceManifest(PublicRecord):
-    version: Literal[1]
+    version: Literal[1, 2]
     deployment_ref: Reference
     authorization_ref: Reference
     allowance_id: Reference
@@ -110,7 +111,7 @@ class AllowanceManifest(PublicRecord):
 
     @property
     def policy_sha256(self) -> str:
-        return digest(self.configuration.policy())
+        return digest(self.configuration.policy(version=self.version))
 
     @property
     def plan_sha256(self) -> str:
@@ -152,4 +153,5 @@ def prepare_allowance(
         "vendor_contacted": False,
         "live_execution_authorized": False,
         "monetary_budget_enforced": False,
+        "can_provision_new": manifest.version == 2,
     }

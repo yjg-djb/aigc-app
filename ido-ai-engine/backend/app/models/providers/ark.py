@@ -12,6 +12,7 @@ import httpx
 from pydantic import ValidationError
 
 from app.image_generation.capture import ImageAssetCapture, origin
+from app.image_generation.validation import MAX_IMAGE_PIXELS
 from app.models.invocations import (
     InvocationIdentity,
     PostgresModelJournal,
@@ -270,14 +271,19 @@ class ArkModelProvider(ModelProvider):
             item = wire.data[0]
             if wire.error is not None or item.error is not None or item.b64_json:
                 raise ArkProviderError("Ark returned an error or unexpected inline receipt")
+            width, height = (int(value) for value in item.size.split("x"))
+            if width * height > MAX_IMAGE_PIXELS:
+                raise ArkProviderError("generated image dimensions exceed bound")
+            params = ImageParameters.model_validate(request.parameters)
+            if (width, height) != (params.width, params.height):
+                raise ArkProviderError("generated image dimensions differ from request")
             captured = await self._capture.capture_remote(
                 item.url,
                 provider=self.provider_id,
                 model=wire.model,
+                width=width,
+                height=height,
             )
-            width, height = (int(value) for value in item.size.split("x"))
-            if width * height > 16_777_216:
-                raise ArkProviderError("generated image dimensions exceed bound")
             return ModelResponse(
                 provider=self.provider_id,
                 model=wire.model,

@@ -7,7 +7,7 @@ from hashlib import sha256
 import httpx
 
 from app.models.providers.ark_contract import ArkReview
-from tests.test_presentation_capture import png_bytes
+from tests.image_fixtures import generated_png_bytes
 
 
 def review_payload(*, passed: bool = True) -> dict[str, object]:
@@ -53,7 +53,9 @@ class ArkFixture:
     async def handle(self, request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.host == "assets.example":
             return httpx.Response(
-                200, content=png_bytes(str(request.url)), headers={"content-type": "image/png"}
+                200,
+                content=generated_png_bytes(str(request.url)),
+                headers={"content-type": "image/png"},
             )
         assert request.method == "POST"
         assert request.url.host == "ark.cn-beijing.volces.com"
@@ -73,7 +75,12 @@ class ArkFixture:
                 json={
                     "model": body["model"],
                     "usage": {"generated_images": 1},
-                    "data": [{"url": f"https://assets.example/{name}.png", "size": body["size"]}],
+                    "data": [
+                        {
+                            "url": f"https://assets.example/{body['size']}/{name}.png",
+                            "size": body["size"],
+                        }
+                    ],
                 },
                 headers={"x-request-id": "synthetic-image-" + name},
             )

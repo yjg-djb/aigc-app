@@ -40,7 +40,10 @@ class TrackingPresentationProvider(ModelProvider):
             output={
                 "images": [
                     {
-                        "url": f"https://assets.example/{kind}.png",
+                        "url": (
+                            f"https://assets.example/{request.parameters['width']}"
+                            f"x{request.parameters['height']}/{kind}.png"
+                        ),
                         "width": request.parameters["width"],
                         "height": request.parameters["height"],
                     }

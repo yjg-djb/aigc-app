@@ -8,11 +8,10 @@ import pytest
 from app.agents.context import AgentContext
 from app.image_generation.capture import MAX_IMAGE_BYTES, ImageAssetCapture, ImageCaptureError
 from app.schemas.image_generation import ImageAgentInput, ImageAsset, VisualDesignReview
+from tests.image_fixtures import png_bytes
 from tests.test_asset_reviews_and_versions import ReviewedBatchAgent, render
 
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII="
-)
+PNG = png_bytes("capture", 1024, 1024)
 
 
 def asset(url: str = "https://synthetic.invalid/image.png") -> ImageAsset:
@@ -31,6 +30,7 @@ async def test_capture_binds_review_to_exact_bytes_without_forwarding_credential
     result = await capture.capture(asset())
     assert result.content_sha256 == sha256(PNG).hexdigest()
     assert result.byte_length == len(PNG)
+    assert (result.review_image.width, result.review_image.height) == (1024, 1024)
     assert result.review_image.url == "data:image/png;base64," + base64.b64encode(PNG).decode()
     assert "authorization" not in requests[0].headers
 

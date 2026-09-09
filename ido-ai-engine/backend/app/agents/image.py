@@ -574,6 +574,8 @@ class ImageAgent(BaseAgent):
                         update={
                             "content_sha256": captured.content_sha256,
                             "byte_length": captured.byte_length,
+                            "width": captured.review_image.width,
+                            "height": captured.review_image.height,
                         }
                     )
                     images[index] = asset
