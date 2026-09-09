@@ -1,6 +1,9 @@
 .expo/
-android/
-ios/
+/android/
+/ios/
+modules/**/android/build/
+modules/**/android/.cxx/
+modules/**/android/.gradle/
 dist/
 node_modules/
 *.jks

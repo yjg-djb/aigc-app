@@ -1,0 +1,26 @@
+// Local Windows output placement only. Do not patch generated CNG files or dependency sources.
+def spikePath = System.getenv('IDO_ALIPAY_SPIKE_ROOT')
+if (!spikePath) throw new GradleException('The isolated Windows build launcher is required')
+def spikeRoot = new File(spikePath).canonicalFile
+def expectedRoot = new File(spikeRoot, 'android').canonicalFile
+def cacheRoot = new File(spikeRoot, '../../../../.tmp/alipay-native').canonicalFile
+if (!new File(spikeRoot, 'modules/alipay/expo-module.config.json').isFile()) {
+  throw new GradleException('Expected the owned Alipay spike root')
+}
+
+gradle.beforeProject { project ->
+  // Included Gradle plugin builds and any unrelated application are outside this scope.
+  if (project.rootDir.canonicalFile != expectedRoot) return
+  ['com.android.application', 'com.android.library'].each { pluginId ->
+    project.pluginManager.withPlugin(pluginId) {
+      if (!(project.name ==~ /[A-Za-z0-9_.-]+/)) throw new GradleException('Unexpected Android module path')
+      project.layout.buildDirectory.set(new File(cacheRoot, "build/${project.name}"))
+      project.extensions.getByName('androidComponents').finalizeDsl { android ->
+        if (android.externalNativeBuild.cmake.path != null) {
+          // AGP requires CMake staging to persist outside the temporary build directory.
+          android.externalNativeBuild.cmake.buildStagingDirectory = new File(cacheRoot, "cxx/${project.name}")
+        }
+      }
+    }
+  }
+}

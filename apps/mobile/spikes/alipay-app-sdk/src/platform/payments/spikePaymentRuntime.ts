@@ -11,5 +11,6 @@ export function createSpikePaymentRuntime(scope: AlipaySpikeConfiguration, clien
   const merchant = scope.alipay;
   if (!binding || !merchant || !scope.oidcRegistrationVerified || !merchant.testPaymentAuthorized) return { client, adapter: physicalPaymentAdapter };
   return { client, adapter: createAlipaySpikeAdapter({ module: alipayNativeBridge, sessionBinding: binding, currentSessionBinding, privacyAccepted }),
-    alipay: { appId: merchant.appId, sellerId: merchant.sellerId, notifyUrl: merchant.notifyUrl, actionRoute: "physical-commerce-candidate" } };
+    // The provider-specific route is supported by both the single-Alipay and combined candidate.
+    alipay: { appId: merchant.appId, sellerId: merchant.sellerId, notifyUrl: merchant.notifyUrl, actionRoute: "alipay-candidate" } };
 }
