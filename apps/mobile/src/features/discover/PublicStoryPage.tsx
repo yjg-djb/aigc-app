@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { memo, useState } from "react";
-import { Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -68,7 +69,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
     </View>
     <Modal transparent visible={productMode !== null} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setProductMode(current => current === "full" ? "half" : null)}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={() => setProductMode(null)} style={styles.scrim} />
-        <SafeAreaView accessibilityViewIsModal testID={`related-products-${productMode ?? "closed"}`} style={[styles.productsSheet, { height: productMode === "full" ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%" }]}>
+        <View accessibilityViewIsModal testID={`related-products-${productMode ?? "closed"}`} style={[styles.productsSheet, { height: productMode === "full" ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%" }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={productMode === "full" ? "收起关联商品为半屏" : "展开关联商品为全屏"} accessibilityState={{ expanded: productMode === "full" }} onPress={() => setProductMode(current => current === "full" ? "half" : "full")} style={styles.sheetHandleTarget}><View style={styles.sheetHandle} /></Pressable>
           <View style={styles.productsHeader}><Text accessibilityRole="header" style={styles.sheetTitle}>{copy.related}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={() => setProductMode(null)} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
@@ -76,11 +77,11 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
           <ScrollView style={styles.productsScroll} contentContainerStyle={styles.productsContent}>
             {productMode !== null ? <ContentRelatedProducts showHeading={false} productIds={content.relatedProductIds} onOpenProduct={id => { setProductMode(null); onOpenProduct(id); }} /> : null}
           </ScrollView>
-        </SafeAreaView>
+        </View>
       </View>
     </Modal>
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
-      {authorVisible ? <SafeAreaView style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></SafeAreaView> : null}
+      {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></View> : null}
     </Modal>
     <Modal transparent visible={feedbackVisible && actions.mutation.feedback.status !== "idle"} animationType="none" onRequestClose={() => setFeedbackVisible(false)}>
       <View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={() => setFeedbackVisible(false)} style={styles.scrim} /><View accessibilityViewIsModal style={styles.sheet}><Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(false)} style={styles.close}><Text>{copy.close}</Text></Pressable><ScrollView><ContentMutationFeedbackView feedback={actions.mutation.feedback} onAuthenticate={() => { setFeedbackVisible(false); onOpenAccount(); }} onRetry={() => void actions.mutation.retry()} /></ScrollView></View></View>

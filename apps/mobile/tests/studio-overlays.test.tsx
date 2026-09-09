@@ -49,7 +49,7 @@ it("shows the selected product mini card before explicit product actions and kee
   expect(card.getByText("极昼冰川滑雪服")).toBeDefined();
   expect(card.queryByText("当前展示商品")).toBeNull();
   expect(card.queryByText("结算预览")).toBeNull();
-  fireEvent.click(card.getAllByRole("button", { name: copy.products.close })[1]!);
+  fireEvent.click(card.getByRole("button", { name: copy.products.close }));
   expect(view.queryByRole("dialog")).toBeNull();
   expect(add).not.toHaveBeenCalled();
   expect(checkout).not.toHaveBeenCalled();

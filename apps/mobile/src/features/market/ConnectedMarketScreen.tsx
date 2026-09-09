@@ -1,5 +1,5 @@
 import { Component, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect";
@@ -8,11 +8,9 @@ import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTy
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { SearchGlyph } from "../../shared/ui/Primitives";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
 import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog";
-import { MarketCatalogSections } from "./MarketCatalogSections.tsx";
 import { selectMarketPresentation, type MarketProductFilter } from "./marketPresentation.ts";
 import { marketMessages as messages } from "./marketMessages.ts";
 
@@ -129,12 +127,12 @@ function MarketHeader({ onOpenSearch, section, onSection, state, data, query, on
   readonly onOpenProduct: (id: string) => void; readonly onOpenCart: () => void; readonly experiencePagination: ReactNode;
 }) {
   const [details, setDetails] = useState(false);
-  const [storesVisible, setStoresVisible] = useState(false);
   return <>
     <View style={styles.headerRow}>
       <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: section === value }} onPress={() => onSection(value)} style={styles.topTab}><Text style={[styles.topTabText, section === value && styles.topTabSelected]}>{messages.sections[value]}</Text>{section === value ? <View style={styles.topUnderline} /> : null}</Pressable>)}</View>
+      {/* Account responses currently carry no verified store-management grant.
+          Do not present a public brand browser as the privileged product manager. */}
       <View style={styles.headerActions}>
-        <Pressable accessibilityLabel={messages.stores} accessibilityRole="button" onPress={() => setStoresVisible(true)} style={styles.headerAction}><FigmaIcon name="store-glyph" size={24} /></Pressable>
         <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
       </View>
     </View>
@@ -153,7 +151,6 @@ function MarketHeader({ onOpenSearch, section, onSection, state, data, query, on
       <Pressable accessibilityRole="button" onPress={onRetry} style={styles.headerAction}><Text style={styles.loadedScope}>{messages.refresh}</Text></Pressable>
     </View> : null}
     </>}
-    <Modal transparent visible={storesVisible} animationType="none" onRequestClose={() => setStoresVisible(false)}><View style={styles.modalRoot}><Pressable accessibilityRole="button" accessibilityLabel={messages.close} onPress={() => setStoresVisible(false)} style={styles.modalScrim} /><View accessibilityViewIsModal style={styles.storeSheet}><View style={styles.headerRow}><Text style={styles.title}>{messages.brands}</Text><Pressable accessibilityRole="button" onPress={() => setStoresVisible(false)} style={styles.headerAction}><Text>{messages.close}</Text></Pressable></View><ScrollView><MarketCatalogSections presentation={presentation} ready={data !== null} category={category} filter={filter} onCategory={value => { onCategory(value); setStoresVisible(false); }} onFilter={value => { onFilter(value); setStoresVisible(false); }} onOpenProduct={id => { setStoresVisible(false); onOpenProduct(id); }} />{experiencePagination}</ScrollView></View></View></Modal>
   </>;
 }
 

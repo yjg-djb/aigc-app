@@ -13,7 +13,7 @@ export const zhCN = {
   createCanvas: {
     signInToDescribe: "登录后描述你的创作想法",
     signIn: "登录", openWorkspace: "草稿与任务", back: "返回创作画布", localReference: "本地样式参考",
-    localReferenceBody: "这些是本机样式参考，不是已保存作品或店铺商品。", templateSelected: "已选为本地样式参考",
+    referencePickerTitle: "样式参考", localReferenceBody: "这些是本机样式参考，不是已保存作品或店铺商品。", templateSelected: "已选为样式参考",
     attributesSaved: "属性仅在当前画布保留，尚未保存", angleUnavailable: "多视角预览暂未开放",
     referenceUnavailable: "参考图上传暂未开放，可以先用文字描述", voiceUnavailable: "语音输入暂未开放，可以先用文字描述",
     generationUnavailable: "AI 生成暂未开放。你的描述保留在当前画布，可进入草稿继续整理。", budgetUnavailable: "AI 额度暂未开放",

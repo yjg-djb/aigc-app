@@ -135,7 +135,8 @@ it("opens task tools only by explicit navigation, returns with input intact, and
 it("uses clearly local references without presenting store or owned-work inventory as server content", () => {
   const view = render(<CreateScreen onComplete={() => undefined} onOpenAccount={() => undefined} />);
   fireEvent.click(view.getByRole("button", { name: "切换模板" }));
-  expect(view.getByText(zhCN.createCanvas.localReferenceBody)).toBeDefined();
+  expect(view.getByText(zhCN.createCanvas.referencePickerTitle)).toBeDefined();
+  expect(view.queryByText(zhCN.createCanvas.localReferenceBody)).toBeNull();
   expect(view.queryByRole("tab", { name: "我的作品" })).toBeNull();
   expect(view.queryByText("Z.D.Y LAB 店铺")).toBeNull();
   expect(state.request).not.toHaveBeenCalled();

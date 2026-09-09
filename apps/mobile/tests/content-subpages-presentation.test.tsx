@@ -27,6 +27,7 @@ vi.mock("react-native", () => {
     TextInput: ({ value, onChangeText, onSubmitEditing, accessibilityLabel, editable }: { value?: string; onChangeText?: (value: string) => void; onSubmitEditing?: () => void; accessibilityLabel?: string; editable?: boolean }) => createElement("input", { value, disabled: editable === false, "aria-label": accessibilityLabel, onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value), onKeyDown: (event: { key: string }) => { if (event.key === "Enter") onSubmitEditing?.(); } }),
     FlatList: ({ data, renderItem, ListHeaderComponent, ListEmptyComponent, ListFooterComponent }: { data: readonly unknown[]; renderItem: (value: { item: unknown }) => ReactNode; ListHeaderComponent?: ReactNode; ListEmptyComponent?: ReactNode; ListFooterComponent?: ReactNode }) => createElement("div", null, ListHeaderComponent, data.length ? data.map((item, key) => createElement("div", { key }, renderItem({ item }))) : ListEmptyComponent, ListFooterComponent),
     BackHandler: { addEventListener: (_event: string, callback: () => boolean) => { boundary.back = callback; return { remove: () => { if (boundary.back === callback) boundary.back = null; } }; } },
+    StatusBar: { currentHeight: 32 },
     Platform: { OS: "android", select: (values: { android?: unknown; default?: unknown }) => values.android ?? values.default },
     StyleSheet: { create: <T,>(value: T) => value, absoluteFill: {}, hairlineWidth: 1 }, useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
   };

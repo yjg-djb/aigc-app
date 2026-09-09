@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useMemo, useState, type ReactNode } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";

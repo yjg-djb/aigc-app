@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";

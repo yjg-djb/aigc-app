@@ -204,7 +204,7 @@ export function CreateConversation({
               <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
               <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><FigmaIcon name="mic" color={colors.secondaryInk} size={16} /><Text style={styles.toolText}>语音</Text></Pressable>
             </View>
-            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}><View style={styles.submitCircle}>{generating ? <Text style={styles.submitText}>…</Text> : <FigmaIcon name="send-glyph" size={20} />}</View></Pressable></View>
+            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim() }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}><View style={styles.submitCircle}>{generating ? <Text style={styles.submitText}>…</Text> : <FigmaIcon name="send-glyph" size={16} />}</View></Pressable></View>
           </View>
         </View>
       </View>
@@ -292,14 +292,14 @@ const styles = StyleSheet.create({
   generatingIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   generatingIconText: { color: colors.inverse, fontSize: 13 },
   generatingText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  composerArea: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 7, paddingBottom: 9 },
+  composerArea: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 4, paddingBottom: 4 },
   attachmentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 3 },
   attachmentCloseButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   attachmentType: { ...typography.utility, color: colors.muted, fontWeight: "800" },
   attachmentText: { ...typography.utility, color: colors.muted, flex: 1 },
   pressed: { opacity: 0.68 },
-  composer: { minHeight: 92, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 9, paddingTop: 3, paddingBottom: 7 },
-  input: { minHeight: 52, maxHeight: 78, paddingHorizontal: 0, paddingVertical: 7, textAlignVertical: "top", ...typography.small, color: colors.ink },
+  composer: { minHeight: 76, borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 9, paddingTop: 0, paddingBottom: 0 },
+  input: { minHeight: 32, maxHeight: 72, paddingHorizontal: 0, paddingVertical: 5, textAlignVertical: "top", ...typography.small, color: colors.ink },
   lockedInput: { ...typography.small, color: colors.quiet },
   toolRow: { minHeight: touchTargets.minimum, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" },
   tools: { flexDirection: "row", gap: 2 },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   submitGroup: { flexDirection: "row", alignItems: "center", gap: 7, marginLeft: "auto" },
   counter: { ...typography.utility, color: colors.muted },
   submitButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  submitCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  submitCircle: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   submitDisabled: { opacity: 0.35 },
   submitText: { color: colors.inverse, fontSize: 14, fontWeight: "900" },
 });

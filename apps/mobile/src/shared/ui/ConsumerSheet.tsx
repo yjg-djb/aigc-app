@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "./AppModal";
 import type { PropsWithChildren } from "react";
-import { Modal, Pressable, SafeAreaView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 import { colors, radii, spacing, touchTargets, typography } from "../theme/tokens";
@@ -13,14 +14,14 @@ export function ConsumerSheet({ visible, onClose, title, children }: PropsWithCh
   return <Modal transparent visible={visible} animationType={reduced ? "none" : "slide"} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} style={styles.scrim} onPress={onClose} />
-      <SafeAreaView accessibilityViewIsModal style={[styles.sheet, { height: layout.compactSheetMaxHeight }]}>
+      <View accessibilityViewIsModal style={[styles.sheet, { height: layout.compactSheetMaxHeight }]}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
         </View>
         <View style={styles.body}>{children}</View>
-      </SafeAreaView>
+      </View>
     </View>
   </Modal>;
 }

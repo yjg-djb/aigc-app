@@ -27,6 +27,7 @@ vi.mock("react-native", () => {
       onChange: (event: { target: { value: string } }) => onChangeText?.(event.target.value) }),
     Image: () => createElement("span", { "aria-hidden": true }),
     ActivityIndicator: ({ accessibilityLabel }: { accessibilityLabel?: string }) => createElement("span", { role: "status", "aria-label": accessibilityLabel }),
+    StatusBar: { currentHeight: 32 },
     Platform: { OS: "android", select: (values: { android?: unknown; default?: unknown }) => values.android ?? values.default },
     StyleSheet: { create: <T,>(value: T) => value, absoluteFill: {}, hairlineWidth: 1 },
     useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),

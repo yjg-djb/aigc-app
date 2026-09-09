@@ -137,11 +137,13 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.hero, { height: heroHeight }]}>
+      {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
+      <View style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
         <Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
         <View style={styles.heroBackdropTint} />
         <Image source={heroSource} resizeMode="cover" style={styles.heroImage} />
         <View style={styles.heroShade} />
+        {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="studio-subject-glyph" />
           <View style={styles.heroTopActions}>
@@ -161,9 +163,16 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          <CanvasActionButton label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(true)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
+          <View style={styles.productAnchor}><CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
             </View>}><Image source={primaryWork?.source} style={styles.matchImage} /></CanvasActionButton>
+      <StudioProductMiniCard
+        visible={miniCardOpen}
+        product={primaryWork}
+        onClose={() => setMiniCardOpen(false)}
+        onOpenProduct={() => { setMiniCardOpen(false); setProductsOpen(true); }}
+      />
+          </View>
           <CanvasActionButton hint={zhCN.boundaries.localStudio} label={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} dark icon="studio-confirm-glyph" />
         </View>
       </View>
@@ -235,12 +244,6 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
         onDeletePhoto={() => { setHasSelfPhoto(false); setSourceMode("system"); resetGeneration(); setUploadError(""); }}
         onUseSystem={() => { setSourceMode("system"); setPrivacyOpen(false); setPickerOpen(false); setUploadError(""); }}
       />
-      <StudioProductMiniCard
-        visible={miniCardOpen}
-        product={primaryWork}
-        onClose={() => setMiniCardOpen(false)}
-        onOpenProduct={() => { setMiniCardOpen(false); setProductsOpen(true); }}
-      />
       <MatchedProductsSheet
         visible={productsOpen}
         products={previewWorks}
@@ -275,6 +278,9 @@ const styles = StyleSheet.create({
   error: { position: "absolute", bottom: 68, left: 16, right: 16, borderRadius: radii.pill, backgroundColor: "rgba(225,29,72,0.92)", padding: 10 },
   errorText: { ...typography.label, color: colors.inverse, textAlign: "center" },
   heroMessageLargeText: { left: 12, right: 12, borderRadius: radii.md },
+  cardDismiss: { zIndex: 1 },
+  heroAboveDismiss: { zIndex: 2 },
+  productAnchor: { position: "relative", zIndex: 2 },
   heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   matchImage: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.softFill },
   matchBadge: { position: "absolute", right: -3, bottom: -3, minWidth: 16, minHeight: 16, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, borderWidth: 1, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },

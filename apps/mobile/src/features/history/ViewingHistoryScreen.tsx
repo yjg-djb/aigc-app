@@ -1,8 +1,8 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useMemo, useState } from "react";
 import {
   Image,
   Keyboard,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,

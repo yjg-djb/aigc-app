@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useMemo, useState } from "react";
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";

@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "./AppModal";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../messages/zh-CN";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
@@ -32,7 +33,7 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.root}>
         <Pressable accessibilityLabel={copy.close} accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <SafeAreaView accessibilityViewIsModal style={[styles.sheet, { maxHeight: layout.sheetMaxHeight }]}>
+        <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: layout.sheetMaxHeight }]}>
           <View style={styles.content}>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -53,7 +54,7 @@ export function ShareSheet({ title, visible, onClose }: ShareSheetProps) {
           {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.cancel}><Text style={styles.optionText}>{copy.cancel}</Text></Pressable>
           </View>
-        </SafeAreaView>
+        </View>
       </View>
     </Modal>
   );

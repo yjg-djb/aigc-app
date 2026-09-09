@@ -30,6 +30,7 @@ vi.mock("react-native", () => {
     Image: ({ accessibilityLabel }: { accessibilityLabel?: string }) => createElement("img", { alt: accessibilityLabel ?? "" }),
     TextInput: ({ value, onChangeText, accessibilityLabel }: { value: string; onChangeText: (value: string) => void; accessibilityLabel?: string }) => createElement("input", { value, "aria-label": accessibilityLabel, onChange: (event: { target: { value: string } }) => onChangeText(event.target.value) }),
     ActivityIndicator: () => createElement("span", null, "loading"), useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
+    StatusBar: { currentHeight: 32 },
     Platform: { OS: "android", select: (value: { android?: unknown; default?: unknown }) => value.android ?? value.default }, StyleSheet: { create: <T,>(value: T) => value, absoluteFill: {}, hairlineWidth: 1 },
   };
 });
@@ -109,8 +110,8 @@ it("keeps search and retry on failure and makes subsidiary collections reachable
   const view = render(market({ status: "error", error: new MobileApiError({ kind: "network", code: "OFFLINE", message: "synthetic error" }) }));
   expect(view.queryByTestId("market-template-section")).toBeNull();
   expect(view.queryByText(product.name)).toBeNull(); expect(view.queryByText("真实数据 · 只读")).toBeNull(); fireEvent.click(view.getByText("重新加载")); expect(boundary.retry).toHaveBeenCalledTimes(1);
-  fireEvent.click(view.getByRole("button", { name: "品牌店铺" }));
-  for (const id of ["market-template-section", "market-brand-section", "market-category-section"]) expect(view.getByTestId(id)).toBeDefined();
+  expect(view.queryByRole("button", { name: "品牌店铺" })).toBeNull();
+  expect(view.queryByRole("button", { name: "商品管理" })).toBeNull();
 });
 it("filters real product rows by category and routes exact IDs to detail", () => {
   const view = render(market({ status: "content", data }));

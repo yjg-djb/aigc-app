@@ -1,5 +1,6 @@
+import { AppSafeArea } from "./src/shared/ui/AppSafeArea";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BackHandler, KeyboardAvoidingView, Linking, Platform, SafeAreaView, StatusBar, StyleSheet, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
@@ -428,7 +429,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     : null;
 
   return (
-    <LoginRedirectContext.Provider value={() => requestSignIn()}><SafeAreaView style={[styles.safeArea, immersive && styles.immersiveSafeArea]}>
+    <LoginRedirectContext.Provider value={() => requestSignIn()}><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}>
       <StatusBar
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : colors.canvas}
@@ -441,7 +442,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         {!activeRoute ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
-    </SafeAreaView></LoginRedirectContext.Provider>
+    </AppSafeArea></LoginRedirectContext.Provider>
   );
 }
 
@@ -449,7 +450,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.canvas,
-    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight ?? 0 : 0,
   },
   immersiveSafeArea: { backgroundColor: colors.ink },
   root: { flex: 1, backgroundColor: colors.canvas },

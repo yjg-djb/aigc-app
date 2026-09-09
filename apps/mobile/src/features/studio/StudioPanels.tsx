@@ -1,4 +1,5 @@
-import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";

@@ -43,7 +43,7 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
   return (
     <View accessibilityViewIsModal style={styles.fullPanel}>
       <View style={styles.pickerHeader}>
-        <View style={styles.headerCopy}><Text style={styles.pickerTitle}>{referenceOnly ? zhCN.createCanvas.localReference : "选择其他模板"}</Text><Text style={styles.pickerSubtitle}>{referenceOnly ? zhCN.createCanvas.localReferenceBody : "当前已推荐默认商品模板，也可以切换其他来源"}</Text></View>
+        <View style={styles.headerCopy}><Text accessibilityRole="header" style={styles.pickerTitle}>{referenceOnly ? zhCN.createCanvas.referencePickerTitle : "选择模板"}</Text></View>
         <Pressable accessibilityRole="button" accessibilityLabel="关闭模板选择" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={17} /></Pressable>
       </View>
       {!referenceOnly ? <View style={styles.tabs}>
@@ -54,7 +54,7 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
           <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: selectedId === item.id }} onPress={() => onSelect(item)} style={[styles.templateRow, isLargeText && styles.templateRowLarge, selectedId === item.id && styles.templateRowSelected]}>
             <Image source={item.image} style={[styles.templateImage, isLargeText && styles.templateImageLarge]} />
             <View style={styles.templateCopy}>
-              <View style={styles.templateBadgeRow}><View style={styles.productIcon}><Text style={styles.productIconText}>✦</Text></View><Text style={styles.sourceBadge}>{referenceOnly ? zhCN.createCanvas.localReference : item.sourceType}</Text></View>
+              {!referenceOnly ? <View style={styles.templateBadgeRow}><View style={styles.productIcon}><Text style={styles.productIconText}>✦</Text></View><Text style={styles.sourceBadge}>{item.sourceType}</Text></View> : null}
               <Text numberOfLines={isLargeText ? undefined : 2} style={styles.templateTitle}>{item.title}</Text>
               {!referenceOnly ? <Text style={styles.templateMeta}>{item.productType} · {item.source}</Text> : null}
               <View style={styles.templateFooter}>{!referenceOnly ? <Text style={styles.attributeCount}>可定制属性 5 组</Text> : null}<View style={styles.selectAction}><Text style={styles.selectLabel}>{selectedId === item.id ? "当前模板" : "选择"}</Text>{selectedId !== item.id ? <AppIcon color={colors.info} name="chevron-right" size={14} /> : null}</View></View>

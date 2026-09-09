@@ -1,0 +1,54 @@
+import { cleanup, render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const device = vi.hoisted(() => ({ os: "android", statusHeight: 32, modal: {} as Record<string, unknown> }));
+vi.mock("react-native", async importOriginal => ({
+  ...await importOriginal<object>(),
+  Platform: { get OS() { return device.os; }, select: (values: { android?: unknown; default?: unknown }) => values.android ?? values.default },
+  StatusBar: { get currentHeight() { return device.statusHeight; } },
+  SafeAreaView: ({ style, children }: { style: unknown; children?: ReactNode }) => <div data-testid="safe-window" style={Object.assign({}, ...[style].flat(Infinity).filter(Boolean))}>{children}</div>,
+  Modal: ({ visible = true, children, ...props }: { visible?: boolean; children?: ReactNode; [key: string]: unknown }) => {
+    device.modal = props;
+    return visible ? <section role="dialog">{children}</section> : null;
+  },
+}));
+import { AppModal } from "../src/shared/ui/AppModal";
+import { AppSafeArea } from "../src/shared/ui/AppSafeArea";
+afterEach(() => { cleanup(); device.os = "android"; device.statusHeight = 32; });
+
+it.each([24, 32, 44])("reserves the actual Android status height %i in a separate modal window", height => {
+  device.statusHeight = height;
+  const back = vi.fn();
+  const view = render(<AppModal visible onRequestClose={back}><span>我的钱包</span></AppModal>);
+  expect(view.getByTestId("safe-window").style.paddingTop).toBe(`${height}px`);
+  expect(device.modal.statusBarTranslucent).toBe(true);
+  expect(device.modal.onRequestClose).toBe(back);
+  view.rerender(<AppModal visible={false} onRequestClose={back}><span>我的钱包</span></AppModal>);
+  expect(view.queryByText("我的钱包")).toBeNull();
+});
+
+it("keeps one inset per root and modal, leaves iOS insets to its native safe-area view", () => {
+  device.os = "ios";
+  const view = render(<AppSafeArea><AppModal visible transparent><span>样式参考</span></AppModal></AppSafeArea>);
+  for (const area of view.getAllByTestId("safe-window")) expect(area.style.paddingTop).toBe("0px");
+  expect(device.modal.transparent).toBe(true);
+});
+
+it("routes every feature/shared modal through the inset boundary", () => {
+  const inspect = (directory: string) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) inspect(path);
+      else if (path.endsWith(".tsx") && !["AppModal.tsx", "AppSafeArea.tsx"].includes(entry.name)) {
+        const source = readFileSync(path, "utf8");
+        const nativeImport = /import\s*\{([^}]+)\}\s*from\s*["']react-native["']/g;
+        for (const match of source.matchAll(nativeImport)) expect(match[1], path).not.toMatch(/\b(?:Modal|SafeAreaView)\b/);
+        if (/<Modal\b/.test(source)) expect(source, path).toMatch(/import \{ AppModal as Modal \}/);
+      }
+    }
+  };
+  inspect("apps/mobile/src/features"); inspect("apps/mobile/src/shared");
+});

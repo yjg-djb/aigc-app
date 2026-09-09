@@ -42,3 +42,17 @@ export function TextInput({ accessibilityLabel, value, onChangeText, onSubmitEdi
 export const StatusBar = Object.assign(() => null, { currentHeight: 0 });
 export const Platform = { OS: "ios", select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default };
 export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {}, hairlineWidth: 1 };
+
+// Synchronous animation boundary: assertions cover events and final layout, not native frame timing.
+class TestAnimatedValue {
+  constructor(public current: number) {}
+  interpolate({ outputRange }: { outputRange: number[] }) { return this.current ? outputRange[1] : outputRange[0]; }
+}
+export const Animated = {
+  Value: TestAnimatedValue,
+  View: ({ children, testID, accessibilityViewIsModal, accessibilityElementsHidden }: { children?: ReactNode; testID?: string; accessibilityViewIsModal?: boolean; accessibilityElementsHidden?: boolean }) => createElement("div", { "data-testid": testID, role: accessibilityViewIsModal ? "dialog" : undefined, hidden: accessibilityElementsHidden }, children),
+  timing: (value: TestAnimatedValue, options: { toValue: number }) => ({
+    start(callback?: (result: { finished: boolean }) => void) { value.current = options.toValue; callback?.({ finished: true }); },
+    stop() {},
+  }),
+};

@@ -1,4 +1,5 @@
-import { Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AppModal as Modal } from "../../shared/ui/AppModal";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -24,7 +25,7 @@ export function StudioSubjectPrivacySheet({ visible, accepted, hasPhoto, error, 
   return <Modal visible={visible} transparent animationType={reduced ? "none" : "slide"} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.scrim} />
-      <SafeAreaView accessibilityViewIsModal style={[styles.sheet, { height: Math.min(560, height - 32) }]}>
+      <View accessibilityViewIsModal style={[styles.sheet, { height: Math.min(560, height - 32) }]}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
@@ -49,7 +50,7 @@ export function StudioSubjectPrivacySheet({ visible, accepted, hasPhoto, error, 
         <View style={styles.footer}>
           <Pressable accessibilityRole="button" onPress={onUseSystem} style={styles.primary}><Text style={styles.primaryText}>{copy.useSystem}</Text></Pressable>
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   </Modal>;
 }

@@ -1,5 +1,6 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { consumerPages } from "../../shared/messages/consumerPages";
-import { Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens";
@@ -29,7 +30,7 @@ export function ProfileDestinations({ destination, onBack, onFeature, notificati
   const reducedMotion = useReducedMotion();
   const { fontScale, width } = useWindowDimensions();
   return <Modal visible={destination !== null} animationType={reducedMotion ? "none" : "slide"} onRequestClose={onBack}>
-    <SafeAreaView style={styles.root}>
+    <View style={styles.root}>
       <DetailHeader backLabel={copy.back} title={destination === "wallet" ? copy.wallet : destination === "messages" ? copy.messages : copy.functions} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content}>
         {destination === "features" ? <>
@@ -39,7 +40,7 @@ export function ProfileDestinations({ destination, onBack, onFeature, notificati
           </Pressable>)}</View>
         </> : destination === "wallet" ? <WalletOverview /> : destination === "messages" ? <ProfileNotifications controller={notifications} /> : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   </Modal>;
 }
 

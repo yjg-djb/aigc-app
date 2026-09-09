@@ -1,3 +1,4 @@
+import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useMemo, useRef, useState } from "react";
 import {
   FlatList,
@@ -5,7 +6,6 @@ import {
   ImageBackground,
   KeyboardAvoidingView,
   type LayoutChangeEvent,
-  Modal,
   PanResponder,
   Platform,
   Pressable,

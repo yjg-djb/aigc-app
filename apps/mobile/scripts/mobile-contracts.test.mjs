@@ -1974,7 +1974,7 @@ test("connects the staging market only after the public-read gate and never trea
   assert.match(connected, /更多商品读取失败/);
   assert.match(connected, /accessibilityLiveRegion="assertive" accessibilityRole="alert"/);
   assert.match(connected, /selectMarketPresentation\(data, query, category, filter\)/);
-  assert.match(connected, /<MarketCatalogSections/);
+  assert.doesNotMatch(connected, /setStoresVisible|accessibilityLabel=\{messages.stores\}/);
   assert.match(connected, /onOpenCart/);
   assert.doesNotMatch(connected, /真实数据 · 只读|查看真实详情 · 购买待账号接入/);
   assert.equal(eas.build["internal-release"].env.EXPO_PUBLIC_API_BASE_URL, "https://staging.fcztcx.com/mobile-candidate/app-api");
