@@ -20,7 +20,7 @@
 - 18类页面×3宽度共54项布局检查通过；17类弹层×2字号共34项检查通过。
 - 浏览器布局检查使用实际组件与受控本地数据；不能当作Android/iOS原生、键盘、Safe Area或业务成功证据。
 - [完整Figma覆盖表](../../design/2026-09-09-consumer-figma-coverage.md)逐项保留未接服务及设计差异。真实视频、AI生成/试穿、短信/第三方登录、钱包和售后等未接服务不能认定为可用。
-- [服务器登录主题更新](../../../ops/mobile-login-theme/CANDIDATE-UPDATE.md)已由用户手工上传、核验并安装公开文件。r2 已成功启动候选，但在新登录页 HTTP 验证失败后完整自动回滚；数据库卷和凭据保留，12:33 公网确认原登录、健康、内容流、市场均 HTTP200。检查发现设计 PNG 1,447,803 字节超出 edge 的 1 MiB 响应上限，本地实际代理复现旧 PNG502、修复后200且摘要一致。V2 仅为该固定公开图片放行，4项测试含15项真实代理用例及独立命令审查通过；完整命令为 `.tmp/login-theme-20260909/candidate-update-v2/05-install-and-activate-v2.txt`，从已安装文件派生，无需重传。V2 目标机启用及公网新主题尚待验证，不能认定新主题或真机登录已通过。
+- [服务器登录主题更新](../../../ops/mobile-login-theme/CANDIDATE-UPDATE.md) V2 已由用户执行成功，回执为 `login-theme-active-loopback-verified`，账号、realm 和 Nginx 未改。13:04 公网确认 `ido-consumer` 新主题、真实未登录表单、固定 CSS/PNG 摘要，以及主站、候选 ready/feed/market、衣橱素材均正常。V2 修复设计 PNG 超过 edge 响应限制的问题，4项测试含15项真实代理用例及独立审查通过。继承的 PatternFly 样式无压缩请求仍502（原有问题），13:08 两次浏览器式 gzip 协商均200，解压后完整文件摘要一致。记录：`.tmp/login-theme-20260909/public-v2-probe.json` 与 `patternfly-negotiation.json`。公网资源校验不等于真机布局或账号登录成功，真实手机登录和返回流程仍待验收。
 - 本轮Android构建已于12:05完成，远端versionCode=5，构建ID `b882f456-91e4-48ac-b15c-17a98ea9ec6f`。APK已下载并通过官方apksigner及环境绑定静态核验；本轮真机验收尚未执行，旧版本code4不能当作本轮交付。
 - 先前自动审批拒绝之后，用户明确回复“允许”455文件上传指定EAS项目及现有签名构建。本次经正常审批提交成功，仅提交一次；没有换上传路径绕过。[构建页面](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/b882f456-91e4-48ac-b15c-17a98ea9ec6f)。
 - [35项页面/弹层/登录预览](http://127.0.0.1:4319/acceptance.html)可在当前电脑查看；是本地布局预览，不是安装包或已上线服务。
@@ -28,6 +28,7 @@
 ## Android安装包
 
 - 版本`0.1.0 (5)`，应用ID`com.fcztcx.mobile`，76,196,253字节。
+- 此文件为 Android APK，不能在 iPhone 安装；本轮没有交付 iOS 安装包。
 - 本地文件：`.tmp/ui-build-3a30f22/android-artifacts/ido-internal-release-0.1.0-5.apk`。
 - SHA256：`2e4ed0a4c6cef71b0e8852459b10a02949ede6ff0c00c9f76dc585c41a4d8f59`。
 - 签名证书SHA256：`53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba`，与既有内测包一致；签名v2验证通过。
