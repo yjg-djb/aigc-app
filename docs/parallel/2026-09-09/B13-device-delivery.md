@@ -1,20 +1,45 @@
-# Android device review, round 2
+# 安卓第二轮真机复核包 · B13
 
-Source commit: `25d9512375773d7a9660be27b61861667147483e`.
+源码提交：`25d9512375773d7a9660be27b61861667147483e`。
 
-This candidate reduces the creation composer height while preserving its horizontal layout, insets native modal headers below the Android status bar, simplifies template picker copy, and opens the selected-product card to the right of its preview icon. The card stays inside the full preview parent for Android hit testing. Feature modals now share one safe-area boundary. The ordinary-account market header no longer exposes the incorrect product-management shortcut to the public brand catalogue.
+## 本轮改动
 
-Merchant product management remains unconnected: the mobile account contract does not expose a verified management capability and the current staging merchant web routes return 404. No role is inferred from a login or account name. A manager destination is not claimed as completed.
+- 创作输入区减少上下留白，横向尺寸不变；发送图形和底色缩小，保留触控范围。
+- 模板标题调整为“样式参考”，移除重复的本地说明及卡片标签。
+- 展示图的商品小卡从左下角图标右侧展开，底边对齐；支持空白处、关闭按钮及 Android 返回关闭。卡片放在完整预览父容器内，避免原生触控越界。
+- 主窗口及所有原生弹层统一处理安全区，修复模板、全部功能、钱包等标题被状态栏遮挡的问题，并检查同类子页面。
+- 普通账号移除错误的商品管理入口及“品牌与店铺”误跳。
 
-## Validation before upload
+**商家商品管理仍未接通。** 当前移动端账户契约不提供可验证的管理权限，现有 staging 商家网页路由返回 404。本轮没有用登录状态或昵称代替授权，也不声称已提供有权限商家的管理界面。后续需要可用的管理地址及权限契约，或明确实现 App 内商品管理的范围。
 
-- TypeScript, mobile guardrails and staging build binding: passed.
-- Component interactions: 106 passed; contracts: 892 passed.
-- Build/signing launcher guards: 69 passed after binding the new manifest.
-- DOM-adapted layout matrix: 72 cases passed, plus six final studio card containment checks. These are not native-device acceptance results.
-- Visual evidence: [round 2 layout review](../../design/device-ui-round2-2026-09-09/README.md).
-- Sealed upload tree: 498 files, 10,388,968 bytes. Manifest SHA-256: `bc49aa38a0308b9f083d876ec931054ba2cad925dad8a5c416072038a2db8787`.
-- Source ZIP SHA-256: `4668938c9d34523df9c266718edf7f7bf35fe4ca4379b5643ac1963f481f0484`.
-- Fixed CLI and exact source tree passed offline verification; no native dependencies or app identity changed.
+## 验证
 
-Build submission and artifact verification are pending. The user previously authorized upload and requested a new APK for device review. Automatic approval review rejected the execution before process launch: it requires explicit user authorization for this exact 498-file source payload and the specific `ido_pp/ai-personalization-mobile` EAS destination. No upload, remote version increment, or build charge occurred. A scoped confirmation has been requested; do not bypass the rejection or submit via another route. This document will record the actual build identity and download once approved and verified.
+- TypeScript、移动端门禁、staging 绑定检查通过。
+- 106 项组件交互、892 项契约测试、69 项构建/签名守卫测试通过。
+- 72 组多尺寸和大字号布局检查，另加最终 6 组商品卡边界检查通过。
+- [布局证据](../../design/device-ui-round2-2026-09-09/README.md)来自实际 TSX 的 DOM 适配预览，不等同于 Android 真机验收。
+- 未新增或升级原生依赖；沿用 RN-core 安全区兼容方案。
+
+## 构建与 APK
+
+- [下载 Android 0.1.0 (7)](https://expo.dev/artifacts/eas/ZpMSL83W4kkv1atAbkEwlsA5fv27Fuk7BkBghDlevDc.apk)，应用 ID `com.fcztcx.mobile`，76,218,857 字节。
+- [EAS 构建页面](https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/06574b5e-b55f-44fc-bfb7-bbe65b5b3bd8)。
+- 本地 APK：`.tmp/device-ui-build-b13/android-artifacts/ido-ui-review-0.1.0-7.apk`。
+- APK SHA-256：`6796c18a5fa85264f19f81112e6f92aa7b559fc50f6e4f8f1b64710a477413b4`。
+- 签名证书 SHA-256：`53d355c6a907865fd6bffec1a8ac18d8c192f1cd90329a1e09cb4fc0bc9d42ba`，与之前的包一致，可以覆盖安装。
+- 官方 aapt2 / apksigner 核验通过：版本、签名、非 debug、无 DevLauncher、OTA 关闭及内置 API/OIDC/callback 配置正确。没有安装或运行该 APK，没有读取私钥。详见 [静态核验摘要](B13-android-artifact-review.json)。
+- 构建创建于 `2026-09-09T08:42:24.503Z`，完成于 `2026-09-09T08:48:31.633Z`。
+
+首次上传命令被自动审批在启动前拒绝，没有发生上传或扣费。用户随后明确批准将本轮 498 文件源码发送到 `ido_pp/ai-personalization-mobile` EAS 项目；正常审批通过后仅提交了一次构建，版本从 6 递增为 7，沿用已有签名。额外 fingerprint 上传按既有守卫被拦截，源码上传和构建成功，没有因该提示重提任务。
+
+固定上传内容：498 文件、10,388,968 字节；[清单](B13-mobile-upload-manifest.json) SHA-256 为 `bc49aa38a0308b9f083d876ec931054ba2cad925dad8a5c416072038a2db8787`。源码 ZIP SHA-256 为 `4668938c9d34523df9c266718edf7f7bf35fe4ca4379b5643ac1963f481f0484`。Git 源文件、封装目录和 CLI 复制目录逐文件一致，未上传服务器源码、环境文件、凭据或签名私钥。
+
+## 构建额度
+
+`2026-09-09T08:50:14.562Z` 通过固定 EAS CLI 只读查询：Starter 本期构建额度 $45，已用 $14，剩余 $31，超额费用 $0；详情见 [额度摘要](B13-quota-after-build.json)。上一包完成后已用 $13，本次构建后的当前读数为 $14。账期结束于 `2026-09-25T11:46:16.000Z`（北京时间 9 月 25 日 19:46）。
+
+生成新 APK 消耗构建额度；同一个 APK 重复下载安装和复核不触发新构建。Android 中型构建官方计价 $1/次；额度是账户共享的，账单读数可能延迟。参考 [Expo 按量计费说明](https://docs.expo.dev/billing/usage-based-pricing/)与[套餐](https://expo.dev/pricing)。App 内 AI 内容生成另受服务端账号预算限制，不与 APK 构建额度混为一谈；本轮没有触发 AI 生成。
+
+## 真机复核
+
+覆盖安装本轮 `0.1.0 (7)` 后，重点检查模板、全部功能、钱包等标题，创作输入区和键盘，商品小卡的横向展开、点击及系统返回，以及默认/大字号和系统导航栏。若旧 Spike 测试应用仍在手机中，请卸载旧 Spike，保留主应用，以免同一登录回调被旧应用接收；主应用无需卸载。真机视觉、键盘和登录回跳仍待用户复核。
