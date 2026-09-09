@@ -1,5 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 import physicalCommerceMobileConfig from './tests/fixtures/physical-commerce-mobile.config.ts';
+import agentAppClientConfig, { agentAppClientEntries } from './tests/fixtures/agent-app-client.config.ts';
 
 const mobilePostgresEntry = 'tests/integration/physical-commerce-mobile-postgres.test.ts';
 
@@ -26,6 +27,7 @@ export default defineConfig({
           'apps/mobile/tests/**',
           // Native aliases belong only to the separate PostgreSQL project.
           mobilePostgresEntry,
+          ...agentAppClientEntries,
           '.pnpm-store/**',
           '**/apps/mobile/**/scripts/**/*.test.mjs',
         ],
@@ -41,6 +43,6 @@ export default defineConfig({
         include: [mobilePostgresEntry],
         exclude: [...configDefaults.exclude, '.tmp/**'],
       },
-    }],
+    }, agentAppClientConfig],
   },
 });

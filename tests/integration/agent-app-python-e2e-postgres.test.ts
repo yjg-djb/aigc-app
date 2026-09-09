@@ -18,6 +18,9 @@ import { createPostgresSafetyReviewJournal } from "../../server/storage/postgres
 import { createAgentSafetyReviewService } from "../../server/orchestration/agent-safety-review-service.ts";
 import { createAgentCompanyAssetOperations } from "../../server/candidates/agent-company-model-import.ts";
 import { safetyHash } from "../../server/context/agent-safety-review.ts";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createAgentAppClient, commandReference, prepareCreative, prepareConfirmation, prepareDisplay,
+  restoreCreateCommand, decodeReference, visibleTaskAssets } from "../../clients/agent-app/index.ts";
 
 const url = process.env.AGENT_APP_TEST_DATABASE_URL, python = process.env.AGENT_APP_TEST_PYTHON;
 if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
@@ -56,6 +59,23 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
   function request(path: string, body?: unknown, actor = userId, method = body === undefined ? "GET" : "POST") {
     return fetch(`http://127.0.0.1:${host!.address.port}${path}`, { method, headers: { Authorization: `Bearer ${fixture.token(actor)}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   }
+  function appClient(loseCreateReceipt = false) {
+    const session = { accessToken: fixture.token(userId), sessionBinding: `synthetic-session-${userId}` };
+    const transport = createMobileApiClient({ configuration: { status: "configured", baseUrl: `http://127.0.0.1:${host!.address.port}`, timeoutMs: 12000 },
+      metadata: { platform: "android", version: "synthetic-agent-client" },
+      sessionProvider: { readAccessSession: async () => session, recoverAccessSession: async () => session },
+      fetchImplementation: async (url, init) => {
+        const response = await fetch(url, init);
+        if (loseCreateReceipt && init?.method === "POST" && String(url).endsWith("/creative")) {
+          loseCreateReceipt = false; expect(response.status).toBe(202); await response.arrayBuffer();
+          throw new TypeError("SYNTHETIC_APP_RESPONSE_LOST_AFTER_ADMISSION");
+        }
+        return response;
+      } });
+    return createAgentAppClient({ accountId: userId, transport, assertSessionBinding: () => {
+      if (!host || host.snapshot().status !== "ready") throw Error("TEST_HOST_SESSION_ENDED");
+    } });
+  }
   async function task(id: string) { const response = await request(`/api/ai/agent-tasks/${id}`); expect(response.status).toBe(200); return response.json(); }
   async function completed(id: string, timeout = 25000) {
     await expect.poll(async () => (await task(id)).state, { timeout, interval: 400 }).toBe("completed"); return task(id);
@@ -66,6 +86,7 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
     expect(response.status, await response.clone().text()).toBe(202); return input;
   }
   let source: Awaited<ReturnType<typeof task>>;
+  let savedCreativeReference: string, savedDisplayReference: string;
   const companyAssetIds: string[] = [];
   function companyOperations() {
     const config = loadAgentSafetyConfiguration(environment);
@@ -83,18 +104,27 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
   }
   it("runs the independent original workflows and verifies signed identity, distinct images and one settlement", async () => {
     expect(diagnoseAgentAppResourceFactory({ environment: { ...fixture.environment, ...environment }, services })).toEqual({ ready: true, issues: [] });
-    const input = await create(); source = await completed(input.idempotencyKey);
+    const client = appClient(true), policies = await client.policies();
+    const input = creativeInput(), prepared = prepareCreative(userId, input.idempotencyKey, policies.creative, input.input);
+    const savedCommand = JSON.stringify(prepared); savedCreativeReference = JSON.stringify(commandReference(prepared));
+    await expect(client.create(restoreCreateCommand(JSON.parse(savedCommand)))).rejects.toMatchObject({ kind: "network" });
+    await completed(input.idempotencyKey);
+    source = await client.get(decodeReference(JSON.parse(savedCreativeReference)));
+    expect((await client.create(restoreCreateCommand(JSON.parse(savedCommand)))).replayed).toBe(true);
     expect(source.assets).toHaveLength(1); expect(source.design.taskVersion).toBeGreaterThanOrEqual(3);
-    const confirmation = await request(`/api/ai/agent-tasks/${source.id}/confirm`, { ...source.design, idempotencyKey: randomUUID() }); expect(confirmation.status).toBe(200);
+    const confirmCommand = prepareConfirmation(userId, randomUUID(), source);
+    const confirmation = await client.confirm(confirmCommand);
+    expect(await client.confirm(confirmCommand)).toMatchObject({ confirmationId: confirmation.confirmationId, replayed: true });
     const modelId = await approveModel();
-    expect((await (await request("/api/ai/system-models")).json()).models).toEqual([{ id: modelId, title: "Synthetic model reference", contentPath: `/api/ai/system-models/${modelId}/content` }]);
+    expect((await client.models()).models).toEqual([{ id: modelId, title: "Synthetic model reference", contentPath: `/api/ai/system-models/${modelId}/content` }]);
     const preview = await request(`/api/ai/system-models/${modelId}/content`, undefined, foreign);
     expect(preview.status).toBe(200); expect(safetyHash(Buffer.from(await preview.arrayBuffer()))).toBe(safetyHash(safetyPng));
-    const display = { idempotencyKey: randomUUID(), expectedPriceVersion: "synthetic-display-v1", input: { projectId, modelId, selection: {
-      confirmationId: (await confirmation.json()).confirmationId, sourceTaskId: source.design.taskId, sourceTaskVersion: source.design.taskVersion, identityFingerprintSha256: source.design.identitySha256,
-      outputs: ["model_display", "scene"], scene: "雪地" } } };
-    expect((await request("/api/ai/agent-tasks/display", display)).status).toBe(202);
-    const result = await completed(display.idempotencyKey); expect(result.assets).toHaveLength(2);
+    const display = prepareDisplay(randomUUID(), policies.display, confirmation, { modelId, outputs: ["model_display", "scene"], scene: "雪地" });
+    savedDisplayReference = JSON.stringify(commandReference(display));
+    await client.create(display); await completed(display.body.idempotencyKey);
+    const result = await client.get(decodeReference(JSON.parse(savedDisplayReference))); expect(result.assets).toHaveLength(2);
+    expect(visibleTaskAssets(result, Date.now())).toHaveLength(2);
+    expect(new Set((await client.list(projectId)).map(item => item.agent))).toEqual(new Set(["creative", "display"]));
     const hashes = [];
     for (const asset of result.assets) {
       const response = await request(asset.contentPath); expect(response.status).toBe(200); hashes.push(createHash("sha256").update(Buffer.from(await response.arrayBuffer())).digest("hex"));
@@ -117,13 +147,16 @@ describe.skipIf(!url || !python).sequential("App HTTP → original Python dual A
   it("restarts both processes with original completed tasks and keeps deleted private access revoked", async () => {
     const original = source.id; await host!.shutdown(); await upstream.close();
     upstream = await agentAppPythonTransport(python!, schema, false); await boot();
-    expect((await task(original)).state).toBe("completed");
+    const client = appClient();
+    expect((await client.get(decodeReference(JSON.parse(savedCreativeReference)))).state).toBe("completed");
+    expect((await client.get(decodeReference(JSON.parse(savedDisplayReference)))).assets).toHaveLength(2);
     const stored = await admin.query(`select count(*)::int total from ${schema}.agent_runtime_tasks`); expect(stored.rows[0]).toEqual({ total: 2 });
     expect(await upstream.stats()).toMatchObject({ creative_posts: 0, display_posts: 0, provider_calls: 0,
       vision_calls: 0, model_image_used: 3, model_vision_used: 3 });
     expect(safety.fetcher).toHaveBeenCalledTimes(5);
     expect((await request(`/api/ai/private-results/${original}`, undefined, userId, "DELETE")).status).toBe(204);
     expect((await request(source.assets[0].contentPath)).status).toBe(404);
+    expect(visibleTaskAssets(await client.get(decodeReference(JSON.parse(savedCreativeReference))), Date.now())).toEqual([]);
     expect((await (await request("/api/ai/system-models")).json()).models).toHaveLength(1);
     await companyOperations().revoke(userId, companyAssetIds[0]!);
     expect((await (await request("/api/ai/system-models")).json()).models).toEqual([]);
