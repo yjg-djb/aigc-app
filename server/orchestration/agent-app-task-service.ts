@@ -1,0 +1,37 @@
+import { agentAppError, agentAppObject, captureAgentAppCommand, captureAgentAppPolicy, type AgentAppPolicy, type AgentAppTaskRepository, type AppAgentKind } from "../context/agent-app-task.ts";
+import { privateResultId } from "../context/ai-private-result.ts";
+import type { DisplayAgentIntent } from "../context/display-agent-submission.ts";
+
+export function createAgentAppTaskService(repository: AgentAppTaskRepository, policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>, ports: {
+  assertModelAccess(userId: string, modelId: string): Promise<void>;
+  confirm(userId: string, choice: { generationId: string; taskId: string; taskVersion: number; identitySha256: string; idempotencyKey: string }): Promise<{ confirmationId: string; replayed: boolean }>;
+}) {
+  const captured = { creative: captureAgentAppPolicy(policies.creative), display: captureAgentAppPolicy(policies.display) };
+  const service = {
+    policies() { return { creative: { priceVersion: captured.creative.priceVersion, credits: captured.creative.credits }, display: { priceVersion: captured.display.priceVersion, credits: captured.display.credits } }; },
+    async create(user: string, kind: AppAgentKind, body: unknown) {
+      const userId = privateResultId(user), command = captureAgentAppCommand(kind, body);
+      // Replays use the immutable admission even after processing; they never recreate a task.
+      const prior = await repository.find(userId, command.id);
+      if (!prior && kind === "display") {
+        const intent = command.input.display_agent as DisplayAgentIntent;
+        if (intent.modelId) await ports.assertModelAccess(userId, intent.modelId);
+      }
+      const receipt = await repository.admit(userId, command, captured[kind]);
+      return { item: await service.get(userId, receipt.id), replayed: receipt.replayed };
+    },
+    async get(user: string, id: string) {
+      const value = await repository.find(privateResultId(user), privateResultId(id));
+      if (!value) throw agentAppError("AI_AGENT_APP_TASK_NOT_FOUND", 404); return value;
+    },
+    async list(user: string, project: string) { return { items: await repository.list(privateResultId(user), privateResultId(project)) }; },
+    async confirm(user: string, id: string, body: unknown) {
+      const input = agentAppObject(body, ["idempotencyKey", "taskId", "taskVersion", "identitySha256"]);
+      const task = await service.get(user, id);
+      if (task.agent !== "creative" || task.state !== "completed" || !task.design || task.design.taskId !== input.taskId
+        || task.design.taskVersion !== input.taskVersion || task.design.identitySha256 !== input.identitySha256) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_CONFLICT", 409);
+      return ports.confirm(privateResultId(user), { generationId: task.id, ...task.design, idempotencyKey: privateResultId(input.idempotencyKey) });
+    },
+  };
+  return service;
+}

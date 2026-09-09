@@ -1,0 +1,142 @@
+import type { Database, QueryExecutor } from "../../core/database.ts";
+import { assessGenerationSafety, requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
+import { agentAppError, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind } from "../../context/agent-app-task.ts";
+import { captureDisplayManifest, displayAssetPath } from "../../context/display-agent-result.ts";
+import { privateResultId, privateResultPath } from "../../context/ai-private-result.ts";
+import { requireAgentScope } from "../../context/creative-agent-submission.ts";
+import { createPostgresAiGenerationRepository } from "./ai-generation-repository.ts";
+
+type Row = { generation_id: string; user_id: string; project_id: string; agent: AppAgentKind; scope_hash: string; request_fingerprint: string;
+  status: string; reason: string | null; submission_state: string | null; updated_at: Date; estimated_credits: number; billing_price_version: string;
+  billing_state: "reserved" | "charged" | "released"; usable: boolean; expires_at: Date | null; manifest_json: string | null;
+  review_reason: string | null; task_id: string | null; task_version: number | null; identity_sha256: string | null; publication: boolean };
+const viewSql = `select a.*,j.status,j.updated_at,j.estimated_credits,j.billing_price_version,c.status billing_state,
+ coalesce(ds.state,cs.state) submission_state,dr.reason review_reason,dp.manifest_json,
+ s.task_id,s.task_version,s.identity_sha256,r.expires_at,
+ exists(select 1 from ai_private_publications p where p.generation_id=j.id) publication,
+ coalesce(j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
+  and j.storage_path=r.object_key and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
+  and (a.agent='creative' or dp.state='published'),false) usable
+ from ai_agent_app_tasks a join ai_generation_jobs j on j.id=a.generation_id and j.user_id=a.user_id
+ join profiles owner on owner.id=a.user_id and owner.account_status='active'
+ join ai_credit_reservations c on c.generation_id=j.id and c.attempt_count=greatest(1,j.attempt_count)
+ left join ai_agent_submissions cs on cs.generation_id=j.id left join ai_display_agent_submissions ds on ds.generation_id=j.id
+ left join ai_display_result_reviews dr on dr.generation_id=j.id left join ai_display_publications dp on dp.generation_id=j.id
+ left join ai_private_results r on r.generation_id=j.id left join ai_confirmed_design_sources s on s.generation_id=j.id`;
+function publicView(row: Row): AgentAppTaskView {
+  let state: AgentAppTaskView["state"] = row.status === "queued" ? "queued" : "processing";
+  let reason = row.review_reason ?? row.reason;
+  if (row.review_reason || ["AI_AGENT_UPSTREAM_FAILED", "AI_AGENT_INPUT_REVIEW_REQUIRED", "AI_AGENT_CONTENT_REVIEW_REQUIRED"].includes(reason ?? "")) state = "needs_review";
+  else if (row.status === "completed") state = row.usable ? (row.agent === "creative" && !row.task_id ? "delivering" : "completed") : "unavailable";
+  else if (row.publication) state = "delivering";
+  if (state === "completed") reason = null;
+  const assets: AgentAppTaskView["assets"][number][] = [];
+  let taskVersion = row.task_version;
+  if (row.usable && row.expires_at) {
+    if (row.agent === "creative") assets.push({ id: row.generation_id, kind: "design", contentPath: privateResultPath(row.generation_id), expiresAt: row.expires_at.toISOString() });
+    else if (row.manifest_json) {
+      const manifest = captureDisplayManifest(JSON.parse(row.manifest_json)); taskVersion = manifest.taskVersion;
+      for (const asset of manifest.assets) assets.push({ id: asset.assetId, kind: asset.kind, contentPath: displayAssetPath(row.generation_id, asset.assetId), expiresAt: asset.expiresAt });
+    }
+  }
+  return { id: row.generation_id, agent: row.agent, projectId: row.project_id, state, reason, submissionState: row.submission_state,
+    taskVersion, updatedAt: row.updated_at.toISOString(), billing: { credits: Number(row.estimated_credits), priceVersion: row.billing_price_version, state: row.billing_state }, assets,
+    design: row.usable && row.task_id && row.task_version && row.identity_sha256 ? { taskId: row.task_id, taskVersion: row.task_version, identitySha256: row.identity_sha256 } : null };
+}
+export function createPostgresAgentAppTaskRepository(database: Database): AgentAppTaskRepository {
+  const scoped = (tx: QueryExecutor): Database => ({ query: (sql, p) => tx.query(sql, p), run: fn => fn(tx), health: () => database.health(), close: async () => {} });
+  return {
+    async admit(user, command, policy) {
+      const userId = privateResultId(user);
+      return database.run(async tx => {
+        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
+        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length) throw agentAppError("AI_AGENT_APP_UNAVAILABLE", 404);
+        const prior = (await tx.query<Row>("select * from ai_agent_app_tasks where generation_id=$1::uuid", [command.id])).rows[0];
+        if (prior) {
+          if (prior.user_id !== userId || prior.agent !== command.agent || prior.request_fingerprint !== command.fingerprint) throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
+          return { id: command.id, replayed: true };
+        }
+        if (command.expectedPriceVersion !== policy.priceVersion) throw agentAppError("AI_AGENT_APP_PRICE_CHANGED", 409);
+        if ((await tx.query("select id from ai_generation_jobs where id=$1::uuid", [command.id])).rows.length) throw agentAppError("AI_AGENT_APP_IDEMPOTENCY_CONFLICT", 409);
+        if (command.agent === "display") {
+          const intent = command.input.display_agent as { selection: { confirmationId: string; sourceTaskId: string; sourceTaskVersion: number; identityFingerprintSha256: string } };
+          const choice = intent.selection;
+          const valid = await tx.query(`select c.id from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
+           join ai_private_results r on r.generation_id=s.generation_id and r.user_id=s.user_id join ai_generation_jobs j on j.id=s.generation_id
+           where c.id=$1::uuid and c.user_id=$2::uuid and s.project_id=$3::uuid and s.task_id=$4::uuid and s.task_version=$5 and s.identity_sha256=$6
+            and r.state='active' and r.expires_at>clock_timestamp() and j.status='completed' and j.storage_path=r.object_key
+            and j.image_url='/api/ai/private-results/'||j.id::text||'/content' for share of c,s,r,j`,
+          [choice.confirmationId, userId, command.projectId, choice.sourceTaskId, choice.sourceTaskVersion, choice.identityFingerprintSha256]);
+          if (!valid.rows.length) throw agentAppError("AI_AGENT_DESIGN_CONFIRMATION_UNAVAILABLE", 404);
+        }
+        // Scan the normalized user text, never a client-supplied safety decision or price.
+        const safety = assessGenerationSafety(command.input);
+        if (safety.decision !== "allow") throw agentAppError("AI_AGENT_INPUT_REVIEW_REQUIRED", 422);
+        await createPostgresAiGenerationRepository(scoped(tx)).admit(userId, { id: command.id, kind: command.agent === "creative" ? "product" : "scene",
+          prompt: JSON.stringify(command.input), input: command.input, fingerprint: command.fingerprint, priceVersion: policy.priceVersion,
+          estimatedCredits: policy.credits, provider: policy.provider, model: policy.model, mode: "live", safety });
+        await tx.query("update ai_generation_jobs set project_id=$2::uuid where id=$1::uuid", [command.id, command.projectId]);
+        await tx.query(`insert into ai_agent_app_tasks(generation_id,user_id,project_id,agent,scope_hash,request_fingerprint) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6)`,
+          [command.id, userId, command.projectId, command.agent, policy.scopeHash, command.fingerprint]);
+        return { id: command.id, replayed: false };
+      });
+    },
+    async find(user, id) {
+      const row = (await database.query<Row>(`${viewSql} where a.user_id=$1::uuid and a.generation_id=$2::uuid`, [privateResultId(user), privateResultId(id)])).rows[0];
+      return row ? publicView(row) : null;
+    },
+    async list(user, project) {
+      return (await database.query<Row>(`${viewSql} where a.user_id=$1::uuid and a.project_id=$2::uuid order by a.created_at desc,a.generation_id desc limit 50`, [privateResultId(user), privateResultId(project)])).rows.map(publicView);
+    },
+    async claim(agent, scope, worker, seconds) {
+      const scopeHash = requireAgentScope(scope), workerId = requireAiWorkerId(worker), leaseSeconds = requireAiGenerationLeaseSeconds(seconds);
+      if (agent !== "creative" && agent !== "display") throw agentAppError();
+      const candidates = await database.query<{ generation_id: string; user_id: string }>(`select a.generation_id,a.user_id from ai_agent_app_tasks a
+       join ai_generation_jobs j on j.id=a.generation_id join profiles owner on owner.id=a.user_id and owner.account_status='active'
+       where a.agent=$1 and a.scope_hash=$2 and a.next_check_at<=clock_timestamp()
+        and (a.reason is null or a.reason not in ('AI_AGENT_UPSTREAM_FAILED','AI_AGENT_INPUT_REVIEW_REQUIRED','AI_AGENT_CONTENT_REVIEW_REQUIRED'))
+        and not exists(select 1 from ai_display_result_reviews r where r.generation_id=j.id)
+        and not exists(select 1 from ai_private_results r where r.generation_id=j.id and (r.state='revoked' or r.expires_at<=clock_timestamp()))
+        and (j.status='queued' and j.available_at<=clock_timestamp() or j.status='processing' and j.lease_until<=clock_timestamp()
+         or j.status='completed' and a.agent='creative' and not exists(select 1 from ai_confirmed_design_sources s where s.generation_id=j.id))
+       order by a.next_check_at,a.generation_id limit 25`, [agent, scopeHash]);
+      for (const candidate of candidates.rows) {
+        const claimed = await database.run(async tx => {
+          if (!(await tx.query<{ ok: boolean }>("select pg_try_advisory_xact_lock(hashtextextended($1,0)) ok", [`ai-private-result:${candidate.generation_id}`])).rows[0]?.ok) return null;
+          if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [candidate.user_id])).rows.length) return null;
+          if (!(await tx.query("select id from ai_generation_jobs where id=$1::uuid for update skip locked", [candidate.generation_id])).rows.length) return null;
+          const row = (await tx.query(`select a.generation_id from ai_agent_app_tasks a join ai_generation_jobs j on j.id=a.generation_id
+           where a.generation_id=$1::uuid and a.agent=$2 and a.scope_hash=$3 and a.next_check_at<=clock_timestamp()
+            and (j.status='queued' and j.available_at<=clock_timestamp() or j.status='processing' and j.lease_until<=clock_timestamp()
+             or j.status='completed' and a.agent='creative' and not exists(select 1 from ai_confirmed_design_sources s where s.generation_id=j.id))
+            and not exists(select 1 from ai_display_result_reviews r where r.generation_id=j.id)
+            and not exists(select 1 from ai_private_results r where r.generation_id=j.id and (r.state='revoked' or r.expires_at<=clock_timestamp()))
+            and (a.reason is null or a.reason not in ('AI_AGENT_UPSTREAM_FAILED','AI_AGENT_INPUT_REVIEW_REQUIRED','AI_AGENT_CONTENT_REVIEW_REQUIRED')) for update of a`, [candidate.generation_id, agent, scopeHash])).rows[0];
+          if (!row) return null;
+          const repository = createPostgresAiGenerationRepository(scoped(tx)), job = (await repository.findJob(candidate.user_id, candidate.generation_id))!;
+          await tx.query("update ai_agent_app_tasks set claim_worker=$2,next_check_at=clock_timestamp()+$3*interval '1 second' where generation_id=$1::uuid", [job.id, workerId, leaseSeconds]);
+          if (job.status !== "completed") {
+            await tx.query(`update ai_generation_jobs set status='processing',attempt_count=case when status='queued' then attempt_count+1 else attempt_count end,
+             lease_owner=$2,lease_until=clock_timestamp()+$3*interval '1 second',started_at=coalesce(started_at,clock_timestamp()),updated_at=clock_timestamp() where id=$1::uuid`, [job.id, workerId, leaseSeconds]);
+            if (job.status === "queued") await tx.query(`insert into ai_generation_cost_events(generation_id,user_id,attempt_count,provider,model,status,estimated_cost_micros)
+             values($1::uuid,$2::uuid,1,$3,$4,'started',$5)`, [job.id, job.user_id, job.provider, job.model, job.estimated_credits * 1000]);
+          }
+          const current = (await repository.findJob(job.user_id, job.id))!;
+          return { agent, scopeHash, job: current, fence: { generationId: current.id, userId: current.user_id, attemptCount: current.attempt_count, workerId } };
+        });
+        if (claimed) return claimed;
+      }
+      return null;
+    },
+    async defer(claim, reason, seconds) {
+      if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 300) throw agentAppError();
+      await database.run(async tx => {
+        await tx.query("select id from ai_generation_jobs where id=$1::uuid for update", [claim.job.id]);
+        const updated = await tx.query(`update ai_agent_app_tasks set reason=$3,next_check_at=clock_timestamp()+$4*interval '1 second'
+         where generation_id=$1::uuid and user_id=$5::uuid and claim_worker=$2 returning generation_id`, [claim.job.id, claim.fence.workerId, reason, seconds, claim.job.user_id]);
+        if (!updated.rows.length) throw agentAppError("AI_AGENT_APP_CLAIM_LOST", 409);
+        await tx.query("update ai_generation_jobs set lease_until=clock_timestamp(),updated_at=clock_timestamp() where id=$1::uuid and status='processing' and lease_owner=$2", [claim.job.id, claim.fence.workerId]);
+      });
+    },
+  };
+}

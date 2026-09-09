@@ -1,0 +1,180 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "../../server/core/database.ts";
+import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
+import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
+import { confirmedDesignCandidateMigration } from "../../server/storage/postgres/confirmed-design-candidate.ts";
+import { displayAgentSubmissionCandidateMigration } from "../../server/storage/postgres/display-agent-submission-candidate.ts";
+import { displayAgentResultCandidateMigration } from "../../server/storage/postgres/display-agent-result-candidate.ts";
+import { displayAgentCleanupCandidateMigration } from "../../server/storage/postgres/display-agent-cleanup-candidate.ts";
+import { displayAgentReviewCandidateMigration } from "../../server/storage/postgres/display-agent-review-candidate.ts";
+import { agentAppTaskCandidateMigration } from "../../server/storage/postgres/agent-app-task-candidate.ts";
+import { createPostgresAiGenerationRepository } from "../../server/storage/postgres/ai-generation-repository.ts";
+import { createPostgresAgentAppTaskRepository } from "../../server/storage/postgres/agent-app-task-repository.ts";
+import { captureAgentAppCommand } from "../../server/context/agent-app-task.ts";
+import { privateStorageCandidateMigrations } from "../fixtures/ai-private-storage-migrations.ts";
+import { agentAppFixture } from "../fixtures/agent-app-runtime.ts";
+
+const url = process.env.AGENT_APP_TEST_DATABASE_URL;
+if (url !== undefined && url !== "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app") throw Error("ISOLATED_AGENT_APP_DATABASE_REQUIRED");
+describe.skipIf(!url).sequential("Agent App admission, routing and private result HTTP", () => {
+  let database: Database, admin: Database; const dbName = `agent_app_${randomUUID().replaceAll("-", "")}`;
+  const fixtures: Awaited<ReturnType<typeof agentAppFixture>>[] = [];
+  beforeAll(async () => {
+    admin = createPostgresDatabase({ connectionString: url! }); await admin.query(`create database ${dbName}`);
+    const connection = new URL(url!); connection.pathname = `/${dbName}`;
+    database = createPostgresDatabase({ connectionString: connection.toString() }); await applyPostgresMigrations(database, [...privateStorageCandidateMigrations, confirmedDesignCandidateMigration,
+    displayAgentSubmissionCandidateMigration, displayAgentResultCandidateMigration, displayAgentCleanupCandidateMigration, displayAgentReviewCandidateMigration, agentAppTaskCandidateMigration]); }, 30000);
+  afterAll(async () => { for (const fixture of fixtures) await fixture.close(); await database?.close(); if (admin) { await admin.query(`drop database if exists ${dbName}`); await admin.close(); } });
+  async function setup() { const h = await agentAppFixture(database); fixtures.push(h); return h; }
+  async function create(h: Awaited<ReturnType<typeof setup>>) {
+    const input = h.createInput(), response = await h.request("/api/ai/agent-tasks/creative", input);
+    expect(response.status, JSON.stringify(await response.clone().json())).toBe(202); return input;
+  }
+  async function creative(h: Awaited<ReturnType<typeof setup>>) {
+    const input = await create(h); await h.runtime().scheduler.runOnce();
+    const task = await h.runtime().service.get(h.userId, input.idempotencyKey); expect(task.state).toBe("completed"); return task;
+  }
+  async function displayInput(h: Awaited<ReturnType<typeof setup>>) {
+    const task = await creative(h), choice = { ...task.design!, idempotencyKey: randomUUID() };
+    const response = await h.request(`/api/ai/agent-tasks/${task.id}/confirm`, choice); expect(response.status).toBe(200);
+    const confirmation = await response.json();
+    return { idempotencyKey: randomUUID(), expectedPriceVersion: h.policies.display.priceVersion, input: { projectId: h.projectId, modelId: randomUUID(), selection: {
+      confirmationId: confirmation.confirmationId, sourceTaskId: task.design!.taskId, sourceTaskVersion: task.design!.taskVersion, identityFingerprintSha256: task.design!.identitySha256,
+      outputs: ["model_display", "scene"], scene: "雪地" } } };
+  }
+  it("runs create → confirm → display → private per-image HTTP and reload, charging each original reservation once", async () => {
+    const h = await setup(), input = await displayInput(h);
+    const accepted = await h.request("/api/ai/agent-tasks/display", input); expect(accepted.status, await accepted.clone().text()).toBe(202);
+    await h.runtime().scheduler.runOnce();
+    const task = await h.runtime().service.get(h.userId, input.idempotencyKey);
+    expect(task.state).toBe("completed"); expect(task.assets).toHaveLength(2); expect(task.billing).toMatchObject({ credits: 2, state: "charged" });
+    for (const asset of task.assets) {
+      const image = await h.request(asset.contentPath); expect(image.status).toBe(200); expect(image.headers.get("cache-control")).toContain("no-store"); expect((await image.arrayBuffer()).byteLength).toBeGreaterThan(8);
+      expect((await h.request(asset.contentPath, undefined, h.foreign)).status).toBe(404);
+    }
+    const credit = await h.credit(); expect(credit).toMatchObject({ reserved_credits: 0, lifetime_charged_credits: 3 });
+    h.restart(); const replay = await h.request("/api/ai/agent-tasks/display", input); expect((await replay.json()).replayed).toBe(true);
+    const list = await h.request(`/api/ai/agent-tasks?projectId=${h.projectId}`), text = await list.text();
+    expect(JSON.parse(text).items).toHaveLength(2); expect(text).not.toMatch(/https:|objectKey|scopeHash|requestBody|storageIdentity|worker|sha256/u);
+    await h.runtime().scheduler.runOnce(); expect(await h.credit()).toEqual(credit); expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(h.display.createTask).toHaveBeenCalledOnce();
+    expect((await h.request(`/api/ai/private-results/${task.id}`, undefined, h.userId, "DELETE")).status).toBe(204);
+    expect((await h.runtime().service.get(h.userId, task.id)).state).toBe("unavailable");
+    for (const asset of task.assets) expect((await h.request(asset.contentPath)).status).toBe(404);
+  });
+  it("atomically reserves once under concurrent create, and rejects changed input, price or owner", async () => {
+    const h = await setup(), input = h.createInput();
+    const responses = await Promise.all([h.request("/api/ai/agent-tasks/creative", input), h.request("/api/ai/agent-tasks/creative", input)]);
+    expect(responses.map(response => response.status)).toEqual([202, 202]); expect((await Promise.all(responses.map(response => response.json()))).map(result => result.replayed).sort()).toEqual([false, true]);
+    expect(await h.credit()).toMatchObject({ reserved_credits: 1, lifetime_charged_credits: 0 });
+    expect((await h.request("/api/ai/agent-tasks/creative", { ...input, input: { ...input.input, requestText: "red coat" } })).status).toBe(409);
+    expect((await h.request("/api/ai/agent-tasks/creative", input, h.foreign)).status).toBe(409);
+    expect((await h.request("/api/ai/agent-tasks/creative", { ...h.createInput(), expectedPriceVersion: "old" })).status).toBe(409);
+  });
+  it("excludes routed jobs before upstream binding and prevents a legacy generic worker from claiming them", async () => {
+    const h = await setup(), input = await create(h);
+    expect(await h.runtime().genericGenerations.claimNext("generic", 300)).toBeNull();
+    await expect(createPostgresAiGenerationRepository(database).claimNext("unconfigured-generic", 300)).rejects.toThrow("AI_AGENT_DEDICATED_CLAIM_REQUIRED");
+    const repository = createPostgresAgentAppTaskRepository(database), claims = await Promise.all([repository.claim("creative", h.policies.creative.scopeHash, "first", 300), repository.claim("creative", h.policies.creative.scopeHash, "second", 300)]);
+    expect(claims.filter(Boolean)).toHaveLength(1); expect(claims.find(Boolean)!.job.id).toBe(input.idempotencyKey);
+    const before = await h.credit(); await expect(h.generations.recoverStale(new Date(Date.now() + 3600000).toISOString())).rejects.toThrow(); expect(await h.credit()).toEqual(before);
+    await expect(database.query("update ai_generation_jobs set input='{}'::jsonb where id=$1::uuid", [input.idempotencyKey])).rejects.toThrow("AI_AGENT_ROUTE_IMMUTABLE");
+  });
+  it.each(["creative", "display"] as const)("recovers a lost %s receipt by original key without a second create", async kind => {
+    const h = await setup(), input = kind === "creative" ? h.createInput() : await displayInput(h);
+    h.controls.creativeLost = kind === "creative"; h.controls.displayLost = kind === "display";
+    expect((await h.request(`/api/ai/agent-tasks/${kind}`, input)).status).toBe(202);
+    await expect(h.runtime().scheduler.runOnce()).rejects.toThrow(); const before = await h.credit(); expect(before!.reserved_credits).toBeGreaterThan(0);
+    h.restart(); h.controls.notFound = true; await h.due(); await h.runtime().scheduler.runOnce();
+    expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).reason).toBe("AI_AGENT_RECEIPT_PENDING");
+    h.controls.notFound = false; await h.due(); await h.runtime().scheduler.runOnce();
+    expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).state).toBe("completed");
+    expect(kind === "creative" ? h.creative.createTask : h.display.createTask).toHaveBeenCalledOnce();
+  });
+  it("retains an upstream failure for explicit review, never generic failure charging or retry", async () => {
+    const h = await setup(); h.controls.status = "failed"; const input = await create(h); await h.runtime().scheduler.runOnce();
+    expect(await h.runtime().service.get(h.userId, input.idempotencyKey)).toMatchObject({ state: "needs_review", reason: "AI_AGENT_UPSTREAM_FAILED", billing: { state: "reserved" } });
+    await h.due(); await h.runtime().scheduler.runOnce(); expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(await h.credit()).toMatchObject({ reserved_credits: 1, lifetime_charged_credits: 0 });
+  });
+  it("persists blocked creative content without repeatedly invoking moderation", async () => {
+    const h = await setup(); h.controls.block = true; const input = await create(h);
+    await expect(h.runtime().scheduler.runOnce()).rejects.toThrow();
+    expect(await h.runtime().service.get(h.userId, input.idempotencyKey)).toMatchObject({ state: "needs_review", reason: "AI_AGENT_CONTENT_REVIEW_REQUIRED", assets: [], billing: { state: "reserved" } });
+    h.controls.block = false; await h.due(); h.restart(); await h.runtime().scheduler.runOnce();
+    expect(h.review.review).toHaveBeenCalledOnce(); expect(h.creative.createTask).toHaveBeenCalledOnce();
+  });
+  it("recovers completed creation metadata without generating, storing or charging again", async () => {
+    const h = await setup(); h.controls.metadataMissing = true; const input = await create(h);
+    await expect(h.runtime().scheduler.runOnce()).rejects.toThrow();
+    expect(await h.runtime().service.get(h.userId, input.idempotencyKey)).toMatchObject({ state: "delivering", reason: "AI_AGENT_DESIGN_METADATA_REQUIRED", design: null, billing: { state: "charged" } });
+    const credit = await h.credit(), reviews = h.review.review.mock.calls.length;
+    h.controls.metadataMissing = false; h.restart(); await h.due(); await h.runtime().scheduler.runOnce();
+    expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).state).toBe("completed");
+    expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(h.review.review).toHaveBeenCalledTimes(reviews); expect(await h.credit()).toEqual(credit);
+  });
+  it("takes over an expired lease on the original attempt and rejects late work from the previous owner", async () => {
+    const h = await setup(), input = await create(h), repository = createPostgresAgentAppTaskRepository(database);
+    const first = (await repository.claim("creative", h.policies.creative.scopeHash, "dead-worker", 300))!;
+    await database.query("update ai_generation_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1::uuid", [input.idempotencyKey]); await h.due();
+    const second = (await repository.claim("creative", h.policies.creative.scopeHash, "new-worker", 300))!;
+    expect(second.fence.attemptCount).toBe(first.fence.attemptCount); expect(second.fence.workerId).not.toBe(first.fence.workerId);
+    await expect(h.generations.markProviderInvoked(first.fence)).rejects.toThrow(); await expect(repository.defer(first, null, 5)).rejects.toThrow();
+    await repository.defer(second, null, 5); await h.due(); await h.runtime().scheduler.runOnce();
+    expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).state).toBe("completed"); expect(h.creative.createTask).toHaveBeenCalledOnce();
+    expect((await database.query("select count(*)::int total from ai_generation_cost_events where generation_id=$1::uuid", [input.idempotencyKey])).rows[0]).toEqual({ total: 1 });
+  });
+  it("keeps processing results private until publication and preserves one attempt across polling", async () => {
+    const h = await setup(); h.controls.status = "processing"; const input = await create(h); await h.runtime().scheduler.runOnce();
+    expect(await h.runtime().service.get(h.userId, input.idempotencyKey)).toMatchObject({ state: "processing", assets: [], billing: { state: "reserved" } });
+    await h.due(); await h.runtime().scheduler.runOnce(); expect(h.creative.createTask).toHaveBeenCalledOnce();
+    h.controls.status = "completed"; await h.due(); await h.runtime().scheduler.runOnce(); expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).state).toBe("completed");
+  });
+  it("resumes the stored original image after a publication interruption and rejects generic completion without private registration", async () => {
+    const h = await setup(), input = await create(h);
+    h.object.controls.before = async operation => { if (operation === "get") throw Error("synthetic verification interrupted"); };
+    await expect(h.runtime().scheduler.runOnce()).rejects.toThrow();
+    expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).state).toBe("delivering");
+    expect(await h.credit()).toMatchObject({ reserved_credits: 1, lifetime_charged_credits: 0 });
+    h.object.controls.before = async () => {}; await h.due();
+    const repository = createPostgresAgentAppTaskRepository(database), claim = (await repository.claim("creative", h.policies.creative.scopeHash, "generic-bypass", 300))!;
+    const publication = (await database.query<{ sha256: string }>("select sha256 from ai_private_publications where generation_id=$1::uuid", [input.idempotencyKey])).rows[0]!;
+    await expect(h.generations.complete(claim.fence, { imageUrl: `/api/ai/private-results/${input.idempotencyKey}/content`, storagePath: `ai-private-results/${h.userId}/${input.idempotencyKey}/${publication.sha256}.png`, provider: claim.job.provider, model: claim.job.model, mode: "live" })).rejects.toThrow("AI_AGENT_PRIVATE_COMMIT_INCOMPLETE");
+    await repository.defer(claim, null, 5); h.restart(); await h.due(); await h.runtime().scheduler.runOnce();
+    expect((await h.runtime().service.get(h.userId, input.idempotencyKey)).state).toBe("completed"); expect(h.creative.createTask).toHaveBeenCalledOnce(); expect(h.review.review).toHaveBeenCalledOnce();
+    expect(h.object.calls.filter(call => call.operation === "put")).toHaveLength(1); expect(await h.credit()).toMatchObject({ reserved_credits: 0, lifetime_charged_credits: 1 });
+  });
+  it("rolls back the job and reservation if route creation fails", async () => {
+    const h = await setup(), input = h.createInput();
+    const failing: Database = { ...database, query: (sql, p) => database.query(sql, p), health: () => database.health(), close: async () => {},
+      run: fn => database.run(tx => fn({ async query<Row extends object>(sql: string, p?: readonly unknown[]) { const value = await tx.query<Row>(sql, p); if (sql.startsWith("insert into ai_agent_app_tasks")) throw Error("synthetic route write fault"); return value; } })) };
+    await expect(createPostgresAgentAppTaskRepository(failing).admit(h.userId, captureAgentAppCommand("creative", input), h.policies.creative)).rejects.toThrow("synthetic route write fault");
+    expect(await h.generations.findJob(h.userId, input.idempotencyKey)).toBeNull();
+    expect((await database.query("select * from ai_credit_reservations where generation_id=$1::uuid", [input.idempotencyKey])).rows).toEqual([]);
+  });
+  it("refuses account-disabled execution and confirmation of revoked or foreign designs", async () => {
+    const h = await setup(), task = await creative(h), input = await create(h);
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: randomUUID() }, h.foreign)).status).toBe(404);
+    await h.request(`/api/ai/private-results/${task.id}`, undefined, h.userId, "DELETE");
+    expect((await h.request(`/api/ai/agent-tasks/${task.id}/confirm`, { ...task.design!, idempotencyKey: randomUUID() })).status).toBe(409);
+    await database.query("update profiles set account_status='deleted' where id=$1::uuid", [h.userId]);
+    await h.runtime().scheduler.runOnce(); expect(h.creative.createTask).toHaveBeenCalledOnce();
+    expect((await h.request(`/api/ai/agent-tasks/${input.idempotencyKey}`)).status).toBe(404);
+  });
+  it.each(["partial", "block"] as const)("exposes persisted display %s review without delivering or charging", async failure => {
+    const h = await setup(), input = await displayInput(h); h.controls[failure] = true;
+    expect((await h.request("/api/ai/agent-tasks/display", input)).status).toBe(202); await expect(h.runtime().scheduler.runOnce()).rejects.toThrow();
+    const task = await h.runtime().service.get(h.userId, input.idempotencyKey); expect(task.state).toBe("needs_review"); expect(task.assets).toEqual([]); expect(task.billing.state).toBe("reserved");
+    const credit = await h.credit(); h.controls[failure] = false; await h.due(); await h.runtime().scheduler.runOnce(); expect(await h.credit()).toEqual(credit); expect(h.display.createTask).toHaveBeenCalledOnce();
+  });
+  it("blocks anonymous, foreign, malformed and privilege-bearing API input", async () => {
+    const h = await setup(), input = await create(h);
+    expect((await h.request("/api/ai/agent-tasks/policies", undefined, null)).status).toBe(401);
+    expect((await h.request(`/api/ai/agent-tasks/${input.idempotencyKey}`, undefined, h.foreign)).status).toBe(404);
+    expect((await (await h.request(`/api/ai/agent-tasks?projectId=${h.projectId}`, undefined, h.foreign)).json()).items).toEqual([]);
+    expect((await h.request("/api/ai/agent-tasks/creative", { ...h.createInput(), credits: 0, userId: h.foreign })).status).toBe(400);
+    expect((await h.request("/api/ai/agent-tasks/display", { idempotencyKey: randomUUID(), expectedPriceVersion: h.policies.display.priceVersion, input: {} })).status).toBe(400);
+    expect((await h.request(`/api/ai/agent-tasks/${input.idempotencyKey}?url=https://external.invalid`)).status).toBe(400);
+    expect((await h.request(`/api/ai/agent-tasks?projectId=${h.projectId}&projectId=${h.projectId}`)).status).toBe(400);
+    expect((await h.request("/api/ai/agent-tasks/creative", { ...h.createInput(), input: { projectId: h.projectId, requestText: "x".repeat(70000) } })).status).toBe(413);
+  });
+});
