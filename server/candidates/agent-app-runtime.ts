@@ -1,0 +1,143 @@
+import type { IncomingMessage } from "node:http";
+import type { Database } from "../core/database.ts";
+import type { AgentAppPolicy, AppAgentKind } from "../context/agent-app-task.ts";
+import type { AgentSubmissionLookupPort, AgentSubmissionPort } from "../context/creative-agent-submission.ts";
+import type { AgentPrivateArtifactPort, AgentPrivateReviewPort } from "../context/creative-agent-private-result.ts";
+import type { DisplayAgentPort, DisplayAgentIntent } from "../context/display-agent-submission.ts";
+import type { DisplayAgentResultPort, DisplayResultArtifactPort } from "../context/display-agent-result.ts";
+import type { DisplayDesignAssetIssuer, DisplayModelResolver } from "../context/display-agent-preparation.ts";
+import type { PrivateResultStore } from "../context/ai-private-result.ts";
+import type { PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
+import { requireAgentScope } from "../context/creative-agent-submission.ts";
+import { agentAppError } from "../context/agent-app-task.ts";
+import { createPostgresAgentAppTaskRepository } from "../storage/postgres/agent-app-task-repository.ts";
+import { createPostgresAgentAppTerminationRepository } from "../storage/postgres/agent-app-termination-repository.ts";
+import { createPostgresAgentAppFailureRepository } from "../storage/postgres/agent-app-failure-repository.ts";
+import { failedAgentTask } from "../context/agent-app-failure.ts";
+import { createPostgresAiGenerationRepository } from "../storage/postgres/ai-generation-repository.ts";
+import { createPostgresAgentSubmissionRepository } from "../storage/postgres/creative-agent-submission-repository.ts";
+import { createPostgresAgentPrivateReceiptRepository } from "../storage/postgres/creative-agent-private-result-repository.ts";
+import { createPostgresPrivatePublicationRepository } from "../storage/postgres/ai-private-publication-repository.ts";
+import { createPostgresPrivateResultRepository } from "../storage/postgres/ai-private-result-repository.ts";
+import { createPostgresConfirmedDesignRepository } from "../storage/postgres/confirmed-design-repository.ts";
+import { createPostgresDisplayPreparationRepository } from "../storage/postgres/confirmed-design-display-repository.ts";
+import { createPostgresDisplaySubmissionRepository } from "../storage/postgres/display-agent-submission-repository.ts";
+import { createPostgresDisplayResultRepository } from "../storage/postgres/display-agent-result-repository.ts";
+import { createPostgresPrivateCleanupRepository } from "../storage/postgres/ai-private-cleanup-repository.ts";
+import { createPostgresDisplayCleanupRepository } from "../storage/postgres/display-agent-cleanup-repository.ts";
+import { createCreativeAgentSubmissionService } from "../orchestration/creative-agent-submission-service.ts";
+import { createCreativeAgentSubmissionReconciliationService } from "../orchestration/creative-agent-submission-reconciliation-service.ts";
+import { createCreativeAgentPrivateResultService } from "../orchestration/creative-agent-private-result-service.ts";
+import { createCreativeAgentDesignIngestionService } from "../orchestration/creative-agent-design-ingestion-service.ts";
+import { createDisplayAgentSubmissionService } from "../orchestration/display-agent-submission-service.ts";
+import { createDisplayAgentPreparationService } from "../orchestration/display-agent-preparation-service.ts";
+import { createDisplayAgentResultService } from "../orchestration/display-agent-result-service.ts";
+import { createDisplayResultAccessService } from "../orchestration/display-agent-result-access.ts";
+import { createPrivatePublicationService } from "../orchestration/ai-private-publication-service.ts";
+import { createPrivateResultService } from "../orchestration/ai-private-result-service.ts";
+import { createPrivateCleanupService } from "../orchestration/ai-private-cleanup-service.ts";
+import { createAgentAppTaskService } from "../orchestration/agent-app-task-service.ts";
+import { createAgentAppTaskWorker } from "../orchestration/agent-app-task-worker.ts";
+import { createAgentAppCandidateRoutes } from "../api/routes/agent-app-candidate-routes.ts";
+import { createPrivateResultCandidateRoutes } from "../api/routes/ai-private-result-candidate-routes.ts";
+import type { AgentMediaAccess } from "../context/agent-app-media.ts";
+import { createAgentMediaRoutes } from "../api/routes/agent-app-media-routes.ts";
+import { createAgentAppDraftRoutes } from "../api/routes/agent-app-draft-routes.ts";
+import { createPostgresAgentAppDraftRepository } from "../storage/postgres/agent-app-draft-repository.ts";
+import { createAgentAppDraftService } from "../orchestration/agent-app-draft-service.ts";
+
+export interface AgentAppRuntimeOptions {
+  readonly database: Database; readonly workerId: string; readonly policies: Readonly<Record<AppAgentKind, AgentAppPolicy>>;
+  readonly creative: AgentSubmissionPort & AgentSubmissionLookupPort; readonly creativeArtifacts: AgentPrivateArtifactPort;
+  readonly display: DisplayAgentPort & DisplayAgentResultPort; readonly displayArtifacts: DisplayResultArtifactPort;
+  readonly review: AgentPrivateReviewPort; readonly storage: PrivateResultStore & PrivateObjectCleaner;
+  readonly issuer: DisplayDesignAssetIssuer; readonly models: DisplayModelResolver;
+  readonly media?: AgentMediaAccess;
+  readonly pruneMediaGrants?: () => Promise<number>;
+  readonly cleanupCompanyAssets?: (signal: AbortSignal) => Promise<boolean>;
+  authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
+}
+
+/** Explicit assembly only: no listener, environment defaults, migrations, real-user gate or main-worker switch. */
+export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
+  const { database, storage, review } = options;
+  if (requireAgentScope(options.creative.submissionScope) !== options.policies.creative.scopeHash
+    || requireAgentScope(options.creativeArtifacts.scopeHash) !== options.policies.creative.scopeHash
+    || requireAgentScope(options.display.submissionScope) !== options.policies.display.scopeHash) throw agentAppError("AI_AGENT_APP_SCOPE_CONFLICT", 500);
+  const repository = createPostgresAgentAppTaskRepository(database), termination = createPostgresAgentAppTerminationRepository(database);
+  const failures = createPostgresAgentAppFailureRepository(database);
+  const creativeRepository = createPostgresAgentSubmissionRepository(database, { markInvocationOnClaim: true }), receipts = createPostgresAgentPrivateReceiptRepository(database);
+  const creative = createCreativeAgentSubmissionService(creativeRepository, options.creative);
+  const reconcile = createCreativeAgentSubmissionReconciliationService(creativeRepository, options.creative);
+  const publications = createPostgresPrivatePublicationRepository(database), results = createPostgresPrivateResultRepository(database);
+  const creativeResults = createCreativeAgentPrivateResultService({ submissions: creative, receipts, artifacts: options.creativeArtifacts, review, publication: createPrivatePublicationService(publications, storage), onFailure: failures.record });
+  const designs = createPostgresConfirmedDesignRepository(database);
+  const ingestion = createCreativeAgentDesignIngestionService({ submissions: creativeRepository, receipts, agent: options.creative, designs });
+  async function ingest(userId: string, id: string, signal: AbortSignal) {
+    try { await ingestion.ingest(userId, id, signal); }
+    catch (cause) { throw Object.assign(agentAppError("AI_AGENT_DESIGN_METADATA_REQUIRED", 409), { cause }); }
+  }
+  const preparation = createDisplayAgentPreparationService(createPostgresDisplayPreparationRepository(database, options.issuer), results, options.models);
+  const displayRepository = createPostgresDisplaySubmissionRepository(database), displayResultsRepository = createPostgresDisplayResultRepository(database);
+  const display = createDisplayAgentSubmissionService(displayRepository, preparation, options.display);
+  const displayResults = createDisplayAgentResultService({ submissions: displayRepository, repository: displayResultsRepository, agent: options.display, artifacts: options.displayArtifacts, review, storage, onFailure: failures.record });
+  const service = createAgentAppTaskService(repository, options.policies, { assertModelAccess: preparation.assertModelAccess, confirm: designs.confirm, cancel: termination.cancel });
+  const drafts = createPostgresAgentAppDraftRepository(database);
+  const execution = createAgentAppTaskWorker(repository, {
+    creative: { scopeHash: options.policies.creative.scopeHash, async execute(claim, signal) {
+      const { job, fence } = claim;
+      if (job.status === "completed") { await ingest(job.user_id, job.id, signal); return "completed"; }
+      if (await receipts.find(job.user_id, job.id)) {
+        await creativeResults.resumeOriginalObject(job.user_id, job.id, fence.workerId, 300, signal);
+        await ingest(job.user_id, job.id, signal); return "completed";
+      }
+      let submission = await creativeRepository.find(job.user_id, job.id); signal.throwIfAborted();
+      if (!submission || submission.state === "prepared") {
+        await publications.assertAttempt(fence); signal.throwIfAborted();
+        // Invocation is recorded atomically with the dispatch claim, after preflight succeeds.
+        submission = (await creative.submit(fence, job.input.creative_agent as Record<string, unknown>)).submission;
+      }
+      if (submission.state !== "bound") submission = (await reconcile.reconcile(job.user_id, job.id, signal)).submission;
+      if (submission.state !== "bound") return "receipt_pending";
+      const observed = await creative.observeAttempt(fence, { signal });
+      if (observed.observation.task?.status === "failed") { await failures.record(fence, failedAgentTask(submission, observed.observation.task)); return "upstream_failed"; }
+      if (observed.observation.task?.status !== "completed") return "pending";
+      await creativeResults.publishObservedAttempt(fence, signal);
+      await ingest(job.user_id, job.id, signal); return "completed";
+    } },
+    display: { scopeHash: options.policies.display.scopeHash, async execute(claim, signal) {
+      const { job, fence } = claim;
+      if (await displayResultsRepository.find(job.user_id, job.id)) {
+        await displayResults.resume(job.user_id, job.id, fence.workerId, 300, signal); return "completed";
+      }
+      const submission = await displayRepository.find(job.user_id, job.id); signal.throwIfAborted();
+      if (!submission || submission.state === "prepared") await display.submit(fence, job.input.display_agent as DisplayAgentIntent);
+      const current = await display.reconcile(job.user_id, job.id, signal);
+      if (current.submission.state !== "bound" || !current.task) return "receipt_pending";
+      if (current.task.status === "failed") { await failures.record(fence, failedAgentTask(current.submission, current.task)); return "upstream_failed"; }
+      if (current.task.status !== "completed") return "pending";
+      await displayResults.publish(fence, signal); return "completed";
+    } },
+  }, options.workerId, termination);
+  const cleanup = createPrivateCleanupService(createPostgresPrivateCleanupRepository(database), storage);
+  const displayCleanup = createPrivateCleanupService(createPostgresDisplayCleanupRepository(database), storage);
+  const privateResults = createPrivateResultService(results, storage);
+  let running = false;
+  return Object.freeze({ service,
+    routes: [createAgentAppDraftRoutes({ authenticate: options.authenticate, service: createAgentAppDraftService(drafts, service) }),
+      createAgentAppCandidateRoutes({ authenticate: options.authenticate, service, displayResults: createDisplayResultAccessService(displayResultsRepository, storage) }),
+      createPrivateResultCandidateRoutes({ authenticate: options.authenticate, service: privateResults }),
+      ...(options.media ? [createAgentMediaRoutes({ authenticate: options.authenticate, media: options.media })] : [])],
+    // The host must use this instance for its remaining generic work when activating the candidate.
+    genericGenerations: createPostgresAiGenerationRepository(database, { excludePrivateOwnedJobs: true, excludeDisplayOwnedJobs: true, excludeAgentAppTasks: true }),
+    scheduler: { async runOnce(signal?: AbortSignal) {
+      if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
+      try {
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal)]);
+        const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+        if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
+        return { processed: true };
+      } finally { running = false; }
+    } },
+  });
+}

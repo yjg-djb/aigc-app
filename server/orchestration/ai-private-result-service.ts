@@ -4,12 +4,18 @@ import { isUint8Array } from "node:util/types";
 import { AI_PRIVATE_RESULT_MAX_BYTES, PrivateResultError, privateResultError, privateResultId, privateResultKey, type PrivateResultReader, type PrivateResultRepository } from "../context/ai-private-result.ts";
 
 export function createPrivateResultService(repository: PrivateResultRepository, reader: PrivateResultReader, timeoutMs = 5000) {
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw privateResultError("AI_PRIVATE_RESULT_POLICY_INVALID", 500);
   return {
     async revoke(userId: string, id: string) {
       try { await repository.revoke(privateResultId(userId), privateResultId(id)); }
       catch (cause) { if (cause instanceof PrivateResultError) throw cause; throw Object.assign(privateResultError("AI_PRIVATE_RESULT_STORAGE_UNAVAILABLE", 503), { cause }); }
     },
+    ...createPrivateResultReadService(repository, reader, timeoutMs),
+  };
+}
+
+export function createPrivateResultReadService(repository: Pick<PrivateResultRepository,"authorize">, reader: PrivateResultReader, timeoutMs = 5000) {
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw privateResultError("AI_PRIVATE_RESULT_POLICY_INVALID", 500);
+  return {
     async read(user: string, generation: string, signal?: AbortSignal) {
       const userId = privateResultId(user), id = privateResultId(generation), controller = new AbortController();
       let stopped = privateResultError("AI_PRIVATE_RESULT_STOPPED", 499), rejectStop!: (reason: Error) => void;

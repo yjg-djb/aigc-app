@@ -25,11 +25,10 @@ export function View({ children, accessibilityElementsHidden, importantForAccess
 export const SafeAreaView = View;
 export const KeyboardAvoidingView = View;
 export const ScrollView = View;
-export function Image() { return createElement("img", { alt: "" }); }
 export function useWindowDimensions() { return { width: 390, height: 844, fontScale: 1 }; }
 export function Text({ children }: { children?: ReactNode }) { return createElement("span", null, children); }
-export function Pressable({ children, onPress, disabled }: { children?: ReactNode; onPress?: () => void; disabled?: boolean }) {
-  return createElement("button", { onClick: onPress, disabled }, children);
+export function Pressable({ children, onPress, disabled, accessibilityLabel }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string }) {
+  return createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel }, children);
 }
 export function TextInput({ accessibilityLabel, value, onChangeText, onSubmitEditing }: {
   accessibilityLabel?: string; value?: string; onChangeText?: (value: string) => void; onSubmitEditing?: () => void;
@@ -40,6 +39,9 @@ export function TextInput({ accessibilityLabel, value, onChangeText, onSubmitEdi
   });
 }
 export const StatusBar = Object.assign(() => null, { currentHeight: 0 });
+export function Image({ source, accessibilityLabel }: { source?: { uri?: string }; accessibilityLabel?: string }) {
+  return createElement("img", { src: source?.uri, alt: accessibilityLabel });
+}
 export const Platform = { OS: "ios", select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default };
 export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {}, hairlineWidth: 1 };
 

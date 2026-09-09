@@ -9,6 +9,19 @@ const environment={AI_ENGINE_ENABLED:"true",AI_ENGINE_BASE_URL:"https://agent.ex
 const manifest={contract_version:"1.0.0",release_scope:"pre_integration_only",real_user_traffic_allowed:false};
 const input=()=>({project_id:project,idempotency_key:key,creative:{text:"original",options:{colors:["blue"]}}});
 
+describe("upstream task snapshot version",()=>{
+  it("preserves actual versions without inventing one for legacy tasks",()=>{
+    expect(normalizeCreativeAgentTask({task_id:task,status:"completed",task_version:4})).toMatchObject({taskVersion:4});
+    expect(normalizeCreativeAgentTask({task_id:task,status:"completed"})).not.toHaveProperty("taskVersion");
+  });
+  it.each([null,0,-1,1.5,"4",Number.MAX_SAFE_INTEGER+1])("rejects invalid version %s",task_version=>{
+    expect(()=>normalizeCreativeAgentTask({task_id:task,status:"completed",task_version})).toThrow();
+  });
+  it("rejects conflicting aliases",()=>{
+    expect(()=>normalizeCreativeAgentTask({task_id:task,status:"completed",task_version:4,taskVersion:5})).toThrow();
+  });
+});
+
 describe("Creative Agent command capture before asynchronous verification",()=>{
   it("retains the original key, project, nested creative fields and flags while manifest loading is pending",async()=>{
     let release!:(value:Response)=>void;

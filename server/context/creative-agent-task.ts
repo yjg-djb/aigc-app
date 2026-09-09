@@ -2,6 +2,7 @@ import { aiGenerationError,requireAiUuid } from "./ai-generation.ts";
 
 export interface CreativeAgentTask {
   readonly taskId:string;
+  readonly taskVersion?:number;
   readonly status:"queued"|"processing"|"completed"|"failed";
   readonly providerStatus:string;
   // Provider artifacts remain opaque until the owned-result contract validates them.
@@ -28,7 +29,7 @@ export function requireCreativeAgentId(value:unknown,label:string):string {
 }
 
 // Validate a bounded plain JSON tree without invoking accessors or toJSON hooks.
-function requireJsonTree(value:unknown):void {
+export function requireJsonTree(value:unknown):void {
   let nodes=0;
   const ancestors=new Set<object>();
   function visit(current:unknown,depth:number):void {
@@ -86,6 +87,9 @@ export function normalizeCreativeAgentTask(value:unknown,expectedTaskId?:string)
   const statuses=new Map<string,CreativeAgentTask["status"]>([["queued","queued"],["pending","queued"],["running","processing"],["processing","processing"],["completed","completed"],["succeeded","completed"],["failed","failed"],["error","failed"]]);
   const status=statuses.get(providerStatus);
   if(!status) throw invalidResponse();
-  return Object.freeze({taskId,status,providerStatus,result:source.result??source.output??null,error:source.error??null,
+  const taskVersion=source.task_version!==undefined?source.task_version:source.taskVersion;
+  if(taskVersion!==undefined&&(!Number.isSafeInteger(taskVersion)||Number(taskVersion)<1
+    ||source.task_version!==undefined&&source.taskVersion!==undefined&&source.task_version!==source.taskVersion))throw invalidResponse();
+  return Object.freeze({taskId,...(taskVersion===undefined?{}:{taskVersion:taskVersion as number}),status,providerStatus,result:source.result??source.output??null,error:source.error??null,
     createdAt:taskTimestamp(source.created_at??source.createdAt),updatedAt:taskTimestamp(source.updated_at??source.updatedAt)});
 }

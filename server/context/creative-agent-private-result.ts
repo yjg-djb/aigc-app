@@ -32,7 +32,7 @@ function reference(value: unknown): string {
   if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u.test(value)) throw agentPrivateResultError();
   return value;
 }
-export function captureAgentPrivateBinding(submission: AgentSubmission): AgentPrivateBinding {
+export function captureAgentPrivateBinding(submission: Pick<AgentSubmission, keyof AgentPrivateBinding | "state">): AgentPrivateBinding {
   if (submission.state !== "bound" || !submission.taskId) throw privateResultError("AI_AGENT_PRIVATE_TASK_BINDING_REQUIRED", 409);
   return Object.freeze({ userId: privateResultId(submission.userId), generationId: privateResultId(submission.generationId), projectId: privateResultId(submission.projectId),
     taskId: privateResultId(submission.taskId), scopeHash: requireAgentScope(submission.scopeHash), idempotencyKey: privateResultId(submission.idempotencyKey), requestFingerprint: requireAgentScope(submission.requestFingerprint) });

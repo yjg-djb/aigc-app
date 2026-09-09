@@ -36,7 +36,7 @@ async function uniqueConflict<T>(operation:()=>Promise<T>):Promise<T> {
   }
 }
 
-export function createPostgresAgentSubmissionRepository(database:Database):AgentSubmissionRepository {
+export function createPostgresAgentSubmissionRepository(database:Database,options:{readonly markInvocationOnClaim?:boolean}={}):AgentSubmissionRepository {
   return {
     renewAttempt(value,scope,seconds){
       const fence=captureAgentFence(value),scopeHash=requireAgentScope(scope),leaseSeconds=requireAgentLeaseSeconds(seconds);
@@ -79,6 +79,8 @@ export function createPostgresAgentSubmissionRepository(database:Database):Agent
     claim(value,scope) {
       const fence=captureAgentFence(value),scopeHash=requireAgentScope(scope);
       return database.run(async tx=>{
+        if(options.markInvocationOnClaim && !(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share",[fence.userId])).rows.length)
+          throw agentSubmissionError("AI_AGENT_GENERATION_NOT_FOUND",404);
         await lockJob(tx,fence);
         const record=await owned(tx,fence.userId,fence.generationId,true);
         if(!record) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
@@ -88,6 +90,12 @@ export function createPostgresAgentSubmissionRepository(database:Database):Agent
         const row=(await tx.query<Row>(`update ai_agent_submissions set state='dispatching',dispatch_token=$3::uuid,dispatch_attempt=$4,dispatch_worker=$5
           where generation_id=$1::uuid and user_id=$2::uuid and state='prepared' returning *`,[fence.generationId,fence.userId,token,fence.attemptCount,fence.workerId])).rows[0];
         if(!row) throw agentSubmissionError("AI_AGENT_DISPATCH_CONFLICT");
+        if(options.markInvocationOnClaim){
+          await tx.query("update ai_generation_jobs set provider_invoked=true,updated_at=clock_timestamp() where id=$1::uuid",[fence.generationId]);
+          const marked=await tx.query(`update ai_generation_cost_events set provider_invoked=true where generation_id=$1::uuid
+            and user_id=$2::uuid and attempt_count=$3 and status='started' returning id`,[fence.generationId,fence.userId,fence.attemptCount]);
+          if(marked.rows.length!==1)throw agentSubmissionError("AI_AGENT_DISPATCH_INVOCATION_REQUIRED");
+        }
         return {submission:map(row),dispatchToken:token};
       });
     },

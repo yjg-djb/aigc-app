@@ -1,0 +1,78 @@
+[
+  {
+    "case_id": "low-info-tiger-ski",
+    "input": {
+      "text": "帮我做一件有老虎刺绣的滑雪服",
+      "product_type": "ski jacket",
+      "constraints": ["必须保留专业滑雪服结构", "避免写实大虎头和品牌标志"]
+    },
+    "expected_product_type": "ski jacket",
+    "required_anchors": ["老虎"],
+    "expected_avoid": ["避免写实大虎头和品牌标志"],
+    "expected_functional": ["必须保留专业滑雪服结构"],
+    "expected_direction_count": 1
+  },
+  {
+    "case_id": "memorial-osmanthus-necklace",
+    "input": {
+      "text": "想做一条纪念奶奶的桂花项链",
+      "product_type": "jewelry",
+      "constraints": ["日常佩戴不能勾衣服", "不要直接出现人物照片"]
+    },
+    "expected_product_type": "jewelry",
+    "required_anchors": ["桂花", "纪念"],
+    "expected_avoid": ["不要直接出现人物照片"],
+    "expected_functional": ["日常佩戴不能勾衣服"]
+  },
+  {
+    "case_id": "graduation-travel-bag",
+    "input": {
+      "text": "做一个能纪念毕业旅行的通勤包",
+      "product_type": "bag",
+      "preferences": {"elements": ["毕业旅行路线"]},
+      "constraints": ["必须能放下13寸电脑", "不要大面积印文字"]
+    },
+    "expected_product_type": "bag",
+    "required_anchors": ["毕业旅行路线"],
+    "expected_avoid": ["不要大面积印文字"],
+    "expected_functional": ["必须能放下13寸电脑"]
+  },
+  {
+    "case_id": "star-memory-bedside-lamp",
+    "input": {
+      "text": "给我设计一个带星空记忆的床头灯",
+      "product_type": "home",
+      "constraints": ["夜间不能刺眼", "避免儿童玩具感"]
+    },
+    "expected_product_type": "home",
+    "required_anchors": ["星空"],
+    "expected_avoid": ["避免儿童玩具感"],
+    "expected_functional": ["夜间不能刺眼"]
+  },
+  {
+    "case_id": "cat-birthday-gift-box",
+    "input": {
+      "text": "给我的猫咪做一个有仪式感的生日礼盒",
+      "product_type": "packaging",
+      "constraints": ["包装必须方便开启", "不要廉价卡通贴纸"]
+    },
+    "expected_product_type": "packaging",
+    "required_anchors": ["猫"],
+    "expected_avoid": ["不要廉价卡通贴纸"],
+    "expected_functional": ["包装必须方便开启"],
+    "expected_direction_count": 1
+  },
+  {
+    "case_id": "paired-wedding-rings",
+    "input": {
+      "text": "给彭鹏和周珍设计一对有共同寓意的定制婚戒",
+      "product_type": "jewelry",
+      "preferences": {"elements": ["两戒组合关系", "隐藏姓名寓意"]},
+      "constraints": ["两枚戒指单独也必须完整", "避免爱心皇冠和夸张大钻"]
+    },
+    "expected_product_type": "jewelry",
+    "required_anchors": ["两戒组合关系", "隐藏姓名寓意"],
+    "expected_avoid": ["避免爱心皇冠和夸张大钻"],
+    "expected_functional": ["两枚戒指单独也必须完整"]
+  }
+]

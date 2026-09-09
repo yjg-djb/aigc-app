@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "planId": "company-ski-jacket-two-devices-v1",
+  "runs": 2,
+  "companyModels": 1,
+  "reviewProbes": 1,
+  "reviewAllowance": 10,
+  "outputs": ["model_display", "scene"],
+  "proposedBudgetMicros": 50000000,
+  "services": {
+    "imageProvider": "volcengine",
+    "imageModel": "doubao-seedream-5-0-pro-260628",
+    "visionProvider": "volcengine",
+    "visionModel": null,
+    "storageRegion": "cn-northwest-1"
+  },
+  "vision": { "inputTokensPerCall": 32000, "outputTokensPerCall": 4000 },
+  "storage": {
+    "storedBytes": 1073741824,
+    "retentionDays": 1,
+    "billingMonthDays": 30,
+    "putRequests": 100,
+    "otherRequests": 50000,
+    "egressBytes": 1073741824
+  },
+  "quotes": {
+    "image": null,
+    "vision_input": null,
+    "vision_output": null,
+    "moderation": {
+      "subject": "tencent-ims:ImageModeration",
+      "currency": "CNY",
+      "priceMicros": 25000000,
+      "perUnits": 10000,
+      "sourceUrl": "https://cloud.tencent.com/document/product/1125/37108",
+      "checkedOn": "2026-09-09"
+    },
+    "storage_month": {
+      "subject": "aws-s3:cn-northwest-1:standard",
+      "currency": "CNY",
+      "priceMicros": 175500,
+      "perUnits": 1,
+      "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+      "checkedOn": "2026-09-09"
+    },
+    "storage_put": {
+      "subject": "aws-s3:cn-northwest-1:standard",
+      "currency": "CNY",
+      "priceMicros": 4050,
+      "perUnits": 1000,
+      "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+      "checkedOn": "2026-09-09"
+    },
+    "storage_get": {
+      "subject": "aws-s3:cn-northwest-1:standard",
+      "currency": "CNY",
+      "priceMicros": 13500,
+      "perUnits": 10000,
+      "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+      "checkedOn": "2026-09-09"
+    },
+    "storage_egress": {
+      "subject": "aws-s3:cn-northwest-1:standard",
+      "currency": "CNY",
+      "priceMicros": 933000,
+      "perUnits": 1,
+      "sourceUrl": "https://www.amazonaws.cn/en/s3/pricing/",
+      "checkedOn": "2026-09-09"
+    }
+  }
+}

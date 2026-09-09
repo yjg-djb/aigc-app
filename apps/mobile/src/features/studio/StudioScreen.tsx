@@ -13,6 +13,12 @@ import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioS
 import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
 import { StudioProductMiniCard } from "./StudioProductMiniCard";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
+import { AgentWorkspaceScreen } from "../agents/AgentWorkspaceScreen.tsx";
+import { creationUsesLocalPreview } from "../create/aiTaskPresentation.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
+import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { agentWorkspaceCopy } from "../../shared/messages/agentWorkspace.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -36,7 +42,15 @@ const cartCards: readonly WorkCard[] = [
   { id: "bag", title: "烟雾新月手袋", type: "配饰", tag: "购物车", action: "加入搭配", material: "烟灰 · 标准", price: "¥760", source: require("../../../assets/crescent-bag-smoke.webp") },
 ] as const;
 
-export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void }) {
+type StudioProps = { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void;
+  onOpenAccount: () => void; onCreate: () => void; source?: TaskReference };
+export function StudioScreen(props: StudioProps) {
+  const session = useMobileSession();
+  return <StudioCanvas key={`${session.sessionBinding ?? "signed-out"}:${props.source?.id ?? ""}`} {...props} />;
+}
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, source }: StudioProps) {
+  const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
+  const [workspaceOpen, setWorkspaceOpen] = useState(Boolean(source) && !localPreview);
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
@@ -110,6 +124,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
     });
   };
   const generate = () => {
+    if (!localPreview) { setWorkspaceOpen(true); return; }
     if (!primaryWork || generationState === "generating") return;
     if (sourceMode === "self") {
       setGenerationState("error");
@@ -134,6 +149,9 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
     setDisplayAngle(angles[(angles.indexOf(displayAngle) + 1) % angles.length] ?? "front");
   };
   const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
+
+  if (workspaceOpen) return <AgentWorkspaceScreen agent="display" onOpenAccount={onOpenAccount} onCreate={onCreate}
+    source={source} onBack={() => setWorkspaceOpen(false)} />;
 
   return (
     <View style={styles.screen}>
@@ -166,7 +184,7 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
           <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
             </View>}><Image source={primaryWork?.source} style={styles.matchImage} /></CanvasActionButton>
-          <CanvasActionButton hint={zhCN.boundaries.localStudio} label={generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} icon="wand" />
+          <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : undefined} label={!localPreview ? agentWorkspaceCopy.openDisplay : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} icon="wand" />
         </View>
       <StudioProductMiniCard
         visible={miniCardOpen}
@@ -177,8 +195,14 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
       </View>
 
 
+      {!localPreview ? <View style={styles.workspaceRow}>
+        <Text style={styles.workMeta}>{agentWorkspaceCopy.stylePreview}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setWorkspaceOpen(true)} style={styles.workspaceLink}>
+          <Text style={styles.workAction}>{agentWorkspaceCopy.workspace}</Text>
+        </Pressable>
+      </View> : null}
       <View accessibilityRole="tablist" style={styles.tabs}>
-        {copy.tabs.map((tab, index) => (
+        {(localPreview ? copy.tabs : agentWorkspaceCopy.previewTabs).map((tab, index) => (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
             <Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>
             <Text style={[styles.tabCount, index === activeTab && styles.tabCountActive]}>{tabCounts[index]}</Text>
@@ -257,6 +281,8 @@ export function StudioScreen({ cartIds, onAddToCart, onCheckout, onMarket }: { c
 }
 
 const styles = StyleSheet.create({
+  workspaceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.sm },
+  workspaceLink: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
   hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
   heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },

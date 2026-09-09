@@ -1,7 +1,9 @@
 import { privateStorageIdentity, assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
+import { captureCompanyAsset, type CompanyAssetStore } from "../context/agent-company-asset.ts";
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import { isUint8Array } from "node:util/types";
+import { collectPrivateStorageMetadata } from "./private-storage-metadata.ts";
 import { DeleteObjectCommand, GetBucketVersioningCommand, HeadObjectCommand, GetBucketOwnershipControlsCommand, GetBucketPolicyStatusCommand, GetObjectCommand, GetPublicAccessBlockCommand, PutObjectCommand, S3Client, type S3ClientConfig } from "@aws-sdk/client-s3";
 import type { PrivateObjectCleaner } from "../context/ai-private-cleanup.ts";
 import { AI_PRIVATE_RESULT_MAX_BYTES, PrivateResultError, privateResultError, privateResultId, privateResultKey, privateResultTypes, validatePrivateResult, type PrivateResultStore } from "../context/ai-private-result.ts";
@@ -16,7 +18,7 @@ const corrupt = () => privateResultError("AI_PRIVATE_RESULT_CONTENT_INVALID", 50
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** Explicit server-only assembly. No ambient credentials, public URL, automatic retries or default bucket. */
-export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & PrivateObjectCleaner & { close(): void } {
+export function createPrivateResultStorage(config: PrivateResultStorageConfig, requestHandler?: S3ClientConfig["requestHandler"]): PrivateResultStore & CompanyAssetStore & PrivateObjectCleaner & { preflight(signal: AbortSignal): Promise<void>; close(): void } {
   const storageIdentity = privateStorageIdentity(config);
   let endpoint: URL;
   try { endpoint = new URL(config.endpoint); } catch { throw invalid(); }
@@ -26,8 +28,9 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
     !/^\d{12}$/u.test(config.expectedBucketOwner) || !config.credentials.accessKeyId || !config.credentials.secretAccessKey ||
     !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) throw invalid();
   const client = new S3Client({ endpoint: endpoint.origin, region: config.region, credentials: { ...config.credentials },
-    forcePathStyle: true, maxAttempts: 1, followRegionRedirects: false, requestHandler });
+    forcePathStyle: true, maxAttempts: 1, followRegionRedirects: false, requestHandler, streamCollector: collectPrivateStorageMetadata });
   const target = { Bucket: config.bucket, ExpectedBucketOwner: config.expectedBucketOwner };
+  const wrongOwner = target.ExpectedBucketOwner === "999999999999" ? "000000000000" : "999999999999";
 
   async function bounded<T>(external: AbortSignal, operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
@@ -47,14 +50,28 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
   async function privacy(signal: AbortSignal) {
     const block = await client.send(new GetPublicAccessBlockCommand(target), { abortSignal: signal }); signal.throwIfAborted();
     const flags = block.PublicAccessBlockConfiguration;
-    if (!flags || ![flags.BlockPublicAcls, flags.IgnorePublicAcls, flags.BlockPublicPolicy, flags.RestrictPublicBuckets].every(value => value === true)) throw invalid();
+    if (block.$metadata.httpStatusCode !== 200 || !flags || ![flags.BlockPublicAcls, flags.IgnorePublicAcls, flags.BlockPublicPolicy, flags.RestrictPublicBuckets].every(value => value === true)) throw invalid();
     const ownership = await client.send(new GetBucketOwnershipControlsCommand(target), { abortSignal: signal }); signal.throwIfAborted();
-    if (ownership.OwnershipControls?.Rules?.length !== 1 || ownership.OwnershipControls.Rules[0]?.ObjectOwnership !== "BucketOwnerEnforced") throw invalid();
+    if (ownership.$metadata.httpStatusCode !== 200 || ownership.OwnershipControls?.Rules?.length !== 1 || ownership.OwnershipControls.Rules[0]?.ObjectOwnership !== "BucketOwnerEnforced") throw invalid();
     const policy = await client.send(new GetBucketPolicyStatusCommand(target), { abortSignal: signal }); signal.throwIfAborted();
-    if (policy.PolicyStatus?.IsPublic !== false) throw invalid();
+    if (policy.$metadata.httpStatusCode !== 200 || policy.PolicyStatus?.IsPublic !== false) throw invalid();
+    // A compatible response alone does not prove the service implements owner assertions.
+    // Challenge the same bucket after successful authorized reads; never accept a generic failure.
+    let ownerDenied = false;
+    try {
+      await client.send(new GetBucketOwnershipControlsCommand({ ...target, ExpectedBucketOwner: wrongOwner }), { abortSignal: signal });
+    } catch (cause) {
+      if (cause && typeof cause === "object" && "name" in cause && cause.name === "AccessDenied" &&
+        "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number }).httpStatusCode === 403) ownerDenied = true;
+      else throw cause;
+    }
+    signal.throwIfAborted();
+    if (!ownerDenied) throw invalid();
+    const version = await client.send(new GetBucketVersioningCommand(target), { abortSignal: signal }); signal.throwIfAborted();
+    if (version.$metadata.httpStatusCode !== 200 || version.Status !== undefined || version.MFADelete !== undefined) throw invalid();
   }
   function keyMetadata(key: string) {
-    const match = /^ai-private-results\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
+    const match = /^(?:ai-private-results|company-private-assets)\/([0-9a-f-]+)\/([0-9a-f-]+)\/([0-9a-f]{64})\.(png|jpg|webp)$/u.exec(key);
     if (!match) throw invalid();
     const contentType = Object.entries(privateResultTypes).find(([, extension]) => extension === match[4])![0] as keyof typeof privateResultTypes;
     privateResultId(match[1]); privateResultId(match[2]);
@@ -84,18 +101,35 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
       return bytes;
     } finally { signal.removeEventListener("abort", stop); body.destroy(); }
   }
+  async function writeObject(value: { readonly byteLength: number; readonly sha256: string; readonly contentType: string; readonly storageIdentity?: string }, key: string, received: Uint8Array, external: AbortSignal) {
+    assertPrivateStorageIdentity(value.storageIdentity, storageIdentity); keyMetadata(key);
+    if (!isUint8Array(received) || received.byteLength !== value.byteLength) throw corrupt();
+    const bytes = Buffer.from(received);
+    if (hash(bytes) !== value.sha256) throw corrupt();
+    await bounded(external, async signal => {
+      await privacy(signal);
+      try {
+        await client.send(new PutObjectCommand({ ...target, Key: key, Body: bytes, ContentLength: bytes.length, ContentType: value.contentType,
+          CacheControl: "private, no-store", ServerSideEncryption: "AES256", IfNoneMatch: "*", ChecksumSHA256: Buffer.from(value.sha256, "hex").toString("base64") }), { abortSignal: signal });
+      } catch (cause) {
+        // Only an authenticated 412 permits checking the existing object. Unknown/409 outcomes never trigger another PUT.
+        if (!(cause && typeof cause === "object" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number })?.httpStatusCode === 412)) throw cause;
+      }
+      signal.throwIfAborted();
+      const stored = await readObject(key, value.byteLength, signal);
+      if (stored.length !== value.byteLength) throw corrupt();
+      await privacy(signal);
+    });
+  }
   return Object.freeze({
     storageIdentity,
     close: () => client.destroy(),
+    preflight: (signal: AbortSignal) => bounded(signal, privacy),
     async remove(key: string, external: AbortSignal, originalIdentity?: string) {
       assertPrivateStorageIdentity(originalIdentity, storageIdentity);
       keyMetadata(key);
       return bounded(external, async signal => {
-        const unversioned = async () => {
-          const result = await client.send(new GetBucketVersioningCommand(target), { abortSignal: signal }); signal.throwIfAborted();
-          if (result.$metadata.httpStatusCode !== 200 || result.Status !== undefined || result.MFADelete !== undefined) throw invalid();
-        };
-        await privacy(signal); await unversioned();
+        await privacy(signal);
         const removed = await client.send(new DeleteObjectCommand({ ...target, Key: key }), { abortSignal: signal }); signal.throwIfAborted();
         if (removed.$metadata.httpStatusCode !== 204 || removed.DeleteMarker || removed.VersionId !== undefined) throw invalid();
         let absent = false;
@@ -108,7 +142,7 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
         }
         signal.throwIfAborted();
         if (!absent) throw privateResultError("AI_PRIVATE_CLEANUP_OBJECT_STILL_PRESENT", 503);
-        await unversioned(); await privacy(signal);
+        await privacy(signal);
         return { objectKey: key, outcome: "absence_observed" as const };
       });
     },
@@ -119,26 +153,13 @@ export function createPrivateResultStorage(config: PrivateResultStorageConfig, r
       return bounded(options.signal, async signal => { await privacy(signal); const bytes = await readObject(key, options.maxBytes, signal); await privacy(signal); return bytes; });
     },
     async write(input: Parameters<PrivateResultStore["write"]>[0], received: Uint8Array, options: Parameters<PrivateResultStore["write"]>[2]) {
-      assertPrivateStorageIdentity(input.storageIdentity, storageIdentity);
       const value = validatePrivateResult(input), key = privateResultKey(value);
-      if (!isUint8Array(received) || received.byteLength !== value.byteLength) throw corrupt();
-      const bytes = Buffer.from(received);
-      if (hash(bytes) !== value.sha256) throw corrupt();
-      return bounded(options.signal, async signal => {
-        await privacy(signal);
-        try {
-          await client.send(new PutObjectCommand({ ...target, Key: key, Body: bytes, ContentLength: bytes.length, ContentType: value.contentType,
-            CacheControl: "private, no-store", ServerSideEncryption: "AES256", IfNoneMatch: "*", ChecksumSHA256: Buffer.from(value.sha256, "hex").toString("base64") }), { abortSignal: signal });
-        } catch (cause) {
-          // Only an authenticated 412 permits checking the existing object. Unknown/409 outcomes never trigger another PUT.
-          if (!(cause && typeof cause === "object" && "$metadata" in cause && (cause.$metadata as { httpStatusCode?: number })?.httpStatusCode === 412)) throw cause;
-        }
-        signal.throwIfAborted();
-        const stored = await readObject(key, value.byteLength, signal);
-        if (stored.length !== value.byteLength) throw corrupt();
-        await privacy(signal);
-        return { ...value, objectKey: key };
-      });
+      await writeObject(value, key, received, options.signal);
+      return { ...value, objectKey: key };
+    },
+    async writeCompanyAsset(input: Parameters<CompanyAssetStore["writeCompanyAsset"]>[0], received: Uint8Array, options: Parameters<CompanyAssetStore["writeCompanyAsset"]>[2]) {
+      const value = captureCompanyAsset(input);
+      await writeObject(value, value.objectKey, received, options.signal); return value;
     },
   });
 }

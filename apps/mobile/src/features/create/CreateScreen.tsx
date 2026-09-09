@@ -6,6 +6,7 @@ import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { creationUsesLocalPreview } from "./aiTaskPresentation.ts";
 import { ConnectedCreateScreen } from "./ConnectedCreateScreen.tsx";
+import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -44,12 +45,12 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-export function CreateScreen({ onComplete, onOpenAccount }: { onComplete: () => void; onOpenAccount: () => void }) {
+export function CreateScreen({ onComplete, onOpenAccount, onDisplay }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void }) {
   const session = useMobileSession();
-  return <CreationCanvas key={session.sessionBinding ?? "signed-out"} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} />;
+  return <CreationCanvas key={session.sessionBinding ?? "signed-out"} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
 }
 
-function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean }) {
+function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; onDisplay?: (source: TaskReference) => void }) {
   const session = useMobileSession();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const viewport = useWindowDimensions();
@@ -107,7 +108,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       setPrompt(text);
-      showNotice(canvasCopy.generationUnavailable);
+      setWorkspaceOpen(true);
       return;
     }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
@@ -164,7 +165,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview }: { onComplet
     showNotice(localPreview ? "AI 额度尚未接入账号服务" : canvasCopy.budgetUnavailable);
   };
 
-  if (workspaceOpen) return <ConnectedCreateScreen onOpenAccount={onOpenAccount} onBack={() => setWorkspaceOpen(false)} canvasDraft={{ name: referenceSelected ? selectedTemplate.title : "", productType: referenceSelected ? selectedTemplate.productType : "", prompt }} />;
+  if (workspaceOpen) return <ConnectedCreateScreen onOpenAccount={onOpenAccount} onDisplay={onDisplay} onBack={() => setWorkspaceOpen(false)} canvasDraft={{ name: referenceSelected ? selectedTemplate.title : "", productType: referenceSelected ? selectedTemplate.productType : "", prompt }} />;
 
   return (
     <View onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>

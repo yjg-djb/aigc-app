@@ -25,7 +25,7 @@ it("captures destination configuration and exposes an immutable identity across 
     expect(() => Object.assign(storage, { storageIdentity: "s3-v1:" + "b".repeat(64) })).toThrow();
     await storage.remove(privateResultKey(value), signal, identity);
     expect(s.calls.every(c => c.request.path.startsWith("/synthetic-ai-private"))).toBe(true);
-    expect(s.calls.every(c => c.request.headers["x-amz-expected-bucket-owner"] === "123456789012")).toBe(true);
+    expect(s.calls.filter(c => c.operation !== "owner-challenge").every(c => c.request.headers["x-amz-expected-bucket-owner"] === "123456789012")).toBe(true);
   } finally { storage.close(); s.storage.close(); }
 });
 it("records cleanup drift as retry without deletion or absence acknowledgement", async () => {

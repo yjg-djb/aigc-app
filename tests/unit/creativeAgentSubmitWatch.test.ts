@@ -28,6 +28,30 @@ function harness(state:AgentSubmission["state"]="prepared"){
 }
 afterEach(()=>vi.useRealTimers());
 describe("Creative Agent submission followed by persisted observation",()=>{
+  it("persists creation without display and dispatches using the claimed job owner",async()=>{
+    const h=harness();
+    await expect(h.service.submitDesign(fence(),{projectId:project,idempotencyKey:id,requestText:"滑雪服"})).resolves.toMatchObject({dispatched:true,submission:{state:"bound",taskId}});
+    expect(JSON.parse(h.prepare.mock.calls[0]![1].requestBody)).toEqual({user_id:owner,project_id:project,creative:{text:"滑雪服",constraints:[]},skip_presentation:true});
+    expect(h.create).toHaveBeenCalledWith(owner,expect.objectContaining({skip_presentation:true,idempotency_key:id}));
+    expect(h.query).not.toHaveBeenCalled();
+  });
+  it("does not prepare or dispatch a design with invalid input",async()=>{
+    const h=harness();
+    await expect(h.service.submitDesign(fence(),{projectId:project,idempotencyKey:id,requestText:" "})).rejects.toMatchObject({code:"AI_AGENT_DESIGN_INPUT_INVALID"});
+    expect(h.prepare).not.toHaveBeenCalled();expect(h.create).not.toHaveBeenCalled();
+  });
+  it("does not resubmit a design after an unknown receipt",async()=>{
+    const h=harness("outcome_unknown");
+    await expect(h.service.submitDesign(fence(),{projectId:project,idempotencyKey:id,requestText:"滑雪服"})).resolves.toMatchObject({dispatched:false,submission:{state:"outcome_unknown"}});
+    expect(h.create).not.toHaveBeenCalled();
+  });
+  it("keeps a lost design receipt unknown when the caller retries",async()=>{
+    const h=harness(),draft={projectId:project,idempotencyKey:id,requestText:"滑雪服"};
+    h.create.mockRejectedValueOnce(new Error("synthetic lost receipt"));
+    await expect(h.service.submitDesign(fence(),draft)).rejects.toMatchObject({code:"AI_AGENT_SUBMISSION_OUTCOME_UNKNOWN"});
+    await expect(h.service.submitDesign(fence(),draft)).resolves.toMatchObject({dispatched:false,submission:{state:"outcome_unknown"}});
+    expect(h.create).toHaveBeenCalledOnce();expect(h.unknown).toHaveBeenCalledOnce();
+  });
   it("binds a real create receipt before observing and returns separate immutable acknowledgements",async()=>{
     const h=harness(),result=await h.service.submitAndWatchAttempt(fence(),input());
     expect(result).toMatchObject({dispatched:true,submission:{state:"bound",taskId},watch:{reason:"terminal_observed",readCount:1,latest:{recorded:{status:"completed"}}}});
