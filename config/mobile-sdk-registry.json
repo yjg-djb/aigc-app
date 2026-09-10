@@ -84,7 +84,7 @@
       "status": "spike-required",
       "platforms": ["android", "ios"],
       "ownedModulePath": "spikes/first-party-phone-auth",
-      "implementationPolicy": "ADR-0004 authorizes local development only. Phone/password and SMS challenges must use an owned identity-service flow preserving Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
+      "implementationPolicy": "ADR-0004 records user authorization on 2026-09-10 to include the phone UI in the next installation. Only the presentation/contract is included; requests remain disabled and the connected authentication implementation stays in spikes pending candidate deployment and Release/device evidence. Phone/password and SMS challenges preserve Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
       "officialDocs": [
         "https://www.ietf.org/archive/id/draft-ietf-oauth-first-party-apps-04.html",
         "https://www.keycloak.org/docs/latest/server_development/index.html"
