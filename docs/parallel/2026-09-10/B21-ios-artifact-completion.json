@@ -1,0 +1,107 @@
+{
+  "format": "ido-ios-internal-release-artifact-completion-v2",
+  "observedAt": "2026-09-10T03:38:12.773Z",
+  "sourceCommit": "4e036e67bf77abfe0c0a43a10c905ea59902c7e0",
+  "sourceManifest": {
+    "path": "docs/parallel/2026-09-10/B21-mobile-upload-manifest.json",
+    "sha256": "ebdd8d1dd8832bbbc761ef7fb92ceef824cc28a3f1376ccf35985360b8bc76aa"
+  },
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "buildId": "3e12f22b-70b8-4e28-9c67-3eb01651fd1b",
+  "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/3e12f22b-70b8-4e28-9c67-3eb01651fd1b",
+  "artifactUrl": "https://expo.dev/artifacts/eas/VfPvXaXS_qGjSj3v3q9jgl07q5oHWj9WVnhX_Vvd0Q0.ipa",
+  "profile": "internal-release",
+  "cloudStatus": "FINISHED",
+  "completedAt": "2026-09-10T03:33:59.671Z",
+  "bundle": {
+    "CFBundleIdentifier": "com.fcztcx.mobile",
+    "CFBundleVersion": "3",
+    "CFBundleShortVersionString": "0.1.0",
+    "MinimumOSVersion": "16.4"
+  },
+  "artifact": {
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\b21\\ios-artifacts\\ido-internal-release-0.1.0-3.ipa",
+    "bytes": 16629593,
+    "sha256": "50e269988ccd68f2c93e48cd17a403aa5537512fee85ccb8d7a08340729500ef"
+  },
+  "registeredDeviceCount": 1,
+  "embeddedDeviceListMatchesEas": true,
+  "userConfirmedPreviouslyRegisteredIphone": true,
+  "profileExpiresAt": "2027-08-18T03:18:10+00:00",
+  "cmsSignatureVerifiedWithEmbeddedSigner": true,
+  "appleTrustChainVerified": false,
+  "macosCodeSigningVerified": false,
+  "icon": {
+    "asset": "apps/mobile/assets/ido-app-icon-v1.png",
+    "sourceSha256": "1f3b833d76e81e50357948a20cf5671feb1cc9ce32c618fde52fe3020e37b990",
+    "packagedFiles": [
+      {
+        "path": "Payload/AI.app/AppIcon60x60@2x.png",
+        "bytes": 14763
+      },
+      {
+        "path": "Payload/AI.app/AppIcon76x76@2x~ipad.png",
+        "bytes": 22798
+      }
+    ],
+    "iphoneIconVisuallyInspected": true,
+    "inspectionCopy": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\b21\\ios-artifacts\\packaged-iphone-icon-view.png",
+    "note": "Decoded Apple CgBI PNG into a display copy only; native and source assets unchanged."
+  },
+  "packagedHermes": {
+    "bytes": 2879702,
+    "sha256": "ee1495c6853848d154793f01984709189c24b7b5e3b8096995714bea02521918",
+    "environmentStringsVerified": true,
+    "runtimeExecutionVerified": false
+  },
+  "checks": {
+    "expoConfig": "passed",
+    "mobileGuardrails": "passed",
+    "localIosHermesExport": "passed",
+    "buildGuardTests": {
+      "files": 2,
+      "tests": 25,
+      "status": "passed"
+    },
+    "windowsIpaStaticInspection": "passed"
+  },
+  "publicReadSupplement": {
+    "status": "passed-with-app-asset-url-normalizer",
+    "products": 8,
+    "productDetails": 8,
+    "marketItems": 5,
+    "searchResults": 4,
+    "contentItems": 8,
+    "publicImages": 12,
+    "anonymousAccountHttpStatus": 401,
+    "originalVerifierRelativeAssetUrlErrorPreserved": true
+  },
+  "appInstalled": false,
+  "deviceFlowTested": false,
+  "limitations": [
+    "Windows static inspection and embedded profile CMS checks do not prove full Apple code-signing trust or physical-device installation.",
+    "Application-native password login and the new AI generation flow are not merged into this fixed source; existing browser OAuth remains.",
+    "Public read checks and Hermes environment strings do not establish authenticated creation, generation, display or payment success."
+  ],
+  "evidence": [
+    {
+      "path": ".tmp/b21/ios-artifacts/ido-internal-release-0.1.0-3.ipa.download.json",
+      "sha256": "6cacab461c338026234fe17538e2c5cc90488b631b5fd1f04867a70c6c8d743a"
+    },
+    {
+      "path": ".tmp/b21/ios-artifacts/windows-static-review.json",
+      "sha256": "5fec1a30640eff9a107a202fd5c8af21eba322c185ad66a56eba7187029e539c"
+    },
+    {
+      "path": ".tmp/b21/verify-ipa.py",
+      "sha256": "2c9f57f83d7a44c65d183e51a4630da14ce4e821b8a42afbc17bf34853da3304"
+    },
+    {
+      "path": ".tmp/b21/inspect-icon.py",
+      "sha256": "e3bc590500e9f968a428ac4a7a78246eccd7a46d950a4ad73c5ac1fcd63088f0"
+    }
+  ],
+  "privateSigningMaterialIncluded": false,
+  "deviceUdidsIncluded": false,
+  "newBuildsCreatedThisTurn": 1
+}
