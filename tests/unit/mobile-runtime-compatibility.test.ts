@@ -16,6 +16,7 @@ import { assessRuntimeReadiness, createRuntimeReadinessRepository,
 
 const schema = postgresSchemaMigrations.at(-1)!.id;
 const reviewedCandidateSchema = "0102_ai_private_storage_identity_candidate";
+const reviewedAgentSchemas = ["0115_agent_app_draft_candidate", "0116_oss_private_storage_candidate", "0117_designer_session_candidate"] as const;
 const releaseSha = "a".repeat(40);
 const healthPath = "/api/health";
 const readinessPath = "/api/health/ready";
@@ -107,11 +108,11 @@ async function expectBlocked(repository: Harness["repository"]) {
 }
 
 describe("mobile runtime compatibility through real loopback routes with synthetic dependencies", () => {
-  it("keeps the default 0093 target and permits only the two explicitly reviewed schema versions", () => {
+  it("keeps the default 0093 target and permits only explicitly reviewed schema versions", () => {
     expect(schema).toBe("0093_ai_generation_job_state_authority");
     expect(MOBILE_RUNTIME_COMPATIBILITY).toEqual({ apiContractVersion: API_CONTRACT_VERSION, databaseSchemaVersion: schema });
     expect(MOBILE_RUNTIME_COMPATIBILITY.apiContractVersion).toBe("2026-09-05-b80");
-    expect(MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS).toEqual([schema, reviewedCandidateSchema]);
+    expect(MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS).toEqual([schema, reviewedCandidateSchema, ...reviewedAgentSchemas]);
     expect(Object.isFrozen(MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS)).toBe(true);
     expect(MOBILE_EXPECTED_API_CONTRACT_VERSION).toBe(API_CONTRACT_VERSION);
     expect(Object.isFrozen(MOBILE_RUNTIME_COMPATIBILITY)).toBe(true);
@@ -236,9 +237,9 @@ describe("mobile runtime compatibility through real loopback routes with synthet
     });
   });
 
-  it("accepts coherent reviewed 0102 snapshots without treating AI dependencies as verified", async () => {
-    await withHarness({ health: { expectedSchemaVersion: reviewedCandidateSchema },
-      dependency: { expectedSchemaVersion: reviewedCandidateSchema, databaseSchemaVersion: reviewedCandidateSchema } }, async ({ repository }) => {
+  it.each([reviewedCandidateSchema, ...reviewedAgentSchemas])("accepts coherent reviewed %s snapshots without treating AI dependencies as verified", async acceptedSchema => {
+    await withHarness({ health: { expectedSchemaVersion: acceptedSchema },
+      dependency: { expectedSchemaVersion: acceptedSchema, databaseSchemaVersion: acceptedSchema } }, async ({ repository }) => {
       const snapshots = await repository.getSnapshots();
       expect(assessRuntimeReadiness(snapshots, "public-read")).toEqual({ status: "ready", scope: "public-read" });
       expect(assessRuntimeReadiness(snapshots, "protected-core")).toEqual({ status: "ready", scope: "protected-core" });
@@ -256,6 +257,9 @@ describe("mobile runtime compatibility through real loopback routes with synthet
     [reviewedCandidateSchema, schema, schema],
     [reviewedCandidateSchema, schema, reviewedCandidateSchema],
     [reviewedCandidateSchema, reviewedCandidateSchema, schema],
+    [reviewedAgentSchemas[2], reviewedAgentSchemas[1], reviewedAgentSchemas[2]],
+    [reviewedAgentSchemas[1], reviewedAgentSchemas[2], reviewedAgentSchemas[2]],
+    [reviewedAgentSchemas[2], reviewedAgentSchemas[2], reviewedAgentSchemas[1]],
   ])("rejects mixed reviewed schemas: health=%s ready=%s database=%s", async (healthSchema, readySchema, databaseSchema) => {
     await withHarness({ health: { expectedSchemaVersion: healthSchema },
       dependency: { expectedSchemaVersion: readySchema, databaseSchemaVersion: databaseSchema } }, async ({ repository }) => {
@@ -267,7 +271,7 @@ describe("mobile runtime compatibility through real loopback routes with synthet
     });
   });
 
-  it.each(["0101_ai_private_result_cleanup_authority", "0103_unreviewed_future", "9999_unreviewed_future"])(
+  it.each(["0101_ai_private_result_cleanup_authority", "0103_unreviewed_future", "0118_unreviewed_future", "9999_unreviewed_future"])(
     "rejects coherent but unreviewed schema %s", async unreviewedSchema => {
       await withHarness({ health: { expectedSchemaVersion: unreviewedSchema },
         dependency: { expectedSchemaVersion: unreviewedSchema, databaseSchemaVersion: unreviewedSchema } }, async ({ repository }) => {

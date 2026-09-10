@@ -14,4 +14,6 @@ export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   // Cross-end companion HTTP/account/owned-work contracts: agent-app-api-postgres.test.ts.
   "0115_agent_app_draft_candidate",
   "0116_oss_private_storage_candidate",
+  // Designer client/managed Host wire contract plus the companion API schema gate.
+  "0117_designer_session_candidate",
 ] as const);
