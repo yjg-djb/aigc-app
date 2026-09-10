@@ -15,6 +15,21 @@ const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve()
 function deferred() { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; }
 const client = (overrides = {}) => createMobileApiClient({ configuration: { status: "configured", baseUrl: "https://synthetic.invalid", timeoutMs: 1000 }, metadata: { platform: "ios", version: "test" }, sessionProvider: syntheticSessionProvider({ readAccessToken: async () => "synthetic-access", recoverAccessToken: async () => "synthetic-renewed" }), fetchImplementation: async () => image(), ...overrides });
 const readOptions = { auth: "required", responseType: "private-image" };
+
+test("private images encode exactly without browser globals across padding, chunk and maximum-size boundaries", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "btoa");
+  Object.defineProperty(globalThis, "btoa", { value: undefined, configurable: true });
+  try {
+    for (const length of [9, 10, 11, 24575, 24576, 24577, PRIVATE_IMAGE_MAX_BYTES]) {
+      const bytes = Uint8Array.from({ length }, (_, i) => (i * 37) & 255);
+      bytes.set([255, 216, 255]);
+      const result = await readPrivateImage(image({ "Content-Type": "image/jpeg", "Content-Length": String(length) }, bytes), new AbortController().signal);
+      assert.equal(result.dataUri, `data:image/jpeg;base64,${Buffer.from(bytes).toString("base64")}`);
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis, "btoa", original); else delete globalThis.btoa;
+  }
+});
 function controller(overrides = {}) { return createAiPrivateResultController({ client: { request: async () => preview(), requestWithMetadata: async () => ({ status: 204, data: undefined }) }, generationId: id, sessionBinding: binding, currentSessionBinding: () => binding, ...overrides }); }
 
 test("private image uses the authenticated fixed-origin transport without URL credentials or cookies", async () => {
