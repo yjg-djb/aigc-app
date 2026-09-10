@@ -398,7 +398,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount} />
       : activeEntry === "studio"
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
-            onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} />
+            onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
           : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab}

@@ -1,4 +1,4 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
@@ -199,7 +199,7 @@ export function CreateConversation({
                 </View>
               </View>
             ))}
-            {generating ? <View style={styles.generatingRow}><View style={styles.generatingIcon}><Text style={styles.generatingIconText}>↻</Text></View><Text style={styles.generatingText}>{stageLabel}</Text></View> : null}
+            {generating && localPreview ? <View style={styles.generatingRow}><View style={styles.generatingIcon}><Text style={styles.generatingIconText}>↻</Text></View><Text style={styles.generatingText}>{stageLabel}</Text></View> : null}
           </View>
         )}
       </ScrollView>
@@ -214,7 +214,7 @@ export function CreateConversation({
               <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
               <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><FigmaIcon name="mic" color={colors.secondaryInk} size={16} /><Text style={styles.toolText}>语音</Text></Pressable>
             </View>
-            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim(), busy: generating }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}>{generating ? <Text style={styles.submitText}>…</Text> : <OutlineIcon name="send" size={22} />}</Pressable></View>
+            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim(), busy: generating }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}>{generating ? <ActivityIndicator testID="composer-generation-spinner" color={colors.ink} size="small" /> : <OutlineIcon name="send" size={22} />}</Pressable></View>
           </View>
         </View>
       </View>

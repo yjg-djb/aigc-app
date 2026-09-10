@@ -44,6 +44,11 @@ export function emitKeyboard(visible: boolean) {
   }
 }
 export const ScrollView = View;
+export function ActivityIndicator({ testID }: { testID?: string }) { return createElement("span", { "data-testid": testID, role: "progressbar" }); }
+export function FlatList<T>({ data, renderItem, keyExtractor, numColumns, ListEmptyComponent, ListFooterComponent }: {
+  data: readonly T[]; renderItem: (value: { item: T; index: number }) => ReactNode; keyExtractor: (item: T, index: number) => string;
+  numColumns?: number; ListEmptyComponent?: ReactNode; ListFooterComponent?: ReactNode;
+}) { return createElement("div", { "data-columns": numColumns }, data.length ? data.map((item, index) => createElement("div", { key: keyExtractor(item, index) }, renderItem({ item, index }))) : ListEmptyComponent, ListFooterComponent); }
 export function useWindowDimensions() { return { width: 390, height: 844, fontScale: 1 }; }
 export function Text({ children }: { children?: ReactNode }) { return createElement("span", null, children); }
 export function Pressable({ children, onPress, disabled, accessibilityLabel }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string }) {
@@ -58,8 +63,8 @@ export function TextInput({ accessibilityLabel, value, onChangeText, onSubmitEdi
   });
 }
 export const StatusBar = Object.assign(() => null, { currentHeight: 0 });
-export function Image({ source, accessibilityLabel }: { source?: { uri?: string }; accessibilityLabel?: string }) {
-  return createElement("img", { src: source?.uri, alt: accessibilityLabel });
+export function Image({ source, accessibilityLabel, onError }: { source?: { uri?: string }; accessibilityLabel?: string; onError?: () => void }) {
+  return createElement("img", { src: source?.uri, alt: accessibilityLabel, onError });
 }
 export const Platform = { OS: "ios", select: <T,>(values: { ios?: T; default?: T }) => values.ios ?? values.default };
 export const StyleSheet = { create: <T,>(styles: T) => styles, absoluteFill: {}, hairlineWidth: 1 };

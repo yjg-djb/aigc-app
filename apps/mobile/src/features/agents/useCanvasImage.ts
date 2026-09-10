@@ -32,5 +32,9 @@ export function useCanvasImage(client: AgentWorkspaceClient | null, task?: Agent
     return () => { alive = false; abort.abort(); clearTimeout(timer); };
   }, [client, key, revision, assetId, taskId, projectId, agent, modelId, modelPath, modelTitle]);
   return { preview: current?.preview, error: current?.error, loading: !!client && !!key && !current,
-    retry: () => setRevision(current => current + 1) };
+    retry: () => setRevision(current => current + 1),
+    onImageError: () => {
+      if (!current?.preview) return;
+      setValue(previous => previous === current ? { client: current.client, key, revision, error: copy.imageError } : previous);
+    } };
 }

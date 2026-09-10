@@ -5,7 +5,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, use
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { creationUsesLocalPreview, resolveAiTaskSession } from "./aiTaskPresentation.ts";
-import { useAgentWorkspace, canvasPending } from "../agents/useAgentWorkspace.ts";
+import { useAgentWorkspace, canvasPending, canvasFailureHeld } from "../agents/useAgentWorkspace.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
@@ -124,9 +124,11 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     if ((!text && !live.submissionUnconfirmed) || generating) return;
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
-      setPrompt(text);
       if (boundary.status !== "ready") { showNotice(boundary.body); return; }
       if (liveBusy) return;
+      if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
+      setPrompt(text);
+      if (!live.submissionUnconfirmed) setItems(current => [...current, { id: `user-${Date.now()}`, role: "user", content: text }]);
       void live.generateCreative(text, referenceSelected ? selectedTemplate.productType : "", creativeCanvasConstraints(attributes, referenceSelected ? selectedTemplate.title : ""));
       return;
     }
@@ -175,6 +177,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
 
   const completeCreation = () => {
     if (!localPreview && session.status !== "authenticated") { onOpenAccount(); return; }
+    if (!localPreview && canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
     if (!localPreview) { if (!prompt.trim() && !live.submissionUnconfirmed) { showNotice(aiCopy.descriptionRequired); return; } submitPrompt(); return; }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
@@ -190,14 +193,14 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
-          composerHeight={composerHeight} editing={keyboardVisible} style={[styles.hero, !localPreview && styles.liveHero]}>
-          {result.preview ? <Image accessibilityLabel={aiCopy.design} source={{ uri: result.preview.dataUri }} resizeMode="contain" style={styles.heroImage} /> : localPreview || referenceSelected && !live.task ? <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></> : null}
+          composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
+          {result.preview ? <Image onError={result.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: result.preview.dataUri }} resizeMode="contain" style={styles.heroImage} /> : <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></>}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CanvasActionButton label={localPreview ? "完成创作" : live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate} disabled={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon={localPreview ? "check" : "wand"} />
+            <CanvasActionButton label={localPreview ? "完成创作" : live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate} busy={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
@@ -206,14 +209,9 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
             </View>
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
           </View>
+          {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy}
+            error={live.error ?? result.error ?? null} task={live.task} uncertain={live.submissionUnconfirmed} onReload={result.error ? result.retry : live.refresh} /> : null}
         </CreateCanvasPreview>
-
-        {!keyboardVisible && !localPreview && boundary.status === "ready" ? <>
-          <CanvasGenerationStatus loading={live.loading} busy={live.busy} error={live.error} task={live.task} uncertain={live.submissionUnconfirmed} onReload={live.refresh} />
-          {result.loading ? <Text style={styles.liveText}>{aiCopy.imageLoading}</Text> : null}
-          {result.error ? <Pressable accessibilityRole="button" onPress={result.retry} style={styles.liveRetry}><Text style={styles.liveText}>{result.error}</Text></Pressable> : null}
-          {live.submissionUnconfirmed ? <Text style={styles.liveText}>{aiCopy.savedDraft}</Text> : null}
-        </> : null}
 
         <CreateConversation
           composing={keyboardVisible}
@@ -269,13 +267,10 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
 }
 
 const styles = StyleSheet.create({
-  liveText: { ...typography.small, color: colors.secondaryInk },
-  liveRetry: { minHeight: touchTargets.minimum, justifyContent: "center" },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs, gap: spacing.xs },
   hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between", ...shadows.card },
   controlsHidden: { display: "none" },
-  liveHero: { backgroundColor: colors.canvas, elevation: 0, shadowOpacity: 0 },
   // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
   heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heroShade: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },

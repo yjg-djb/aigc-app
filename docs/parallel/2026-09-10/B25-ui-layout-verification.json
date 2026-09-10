@@ -1,0 +1,258 @@
+{
+  "kind": "Local DOM fixture review of actual mobile components; not real-device or live-provider evidence",
+  "errors": [],
+  "matrix": [
+    {
+      "screen": "create",
+      "state": "ready",
+      "width": 375,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-ready-375.png"
+    },
+    {
+      "screen": "create",
+      "state": "waiting",
+      "width": 375,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-waiting-375.png"
+    },
+    {
+      "screen": "create",
+      "state": "completed",
+      "width": 375,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-completed-375.png"
+    },
+    {
+      "screen": "studio",
+      "state": "ready",
+      "width": 375,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-ready-375.png"
+    },
+    {
+      "screen": "studio",
+      "state": "waiting",
+      "width": 375,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-waiting-375.png"
+    },
+    {
+      "screen": "studio",
+      "state": "completed",
+      "width": 375,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-completed-375.png"
+    },
+    {
+      "screen": "create",
+      "state": "ready",
+      "width": 390,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-ready-390.png"
+    },
+    {
+      "screen": "create",
+      "state": "waiting",
+      "width": 390,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-waiting-390.png"
+    },
+    {
+      "screen": "create",
+      "state": "completed",
+      "width": 390,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-completed-390.png"
+    },
+    {
+      "screen": "studio",
+      "state": "ready",
+      "width": 390,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-ready-390.png"
+    },
+    {
+      "screen": "studio",
+      "state": "waiting",
+      "width": 390,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-waiting-390.png"
+    },
+    {
+      "screen": "studio",
+      "state": "completed",
+      "width": 390,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-completed-390.png"
+    },
+    {
+      "screen": "create",
+      "state": "ready",
+      "width": 430,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-ready-430.png"
+    },
+    {
+      "screen": "create",
+      "state": "waiting",
+      "width": 430,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-waiting-430.png"
+    },
+    {
+      "screen": "create",
+      "state": "completed",
+      "width": 430,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "create-completed-430.png"
+    },
+    {
+      "screen": "studio",
+      "state": "ready",
+      "width": 430,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-ready-430.png"
+    },
+    {
+      "screen": "studio",
+      "state": "waiting",
+      "width": 430,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-waiting-430.png"
+    },
+    {
+      "screen": "studio",
+      "state": "completed",
+      "width": 430,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "controls": 4,
+      "failures": [],
+      "screenshot": "studio-completed-430.png"
+    }
+  ]
+}

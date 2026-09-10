@@ -1,20 +1,28 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AgentTask } from "../../shared/ai/agentClient/index.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
+import { canvasFailureHeld } from "./useAgentWorkspace";
 
-export function CanvasGenerationStatus({ loading, busy, error, task, uncertain, onReload }: {
+/** Only actionable failures use the existing canvas overlay. Progress never adds a layout row. */
+export function CanvasGenerationStatus({ busy, error, task, uncertain, onReload }: {
   loading: boolean; busy: boolean; error: string | null; task: AgentTask | null; uncertain: boolean; onReload: () => void;
 }) {
-  const message = error ?? (loading ? copy.loading : uncertain && !busy ? copy.receiptUnknown : busy ? copy.submitting : task ? copy[task.state] : "");
-  if (!message) return null;
+  const [dismissed, setDismissed] = useState("");
+  const heldFailure = canvasFailureHeld(task);
+  const message = heldFailure ? copy.failureHeld : error ?? (uncertain && !busy ? copy.receiptUnknown : task && ["failed", "unavailable", "cancelled"].includes(task.state) ? copy[task.state] : "");
+  const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
+  if (!message || dismissed === key) return null;
   return <View accessibilityLiveRegion="polite" style={styles.status}>
     <Text style={styles.text}>{message}</Text>
-    {error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
+    {heldFailure || error || uncertain && !busy ? <Pressable accessibilityRole="button" onPress={onReload} style={styles.retry}><Text style={styles.text}>{copy.retryRead}</Text></Pressable> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.dismissError} onPress={() => setDismissed(key)} style={styles.retry}><OutlineIcon name="close" size={20} /></Pressable>
   </View>;
 }
 const styles = StyleSheet.create({
-  status: { backgroundColor: colors.surface, borderRadius: radii.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  status: { position: "absolute", top: touchTargets.minimum + spacing.md, left: spacing.md, right: spacing.md, zIndex: 3, backgroundColor: colors.glass, borderRadius: radii.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   text: { ...typography.small, color: colors.ink, flexShrink: 1 },
   retry: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
 });
