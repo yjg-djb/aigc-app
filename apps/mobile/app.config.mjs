@@ -30,6 +30,7 @@ export function createConfig(environment = process.env) {
     slug: "ai-personalization-mobile",
     owner: "ido_pp",
     version: "0.1.0",
+    icon: "./assets/ido-app-icon-v1.png",
     scheme,
     orientation: "portrait",
     platforms: ["ios", "android"],

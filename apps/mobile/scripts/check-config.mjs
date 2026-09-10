@@ -19,6 +19,7 @@ const configs = ["development", "staging", "production"].map((environment) =>
 assert.deepEqual(configs.map((config) => config.extra.publicRuntime.environment), ["development", "staging", "production"]);
 for (const config of configs) {
   assert.equal(config.newArchEnabled, true);
+  assert.equal(config.icon, "./assets/ido-app-icon-v1.png");
   assert.equal(config.jsEngine, "hermes");
   assert.deepEqual(config.plugins, [["expo-secure-store", { configureAndroidBackup: true }]]);
   assert.deepEqual(config.extra.publicRuntime.nativeCapabilitiesEnabled, ["secure-credential-storage"]);
@@ -31,6 +32,11 @@ for (const config of configs) {
     assert.equal(serialized.includes(forbidden), false, `public config contains forbidden key: ${forbidden}`);
   }
 }
+const appIcon = fs.readFileSync(path.join(root, configs[0].icon));
+assert.equal(appIcon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "app icon must be PNG");
+assert.equal(appIcon.readUInt32BE(16), appIcon.readUInt32BE(20), "app icon must be square");
+assert.ok(appIcon.readUInt32BE(16) >= 1024, "app icon must cover iOS's largest generated size");
+assert.equal(appIcon[25], 2, "approved app icon must remain opaque RGB");
 assert.throws(() => createConfig({ ...base, MOBILE_ENV: "" }), /MOBILE_ENV must be one of/);
 assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production", MOBILE_IOS_BUNDLE_ID: "com.example.spike.mobile" }), /must not reuse/);
 assert.equal(fs.existsSync(path.join(root, "ios")), false);
