@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -14,7 +14,7 @@ export function StudioProductMiniCard({ visible, products, onClose, onOpenProduc
   const reduced = useReducedMotion();
   const viewport = useWindowDimensions();
   const layout = resolveMobileLayoutPolicy(viewport);
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
   const [rendered, setRendered] = useState(visible);
   const copy = createStudioOverlays.products;
   useEffect(() => {

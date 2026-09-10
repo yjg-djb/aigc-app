@@ -1,4 +1,5 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
+import type { ReactNode } from "react";
 import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -33,9 +34,10 @@ type PickerProps = {
   onSelectSubject: (id: string) => void;
   onSelectScene: (scene: string) => void;
   onSelectSource: (source: "system" | "self") => void;
+  liveSettings?: ReactNode;
 };
 
-export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onClose, onSelectSubject, onSelectScene, onSelectSource }: PickerProps) {
+export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onClose, onSelectSubject, onSelectScene, onSelectSource, liveSettings }: PickerProps) {
   const reducedMotion = useReducedMotion();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   return (
@@ -52,16 +54,16 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
             <Pressable accessibilityRole="button" accessibilityLabel="关闭" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><AppIcon color={colors.secondaryInk} name="close" size={16} /></Pressable>
           </View>
 
-          <View style={styles.sourceTabs}>
+          {!liveSettings ? <View style={styles.sourceTabs}>
             {(["system", "self"] as const).map((item) => (
               <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: sourceMode === item }} onPress={() => onSelectSource(item)} style={[styles.sourceTab, sourceMode === item && styles.sourceTabActive]}>
                 <Text style={[styles.sourceTabText, sourceMode === item && styles.sourceTabTextActive]}>{item === "system" ? "系统模特" : "本人照片"}</Text>
               </Pressable>
             ))}
-          </View>
+          </View> : null}
 
           <ScrollView showsVerticalScrollIndicator={false} style={styles.pickerScroll}>
-              <View style={styles.subjectGrid}>
+            {liveSettings ?? <><View style={styles.subjectGrid}>
                 {studioSubjects.map((subject) => (
                   <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected: subject.id === subjectId }} onPress={() => onSelectSubject(subject.id)} style={[styles.subjectCard, subject.id === subjectId && styles.subjectCardActive]}>
                     <Image source={subject.source} resizeMode="cover" style={styles.subjectImage} />
@@ -79,7 +81,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
                   {item === scene ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}
                 </Pressable>
               ))}
-            </View>
+            </View></>}
           </ScrollView>
 
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.applyButton}><Text style={styles.applyText}>应用并返回预览</Text></Pressable>

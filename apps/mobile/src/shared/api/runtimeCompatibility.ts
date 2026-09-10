@@ -11,4 +11,7 @@ export const MOBILE_RUNTIME_COMPATIBILITY = Object.freeze({
 export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   "0093_ai_generation_job_state_authority",
   "0102_ai_private_storage_identity_candidate",
+  // Cross-end companion HTTP/account/owned-work contracts: agent-app-api-postgres.test.ts.
+  "0115_agent_app_draft_candidate",
+  "0116_oss_private_storage_candidate",
 ] as const);

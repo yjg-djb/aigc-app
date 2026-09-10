@@ -18,6 +18,7 @@ import { useNotificationCenter } from "../src/features/profile/useNotificationCe
 import { usePublicContentFeed } from "../src/features/content/usePublicContentFeed";
 import { useMarketCatalog } from "../src/features/market/useMarketCatalog";
 import { useOwnedContentPublications } from "../src/features/publication/useOwnedContentPublications";
+import { MobileApiError } from "../src/platform/network/apiError";
 
 const binding = "synthetic-session-account-A", id = "80000000-0000-4000-8000-000000000023";
 const time = "2026-09-06T00:00:00.000Z";
@@ -136,6 +137,20 @@ it("hides profile private reads, aborts them, and rereads authority without a wr
   focused = true; hook.rerender(); await flush();
   expect(transport.requestWithMetadata).toHaveBeenCalledTimes(count + 2);
   expect(transport.requestWithMetadata.mock.calls.every(([, options]) => !options.method || options.method === "GET")).toBe(true);
+});
+
+it("retries a rejected owned-works read with the existing session and retains server request evidence", async () => {
+  transport.requestWithMetadata.mockRejectedValueOnce(new MobileApiError({ kind: "authentication", status: 401,
+    code: "AUTHENTICATION_REQUIRED", message: "请先登录后再继续。", traceId: "trace-rejected", requestId: "request-rejected" }))
+    .mockResolvedValue(metadata({ items: [], next_cursor: null }));
+  const hook = renderHook(() => useOwnedContentPublications(), { wrapper }); await flush();
+  expect(hook.result.current.state).toMatchObject({ status: "authentication-required", traceId: "trace-rejected", requestId: "request-rejected" });
+  act(() => hook.result.current.retry()); await flush();
+  expect(hook.result.current.state.status).toBe("empty");
+  expect(transport.session.status).toBe("authenticated");
+  expect(transport.session.sessionBinding).toBe(binding);
+  expect(transport.requestWithMetadata).toHaveBeenCalledTimes(2);
+  expect(transport.requestWithMetadata.mock.calls.every(([path, options]) => path.startsWith("/api/content/publications/mine?") && options.auth === "required" && (!options.method || options.method === "GET"))).toBe(true);
 });
 
 for (const [name, useRead] of [

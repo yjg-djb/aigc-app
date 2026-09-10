@@ -1,7 +1,6 @@
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
-import type { OwnedContentPublication } from "../../shared/content/ownedContentTypes.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
@@ -22,8 +21,18 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
   if (state.status === "loading") return <View accessibilityLiveRegion="polite" style={styles.state}><ActivityIndicator accessibilityLabel={copy.loadingLabel} color={colors.info} /><Text style={styles.stateText}>{copy.loading}</Text></View>;
   if (state.status === "authentication-required" || state.status === "offline" || state.status === "error") {
     const signIn = state.status === "authentication-required";
-    const reverify = signIn && sessionAuthenticated;
-    return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{reverify ? copy.verifyTitle : signIn ? copy.signInTitle : state.status === "offline" ? copy.offline : copy.errorTitle}</Text><Text style={styles.stateText}>{reverify ? copy.verifyBody : state.message}</Text><Text selectable style={styles.meta}>{copy.errorCode}：{state.code}{state.traceId ? ` · ${copy.traceId}：${state.traceId}` : ""}</Text><Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={signIn ? onSignIn : onRetry} style={({ pressed }) => [styles.action, busy && styles.disabled, pressed && !busy && styles.pressed]}><Text style={styles.actionText}>{reverify ? copy.verify : signIn ? copy.signIn : copy.retry}</Text></Pressable></View>;
+    const sessionReadFailed = signIn && sessionAuthenticated;
+    return (
+      <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}>
+        <Text accessibilityRole="header" style={styles.stateTitle}>{sessionReadFailed ? copy.sessionReadTitle : signIn ? copy.signInTitle : state.status === "offline" ? copy.offline : copy.errorTitle}</Text>
+        <Text style={styles.stateText}>{sessionReadFailed ? copy.sessionReadBody : state.message}</Text>
+        <Text selectable style={styles.meta}>{copy.errorCode}：{state.code}{state.traceId ? ` · ${copy.traceId}：${state.traceId}` : ""}{state.requestId ? ` · ${copy.requestId}：${state.requestId}` : ""}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={signIn && !sessionReadFailed ? onSignIn : onRetry} style={({ pressed }) => [styles.action, busy && styles.disabled, pressed && !busy && styles.pressed]}>
+          <Text style={styles.actionText}>{sessionReadFailed ? copy.reread : signIn ? copy.signIn : copy.retry}</Text>
+        </Pressable>
+        {sessionReadFailed ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={onSignIn} style={({ pressed }) => [styles.secondaryAction, busy && styles.disabled, pressed && !busy && styles.pressed]}><Text style={styles.secondaryActionText}>{copy.signInAgain}</Text></Pressable> : null}
+      </View>
+    );
   }
   if (state.status === "empty") return <View style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{copy.emptyTitle}</Text><Text style={styles.stateText}>{copy.emptyBody}</Text><Pressable accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{copy.create}</Text></Pressable></View>;
   const filteredItems = filter ? state.items.filter(work => filter === "creation" ? work.kind === "design" || work.kind === "product" : work.kind === "scene" || work.kind === "video") : state.items;
@@ -69,6 +78,8 @@ const styles = StyleSheet.create({
   stateText: { ...typography.small, color: colors.secondaryInk, textAlign: "center" },
   action: { minWidth: 96, minHeight: 48, borderRadius: radii.md, backgroundColor: colors.ink, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
   actionText: { ...typography.label, color: colors.inverse },
+  secondaryAction: { minWidth: 96, minHeight: 48, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
+  secondaryActionText: { ...typography.label, color: colors.secondaryInk },
   disabled: { opacity: 0.38 },
   pressed: { opacity: 0.72 },
 });

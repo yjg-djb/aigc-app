@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { createStudioOverlays as copy } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -11,7 +11,7 @@ export type CreateAngle = (typeof createAngles)[number];
 export function CreateAngleRail({ open, selected, onToggle, onSelect }: {
   open: boolean; selected: CreateAngle; onToggle: () => void; onSelect: (angle: CreateAngle) => void;
 }) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
   const reducedMotion = useReducedMotion();
   useEffect(() => {
     const animation = Animated.timing(progress, { toValue: open ? 1 : 0, duration: reducedMotion ? 0 : motion.quickFeedback, useNativeDriver: true });

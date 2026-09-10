@@ -1,4 +1,6 @@
 import { createElement, type ReactNode } from "react";
+import type { PanResponderCallbacks } from "react-native";
+export const PanResponder = { create: (callbacks: PanResponderCallbacks) => ({ panHandlers: {}, callbacks }) };
 export const nativeEvents = {
   url: null as null | ((event: { url: string }) => void),
   back: null as null | (() => boolean),
@@ -28,6 +30,7 @@ export const keyboardListeners = new Map<string, Set<() => void>>();
 export const Keyboard = {
   visible: false,
   isVisible() { return this.visible; },
+  dismiss() { emitKeyboard(false); },
   addListener(name: string, callback: () => void) {
     const listeners = keyboardListeners.get(name) ?? new Set<() => void>();
     keyboardListeners.set(name, listeners); listeners.add(callback);

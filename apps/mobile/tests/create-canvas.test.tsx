@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { zhCN } from "../src/shared/messages/zh-CN";
 import { agentWorkspaceCopy as agentCopy } from "../src/shared/messages/agentWorkspace";
+import { aiCanvasCopy } from "../src/shared/messages/aiCanvas";
 
 const state = vi.hoisted(() => {
   // Metro's bundled static assets are inert numbers in this DOM-only native boundary.
@@ -84,7 +85,7 @@ it("keeps the canvas browsable and redirects a signed-out save action to login",
   expect(view.getByRole("img", { name: zhCN.createCanvas.localReference })).toBeDefined();
   expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
   expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.openWorkspace }));
+  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
   expect(account).toHaveBeenCalledTimes(1);
   expect(complete).not.toHaveBeenCalled();
   expect(state.request).not.toHaveBeenCalled();
@@ -101,7 +102,7 @@ it("asks for login before a visitor writes a draft so authentication cannot disc
   expect(state.write).not.toHaveBeenCalled();
 });
 
-it("keeps submitted text while opening the Agent workspace without automatic generation", async () => {
+it("keeps the original canvas and description when service connection fails", async () => {
   state.status = "authenticated"; state.binding = "synthetic-session-account-A";
   const complete = vi.fn();
   const view = render(<CreateScreen onComplete={complete} onOpenAccount={() => undefined} />);
@@ -109,9 +110,7 @@ it("keeps submitted text while opening the Agent workspace without automatic gen
   fireEvent.click(view.getByRole("button", { name: prompt }));
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
   fireEvent.click(view.getByRole("button", { name: "发送给 AI" }));
-  expect(view.getByText(agentCopy.title.creative)).toBeDefined();
-  expect(view.getByText(agentCopy.loading)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: agentCopy.back }));
+  expect(view.queryByText(agentCopy.title.creative)).toBeNull();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
   expect(view.queryByText("选择一个设计方向")).toBeNull();
@@ -120,19 +119,18 @@ it("keeps submitted text while opening the Agent workspace without automatic gen
   expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET"]);
 });
 
-it("opens task tools only by explicit navigation, returns with input intact, and clears it on account change", () => {
+it("never opens task tools and clears canvas input on account change", () => {
   state.status = "authenticated"; state.binding = "synthetic-session-account-A";
   const props = { onComplete: () => undefined, onOpenAccount: () => undefined };
   const view = render(<CreateScreen {...props} />);
   fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "仅属于 A 的描述" } });
-  fireEvent.click(view.getAllByRole("button", { name: zhCN.createCanvas.openWorkspace })[0]!);
-  expect(view.getByText(agentCopy.title.creative)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: agentCopy.back }));
+  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
+  expect(view.queryByText(agentCopy.title.creative)).toBeNull();
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("仅属于 A 的描述");
   state.status = "authenticated"; state.binding = "synthetic-session-account-B";
   view.rerender(<CreateScreen {...props} />);
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
-  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET"]);
+  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET"]);
 });
 
 it("uses clearly local references without presenting store or owned-work inventory as server content", () => {

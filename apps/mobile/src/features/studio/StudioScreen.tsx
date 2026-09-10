@@ -13,12 +13,15 @@ import { MatchedProductsSheet, type MatchedProduct, StudioPreviewPicker, studioS
 import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
 import { StudioProductMiniCard } from "./StudioProductMiniCard";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
-import { AgentWorkspaceScreen } from "../agents/AgentWorkspaceScreen.tsx";
-import { creationUsesLocalPreview } from "../create/aiTaskPresentation.ts";
+import { creationUsesLocalPreview, resolveAiTaskSession } from "../create/aiTaskPresentation.ts";
+import { useAgentWorkspace, canvasPending } from "../agents/useAgentWorkspace.ts";
+import { useCanvasImage } from "../agents/useCanvasImage.ts";
+import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
+import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { agentWorkspaceCopy } from "../../shared/messages/agentWorkspace.ts";
+import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -50,7 +53,23 @@ export function StudioScreen(props: StudioProps) {
 }
 function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, source }: StudioProps) {
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
-  const [workspaceOpen, setWorkspaceOpen] = useState(Boolean(source) && !localPreview);
+  const session = useMobileSession();
+  const boundary = resolveAiTaskSession(session);
+  const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
+  const [designId, setDesignId] = useState<string | null>(source?.id ?? null);
+  const [liveModelId, setLiveModelId] = useState<string | null | undefined>();
+  const [outputId, setOutputId] = useState<string | null>(null);
+  const [liveScene, setLiveScene] = useState<string>(aiCopy.defaultScene);
+  const designs = live.history.filter(task => task.agent === "creative" && task.state === "completed" && task.design);
+  const selectedDesign = designs.find(task => task.id === designId) ?? designs[0] ?? null;
+  const modelId = liveModelId === undefined ? live.models[0]?.id ?? null : liveModelId;
+  const selectedModel = live.models.find(model => model.id === modelId);
+  const liveBusy = live.loading || live.busy || canvasPending(live.task);
+  const shownTask = canvasPending(live.task) || live.task?.projectId === selectedDesign?.projectId ? live.task : null;
+  const output = shownTask?.assets.find(asset => asset.id === outputId) ?? shownTask?.assets[0];
+  const result = useCanvasImage(live.client, shownTask, output?.id);
+  const modelPreview = useCanvasImage(!shownTask ? live.client : null, undefined, undefined, selectedModel);
+  const liveImage = result.preview ?? modelPreview.preview;
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
@@ -124,7 +143,15 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     });
   };
   const generate = () => {
-    if (!localPreview) { setWorkspaceOpen(true); return; }
+    if (!localPreview) {
+      if (session.status !== "authenticated") { onOpenAccount(); return; }
+      if (boundary.status !== "ready") { flash(boundary.body); return; }
+      if (liveBusy) return;
+      if (!selectedDesign) { flash(aiCopy.noDesign); return; }
+      if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
+      void live.generateDisplay(selectedDesign, modelId, liveScene);
+      return;
+    }
     if (!primaryWork || generationState === "generating") return;
     if (sourceMode === "self") {
       setGenerationState("error");
@@ -150,23 +177,20 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const angleLabel = displayAngle === "front" ? "正面" : displayAngle === "side" ? "侧面" : "背面";
 
-  if (workspaceOpen) return <AgentWorkspaceScreen agent="display" onOpenAccount={onOpenAccount} onCreate={onCreate}
-    source={source} onBack={() => setWorkspaceOpen(false)} />;
-
   return (
     <View style={styles.screen}>
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        <Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
+        {localPreview ? <><Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
         <View style={styles.heroBackdropTint} />
         <Image source={heroSource} resizeMode="cover" style={styles.heroImage} />
-        <View style={styles.heroShade} />
+        <View style={styles.heroShade} /></> : liveImage ? <Image accessibilityLabel={shownTask ? aiCopy.result : aiCopy.model} source={{ uri: liveImage.dataUri }} resizeMode="contain" style={styles.heroImage} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
           <View style={styles.heroTopActions}>
             {generationState === "generated" ? <CanvasActionButton label={`360度旋转，当前${angleLabel}`} onPress={rotate} icon="eye" /> : null}
-            <CanvasActionButton label="分享当前预览" onPress={() => setShareVisible(true)} icon="share" />
+            {localPreview ? <CanvasActionButton label="分享当前预览" onPress={() => setShareVisible(true)} icon="share" /> : null}
           </View>
         </View>
         {generationState === "generated" ? (
@@ -181,10 +205,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
+          {localPreview ? <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${previewWorks.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone, generationState === "generating" && styles.matchBadgeLoading]}>
               <Text style={styles.matchBadgeText}>{generationState === "generating" ? "↻" : previewWorks.length}</Text>
-            </View>}><Image source={primaryWork?.source} style={styles.matchImage} /></CanvasActionButton>
-          <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : undefined} label={!localPreview ? agentWorkspaceCopy.openDisplay : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={generationState === "generating"} onPress={generate} icon="wand" />
+            </View>}><Image source={primaryWork?.source} style={styles.matchImage} /></CanvasActionButton> : <View style={styles.liveOutputs}>{shownTask?.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => setOutputId(asset.id)} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View>}
+          <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : undefined} label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} disabled={localPreview ? generationState === "generating" : boundary.status === "ready" && liveBusy} onPress={generate} icon="wand" />
         </View>
       <StudioProductMiniCard
         visible={miniCardOpen}
@@ -195,7 +219,16 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </View>
 
 
-      <View accessibilityRole="tablist" style={styles.tabs}>
+      {!localPreview ? <>
+        {boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy} error={live.error} task={shownTask} uncertain={live.submissionUnconfirmed} onReload={live.refresh} /> : null}
+        {result.error || modelPreview.error ? <Pressable accessibilityRole="button" onPress={result.error ? result.retry : modelPreview.retry} style={styles.liveOutput}><Text style={styles.liveCaption}>{result.error ?? modelPreview.error}</Text></Pressable> : null}
+        {live.submissionUnconfirmed ? <Text style={styles.liveCaption}>{aiCopy.savedDraft}</Text> : null}
+        {live.terms ? <Text style={styles.liveCaption}>{aiCopy.price(live.terms.display.credits)}</Text> : null}
+        <CanvasDisplayControls client={live.client} designs={designs} selectedDesign={selectedDesign} onSelectDesign={setDesignId}
+          disabled={boundary.status === "ready" && liveBusy}
+          moreWorks={live.historyAfter ? () => { void live.more("history"); } : undefined}
+          onCreate={onCreate} />
+      </> : <><View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
             <Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>
@@ -233,10 +266,12 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             </Pressable>
           );
         }}
-      />
+      /></>}
 
       <StudioPreviewPicker
         visible={pickerOpen}
+        liveSettings={!localPreview ? <CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={setLiveModelId} scene={liveScene} onScene={setLiveScene}
+          disabled={boundary.status === "ready" && liveBusy} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} /> : undefined}
         subjectId={subjectId}
         scene={scene}
         sourceMode={sourceMode}
@@ -274,6 +309,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 }
 
 const styles = StyleSheet.create({
+  liveCaption: { ...typography.small, color: colors.ink, flexShrink: 1, backgroundColor: colors.glass, borderRadius: radii.md, padding: spacing.xxs },
+  liveOutputs: { flexDirection: "row", flexWrap: "wrap", flex: 1, gap: spacing.xxs },
+  liveOutput: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xxs },
   screen: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, backgroundColor: colors.canvas },
   hero: { flexShrink: 0, borderRadius: radii.xl, overflow: "hidden", padding: spacing.xs, justifyContent: "space-between", backgroundColor: "#BFC0C4", ...shadows.card },
   heroBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.5, transform: [{ scale: 1.14 }] },

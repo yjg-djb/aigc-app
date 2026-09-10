@@ -1,4 +1,6 @@
 export const agentWorkspaceCopy = {
+  attributeLabels: { material: "材质", tone: "主配色", accent: "点缀色", size: "尺码", engraving: "定制文字", position: "图案位置" },
+  textReference: "文字风格参考（未附图片）",
   workspace: "草稿与任务", openDisplay: "制作 AI 展示图", stylePreview: "样式预览", previewTabs: ["样式参考", "搭配参考", "购物车"],
   title: { creative: "AI 创作", display: "AI 展示" },
   intro: { creative: "描述你的设计，生成后确认一个版本，再制作展示图。", display: "选择已完成的设计，确认后由展示 Agent 制作模特和场景图片。" },

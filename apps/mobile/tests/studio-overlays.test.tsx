@@ -23,7 +23,7 @@ vi.mock("react-native", async importOriginal => {
 import { StudioScreen } from "../src/features/studio/StudioScreen";
 import { createStudioOverlays as copy } from "../src/shared/messages/createStudioOverlays.zh-CN";
 import { agentWorkspaceCopy } from "../src/shared/messages/agentWorkspace";
-import { nativeEvents } from "./native-test-boundary";
+import { aiCanvasCopy } from "../src/shared/messages/aiCanvas";
 beforeEach(() => { agent.configured = false; agent.binding = "synthetic-session-account-A"; agent.request.mockReset(); });
 afterEach(cleanup);
 
@@ -81,22 +81,18 @@ it("shows the selected product mini card before explicit product actions and kee
   expect(add).not.toHaveBeenCalled();
 });
 
-it("retains the canvas until explicit Agent entry, reports the live gate and clears the workspace on account change", async () => {
+it("reports an unavailable live service on the studio canvas without navigating or generating", async () => {
   agent.configured = true;
   agent.request.mockRejectedValue({ kind: "server", code: "AI_REAL_USER_TRAFFIC_DISABLED", status: 503 });
   const props = { cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
   const view = render(<StudioScreen {...props} />);
   expect(view.getByRole("button", { name: "切换数字人" })).toBeDefined();
-  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
-  expect(agent.request).not.toHaveBeenCalled();
-  fireEvent.click(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay }));
   await act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
   expect(view.getByText(agentWorkspaceCopy.error.serviceDisabled)).toBeDefined();
   expect(agent.request.mock.calls.map(call => call[1].method)).toEqual(["GET"]);
-  act(() => { expect(nativeEvents.back?.()).toBe(true); });
-  expect(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay })).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay }));
+  expect(view.getByRole("button", { name: aiCanvasCopy.generate })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
   agent.binding = "synthetic-session-account-B"; view.rerender(<StudioScreen {...props} />);
-  expect(view.getByRole("button", { name: agentWorkspaceCopy.openDisplay })).toBeDefined();
+  expect(view.getByRole("button", { name: aiCanvasCopy.generate })).toBeDefined();
   expect(agent.request.mock.calls.every(call => call[1].method === "GET")).toBe(true);
 });

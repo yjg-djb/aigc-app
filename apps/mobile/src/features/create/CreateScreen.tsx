@@ -4,8 +4,12 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, use
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import { creationUsesLocalPreview } from "./aiTaskPresentation.ts";
-import { ConnectedCreateScreen } from "./ConnectedCreateScreen.tsx";
+import { creationUsesLocalPreview, resolveAiTaskSession } from "./aiTaskPresentation.ts";
+import { useAgentWorkspace, canvasPending } from "../agents/useAgentWorkspace.ts";
+import { useCanvasImage } from "../agents/useCanvasImage.ts";
+import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
+import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
+import { creativeCanvasConstraints } from "./creativeCanvasInput.ts";
 import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
@@ -48,14 +52,17 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
+export function CreateScreen({ onComplete, onOpenAccount, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
-  return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
+  return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} />;
 }
 
-function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
+function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const boundary = resolveAiTaskSession(session);
+  const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
+  const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
+  const liveBusy = live.loading || live.busy || canvasPending(live.task);
   const keyboardVisible = useKeyboardVisible();
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
@@ -89,7 +96,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
   const [composerHeight, setComposerHeight] = useState(112);
   const previewSize = keyboardVisible ? restCanvas : { width: viewport.width - 16, height: heroHeight };
   const quickStarts = useMemo(() => copy.quickPrompts, []);
-  const canDismissComposer = keyboardVisible && panel === null && !templatePickerOpen && !workspaceOpen;
+  const canDismissComposer = keyboardVisible && panel === null && !templatePickerOpen;
   const keyboardDismiss = useCreationKeyboardDismiss(canDismissComposer);
 
   const showNotice = (message: string) => {
@@ -114,11 +121,13 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
 
   const submitPrompt = (override?: string) => {
     const text = (override ?? prompt).trim();
-    if (!text || generating) return;
+    if ((!text && !live.submissionUnconfirmed) || generating) return;
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       setPrompt(text);
-      setWorkspaceOpen(true);
+      if (boundary.status !== "ready") { showNotice(boundary.body); return; }
+      if (liveBusy) return;
+      void live.generateCreative(text, referenceSelected ? selectedTemplate.productType : "", creativeCanvasConstraints(attributes, referenceSelected ? selectedTemplate.title : ""));
       return;
     }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
@@ -166,16 +175,14 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
 
   const completeCreation = () => {
     if (!localPreview && session.status !== "authenticated") { onOpenAccount(); return; }
-    if (!localPreview) { setWorkspaceOpen(true); return; }
+    if (!localPreview) { if (!prompt.trim() && !live.submissionUnconfirmed) { showNotice(aiCopy.descriptionRequired); return; } submitPrompt(); return; }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
   };
 
   const refreshBudget = () => {
-    showNotice(localPreview ? "AI 额度尚未接入账号服务" : canvasCopy.budgetUnavailable);
+    showNotice(localPreview ? "AI 额度尚未接入账号服务" : live.terms ? aiCopy.price(live.terms.creative.credits) : canvasCopy.budgetUnavailable);
   };
-
-  if (workspaceOpen) return <ConnectedCreateScreen onOpenAccount={onOpenAccount} onDisplay={onDisplay} onBack={() => setWorkspaceOpen(false)} canvasDraft={{ name: referenceSelected ? selectedTemplate.title : "", productType: referenceSelected ? selectedTemplate.productType : "", prompt }} />;
 
   return (
     <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss}
@@ -184,13 +191,13 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={[styles.hero, !localPreview && styles.liveHero]}>
-          {localPreview || referenceSelected ? <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></> : null}
+          {result.preview ? <Image accessibilityLabel={aiCopy.design} source={{ uri: result.preview.dataUri }} resizeMode="contain" style={styles.heroImage} /> : localPreview || referenceSelected && !live.task ? <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></> : null}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CanvasActionButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} icon="check" />
+            <CanvasActionButton label={localPreview ? "完成创作" : live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate} disabled={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon={localPreview ? "check" : "wand"} />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
@@ -200,6 +207,13 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
           </View>
         </CreateCanvasPreview>
+
+        {!keyboardVisible && !localPreview && boundary.status === "ready" ? <>
+          <CanvasGenerationStatus loading={live.loading} busy={live.busy} error={live.error} task={live.task} uncertain={live.submissionUnconfirmed} onReload={live.refresh} />
+          {result.loading ? <Text style={styles.liveText}>{aiCopy.imageLoading}</Text> : null}
+          {result.error ? <Pressable accessibilityRole="button" onPress={result.retry} style={styles.liveRetry}><Text style={styles.liveText}>{result.error}</Text></Pressable> : null}
+          {live.submissionUnconfirmed ? <Text style={styles.liveText}>{aiCopy.savedDraft}</Text> : null}
+        </> : null}
 
         <CreateConversation
           composing={keyboardVisible}
@@ -217,8 +231,9 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
           appliedItemId={appliedItemId}
           quotedItem={quotedItem}
           referenceName={referenceName}
-          generating={generating}
-          stageLabel={stageLabel}
+          generating={localPreview ? generating : boundary.status === "ready" && liveBusy}
+          stageLabel={localPreview ? stageLabel : aiCopy.processing}
+          generationCredits={localPreview ? undefined : live.terms?.creative.credits}
           onEditDesigner={() => setPanel("designer")}
           onBudgetRefresh={refreshBudget}
           onPromptChange={setPrompt}
@@ -254,6 +269,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
 }
 
 const styles = StyleSheet.create({
+  liveText: { ...typography.small, color: colors.secondaryInk },
+  liveRetry: { minHeight: touchTargets.minimum, justifyContent: "center" },
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs, gap: spacing.xs },
   hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between", ...shadows.card },

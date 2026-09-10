@@ -5,6 +5,7 @@ import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { zhCN } from "../../shared/messages/zh-CN";
+import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
 
 export type CreateConcept = {
   id: string;
@@ -37,6 +38,7 @@ type Props = {
   referenceName: string;
   generating: boolean;
   stageLabel: string;
+  generationCredits?: number;
   onEditDesigner: () => void;
   onBudgetRefresh: () => void;
   onPromptChange: (value: string) => void;
@@ -92,6 +94,7 @@ export function CreateConversation({
   referenceName,
   generating,
   stageLabel,
+  generationCredits,
   onEditDesigner,
   onBudgetRefresh,
   onPromptChange,
@@ -113,8 +116,8 @@ export function CreateConversation({
           <Text numberOfLines={1} style={styles.identityName}>{designerName}</Text>
           <FigmaIcon name="pen" size={14} />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="AI 额度尚未接入账号服务" onPress={onBudgetRefresh} style={styles.budgetPill}>
-          <View style={styles.budgetBadge}><Text style={styles.budgetText}>AI 额度 —</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={generationCredits === undefined ? "AI 额度尚未接入账号服务" : aiCanvasCopy.price(generationCredits)} onPress={onBudgetRefresh} style={styles.budgetPill}>
+          <View style={styles.budgetBadge}><Text style={styles.budgetText}>{generationCredits === undefined ? "AI 额度 —" : aiCanvasCopy.price(generationCredits)}</Text></View>
         </Pressable>
       </View>
 

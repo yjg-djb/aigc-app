@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Animated, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { motion, spacing } from "../../shared/theme/tokens";
@@ -15,7 +15,7 @@ export function CreateCanvasPreview({ children, width, height, availableHeight, 
 }) {
   const reducedMotion = useReducedMotion();
   const target = resolveCreatePreviewSize(width, height, availableHeight, composerHeight, editing);
-  const animatedHeight = useRef(new Animated.Value(height)).current;
+  const [animatedHeight] = useState(() => new Animated.Value(height));
   useEffect(() => {
     const animation = Animated.timing(animatedHeight, { toValue: target.height, duration: reducedMotion ? 0 : motion.standardNavigation, useNativeDriver: false });
     animation.start();

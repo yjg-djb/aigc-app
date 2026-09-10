@@ -14,6 +14,7 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession:
 }) }));
 import { ConnectedCreateScreen } from "../src/features/create/ConnectedCreateScreen";
 import { AgentWorkspaceScreen } from "../src/features/agents/AgentWorkspaceScreen";
+import { creativeCanvasConstraints } from "../src/features/create/creativeCanvasInput";
 
 const uuid = (n: number) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const terms = { creative: { priceVersion: "creative-v1", credits: 1, dispatchTtlSeconds: 300, undeliveredPolicy: "release_undelivered_v1" as const },
@@ -76,12 +77,35 @@ const writes = () => harness.request.mock.calls.filter(call => call[1].method ==
 beforeEach(() => { vi.useFakeTimers(); AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+it("restores saved canvas attributes without substituting current canvas choices or posting again", async () => {
+  const h = setup();
+  const constraints = creativeCanvasConstraints({material:"轻量棉",tone:"雾灰",accent:"冷白",size:"L",engraving:"",position:"袖口"}, "");
+  expect(constraints).toContain("图案位置：袖口");
+  expect(constraints.some(value => value.includes("定制文字") || value.includes("风格参考"))).toBe(false);
+  const view = render(<ConnectedCreateScreen onOpenAccount={() => undefined} canvasDraft={{name:"",prompt:"宽松外套",productType:"外套",constraints}} />);
+  await flush(); fireEvent.click(view.getByRole("button", {name:copy.save})); await flush();
+  const id = [...h.drafts.keys()][0]!;
+  view.unmount();
+  const restored = render(<ConnectedCreateScreen onOpenAccount={() => undefined} canvasDraft={{name:"",prompt:"不同的新想法",productType:"",constraints:["材质：尼龙"]}} />);
+  await flush();
+  fireEvent.click(restored.getByRole("button", {name:`${copy.openDraft} · ${id.slice(0,8)}`})); await flush();
+  expect(restored.getByText(/材质：轻量棉/)).toBeDefined();
+  expect(restored.queryByText(/材质：尼龙/)).toBeNull();
+  expect(writes()).toHaveLength(1);
+});
+
 it("runs creation, design confirmation, independent display generation and history recovery through the actual screens and SDK", async () => {
   const h = setup(), onDisplay = vi.fn();
-  const view = render(<ConnectedCreateScreen onOpenAccount={() => undefined} onDisplay={onDisplay} canvasDraft={{ name: "", prompt: "蓝色外套", productType: "服装" }} />);
+  const constraints = creativeCanvasConstraints({material:"尼龙",tone:"蓝色",accent:"银色",size:"M",engraving:"IDO",position:"胸前"}, "机能外套");
+  const view = render(<ConnectedCreateScreen onOpenAccount={() => undefined} onDisplay={onDisplay} canvasDraft={{ name: "", prompt: "蓝色外套", productType: "服装", constraints }} />);
   await flush(); expect((view.getByLabelText(copy.prompt) as HTMLInputElement).value).toBe("蓝色外套"); expect(writes()).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: copy.save })); await flush();
   expect(h.drafts.size).toBe(1); expect(h.tasks.size).toBe(0);
+  const saved = [...h.drafts.values()][0]!.command;
+  expect(saved.agent).toBe("creative");
+  if (saved.agent !== "creative") throw Error("expected creative draft");
+  expect(saved.body.input.constraints).toEqual(["材质：尼龙", "主配色：蓝色", "点缀色：银色", "尺码：M", "定制文字：IDO", "图案位置：胸前", "文字风格参考（未附图片）：机能外套"]);
+  expect(view.getByText(/材质：尼龙/)).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: copy.submit })); fireEvent.click(view.getByRole("button", { name: copy.submit })); await flush();
   const creativeId = [...h.tasks.keys()][0]!; expect(h.tasks.size).toBe(1); expect(writes().filter(call => call[0].endsWith("/submit"))).toHaveLength(1);
   h.complete(creativeId); await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();

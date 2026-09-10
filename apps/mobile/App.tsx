@@ -28,7 +28,6 @@ import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
 import { ProfileScreen } from "./src/features/profile/ProfileScreen";
 import { ProfileDestinations } from "./src/features/profile/ProfileDestinations";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
-import type { TaskReference } from "./src/shared/ai/agentClient/index.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
 import { popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack } from "./src/platform/navigation/consumerNavigationStack";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
@@ -103,7 +102,6 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const keyboardVisible = useKeyboardVisible();
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [creationReference, setCreationReference] = useState<CreateTemplate>();
-  const [displaySource, setDisplaySource] = useState<{ binding: string | null; reference: TaskReference } | null>(null);
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
     mobileApiConfiguration.status === "configured" ? [] : [...initialCartProductIds]
@@ -397,12 +395,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create"
-      ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
-          onDisplay={reference => { setDisplaySource({ binding: session.sessionBinding, reference }); navigateEntry("studio"); }} />
+      ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount} />
       : activeEntry === "studio"
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
-            onOpenAccount={openAccount} onCreate={() => navigateEntry("create")}
-            source={displaySource?.binding === session.sessionBinding ? displaySource?.reference : undefined} />
+            onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} />
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
           : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab}

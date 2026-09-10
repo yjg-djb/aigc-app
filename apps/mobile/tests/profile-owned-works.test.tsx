@@ -20,17 +20,28 @@ const cover = "https://staging.fcztcx.com/mobile-candidate/static/wardrobe-v1/sk
 const authority = { requestId: "owned-works-fixture", traceId: null };
 const copy = zhCN.profileWorks;
 
-it("distinguishes a rejected works session from a signed-out account and retains the verification action", () => {
+it("rereads works independently of the explicit sign-in action for an existing session", () => {
   const actions = handlers();
-  const state = { status: "authentication-required" as const, message: "请先登录后再继续。", code: "AUTHENTICATION_REQUIRED", traceId: null };
+  const state = { status: "authentication-required" as const, message: "请先登录后再继续。", code: "AUTHENTICATION_REQUIRED", traceId: "trace-rejected", requestId: "request-rejected" };
   const view = render(<ProfileOwnedWorks {...actions} sessionAuthenticated state={state} />);
   expect(view.queryByText(copy.signInTitle)).toBeNull();
-  expect(view.getByText(copy.verifyTitle)).toBeDefined();
+  expect(view.getByText(copy.sessionReadTitle)).toBeDefined();
+  expect(view.getByText(/AUTHENTICATION_REQUIRED.*trace-rejected.*request-rejected/)).toBeDefined();
   expect(view.container.querySelectorAll("img")).toHaveLength(0);
-  fireEvent.click(view.getByRole("button", { name: copy.verify }));
+  fireEvent.click(view.getByRole("button", { name: copy.reread }));
+  expect(actions.onRetry).toHaveBeenCalledTimes(1);
+  expect(actions.onSignIn).not.toHaveBeenCalled();
+  view.rerender(<ProfileOwnedWorks {...actions} sessionAuthenticated busy state={state} />);
+  fireEvent.click(view.getByRole("button", { name: copy.reread }));
+  fireEvent.click(view.getByRole("button", { name: copy.signInAgain }));
+  expect(actions.onRetry).toHaveBeenCalledTimes(1);
+  expect(actions.onSignIn).not.toHaveBeenCalled();
+  view.rerender(<ProfileOwnedWorks {...actions} sessionAuthenticated state={state} />);
+  fireEvent.click(view.getByRole("button", { name: copy.signInAgain }));
   expect(actions.onSignIn).toHaveBeenCalledTimes(1);
   view.rerender(<ProfileOwnedWorks {...actions} state={state} />);
   expect(view.getByText(copy.signInTitle)).toBeDefined();
+  expect(view.queryByRole("button", { name: copy.reread })).toBeNull();
 });
 
 function work(id: string, overrides: Partial<OwnedContentPublication> = {}): OwnedContentPublication {

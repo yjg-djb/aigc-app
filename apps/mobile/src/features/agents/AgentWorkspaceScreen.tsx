@@ -14,16 +14,17 @@ import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 export interface AgentWorkspaceProps {
   readonly agent: AgentKind; readonly onOpenAccount: () => void; readonly onBack?: () => void;
   readonly onCreate?: () => void; readonly onDisplay?: (source: TaskReference) => void;
-  readonly source?: TaskReference; readonly canvasDraft?: { readonly prompt: string; readonly productType: string };
+  readonly source?: TaskReference; readonly canvasDraft?: { readonly prompt: string; readonly productType: string; readonly constraints?: readonly string[] };
 }
 export function AgentWorkspaceScreen(props: AgentWorkspaceProps) {
   const session = useMobileSession(), boundary = resolveAiTaskSession(session);
   const active = useScreenActivity();
+  const onBack = props.onBack;
   useEffect(() => {
-    if (!active || !props.onBack) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => { props.onBack?.(); return true; });
+    if (!active || !onBack) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => { onBack(); return true; });
     return () => subscription.remove();
-  }, [active, props.onBack]);
+  }, [active, onBack]);
   if (mobileApiConfiguration.status !== "configured" || !boundary.binding || session.account?.profile.accountStatus !== "active") {
     return <ScrollView contentContainerStyle={styles.content}>
       <AgentWorkspaceHeader title={copy.title[props.agent]} onBack={props.onBack} />
@@ -81,9 +82,10 @@ export function AgentWorkspace({ binding, ...props }: AgentWorkspaceProps & { re
             editable={!disabled} placeholder={copy.promptPlaceholder} placeholderTextColor={colors.quiet} style={[styles.input, styles.multiline]} />
           <Text style={styles.body}>{copy.product}</Text>
           <TextInput accessibilityLabel={copy.product} value={product} onChangeText={setProduct} maxLength={120} editable={!disabled} style={styles.input} />
+          {props.canvasDraft?.constraints?.length ? <Text style={styles.body}>{props.canvasDraft.constraints.join("\n")}</Text> : null}
           <Text style={styles.small}>{copy.draftHint}</Text>
           {work.terms ? <AgentTermsSummary terms={work.terms.creative} /> : null}
-          <AgentAction label={copy.save} disabled={disabled || !prompt.trim()} onPress={() => void work.saveCreative(prompt, product)} />
+          <AgentAction label={copy.save} disabled={disabled || !prompt.trim()} onPress={() => void work.saveCreative(prompt, product, props.canvasDraft?.constraints)} />
         </View> : null}
         {props.agent === "display" && !work.draft ? work.confirmed ? <View style={styles.card}>
           <Text style={styles.heading}>{copy.source}</Text><Text style={styles.small}>{work.confirmed.source.id}</Text>

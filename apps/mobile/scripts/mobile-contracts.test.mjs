@@ -4648,14 +4648,15 @@ test("requires HTTP 200 and a server Request ID for notification authority reads
 });
 
 test("renders real notification pagination, session fencing, authority rereads, and accessible failures",async()=>{
-  const [profile,controller,view,preferences,repository]=await Promise.all([
+  const [profile,controller,view,preferences,repository,destinations]=await Promise.all([
     readFile(new URL("../src/features/profile/ProfileScreen.tsx",import.meta.url),"utf8"),
     readFile(new URL("../src/features/profile/useNotificationCenter.ts",import.meta.url),"utf8"),
     readFile(new URL("../src/features/profile/ProfileNotifications.tsx",import.meta.url),"utf8"),
     readFile(new URL("../src/features/profile/NotificationPreferencesSwitches.tsx",import.meta.url),"utf8"),
     readFile(new URL("../src/shared/notifications/notificationRepository.ts",import.meta.url),"utf8"),
+    readFile(new URL("../src/features/profile/ProfileDestinations.tsx",import.meta.url),"utf8"),
   ]);
-  assert.match(profile,/<ProfileNotifications controller=\{notificationCenter\}/);assert.match(profile,/<NotificationPreferencesSwitches controller=\{notificationCenter\}/);assert.doesNotMatch(profile,/猫爪银戒已进入制作阶段|SF1234567890/);
+  assert.match(profile,/onOpenDestination\("messages"\)/);assert.match(destinations,/<ProfileNotifications controller=\{notifications\}/);assert.match(profile,/<NotificationPreferencesSwitches controller=\{notificationCenter\}/);assert.doesNotMatch(profile,/猫爪银戒已进入制作阶段|SF1234567890/);
   assert.match(controller,/session\.sessionBinding/);assert.match(controller,/scopeRef\.current/);assert.match(controller,/MAX_LOADED=100/);assert.match(controller,/notifications\.listPage/);assert.match(controller,/notifications\.getPreferences/);assert.match(controller,/pendingRead/);assert.match(controller,/pendingPreferences/);
   assert.match(repository,/requestWithMetadata/);assert.match(repository,/NOTIFICATION_IDEMPOTENCY_RECEIPT_INVALID/);assert.match(repository,/auth:"required"/);
   assert.match(view,/accessibilityLiveRegion="assertive"/);assert.match(view,/Trace ID/);assert.match(view,/onPress=\{controller\.retryRead\}/);assert.match(preferences,/accessibilityRole="switch"/);assert.match(preferences,/重试同一偏好意图/);

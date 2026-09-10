@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, taskReference,
-  type AgentDraft, type AgentKind, type AgentTask, type AgentTerms, type ConfirmedDesign, type SystemModel, type TaskReference } from "../../shared/ai/agentClient/index.ts";
+  type AgentDraft, type AgentKind, type AgentTask, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { agentWorkspaceCopy as copy } from "../../shared/messages/agentWorkspace.ts";
 
 export type AgentWorkspaceClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
@@ -30,16 +30,20 @@ export function agentWorkspaceError(error: unknown): string {
   return copy.error.generic;
 }
 const pending = (task: AgentTask | null) => task && ["queued", "processing", "delivering"].includes(task.state);
+export const canvasPending = (task: AgentTask | null) => !!task && ["queued", "processing", "delivering", "needs_review"].includes(task.state);
 
 /** One visible account view owns read snapshots. Only explicit user actions send mutations. */
-export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference) {
-  const { active, revision: focusRevision, client: transport, isActive } = useScreenRequestGate();
+export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: { canvas?: boolean; enabled?: boolean } = {}) {
+  const canvas = options.canvas === true;
+  const { active, revision: focusRevision, client: transport, isActive } = useScreenRequestGate(options.enabled !== false);
   const [stored, setState] = useState(initial);
   const [revision, setRevision] = useState(0);
   const scopeKey = `${binding}:${agent}:${focusRevision}:${revision}`;
   const state = stored.scopeKey === scopeKey ? stored : initial();
   const lease = useRef<Lease | null>(null);
-  const selected = useRef<TaskReference | null>(source ?? null);
+  const selected = useRef<TaskReference | null>(canvas ? null : source ?? null);
+  // Retain the exact command across lost save/submit receipts and focus changes.
+  const canvasCommand = useRef<CreateCommand | null>(null);
   const readAttempt = useRef(0);
   const update = (patch: Partial<State>) => setState(current => ({ ...current, ...patch }));
   useLayoutEffect(() => {
@@ -59,14 +63,26 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
             : Promise.resolve({ task: null, error: null }),
         ]);
         owner.fence();
+        let recovered = observed.task;
+        let draft = canvas ? drafts.items.find(item => item.command.agent === agent && Date.parse(item.expiresAt) > Date.now()
+          && JSON.stringify(item.command.terms) === JSON.stringify(terms[agent])) ?? null : null;
+        if (canvas && !selected.current) {
+          const candidates = history.items.filter(item => item.agent === agent);
+          recovered = candidates.find(item => canvasPending(item)) ?? candidates[0] ?? null;
+          if (draft && !canvasPending(recovered) && (!recovered || draft.createdAt > recovered.updatedAt)) recovered = null;
+          if (recovered) selected.current = taskReference(client.accountId, recovered);
+        }
+        if (canvas && recovered) { canvasCommand.current = null; draft = null; }
+        if (canvas && draft && !canvasCommand.current) canvasCommand.current = draft.command;
         setState(current => ({ ...current, scopeKey, loading: false, busy: false, error: observed.error, confirmed: null, client, terms,
           history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter,
-          models: models.models, modelsAfter: models.nextAfter, task: observed.task,
-          ...(observed.task ? { draft: null, submissionUnconfirmed: false } : {}) }));
+          models: models.models, modelsAfter: models.nextAfter, task: recovered,
+          ...(canvas ? { draft, submissionUnconfirmed: !!canvasCommand.current } : {}),
+          ...(recovered ? { draft: null, submissionUnconfirmed: false } : {}) }));
       } catch (error) { if (owner.active) update({ scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error) }); }
     })();
     return () => { owner.active = false; if (lease.current === owner) lease.current = null; };
-  }, [binding, agent, active, transport, isActive, scopeKey]);
+  }, [binding, agent, active, transport, isActive, scopeKey, canvas]);
 
   async function run(operation: (client: AgentWorkspaceClient, owner: Lease) => Promise<void>) {
     const owner = lease.current;
@@ -90,20 +106,61 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   }
   const readTask = () => run(async (client, owner) => {
     if (!selected.current) return;
-    const task = await client.get(selected.current); owner.fence(); update({ task });
+    const task = await client.get(selected.current); owner.fence();
+    if (canvas) canvasCommand.current = null;
+    update({ task, submissionUnconfirmed: false });
   });
   useEffect(() => {
-    if (!active || state.loading || state.busy || state.error || !pending(state.task)) return;
+    if (!active || state.loading || state.busy || state.error || !(canvas ? canvasPending(state.task) : pending(state.task))) return;
     const timer = setTimeout(() => { readAttempt.current++; void readTask(); }, Math.min(30_000, 2_000 * 2 ** Math.min(readAttempt.current, 4)));
     return () => clearTimeout(timer);
   });
 
-  const saveCreative = (prompt: string, productType: string) => run(async (client, owner) => {
+  const saveCreative = (prompt: string, productType: string, constraints?: readonly string[]) => run(async (client, owner) => {
     if (!state.terms) return;
     const command = prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms.creative,
-      { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(), ...(productType.trim() ? { productType: productType.trim() } : {}) });
+      { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(), ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) });
     const draft = await client.saveDraft(command); owner.fence(); selected.current = null;
     update({ draft, task: null, confirmed: null }); await reloadLists(client, owner);
+  });
+  // A canvas Generate click owns the whole transaction. Observation never submits work.
+  async function generateCanvas(prepare: (client: AgentWorkspaceClient, owner: Lease) => Promise<CreateCommand> | CreateCommand) {
+    return run(async (client, owner) => {
+      if (!state.terms || pending(state.task) || state.task?.state === "needs_review" || state.loading) return;
+      const command = canvasCommand.current ?? await prepare(client, owner);
+      owner.fence(); canvasCommand.current = command;
+      selected.current = null;
+      update({ submissionUnconfirmed: true, task: null, draft: null });
+      try {
+        const draft = await client.saveDraft(command); owner.fence();
+        selected.current = commandReference(command);
+        update({ draft });
+        const receipt = await client.submitDraft(draft); owner.fence();
+        canvasCommand.current = null; readAttempt.current = 0;
+        update({ task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false });
+        await reloadLists(client, owner);
+      } catch (error) {
+        owner.fence();
+        // These server rejections happen before task admission. Unknown outcomes retain the command.
+        if (error && typeof error === "object" && "code" in error &&
+          ["AI_AGENT_APP_PRICE_CHANGED", "AI_AGENT_DRAFT_EXPIRED"].includes(String(error.code))) {
+          canvasCommand.current = null; selected.current = null;
+          update({ draft: null, submissionUnconfirmed: false });
+          const terms = await client.policies(); owner.fence(); update({ terms });
+        }
+        throw error;
+      }
+    });
+  }
+  const generateCreative = (prompt: string, productType: string, constraints?: readonly string[]) => generateCanvas(client =>
+    prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.creative,
+      { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(),
+        ...(productType.trim() ? { productType: productType.trim() } : {}), ...(constraints?.length ? { constraints } : {}) }));
+  const generateDisplay = (sourceTask: AgentTask, modelId: string | null, scene: string) => generateCanvas(async (client, owner) => {
+    const current = await client.get(taskReference(client.accountId, sourceTask)); owner.fence();
+    const confirmed = await client.confirm(prepareConfirmation(client.accountId, current.id, current)); owner.fence();
+    return prepareDisplay(createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display, confirmed,
+      { modelId, scene: scene.trim(), outputs: modelId ? ["model_display", "scene"] : ["scene"] });
   });
   const confirm = () => run(async (client, owner) => {
     if (!selected.current) return;
@@ -142,12 +199,12 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   });
   const more = (kind: "history" | "drafts" | "models") => run(async (client, owner) => {
     const after = state[`${kind}After`]; if (!after) return;
-    if (kind === "history") { const page = await client.history({ after }); owner.fence(); update({ history: page.items, historyAfter: page.nextAfter }); }
+    if (kind === "history") { const page = await client.history({ after }); owner.fence(); update({ history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
     if (kind === "drafts") { const page = await client.drafts(after); owner.fence(); update({ drafts: page.items, draftsAfter: page.nextAfter }); }
-    if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: page.models, modelsAfter: page.nextAfter }); }
+    if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });
   return { ...state, active, client: active ? state.client : null,
-    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask,
+    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay,
     refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },
     openDraft(draft: AgentDraft) { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft, task: null, confirmed: null }); },
     newRequest() { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft: null, task: null, confirmed: null, error: null }); },

@@ -1,0 +1,18 @@
+export const aiCanvasCopy = {
+  generate: "生成", regenerate: "重新生成", resume: "继续生成", retryRead: "重新加载",
+  loading: "正在读取作品…", submitting: "正在提交生成…", queued: "正在排队，离开页面后仍会继续",
+  processing: "正在生成，完成后会显示在这里", delivering: "正在保存生成结果…",
+  completed: "已生成并保存", needs_review: "作品正在审核，通过后会显示在这里",
+  failed: "这次生成未完成，请调整后重新生成", cancelled: "生成已取消",
+  unavailable: "此作品暂时无法查看", receiptUnknown: "正在确认上次提交，请重新加载后继续",
+  imageError: "图片暂时未能加载，请重试", imageLoading: "正在加载图片…",
+  source: "我的作品", favorites: "我的收藏", selectDesign: "选择这件设计", design: "产品设计图",
+  model: "数字人模特", scene: "展示场景", scenePlaceholder: "描述光线、背景和场景",
+  defaultScene: "自然光照下的极简灰色摄影棚", noModel: "仅展示产品场景",
+  noDesign: "还没有已生成的设计，先在创作页完成一件作品", create: "去创作",
+  noFavorites: "暂无可用于生成的收藏作品", noModels: "暂无可用数字人，可生成产品场景图",
+  modelResult: "模特效果", sceneResult: "场景效果", posterResult: "海报效果",
+  moreWorks: "更多作品", moreModels: "更多模特", selected: "已选", result: "生成结果",
+  reference: "样式参考", descriptionRequired: "请先输入你的创作描述", savedDraft: "上次未完成的提交将继续使用原来的描述与选择",
+  price: (credits: number) => `本次生成 ${credits} 积分`,
+} as const;

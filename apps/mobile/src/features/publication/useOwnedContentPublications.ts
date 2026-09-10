@@ -12,9 +12,9 @@ export type OwnedContentReadEvidence={readonly requestId:string;readonly traceId
 
 export type OwnedContentReadState =
   | { readonly status: "loading" }
-  | { readonly status: "authentication-required"; readonly message: string; readonly code: string; readonly traceId: string | null }
-  | { readonly status: "offline"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
-  | { readonly status: "error"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly retryable: boolean }
+  | { readonly status: "authentication-required"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly requestId?: string | null }
+  | { readonly status: "offline"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly requestId?: string | null; readonly retryable: boolean }
+  | { readonly status: "error"; readonly message: string; readonly code: string; readonly traceId: string | null; readonly requestId?: string | null; readonly retryable: boolean }
   | { readonly status: "empty"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: null; readonly capped:false; readonly authority:OwnedContentReadEvidence }
   | { readonly status: "content"; readonly items: readonly OwnedContentPublication[]; readonly nextCursor: string | null; readonly capped:boolean; readonly authority:OwnedContentReadEvidence };
 
@@ -66,9 +66,10 @@ export function useOwnedContentPublications() {
       if (!active || scopeRef.current !== scope) return;
       const failure = classifyMobileAccountReadFailure(error, "个人作品读取失败，请稍后重试。");
       if (failure.status === "loading" || failure.status === "ready") return;
+      const requestId = error instanceof MobileApiError ? error.requestId ?? null : null;
       setSnapshot({ scope, state: failure.status === "authentication-required"
-        ? { status: "authentication-required", message: failure.message, code: failure.code, traceId: failure.traceId }
-        : { status: failure.status, message: failure.message, code: failure.code, traceId: failure.traceId, retryable: failure.retryable } });
+        ? { status: "authentication-required", message: failure.message, code: failure.code, traceId: failure.traceId, requestId }
+        : { status: failure.status, message: failure.message, code: failure.code, traceId: failure.traceId, requestId, retryable: failure.retryable } });
     });
     return () => { active = false; };
   }, [activity.active, ownedContent, scope, session.status]);
@@ -94,7 +95,7 @@ export function useOwnedContentPublications() {
       if (scopeRef.current !== requestedScope) return;
       const failure = classifyMobileAccountReadFailure(error, "更多个人作品读取失败，请稍后重试。");
       if (failure.status === "authentication-required") {
-        setSnapshot({ scope: requestedScope, state: { status: "authentication-required", message: failure.message, code: failure.code, traceId: failure.traceId } });
+        setSnapshot({ scope: requestedScope, state: { status: "authentication-required", message: failure.message, code: failure.code, traceId: failure.traceId, requestId: error instanceof MobileApiError ? error.requestId ?? null : null } });
         return;
       }
       if (failure.status !== "loading" && failure.status !== "ready") {

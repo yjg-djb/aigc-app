@@ -3,9 +3,9 @@ export const zhCN = {
   marketHome: { all: "推荐", customizable: "定制", template: "模板" },
   profileHome: { orders: "我的订单", history: "观看历史", wallet: "我的钱包", walletUnavailable: "钱包暂未开放", functions: "全部功能", works: "作品", saved: "收藏", creation: "创作作品", sharing: "分享作品", manage: "管理与发布作品" },
   profileWorks: {
-    verificationNeeded: "作品访问需验证", verifyTitle: "重新验证后查看作品", verifyBody: "账号资料已读取，但作品服务未接受当前会话。请重新验证后再试。", verify: "重新验证",
+    verificationNeeded: "作品暂未读取", sessionReadTitle: "暂时无法读取作品", sessionReadBody: "当前作品请求需要身份验证。可以先重新读取作品；如果仍失败，再选择重新登录。", reread: "重新读取作品", signInAgain: "重新登录",
     loading: "正在读取我的作品…", loadingLabel: "正在读取我的作品", signInTitle: "登录后查看我的作品",
-    offline: "网络不可用", errorTitle: "作品读取失败", errorCode: "错误代码", traceId: "Trace ID", signIn: "登录", retry: "重新读取",
+    offline: "网络不可用", errorTitle: "作品读取失败", errorCode: "错误代码", traceId: "Trace ID", requestId: "Request ID", signIn: "登录", retry: "重新读取",
     emptyTitle: "还没有作品", emptyBody: "前往发布管理保存第一个仅自己可见的草稿。", create: "新建作品", openPublishing: "打开发布管理",
     unnamed: "未命名草稿", version: "版本", hidden: "平台已隐藏", all: "查看全部作品", allCount: "查看全部 {count} 个作品",
     loadedHint: "当前已加载 {count} 个作品，发布管理可继续读取更多", remainingHint: "还有 {count} 个作品",
