@@ -1,0 +1,109 @@
+{
+  "format": "ido-ios-internal-release-artifact-completion-v2",
+  "observedAt": "2026-09-10T13:56:21.312Z",
+  "sourceCommit": "f74315b2235363438f0fed73598c4a7beb710987",
+  "sourceManifest": {
+    "path": "docs/parallel/2026-09-10/B24-mobile-upload-manifest.json",
+    "sha256": "cdd7b3af32e6e0336abb9899c3cc72dfe874d39262d8e2ad6e14ba6a552a9d84"
+  },
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "buildId": "b5e5dc26-395e-4cb7-b651-18180e325dac",
+  "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/b5e5dc26-395e-4cb7-b651-18180e325dac",
+  "artifactUrl": "https://expo.dev/artifacts/eas/_NWSJA6vWKzdYMSboJXYeZ1HBB-wu6wZmL9AypIl4yk.ipa",
+  "profile": "internal-release",
+  "cloudStatus": "FINISHED",
+  "completedAt": "2026-09-10T13:52:55.627Z",
+  "bundle": {
+    "CFBundleIdentifier": "com.fcztcx.mobile",
+    "CFBundleVersion": "4",
+    "CFBundleShortVersionString": "0.1.0",
+    "MinimumOSVersion": "16.4"
+  },
+  "artifact": {
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\b24\\ios-artifacts\\ido-internal-release-0.1.0-4.ipa",
+    "bytes": 16641808,
+    "sha256": "d42b9f38d0b5a0fe113ad9c49bf096ede6eef3c8ba91bb2f9058018f7c7473d5"
+  },
+  "registeredDeviceCount": 1,
+  "embeddedDeviceListMatchesEas": true,
+  "userConfirmedPreviouslyRegisteredIphone": true,
+  "profileExpiresAt": "2027-08-18T03:18:10+00:00",
+  "cmsSignatureVerifiedWithEmbeddedSigner": true,
+  "appleTrustChainVerified": false,
+  "macosCodeSigningVerified": false,
+  "icon": {
+    "asset": "apps/mobile/assets/ido-app-icon-v1.png",
+    "sourceSha256": "1f3b833d76e81e50357948a20cf5671feb1cc9ce32c618fde52fe3020e37b990",
+    "packagedFiles": [
+      {
+        "path": "Payload/AI.app/AppIcon60x60@2x.png",
+        "bytes": 14763
+      },
+      {
+        "path": "Payload/AI.app/AppIcon76x76@2x~ipad.png",
+        "bytes": 22798
+      }
+    ],
+    "iphoneIconVisuallyInspected": true,
+    "inspectionCopy": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\b24\\ios-artifacts\\packaged-iphone-icon-view.png",
+    "note": "Decoded the packaged Apple CgBI PNG into a display copy for inspection; native and source assets unchanged."
+  },
+  "packagedHermes": {
+    "bytes": 2904755,
+    "sha256": "ce9a7643fca48dc52cc96809e3b13117e5bcdaa1eaaf2058a500a97805e2c064",
+    "environmentStringsVerified": true,
+    "runtimeExecutionVerified": false
+  },
+  "checks": {
+    "types": true,
+    "config": true,
+    "guardrails": true,
+    "stagingBinding": true,
+    "nodeContracts": 900,
+    "componentTests": 155,
+    "finalInteractions": 28,
+    "finalAiCanvasTests": 8,
+    "buildGuardTests": 25,
+    "localIosHermesExport": "passed",
+    "windowsIpaStaticInspection": "passed"
+  },
+  "mergedBehavior": [
+    "B23 profile detail navigation, creation keyboard dismissal and related-products panel above the main navigation.",
+    "AI creation and display submit and retrieve authoritative server tasks with results returning to their original canvas.",
+    "Read-only polling continues through needs_review; original UI, approved logo and login admission boundary are preserved."
+  ],
+  "appInstalled": false,
+  "deviceFlowTested": false,
+  "paidModelCalls": 0,
+  "serverChanged": false,
+  "limitations": [
+    "Windows static inspection and embedded profile CMS checks do not prove complete Apple code-signing trust or physical-device installation.",
+    "The original-canvas AI flow is merged, but authenticated generation and display still require user verification on the registered iPhone.",
+    "B22 login development baseline is included; unaccepted native phone/password login is not enabled. Existing explicit browser PKCE login remains available."
+  ],
+  "evidence": [
+    {
+      "path": ".tmp/b24/ios-artifacts/ido-internal-release-0.1.0-4.ipa.download.json",
+      "sha256": "a93477dfc57e8ed8fc5730af2040841c0192b12a0820df1be527623be1434013"
+    },
+    {
+      "path": ".tmp/b24/ios-artifacts/windows-static-review.json",
+      "sha256": "10acd3bb9a2a7dca0e5645aa471d93bff7601364a42c10f37a95bbb2f63cc0ad"
+    },
+    {
+      "path": ".tmp/b24/ios-artifacts/packaged-iphone-icon-view.png",
+      "sha256": "8d1521691f798c02dc9adba948d2b212f059488b84c2fc97ce2aa1fe684d7356"
+    },
+    {
+      "path": ".tmp/b24/verify-ipa.py",
+      "sha256": "8dd5ae018499ba23df18c6e48b732484aa8bf5582e1a7baaba41053138fe21e1"
+    },
+    {
+      "path": ".tmp/b24/inspect-icon.py",
+      "sha256": "e3bc590500e9f968a428ac4a7a78246eccd7a46d950a4ad73c5ac1fcd63088f0"
+    }
+  ],
+  "privateSigningMaterialIncluded": false,
+  "deviceUdidsIncluded": false,
+  "newBuildsCreatedThisTurn": 1
+}
