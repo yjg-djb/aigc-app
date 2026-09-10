@@ -1,0 +1,33 @@
+{
+  "baseline": "7dafa4bf",
+  "results": [
+    {
+      "path": "apps/mobile/App.tsx",
+      "jsxTagsUnchanged": true,
+      "stylesUnchanged": true
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreateScreen.tsx",
+      "jsxTagsUnchanged": true,
+      "stylesUnchanged": true
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreateConversation.tsx",
+      "jsxTagsUnchanged": true,
+      "stylesUnchanged": true
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreatePanels.tsx",
+      "jsxTagsUnchanged": true,
+      "stylesUnchanged": true
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreatePromptComposer.tsx",
+      "wholeFileUnchanged": true
+    },
+    {
+      "path": "apps/mobile/src/features/create/CreateCanvasPreview.tsx",
+      "wholeFileUnchanged": true
+    }
+  ]
+}

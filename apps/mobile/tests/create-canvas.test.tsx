@@ -116,7 +116,7 @@ it("keeps the original canvas and description when service connection fails", as
   expect(view.queryByText("选择一个设计方向")).toBeNull();
   expect(complete).not.toHaveBeenCalled();
   expect(state.request).not.toHaveBeenCalled();
-  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET"]);
+  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET"]);
 });
 
 it("never opens task tools and clears canvas input on account change", () => {
@@ -130,7 +130,7 @@ it("never opens task tools and clears canvas input on account change", () => {
   state.status = "authenticated"; state.binding = "synthetic-session-account-B";
   view.rerender(<CreateScreen {...props} />);
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
-  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET"]);
+  expect(state.write.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET", "GET", "GET"]);
 });
 
 it("uses clearly local references without presenting store or owned-work inventory as server content", () => {

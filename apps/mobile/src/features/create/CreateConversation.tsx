@@ -17,6 +17,7 @@ export type CreateConcept = {
 
 export type CreateConversationItem =
   | { id: string; role: "user"; content: string; quote?: string }
+  | { id: string; role: "assistant"; content: string; kind: "text" }
   | { id: string; role: "assistant"; content: string; kind: "understanding" }
   | { id: string; role: "assistant"; content: string; kind: "concepts"; concepts: readonly CreateConcept[] }
   | { id: string; role: "assistant"; content: string; kind: "candidate"; image: number };

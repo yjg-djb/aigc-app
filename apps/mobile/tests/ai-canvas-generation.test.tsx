@@ -5,6 +5,8 @@ import { AppState, nativeEvents, emitKeyboard } from "./native-test-boundary";
 import { agentWorkspaceCopy as copy } from "../src/shared/messages/agentWorkspace";
 import type { AgentDraft, AgentTask, CreateCommand } from "../src/shared/ai/agentClient";
 import type { MobileApiRequestOptions } from "../src/platform/network/apiClient";
+import type { DesignerSession, DesignerTemplate, DesignerTurnInput, DesignerGenerateInput } from "../src/shared/ai/designerClient/types";
+import { designerSession, designerTask, readyDesign } from "./designer-fixtures";
 
 vi.hoisted(() => { Object.assign(globalThis, { require: () => 1 }); });
 vi.mock("../src/shared/accessibility/useReducedMotion", () => ({ useReducedMotion: () => false }));
@@ -30,6 +32,7 @@ const terms = { creative: { priceVersion: "creative-v1", credits: 1, dispatchTtl
 const flush = async () => { await act(async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); }); };
 function setup() {
   const tasks = new Map<string, AgentTask>(), drafts = new Map<string, AgentDraft>();
+  const sessions = new Map<string, DesignerSession>();
   const controls = { loseSave: false, loseSubmit: false, rejectSubmit: "", imageDelay: null as Promise<void> | null, imageFailure: false };
   const image = { dataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/mF8AAAAASUVORK5CYII=", expiresAt: new Date(Date.now() + 2000).toISOString() };
   harness.commerceRequest.mockResolvedValue({ items: [], cart_version: "1", item_limit: 50 });
@@ -38,9 +41,40 @@ function setup() {
     options.assertSessionBinding?.();
     expect(options.expectedSessionBinding).toBe(harness.binding);
     const result = (data: unknown, status = 200) => ({ data: structuredClone(data), status });
+    if (path.startsWith("/api/ai/designer/sessions")) {
+      const owned = [...sessions.entries()].filter(([key]) => key.startsWith(`${harness.accountId}:`)).map(([, value]) => value);
+      if (path.includes("/latest?")) return result({ item: owned.find(s => s.template.id === new URL(path, "https://synthetic.invalid").searchParams.get("templateId")) ?? null });
+      if (path === "/api/ai/designer/sessions") {
+        const body = options.body as { template: DesignerTemplate; attributes: Record<string, string>; idempotencyKey: string };
+        const session = designerSession({ id: body.idempotencyKey, projectId: body.idempotencyKey, attributes: body.attributes,
+          template: { ...body.template, productId: body.template.productId ?? null, storeId: body.template.productId ? uuid(900) : null, storeName: body.template.productId ? "真实店铺" : null } });
+        sessions.set(`${harness.accountId}:${session.id}`, session); return result({ item: session, replayed: false }, 201);
+      }
+      const id = path.split("/")[5]!, session = sessions.get(`${harness.accountId}:${id}`)!;
+      if (path.endsWith("/turns")) {
+        const body = options.body as DesignerTurnInput, design = readyDesign();
+        const updated: DesignerSession = { ...session, version: session.version + 1, design, status: "idle", attributes: body.attributes,
+          messages: [...session.messages, { id: body.idempotencyKey, role: "user", content: body.message, createdAt: new Date().toISOString() },
+            { id: `${body.idempotencyKey}:assistant`, role: "assistant", content: design.reply, createdAt: new Date().toISOString() }] };
+        sessions.set(`${harness.accountId}:${id}`, updated);
+        if (controls.loseSave) { controls.loseSave = false; throw Error("lost turn receipt"); }
+        return result({ item: updated, replayed: false }, 202);
+      }
+      if (path.endsWith("/generate")) {
+        const body = options.body as DesignerGenerateInput;
+        const task = designerTask(body.idempotencyKey, id); tasks.set(task.id, task);
+        sessions.set(`${harness.accountId}:${id}`, { ...session, latestGeneration: { id: task.id, sessionVersion: session.version } });
+        if (controls.loseSubmit) { controls.loseSubmit = false; throw Error("lost generation receipt"); }
+        return result({ item: task, replayed: false }, 202);
+      }
+      return result(session);
+    }
     if (path.endsWith("/session")) return result({ accountId: harness.accountId });
     if (path.endsWith("/policies")) return result(terms);
-    if (path.includes("/history")) return result({ items: [...tasks.values()].filter(task => task.projectId !== uuid(999)).reverse(), nextAfter: null });
+    if (path.includes("/history")) {
+      const project = new URL(path, "https://synthetic.invalid").searchParams.get("projectId");
+      return result({ items: [...tasks.values()].filter(task => task.projectId !== uuid(999) && (!project || task.projectId === project)).reverse(), nextAfter: null });
+    }
     if (path === "/api/ai/system-models") return result({ models, nextAfter: null });
     if (options.responseType === "private-image") { if (controls.imageFailure) throw Object.assign(Error("invalid image response"), { code: "PRIVATE_IMAGE_RESPONSE_INVALID" }); if (controls.imageDelay) await controls.imageDelay; return result(image); }
     if (path.endsWith("/drafts") && options.method === "GET") return result({ items: [...drafts.values()].filter(d => !tasks.has(d.command.body.idempotencyKey) && d.command.accountId === harness.accountId), nextAfter: null });
@@ -80,7 +114,7 @@ function setup() {
     tasks.set(id, { ...task, state: "completed", canCancel: false, taskVersion: 3, billing: { ...task.billing, state: "charged" }, assets,
       design: task.agent === "creative" ? { taskId: uuid(80), taskVersion: 3, identitySha256: "a".repeat(64) } : null });
   }
-  return { tasks, drafts, controls, complete, image, models };
+  return { tasks, drafts, sessions, controls, complete, image, models };
 }
 const writes = () => harness.request.mock.calls.filter(call => call[1].method === "POST");
 beforeEach(() => { vi.useFakeTimers(); AppState.currentState = "active"; harness.binding = "synthetic-session-account-A"; harness.accountId = uuid(1); harness.request.mockReset(); harness.commerceRequest.mockReset(); });
@@ -89,12 +123,59 @@ afterEach(() => { cleanup(); emitKeyboard(false); vi.useRealTimers(); });
 const studioProps = { cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), onMarket: vi.fn(), onOpenAccount: vi.fn(), onCreate: vi.fn() };
 const creation = (onComplete = vi.fn(), onDisplay = vi.fn()) => <CreateScreen onComplete={onComplete} onDisplay={onDisplay} onOpenAccount={vi.fn()} />;
 const enterPrompt = (view: ReturnType<typeof render>, prompt = "极简灰色夹克") => fireEvent.change(view.getByLabelText("创作描述"), { target: { value: prompt } });
+const sendPrompt = (view: ReturnType<typeof render>) => fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key: "Enter" });
 async function finishCreative(h: ReturnType<typeof setup>) {
   const id = [...h.tasks.keys()][0]!; h.complete(id);
   h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
   return id;
 }
+
+it("text sends only a real designer turn; the existing generation button separately creates the image", async () => {
+  const h = setup(), view = render(creation()); await flush(); enterPrompt(view); sendPrompt(view); await flush();
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1); expect(h.tasks.size).toBe(0);
+  expect(view.getByText(readyDesign().reply)).toBeDefined(); expect(view.queryByText("选择一个设计方向")).toBeNull();
+  expect(view.queryByText("真实场景与需求" )).toBeNull();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
+  const turn = writes().find(call => call[0].endsWith("/turns"))!;
+  expect(turn[1].body).toMatchObject({ attributes: {} });
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); expect(h.tasks.size).toBe(1);
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
+});
+
+it("switches templates without leaking another product's conversation or image and restores its draft", async () => {
+  const h = setup(), view = render(creation()); await flush(); enterPrompt(view, "熔岩模板的设计");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); await finishCreative(h);
+  enterPrompt(view, "熔岩模板未发送的修改"); const count = writes().length;
+  fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("极昼冰川滑雪服")); await flush();
+  expect(view.queryByAltText(canvasCopy.design)).toBeNull(); expect(view.queryByText("熔岩模板的设计")).toBeNull();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
+  expect(writes()).toHaveLength(count);
+  fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("熔岩雪脊滑雪服")); await flush();
+  expect(view.getByText("熔岩模板的设计")).toBeDefined(); expect(view.getByAltText(canvasCopy.design)).toBeDefined();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("熔岩模板未发送的修改"); expect(writes()).toHaveLength(count);
+});
+
+it("passes real product identity to the server without treating bundled labels as commerce ownership", async () => {
+  setup(); const productId = uuid(910);
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} initialTemplate={{ id: productId, productId, title: "真实商品", productType: "外套", category: "shop", source: "仅供页面展示的店名", sourceType: "商品", image: 1 }} />);
+  await flush(); enterPrompt(view); sendPrompt(view); await flush();
+  const body = writes().find(call => call[0] === "/api/ai/designer/sessions")![1].body;
+  expect(body).toMatchObject({ template: { id: productId, productId, title: "真实商品", productType: "外套" }, attributes: {} });
+  expect(body).not.toHaveProperty("template.source"); expect(body).not.toHaveProperty("template.storeId");
+});
+
+it("drops late replies after switching templates and only restores the owned server conversation on return", async () => {
+  setup(); const handler = harness.request.getMockImplementation()!; let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => { const response = await handler(path, options); if (path.endsWith("/turns")) await held; return response; });
+  const view = render(creation()); await flush(); enterPrompt(view, "只属于熔岩模板"); sendPrompt(view); await flush();
+  fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("极昼冰川滑雪服")); await flush();
+  release(); await flush(); expect(view.queryByText("只属于熔岩模板")).toBeNull(); expect(view.queryByText(readyDesign().reply)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("熔岩雪脊滑雪服")); await flush();
+  expect(view.getByText("只属于熔岩模板")).toBeDefined(); expect(view.getByText(readyDesign().reply)).toBeDefined();
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
+});
 
 it("generates from the original creation canvas, prevents a double submit and automatically displays the result without navigation", async () => {
   const h = setup(), onComplete = vi.fn(), onDisplay = vi.fn();
@@ -103,7 +184,7 @@ it("generates from the original creation canvas, prevents a double submit and au
   expect(view.queryByText(copy.title.creative)).toBeNull();
   enterPrompt(view); const generate = view.getByRole("button", { name: canvasCopy.generate });
   fireEvent.click(generate); fireEvent.click(generate); await flush();
-  expect(h.tasks.size).toBe(1); expect(writes().filter(call => call[0].endsWith("/submit"))).toHaveLength(1);
+  expect(h.tasks.size).toBe(1); expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
   expect(view.queryByText(canvasCopy.queued)).toBeNull(); expect(view.getByTestId("canvas-generation-spinner")).toBeDefined(); expect(view.getByText("极简灰色夹克")).toBeDefined(); expect(view.getByTestId("create-hero")).toBeDefined();
   await finishCreative(h);
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
@@ -169,15 +250,18 @@ it("restores the design in studio and one Generate click confirms, saves and que
   expect(restored.getByAltText(canvasCopy.result)).toBeDefined(); expect(writes()).toHaveLength(total);
 });
 
-it.each(["save", "submit"])("retains the same command after a lost %s receipt, including after remount", async lost => {
+it.each(["save", "submit"])("recovers a lost %s receipt through the designer session without replaying it after remount", async lost => {
   const h = setup(); h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
   const view = render(creation()); await flush(); enterPrompt(view);
   fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
-  const saved = [...h.drafts.values()][0]!.command, count = writes().length;
+  const saved = writes().at(-1)!, count = writes().length;
   view.unmount(); const restored = render(creation()); await flush(); expect(writes()).toHaveLength(count);
-  if (lost === "save") { fireEvent.click(restored.getByRole("button", { name: canvasCopy.resume })); await flush(); }
-  expect(h.tasks.size).toBe(1); expect([...h.drafts.values()][0]!.command).toEqual(saved);
-  expect([...h.tasks.keys()][0]).toBe(saved.body.idempotencyKey);
+  if (lost === "save") {
+    expect(h.tasks.size).toBe(0);
+    fireEvent.click(restored.getByRole("button", { name: canvasCopy.generate })); await flush();
+    expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
+  } else expect([...h.tasks.keys()][0]).toBe(saved[1].idempotencyKey);
+  expect(h.tasks.size).toBe(1);
 });
 
 it("clears private pixels on background and account replacement; late image receipts cannot reappear", async () => {
@@ -196,16 +280,18 @@ it("clears private pixels on background and account replacement; late image rece
   expect(view.queryByAltText(canvasCopy.design)).toBeNull(); expect(writes()).toHaveLength(count);
 });
 
-it.each(["save", "submit"])("does not replace a new command with an older completed work after a lost %s receipt", async lost => {
+it.each(["save", "submit"])("does not replace a new design intent with an older completed work after a lost %s receipt", async lost => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view, "第一件设计");
   fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); await finishCreative(h);
   h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
   enterPrompt(view, "第二件设计"); fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
-  const original = [...h.drafts.values()][1]!.command;
+  const original = writes().at(-1)!, count = writes().length;
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
-  if (lost === "save") { fireEvent.click(view.getByRole("button", { name: canvasCopy.resume })); await flush(); }
-  expect(h.tasks.size).toBe(2); expect(h.drafts.size).toBe(2);
-  expect([...h.drafts.values()][1]!.command).toEqual(original);
+  expect(writes()).toHaveLength(count);
+  if (lost === "save") { fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); }
+  else expect([...h.tasks.keys()][1]).toBe(original[1].idempotencyKey);
+  expect(h.tasks.size).toBe(2);
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(2);
 });
 
 

@@ -426,7 +426,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
         ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")}
-            onCustomize={product => { setCreationReference({id:product.id,category:"shop",title:product.name,productType:product.category,source:product.store?.name ?? "",sourceType:"商品",image:product.coverUrl ? {uri:product.coverUrl} : undefined}); navigateEntry("create"); }} />
+            onCustomize={product => { setCreationReference({id:product.id,productId:product.id,category:"shop",title:product.name,productType:product.category,source:product.store?.name ?? "",sourceType:"商品",image:product.coverUrl ? {uri:product.coverUrl} : undefined}); navigateEntry("create"); }} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"

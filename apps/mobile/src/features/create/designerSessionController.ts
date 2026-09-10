@@ -1,0 +1,164 @@
+import type { DesignerAttributes, DesignerClient, DesignerSession, DesignerTemplate } from "../../shared/ai/designerClient/index.ts";
+import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { aiCanvasCopy } from "../../shared/messages/aiCanvas.ts";
+import { designerSessionCopy as copy } from "../../shared/messages/designerSession.zh-CN.ts";
+import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
+
+type Pending = { kind: "create"; key: string } | { kind: "turn" | "generate"; key: string; version: number };
+export interface DesignerSnapshot {
+  readonly session: DesignerSession | null;
+  readonly loading: boolean;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly uncertain: boolean;
+  readonly draft: string;
+  readonly attributes: DesignerAttributes;
+  readonly generationTaskId: string | null;
+}
+const waiting = (session: DesignerSession | null) => session?.status === "queued" || session?.status === "running";
+const sameAttributes = (a: DesignerAttributes, b: DesignerAttributes) => Object.keys({ ...a, ...b }).every(key => (a[key] ?? "") === (b[key] ?? ""));
+const codeOf = (error: unknown) => error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : "";
+// Only documented, pre-admission rejections release the command. Everything else remains unknown.
+const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_VERSION_INVALID", "AI_DESIGNER_NOT_FOUND", "AI_DESIGNER_PRODUCT_UNAVAILABLE",
+  "AI_DESIGNER_VERSION_CONFLICT", "AI_DESIGNER_TURN_PENDING", "AI_DESIGNER_SESSION_LIMIT", "AI_DESIGNER_ALLOWANCE_EXHAUSTED",
+  "AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_DESIGN_NOT_READY", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_PRODUCT_CHANGED", "AI_DESIGNER_REVISION_TOO_LARGE",
+  "AI_AGENT_APP_PRICE_CHANGED", "AI_CREDITS_INSUFFICIENT", "AI_REAL_USER_TRAFFIC_DISABLED"].includes(codeOf(error));
+const errorMessage = (error: unknown) => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
+  : ["AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_ALLOWANCE_EXHAUSTED", "AI_DESIGNER_SESSION_LIMIT"].includes(codeOf(error)) ? copy.unavailable : agentWorkspaceError(error);
+
+/** One account/template owns this in-memory view; persisted server sessions remain authoritative. */
+export function createDesignerSessionController(binding: string, template: DesignerTemplate, defaults: DesignerAttributes) {
+  let state: DesignerSnapshot = { session: null, loading: true, busy: false, error: null, uncertain: false,
+    draft: "", attributes: defaults, generationTaskId: null };
+  let lease: { client: DesignerClient; active: boolean } | null = null;
+  let pending: Pending | null = null;
+  const currentCommand = (): Pending | null => pending;
+  let dirtyAttributes = false, reading = false, restored = false, attempt = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancelDelay: (() => void) | undefined;
+  const listeners = new Set<() => void>();
+  const update = (patch: Partial<DesignerSnapshot>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
+  const key = () => createSessionBoundIdempotencyKey(binding, "ai-design-intent");
+  const assertOwner = (owner: NonNullable<typeof lease>) => { if (!owner.active || lease !== owner) throw Error("DESIGNER_SCREEN_INACTIVE"); };
+  function receive(session: DesignerSession) {
+    const admittedTurn = pending?.kind === "turn" ? session.messages.find(message => message.id === pending?.key && message.role === "user") : undefined;
+    if (admittedTurn && state.draft.trim() === admittedTurn.content.trim()) update({ draft: "" });
+    if (pending?.kind === "create" || admittedTurn
+      || pending?.kind === "generate" && session.latestGeneration?.id === pending.key) pending = null;
+    const failure = session.status === "failed" ? copy.failed : session.status === "outcome_unknown" || pending ? copy.unknown : null;
+    update({ session, loading: false, uncertain: !!pending || session.status === "outcome_unknown", error: failure,
+      ...(!dirtyAttributes ? { attributes: session.attributes } : {}),
+      generationTaskId: pending?.kind === "generate" ? pending.key : session.latestGeneration?.id ?? state.generationTaskId });
+  }
+  async function read(owner: NonNullable<typeof lease>) {
+    const session = state.session ? await owner.client.get(state.session.id, template) : await owner.client.latest(template);
+    assertOwner(owner);
+    restored = true;
+    if (session) receive(session); else update({ loading: false, error: pending ? copy.unknown : null });
+    if (session && pending?.kind === "generate") {
+      const task = await owner.client.generation(session, pending.key); assertOwner(owner);
+      pending = null; update({ generationTaskId: task.id, uncertain: false, error: null });
+    }
+    return session;
+  }
+  function stopTimer() { if (timer !== undefined) clearTimeout(timer); timer = undefined; cancelDelay?.(); cancelDelay = undefined; }
+  function schedule(owner: NonNullable<typeof lease>) {
+    if (!owner.active || lease !== owner || state.busy || reading || !(waiting(state.session) || pending)) return;
+    if (attempt >= 8) { update({ error: copy.unknown }); return; }
+    timer = setTimeout(() => { timer = undefined; attempt++; void refresh(false); }, Math.min(30_000, 2_000 * 2 ** Math.min(attempt, 4)));
+  }
+  async function refresh(reset = true) {
+    const owner = lease;
+    if (!owner?.active || state.busy || reading) return;
+    stopTimer(); if (reset) attempt = 0;
+    reading = true;
+    try { await read(owner); }
+    catch (error) { if (owner.active && lease === owner) update({ loading: false, error: errorMessage(error) }); }
+    finally { if (owner.active && lease === owner) { reading = false; schedule(owner); } }
+  }
+  async function readySession(owner: NonNullable<typeof lease>) {
+    if (state.session) return state.session;
+    if (state.loading || state.error) throw Object.assign(Error("Restore first"), { code: "AI_DESIGNER_DESIGN_NOT_READY" });
+    const command: Pending = { kind: "create", key: key() }; pending = command;
+    update({ uncertain: true });
+    const session = await owner.client.create(template, state.attributes, command.key); assertOwner(owner);
+    receive(session); return session;
+  }
+  async function sendTurn(owner: NonNullable<typeof lease>, message: string, attributes: DesignerAttributes) {
+    const session = await readySession(owner); assertOwner(owner);
+    const command: Pending = { kind: "turn", key: key(), version: session.version }; pending = command;
+    update({ uncertain: true });
+    const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes }); assertOwner(owner);
+    // A validated 202 proves admission even before the worker advances the version.
+    pending = null; if (sameAttributes(state.attributes, attributes)) dirtyAttributes = false; receive(updated);
+    if (state.draft.trim() === message.trim()) update({ draft: "" });
+    return updated;
+  }
+  async function waitForDesign(owner: NonNullable<typeof lease>) {
+    for (let n = 0; n < 8 && waiting(state.session); n++) {
+      await new Promise<void>((resolve, reject) => {
+        cancelDelay = () => reject(Error("DESIGNER_SCREEN_INACTIVE"));
+        timer = setTimeout(() => { timer = undefined; cancelDelay = undefined; resolve(); }, Math.min(30_000, 2_000 * 2 ** Math.min(n, 4)));
+      });
+      assertOwner(owner); await read(owner);
+    }
+    assertOwner(owner);
+    if (waiting(state.session)) { attempt = 8; update({ error: copy.unknown }); }
+    return state.session;
+  }
+  async function run(operation: (owner: NonNullable<typeof lease>) => Promise<void>) {
+    const owner = lease;
+    if (!owner?.active || state.busy || reading || state.loading) return;
+    if (!restored) { await refresh(); return; }
+    if (pending || state.session?.status === "outcome_unknown") { await refresh(); return; }
+    stopTimer(); attempt = 0; update({ busy: true, error: null });
+    try { await operation(owner); }
+    catch (error) {
+      if (owner.active && lease === owner) {
+        if (rejected(error)) pending = null;
+        const command = currentCommand();
+        update({ uncertain: !!command, error: command ? copy.unknown : errorMessage(error),
+          ...(command?.kind === "generate" ? { generationTaskId: command.key } : {}) });
+      }
+    } finally { if (owner.active && lease === owner) { update({ busy: false }); schedule(owner); } }
+  }
+  return {
+    snapshot: () => state,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    activate(client: DesignerClient) {
+      stopTimer(); if (lease) lease.active = false;
+      lease = { client, active: true }; reading = false; restored = false; attempt = 0;
+      update({ loading: true, busy: false }); void refresh();
+    },
+    suspend() { if (lease) lease.active = false; lease = null; stopTimer(); reading = false; update({ busy: false }); },
+    setDraft(draft: string) { update({ draft }); },
+    setAttributes(attributes: DesignerAttributes) { dirtyAttributes = true; update({ attributes }); },
+    refresh,
+    submit(override?: string) {
+      const message = (override ?? state.draft).trim(), attributes = state.attributes;
+      if (!message) return Promise.resolve();
+      return run(async owner => { if (waiting(state.session)) return; await sendTurn(owner, message, attributes); });
+    },
+    generate(priceVersion: string | undefined) {
+      // Only this explicit click may chain a pending text draft into a new image request.
+      const message = state.draft.trim(), attributes = state.attributes;
+      return run(async owner => {
+        if (!priceVersion) throw Object.assign(Error("Missing price"), { code: "AI_AGENT_APP_PRICE_CHANGED" });
+        if (waiting(state.session)) { await waitForDesign(owner); }
+        if (waiting(state.session)) return;
+        if (message) await sendTurn(owner, message, attributes);
+        else if (state.session?.design && !sameAttributes(attributes, state.session.attributes)) await sendTurn(owner, copy.attributesChanged, attributes);
+        const session = await waitForDesign(owner);
+        if (!session?.design) { update({ error: state.error ?? aiCanvasCopy.descriptionRequired }); return; }
+        if (session.status !== "idle" || session.design.status !== "ready_to_generate") return;
+        // New edits made while waiting must not be silently omitted from an image command.
+        if (state.draft.trim() || !sameAttributes(state.attributes, attributes)) return;
+        const command: Pending = { kind: "generate", key: key(), version: session.version }; pending = command;
+        update({ uncertain: true });
+        const task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: session.version, expectedPriceVersion: priceVersion }); assertOwner(owner);
+        pending = null; update({ generationTaskId: task.id, uncertain: false });
+        await read(owner);
+      });
+    },
+  };
+}

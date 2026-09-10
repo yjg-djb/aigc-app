@@ -35,21 +35,29 @@ export const canvasFailureHeld = (task: AgentTask | null) => task?.reason === "A
 export const canvasPending = (task: AgentTask | null) => !!task && task.reason !== "AI_AGENT_UPSTREAM_FAILED" && ["queued", "processing", "delivering", "needs_review"].includes(task.state);
 
 /** One visible account view owns read snapshots. Only explicit user actions send mutations. */
-export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: { canvas?: boolean; enabled?: boolean } = {}) {
+export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: {
+  canvas?: boolean; enabled?: boolean; projectScoped?: boolean; projectId?: string; taskId?: string; taskRevision?: number;
+} = {}) {
   const canvas = options.canvas === true;
+  const projectScoped = options.projectScoped === true, projectId = options.projectId, taskId = options.taskId;
   const { active, revision: focusRevision, client: transport, isActive } = useScreenRequestGate(options.enabled !== false);
   const [stored, setState] = useState(initial);
   const [revision, setRevision] = useState(0);
-  const scopeKey = `${binding}:${agent}:${focusRevision}:${revision}`;
+  const accountScope = `${binding}:${agent}:${projectScoped ? projectId ?? "no-project" : "all"}`;
+  const scopeKey = `${accountScope}:${projectScoped ? `${taskId ?? "no-task"}:${options.taskRevision ?? 0}` : ""}:${focusRevision}:${revision}`;
   const state = stored.scopeKey === scopeKey ? stored : initial();
   const lease = useRef<Lease | null>(null);
   const selected = useRef<TaskReference | null>(canvas ? null : source ?? null);
+  const selectionScope = useRef(accountScope);
   // Retain the exact command across lost save/submit receipts and focus changes.
   const canvasCommand = useRef<CreateCommand | null>(null);
   const readAttempt = useRef(0);
   const update = (patch: Partial<State>) => setState(current => ({ ...current, ...patch }));
   useLayoutEffect(() => {
     if (!active) return;
+    if (selectionScope.current !== accountScope) {
+      selectionScope.current = accountScope; selected.current = null; canvasCommand.current = null; readAttempt.current = 0;
+    }
     const owner: Lease = { client: null, active: true, busy: false,
       fence() { if (!owner.active || lease.current !== owner || !isActive()) throw Error("SCREEN_NOT_ACTIVE"); } };
     lease.current = owner;
@@ -59,8 +67,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           requestWithMetadata: (path, options) => transport.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }),
         }, assertSessionBinding: owner.fence });
         owner.fence(); owner.client = client;
+        if (projectScoped) selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
         const [terms, history, drafts, models, observed] = await Promise.all([
-          client.policies(), client.history(), client.drafts(), agent === "display" ? client.models() : Promise.resolve({ models: [], nextAfter: null }),
+          client.policies(), projectScoped ? projectId ? client.history({ projectId }) : Promise.resolve({ items: [], nextAfter: null }) : client.history(),
+          projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(), agent === "display" ? client.models() : Promise.resolve({ models: [], nextAfter: null }),
           selected.current ? client.get(selected.current).then(task => ({ task, error: null }), error => ({ task: null, error: agentWorkspaceError(error) }))
             : Promise.resolve({ task: null, error: null }),
         ]);
@@ -68,7 +78,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         let recovered = observed.task;
         let draft = canvas ? drafts.items.find(item => item.command.agent === agent && Date.parse(item.expiresAt) > Date.now()
           && JSON.stringify(item.command.terms) === JSON.stringify(terms[agent])) ?? null : null;
-        if (canvas && !selected.current) {
+        if (canvas && !projectScoped && !selected.current) {
           const candidates = history.items.filter(item => item.agent === agent);
           recovered = candidates.find(item => canvasPending(item)) ?? candidates[0] ?? null;
           if (draft && !canvasPending(recovered) && (!recovered || draft.createdAt > recovered.updatedAt)) recovered = null;
@@ -84,7 +94,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
       } catch (error) { if (owner.active) update({ scopeKey, loading: false, busy: false, client: null, confirmed: null, error: agentWorkspaceError(error) }); }
     })();
     return () => { owner.active = false; if (lease.current === owner) lease.current = null; };
-  }, [binding, agent, active, transport, isActive, scopeKey, canvas]);
+  }, [binding, agent, active, transport, isActive, scopeKey, accountScope, canvas, projectScoped, projectId, taskId]);
 
   async function run(operation: (client: AgentWorkspaceClient, owner: Lease) => Promise<void>) {
     const owner = lease.current;
@@ -95,7 +105,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     finally { if (owner.active) { owner.busy = false; update({ busy: false }); } }
   }
   async function reloadLists(client: AgentWorkspaceClient, owner: Lease) {
-    const [history, drafts] = await Promise.all([client.history(), client.drafts()]); owner.fence();
+    const [history, drafts] = await Promise.all([client.history(projectScoped && projectId ? { projectId } : {}),
+      projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts()]); owner.fence();
     update({ history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
   }
   function openTask(task: AgentTask) {

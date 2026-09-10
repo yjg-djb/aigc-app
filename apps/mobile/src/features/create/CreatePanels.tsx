@@ -13,6 +13,7 @@ export type TemplateCategory = "recommended" | "shop" | "mine" | "saved";
 
 export type CreateTemplate = {
   id: string;
+  productId?: string;
   category: TemplateCategory;
   title: string;
   productType: string;

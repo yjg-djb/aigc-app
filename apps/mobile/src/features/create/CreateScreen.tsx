@@ -9,7 +9,7 @@ import { useAgentWorkspace, canvasPending, canvasFailureHeld } from "../agents/u
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
-import { creativeCanvasConstraints } from "./creativeCanvasInput.ts";
+import { useDesignerSession } from "./useDesignerSession.ts";
 import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
@@ -60,21 +60,26 @@ export function CreateScreen({ onComplete, onOpenAccount, initialTemplate }: { o
 function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
-  const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
+  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(initialTemplate ?? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
+  const designer = useDesignerSession(session.sessionBinding ?? "", selectedTemplate, !localPreview && boundary.status === "ready");
+  const live = useAgentWorkspace(session.sessionBinding ?? "", "creative", undefined, { canvas: true, enabled: !localPreview && boundary.status === "ready",
+    projectScoped: true, projectId: designer.session?.projectId, taskId: designer.generationTaskId ?? undefined,
+    taskRevision: designer.session?.latestGeneration?.sessionVersion });
   const result = useCanvasImage(live.client, live.task, live.task?.assets.find(asset => asset.kind === "design")?.id);
-  const liveBusy = live.loading || live.busy || canvasPending(live.task);
+  const liveBusy = live.loading || live.busy || canvasPending(live.task) || designer.loading || designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running");
   const keyboardVisible = useKeyboardVisible();
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
-  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(initialTemplate ?? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
   const [panel, setPanel] = useState<UtilityPanel>(null);
   const [viewMode, setViewMode] = useState<CreateAngle>("front");
   const [angleRailOpen, setAngleRailOpen] = useState(false);
-  const [prompt, setPrompt] = useState("");
+  const [localPrompt, setLocalPrompt] = useState("");
+  const prompt = localPreview ? localPrompt : designer.draft;
+  const setPrompt = localPreview ? setLocalPrompt : designer.setDraft;
   const [items, setItems] = useState<CreateConversationItem[]>([]);
   const [quotedItem, setQuotedItem] = useState<CreateConversationItem>();
   const [selectedConceptId, setSelectedConceptId] = useState("");
@@ -89,7 +94,13 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   const [voiceState, setVoiceState] = useState<"permission" | "listening" | "error">("permission");
   const [designerName, setDesignerName] = useState("AI 设计师");
   const designerAvatar = require("../../../assets/ido-auth-original.png");
-  const [attributes, setAttributes] = useState<AttributeState>({ material: "防水尼龙", tone: "黑 / 白", accent: "冷白", size: "M", engraving: "", position: "胸前" });
+  const [localAttributes, setLocalAttributes] = useState<AttributeState>({ material: "防水尼龙", tone: "黑 / 白", accent: "冷白", size: "M", engraving: "", position: "胸前" });
+  const attributes = localPreview ? localAttributes : { ...localAttributes, ...designer.attributes };
+  const setAttributes = (next: AttributeState) => {
+    if (localPreview) { setLocalAttributes(next); return; }
+    const changes = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== attributes[key as keyof AttributeState]));
+    designer.setAttributes({ ...designer.attributes, ...changes });
+  };
   const heroHeight = layoutPolicy.createHeroHeight;
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width - 16, height: heroHeight });
   const [availableHeight, setAvailableHeight] = useState(viewport.height);
@@ -109,7 +120,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     setSelectedTemplate(template);
     setAppliedImage(undefined);
     setItems([]);
-    setPrompt("");
+    if (localPreview) setPrompt("");
     setQuotedItem(undefined);
     setSelectedConceptId("");
     setAppliedItemId("");
@@ -121,15 +132,11 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
 
   const submitPrompt = (override?: string) => {
     const text = (override ?? prompt).trim();
-    if ((!text && !live.submissionUnconfirmed) || generating) return;
+    if (!text || generating) return;
     if (!localPreview) {
       if (session.status !== "authenticated") { onOpenAccount(); return; }
       if (boundary.status !== "ready") { showNotice(boundary.body); return; }
-      if (liveBusy) return;
-      if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
-      setPrompt(text);
-      if (!live.submissionUnconfirmed) setItems(current => [...current, { id: `user-${Date.now()}`, role: "user", content: text }]);
-      void live.generateCreative(text, referenceSelected ? selectedTemplate.productType : "", creativeCanvasConstraints(attributes, referenceSelected ? selectedTemplate.title : ""));
+      void designer.submit(text);
       return;
     }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
@@ -178,7 +185,11 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
   const completeCreation = () => {
     if (!localPreview && session.status !== "authenticated") { onOpenAccount(); return; }
     if (!localPreview && canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
-    if (!localPreview) { if (!prompt.trim() && !live.submissionUnconfirmed) { showNotice(aiCopy.descriptionRequired); return; } submitPrompt(); return; }
+    if (!localPreview) {
+      if (boundary.status !== "ready") { showNotice(boundary.body); return; }
+      if (canvasPending(live.task) || live.busy) return;
+      void designer.generate(live.terms?.creative.priceVersion); return;
+    }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
   };
@@ -200,7 +211,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CanvasActionButton label={localPreview ? "完成创作" : live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate} busy={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
+            <CanvasActionButton label={localPreview ? "完成创作" : designer.uncertain ? aiCopy.resume : aiCopy.generate} busy={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
@@ -209,8 +220,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
             </View>
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
           </View>
-          {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy}
-            error={live.error ?? result.error ?? null} task={live.task} uncertain={live.submissionUnconfirmed} onReload={result.error ? result.retry : live.refresh} /> : null}
+          {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
+            error={designer.error ?? live.error ?? result.error ?? null} task={live.task} uncertain={designer.uncertain} onReload={() => { void designer.refresh(); if (result.error) result.retry(); else live.refresh(); }} /> : null}
         </CreateCanvasPreview>
 
         <CreateConversation
@@ -223,7 +234,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           designerAvatar={designerAvatar}
           designerRole={selectedTemplate.productType.includes("服装") || selectedTemplate.productType.includes("滑雪") ? "服装设计师" : "产品设计师"}
           prompt={prompt}
-          items={items}
+          items={localPreview ? items : (designer.session?.messages ?? []).map(item => item.role === "user" ? { id: item.id, role: "user", content: item.content } : { id: item.id, role: "assistant", kind: "text", content: item.content })}
           quickStarts={quickStarts}
           selectedConceptId={selectedConceptId}
           appliedItemId={appliedItemId}
