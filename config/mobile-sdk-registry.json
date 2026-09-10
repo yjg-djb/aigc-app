@@ -83,7 +83,7 @@
       "priority": "P0",
       "status": "spike-required",
       "platforms": ["android", "ios"],
-      "ownedModulePath": "src/platform/auth",
+      "ownedModulePath": "spikes/first-party-phone-auth",
       "implementationPolicy": "ADR-0004 authorizes local development only. Phone/password and SMS challenges must use an owned identity-service flow preserving Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
       "officialDocs": [
         "https://www.ietf.org/archive/id/draft-ietf-oauth-first-party-apps-04.html",

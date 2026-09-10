@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createFirstPartyChallengeFlow, parseFirstPartyChallenge } from "../src/platform/auth/firstPartyChallenge.ts";
+import { createFirstPartyChallengeFlow, parseFirstPartyChallenge } from "../spikes/first-party-phone-auth/src/firstPartyChallenge.ts";
 
 const pkce = "a".repeat(43);
 const otpResult = { kind: "otp", authSession: "synthetic-session", expiresIn: 60 };

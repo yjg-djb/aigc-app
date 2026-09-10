@@ -20,7 +20,8 @@ export class FirstPartyChallengeError extends Error {
 }
 
 const opaque = (value: unknown): value is string => typeof value === "string"
-  && value.length >= 1 && value.length <= 4096 && !/[\s\u0000-\u001f\u007f]/u.test(value);
+  && value.length >= 1 && value.length <= 4096 && !/\s/u.test(value)
+  && !Array.from(value).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
 
 /** Strict IDO profile parser; never propagate provider descriptions or raw bodies. */
 export function parseFirstPartyChallenge(status: number, body: unknown): FirstPartyChallengeResult {
