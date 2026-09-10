@@ -79,6 +79,28 @@
   ],
   "capabilities": [
     {
+      "id": "first-party-phone-authentication",
+      "priority": "P0",
+      "status": "spike-required",
+      "platforms": ["android", "ios"],
+      "ownedModulePath": "src/platform/auth",
+      "implementationPolicy": "ADR-0004 authorizes local development only. Phone/password and SMS challenges must use an owned identity-service flow preserving Keycloak users, MFA, PKCE, authoritative account verification and secure session lifecycle. No password grant, browser scraping, impersonation or password persistence.",
+      "officialDocs": [
+        "https://www.ietf.org/archive/id/draft-ietf-oauth-first-party-apps-04.html",
+        "https://www.keycloak.org/docs/latest/server_development/index.html"
+      ],
+      "fallback": "Keep the existing explicitly invoked PKCE path while the new capability is unavailable. Unsupported first-party challenges fail closed without automatically opening a browser.",
+      "reviewTriggers": ["Keycloak version or authentication-flow change", "SMS provider or phone-binding change", "session lifetime or client trust change", "2026-10-10 review"],
+      "requiredEvidence": [
+        "existing user identity and verified unique phone binding",
+        "real password verification, MFA and required actions",
+        "distributed SMS limits, atomic one-time consumption and reviewed delivery provider",
+        "PKCE code exchange, refresh rotation and remote revocation",
+        "process recovery, logout and cross-account isolation on matched Release devices",
+        "no credentials in logs, analytics, backups or plain storage"
+      ]
+    },
+    {
       "id": "wechat-open-sdk",
       "priority": "P0",
       "status": "spike-required",
