@@ -24,10 +24,10 @@ export const zhCN = {
   signIn: {
     tagline: "享你所想", subtitle: "让每一个想法，都能成为独一无二的作品",
     passwordTab: "密码登录", codeTab: "验证码登录", unavailable: "暂未开放",
-    companyAccount: "使用你的 IDO 账号", accountHint: "在登录页输入账号与密码",
+    companyAccount: "使用你的 IDO 账号", accountHint: "使用已有账号和密码，继续你的创作。",
     title: "登录 IDO", body: "登录后保存设计草稿，查看自己的作品和订单。", action: "登录", returning: "继续浏览",
     browserHint: "将在浏览器中登录，完成后返回 IDO。", pending: "登录后继续：", busy: "正在登录…", checking: "正在验证账号…",
-    verify: "继续验证账号", signOut: "退出当前账号", error: "暂时无法完成登录", retryHint: "请检查网络后重试。若仍无法连接，需要先恢复账号服务。",
+    verify: "继续验证账号", verifyHint: "已保留本机登录状态，验证后继续。", signOut: "退出当前账号", error: "暂时无法完成登录", retryHint: "请检查网络后重试。仍无法登录时，可展开详情查看原因。", verifyRetryHint: "当前会话还未通过账号验证，可以重新验证或换个账号登录。",
     details: "查看问题详情", hideDetails: "收起问题详情", changeAccount: "换个账号登录",
     accountTitle: "当前账号", accountBody: "管理登录状态与个人资料。", accountName: "昵称", connectionDetails: "登录与连接详情",
   },

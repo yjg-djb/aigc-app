@@ -81,7 +81,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
           </View>
           <View style={[styles.headerActions, stackedIdentity && styles.headerActionsStacked]}>
             <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => openDestination("messages")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
-              <OutlineIcon name="message" size={24} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
+              <OutlineIcon name="messageSquare" size={24} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="settings" color={colors.ink} size={24} /></Pressable>
           </View>

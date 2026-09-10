@@ -44,6 +44,8 @@ it("verifies a retained session while keeping change-account and return navigati
   state.status = "unverified";
   const back = vi.fn();
   const view = render(<SignInPanel onBack={back} pendingDestination="购物车" />);
+  expect(state.signIn).not.toHaveBeenCalled();
+  expect(state.verify).not.toHaveBeenCalled();
   expect(view.getByText("购物车")).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.verify }));
   expect(state.verify).toHaveBeenCalledTimes(1);
@@ -77,25 +79,27 @@ it("surfaces a server-rejected retained login instead of confusing it with a fir
   expect(state.signIn).not.toHaveBeenCalled();
 });
 
-it("automatically opens the approved browser once for protected navigation and does not reopen after a cancellation", () => {
-  const view = render(<SignInPanel onBack={() => undefined} autoStart pendingDestination="购物车" />);
+it("keeps protected navigation on the login page and opens authorization only on an explicit tap", () => {
+  const view = render(<SignInPanel onBack={() => undefined} pendingDestination="购物车" />);
+  expect(state.signIn).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
   state.message = "你已取消登录";
   state.accountRead = { status: "authentication-required", code: "USER_CANCELLED", message: state.message, retryable: false, traceId: null };
-  view.rerender(<SignInPanel onBack={() => undefined} autoStart pendingDestination="购物车" />);
+  view.rerender(<SignInPanel onBack={() => undefined} pendingDestination="购物车" />);
   expect(state.signIn).toHaveBeenCalledTimes(1);
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
   expect(state.signIn).toHaveBeenCalledTimes(2);
 });
 
-it("waits for boot and an outstanding session operation before starting the navigation login", () => {
+it("does not launch a browser when boot or an outstanding operation completes", () => {
   state.status = "booting";
-  const view = render(<SignInPanel onBack={() => undefined} autoStart />);
+  const view = render(<SignInPanel onBack={() => undefined} />);
   expect(state.signIn).not.toHaveBeenCalled();
   state.status = "signed-out"; state.busy = true;
-  view.rerender(<SignInPanel onBack={() => undefined} autoStart />);
+  view.rerender(<SignInPanel onBack={() => undefined} />);
   expect(state.signIn).not.toHaveBeenCalled();
   state.busy = false;
-  view.rerender(<SignInPanel onBack={() => undefined} autoStart />);
-  expect(state.signIn).toHaveBeenCalledTimes(1);
+  view.rerender(<SignInPanel onBack={() => undefined} />);
+  expect(state.signIn).not.toHaveBeenCalled();
 });

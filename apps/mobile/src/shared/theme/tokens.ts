@@ -39,6 +39,7 @@ export const colors = {
 } as const;
 
 export const brandGradients = {
+  loginLogoFeather: `linear-gradient(90deg, ${colors.loginCanvas} 0%, transparent 20%, transparent 80%, ${colors.loginCanvas} 100%), linear-gradient(180deg, ${colors.loginCanvas} 0%, transparent 22%, transparent 88%, ${colors.loginCanvas} 100%)`,
   primary: `linear-gradient(105deg, ${colors.brandViolet} 0%, ${colors.brandBlue} 55%, ${colors.brandCyan} 100%)`,
   background: `linear-gradient(135deg, ${colors.loginCanvas} 12%, ${colors.brandTint} 53%, ${colors.loginCanvas} 90%)`,
   story: "linear-gradient(180deg, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0) 36%, rgba(0,0,0,0.08) 56%, rgba(0,0,0,0.7) 100%)",
