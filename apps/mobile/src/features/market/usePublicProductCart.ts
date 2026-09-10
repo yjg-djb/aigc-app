@@ -69,5 +69,6 @@ export function usePublicProductCart(product: PublicProduct) {
     selectionReady,
     selectVariant,
     sessionBusy: session.busy,
+    sessionBinding: session.sessionBinding,
   };
 }

@@ -11,6 +11,9 @@ import { colors, spacing, touchTargets, typography } from "../../shared/theme/to
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
+import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
+import { ProductDetailActions, ProductDetailHeaderActions } from "./ProductDetailActions";
+import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
 import { commerceProductStyles } from "./CommerceProductStyles";
 import { ConnectedCartScreen } from "./ConnectedCartScreen.tsx";
 import { ConnectedCheckoutScreen } from "./ConnectedCheckoutScreen.tsx";
@@ -46,6 +49,7 @@ export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedOrder
         onBuy={() => setSpecVisible(true)}
         onCustomize={() => onNavigate("create")}
         onOpenCart={() => onPush("cart")}
+        onOpenStore={() => onPush("store-detail")}
         onToggleSave={() => onToggleSave(selectedProduct.id)}
         saved={savedProductIds.includes(selectedProduct.id)}
         specVisible={specVisible}
@@ -66,7 +70,7 @@ export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedOrder
   return <OrderDetailScreen orderId={selectedOrderId} onAfterSales={onAfterSales} onBack={onBack} />;
 }
 
-function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenCart, onBuy, onCheckout }: {
+function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenCart, onOpenStore, onBuy, onCheckout }: {
   product: DemoCatalogProduct;
   saved: boolean;
   inCart: boolean;
@@ -77,6 +81,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
   onCustomize: () => void;
   onAddCart: () => void;
   onOpenCart: () => void;
+  onOpenStore: () => void;
   onBuy: () => void;
   onCheckout: () => void;
 }) {
@@ -85,6 +90,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
   const [scene, setScene] = useState(0);
   const [followed, setFollowed] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
+  const [notice, setNotice] = useState("");
   const productVariants = useMemo(() => [
     { id: "base", name: product.variant, details: "标准材质 / 标准版型", price: product.price, stock: 18, sku: `IDO-${product.id.toUpperCase()}-BASE` },
     { id: "alternate", name: `限定配色 · ${product.variant.split(" · ").at(-1) ?? "标准"}`, details: "限定配色 / 修身版型", price: product.price + 100, stock: 7, sku: `IDO-${product.id.toUpperCase()}-ALT` },
@@ -100,13 +106,6 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
         <View style={styles.productHero}>
           <Image source={productSceneImages[scene]} resizeMode="cover" style={styles.absoluteImage} />
           <View style={styles.heroShade} />
-          <View style={styles.heroActions}>
-            <CircleButton label="返回" onPress={onBack}><AppIcon color={colors.ink} name="back" /></CircleButton>
-            <View style={styles.heroActionGroup}>
-              <CircleButton label={saved ? "取消收藏" : "收藏"} onPress={onToggleSave}><AppIcon color={colors.ink} filled={saved} name="bookmark" /></CircleButton>
-              <CircleButton label="分享商品" onPress={() => setShareVisible(true)}><AppIcon color={colors.ink} name="share" /></CircleButton>
-            </View>
-          </View>
           <View style={styles.templatePill}><Text style={styles.templatePillText}>AI 创作模板</Text></View>
           <View style={styles.sceneTabs}>
             {scenes.map((item, index) => (
@@ -168,11 +167,8 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
         </View>
       </ScrollView>
 
-      <View style={styles.bottomBar}>
-        <Pressable accessibilityRole="button" onPress={onCustomize} style={styles.bottomPrimary}><Text style={styles.bottomPrimaryText}>开始创作</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={inCart ? "查看购物车" : "加入购物车"} onPress={inCart ? onOpenCart : onAddCart} style={styles.bottomIcon}><AppIcon color={colors.ink} name={inCart ? "check" : "cart"} /></Pressable>
-        <Pressable accessibilityRole="button" onPress={onBuy} style={styles.bottomSecondary}><Text style={styles.bottomSecondaryText}>购买成品</Text></Pressable>
-      </View>
+      <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} />
+      <ProductDetailActions onStore={onOpenStore} onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={onToggleSave} saved={saved} onCart={onOpenCart} onCustomize={onCustomize} onBuy={onBuy} />
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSpecVisible(false)} transparent visible={specVisible}>
         <View style={styles.modalRoot}>
@@ -186,6 +182,7 @@ function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, on
         </View>
       </Modal>
       <ShareSheet onClose={() => setShareVisible(false)} title={product.title} visible={shareVisible} />
+      <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.infoBody}>{notice}</Text></ConsumerSheet>
     </View>
   );
 }

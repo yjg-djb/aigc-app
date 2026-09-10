@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
+import type { CreateTemplate } from "./src/features/create/CreatePanels";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
 import { SignInPanel } from "./src/features/account/SignInPanel";
 import { createLoginNavigation, routeRequiresLogin, type LoginDestination } from "./src/platform/navigation/loginNavigation.ts";
@@ -100,6 +101,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const signingOut = session.operation === "sign-out";
   const keyboardVisible = useKeyboardVisible();
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
+  const [creationReference, setCreationReference] = useState<CreateTemplate>();
   const [displaySource, setDisplaySource] = useState<{ binding: string | null; reference: TaskReference } | null>(null);
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
@@ -394,7 +396,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create"
-      ? <CreateScreen onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
+      ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
           onDisplay={reference => { setDisplaySource({ binding: session.sessionBinding, reference }); navigateEntry("studio"); }} />
       : activeEntry === "studio"
         ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
@@ -414,7 +416,8 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")} />
+        ? <PublicProductDetailScreen productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onOpenCart={() => pushRoute("cart")}
+            onCustomize={product => { setCreationReference({id:product.id,category:"shop",title:product.name,productType:product.category,source:product.store?.name ?? "",sourceType:"商品",image:product.coverUrl ? {uri:product.coverUrl} : undefined}); navigateEntry("create"); }} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"

@@ -7,6 +7,11 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { AppModal } from "../../shared/ui/AppModal";
+import { ShareSheet } from "../../shared/ui/ShareSheet";
+import { ProductDetailActions, ProductDetailHeaderActions } from "../commerce/ProductDetailActions";
+import { PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen";
+import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
 import { SectionHeading } from "../../shared/ui/Primitives.tsx";
 import { PublicProductCartPanel, PublicProductVariantChoice } from "./PublicProductCartPanel.tsx";
 import type { PublicProductDetailPageView, PublicProductReview } from "./publicProductReviewPagination.ts";
@@ -18,6 +23,7 @@ type Props = {
   readonly onBack: () => void;
   readonly onOpenAccount: () => void;
   readonly onOpenCart: () => void;
+  readonly onCustomize: (product: PublicProduct) => void;
 };
 
 type ProductDetailRow =
@@ -30,7 +36,7 @@ type ProductDetailRow =
   | { readonly type:"review-pagination" }
   | { readonly type:"boundary" };
 
-export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart }: Props) {
+export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onOpenCart, onCustomize }: Props) {
   const detail = usePublicProductDetail(productId);
   const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
 
@@ -44,6 +50,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
           : detail.state.status === "empty"
             ? <ProductDetailState title="商品暂未发布" body="这个商品目前没有可公开展示的详情。" action="重新检查" onAction={detail.retry} />
             : <ProductDetailContent
+                key={productId}
                 onBack={onBack}
                 detail={detail.state.data.detail}
                 loadingMoreVariants={detail.loadingMoreVariants}
@@ -58,6 +65,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
                 onLoadMoreVariants={detail.loadMoreVariants}
                 onOpenAccount={onOpenAccount}
                 onOpenCart={onOpenCart}
+                onCustomize={onCustomize}
                 onRefresh={detail.retry}
               />}
     </View>
@@ -83,7 +91,7 @@ function ProductDetailState({ title, body, action, busy = false, onAction }: {
 
 function ProductDetailContent({
   detail,requestId,traceId,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
-  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,onBack,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onOpenCart,onRefresh,onBack,onCustomize,
 }: {
   readonly detail: PublicProductDetailPageView;
   readonly onBack: () => void;
@@ -99,14 +107,20 @@ function ProductDetailContent({
   readonly onLoadMoreReviews: () => void;
   readonly onOpenAccount: () => void;
   readonly onOpenCart: () => void;
+  readonly onCustomize: (product: PublicProduct) => void;
   readonly onRefresh: () => void;
 }) {
   const [specificationsOpen, setSpecificationsOpen] = useState(false);
+  const [purchaseMode, setPurchaseMode] = useState(false);
+  const [shareVisible, setShareVisible] = useState(false);
+  const [storeVisible, setStoreVisible] = useState(false);
+  const [notice, setNotice] = useState("");
   const product: PublicProduct = { ...detail.product,variants:detail.variants.items };
   const productCart = usePublicProductCart(product);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
   const selected = product.variants.find(item => item.id === productCart.selectedVariantId);
-  const closeThenAuthenticate = () => { setSpecificationsOpen(false); return productCart.authenticate(); };
+  const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
+  const openSpecifications = (purchase: boolean) => { setPurchaseMode(purchase); setSpecificationsOpen(true); };
   return <>
     <FlatList<PublicProductReview>
       contentContainerStyle={styles.content}
@@ -114,7 +128,7 @@ function ProductDetailContent({
       keyExtractor={review => review.id}
       ListHeaderComponent={<>
         <ProductDetailOverview detail={detail} requestId={requestId} traceId={traceId} />
-        <Pressable accessibilityRole="button" accessibilityLabel="选择商品规格" onPress={() => setSpecificationsOpen(true)} style={styles.specificationEntry}>
+        <Pressable accessibilityRole="button" accessibilityLabel="选择商品规格" onPress={() => openSpecifications(false)} style={styles.specificationEntry}>
           <View style={styles.summaryCopy}><Text style={styles.factLabel}>已选规格</Text><Text style={styles.specificationValue}>{selected ? Object.values(selected.attributes).join(" · ") || selected.name : product.variants.length ? "请选择尺码与颜色" : "标准规格"}</Text></View>
           <AppIcon name="chevron-right" color={colors.muted} size={18} />
         </Pressable>
@@ -123,19 +137,23 @@ function ProductDetailContent({
       renderItem={({item}) => <ProductReviewRow review={item} />}
       ListFooterComponent={<ReviewPagination capped={detail.reviews.capped} count={detail.reviews.items.length} failure={reviewPageFailure} loading={loadingMoreReviews} maxLoaded={maxLoadedReviews} nextCursor={detail.reviews.nextCursor} onLoadMore={onLoadMoreReviews} onRestart={onRefresh} />}
     />
-    <View style={styles.floatingBack}><Pressable accessibilityRole="button" accessibilityLabel="返回市场" onPress={onBack} style={styles.iconAction}><AppIcon name="back" color={colors.ink} size={22} /></Pressable></View>
-    <View style={styles.purchaseBar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="购物车" onPress={onOpenCart} style={styles.cartShortcut}><AppIcon name="cart" color={colors.ink} size={22} /><Text style={styles.factLabel}>购物车</Text></Pressable>
-      <Pressable accessibilityRole="button" onPress={() => setSpecificationsOpen(true)} style={styles.purchaseAction}><Text style={styles.retryButtonText}>选择规格 · 加入购物车</Text></Pressable>
-    </View>
+    <ProductDetailHeaderActions onBack={onBack} onShare={() => setShareVisible(true)} />
+    <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
+      onSupport={() => setNotice(copy.supportUnavailable)} onFavorite={() => setNotice(copy.favoriteUnavailable)} onCart={onOpenCart}
+      onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)} />
     <ConsumerSheet title="选择规格" visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <FlatList<PublicProductVariant> data={detail.variants.items} keyExtractor={item => item.id} contentContainerStyle={styles.specifications}
         ListHeaderComponent={<View style={styles.specificationProduct}>{product.coverUrl ? <Image source={{uri:product.coverUrl}} style={styles.specificationImage} /> : null}<View style={styles.summaryCopy}><Text style={styles.productName}>{product.name}</Text><Text style={styles.price}>{formatPrice(product)}</Text></View></View>}
         renderItem={({item}) => <View style={styles.specificationRow}><PublicProductVariantChoice currency={product.currency} variant={item} disabled={variantLocked || item.stock < 1} selected={productCart.selectedVariantId === item.id} onSelect={() => productCart.selectVariant(item)} /></View>}
         ListFooterComponent={<VariantPagination capped={detail.variants.capped} count={detail.variants.items.length} failure={variantPageFailure} loading={loadingMoreVariants} maxLoaded={maxLoadedVariants} nextCursor={detail.variants.nextCursor} total={detail.variants.total} onLoadMore={onLoadMoreVariants} onRestart={onRefresh} />}
       />
-      <PublicProductCartPanel controller={{...productCart, authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onOpenCart={() => {setSpecificationsOpen(false);onOpenCart();}} onRefreshProduct={onRefresh} product={product} />
+      <PublicProductCartPanel purchaseMode={purchaseMode} controller={{...productCart, authenticate:closeThenAuthenticate}} onOpenAccount={() => {setSpecificationsOpen(false);onOpenAccount();}} onOpenCart={() => {setSpecificationsOpen(false);onOpenCart();}} onRefreshProduct={onRefresh} product={product} />
     </ConsumerSheet>
+    <ShareSheet title={product.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.noticeBody}>{notice}</Text></ConsumerSheet>
+    <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
+      {product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} relatedSearch={false} backLabel="返回商品" onBack={() => setStoreVisible(false)} /> : null}
+    </AppModal>
   </>;
 }
 
@@ -290,11 +308,7 @@ function Meta({ label, value }: { readonly label: string; readonly value: string
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  floatingBack: { position: "absolute", left: 8, top: 8 },
-  iconAction: { width: 44, height: 44, borderRadius: radii.pill, backgroundColor: colors.glass, alignItems: "center", justifyContent: "center" },
-  purchaseBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  cartShortcut: { minWidth: 56, minHeight: 48, alignItems: "center", justifyContent: "center" },
-  purchaseAction: { flex: 1, minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", padding: spacing.sm },
+  noticeBody: { ...typography.body, color: colors.muted, padding: spacing.lg },
   specificationEntry: { minHeight: 64, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", marginTop: spacing.sm },
   specificationValue: { ...typography.heading, color: colors.ink },
   specifications: { padding: spacing.md },

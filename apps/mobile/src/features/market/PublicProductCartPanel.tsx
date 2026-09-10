@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { productDetailCopy as copy } from "../../shared/messages/productDetail.zh-CN";
 
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -7,20 +9,32 @@ import type { usePublicProductCart } from "./usePublicProductCart.ts";
 
 type Controller = ReturnType<typeof usePublicProductCart>;
 
-export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, onRefreshProduct, product }: {
+export function PublicProductCartPanel({ controller, onOpenAccount, onOpenCart, onRefreshProduct, product, purchaseMode = false }: {
   readonly controller: Controller;
   readonly onOpenAccount: () => void;
   readonly onOpenCart: () => void;
   readonly onRefreshProduct: () => void;
   readonly product: PublicProduct;
+  readonly purchaseMode?: boolean;
 }) {
-  const action = resolveAction(controller, onOpenAccount, onOpenCart, onRefreshProduct);
+  const intent = useRef(0);
+  const purchasing = useRef(false);
+  useLayoutEffect(() => () => { intent.current += 1; purchasing.current = false; }, [product.id, controller.sessionBinding, purchaseMode]);
+  const purchase = async () => {
+    if (purchasing.current || controller.mutation.busy || controller.mutation.canRetrySameKey) return;
+    if (controller.existingItem) { onOpenCart(); return; }
+    const token = ++intent.current;
+    purchasing.current = true;
+    try {
+      const outcome = await controller.add();
+      if (token === intent.current && outcome === "success") onOpenCart();
+    } finally { if (token === intent.current) purchasing.current = false; }
+  };
+  const action = resolveAction(controller, onOpenAccount, onOpenCart, onRefreshProduct, purchaseMode ? () => void purchase() : undefined);
 
   return (
     <View style={styles.card}>
-
-
-
+      {purchaseMode ? <Text style={styles.body}>{copy.purchaseHint}</Text> : null}
       {product.variants.length === 0
         ? <View accessibilityLabel="基础规格已选中" style={styles.baseVariant}><Text style={styles.baseVariantTitle}>基础规格</Text><Text style={styles.baseVariantBody}>该商品没有独立规格，按商品基础价格加入。</Text></View>
         : null}
@@ -67,7 +81,7 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   );
 }
 
-function resolveAction(controller: Controller, onOpenAccount: () => void, onOpenCart: () => void, onRefreshProduct: () => void): {
+function resolveAction(controller: Controller, onOpenAccount: () => void, onOpenCart: () => void, onRefreshProduct: () => void, onPurchase?: () => void): {
   readonly label: string;
   readonly status: string;
   readonly hint: string;
@@ -85,11 +99,11 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onOpen
     : { label: "检查账号中心", status: state.message, hint: "打开账号中心检查安全会话", disabled: false, secondary: true, onPress: onOpenAccount };
   if (!controller.selectionReady) return { label: "请选择规格", status: "必须明确选择一个可售规格，才会开放写入。", hint: "先从上方规格列表选择", disabled: true, secondary: false, onPress: noAction };
   if (controller.mutation.canRetrySameKey) return { label: "请先处理尚未确认的写入", status: "操作结果尚未确认，规格已锁定；请使用上方同键重试。", hint: "先处理上方失败恢复操作", disabled: true, secondary: false, onPress: noAction };
-  if (controller.existingItem) return { label: "查看购物车", status: `该规格已在购物车，当前数量 ${controller.existingItem.quantity}；不会重复创建条目。`, hint: "打开权威购物车修改已有条目", disabled: false, secondary: true, onPress: onOpenCart };
+  if (controller.existingItem) return { label: onPurchase ? copy.continuePurchase : "查看购物车", status: `该规格已在购物车，当前数量 ${controller.existingItem.quantity}；不会重复创建条目。`, hint: "打开购物车核对商品和数量", disabled: false, secondary: !onPurchase, onPress: onOpenCart };
   if (controller.mutation.feedback.status === "failure" && controller.mutation.feedback.retryPolicy === "refresh") {
     return { label: "重新读取商品详情", status: "购物车已重读；请再核对服务端规格、库存和价格后重新选择。", hint: "重新读取服务端商品详情", disabled: false, secondary: true, onPress: onRefreshProduct };
   }
-  return { label: controller.mutation.busy ? "正在加入…" : "加入购物车", status: "当前购物车已完成服务端读取，可以安全发起一次新增。", hint: "写入后重新读取服务端购物车并核对结果", disabled: controller.mutation.busy, secondary: false, onPress: () => void controller.add() };
+  return { label: controller.mutation.busy ? "正在加入…" : onPurchase ? copy.continuePurchase : copy.add, status: "当前购物车已完成服务端读取，可以安全发起一次新增。", hint: onPurchase ? copy.purchaseHint : "写入后重新读取服务端购物车并核对结果", disabled: controller.mutation.busy, secondary: false, onPress: onPurchase ?? (() => void controller.add()) };
 }
 
 function formatAmount(amount: number, currency: string): string {

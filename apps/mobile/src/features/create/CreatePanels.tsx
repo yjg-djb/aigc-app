@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type ImageSourcePropType } from "react-native";
 
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -18,7 +18,7 @@ export type CreateTemplate = {
   productType: string;
   source: string;
   sourceType: string;
-  image: number;
+  image: ImageSourcePropType | undefined;
 };
 
 export const createTemplates: readonly CreateTemplate[] = [

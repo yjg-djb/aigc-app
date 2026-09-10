@@ -17,6 +17,7 @@ import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { CreateAngleRail, type CreateAngle } from "./CreateAngleRail";
 import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
+import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { RoundButton } from "../../shared/ui/Primitives";
 import {
   createConcepts,
@@ -46,12 +47,12 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-export function CreateScreen({ onComplete, onOpenAccount, onDisplay }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void }) {
+export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
-  return <CreationCanvas key={session.sessionBinding ?? "signed-out"} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
+  return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
 }
 
-function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; onDisplay?: (source: TaskReference) => void }) {
+function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const keyboardVisible = useKeyboardVisible();
@@ -59,7 +60,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: 
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const reducedMotion = useReducedMotion();
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
-  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
+  const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(initialTemplate ?? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
   const [panel, setPanel] = useState<UtilityPanel>(null);
@@ -82,6 +83,10 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: 
   const designerAvatar = require("../../../assets/ido-auth-original.png");
   const [attributes, setAttributes] = useState<AttributeState>({ material: "防水尼龙", tone: "黑 / 白", accent: "冷白", size: "M", engraving: "", position: "胸前" });
   const heroHeight = layoutPolicy.createHeroHeight;
+  const [restCanvas, setRestCanvas] = useState({ width: viewport.width - 16, height: heroHeight });
+  const [availableHeight, setAvailableHeight] = useState(viewport.height);
+  const [composerHeight, setComposerHeight] = useState(112);
+  const previewSize = keyboardVisible ? restCanvas : { width: viewport.width - 16, height: heroHeight };
   const quickStarts = useMemo(() => copy.quickPrompts, []);
 
   const showNotice = (message: string) => {
@@ -172,26 +177,30 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay }: 
   return (
     <View onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
-      <View style={styles.content}>
-        <View testID="create-hero" accessibilityLabel={canvasCopy.canvasOnly} style={[styles.hero, !localPreview && styles.liveHero, { height: heroHeight }, keyboardVisible && styles.heroHidden]}>
+      <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
+        <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
+          composerHeight={composerHeight} editing={keyboardVisible} style={[styles.hero, !localPreview && styles.liveHero]}>
           {localPreview || referenceSelected ? <><Image accessibilityLabel={localPreview ? selectedTemplate.title : canvasCopy.localReference} source={appliedImage ?? selectedTemplate.image} resizeMode="cover" style={styles.heroImage} /><View style={styles.heroShade} /></> : null}
           {generating ? <View style={styles.generatingOverlay}><View style={styles.generatingOrb}><Text style={styles.generatingOrbText}>✦</Text></View><Text style={styles.generatingTitle}>{stageLabel}</Text><Text style={styles.generatingBody}>界面演示中，未提交真实 Agent 任务</Text></View> : null}
           {viewMode !== "front" ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{overlayCopy.missingAngle(overlayCopy.angles[viewMode])}</Text></View> : null}
 
-          <View style={styles.heroTop}>
+          <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
             <CanvasActionButton label={localPreview ? "完成创作" : canvasCopy.openWorkspace} onPress={completeCreation} icon="check" />
           </View>
-          <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded]}>
+          <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>
               <CanvasActionButton label="产品属性" onPress={() => setPanel("attributes")} icon="sliders" />
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
             <CreateAngleRail open={angleRailOpen} selected={viewMode} onToggle={() => setAngleRailOpen(value => !value)} onSelect={setViewMode} />
           </View>
-        </View>
+        </CreateCanvasPreview>
 
         <CreateConversation
+          composing={keyboardVisible}
+          onComposerLayout={setComposerHeight}
+          onPromptFocus={() => { setRestCanvas({width:viewport.width - 16,height:heroHeight}); setAngleRailOpen(false); }}
           onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
           localPreview={localPreview}
           designerName={designerName}
@@ -241,7 +250,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { flex: 1, paddingHorizontal: 8, paddingTop: spacing.xxs, paddingBottom: spacing.xxs, gap: spacing.xs },
   hero: { flexShrink: 0, overflow: "hidden", borderRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.xs, justifyContent: "space-between", ...shadows.card },
-  heroHidden: { display: "none" },
+  controlsHidden: { display: "none" },
   liveHero: { backgroundColor: colors.canvas, elevation: 0, shadowOpacity: 0 },
   // Clear RN's bundled-image intrinsic dimensions so the four edges own sizing.
   heroImage: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },

@@ -21,6 +21,9 @@ export type CreateConversationItem =
   | { id: string; role: "assistant"; content: string; kind: "candidate"; image: number };
 
 type Props = {
+  composing?: boolean;
+  onComposerLayout?: (height: number) => void;
+  onPromptFocus?: () => void;
   localPreview?: boolean;
   designerName: string;
   designerAvatar: number;
@@ -73,6 +76,9 @@ export const createConcepts: readonly CreateConcept[] = [
 ] as const;
 
 export function CreateConversation({
+  composing = false,
+  onComposerLayout,
+  onPromptFocus,
   localPreview = false,
   designerName,
   designerAvatar,
@@ -100,8 +106,8 @@ export function CreateConversation({
   onVoice,
 }: Props) {
   return (
-    <View style={styles.shell}>
-      <View style={styles.header}>
+    <View style={[styles.shell, composing && styles.composingShell]}>
+      <View style={[styles.header, composing && styles.conversationHidden]}>
         <Pressable accessibilityRole="button" accessibilityLabel="自定义 AI 设计师" onPress={onEditDesigner} style={styles.identityButton}>
           <Image source={designerAvatar} style={styles.headerAvatar} />
           <Text numberOfLines={1} style={styles.identityName}>{designerName}</Text>
@@ -112,7 +118,7 @@ export function CreateConversation({
         </Pressable>
       </View>
 
-      <ScrollView style={styles.conversationScroll} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {!localPreview && items.length === 0 ? <View style={styles.quickStartBlock}>
           <Text style={styles.quickStartTitle}>不知道怎么说？可以从一句接近你的话开始：</Text>
           {quickStarts.slice(0, 3).map(line => <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}><Text style={styles.quickStartText}>{line}</Text></Pressable>)}
@@ -195,11 +201,11 @@ export function CreateConversation({
         )}
       </ScrollView>
 
-      <View style={styles.composerArea}>
+      <View testID="create-composer" onLayout={event => onComposerLayout?.(event.nativeEvent.layout.height)} style={styles.composerArea}>
         {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" accessibilityRole="button" onPress={onClearQuote} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
         {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentType}>参考图</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" accessibilityRole="button" onPress={onClearReference} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
         <View style={styles.composer}>
-          {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin} style={styles.input}><Text style={styles.lockedInput}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable> : <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />}
+          {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin} style={styles.input}><Text style={styles.lockedInput}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable> : <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onFocus={onPromptFocus} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />}
           <View style={styles.toolRow}>
             <View style={styles.tools}>
               <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
@@ -215,6 +221,8 @@ export function CreateConversation({
 
 const styles = StyleSheet.create({
   shell: { flex: 1, minHeight: 0, overflow: "hidden", borderRadius: 26, backgroundColor: colors.surface },
+  composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
+  conversationHidden: { display: "none" },
   header: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingHorizontal: 12 },
   identityButton: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 7 },
   headerAvatar: { width: 28, height: 28, borderRadius: 14 },
@@ -293,7 +301,7 @@ const styles = StyleSheet.create({
   generatingIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   generatingIconText: { color: colors.inverse, fontSize: 13 },
   generatingText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  composerArea: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 2, paddingBottom: 2 },
+  composerArea: { flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 2, paddingBottom: 2 },
   attachmentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 3 },
   attachmentCloseButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   attachmentType: { ...typography.utility, color: colors.muted, fontWeight: "800" },
