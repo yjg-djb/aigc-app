@@ -1,8 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { normalizePaymentQueryLeaseSeconds, normalizePaymentQueryWorkerId, paymentError } from "../context/payment.ts";
 interface Work {
-  readonly payments: Readonly<Record<"wechatpay" | "alipay", { readonly scheduler: { processNext(workerId: string, leaseSeconds: number): Promise<unknown> } }>>;
-  readonly refunds: Readonly<Record<"wechatpay" | "alipay", { readonly scheduler: { runOnce(signal?: AbortSignal): Promise<unknown> } }>>;
+  readonly payments: Readonly<Partial<Record<"wechatpay" | "alipay", { readonly scheduler: { processNext(workerId: string, leaseSeconds: number): Promise<unknown> } }>>>;
+  readonly refunds: Readonly<Partial<Record<"wechatpay" | "alipay", { readonly scheduler: { runOnce(signal?: AbortSignal): Promise<unknown> } }>>>;
 }
 export interface PhysicalCommerceCycle {
   readonly results: readonly { readonly lane: string; readonly status: "fulfilled" | "rejected"; readonly value?: unknown; readonly errorCode?: string }[];
@@ -19,11 +19,12 @@ export function createPhysicalCommerceCandidateScheduler(candidate: Work | null,
   if (!Number.isInteger(pollMs) || pollMs < 100 || pollMs > 60000) throw paymentError("调度间隔无效", 400, "PHYSICAL_COMMERCE_SCHEDULER_POLICY_INVALID");
   let mode: "idle" | "once" | "running" = "idle", controller: AbortController | undefined, active: Promise<unknown> | undefined;
   let lastCycle: PhysicalCommerceCycle | null = null;
+  let lastCycleAt: number | null = null;
+  const providers = (["wechatpay", "alipay"] as const).filter(provider => candidate.payments[provider] || candidate.refunds[provider]);
+  if (!providers.length || providers.some(provider => !candidate.payments[provider] || !candidate.refunds[provider])) throw paymentError("收退款调度配置不完整", 503, "PHYSICAL_COMMERCE_WORK_PAIR_REQUIRED");
   const work = [
-    { lane: "wechatpay.payment", run: () => candidate.payments.wechatpay.scheduler.processNext(workerId, leaseSeconds) },
-    { lane: "alipay.payment", run: () => candidate.payments.alipay.scheduler.processNext(workerId, leaseSeconds) },
-    { lane: "wechatpay.refund", run: (signal: AbortSignal) => candidate.refunds.wechatpay.scheduler.runOnce(signal) },
-    { lane: "alipay.refund", run: (signal: AbortSignal) => candidate.refunds.alipay.scheduler.runOnce(signal) },
+    ...providers.map(provider => { const payment = candidate.payments[provider]!; return { lane: `${provider}.payment`, run: () => payment.scheduler.processNext(workerId, leaseSeconds) }; }),
+    ...providers.map(provider => { const refund = candidate.refunds[provider]!; return { lane: `${provider}.refund`, run: (signal: AbortSignal) => refund.scheduler.runOnce(signal) }; }),
   ];
   async function cycle(signal: AbortSignal): Promise<PhysicalCommerceCycle> {
     if (signal.aborted) throw paymentError("调度已停止", 409, "PHYSICAL_COMMERCE_SCHEDULER_STOPPED");
@@ -32,7 +33,7 @@ export function createPhysicalCommerceCandidateScheduler(candidate: Work | null,
     lastCycle = Object.freeze({ results: Object.freeze(results.map((result, index) => Object.freeze(result.status === "fulfilled"
       ? { lane: work[index]!.lane, status: result.status, value: result.value }
       : { lane: work[index]!.lane, status: result.status, errorCode: "PHYSICAL_COMMERCE_LANE_FAILED" }))) });
-    return lastCycle;
+    lastCycleAt = Date.now(); return lastCycle;
   }
   function begin(nextMode: "once" | "running", signal?: AbortSignal) {
     if (mode !== "idle") throw paymentError("调度已在运行或停止处理中", 409, "PHYSICAL_COMMERCE_SCHEDULER_BUSY");
@@ -44,7 +45,7 @@ export function createPhysicalCommerceCandidateScheduler(candidate: Work | null,
   }
   async function stop() { controller?.abort(); await active; }
   return Object.freeze({
-    get state() { return Object.freeze({ mode, stopping: controller?.signal.aborted ?? false, lastCycle }); },
+    get state() { return Object.freeze({ mode, stopping: controller?.signal.aborted ?? false, lastCycle, lastCycleAt }); },
     runOnce(signal?: AbortSignal) {
       const run = begin("once", signal), promise = cycle(run.signal).finally(run.finish); active = promise; return promise;
     },

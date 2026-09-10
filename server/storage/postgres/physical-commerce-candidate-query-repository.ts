@@ -2,13 +2,15 @@ import type { Database } from "../../core/database.ts";
 import type { PaymentQueryJob, PaymentRepository } from "../../context/payment.ts";
 import { paymentError } from "../../context/payment.ts";
 
-export interface PhysicalQueryScope { readonly wechatpayMerchantId: string; readonly alipayAppId: string; readonly alipaySellerId: string; }
+export interface PhysicalQueryScope { readonly wechatpayMerchantId?: string; readonly alipayAppId: string; readonly alipaySellerId: string; }
 /** Merchant-scoped claim only; completion/failure/facts still use the existing durable payment repository. */
 export function createPostgresPhysicalCommerceQueryClaim(database: Database) {
   return async (workerId: string, leaseSeconds: number, providers: readonly string[], scope: PhysicalQueryScope): ReturnType<PaymentRepository["claimQueryJob"]> => {
-    if (!/^[0-9]{1,32}$/u.test(scope.wechatpayMerchantId) || !/^[0-9]{16}$/u.test(scope.alipayAppId) || !/^[0-9]{16}$/u.test(scope.alipaySellerId)) throw paymentError("查单商户范围无效", 503, "PHYSICAL_COMMERCE_QUERY_SCOPE_INVALID");
+    if (!providers.length || providers.some(provider => provider !== "alipay" && provider !== "wechatpay") ||
+      (providers.includes("wechatpay") && !/^[0-9]{1,32}$/u.test(scope.wechatpayMerchantId ?? "")) ||
+      !/^[0-9]{16}$/u.test(scope.alipayAppId) || !/^[0-9]{16}$/u.test(scope.alipaySellerId)) throw paymentError("查单商户范围无效", 503, "PHYSICAL_COMMERCE_QUERY_SCOPE_INVALID");
     return database.run(async tx => {
-      const bindings = [providers, scope.wechatpayMerchantId, `${scope.alipayAppId}:${scope.alipaySellerId}`];
+      const bindings = [providers, scope.wechatpayMerchantId ?? null, `${scope.alipayAppId}:${scope.alipaySellerId}`];
       // Exact reference grammar includes local payment ID; unknown/malformed/other merchant references stay untouched.
       const owned = `p.provider=any($1::text[]) and ((p.provider='wechatpay' and p.provider_payment_id=$2||':'||replace(p.id::text,'-',''))
         or (p.provider='alipay' and p.provider_payment_id=$3||':'||replace(p.id::text,'-','')))`;

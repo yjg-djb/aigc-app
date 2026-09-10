@@ -1,0 +1,9 @@
+{
+  "appId": "2021000000000001",
+  "sellerId": "2088000000000001",
+  "keyMode": "public_key",
+  "notifyUrl": null,
+  "appPrivateKeyPath": "/run/ido-alipay/app-private.txt",
+  "alipayPublicKeyPath": "/run/ido-alipay/alipay-public.pem",
+  "registeredAppPublicKeyPath": "/run/ido-alipay/app-public.txt"
+}
