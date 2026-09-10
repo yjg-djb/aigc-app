@@ -79,6 +79,24 @@ it("does not submit a stale design if the user changes text while waiting", asyn
   expect(h.client.generate).not.toHaveBeenCalled(); expect(h.controller.snapshot().draft).toBe("保留黑色");
 });
 
+it("clearing engraving updates the design before generation and never restores the old value", async () => {
+  const h = setup(designerSession({ design: readyDesign(), version: 2, attributes: { engraving: "旧刻字", tone: "灰色" } }));
+  await flush();
+  h.controller.setAttributes({ ...h.controller.snapshot().attributes, engraving: "" });
+  const run = h.controller.generate("creative-v1"); await flush();
+  expect(h.client.turn).toHaveBeenCalledTimes(1);
+  expect(h.client.turn.mock.calls[0]![1].attributes).toEqual({ engraving: "", tone: "灰色" });
+  expect(h.client.generate).not.toHaveBeenCalled();
+  h.complete(); await vi.advanceTimersByTimeAsync(2000); await run;
+  expect(h.client.generate).toHaveBeenCalledTimes(1);
+  expect(h.client.generate.mock.calls[0]![0]).toMatchObject({ version: 3, attributes: { engraving: "", tone: "灰色" } });
+  h.controller.suspend();
+  const restored = createDesignerSessionController("synthetic-session-account-A", designerTemplate, {});
+  controllers.push(restored); restored.activate(h.client); await flush();
+  expect(restored.snapshot().attributes).toEqual({ engraving: "", tone: "灰色" });
+  expect(h.client.turn).toHaveBeenCalledTimes(1); expect(h.client.generate).toHaveBeenCalledTimes(1);
+});
+
 it("bounds read polling and preserves uncertain outcome instead of silently treating it as failure", async () => {
   const h = setup(); await flush(); h.client.turn.mockRejectedValue(Error("unknown receipt"));
   h.controller.setDraft("灰色"); await h.controller.submit(); await vi.advanceTimersByTimeAsync(600000);

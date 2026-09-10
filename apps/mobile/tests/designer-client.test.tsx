@@ -47,3 +47,15 @@ it("fences late account receipts and uses only GET for restoration", async () =>
   await expect(pending).rejects.toThrow("account changed");
   expect(requestWithMetadata).toHaveBeenCalledWith(expect.stringContaining("latest?templateId=lava"), expect.objectContaining({ method: "GET", auth: "required", replayPolicy: "safe-read" }));
 });
+
+it("preserves explicit empty attribute deletion markers in the request and restored response", async () => {
+  const session = designerSession({ attributes: { engraving: "旧刻字", tone: "灰色" } });
+  const cleared = { ...session, attributes: { engraving: "", tone: "灰色" } };
+  const requestWithMetadata = vi.fn().mockResolvedValueOnce({ status: 202, data: { item: cleared, replayed: false } })
+    .mockResolvedValueOnce({ status: 200, data: { item: cleared } });
+  const client = createDesignerClient({ requestWithMetadata }, () => {});
+  const reply = await client.turn(session, { idempotencyKey: designerUuid(21), expectedVersion: 1, message: "删除刻字", attributes: cleared.attributes });
+  expect(requestWithMetadata.mock.calls[0]![1].body.attributes).toEqual({ engraving: "", tone: "灰色" });
+  expect(reply.attributes).toEqual(cleared.attributes);
+  expect((await client.latest(designerTemplate))?.attributes).toEqual(cleared.attributes);
+});
