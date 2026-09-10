@@ -6,6 +6,8 @@ Run `apps/mobile/scripts/export-outline-icons.mjs` with the desktop runtime's `s
 
 Controls: layers / bare check / horizontal sliders / eye for creation; user / sharing nodes / magic wand for studio; paper plane for sending; standard magnifying glass / trash / chevron / X for headers; credit card / package / truck / message / return arrow for orders; hollow message-circle for the profile. The studio product thumbnail and its count badge are unchanged.
 
+The compact creation composer reuses the same stroke and density pipeline for mic / image / puzzle (IP elements). These exports add no microphone or photo SDK capability.
+
 Lucide license (ISC): Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
 
 Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.

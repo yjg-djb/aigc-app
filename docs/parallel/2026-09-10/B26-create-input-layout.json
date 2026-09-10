@@ -1,0 +1,104 @@
+{
+  "kind": "Actual mobile UI components with local DOM/native adapters and bundled image fixtures; not device or voice recognition evidence",
+  "errors": [],
+  "matrix": [
+    {
+      "width": 375,
+      "height": 667,
+      "font": 1,
+      "compactHeight": 63,
+      "expandedHeight": 173,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 253
+      },
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 844,
+      "font": 1,
+      "compactHeight": 63,
+      "expandedHeight": 173,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 397
+      },
+      "failures": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "compactHeight": 63,
+      "expandedHeight": 173,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 374,
+        "height": 414
+      },
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "font": 1,
+      "compactHeight": 63,
+      "expandedHeight": 173,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 458
+      },
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 667,
+      "font": 2,
+      "compactHeight": 67,
+      "expandedHeight": 195,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 232
+      },
+      "failures": []
+    },
+    {
+      "width": 375,
+      "height": 844,
+      "font": 2,
+      "compactHeight": 67,
+      "expandedHeight": 195,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 359,
+        "height": 280
+      },
+      "failures": []
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "font": 2,
+      "compactHeight": 67,
+      "expandedHeight": 195,
+      "hero": {
+        "x": 8,
+        "y": 36,
+        "width": 414,
+        "height": 280
+      },
+      "failures": []
+    }
+  ]
+}

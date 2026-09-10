@@ -11,6 +11,14 @@ export const zhCN = {
     loadedHint: "当前已加载 {count} 个作品，发布管理可继续读取更多", remainingHint: "还有 {count} 个作品",
     status: { draft: "草稿", pending_review: "待审核", published: "已发布", rejected: "未通过", deleted: "已撤回" },
   },
+  createComposer: {
+    description: "创作描述", placeholder: "描述你的创作想法…", quotePlaceholder: "告诉我想怎样调整…",
+    expand: "展开输入工具", collapse: "收起输入工具", sendHint: "在键盘上点击发送，提交给 AI",
+    reference: "参考图", addReference: "添加参考图", clearReference: "移除参考图",
+    image: "图片", ip: "IP 元素", ipUnavailable: "IP 元素库暂未开放，可以先用文字描述想要的元素",
+    voiceInput: "语音输入", quoting: "正在引用：", clearQuote: "取消引用",
+    count: (length: number) => `已输入 ${length} 字，最多 240 字`,
+  },
   createCanvas: {
     signInToDescribe: "登录后描述你的创作想法",
     signIn: "登录", openWorkspace: "草稿与任务", back: "返回创作画布", localReference: "本地样式参考",

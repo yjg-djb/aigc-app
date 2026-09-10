@@ -1,11 +1,11 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { FigmaIcon } from "../../shared/ui/FigmaIcon";
-import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { aiCanvasCopy } from "../../shared/messages/aiCanvas";
+import { CreatePromptComposer } from "./CreatePromptComposer";
 
 export type CreateConcept = {
   id: string;
@@ -51,6 +51,7 @@ type Props = {
   onReference: () => void;
   onClearReference: () => void;
   onVoice: () => void;
+  onIP: () => void;
 };
 
 export const createConcepts: readonly CreateConcept[] = [
@@ -107,6 +108,7 @@ export function CreateConversation({
   onReference,
   onClearReference,
   onVoice,
+  onIP,
 }: Props) {
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
@@ -204,20 +206,10 @@ export function CreateConversation({
         )}
       </ScrollView>
 
-      <View testID="create-composer" onLayout={event => onComposerLayout?.(event.nativeEvent.layout.height)} style={styles.composerArea}>
-        {quotedItem ? <View style={styles.attachmentRow}><Text numberOfLines={1} style={styles.attachmentText}>正在引用：{quotedItem.content}</Text><Pressable accessibilityLabel="取消引用" accessibilityRole="button" onPress={onClearQuote} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
-        {referenceName ? <View style={styles.attachmentRow}><Text style={styles.attachmentType}>参考图</Text><Text numberOfLines={1} style={styles.attachmentText}>{referenceName}</Text><Pressable accessibilityLabel="移除参考图" accessibilityRole="button" onPress={onClearReference} style={({ pressed }) => [styles.attachmentCloseButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={15} /></Pressable></View> : null}
-        <View style={styles.composer}>
-          {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin} style={styles.input}><Text style={styles.lockedInput}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable> : <TextInput accessibilityLabel="创作描述" multiline maxLength={240} value={prompt} onFocus={onPromptFocus} onChangeText={onPromptChange} placeholder={quotedItem ? "直接告诉我哪里不像你、想怎样调整" : "告诉我这件作品背后的故事、为谁而做，或希望它代表什么……"} placeholderTextColor={colors.quiet} style={styles.input} />}
-          <View style={styles.toolRow}>
-            <View style={styles.tools}>
-              <Pressable accessibilityLabel="添加参考图" accessibilityRole="button" onPress={onReference} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><Text style={styles.toolText}>参考图</Text></Pressable>
-              <Pressable accessibilityLabel="语音输入" accessibilityRole="button" onPress={onVoice} style={({ pressed }) => [styles.toolButton, pressed && styles.pressed]}><FigmaIcon name="mic" color={colors.secondaryInk} size={16} /><Text style={styles.toolText}>语音</Text></Pressable>
-            </View>
-            <View style={styles.submitGroup}><Text style={styles.counter}>{prompt.length}/240</Text><Pressable accessibilityLabel="发送给 AI" accessibilityRole="button" accessibilityState={{ disabled: generating || !prompt.trim(), busy: generating }} disabled={generating || !prompt.trim()} onPress={() => onSubmit()} style={({ pressed }) => [styles.submitButton, (generating || !prompt.trim()) && styles.submitDisabled, pressed && styles.pressed]}>{generating ? <ActivityIndicator testID="composer-generation-spinner" color={colors.ink} size="small" /> : <OutlineIcon name="send" size={22} />}</Pressable></View>
-          </View>
-        </View>
-      </View>
+      <CreatePromptComposer prompt={prompt} quotedText={quotedItem?.content} referenceName={referenceName} generating={generating}
+        onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
+        onSubmit={() => onSubmit()} onReference={onReference} onVoice={onVoice} onIP={onIP}
+        onClearQuote={onClearQuote} onClearReference={onClearReference} />
     </View>
   );
 }
@@ -304,23 +296,5 @@ const styles = StyleSheet.create({
   generatingIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   generatingIconText: { color: colors.inverse, fontSize: 13 },
   generatingText: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  composerArea: { flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingTop: 2, paddingBottom: 2 },
-  attachmentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 3 },
-  attachmentCloseButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  attachmentType: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  attachmentText: { ...typography.utility, color: colors.muted, flex: 1 },
   pressed: { opacity: 0.68 },
-  composer: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 9 },
-  input: { minHeight: 52, maxHeight: 108, paddingHorizontal: 0, paddingTop: 6, paddingBottom: 2, textAlignVertical: "top", ...typography.small, color: colors.ink },
-  lockedInput: { ...typography.small, color: colors.quiet },
-  toolRow: { minHeight: touchTargets.minimum, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" },
-  tools: { flexDirection: "row", gap: 2 },
-  toolButton: { minHeight: touchTargets.minimum, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", gap: 4 },
-  toolIcon: { color: colors.secondaryInk, fontSize: 12 },
-  toolText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "700" },
-  submitGroup: { flexDirection: "row", alignItems: "center", gap: 7, marginLeft: "auto" },
-  counter: { ...typography.caption, color: colors.muted },
-  submitButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  submitDisabled: { opacity: 0.35 },
-  submitText: { color: colors.ink, fontSize: 14, fontWeight: "900" },
 });

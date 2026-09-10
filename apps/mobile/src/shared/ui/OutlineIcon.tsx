@@ -3,6 +3,9 @@ import { colors } from "../theme/tokens";
 
 // Lucide vectors compiled at 1x/2x/3x; see assets/control-outline/README.md.
 const assets = {
+  mic: require("../../../assets/control-outline/mic.png"),
+  image: require("../../../assets/control-outline/image.png"),
+  puzzle: require("../../../assets/control-outline/puzzle.png"),
   close: require("../../../assets/control-outline/x.png"),
   message: require("../../../assets/control-outline/message-circle.png"),
   messageSquare: require("../../../assets/control-outline/message-square.png"),

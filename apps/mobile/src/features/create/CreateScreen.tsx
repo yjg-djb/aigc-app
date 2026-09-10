@@ -243,6 +243,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
           onReference={() => { if (!localPreview) { showNotice(canvasCopy.referenceUnavailable); return; } setReferenceError(false); setPanel("reference"); }}
           onClearReference={() => setReferenceName("")}
           onVoice={() => { if (!localPreview) { showNotice(canvasCopy.voiceUnavailable); return; } setVoiceState("permission"); setPanel("voice"); }}
+          onIP={() => showNotice(zhCN.createComposer.ipUnavailable)}
         />
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}

@@ -4439,6 +4439,8 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   const addressCenter = await readFile(new URL("../src/features/commerce/AddressCenterScreen.tsx", import.meta.url), "utf8");
   const content = await readFile(new URL("../src/features/content/ContentFlowScreen.tsx", import.meta.url), "utf8");
   const conversation = await readFile(new URL("../src/features/create/CreateConversation.tsx", import.meta.url), "utf8");
+  const promptComposer = await readFile(new URL("../src/features/create/CreatePromptComposer.tsx", import.meta.url), "utf8");
+  const createMessages = await readFile(new URL("../src/shared/messages/zh-CN.ts", import.meta.url), "utf8");
   const createPanels = await readFile(new URL("../src/features/create/CreatePanels.tsx", import.meta.url), "utf8");
   const market = await readFile(new URL("../src/features/market/MarketScreen.tsx", import.meta.url), "utf8");
   const bottomEntryBar = await readFile(new URL("../src/shared/ui/BottomEntryBar.tsx", import.meta.url), "utf8");
@@ -4463,7 +4465,10 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(app, /detailScreen: \{ \.\.\.StyleSheet\.absoluteFill, zIndex: 10/);
   assert.match(accountWrites, /accessibilityLabel=\{props\.accessibilityLabel \?\? label\}/);
   assert.match(content, /accessibilityLabel="搜索作品、商品、店铺或创作者"/);
-  assert.match(conversation, /accessibilityLabel="创作描述"/);
+  assert.match(conversation, /<CreatePromptComposer/);
+  assert.match(promptComposer, /const copy = zhCN\.createComposer/);
+  assert.match(promptComposer, /<TextInput accessibilityLabel=\{copy\.description\}/);
+  assert.match(createMessages, /createComposer: \{\s*description: "创作描述"/);
   assert.match(createPanels, /accessibilityLabel="刻字内容"/);
   assert.match(createPanels, /accessibilityLabel=\{copy\.input\}/);
   assert.match(addressCenter, /label="收货人（必填）"/);
@@ -4472,7 +4477,7 @@ test("keeps modal escape paths, named inputs, and contextual badge counts", asyn
   assert.match(market, /cartCount > 99 \? "99\+"/);
   assert.match(profile, /unreadCount > 99 \? "99\+"/);
   assert.match(bottomEntryBar, /badgeCount \? `\$\{entry\.accessibilityLabel\}，\$\{badgeCount\} 项`/);
-  for (const source of [conversation, createPanels, studioPanels]) {
+  for (const source of [conversation, promptComposer, createPanels, studioPanels]) {
     const pressables = source.match(/<Pressable\b[\s\S]*?>/g) ?? [];
     assert.ok(pressables.length > 0);
     assert.ok(pressables.every((tag) => /accessibilityRole=/.test(tag)));

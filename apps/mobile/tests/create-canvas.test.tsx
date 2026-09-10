@@ -109,7 +109,7 @@ it("keeps the original canvas and description when service connection fails", as
   const prompt = zhCN.entries.create.quickPrompts[0];
   fireEvent.click(view.getByRole("button", { name: prompt }));
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);
-  fireEvent.click(view.getByRole("button", { name: "发送给 AI" }));
+  fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key: "Enter" });
   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe(prompt);

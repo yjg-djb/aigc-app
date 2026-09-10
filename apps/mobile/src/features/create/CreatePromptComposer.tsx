@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Animated, BackHandler, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { zhCN } from "../../shared/messages/zh-CN";
+import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { AppIcon } from "../../shared/ui/AppIcon";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
+
+type Props = {
+  prompt: string; quotedText?: string; referenceName: string; generating: boolean;
+  onLayout?: (height: number) => void; onFocus?: () => void; onRequestLogin?: () => void;
+  onChange: (value: string) => void; onSubmit: () => void;
+  onClearQuote: () => void; onClearReference: () => void; onReference: () => void; onVoice: () => void; onIP: () => void;
+};
+const copy = zhCN.createComposer;
+
+/** Local input tools reuse the existing callbacks; opening them never submits a generation. */
+export function CreatePromptComposer({ prompt, quotedText, referenceName, generating, onLayout, onFocus,
+  onRequestLogin, onChange, onSubmit, onClearQuote, onClearReference, onReference, onVoice, onIP }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [reveal] = useState(() => new Animated.Value(0));
+  const reducedMotion = useReducedMotion();
+  const { fontScale } = useWindowDimensions();
+  const lineHeight = typography.small.lineHeight * fontScale;
+  const minimumHeight = Math.max(touchTargets.minimum, lineHeight + spacing.md);
+  const maximumHeight = lineHeight * 4 + spacing.md;
+  const inputHeight = Math.min(maximumHeight, Math.max(minimumHeight, prompt ? contentHeight : 0));
+  const disabled = generating || !prompt.trim();
+
+  useEffect(() => {
+    const animation = Animated.timing(reveal, { toValue: expanded ? 1 : 0,
+      duration: reducedMotion ? 0 : motion.quickFeedback, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [expanded, reducedMotion, reveal]);
+  useEffect(() => {
+    if (!expanded) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { setExpanded(false); return true; });
+    return () => back.remove();
+  }, [expanded]);
+  const openTool = (action: () => void) => { setExpanded(false); Keyboard.dismiss(); action(); };
+
+  return <View testID="create-composer" onLayout={event => onLayout?.(event.nativeEvent.layout.height)}
+    onAccessibilityEscape={() => setExpanded(false)} style={styles.area}>
+    {quotedText ? <View style={styles.attachment}><Text numberOfLines={1} style={styles.attachmentText}>{copy.quoting}{quotedText}</Text>
+      <Pressable accessibilityLabel={copy.clearQuote} accessibilityRole="button" onPress={onClearQuote} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
+    {referenceName ? <View style={styles.attachment}><Text style={styles.attachmentText}>{copy.reference}</Text><Text numberOfLines={1} style={[styles.attachmentText, styles.referenceName]}>{referenceName}</Text>
+      <Pressable accessibilityLabel={copy.clearReference} accessibilityRole="button" onPress={onClearReference} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
+    <View style={styles.row}>
+      <Pressable accessibilityLabel={copy.voiceInput} accessibilityRole="button" onPress={() => openTool(onVoice)}
+        style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><OutlineIcon name="mic" size={24} /></Pressable>
+      <View style={styles.field}>
+        {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
+          style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
+          : <TextInput accessibilityLabel={copy.description} accessibilityHint={copy.sendHint} multiline maxLength={240} value={prompt}
+            returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) onSubmit(); }}
+            onFocus={() => { setExpanded(false); onFocus?.(); }} onChangeText={onChange}
+            onContentSizeChange={event => setContentHeight(event.nativeEvent.contentSize.height)}
+            placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
+            scrollEnabled={contentHeight > maximumHeight} style={[styles.input, { height: inputHeight, paddingVertical: (minimumHeight - lineHeight) / 2 }]} />}
+        {generating ? <ActivityIndicator testID="composer-generation-spinner" color={colors.ink} size="small" />
+          : <Text accessibilityLabel={copy.count(prompt.length)} style={styles.counter}>{prompt.length}/240</Text>}
+      </View>
+      <Pressable accessibilityLabel={expanded ? copy.collapse : copy.expand} accessibilityRole="button" accessibilityState={{ expanded }}
+        onPress={() => { if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+        <AppIcon name="plus" color={colors.ink} size={26} />
+      </Pressable>
+    </View>
+    {expanded ? <Animated.View testID="create-input-tools" style={[styles.tools, { opacity: reveal,
+      transform: [{ translateY: reveal.interpolate({ inputRange: [0, 1], outputRange: [spacing.lg, 0] }) }] }]}>
+      <Pressable accessibilityLabel={copy.addReference} accessibilityRole="button" onPress={() => openTool(onReference)} style={({ pressed }) => [styles.tool, pressed && styles.pressed]}>
+        <View style={styles.toolIcon}><OutlineIcon name="image" color={colors.secondaryInk} size={26} /></View><Text style={styles.toolText}>{copy.image}</Text>
+      </Pressable>
+      <Pressable accessibilityLabel={copy.ip} accessibilityRole="button" onPress={() => openTool(onIP)} style={({ pressed }) => [styles.tool, pressed && styles.pressed]}>
+        <View style={styles.toolIcon}><OutlineIcon name="puzzle" color={colors.secondaryInk} size={26} /></View><Text style={styles.toolText}>{copy.ip}</Text>
+      </Pressable>
+    </Animated.View> : null}
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  area: { flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingHorizontal: 11, paddingVertical: spacing.xs },
+  row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xxs * 2 },
+  field: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", borderRadius: radii.sm, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm },
+  input: { flex: 1, minWidth: 0, ...typography.small, color: colors.ink, paddingHorizontal: 0, textAlignVertical: "top" },
+  lockedInput: { flex: 1, minWidth: 0, justifyContent: "center" },
+  placeholder: { ...typography.small, color: colors.quiet },
+  counter: { ...typography.caption, color: colors.muted, marginLeft: spacing.xs },
+  iconButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
+  tools: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs },
+  tool: { minWidth: touchTargets.minimum, alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.sm },
+  toolIcon: { width: touchTargets.minimum + spacing.md, height: touchTargets.minimum + spacing.md, borderRadius: radii.md, backgroundColor: colors.raisedSurface, alignItems: "center", justifyContent: "center" },
+  toolText: { ...typography.utility, color: colors.secondaryInk },
+  attachment: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  attachmentText: { ...typography.utility, color: colors.muted, flexShrink: 1 },
+  referenceName: { flex: 1 },
+  pressed: { opacity: 0.68 },
+});
