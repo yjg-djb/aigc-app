@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "f74315b2235363438f0fed73598c4a7beb710987",
+  "manifest": "docs/parallel/2026-09-10/B24-mobile-upload-manifest.json",
+  "manifestSha256": "cdd7b3af32e6e0336abb9899c3cc72dfe874d39262d8e2ad6e14ba6a552a9d84",
+  "fileCount": 627,
+  "totalBytes": 11651364,
+  "sourceAndEasCopyMatchSealedInput": true,
+  "uploaded": false,
+  "platform": "ios",
+  "profile": "internal-release",
+  "registeredEnabledDevices": 1,
+  "existingBuildVersion": "3",
+  "hermes": {
+    "bytes": 2904701,
+    "sha256": "6c6d34e28658d1eb75ada57fabc94ec979b4a2dff9f8a9e2aca3cf6198810f85",
+    "modules": 925,
+    "assets": 190
+  },
+  "checks": {
+    "types": true,
+    "config": true,
+    "guardrails": true,
+    "stagingBinding": true,
+    "nodeContracts": 900,
+    "componentTests": 155,
+    "finalInteractions": 28,
+    "finalAiCanvasTests": 8,
+    "buildGuardTests": 25
+  },
+  "paidModelCalls": 0,
+  "serverChanged": false,
+  "binaryBuilt": false
+}
