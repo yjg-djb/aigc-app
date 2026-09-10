@@ -241,6 +241,13 @@ it("stops waiting for an upstream failure held in review and never automatically
   expect(harness.request.mock.calls).toHaveLength(reads); expect(writes()).toHaveLength(count);
   fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
   expect(writes()).toHaveLength(count);
+  // Authoritative resolution releases the hold; only a fresh user action may generate again.
+  const held = h.tasks.get(id)!;
+  h.tasks.set(id, { ...held, state: "failed", billing: { ...held.billing, state: "released" } });
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
+  expect(writes()).toHaveLength(count);
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  expect(h.tasks.size).toBe(2);
 });
 
 it("restores the studio cart with server product data and opens its real product detail", async () => {

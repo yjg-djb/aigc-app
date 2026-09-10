@@ -31,8 +31,8 @@ export function agentWorkspaceError(error: unknown): string {
 }
 const pending = (task: AgentTask | null) => task && ["queued", "processing", "delivering"].includes(task.state);
 // A held upstream failure needs reconciliation, not a generation spinner or automatic retry.
-export const canvasFailureHeld = (task: AgentTask | null) => task?.reason === "AI_AGENT_UPSTREAM_FAILED";
-export const canvasPending = (task: AgentTask | null) => !!task && !canvasFailureHeld(task) && ["queued", "processing", "delivering", "needs_review"].includes(task.state);
+export const canvasFailureHeld = (task: AgentTask | null) => task?.reason === "AI_AGENT_UPSTREAM_FAILED" && task.billing.state === "reserved";
+export const canvasPending = (task: AgentTask | null) => !!task && task.reason !== "AI_AGENT_UPSTREAM_FAILED" && ["queued", "processing", "delivering", "needs_review"].includes(task.state);
 
 /** One visible account view owns read snapshots. Only explicit user actions send mutations. */
 export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: { canvas?: boolean; enabled?: boolean } = {}) {
