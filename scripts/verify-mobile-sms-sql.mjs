@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { createPostgresMobileSmsChallengeStore } from "../server/storage/postgres/mobile-sms-challenge-store.ts";
 import { createMobileSmsChallengeService } from "../server/auth/mobileSmsChallenge.ts";
+import { createPostgresNativeLoginQuota } from "../server/storage/postgres/mobile-native-quota.ts";
 
 // Explicit isolated test dependency. Never consumes DATABASE_URL or connects to
 // a running database. PGlite is not proof of multi-process PostgreSQL locking.
@@ -22,6 +23,15 @@ const service = createMobileSmsChallengeService({ store, pepper: new Uint8Array(
   delivery: { async sendVerificationCode(input) { sent = input.code; } } });
 try {
   await pg.exec(await readFile(new URL("../ops/mobile-candidate/mobile-phone-auth.sql", import.meta.url), "utf8"));
+  await pg.exec(await readFile(new URL("../ops/mobile-candidate/mobile-native-login-quota.sql", import.meta.url), "utf8"));
+  const nativeQuota = createPostgresNativeLoginQuota(database);
+  const quotaKeys = [{ key: "a".repeat(64), limit: 1, windowMs: 60000 }, { key: "b".repeat(64), limit: 10, windowMs: 60000 }];
+  assert.equal(await nativeQuota.reserve(quotaKeys), true);
+  assert.equal(await nativeQuota.reserve(quotaKeys), false);
+  assert.equal((await pg.query("SELECT count(*)::int AS count FROM mobile_auth.native_login_reservations")).rows[0].count, 2);
+  await pg.query("UPDATE mobile_auth.native_login_reservations SET reserved_at=clock_timestamp()-interval '2 minutes'");
+  assert.equal(await nativeQuota.reserve(quotaKeys), true);
+  console.log("Native login quota SQL verified: reserve, deny without partial inserts, expiry.");
   const receipt = await service.request("13800138000", binding, "synthetic-network");
   const code = sent;
   await assert.rejects(service.request("13800138000", binding, "synthetic-network"), { code: "RATE_LIMITED" });

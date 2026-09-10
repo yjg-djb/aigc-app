@@ -19,3 +19,8 @@ node node_modules/typescript/lib/tsc.js --noEmit -p apps/mobile/spikes/first-par
 node --test apps/mobile/scripts/first-party-challenge.test.mjs apps/mobile/scripts/first-party-transport.test.mjs
 node node_modules/vitest/vitest.mjs run --config apps/mobile/tests/navigation-lifecycle.config.ts apps/mobile/tests/phone-sign-in-form.test.tsx
 ```
+# Connected development entry
+
+`src/ConnectedPhoneSignInPanel.tsx` connects the prepared form and optional TOTP step to the existing `MobileSessionProvider.signInWithNativeChallenge`. Mount it under that provider and the existing Safe Area using the current reviewed issuer/client and its `/ido-native-public/challenge` endpoint. It reuses the installed AuthSession SDK for PKCE/code exchange and the existing secure credential/session owner. No default App route or candidate configuration enables it. SMS stays unavailable.
+
+Local tests cover this connection, account-verification waiting, native session refresh/revocation and a real Keycloak gateway exchange. These do not replace real-device storage, backgrounding/process restoration or candidate HTTPS evidence. Detailed status: `docs/architecture/移动端登录网关与会话接线-2026-09-10.md`.

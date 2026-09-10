@@ -1,5 +1,7 @@
 # IDO native authentication extension (experimental)
 
+Follow-up: the public HTTP gateway factory, PostgreSQL quota implementation and connected mobile development panel now exist. See `docs/architecture/移动端登录网关与会话接线-2026-09-10.md` for current wiring and verification. Candidate mounting and production entry activation remain outstanding; deployment instructions below are still proposals.
+
 Fixed target: Keycloak **26.7.0**, Java **21**. This is an isolated server-side spike, disabled by default. It is not mounted in the candidate environment or wired into the production mobile sign-in entry. No new mobile SDK is required by this source change.
 
 ## Authentication boundary

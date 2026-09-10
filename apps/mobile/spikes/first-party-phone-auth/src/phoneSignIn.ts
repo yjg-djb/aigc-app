@@ -1,4 +1,6 @@
 export const phoneSignInCopy = {
+  secondFactor: "二次验证", authenticatorHint: "请输入身份验证器中的动态验证码", authenticatorCode: "身份验证器验证码",
+  verifyAndSignIn: "验证并登录", cancel: "取消登录",
   sms: "验证码登录", password: "密码登录", phone: "手机号", code: "短信验证码", passwordLabel: "密码",
   show: "显示密码", hide: "隐藏密码", send: "获取验证码", resendSeconds: " 秒后可重新获取",
   submit: "登录", busy: "正在处理…", remember: "登录后将安全保留会话，下次打开自动恢复。",

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHash, createHmac, createPublicKey, randomBytes, randomUUID, verify } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
+import { createServer as createHttpServer } from "node:http";
+import { createMobileNativeGateway } from "../server/auth/mobileNativeGateway.ts";
 import { copyFile, mkdir, readdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +67,7 @@ const realm = {
 const importPath = path.join(importDir, `${realmName}-realm.json`);
 await writeFile(importPath, JSON.stringify(realm));
 const logPath = path.join(root, ".tmp/keycloak-native-test.log");
-let logs = "", child, exited = false, stopping = false;
+let logs = "", child, gatewayServer, exited = false, stopping = false;
 const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => ["path", "systemroot", "windir", "temp", "tmp"].includes(key.toLowerCase())));
 function start(reaugmented = false) {
   child = spawn(java, ["-Xms64m", "-Xmx768m", "--add-opens=java.base/java.lang=ALL-UNNAMED", "--add-opens=java.base/java.util=ALL-UNNAMED",
@@ -110,6 +112,23 @@ try {
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   assert.ok(ready, "Local identity readiness deadline exceeded");
+  const logicalIssuer = `https://identity.example.invalid/realms/${realmName}`;
+  const gateway = createMobileNativeGateway({ issuer: logicalIssuer, gatewayClientId: "ido-native-gateway", gatewaySecret: secret,
+    mobileClientId: "ido-mobile", quotaSecret: randomBytes(32), quota: { reserve: async () => true },
+    networkIdentity: request => request.socket.remoteAddress ?? null,
+    fetch: (url, options) => { assert.equal(url, `${logicalIssuer}/ido-native/challenge`); return fetch(`${issuer}/ido-native/challenge`, options).then(async actual =>
+      new Response(actual.body, { status: actual.status, headers: actual.headers })); },
+  });
+  gatewayServer = createHttpServer((request, reply) => { void gateway(request, reply); });
+  await new Promise(resolve => gatewayServer.listen(0, "127.0.0.1", resolve));
+  const gatewayVerifier = randomBytes(32).toString("base64url");
+  const gatewayResult = await post(`http://127.0.0.1:${gatewayServer.address().port}/realms/${realmName}/ido-native-public/challenge`, {
+    client_id: "ido-mobile", response_type: "code", login_hint: "+8613800138000", password,
+    code_challenge: createHash("sha256").update(gatewayVerifier).digest("base64url"), code_challenge_method: "S256",
+  });
+  assert.equal(gatewayResult.status, 200, `Gateway returned ${gatewayResult.status}/${gatewayResult.body.error}`);
+  assert.equal((await exchange({ ...gatewayResult, verifier: gatewayVerifier })).status, 200);
+  cases.push("app-public-gateway-real-identity-code-exchange");
   const signed = await signIn();
   assert.equal(signed.status, 200, `Native password returned ${signed.status}/${signed.body.error ?? "unknown"}`);
   const token = await exchange(signed);
@@ -161,6 +180,7 @@ try {
   console.log(`Local Keycloak native authentication: ${cases.length} integration cases passed (synthetic users only).`);
 } finally {
   stopping = true;
+  if (gatewayServer) { gatewayServer.closeAllConnections(); await new Promise(resolve => gatewayServer.close(resolve)); }
   if (child && child.exitCode === null) { const stopped = new Promise(resolve => child.once("exit", resolve)); child.kill(); await stopped; }
   await unlink(importPath);
   // Synthetic credentials must not be retained even if a provider accidentally logged them.
