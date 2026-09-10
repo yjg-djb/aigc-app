@@ -8,7 +8,6 @@ import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
 import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackView.tsx";
-import { RelatedProductsSheet } from "./RelatedProductsSheet";
 import { contentAuthorSummary, PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import { usePublicContentActions } from "../content/usePublicContentActions.ts";
 import { discoverMessages as copy } from "./discoverMessages.ts";
@@ -16,13 +15,13 @@ import { discoverMessages as copy } from "./discoverMessages.ts";
 type Props = {
   readonly content: PublicContent; readonly height: number;
   readonly onContentChange: (content: PublicContent) => void;
-  readonly onOpenContent: (id: string) => void; readonly onOpenProduct: (id: string) => void;
+  readonly onOpenContent: (id: string) => void;
+  readonly onOpenRelatedProducts: () => void; readonly relatedProductsOpen: boolean;
   readonly onOpenAccount: () => void;
 };
 
-export const PublicStoryPage = memo(function PublicStoryPage({ content, height, onContentChange, onOpenContent, onOpenProduct, onOpenAccount }: Props) {
+export const PublicStoryPage = memo(function PublicStoryPage({ content, height, onContentChange, onOpenContent, onOpenRelatedProducts, relatedProductsOpen, onOpenAccount }: Props) {
   const [commentsVisible, setCommentsVisible] = useState(false);
-  const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
   const [authorVisible, setAuthorVisible] = useState(false);
   const [shareVisible, setShareVisible] = useState(false);
   const [feedbackVisible, setFeedbackVisible] = useState(false);
@@ -61,12 +60,10 @@ export const PublicStoryPage = memo(function PublicStoryPage({ content, height, 
       </ScrollView>
       {actions.mutation.busy ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{copy.submitting}</Text> : null}
       {actions.mutation.feedback.status !== "idle" ? <Pressable accessibilityRole="button" onPress={() => setFeedbackVisible(true)} style={styles.feedbackButton}><Text style={styles.muted}>{copy.feedback}</Text></Pressable> : null}
-      {content.relatedProductIds.length ? <Pressable accessibilityRole="button" accessibilityLabel="查看关联商品" accessibilityState={{ expanded: productMode !== null }} onPress={() => setProductMode("half")} style={styles.related}>
+      {content.relatedProductIds.length ? <Pressable accessibilityRole="button" accessibilityLabel="查看关联商品" accessibilityState={{ expanded: relatedProductsOpen }} onPress={onOpenRelatedProducts} style={styles.related}>
         <View style={styles.productMark}><AppIcon name="cart" color={colors.inverse} size={20} /></View><Text style={styles.relatedText}>{copy.related} · {content.relatedProductIds.length}</Text><AppIcon name="chevron-up" color={colors.inverse} size={18} />
       </Pressable> : null}
     </View>
-    <RelatedProductsSheet mode={productMode} productIds={content.relatedProductIds} onChangeMode={setProductMode}
-      onClose={() => setProductMode(null)} onOpenProduct={onOpenProduct} />
     <Modal visible={authorVisible} animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setAuthorVisible(false)}>
       {authorVisible ? <View style={styles.authorScreen}><PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回首页" relatedSearch={false} onBack={() => setAuthorVisible(false)} /></View> : null}
     </Modal>

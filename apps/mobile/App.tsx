@@ -26,6 +26,7 @@ import { PublicProductDetailScreen } from "./src/features/market/PublicProductDe
 import { StoreDetailScreen } from "./src/features/market/StoreDetailScreen";
 import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
 import { ProfileScreen } from "./src/features/profile/ProfileScreen";
+import { ProfileDestinations } from "./src/features/profile/ProfileDestinations";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import type { TaskReference } from "./src/shared/ai/agentClient/index.ts";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
@@ -115,7 +116,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [contentFeedRevision, setContentFeedRevision] = useState(0);
   const [selectedStoreId, setSelectedStoreId] = useState<DemoStoreId>("snowline");
   const [selectedOrderId, setSelectedOrderId] = useState("");
-  const [profileInitialTab, setProfileInitialTab] = useState(0);
+  const [profileInitialTab, setProfileInitialTab] = useState<0 | 2>(0);
   const [viewingHistoryState, setViewingHistoryState] = useState(initialViewingHistoryState);
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
@@ -404,13 +405,25 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
             source={displaySource?.binding === session.sessionBinding ? displaySource?.reference : undefined} />
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />
-          : <ProfileScreen initialTab={profileInitialTab} savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
+          : <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab}
+              onOpenDestination={destination => pushRoute(destination === "wallet" ? "profile-wallet" : destination === "features" ? "profile-features" : "profile-messages")}
+              savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
 
   const detailScreen = activeRoute
     ? activeRoute === "login"
       ? <SignInPanel onBack={popRoute} />
     : activeRoute === "viewing-history"
       ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
+      : activeRoute === "profile-wallet" || activeRoute === "profile-features" || activeRoute === "profile-messages"
+        ? <ProfileDestinations destination={activeRoute === "profile-wallet" ? "wallet" : activeRoute === "profile-features" ? "features" : "messages"} onBack={popRoute}
+            onFeature={feature => {
+              if (feature === "wallet") pushRoute("profile-wallet");
+              else if (feature === "messages") pushRoute("profile-messages");
+              else if (feature === "history") pushRoute("viewing-history");
+              else if (feature === "orders") pushRoute("order-center");
+              else if (feature === "account") openAccount();
+              else { navigateEntry("profile"); setProfileInitialTab(2); }
+            }} />
       : activeRoute === "order-center"
         ? <OrderCenterScreen onAfterSales={openAfterSales} onBack={popRoute} onOpenOrder={openOrder} />
       : activeRoute === "store-detail"

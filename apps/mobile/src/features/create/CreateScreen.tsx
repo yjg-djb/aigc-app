@@ -18,6 +18,7 @@ import { createStudioOverlays as overlayCopy } from "../../shared/messages/creat
 import { CreateAngleRail, type CreateAngle } from "./CreateAngleRail";
 import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
+import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
 import { RoundButton } from "../../shared/ui/Primitives";
 import {
   createConcepts,
@@ -88,6 +89,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
   const [composerHeight, setComposerHeight] = useState(112);
   const previewSize = keyboardVisible ? restCanvas : { width: viewport.width - 16, height: heroHeight };
   const quickStarts = useMemo(() => copy.quickPrompts, []);
+  const canDismissComposer = keyboardVisible && panel === null && !templatePickerOpen && !workspaceOpen;
+  const keyboardDismiss = useCreationKeyboardDismiss(canDismissComposer);
 
   const showNotice = (message: string) => {
     setDraftNotice(message);
@@ -175,7 +178,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
   if (workspaceOpen) return <ConnectedCreateScreen onOpenAccount={onOpenAccount} onDisplay={onDisplay} onBack={() => setWorkspaceOpen(false)} canvasDraft={{ name: referenceSelected ? selectedTemplate.title : "", productType: referenceSelected ? selectedTemplate.productType : "", prompt }} />;
 
   return (
-    <View onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>
+    <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss}
+      onTouchStart={() => { if (angleRailOpen) setAngleRailOpen(false); }} onPointerDown={() => { if (angleRailOpen) setAngleRailOpen(false); }} style={styles.screen}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}><AppIcon color={colors.inverse} name="check" size={13} /><Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
@@ -227,6 +231,9 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, onDisplay, in
           onClearReference={() => setReferenceName("")}
           onVoice={() => { if (!localPreview) { showNotice(canvasCopy.voiceUnavailable); return; } setVoiceState("permission"); setPanel("voice"); }}
         />
+        {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
+          testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}
+          style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
       </View>
 
       <Modal animationType={reducedMotion ? "none" : "fade"} onRequestClose={() => setTemplatePickerOpen(false)} visible={templatePickerOpen}>

@@ -34,6 +34,7 @@ vi.mock("react-native", () => {
   };
 });
 vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
+vi.mock("../src/features/profile/useNotificationCenter", () => ({ useNotificationCenter: () => { throw new Error("This presentation test must use its explicit notification controller"); } }));
 
 import { CheckoutAddressSection } from "../src/features/commerce/CheckoutSections.tsx";
 import { ProfileDestinations, type ProfileDestination } from "../src/features/profile/ProfileDestinations.tsx";
@@ -83,7 +84,7 @@ it("closes address selection before managing addresses and cancels without selec
   expect(trigger.disabled).toBe(true); fireEvent.click(trigger); expect(view.queryByRole("dialog")).toBeNull();
 });
 
-it("dispatches all six profile feature destinations and returns through either close event", () => {
+it("dispatches all six profile feature destinations as a normal page with a back control", () => {
   const onFeature = vi.fn(), onBack = vi.fn();
   const view = render(<ProfileDestinations destination="features" notifications={notifications} onFeature={onFeature} onBack={onBack} />);
   const entries = [["我的订单", "orders"], ["观看历史", "history"], ["我的钱包", "wallet"], ["消息中心", "messages"], ["我的收藏", "saved"], ["账号设置", "account"]] as const;
@@ -91,8 +92,9 @@ it("dispatches all six profile feature destinations and returns through either c
     fireEvent.click(view.getByRole("button", { name: label })); expect(onFeature).toHaveBeenLastCalledWith(destination);
   }
   expect(onFeature).toHaveBeenCalledTimes(6);
-  fireEvent.click(view.getByRole("button", { name: "返回" })); fireEvent.click(view.getByRole("button", { name: "Android 返回" }));
-  expect(onBack).toHaveBeenCalledTimes(2);
+  expect(view.queryByRole("dialog")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "返回" }));
+  expect(onBack).toHaveBeenCalledOnce();
   view.rerender(<ProfileDestinations destination={null} notifications={notifications} onFeature={onFeature} onBack={onBack} />);
   expect(view.queryByRole("dialog")).toBeNull();
 });
@@ -110,7 +112,7 @@ it("opens the wallet and message pages, keeps missing balances unknown, and clos
   fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.queryByRole("dialog")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "打开功能" })); fireEvent.click(view.getByRole("button", { name: "消息中心" }));
   expect(view.getByRole("status", { name: "正在读取通知中心" })).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: "Android 返回" })); expect(view.queryByRole("dialog")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "返回" })); expect(view.queryByRole("status")).toBeNull();
 });
 
 it("edits an after-sales draft but cannot submit or invent a refund while the service is unavailable", () => {

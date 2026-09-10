@@ -17,7 +17,10 @@ const boundary = vi.hoisted(() => {
 // Render actual TSX and controllers with only the native surface and service boundaries replaced.
 vi.mock("react-native", async importOriginal => {
   const { Animated } = await importOriginal<typeof import("react-native")>();
-  const View = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
+  const View = ({ children, onLayout, testID }: { children?: ReactNode; onLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void; testID?: string }) => {
+    useEffect(() => { onLayout?.({ nativeEvent: { layout: { height: 760 } } }); }, []);
+    return createElement("div", { "data-testid": testID }, children);
+  };
   const Pressable = ({ children, onPress, disabled, accessibilityLabel, accessibilityState }: { children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityState?: { selected?: boolean; expanded?: boolean } }) => createElement("button", { onClick: onPress, disabled, "aria-label": accessibilityLabel, "aria-pressed": accessibilityState?.selected, "aria-expanded": accessibilityState?.expanded }, children);
   return {
     View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, Animated,
@@ -37,6 +40,7 @@ vi.mock("react-native", async importOriginal => {
   };
 });
 vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => true }));
+vi.mock("../src/platform/auth/MobileSessionProvider.tsx", () => ({ useMobileSession: () => ({ status: boundary.status, sessionBinding: "synthetic-feed-A", busy: false }) }));
 vi.mock("../src/shared/api/runtimeReadiness.ts", () => ({ runtimeReadinessRepository: { getSnapshots: async () => [] } }));
 vi.mock("../src/shared/api/runtimeReadinessRepository.ts", () => ({ assessRuntimeReadiness: () => ({ status: "ready" }) }));
 vi.mock("../src/shared/catalog/publicCatalog.ts", () => ({ publicCatalog: { getProductDetail: boundary.catalog } }));
@@ -54,6 +58,7 @@ import { PublicContentDetailScreen } from "../src/features/content/PublicContent
 import { PublicContentCommentsSheet } from "../src/features/content/PublicContentCommentsSheet.tsx";
 import { PublicSearchScreen } from "../src/features/content/PublicSearchScreen.tsx";
 import { PublicStoryPage } from "../src/features/discover/PublicStoryPage.tsx";
+import { PublicDiscoverScreen } from "../src/features/discover/PublicDiscoverScreen.tsx";
 import { useContentRelatedProducts } from "../src/features/content/useContentRelatedProducts.ts";
 
 const content: PublicContent = { id: "content-A", title: "雪线跃迁", body: "两套雪服的运动细节", kind: "product", coverUrl: "https://assets.example/content.webp", videoUrl: null, author: { id: "author-A", name: "设计师甲", avatarUrl: "https://assets.example/avatar.webp" }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-09T00:00:00Z", metrics: { likes: 7, comments: 2, shares: 1 }, viewer: { liked: false, saved: false, followingAuthor: false } };
@@ -128,9 +133,15 @@ it("ignores a related-product read that completes after the content changes", as
 });
 
 it("shows actual linked products in both feed sheet sizes without repeating reads when resizing", async () => {
-  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
+  boundary.recommendations = [content];
+  const navigate = vi.fn();
+  const view = render(<><PublicDiscoverScreen contentFeedRevision={0} onSearch={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} /><button onClick={navigate}>主导航：创作</button></>);
   expect(boundary.catalog).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect(view.getByTestId("public-discover-immersive").contains(view.getByTestId("related-products-bounds"))).toBe(true);
+  expect(view.getByTestId("public-story-page").contains(view.getByTestId("related-products-bounds"))).toBe(false);
+  fireEvent.click(view.getByRole("button", { name: "主导航：创作" })); expect(navigate).toHaveBeenCalledOnce();
   await view.findByRole("button", { name: `查看商品${product.name}` });
   expect(view.getByAltText(`${product.name}图片`).getAttribute("src")).toBe(product.coverUrl);
   expect(view.getByText("¥1,280")).toBeDefined(); expect(view.queryByText("商品 1")).toBeNull();
@@ -142,10 +153,11 @@ it("shows actual linked products in both feed sheet sizes without repeating read
   expect(view.getByRole("button", { name: "展开关联商品为全屏" })).toBeDefined(); expect(boundary.catalog).toHaveBeenCalledTimes(1);
   fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` }));
   expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A"); expect(view.queryByRole("dialog")).toBeNull();
+  expect(view.queryByTestId("related-products-bounds")).toBeNull();
 });
 
 it("opens author summaries from feed and content without claiming search results belong to that author", async () => {
-  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenProduct={openProduct} onOpenAccount={boundary.authenticate} />);
+  const view = render(<PublicStoryPage content={content} height={760} onContentChange={vi.fn()} onOpenContent={openContent} onOpenRelatedProducts={vi.fn()} relatedProductsOpen={false} onOpenAccount={boundary.authenticate} />);
   fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
   expect(view.getByText(content.author.name)).toBeDefined(); expect(within(view.getByRole("dialog")).getAllByText("—")).toHaveLength(3);
   expect(view.queryByText("相关作品搜索")).toBeNull(); expect(view.getByText("作品信息暂不可用")).toBeDefined();

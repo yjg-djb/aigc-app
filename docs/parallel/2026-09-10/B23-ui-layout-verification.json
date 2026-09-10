@@ -1,0 +1,146 @@
+{
+  "kind": "local DOM boundary with service fixtures; not native device evidence",
+  "errors": [],
+  "matrix": [
+    {
+      "screen": "create",
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "create",
+      "width": 375,
+      "height": 667,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "create",
+      "width": 430,
+      "height": 932,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "create",
+      "width": 390,
+      "height": 844,
+      "font": 2,
+      "failures": []
+    },
+    {
+      "screen": "create",
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "discover",
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "discover",
+      "width": 375,
+      "height": 667,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "discover",
+      "width": 430,
+      "height": 932,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "discover",
+      "width": 390,
+      "height": 844,
+      "font": 2,
+      "failures": []
+    },
+    {
+      "screen": "discover",
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "wallet",
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "wallet",
+      "width": 375,
+      "height": 667,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "wallet",
+      "width": 430,
+      "height": 932,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "wallet",
+      "width": 390,
+      "height": 844,
+      "font": 2,
+      "failures": []
+    },
+    {
+      "screen": "wallet",
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "features",
+      "width": 390,
+      "height": 844,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "features",
+      "width": 375,
+      "height": 667,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "features",
+      "width": 430,
+      "height": 932,
+      "font": 1,
+      "failures": []
+    },
+    {
+      "screen": "features",
+      "width": 390,
+      "height": 844,
+      "font": 2,
+      "failures": []
+    },
+    {
+      "screen": "features",
+      "width": 844,
+      "height": 390,
+      "font": 1,
+      "failures": []
+    }
+  ]
+}

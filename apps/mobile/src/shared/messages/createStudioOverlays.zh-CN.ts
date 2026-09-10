@@ -1,4 +1,5 @@
 export const createStudioOverlays = {
+  dismissKeyboard: "收起键盘，返回创作",
   angles: { front: "正面", back: "背面", left: "左侧", right: "右侧" },
   angleOptions: "产品视角",
   angleToggle: (angle: string) => `切换产品视角，当前${angle}`,

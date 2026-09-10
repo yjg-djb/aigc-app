@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -6,6 +6,7 @@ import { colors, radii, spacing, touchTargets, typography } from "../../shared/t
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
+import { RelatedProductsSheet } from "./RelatedProductsSheet";
 import { discoverMessages as copy } from "./discoverMessages.ts";
 
 type Props = {
@@ -21,10 +22,13 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const [mode, setMode] = useState<PublicContentFeedMode>("recommend");
   const [pageHeight, setPageHeight] = useState(0);
   const [showDetails, setShowDetails] = useState(false);
+  const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
+  const [related, setRelated] = useState<{ contentId: string; productIds: readonly string[] }>({ contentId: "", productIds: [] });
+  useEffect(() => { setProductMode(null); }, [mode, session.sessionBinding, session.status]);
   const feed = usePublicContentFeed(mode, contentFeedRevision);
   const authenticationRequired = feed.state.status === "error" && (feed.state.error.kind === "authentication" || feed.state.error.status === 401);
   return <View style={styles.screen} testID="public-discover-immersive">
-    <View style={styles.header}>
+    <View style={styles.header} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"}>
       <View accessibilityRole="tablist" style={styles.tabs}>
         {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } setMode(value); setShowDetails(false); }} style={styles.tab}>
           <Text style={[styles.tabText, mode === value && styles.tabTextActive]}>{copy[value]}</Text>
@@ -33,7 +37,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
       </View>
       <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} /></Pressable>
     </View>
-    <View style={styles.feed} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
+    <View style={styles.feed} accessibilityElementsHidden={productMode !== null} importantForAccessibility={productMode ? "no-hide-descendants" : "auto"} onLayout={event => setPageHeight(event.nativeEvent.layout.height)}>
       {feed.state.status === "loading" ? <FeedState busy title={copy.loading} /> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : feed.retry} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
@@ -42,6 +46,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         data={feed.state.data.items}
         keyExtractor={item => item.id}
         pagingEnabled
+        scrollEnabled={productMode === null}
         initialNumToRender={2}
         maxToRenderPerBatch={3}
         windowSize={3}
@@ -50,7 +55,9 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         onEndReachedThreshold={0.4}
         onRefresh={feed.retry}
         refreshing={false}
-        renderItem={({ item }) => <PublicStoryPage content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={onOpenContent} onOpenProduct={onOpenProduct} onOpenAccount={onOpenAccount} />}
+        renderItem={({ item }) => <PublicStoryPage content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={onOpenContent} onOpenAccount={onOpenAccount}
+          relatedProductsOpen={related.contentId === item.id && productMode !== null}
+          onOpenRelatedProducts={() => { setRelated({ contentId: item.id, productIds: item.relatedProductIds }); setProductMode("half"); }} />}
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
           {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
@@ -59,6 +66,8 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
         </View>}
       /> : null}
     </View>
+    <RelatedProductsSheet mode={productMode} productIds={related.productIds} onChangeMode={setProductMode}
+      onClose={() => setProductMode(null)} onOpenProduct={onOpenProduct} />
   </View>;
 }
 
@@ -81,7 +90,7 @@ function errorMeta(error: unknown): string | null {
   return isMobileApiError(error) ? `错误代码：${error.code}${error.traceId ? ` · Trace ID：${error.traceId}` : ""}` : null;
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ink },
+  screen: { flex: 1, position: "relative", overflow: "hidden", backgroundColor: colors.ink },
   header: { position: "absolute", left: 0, right: 0, top: 0, zIndex: 2, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tabs: { flexDirection: "row", gap: spacing.sm },
   tab: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },

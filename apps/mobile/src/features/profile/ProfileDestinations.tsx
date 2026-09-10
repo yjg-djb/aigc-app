@@ -1,13 +1,11 @@
-import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { consumerPages } from "../../shared/messages/consumerPages";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { FigmaIcon, type FigmaIconName } from "../../shared/ui/FigmaIcon";
 import { ProfileNotifications } from "./ProfileNotifications";
-import type { useNotificationCenter } from "./useNotificationCenter";
+import { useNotificationCenter } from "./useNotificationCenter";
 
 export type ProfileDestination = "features" | "wallet" | "messages";
 type Feature = "orders" | "history" | "wallet" | "messages" | "saved" | "account";
@@ -25,12 +23,11 @@ export function ProfileDestinations({ destination, onBack, onFeature, notificati
   destination: ProfileDestination | null;
   onBack: () => void;
   onFeature: (feature: Feature) => void;
-  notifications: ReturnType<typeof useNotificationCenter>;
+  notifications?: ReturnType<typeof useNotificationCenter>;
 }) {
-  const reducedMotion = useReducedMotion();
   const { fontScale, width } = useWindowDimensions();
-  return <Modal visible={destination !== null} animationType={reducedMotion ? "none" : "slide"} onRequestClose={onBack}>
-    <View style={styles.root}>
+  if (destination === null) return null;
+  return <View style={styles.root}>
       <DetailHeader backLabel={copy.back} title={destination === "wallet" ? copy.wallet : destination === "messages" ? copy.messages : copy.functions} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content}>
         {destination === "features" ? <>
@@ -38,10 +35,14 @@ export function ProfileDestinations({ destination, onBack, onFeature, notificati
           <View style={styles.grid}>{features.map(feature => <Pressable key={feature.key} accessibilityRole="button" onPress={() => onFeature(feature.key)} style={({ pressed }) => [styles.feature, (fontScale >= 1.6 || width < 360) && styles.featureWide, pressed && styles.pressed]}>
             <FigmaIcon name={feature.icon} size={24} color={colors.ink} /><Text style={styles.featureTitle}>{feature.title}</Text>
           </Pressable>)}</View>
-        </> : destination === "wallet" ? <WalletOverview /> : destination === "messages" ? <ProfileNotifications controller={notifications} /> : null}
+        </> : destination === "wallet" ? <WalletOverview /> : notifications ? <ProfileNotifications controller={notifications} /> : <ProfileMessageDestination />}
       </ScrollView>
-    </View>
-  </Modal>;
+    </View>;
+}
+
+function ProfileMessageDestination() {
+  const notifications = useNotificationCenter();
+  return <ProfileNotifications controller={notifications} />;
 }
 
 function WalletOverview() {

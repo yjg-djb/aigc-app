@@ -15,8 +15,7 @@ import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SectionHeading } from "../../shared/ui/Primitives";
 import { useOwnedContentPublications } from "../publication/useOwnedContentPublications.ts";
 import { NotificationPreferencesSwitches } from "./NotificationPreferencesSwitches.tsx";
-import { ProfileDestinations, type ProfileDestination } from "./ProfileDestinations";
-import { ProfileNotifications } from "./ProfileNotifications.tsx";
+import type { ProfileDestination } from "./ProfileDestinations";
 import { ProfileOwnedWorks } from "./ProfileOwnedWorks.tsx";
 import { useNotificationCenter } from "./useNotificationCenter.ts";
 import { profileUnreadCount, resolveProfileIdentity } from "./profilePresentation.ts";
@@ -34,7 +33,9 @@ const profileWorks = [
 ] as const;
 
 type ProfileScreenProps = {
-  initialTab: number;
+  activeTab: 0 | 2;
+  onTabChange: (tab: 0 | 2) => void;
+  onOpenDestination: (destination: ProfileDestination) => void;
   savedIds: readonly string[];
   onNavigate: (entry: ProductEntryKey) => void;
   onOpenAccount: () => void;
@@ -45,14 +46,11 @@ type ProfileScreenProps = {
   onToggleSave: (id: string) => void;
 };
 
-export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
+export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave }: ProfileScreenProps) {
   const reducedMotion = useReducedMotion();
   const ownedWorks = useOwnedContentPublications();
   const notificationCenter = useNotificationCenter();
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
-  const [activeTab, setActiveTab] = useState(initialTab === 3 ? 0 : initialTab);
-  const [destinations, setDestinations] = useState<ProfileDestination[]>(initialTab === 3 ? ["messages"] : []);
-  const openDestination = (destination: ProfileDestination) => setDestinations(current => [...current, destination]);
   const [workFilter, setWorkFilter] = useState<"creation" | "sharing">("creation");
   const [savedFilter, setSavedFilter] = useState<"creation" | "sharing">("creation");
   const [settingsVisible, setSettingsVisible] = useState(false);
@@ -80,7 +78,7 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
             </> : <Text style={styles.account}>{identity.description}</Text>}
           </View>
           <View style={[styles.headerActions, stackedIdentity && styles.headerActionsStacked]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => openDestination("messages")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={unread.label} onPress={() => onOpenDestination("messages")} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}>
               <OutlineIcon name="messageSquare" size={24} />{unreadCount !== null && unreadCount > 0 ? <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{unreadCount > 99 ? "99+" : unreadCount}</Text></View> : null}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="设置" onPress={() => setSettingsVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><FigmaIcon name="settings" color={colors.ink} size={24} /></Pressable>
@@ -94,11 +92,11 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
         <View style={styles.services}>
           <Pressable accessibilityRole="button" onPress={onOpenOrders} style={styles.service}><FigmaIcon name="orders" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.orders}</Text></Pressable>
           <Pressable accessibilityRole="button" onPress={onOpenHistory} style={styles.service}><Image source={require("../../../assets/figma-main/history.png")} style={styles.serviceIcon} /><Text style={styles.serviceText}>{zhCN.profileHome.history}</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => openDestination("wallet")} style={styles.service}><FigmaIcon name="wallet" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.wallet}</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => openDestination("features")} style={styles.service}><FigmaIcon name="grid" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.functions}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onOpenDestination("wallet")} style={styles.service}><FigmaIcon name="wallet" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.wallet}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onOpenDestination("features")} style={styles.service}><FigmaIcon name="grid" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.functions}</Text></Pressable>
         </View>
         <View accessibilityRole="tablist" style={styles.tabs}>
-          {([{ value: 0, label: zhCN.profileHome.works }, { value: 2, label: zhCN.profileHome.saved }] as const).map(tab => <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.value }} onPress={() => setActiveTab(tab.value)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab.value && styles.tabTextActive]}>{tab.label}</Text>{activeTab === tab.value ? <View style={styles.tabUnderline} /> : null}</Pressable>)}
+          {([{ value: 0, label: zhCN.profileHome.works }, { value: 2, label: zhCN.profileHome.saved }] as const).map(tab => <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab.value }} onPress={() => onTabChange(tab.value)} style={styles.tab}><Text style={[styles.tabText, activeTab === tab.value && styles.tabTextActive]}>{tab.label}</Text>{activeTab === tab.value ? <View style={styles.tabUnderline} /> : null}</Pressable>)}
         </View>
 
         {activeTab === 0 ? (
@@ -122,23 +120,8 @@ export function ProfileScreen({ initialTab, savedIds, onNavigate, onOpenAccount,
         ) : null}
         {activeTab === 2 && (!allowLocalPreview || savedFilter === "sharing") ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View> : null}
 
-        {activeTab === 3 ? (
-          <View style={styles.notificationsSection}>
-            {identityReady ? <ProfileNotifications controller={notificationCenter} /> : <View style={styles.emptyState}><Text style={styles.emptyBody}>{accountCopy.protectedBody}</Text></View>}
-          </View>
-        ) : null}
       </ScrollView>
 
-      <ProfileDestinations destination={destinations.at(-1) ?? null} notifications={notificationCenter}
-        onBack={() => setDestinations(current => current.slice(0, -1))}
-        onFeature={feature => {
-          if (feature === "wallet" || feature === "messages") { openDestination(feature); return; }
-          setDestinations([]);
-          if (feature === "orders") onOpenOrders();
-          else if (feature === "history") onOpenHistory();
-          else if (feature === "account") onOpenAccount();
-          else setActiveTab(2);
-        }} />
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setSettingsVisible(false)} transparent visible={settingsVisible}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="关闭设置" accessibilityRole="button" onPress={() => setSettingsVisible(false)} style={styles.scrim} />

@@ -3,7 +3,7 @@ import { createLoginNavigation, routeRequiresLogin, type LoginDestination } from
 
 const destination: LoginDestination = { entry: "market", routes: ["public-product-detail", "cart"], publicProductId: "public-product", publicContentId: null };
 it("gates private destinations while leaving public browsing available", () => {
-  for (const route of ["cart", "checkout", "order-center", "address-center", "content-publishing", "account-center"] as const) expect(routeRequiresLogin(route)).toBe(true);
+  for (const route of ["cart", "checkout", "order-center", "address-center", "content-publishing", "account-center", "profile-wallet", "profile-features", "profile-messages"] as const) expect(routeRequiresLogin(route)).toBe(true);
   for (const route of ["search", "public-product-detail", "public-content-detail", "store-detail", "login"] as const) expect(routeRequiresLogin(route)).toBe(false);
 });
 it("only returns a destination after server verification and consumes it once", () => {

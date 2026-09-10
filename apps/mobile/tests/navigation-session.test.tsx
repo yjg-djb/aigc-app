@@ -75,6 +75,7 @@ vi.mock("../src/features/market/PublicProductDetailScreen", () => ({ PublicProdu
 vi.mock("../src/features/market/StoreDetailScreen", () => ({ StoreDetailScreen: stub("store") }));
 vi.mock("../src/features/orders/OrderCenterScreen", () => ({ OrderCenterScreen: stub("orders") }));
 vi.mock("../src/features/profile/ProfileScreen", () => ({ ProfileScreen: stub("profile") }));
+vi.mock("../src/features/profile/ProfileDestinations", () => ({ ProfileDestinations: stub("profileDestination") }));
 vi.mock("../src/features/studio/StudioScreen", () => ({ StudioScreen: stub("studio") }));
 vi.mock("../src/shared/ui/BottomEntryBar", () => ({ BottomEntryBar: stub("bar") }));
 vi.mock("../src/shared/ui/NavigationStatusNotice", () => ({ NavigationStatusNotice: stub("notice") }));
@@ -123,6 +124,38 @@ it("opens login for My and returns to My only after a verified account", async (
   harness.session = harness.createSession("authenticated", accountA); view.rerender(<App />); await flush();
   expect(view.container.querySelector('[data-screen="profile"]')).not.toBeNull();
   expect(view.container.querySelector('[data-screen="login"]')).toBeNull();
+});
+
+it("uses the history navigation stack for wallet and features, including nested returns and the selected profile tab", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "profile"); invoke("profile", "onTabChange", 2);
+  invoke("profile", "onOpenHistory");
+  expect(view.container.querySelector('[data-screen="history"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="bar"]')).toBeNull();
+  invoke("history", "onBack");
+  for (const destination of ["wallet", "features"]) {
+    invoke("profile", "onOpenDestination", destination);
+    expect(harness.props.profileDestination?.destination).toBe(destination);
+    expect(harness.props.profile?.focused).toBe(false);
+    expect(view.container.querySelector('[data-screen="bar"]')).toBeNull();
+    expect(view.queryByRole("dialog")).toBeNull();
+    if (destination === "wallet") invoke("profileDestination", "onBack");
+    else act(() => { expect(nativeEvents.back?.()).toBe(true); });
+    expect(view.container.querySelector('[data-screen="profileDestination"]')).toBeNull();
+    expect(harness.props.profile?.activeTab).toBe(2);
+    expect(view.container.querySelector('[data-screen="bar"]')).not.toBeNull();
+  }
+  invoke("profile", "onOpenDestination", "features");
+  invoke("profileDestination", "onFeature", "wallet");
+  invoke("profileDestination", "onBack");
+  expect(harness.props.profileDestination?.destination).toBe("features");
+  invoke("profileDestination", "onFeature", "history");
+  invoke("history", "onBack");
+  expect(harness.props.profileDestination?.destination).toBe("features");
+  invoke("profileDestination", "onFeature", "saved");
+  expect(view.container.querySelector('[data-screen="profileDestination"]')).toBeNull();
+  expect(harness.props.profile?.activeTab).toBe(2);
 });
 
 it("returns to the same public product without replaying add-to-cart after login", async () => {

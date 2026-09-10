@@ -4,6 +4,7 @@ import type { ConsumerRoute } from "../../shared/navigation/routes.ts";
 const protectedRoutes: readonly ConsumerRoute[] = [
   "account-center", "address-center", "cart", "checkout", "order-center",
   "order-detail", "after-sales", "content-publishing", "ai-results",
+  "profile-wallet", "profile-features", "profile-messages",
 ];
 
 export function routeRequiresLogin(route: ConsumerRoute): boolean {
