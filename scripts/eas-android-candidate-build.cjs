@@ -13,10 +13,10 @@ const fixed = Object.freeze({
   apiBaseUrl: "https://staging.fcztcx.com/mobile-candidate/app-api",
   oidcIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
 });
-// Reviewed keyboard, panels and device UI refinements, source commit 53b7854c. No argument or environment
+// Reviewed UI refinements and approved IDO icon, source commit 4e036e67. No argument or environment
 // variable can substitute a manifest, source directory, junction target or binding.
-const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-09/B17-mobile-upload-manifest.json",
-  sha256: "0dbd5a6a893b4f14c8cdfb87cb2319e8cf68fa34efcb8ad10cbb15226a170ab0",
+const candidate = Object.freeze({ manifest: "docs/parallel/2026-09-10/B21-mobile-upload-manifest.json",
+  sha256: "ebdd8d1dd8832bbbc761ef7fb92ceef824cc28a3f1376ccf35985360b8bc76aa",
   nodeModulesTarget: "C:/Users/pp/.codex/worktrees/f53f/app-ui-opt/apps/mobile/node_modules" });
 const cliDigest = "dbff08748bbaf4fa1a4c9f0cd0a14c2cf2eac709bf72563475ce22b83793bdd3";
 const stepsRoot = "C:/Users/pp/AppData/Local/pnpm/store/v11/links/@expo/steps/21.5.0/7073d17216e7e8340778c628da5ab7e6c99e282a28e5c2a61177f3e078b39dbc/node_modules/@expo/steps";
