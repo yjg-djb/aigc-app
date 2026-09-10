@@ -1,23 +1,34 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { PhoneSignInForm } from "./PhoneSignInForm.tsx";
+import type { PhoneSignInAdapter } from "../../platform/auth/phoneSignInContract.ts";
+import { phoneSignInCopy } from "../../shared/messages/phoneSignIn.ts";
 
 const copy = zhCN.signIn;
+// The next-install surface is available; the identity capability is still
+// awaiting candidate deployment and device acceptance. No password is sent.
+const pendingPhoneAdapter: PhoneSignInAdapter = {
+  passwordAvailable: false, smsAvailable: false,
+  async requestSms() { throw new Error(phoneSignInCopy.smsUnavailable); },
+  async submit() { throw new Error(phoneSignInCopy.passwordUnavailable); },
+};
 
 export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const contentWidth = Math.min(useWindowDimensions().width, 520) - spacing.lg * 2;
   const [detailsVisible, setDetailsVisible] = useState(false);
+  const [changeAccount, setChangeAccount] = useState(false);
   const verifying = session.status === "unverified";
   const error = session.accountRead.status === "error" || session.accountRead.status === "offline"
     || (session.accountRead.status === "authentication-required" && (verifying || session.accountRead.code !== "AUTHENTICATION_REQUIRED"));
   const busy = session.busy || session.status === "booting";
 
-  return <View style={styles.screen}>
+  return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
     <Pressable accessibilityLabel={copy.returning} accessibilityRole="button" onPress={onBack} style={styles.back}><AppIcon name="back" size={18} color={colors.ink} /></Pressable>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.introduction}>
@@ -30,18 +41,19 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
       </View>
       <View style={styles.actions}>
         <View style={styles.formHeading}>
-          <Text accessibilityRole="header" style={styles.formTitle}>{verifying ? copy.verify : copy.title}</Text>
-          <Text style={styles.body}>{verifying ? copy.verifyHint : copy.accountHint}</Text>
+          <Text accessibilityRole="header" style={styles.formTitle}>{verifying && !changeAccount ? copy.verify : copy.title}</Text>
+          <Text style={styles.body}>{verifying && !changeAccount ? copy.verifyHint : phoneSignInCopy.intro}</Text>
         </View>
         {pendingDestination ? <Text style={styles.pending}><Text style={styles.caption}>{copy.pending}</Text>{pendingDestination}</Text> : null}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
+        {!verifying || changeAccount ? <PhoneSignInForm adapter={pendingPhoneAdapter} /> : null}
+        {verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy}
           onPress={() => void (verifying ? session.verify() : session.signIn())}
           style={({ pressed }) => [styles.primary, (busy || pressed) && styles.dimmed]}>
           {busy ? <ActivityIndicator accessible={false} color={colors.inverse} /> : null}
           <Text style={styles.primaryText}>{busy ? (session.operation === "sign-in" ? copy.busy : copy.checking) : verifying ? copy.verify : copy.action}</Text>
-        </Pressable>
-        {!verifying ? <Text style={styles.browserHint}>{copy.browserHint}</Text> : null}
-        {verifying ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void session.signIn()} style={styles.secondary}><Text style={styles.secondaryText}>{copy.changeAccount}</Text></Pressable> : null}
+        </Pressable> : null}
+        {verifying && !changeAccount ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => setChangeAccount(true)} style={styles.secondary}><Text style={styles.secondaryText}>{copy.changeAccount}</Text></Pressable> : null}
+        <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} onPress={() => void session.signIn()} style={styles.secondary}><Text style={styles.secondaryText}>{phoneSignInCopy.browserFallback}</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={onBack} style={styles.secondary}><Text style={styles.secondaryText}>{copy.returning}</Text></Pressable>
       </View>
       {error ? <View accessibilityLiveRegion="polite" style={styles.error}>
@@ -53,7 +65,7 @@ export function SignInPanel({ onBack, pendingDestination }: { onBack: () => void
         {detailsVisible ? <Text selectable style={styles.caption}>{session.message}</Text> : null}
       </View> : null}
     </ScrollView>
-  </View>;
+  </KeyboardAvoidingView>;
 }
 
 const styles = StyleSheet.create({

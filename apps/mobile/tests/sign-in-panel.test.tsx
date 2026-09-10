@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MobileAccountReadState } from "../src/platform/auth/accountReadState";
 import { zhCN } from "../src/shared/messages/zh-CN";
+import { phoneSignInCopy } from "../src/shared/messages/phoneSignIn";
 
 const state = vi.hoisted(() => ({
   status: "signed-out", busy: false, operation: null as string | null, message: "当前未登录。",
@@ -26,9 +27,14 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 it("shows a usable sign-in entry without treating first-time signed-out state as an error", () => {
   const view = render(<SignInPanel onBack={() => undefined} />);
+  expect(view.getByLabelText("手机号")).toBeDefined();
+  expect(view.getByLabelText("密码")).toBeDefined();
+  expect(view.getByText(phoneSignInCopy.passwordUnavailable)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "登录", exact: true }));
+  expect(state.signIn).not.toHaveBeenCalled();
   expect(view.queryByText(zhCN.signIn.error)).toBeNull();
   expect(view.queryByText("Request ID")).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
   expect(state.verify).not.toHaveBeenCalled();
 });
@@ -36,7 +42,7 @@ it("shows a usable sign-in entry without treating first-time signed-out state as
 it("disables the action during provider login instead of starting duplicate browser requests", () => {
   state.busy = true; state.operation = "sign-in";
   const view = render(<SignInPanel onBack={() => undefined} />);
-  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.busy }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
   expect(state.signIn).not.toHaveBeenCalled();
 });
 
@@ -50,7 +56,8 @@ it("verifies a retained session while keeping change-account and return navigati
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.verify }));
   expect(state.verify).toHaveBeenCalledTimes(1);
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.changeAccount }));
-  expect(state.signIn).toHaveBeenCalledTimes(1);
+  expect(state.signIn).not.toHaveBeenCalled();
+  expect(view.getByLabelText("手机号")).toBeDefined();
   fireEvent.click(view.getAllByRole("button", { name: zhCN.signIn.returning })[0]!);
   expect(back).toHaveBeenCalledTimes(1);
 });
@@ -63,7 +70,7 @@ it("keeps a failed login on screen with retry and user-requested diagnostic deta
   expect(view.queryByText(state.message)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.details }));
   expect(view.getByText(state.message)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
 });
 
@@ -82,13 +89,13 @@ it("surfaces a server-rejected retained login instead of confusing it with a fir
 it("keeps protected navigation on the login page and opens authorization only on an explicit tap", () => {
   const view = render(<SignInPanel onBack={() => undefined} pendingDestination="购物车" />);
   expect(state.signIn).not.toHaveBeenCalled();
-  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
   expect(state.signIn).toHaveBeenCalledTimes(1);
   state.message = "你已取消登录";
   state.accountRead = { status: "authentication-required", code: "USER_CANCELLED", message: state.message, retryable: false, traceId: null };
   view.rerender(<SignInPanel onBack={() => undefined} pendingDestination="购物车" />);
   expect(state.signIn).toHaveBeenCalledTimes(1);
-  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.action }));
+  fireEvent.click(view.getByRole("button", { name: phoneSignInCopy.browserFallback }));
   expect(state.signIn).toHaveBeenCalledTimes(2);
 });
 

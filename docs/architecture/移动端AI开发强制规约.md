@@ -159,7 +159,7 @@ interface PaymentAdapter {
 1. `development`、`staging`、`production` 使用独立 applicationId/Bundle ID、签名、Universal Links/App Links、推送应用和 OAuth 回调。
 2. 包名、Bundle ID、微信开放平台 AppID 和支付商户绑定在首次正式申请前锁定；修改必须作为迁移项目处理。
 3. 所有深链必须经过允许的 scheme/host/path 白名单和登录/权限校验，禁止把任意 URL 直接交给路由。
-4. 登录使用系统浏览器/OAuth PKCE或批准的原生 SDK；Token 放系统安全存储，不放 AsyncStorage 普通明文。
+4. 登录使用系统浏览器/OAuth PKCE或批准的原生 SDK；ADR-0004 授权第一方应用内手机号密码/验证码认证的本地开发与测试，候选启用仍须完成身份协议、MFA、账号兼容与生命周期验收，不得启用密码直授代替实现。Token 放系统安全存储，不放 AsyncStorage 普通明文；密码与短信验证码不得持久化或记录。
 5. 退出登录、账号切换和注销时必须解除推送设备绑定并清理用户级缓存/草稿命名空间。
 
 ## 11. 支付与交易规则

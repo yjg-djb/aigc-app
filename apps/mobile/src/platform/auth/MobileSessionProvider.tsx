@@ -45,6 +45,7 @@ type MobileSessionState = {
 type MobileSessionContextValue = MobileSessionState & {
   readonly busy: boolean;
   signIn(): Promise<void>;
+  signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<void>;
   verify(): Promise<void>;
   refresh(): Promise<void>;
   signOut(): Promise<void>;
@@ -168,9 +169,14 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
   const runVerifiedOperation = useCallback(async (
     operation: "sign-in" | "verify" | "refresh",
     prepare: () => Promise<SessionSummary>,
+    propagateFailure = false,
+    signal?: AbortSignal,
   ) => {
     const lifecycle = identityLifecycle.current, lease = lifecycle.begin(operation);
-    if (!lease) return;
+    if (!lease) {
+      if (propagateFailure) throw new Error("登录操作正在进行，请稍后再试。");
+      return;
+    }
     const active = () => lifecycle.current(lease);
     writeScopeRef.current?.dispose();
     writeScopeRef.current = null; mutationInFlight.current = null;
@@ -184,15 +190,18 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     let summary: SessionSummary | null = null;
     try {
       summary = await prepare();
-      if (!active()) return;
+      if (!active()) { if (propagateFailure) throw new Error("登录操作已结束。"); return; }
+      if (signal?.aborted) throw new Error("登录已取消。");
       const verified = await verifiedState(summary, null, cleanup => lifecycle.own(lease, cleanup));
+      if (signal?.aborted) throw new Error("登录已取消。");
+      if (!active() && propagateFailure) throw new Error("登录操作已结束。");
       if (active()) setState(verified);
     } catch (error) {
-      if (!active()) return;
+      if (!active()) { if (propagateFailure) throw error; return; }
       const currentSummary = await mobileOidcAdapter.readSummary().catch(
         (): SessionSummary => summary ?? { present: false, expiresAt: null, sessionBinding: null },
       );
-      if (!active()) return;
+      if (!active()) { if (propagateFailure) throw error; return; }
       const message = describeMobileSessionError(error);
       setState({
         ...initialState,
@@ -202,11 +211,16 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         accountRead: classifyMobileAccountReadFailure(error, message),
         message,
       });
+      if (propagateFailure) throw error;
     } finally { lifecycle.finish(lease); }
   }, []);
 
   const signIn = useCallback(async () => {
     await runVerifiedOperation("sign-in", () => mobileOidcAdapter.signIn());
+  }, [runVerifiedOperation]);
+
+  const signInWithNativeChallenge = useCallback(async (authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal) => {
+    await runVerifiedOperation("sign-in", () => mobileOidcAdapter.signInWithNativeChallenge(authorize, signal), true, signal);
   }, [runVerifiedOperation]);
 
   const verify = useCallback(async () => {
@@ -408,12 +422,13 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     ...state,
     busy: state.status === "booting" || state.operation !== null,
     signIn,
+    signInWithNativeChallenge,
     verify,
     refresh,
     signOut,
     updateProfile,
     updatePreferences,
-  }), [refresh, signIn, signOut, state, updatePreferences, updateProfile, verify]);
+  }), [refresh, signIn, signInWithNativeChallenge, signOut, state, updatePreferences, updateProfile, verify]);
 
   return <MobileSessionContext.Provider value={value}>{children}</MobileSessionContext.Provider>;
 }
