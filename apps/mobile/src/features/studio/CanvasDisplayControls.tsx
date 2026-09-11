@@ -1,59 +1,52 @@
-import { useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import type { AgentTask, SystemModel } from "../../shared/ai/agentClient/index.ts";
+import type { SystemModel, TryOnSourceItem } from "../../shared/ai/agentClient/index.ts";
+import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
 import { aiCanvasCopy as copy } from "../../shared/messages/aiCanvas.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
-import { useCanvasImage } from "../agents/useCanvasImage.ts";
+import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
+import type { useTryOnCatalog } from "./useTryOnCatalog.ts";
+import { selectionContains } from "./tryOnSelection.ts";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
-import { useCommerceCart } from "../commerce/useCommerceReads";
-import { formatCommerceMoney } from "../../shared/commerce/commercePresentation";
-import type { CommerceCartItem } from "../../shared/commerce/commerceTypes";
 
-function DesignChoice({ client, task, selected, disabled, onSelect }: {
-  client: AgentWorkspaceClient | null; task: AgentTask; selected: boolean; disabled: boolean; onSelect: () => void;
+function DesignChoice({ client, item, selected, disabled, onSelect }: {
+  client: AgentWorkspaceClient | null; item: TryOnSourceItem; selected: boolean; disabled: boolean; onSelect: () => void;
 }) {
-  const image = useCanvasImage(client, task, task.assets.find(asset => asset.kind === "design")?.id);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${task.updatedAt}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={() => { onSelect(); if (image.error) image.retry(); }} style={[styles.work, selected && styles.selected]}>
+  const image = useTryOnSourceImage(client, item);
+  const unavailable = item.unavailableReason !== null || item.slot === null;
+  const blocked = disabled || unavailable && !selected;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${copy.selectDesign} · ${item.title}`} accessibilityState={{ selected, disabled: blocked }} disabled={blocked} onPress={() => { if (image.error) image.retry(); else onSelect(); }} style={[styles.work, selected && styles.selected]}>
     <View style={styles.workImageWrap}>
       {image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="cover" style={styles.workImage} /> : <View accessibilityLabel={image.error ?? copy.imageLoading} style={styles.imageState}>{image.loading ? <ActivityIndicator color={colors.muted} /> : <OutlineIcon name="refund" />}</View>}
       <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
     </View>
-    <View style={styles.workFooter}><Text style={styles.title}>{copy.design}</Text><Text style={styles.workAction}>{image.error ? copy.retryImage : selected ? copy.selected : copy.selectDesign}</Text></View>
+    <View style={styles.workFooter}><Text style={styles.title}>{item.title}</Text><Text style={styles.workAction}>{image.error ? copy.retryImage : unavailable ? copy.unavailable : selected ? copy.selected : copy.selectDesign}</Text></View>
   </Pressable>;
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls({ client, designs, selectedDesign, onSelectDesign, disabled, moreWorks, onCreate, onMarket, onOpenAccount, onOpenProduct }: {
-  client: AgentWorkspaceClient | null; designs: readonly AgentTask[]; selectedDesign: AgentTask | null; onSelectDesign: (id: string) => void;
-  disabled: boolean; moreWorks?: () => void; onCreate: () => void;
-  onMarket: () => void; onOpenAccount: () => void; onOpenProduct?: (id: string) => void;
+export function CanvasDisplayControls({ client, catalog, onSelect, disabled, onCreate, onMarket, onOpenAccount }: {
+  client: AgentWorkspaceClient | null; catalog: ReturnType<typeof useTryOnCatalog>; onSelect: (item: TryOnSourceItem) => void;
+  disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
 }) {
-  const [tab, setTab] = useState(0);
-  const cart = useCommerceCart();
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
-  const cartItems = cart.state.status === "content" ? cart.state.data.items : [];
-  const counts = [designs.length, 0, cart.state.status === "content" || cart.state.status === "empty" ? cartItems.length : "—"];
+  const tab = tryOnSources.indexOf(catalog.activeSource), page = catalog.activePage;
+  const counts = tryOnSources.map(source => catalog.pages[source].loading || catalog.pages[source].error ? "—" : catalog.pages[source].items.length);
   const columns = layout.isLargeText ? 1 : 2;
-  return <><View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) => <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }} onPress={() => setTab(index)} style={[styles.tab, tab === index && styles.activeTab]}><Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text></Pressable>)}</View>
-    {tab === 0 ? <FlatList<AgentTask> key={`works-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={designs} numColumns={columns} keyExtractor={task => task.id}
+  const retry = () => { if (!client) onOpenAccount(); else catalog.refresh(); };
+  return <><View accessibilityRole="tablist" style={styles.tabs}>{[copy.source, copy.favorites, copy.cart].map((name, index) => <Pressable key={name} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: tab === index }} onPress={() => catalog.changeSource(tryOnSources[index]!)} style={[styles.tab, tab === index && styles.activeTab]}><Text style={[styles.tabText, tab === index && styles.activeText]}>{name}</Text><Text style={[styles.count, tab === index && styles.activeText]}>{counts[index]}</Text></Pressable>)}</View>
+    <FlatList<TryOnSourceItem> key={`${catalog.activeSource}-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={page.items} numColumns={columns} keyExtractor={item => item.id}
       columnWrapperStyle={columns === 2 ? styles.workRow : undefined} initialNumToRender={4} windowSize={3}
-      renderItem={({ item }) => <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} task={item} selected={selectedDesign?.id === item.id} disabled={disabled} onSelect={() => onSelectDesign(item.id)} /></View>}
-      ListEmptyComponent={<View style={styles.empty}><Text style={styles.body}>{copy.noDesign}</Text><Pressable accessibilityRole="button" onPress={onCreate} style={styles.choice}><Text style={styles.title}>{copy.create}</Text></Pressable></View>}
-      ListFooterComponent={moreWorks ? <Pressable accessibilityRole="button" onPress={moreWorks} style={styles.choice}><Text style={styles.body}>{copy.moreWorks}</Text></Pressable> : null} />
-      : tab === 1 ? <View style={styles.empty}><Text style={styles.body}>{copy.noFavorites}</Text></View>
-      : <FlatList<CommerceCartItem> key={`cart-${columns}`} style={styles.scroll} contentContainerStyle={styles.content} data={cartItems} numColumns={columns} keyExtractor={item => item.id}
-        columnWrapperStyle={columns === 2 ? styles.workRow : undefined}
-        renderItem={({ item }) => <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><Pressable accessibilityRole="button" accessibilityLabel={`${copy.openProduct}：${item.product?.name ?? copy.cart}`} onPress={() => onOpenProduct?.(item.productId)} style={styles.work}>
-          <View style={styles.workImageWrap}>{item.product?.coverUrl ? <Image source={{ uri: item.product.coverUrl }} style={styles.workImage} /> : <View style={styles.imageState}><AppIcon name="cart" color={colors.muted} size={24} /></View>}</View>
-          <View style={styles.workFooter}><Text numberOfLines={1} style={styles.title}>{item.product?.name ?? copy.cart}</Text><Text style={styles.workAction}>{item.product ? formatCommerceMoney(item.product.basePrice, item.product.currency) : copy.openProduct}</Text></View>
-        </Pressable></View>}
-        ListEmptyComponent={<View style={styles.empty}>{cart.state.status === "loading" ? <ActivityIndicator color={colors.muted} /> : <>
-          <Text style={styles.body}>{cart.state.status === "empty" ? copy.emptyCart : cart.state.status === "content" ? "" : cart.state.message}</Text>
-          <Pressable accessibilityRole="button" onPress={cart.state.status === "empty" ? onMarket : cart.state.status === "authentication-required" ? onOpenAccount : cart.retry} style={styles.choice}><Text style={styles.title}>{cart.state.status === "empty" ? copy.openProduct : copy.retryRead}</Text></Pressable>
-        </>}</View>} />}
+      renderItem={({ item }) => <View style={[styles.cell, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} selected={selectionContains(catalog.selectedItems, item)} disabled={disabled} onSelect={() => onSelect(item)} /></View>}
+      ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>
+        <Text style={styles.body}>{page.error ?? (tab === 0 ? copy.noDesign : tab === 1 ? copy.noFavorites : copy.emptyCart)}</Text>
+        {page.error || !client ? <Pressable accessibilityRole="button" onPress={retry} style={styles.choice}><Text style={styles.title}>{copy.retryRead}</Text></Pressable>
+          : tab !== 1 ? <Pressable accessibilityRole="button" onPress={tab === 0 ? onCreate : onMarket} style={styles.choice}><Text style={styles.title}>{tab === 0 ? copy.create : copy.openProduct}</Text></Pressable> : null}
+      </>}</View>}
+      ListFooterComponent={page.items.length && page.error ? <Pressable accessibilityRole="button" onPress={() => { void catalog.more(catalog.activeSource); }} style={styles.choice}><Text style={styles.body}>{copy.retryRead}</Text></Pressable>
+        : page.nextAfter ? <Pressable accessibilityRole="button" onPress={() => { void catalog.more(catalog.activeSource); }} style={styles.choice}><Text style={styles.body}>{copy.moreWorks}</Text></Pressable> : null} />
   </>;
 }
 

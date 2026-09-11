@@ -1,0 +1,77 @@
+// @vitest-environment node
+import { randomUUID } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { createAgentAppClient } from "../../apps/mobile/src/shared/ai/agentClient/client.ts";
+import { decodeTask } from "../../apps/mobile/src/shared/ai/agentClient/decoder.ts";
+import { decodeTryOnSourcePage } from "../../apps/mobile/src/shared/ai/agentClient/tryOn.ts";
+const id = randomUUID(), accountId = randomUUID(), modelId = randomUUID(), projectId = randomUUID();
+const status = { id, state: "uploading", contentType: "image/png", byteLength: 16,
+  expiresAt: new Date(Date.now() + 86400000).toISOString(), uploadExpiresAt: new Date(Date.now() + 900000).toISOString(),
+  consentVersion: "personal-try-on-v1", purpose: "personal_try_on", deletionPending: false };
+function fixture(handler: typeof fetch = async () => Response.json(status)) {
+  let active = true;
+  const fence = () => { if (!active) throw Error("SESSION_CHANGED"); };
+  const fetcher = vi.fn(handler), recover = vi.fn(async () => ({ accessToken: "fixture-only", sessionBinding: "fixture-account-session-1" }));
+  const transport = createMobileApiClient({ configuration: { status: "configured", baseUrl: "http://127.0.0.1:1", timeoutMs: 1000 },
+    metadata: { platform: "ios", version: "fixture" }, fetchImplementation: (input, init) => fetcher(input, init),
+    sessionProvider: { readAccessSession: recover, recoverAccessSession: recover } });
+  return { client: createAgentAppClient({ accountId, transport, assertSessionBinding: fence }), transport, fetcher, recover,
+    dispose: () => { active = false; } };
+}
+const bytes = () => new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0]);
+describe("try-on typed client and private photo transport", () => {
+  it("uses the one authenticated transport with binary bytes rather than JSON/base64 and refuses auto replay", async () => {
+    const f = fixture(); const body = bytes();
+    await f.client.personalPhotos.upload(id, body, "image/png");
+    const [url, init] = f.fetcher.mock.calls[0]!;
+    expect(String(url)).toContain(`/person-photos/${id}/upload`);
+    expect(init?.body).toBeInstanceOf(ArrayBuffer);
+    expect(new Uint8Array(init?.body as ArrayBuffer)).toEqual(body);
+    expect(init?.body).not.toBe(body.buffer);
+    expect(new Headers(init?.headers).get("Content-Type")).toBe("image/png");
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer fixture-only");
+    expect(init?.redirect).toBe("error");
+    const lost = fixture(async () => Response.json({ code: "UNAUTHORIZED" }, { status: 401 }));
+    await expect(lost.client.personalPhotos.upload(id, body, "image/png")).rejects.toThrow();
+    expect(lost.fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("rejects external paths, wrong methods, unauthenticated uploads and excessive bytes before networking", async () => {
+    const f = fixture(), path = `/api/ai/try-on/person-photos/${id}/upload`;
+    const base = { method: "POST" as const, auth: "required" as const, idempotencyKey: id, replayPolicy: "never" as const,
+      photoUpload: { bytes: bytes(), contentType: "image/png" as const } };
+    for (const options of [{ ...base, auth: "none" as const }, { ...base, method: "GET" as const }, { ...base, body: {} },
+      { ...base, photoUpload: { ...base.photoUpload, bytes: new Uint8Array(7000001) } }]) {
+      await expect(f.transport.request(path, options)).rejects.toThrow();
+    }
+    await expect(f.transport.request("https://untrusted.example/upload", base)).rejects.toThrow();
+    expect(f.fetcher).not.toHaveBeenCalled();
+  });
+  it("does not start an upload or accept a pending reply after the account view is disposed", async () => {
+    const f = fixture(); f.dispose();
+    await expect(f.client.personalPhotos.upload(id, bytes(), "image/png")).rejects.toThrow("SESSION_CHANGED");
+    expect(f.fetcher).not.toHaveBeenCalled();
+    const g = fixture(async () => { g.dispose(); return Response.json(status); });
+    await expect(g.client.personalPhotos.complete(id)).rejects.toThrow("SESSION_CHANGED");
+  });
+  it("rejects substituted source IDs, capability URLs and missing garment classifications", async () => {
+    const row = { source: "work", id, garmentKey: id, productId: null, variantId: null, title: "上衣", slot: "top",
+      contentPath: `/api/ai/try-on/sources/work/${id}/content`, unavailableReason: null };
+    expect(decodeTryOnSourcePage({ items: [row], nextAfter: null }, "work").items).toHaveLength(1);
+    for (const change of [{ contentPath: "https://private.example/image?token=secret" }, { slot: null }, { source: "favorite" }]) {
+      expect(() => decodeTryOnSourcePage({ items: [{ ...row, ...change }], nextAfter: null }, "work")).toThrow();
+    }
+    const f = fixture(async () => Response.json({ ...row, id: randomUUID() }));
+    await expect(f.client.tryOnSource("work", id)).rejects.toThrow();
+  });
+  it("restores authoritative outfit inputs and refuses a scene as a completed try-on result", () => {
+    const assetId = randomUUID();
+    const task = { id, agent: "display", projectId, state: "completed", dispatchExpiresAt: null, canCancel: false,
+      reason: null, submissionState: "bound", taskVersion: 3, updatedAt: new Date().toISOString(),
+      billing: { credits: 1, priceVersion: "display-v1", state: "charged", undeliveredPolicy: "hold_for_review_v1" }, design: null,
+      assets: [{ id: assetId, kind: "model_display", contentPath: `/api/ai/display-results/${id}/assets/${assetId}/content`, expiresAt: status.expiresAt }],
+      tryOn: { modelId, items: [{ source: "work", id, slot: "top" }], scene: "灰色摄影棚" } };
+    expect(decodeTask(task).tryOn).toEqual(task.tryOn);
+    expect(() => decodeTask({ ...task, assets: [{ ...task.assets[0], kind: "scene" }] })).toThrow();
+  });
+});

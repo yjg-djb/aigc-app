@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, BackHandler, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { colors, motion, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
-import type { MatchedProduct } from "./StudioPanels";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 
 /** Anchored to the matching-product button within the full hero hit-test boundary. */
 export function StudioProductMiniCard({ visible, products, onClose, onOpenProduct }: {
-  visible: boolean; products: readonly MatchedProduct[]; onClose: () => void; onOpenProduct: () => void;
+  visible: boolean; products: readonly { id: string; title: string; price: string; source?: ImageSourcePropType; onImageError?: () => void }[];
+  onClose: () => void; onOpenProduct: (id: string) => void;
 }) {
   const reduced = useReducedMotion();
   const viewport = useWindowDimensions();
@@ -39,8 +39,8 @@ export function StudioProductMiniCard({ visible, products, onClose, onOpenProduc
     testID="studio-product-side-card" style={[styles.anchor, { width, maxHeight: Math.min(280, layout.studioHeroHeight - spacing.xs * 2),
       opacity: progress, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }] }]}>
     <ScrollView bounces={false} showsVerticalScrollIndicator={products.length > 1} style={styles.list}>
-      {products.length ? products.map((product, index) => <Pressable key={product.id} accessibilityRole="button" accessibilityLabel={copy.view(product.title)} onPress={onOpenProduct} style={({ pressed }) => [styles.card, index === 0 && styles.firstCard, index > 0 && styles.nextCard, pressed && styles.pressed]}>
-        <Image source={product.source} resizeMode="cover" style={styles.image} />
+      {products.length ? products.map((product, index) => <Pressable key={product.id} accessibilityRole="button" accessibilityLabel={copy.view(product.title)} onPress={() => onOpenProduct(product.id)} style={({ pressed }) => [styles.card, index === 0 && styles.firstCard, index > 0 && styles.nextCard, pressed && styles.pressed]}>
+        {product.source ? <Image source={product.source} onError={product.onImageError} resizeMode="cover" style={styles.image} /> : <View style={styles.image}><OutlineIcon name="package" size={24} /></View>}
         <View style={styles.copy}>
           <Text style={styles.title}>{product.title}</Text>
           <Text style={styles.price}>{product.price}</Text>

@@ -35,11 +35,11 @@ export function AgentDraftSummary({ draft, models }: { readonly draft: AgentDraf
   const command = draft.command;
   return <View style={styles.group}>
     <Text style={styles.heading}>{copy.title[command.agent]} · {copy.draftTitle}</Text>
-    <Text style={styles.body}>{command.agent === "creative" ? command.body.input.requestText : command.body.input.selection.scene}</Text>
+    <Text style={styles.body}>{command.agent === "creative" ? command.body.input.requestText : "mode" in command.body.input ? command.body.input.scene : command.body.input.selection.scene}</Text>
     {command.agent === "creative" && command.body.input.productType ? <Text style={styles.body}>{command.body.input.productType}</Text> : null}
     {command.agent === "creative" && command.body.input.constraints?.length ? <Text style={styles.body}>{command.body.input.constraints.join("\n")}</Text> : null}
-    {command.agent === "display" ? <Text style={styles.body}>{command.body.input.selection.outputs.map(kind => copy.asset[kind]).join(" / ")}</Text> : null}
-    {command.agent === "display" ? <Text style={styles.body}>{copy.designVersion} · {command.body.input.selection.sourceTaskVersion}</Text> : null}
+    {command.agent === "display" ? <Text style={styles.body}>{"mode" in command.body.input ? copy.asset.model_display : command.body.input.selection.outputs.map(kind => copy.asset[kind]).join(" / ")}</Text> : null}
+    {command.agent === "display" && !("mode" in command.body.input) ? <Text style={styles.body}>{copy.designVersion} · {command.body.input.selection.sourceTaskVersion}</Text> : null}
     {command.agent === "display" && command.body.input.modelId ? <Text style={styles.body}>{models.find(model => model.id === command.body.input.modelId)?.title ?? `${copy.modelReference} · ${command.body.input.modelId}`}</Text> : null}
     <Text selectable style={styles.small}>{copy.requestId} · {command.body.idempotencyKey}</Text>
     <Text style={styles.small}>{copy.expires} · {new Date(draft.expiresAt).toLocaleString("zh-CN")}</Text>

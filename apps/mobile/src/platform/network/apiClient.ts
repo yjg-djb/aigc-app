@@ -12,6 +12,8 @@ export type MobileApiRequestOptions = {
   readonly responseType?: "json" | "private-image";
   readonly method?: MobileApiMethod;
   readonly body?: unknown;
+  /** In-memory bytes from the approved media adapter; only the authenticated personal-photo endpoint accepts these. */
+  readonly photoUpload?: { readonly bytes: Uint8Array; readonly contentType: "image/jpeg" | "image/png" | "image/webp" };
   readonly headers?: Readonly<Record<string, string>>;
   readonly auth?: MobileApiAuthMode;
   readonly idempotencyKey?: string;
@@ -314,6 +316,14 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     const method = requestOptions.method ?? "GET";
     const auth = requestOptions.auth ?? "required";
     const privateImage = requestOptions.responseType === "private-image";
+    const upload = requestOptions.photoUpload;
+    if (upload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
+      || requestOptions.replayPolicy !== "never" || !requestOptions.idempotencyKey
+      || !/^\/api\/ai\/try-on\/person-photos\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/upload$/u.test(path)
+      || !(upload.bytes instanceof Uint8Array) || upload.bytes.byteLength < 16 || upload.bytes.byteLength > 7000000
+      || !["image/png", "image/jpeg", "image/webp"].includes(upload.contentType))) {
+      throw new MobileApiError({ kind: "configuration", code: "PERSON_PHOTO_UPLOAD_INVALID", message: "本人照片上传请求不符合要求。" });
+    }
     if (privateImage && (method !== "GET" || auth !== "required" || !isAgentPrivateImagePath(path))) {
       throw new MobileApiError({ kind: "configuration", code: "PRIVATE_IMAGE_REQUEST_INVALID", message: "私有图片必须通过本人结果入口读取。" });
     }
@@ -333,7 +343,13 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     headers.set("X-Request-Id", clientRequestId);
     if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
 
-    let body: string | undefined;
+    let body: string | ArrayBuffer | undefined;
+    if (upload) {
+      body = Uint8Array.from(upload.bytes).buffer;
+      headers.set("Content-Type", upload.contentType);
+      headers.set("Content-Length", String(body.byteLength));
+      headers.set("Cache-Control", "no-store");
+    }
     if (requestOptions.body !== undefined) {
       try {
         body = JSON.stringify(requestOptions.body);
@@ -366,8 +382,8 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
         if (session) attemptHeaders.set("Authorization", `Bearer ${session.accessToken}`);
         const transport = privateImage ? options.privateImageFetchImplementation ?? fetchImplementation : fetchImplementation;
         return await lifetime.wait(async () => {
-          const response = await transport(url, { method, headers: attemptHeaders, body, signal: lifetime.signal, ...(privateImage ? { redirect: "error", credentials: "omit", cache: "no-store" } as const : {}) });
-          if (privateImage && (lifetime.signal.aborted || response.redirected || response.url && response.url !== url)) {
+          const response = await transport(url, { method, headers: attemptHeaders, body, signal: lifetime.signal, ...(privateImage || upload ? { redirect: "error", credentials: "omit", cache: "no-store" } as const : {}) });
+          if ((privateImage || upload) && (lifetime.signal.aborted || response.redirected || response.url && response.url !== url)) {
             await response.body?.cancel();
             lifetime.assertActive();
             throw new MobileApiError({ kind: "protocol", code: "PRIVATE_IMAGE_REDIRECT_FORBIDDEN", message: "私有图片来源不符合要求。" });

@@ -16,4 +16,6 @@ export const MOBILE_SUPPORTED_DATABASE_SCHEMA_VERSIONS = Object.freeze([
   "0116_oss_private_storage_candidate",
   // Designer client/managed Host wire contract plus the companion API schema gate.
   "0117_designer_session_candidate",
+  // Complete try-on companion contracts verified in e0af3640; partial 0118 is not ready.
+  "0119_display_try_on_candidate",
 ] as const);

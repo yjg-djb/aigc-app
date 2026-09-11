@@ -3,6 +3,8 @@ import { createImageReader, decodeImagePreview } from "./images.ts";
 import { commandReference, restoreConfirmCommand, restoreCreateCommand } from "./commands.ts";
 import { decodeHistory, decodeHistoryQuery, decodeModels, decodePolicies, decodeReference, decodeTask, decodeTaskList } from "./decoder.ts";
 import { array, boolean, choice, integer, invalid, nullable, record, timestamp, uuid } from "./validation.ts";
+import { decodeTryOnSourceItem, decodeTryOnSourcePage, tryOnSources, type TryOnSource, type TryOnSourceItem } from "./tryOn.ts";
+import { createPersonalPhotoClient } from "./personPhotos.ts";
 
 const root = "/api/ai/agent-tasks";
 /** Account ownership comes from the authenticated server, never from parsing a token. */
@@ -61,6 +63,7 @@ export function createAgentAppClient(options: {
     read: (path, signal) => request(path, decodeImagePreview, signal, undefined, "private-image") });
   return Object.freeze({
     accountId,
+    personalPhotos: createPersonalPhotoClient(transport, fence),
     saveDraft(value: CreateCommand, signal?: AbortSignal) {
       const command = restoreCreateCommand(value); owner(command.accountId);
       return request(`${root}/drafts`, data => {
@@ -90,6 +93,27 @@ export function createAgentAppClient(options: {
     get,
     taskImage(value: TaskReference, assetId: string, signal?: AbortSignal) { return images.task(reference(value), assetId, signal); },
     modelImage: images.model,
+    tryOnSources(source: TryOnSource, after?: string, signal?: AbortSignal) {
+      const kind = choice(source, tryOnSources), cursor = after === undefined ? undefined : uuid(after);
+      return request(`/api/ai/try-on/sources?source=${kind}${cursor ? `&after=${cursor}` : ""}`,
+        data => decodeTryOnSourcePage(data, kind, cursor), signal);
+    },
+    tryOnSource(source: TryOnSource, id: string, signal?: AbortSignal) {
+      const kind = choice(source, tryOnSources), identifier = uuid(id);
+      return request(`/api/ai/try-on/sources/${kind}/${identifier}`, data => {
+        const item = decodeTryOnSourceItem(data);
+        if (item.source !== kind || item.id !== identifier) return invalid();
+        return item;
+      }, signal);
+    },
+    tryOnSourceImage(value: TryOnSourceItem, signal?: AbortSignal) {
+      const item = decodeTryOnSourceItem(value);
+      if (item.unavailableReason || !item.contentPath) return invalid("AI_TRY_ON_SOURCE_UNAVAILABLE");
+      return request(item.contentPath, data => {
+        const preview = decodeImagePreview(data);
+        return Object.freeze({ ...preview, expiresAt: new Date(Math.min(Date.parse(preview.expiresAt), Date.now() + 60000)).toISOString() });
+      }, signal, undefined, "private-image");
+    },
     list(projectId: string, signal?: AbortSignal) {
       const project = uuid(projectId); return request(`${root}?projectId=${project}`, data => decodeTaskList(data, project), signal);
     },

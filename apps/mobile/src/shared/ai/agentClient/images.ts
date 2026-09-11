@@ -3,7 +3,7 @@ import { invalid, record, timestamp, uuid } from "./validation.ts";
 import { decodeSystemModel } from "./decoder.ts";
 
 const uuidPart = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/content)$`, "u");
+const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/content|try-on/sources/(?:work|favorite|cart)/${uuidPart}/content|try-on/person-photos/${uuidPart}/content)$`, "u");
 /** For the single platform network boundary. Capability URLs and external URLs are excluded. */
 export function isAgentPrivateImagePath(value: unknown): value is string {
   return typeof value === "string" && value.length <= 160 && value.endsWith("/content") && imagePath.test(value);

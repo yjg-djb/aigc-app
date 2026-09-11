@@ -1,3 +1,4 @@
+import type { TryOnInput } from "./tryOn.ts";
 /** Framework-independent App contract. No provider credentials, fetch, or global store. */
 export type AgentKind = "creative" | "display";
 export type OutputKind = "model_display" | "scene" | "poster";
@@ -41,6 +42,7 @@ export interface AgentTask {
   readonly billing: Pick<AgentTerms, "credits" | "priceVersion" | "undeliveredPolicy"> & { readonly state: "reserved" | "charged" | "released" };
   readonly assets: readonly AgentAsset[];
   readonly design: DesignVersion | null;
+  readonly tryOn?: Pick<TryOnInput, "modelId" | "items" | "scene">;
 }
 export interface AgentHistoryQuery { readonly projectId?: string; readonly after?: string }
 export interface AgentHistoryPage { readonly items: readonly AgentTask[]; readonly nextAfter: string | null }
@@ -75,7 +77,7 @@ export type CreateCommand = Readonly<{
   accountId: string;
   terms: AgentTerms;
 } & ({ agent: "creative"; body: { readonly idempotencyKey: string; readonly expectedPriceVersion: string; readonly input: CreativeInput } }
-  | { agent: "display"; body: { readonly idempotencyKey: string; readonly expectedPriceVersion: string; readonly input: DisplayInput } })>;
+  | { agent: "display"; body: { readonly idempotencyKey: string; readonly expectedPriceVersion: string; readonly input: DisplayInput | TryOnInput } })>;
 export interface ConfirmCommand {
   readonly version: 1;
   readonly source: TaskReference;
@@ -106,6 +108,7 @@ export interface AgentAppTransport {
     readonly responseType?: "private-image";
     readonly signal?: AbortSignal;
     readonly body?: unknown;
+    readonly photoUpload?: { readonly bytes: Uint8Array; readonly contentType: "image/jpeg" | "image/png" | "image/webp" };
     readonly idempotencyKey?: string;
     readonly assertSessionBinding: () => void;
   }): Promise<{ readonly data: T; readonly status: number }>;

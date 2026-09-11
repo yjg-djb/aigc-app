@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, taskReference,
-  type AgentDraft, type AgentKind, type AgentTask, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference } from "../../shared/ai/agentClient/index.ts";
+import { connectAgentAppClient, commandReference, prepareConfirmation, prepareCreative, prepareDisplay, prepareTryOn, taskReference,
+  type AgentDraft, type AgentKind, type AgentTask, type AgentTerms, type ConfirmedDesign, type CreateCommand, type SystemModel, type TaskReference, type TryOnItem } from "../../shared/ai/agentClient/index.ts";
 import { agentWorkspaceCopy as copy } from "../../shared/messages/agentWorkspace.ts";
 
 export type AgentWorkspaceClient = Awaited<ReturnType<typeof connectAgentAppClient>>;
@@ -33,6 +33,14 @@ const pending = (task: AgentTask | null) => task && ["queued", "processing", "de
 // A held upstream failure needs reconciliation, not a generation spinner or automatic retry.
 export const canvasFailureHeld = (task: AgentTask | null) => task?.reason === "AI_AGENT_UPSTREAM_FAILED" && task.billing.state === "reserved";
 export const canvasPending = (task: AgentTask | null) => !!task && task.reason !== "AI_AGENT_UPSTREAM_FAILED" && ["queued", "processing", "delivering", "needs_review"].includes(task.state);
+// Exact submit-route rejections from model authorization or the rolled-back source admission.
+// Input parsing also runs on saved task views, so INPUT_INVALID is not proof of non-admission.
+const tryOnAdmissionRejections: Readonly<Record<string, number>> = {
+  AI_TRY_ON_SOURCE_UNAVAILABLE: 404, AI_TRY_ON_SLOT_UNAVAILABLE: 409, AI_TRY_ON_SLOT_CHANGED: 409,
+  AI_TRY_ON_IMAGE_UNAVAILABLE: 409, AI_TRY_ON_VARIANT_REQUIRED: 409, AI_TRY_ON_DUPLICATE_GARMENT: 409,
+  AI_TRY_ON_SOURCE_CHANGED: 409, AI_TRY_ON_SOURCE_TOO_LARGE: 413, AI_TRY_ON_MEDIA_UNAVAILABLE: 404,
+  AI_PERSON_PHOTO_UNAVAILABLE: 404, AI_PRIVATE_RESULT_UNAVAILABLE: 404,
+};
 
 /** One visible account view owns read snapshots. Only explicit user actions send mutations. */
 export function useAgentWorkspace(binding: string, agent: AgentKind, source?: TaskReference, options: {
@@ -51,12 +59,15 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const selectionScope = useRef(accountScope);
   // Retain the exact command across lost save/submit receipts and focus changes.
   const canvasCommand = useRef<CreateCommand | null>(null);
+  const rejectedCanvasDrafts = useRef(new Set<string>());
+  const uncertainCanvasSubmissions = useRef(new Set<string>());
   const readAttempt = useRef(0);
   const update = (patch: Partial<State>) => setState(current => ({ ...current, ...patch }));
   useLayoutEffect(() => {
     if (!active) return;
     if (selectionScope.current !== accountScope) {
-      selectionScope.current = accountScope; selected.current = null; canvasCommand.current = null; readAttempt.current = 0;
+      selectionScope.current = accountScope; selected.current = null; canvasCommand.current = null;
+      rejectedCanvasDrafts.current.clear(); uncertainCanvasSubmissions.current.clear(); readAttempt.current = 0;
     }
     const owner: Lease = { client: null, active: true, busy: false,
       fence() { if (!owner.active || lease.current !== owner || !isActive()) throw Error("SCREEN_NOT_ACTIVE"); } };
@@ -77,6 +88,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         owner.fence();
         let recovered = observed.task;
         let draft = canvas ? drafts.items.find(item => item.command.agent === agent && Date.parse(item.expiresAt) > Date.now()
+          && !rejectedCanvasDrafts.current.has(item.command.body.idempotencyKey)
           && JSON.stringify(item.command.terms) === JSON.stringify(terms[agent])) ?? null : null;
         if (canvas && !projectScoped && !selected.current) {
           const candidates = history.items.filter(item => item.agent === agent);
@@ -84,8 +96,12 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           if (draft && !canvasPending(recovered) && (!recovered || draft.createdAt > recovered.updatedAt)) recovered = null;
           if (recovered) selected.current = taskReference(client.accountId, recovered);
         }
-        if (canvas && recovered) { canvasCommand.current = null; draft = null; }
-        if (canvas && draft && !canvasCommand.current) canvasCommand.current = draft.command;
+        if (canvas && recovered) { canvasCommand.current = null; uncertainCanvasSubmissions.current.delete(recovered.id); draft = null; }
+        if (canvas && draft && !canvasCommand.current) {
+          canvasCommand.current = draft.command;
+          // A saved draft does not say whether a previous mount already submitted it.
+          uncertainCanvasSubmissions.current.add(draft.command.body.idempotencyKey);
+        }
         setState(current => ({ ...current, scopeKey, loading: false, busy: false, error: observed.error, confirmed: null, client, terms,
           history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter,
           models: models.models, modelsAfter: models.nextAfter, task: recovered,
@@ -120,7 +136,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   const readTask = () => run(async (client, owner) => {
     if (!selected.current) return;
     const task = await client.get(selected.current); owner.fence();
-    if (canvas) canvasCommand.current = null;
+    if (canvas) { canvasCommand.current = null; uncertainCanvasSubmissions.current.delete(task.id); }
     update({ task, submissionUnconfirmed: false });
   });
   useEffect(() => {
@@ -144,27 +160,44 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
       owner.fence(); canvasCommand.current = command;
       selected.current = null;
       update({ submissionUnconfirmed: true, task: null, draft: null });
+      let stage: "save" | "submit" | "observe" = "save";
+      const priorSubmissionUncertain = uncertainCanvasSubmissions.current.has(command.body.idempotencyKey);
       try {
         const draft = await client.saveDraft(command); owner.fence();
         selected.current = commandReference(command);
         update({ draft });
+        stage = "submit";
+        // A later rejected retry cannot disprove an earlier request still in flight.
+        uncertainCanvasSubmissions.current.add(command.body.idempotencyKey);
         const receipt = await client.submitDraft(draft); owner.fence();
+        stage = "observe";
+        uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
         canvasCommand.current = null; readAttempt.current = 0;
         update({ task: receipt.item, draft: null, confirmed: null, submissionUnconfirmed: false });
         await reloadLists(client, owner);
       } catch (error) {
         owner.fence();
-        // These server rejections happen before task admission. Unknown outcomes retain the command.
-        if (error && typeof error === "object" && "code" in error &&
-          ["AI_AGENT_APP_PRICE_CHANGED", "AI_AGENT_DRAFT_EXPIRED"].includes(String(error.code))) {
+        const failure = error && typeof error === "object" ? error as { code?: unknown; kind?: unknown; status?: unknown } : {};
+        const code = typeof failure.code === "string" ? failure.code : "";
+        const refreshTerms = stage !== "observe" && ["AI_AGENT_APP_PRICE_CHANGED", "AI_AGENT_DRAFT_EXPIRED"].includes(code);
+        const rejectedSelection = stage === "submit" && command.agent === "display" && "mode" in command.body.input
+          && command.body.input.mode === "try_on" && failure.kind === "server"
+          && Object.hasOwn(tryOnAdmissionRejections, code) && failure.status === tryOnAdmissionRejections[code];
+        // Lost receipts and errors from later reads never authorize a new command/key.
+        if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection)) {
+          rejectedCanvasDrafts.current.add(command.body.idempotencyKey);
+          uncertainCanvasSubmissions.current.delete(command.body.idempotencyKey);
           canvasCommand.current = null; selected.current = null;
           update({ draft: null, submissionUnconfirmed: false });
-          const terms = await client.policies(); owner.fence(); update({ terms });
+          if (refreshTerms) { const terms = await client.policies(); owner.fence(); update({ terms }); }
         }
         throw error;
       }
     });
   }
+  const generateTryOn = (items: readonly TryOnItem[], modelId: string, scene: string) => generateCanvas(client =>
+    prepareTryOn(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.display,
+      { mode: "try_on", projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), modelId, items, scene: scene.trim() }));
   const generateCreative = (prompt: string, productType: string, constraints?: readonly string[]) => generateCanvas(client =>
     prepareCreative(client.accountId, createSessionBoundIdempotencyKey(binding, "ai-agent-draft"), state.terms!.creative,
       { projectId: createSessionBoundIdempotencyKey(binding, "ai-agent-project"), requestText: prompt.trim(),
@@ -217,7 +250,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     if (kind === "models") { const page = await client.models(after); owner.fence(); update({ models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });
   return { ...state, active, client: active ? state.client : null,
-    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay,
+    saveCreative, saveDisplay, confirm, submit, cancel, more, openTask, readTask, generateCreative, generateDisplay, generateTryOn,
     refresh() { if (!state.submissionUnconfirmed) selected.current = state.task && state.client ? taskReference(state.client.accountId, state.task) : null; setRevision(value => value + 1); },
     openDraft(draft: AgentDraft) { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft, task: null, confirmed: null }); },
     newRequest() { if (state.busy || state.submissionUnconfirmed) return; selected.current = null; update({ draft: null, task: null, confirmed: null, error: null }); },

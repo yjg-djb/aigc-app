@@ -1,6 +1,7 @@
 import type { AgentTask, AgentTerms, ConfirmCommand, ConfirmedDesign, CreateCommand, CreativeInput, DisplayInput, OutputKind, TaskReference } from "./types.ts";
 import { decodeDesign, decodeReference, decodeTask, decodeTerms, taskReference } from "./decoder.ts";
 import { array, boolean, choice, invalid, nullable, record, text, uuid } from "./validation.ts";
+import { decodeTryOnInput, type TryOnInput } from "./tryOn.ts";
 
 function creativeInput(value: unknown): CreativeInput {
   const raw = record(value, ["projectId", "requestText", "productType", "constraints"]);
@@ -8,7 +9,8 @@ function creativeInput(value: unknown): CreativeInput {
     ...(raw.productType === undefined ? {} : { productType: text(raw.productType, 120).trim() }),
     ...(raw.constraints === undefined ? {} : { constraints: Object.freeze(array(raw.constraints, 30).map(item => text(item, 1000).trim())) }) });
 }
-function displayInput(value: unknown): DisplayInput {
+function displayInput(value: unknown): DisplayInput | TryOnInput {
+  if (value && typeof value === "object" && "mode" in value) return decodeTryOnInput(value);
   const raw = record(value, ["projectId", "modelId", "selection"]);
   const selection = record(raw.selection, ["confirmationId", "sourceTaskId", "sourceTaskVersion", "identityFingerprintSha256", "outputs", "scene", "headline"]);
   const design = decodeDesign({ taskId: selection.sourceTaskId, taskVersion: selection.sourceTaskVersion, identitySha256: selection.identityFingerprintSha256 });
@@ -36,6 +38,11 @@ export function restoreCreateCommand(value: unknown): CreateCommand {
 export function prepareCreative(accountId: string, idempotencyKey: string, terms: AgentTerms, input: CreativeInput): CreateCommand {
   return restoreCreateCommand({ version: 1, accountId, agent: "creative", terms, body: { idempotencyKey, expectedPriceVersion: terms.priceVersion, input } });
 }
+type LegacyDisplayCommand = Extract<CreateCommand, { agent: "display" }> & { readonly body: { readonly input: DisplayInput } };
+export function prepareTryOn(accountId: string, idempotencyKey: string, terms: AgentTerms, input: TryOnInput): CreateCommand {
+  return restoreCreateCommand({ version: 1, accountId, agent: "display", terms,
+    body: { idempotencyKey, expectedPriceVersion: terms.priceVersion, input: decodeTryOnInput(input) } });
+}
 export function commandReference(value: CreateCommand): TaskReference {
   const command = restoreCreateCommand(value);
   return decodeReference({ version: 1, accountId: command.accountId, projectId: command.body.input.projectId, agent: command.agent, id: command.body.idempotencyKey });
@@ -58,11 +65,13 @@ export function restoreConfirmedDesign(value: unknown): ConfirmedDesign {
   return Object.freeze({ source, design: decodeDesign(raw.design), confirmationId: uuid(raw.confirmationId), replayed: boolean(raw.replayed) });
 }
 export function prepareDisplay(idempotencyKey: string, terms: AgentTerms, value: ConfirmedDesign,
-  selection: { readonly modelId: string | null; readonly outputs: readonly OutputKind[]; readonly scene: string; readonly headline?: string }): CreateCommand {
+  selection: { readonly modelId: string | null; readonly outputs: readonly OutputKind[]; readonly scene: string; readonly headline?: string }): LegacyDisplayCommand {
   const confirmed = restoreConfirmedDesign(value);
-  return restoreCreateCommand({ version: 1, accountId: confirmed.source.accountId, agent: "display", terms,
+  const command = restoreCreateCommand({ version: 1, accountId: confirmed.source.accountId, agent: "display", terms,
     body: { idempotencyKey, expectedPriceVersion: terms.priceVersion, input: { projectId: confirmed.source.projectId, modelId: selection.modelId,
       selection: { confirmationId: confirmed.confirmationId, sourceTaskId: confirmed.design.taskId,
         sourceTaskVersion: confirmed.design.taskVersion, identityFingerprintSha256: confirmed.design.identitySha256,
         outputs: selection.outputs, scene: selection.scene, ...(selection.headline === undefined ? {} : { headline: selection.headline }) } } } });
+  if (command.agent !== "display" || "mode" in command.body.input) return invalid();
+  return Object.freeze({ ...command, body: Object.freeze({ ...command.body, input: command.body.input }) });
 }

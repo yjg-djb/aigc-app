@@ -15,7 +15,7 @@ import { StudioSubjectPrivacySheet } from "./StudioSubjectPrivacySheet";
 import { StudioProductMiniCard } from "./StudioProductMiniCard";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { creationUsesLocalPreview, resolveAiTaskSession } from "../create/aiTaskPresentation.ts";
-import { useAgentWorkspace, canvasPending, canvasFailureHeld } from "../agents/useAgentWorkspace.ts";
+import { useAgentWorkspace, canvasFailureHeld } from "../agents/useAgentWorkspace.ts";
 import { useCanvasImage } from "../agents/useCanvasImage.ts";
 import { CanvasGenerationStatus } from "../agents/CanvasGenerationStatus.tsx";
 import { CanvasDisplayControls, CanvasModelSettings } from "./CanvasDisplayControls.tsx";
@@ -23,6 +23,9 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import type { TaskReference } from "../../shared/ai/agentClient/index.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { aiCanvasCopy as aiCopy } from "../../shared/messages/aiCanvas.ts";
+import { useStudioTryOn } from "./useStudioTryOn.ts";
+import { useTryOnSourceImage } from "./useTryOnSourceImage.ts";
+import { selectedTryOnItems } from "./tryOnSelection.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -57,22 +60,23 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const live = useAgentWorkspace(session.sessionBinding ?? "", "display", source, { canvas: true, enabled: !localPreview && boundary.status === "ready" });
-  const [designId, setDesignId] = useState<string | null>(source?.id ?? null);
-  const [liveModelId, setLiveModelId] = useState<string | null | undefined>();
+  const tryOn = useStudioTryOn(live, session.sessionBinding ?? "", source);
   const [outputId, setOutputId] = useState<string | null>(null);
-  const [liveScene, setLiveScene] = useState<string>(aiCopy.defaultScene);
-  const designs = live.history.filter(task => task.agent === "creative" && task.state === "completed" && task.design);
-  const selectedDesign = designs.find(task => task.id === designId) ?? designs[0] ?? null;
-  const modelId = liveModelId === undefined ? live.models[0]?.id ?? null : liveModelId;
+  const { modelId, scene: liveScene, shownTask, busy: liveBusy } = tryOn;
+  const selectedItems = tryOn.catalog.selectedItems;
   const selectedModel = live.models.find(model => model.id === modelId);
-  const liveBusy = live.loading || live.busy || canvasPending(live.task);
-  const shownTask = canvasPending(live.task) || live.task?.projectId === selectedDesign?.projectId ? live.task : null;
   const output = shownTask?.assets.find(asset => asset.id === outputId) ?? shownTask?.assets[0];
   const result = useCanvasImage(live.client, shownTask, output?.id);
   const modelPreview = useCanvasImage(live.client, undefined, undefined, selectedModel);
-  const designPreview = useCanvasImage(live.client, selectedDesign, selectedDesign?.assets.find(asset => asset.kind === "design")?.id);
-  const liveImage = result.preview ?? modelPreview.preview ?? designPreview.preview;
-  const liveProducts: readonly MatchedProduct[] = selectedDesign && designPreview.preview ? [{ id: selectedDesign.id, title: aiCopy.design, type: "", material: "", price: "", source: { uri: designPreview.preview.dataUri } }] : [];
+  const firstImage = useTryOnSourceImage(live.client, selectedItems[0]);
+  const secondImage = useTryOnSourceImage(live.client, selectedItems[1]);
+  const thirdImage = useTryOnSourceImage(live.client, selectedItems[2]);
+  const selectedImages = [firstImage, secondImage, thirdImage];
+  const sourceImageError = selectedImages.find(image => image.error);
+  const liveImage = result.preview ?? modelPreview.preview;
+  const liveProducts = selectedItems.map((item, index) => ({ id: `${item.source}:${item.id}`, title: item.title, price: "",
+    source: selectedImages[index]?.preview ? { uri: selectedImages[index]!.preview!.dataUri } : undefined,
+    onImageError: selectedImages[index]?.onImageError }));
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
@@ -151,9 +155,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       if (boundary.status !== "ready") { flash(boundary.body); return; }
       if (liveBusy) return;
       if (canvasFailureHeld(live.task)) { flash(aiCopy.failureHeld); live.refresh(); return; }
-      if (!selectedDesign) { flash(aiCopy.noDesign); return; }
+      if (!selectedItems.length) { flash(aiCopy.noDesign); return; }
+      if (modelId === null) { flash(aiCopy.unavailable); return; }
       if (!liveScene.trim()) { flash(aiCopy.scenePlaceholder); return; }
-      void live.generateDisplay(selectedDesign, modelId, liveScene);
+      try { void live.generateTryOn(selectedTryOnItems(selectedItems), modelId, liveScene); }
+      catch { flash(aiCopy.unavailable); }
       return;
     }
     if (!primaryWork || generationState === "generating") return;
@@ -188,7 +194,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         {localPreview ? <><Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
         <View style={styles.heroBackdropTint} />
         <Image source={heroSource} resizeMode="contain" style={styles.heroImage} />
-        <View style={styles.heroShade} /></> : liveImage ? <Image onError={result.preview ? result.onImageError : modelPreview.preview ? modelPreview.onImageError : designPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : modelPreview.preview ? aiCopy.model : aiCopy.design} source={{ uri: liveImage.dataUri }} resizeMode="contain" style={styles.heroImage} /> : !selectedModel ? <Image accessibilityLabel={aiCopy.modelReference} source={heroSource} resizeMode="contain" style={styles.heroImage} /> : null}
+        <View style={styles.heroShade} /></> : liveImage ? <Image onError={result.preview ? result.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : aiCopy.model} source={{ uri: liveImage.dataUri }} resizeMode="contain" style={styles.heroImage} /> : !selectedModel ? <Image accessibilityLabel={aiCopy.modelReference} source={heroSource} resizeMode="contain" style={styles.heroImage} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />
@@ -209,28 +215,28 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         {notice ? <Pressable accessibilityHint="关闭提示" accessibilityLiveRegion="polite" accessibilityRole="button" onPress={dismissNotice} style={[styles.notice, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.noticeText}>{notice}</Text></Pressable> : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${localPreview ? previewWorks.length : selectedDesign ? 1 : 0}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone]}>
-              <Text style={styles.matchBadgeText}>{localPreview ? previewWorks.length : selectedDesign ? 1 : 0}</Text>
-            </View>}>{localPreview ? <Image source={primaryWork?.source} style={styles.matchImage} /> : designPreview.preview ? <Image source={{ uri: designPreview.preview.dataUri }} style={styles.matchImage} /> : <OutlineIcon name="package" size={24} />}</CanvasActionButton>
+          <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${localPreview ? previewWorks.length : selectedItems.length}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, generationState === "generated" && styles.matchBadgeDone]}>
+              <Text style={styles.matchBadgeText}>{localPreview ? previewWorks.length : selectedItems.length}</Text>
+            </View>}>{localPreview ? <Image source={primaryWork?.source} style={styles.matchImage} /> : firstImage.preview ? <Image onError={firstImage.onImageError} source={{ uri: firstImage.preview.dataUri }} style={styles.matchImage} /> : <OutlineIcon name="package" size={24} />}</CanvasActionButton>
           <CanvasActionButton hint={localPreview ? zhCN.boundaries.localStudio : undefined} label={!localPreview ? live.submissionUnconfirmed ? aiCopy.resume : aiCopy.generate : generationState === "generated" ? "重新生成本地试穿预览" : "开始本地试穿预览"} busy={localPreview ? generationState === "generating" : boundary.status === "ready" && liveBusy} onPress={generate} icon="wand" />
         </View>
       <StudioProductMiniCard
         visible={miniCardOpen}
         products={localPreview ? previewWorks : liveProducts}
         onClose={() => setMiniCardOpen(false)}
-        onOpenProduct={() => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true); }}
+        onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
+          else { const productId = selectedItems.find(item => `${item.source}:${item.id}` === id)?.productId; if (productId) onOpenProduct?.(productId); } }}
       />
       {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy}
-        error={live.error ?? result.error ?? modelPreview.error ?? designPreview.error ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
-        onReload={result.error ? result.retry : modelPreview.error ? modelPreview.retry : designPreview.error ? designPreview.retry : live.refresh} /> : null}
+        error={live.error ?? tryOn.restoreError ?? result.error ?? modelPreview.error ?? sourceImageError?.error ?? null} task={shownTask} uncertain={live.submissionUnconfirmed}
+        onReload={live.error ? live.refresh : tryOn.restoreError ? tryOn.retryRestore : result.error ? result.retry : modelPreview.error ? modelPreview.retry : sourceImageError ? sourceImageError.retry : live.refresh} /> : null}
       </View>
 
 
       {!localPreview ? <>
-        <CanvasDisplayControls client={live.client} designs={designs} selectedDesign={selectedDesign} onSelectDesign={setDesignId}
-          disabled={boundary.status === "ready" && liveBusy}
-          moreWorks={live.historyAfter ? () => { void live.more("history"); } : undefined}
-          onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} onOpenProduct={onOpenProduct} />
+        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} onSelect={tryOn.select}
+          disabled={boundary.status === "ready" && tryOn.disabled}
+          onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />
       </> : <><View accessibilityRole="tablist" style={styles.tabs}>
         {copy.tabs.map((tab, index) => (
           <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => changeTab(index)} style={[styles.tab, layoutPolicy.isLargeText && styles.tabLargeText, index === activeTab && styles.tabActive]}>
@@ -273,8 +279,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
       <StudioPreviewPicker
         visible={pickerOpen}
-        liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={setLiveModelId} scene={liveScene} onScene={setLiveScene}
-          disabled={boundary.status === "ready" && liveBusy} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
+        liveSettings={!localPreview ? <><CanvasModelSettings models={live.models} modelId={modelId} onSelectModel={tryOn.selectModel} scene={liveScene} onScene={tryOn.changeScene}
+          disabled={boundary.status === "ready" && tryOn.disabled} credits={live.terms?.display.credits} moreModels={live.modelsAfter ? () => { void live.more("models"); } : undefined} />
           {shownTask?.state === "completed" ? <View style={styles.liveOutputs}>{shownTask.assets.map(asset => <Pressable key={asset.id} accessibilityRole="tab" accessibilityState={{ selected: output?.id === asset.id }} onPress={() => { setOutputId(asset.id); setPickerOpen(false); }} style={styles.liveOutput}><Text style={styles.liveCaption}>{asset.kind === "model_display" ? aiCopy.modelResult : asset.kind === "poster" ? aiCopy.posterResult : aiCopy.sceneResult}</Text></Pressable>)}</View> : null}</> : undefined}
         subjectId={subjectId}
         scene={scene}

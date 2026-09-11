@@ -1,5 +1,6 @@
 import type { AgentAsset, AgentHistoryPage, AgentHistoryQuery, AgentKind, AgentTask, AgentTerms, DesignVersion, SystemModel, TaskReference } from "./types.ts";
 import { array, boolean, choice, hash, integer, invalid, nullable, priceVersion, record, text, timestamp, uuid } from "./validation.ts";
+import { decodeTryOnInput } from "./tryOn.ts";
 
 const undeliveredPolicies = ["hold_for_review_v1", "release_undelivered_v1"] as const;
 export function decodeTerms(value: unknown): AgentTerms {
@@ -25,7 +26,7 @@ export function taskReference(accountId: string, task: AgentTask): TaskReference
   return decodeReference({ version: 1, accountId, projectId: task.projectId, agent: task.agent, id: task.id });
 }
 export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" | "projectId" | "agent">): AgentTask {
-  const raw = record(value, ["id", "agent", "projectId", "state", "dispatchExpiresAt", "canCancel", "reason", "submissionState", "taskVersion", "updatedAt", "billing", "assets", "design"]);
+  const raw = record(value, ["id", "agent", "projectId", "state", "dispatchExpiresAt", "canCancel", "reason", "submissionState", "taskVersion", "updatedAt", "billing", "assets", "design", "tryOn"]);
   const id = uuid(raw.id), agent = choice(raw.agent, ["creative", "display"]), projectId = uuid(raw.projectId);
   if (expected && (id !== expected.id || agent !== expected.agent || projectId !== expected.projectId)) return invalid("AI_AGENT_APP_TASK_BINDING_MISMATCH");
   const billing = record(raw.billing, ["credits", "priceVersion", "state", "undeliveredPolicy"]);
@@ -45,12 +46,20 @@ export function decodeTask(value: unknown, expected?: Pick<TaskReference, "id" |
   const canCancel = boolean(raw.canCancel), billingState = choice(billing.state, ["reserved", "charged", "released"]);
   if (state === "completed" && (!assets.length || billingState !== "charged" || canCancel || agent === "creative" && !design)) return invalid();
   if (state === "cancelled" && (billingState !== "released" || assets.length || design || canCancel)) return invalid();
+  let tryOn: AgentTask["tryOn"];
+  if (raw.tryOn !== undefined) {
+    if (agent !== "display") return invalid();
+    const selection = record(raw.tryOn, ["modelId", "items", "scene"]);
+    const input = decodeTryOnInput({ ...selection, projectId, mode: "try_on" });
+    tryOn = Object.freeze({ modelId: input.modelId, items: input.items, scene: input.scene });
+    if (state === "completed" && (assets.length !== 1 || assets[0]?.kind !== "model_display")) return invalid();
+  }
   const code = (value: unknown) => { const result = text(value, 120); return /^[A-Za-z0-9_.:-]+$/u.test(result) ? result : invalid(); };
   return Object.freeze({ id, agent, projectId, state, canCancel, dispatchExpiresAt: nullable(raw.dispatchExpiresAt, timestamp),
     reason: nullable(raw.reason, code), submissionState: nullable(raw.submissionState, code), taskVersion, updatedAt: timestamp(raw.updatedAt),
     billing: Object.freeze({ credits: integer(billing.credits, 1, 10000), priceVersion: priceVersion(billing.priceVersion),
       state: billingState, undeliveredPolicy: choice(billing.undeliveredPolicy, undeliveredPolicies) }),
-    assets: Object.freeze(assets), design });
+    assets: Object.freeze(assets), design, ...(tryOn ? { tryOn } : {}) });
 }
 export function decodeTaskList(value: unknown, projectId: string): readonly AgentTask[] {
   const raw = record(value, ["items"]), project = uuid(projectId), tasks = array(raw.items, 50).map(item => decodeTask(item));

@@ -1,0 +1,70 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
+import type { TryOnItem, TryOnSource, TryOnSourceItem } from "../../shared/ai/agentClient/tryOn.ts";
+import { tryOnSources } from "../../shared/ai/agentClient/tryOn.ts";
+import { selectedTryOnItems, toggleTryOnGarment } from "./tryOnSelection.ts";
+import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
+
+type Page = { readonly items: readonly TryOnSourceItem[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
+const blank = (): Record<TryOnSource, Page> => ({ work: { items: [], nextAfter: null, loading: true, error: null },
+  favorite: { items: [], nextAfter: null, loading: true, error: null }, cart: { items: [], nextAfter: null, loading: true, error: null } });
+/** View-owned selection spans all three existing tabs. Focus/account fences never submit generation. */
+export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: string) {
+  const [revision, setRevision] = useState(0);
+  const [pages, setPages] = useState<{ client: AgentWorkspaceClient | null; binding: string; revision: number; rows: Record<TryOnSource, Page> }>({ client, binding, revision, rows: blank() });
+  const [selection, setSelection] = useState<{ binding: string; items: readonly TryOnSourceItem[] }>({ binding, items: [] });
+  const selectedItems = selection.binding === binding ? selection.items : [];
+  const [activeSource, setActiveSource] = useState<TryOnSource>("work");
+  const lease = useRef<{ client: AgentWorkspaceClient; live: boolean; busy: Set<TryOnSource>; controller: AbortController } | null>(null);
+  const selectionRevision = useRef(0);
+  const matching = pages.client === client && pages.binding === binding && pages.revision === revision;
+  if (!matching) setPages({ client, binding, revision, rows: blank() });
+  const view = matching && client ? pages.rows : blank();
+  useLayoutEffect(() => {
+    if (!client) return;
+    const owner = { client, live: true, busy: new Set<TryOnSource>(), controller: new AbortController() };
+    lease.current = owner;
+    for (const source of tryOnSources) void (async () => {
+      try {
+        const page = await client.tryOnSources(source, undefined, owner.controller.signal);
+        if (!owner.live) return;
+        setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows, [source]: { ...page, loading: false, error: null } } });
+      } catch (error) {
+        if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
+          [source]: { items: [], nextAfter: null, loading: false, error: agentWorkspaceError(error) } } });
+      }
+    })();
+    return () => { owner.live = false; owner.controller.abort(); if (lease.current === owner) lease.current = null; };
+  }, [client, binding, revision]);
+  async function more(source: TryOnSource) {
+    const owner = lease.current, page = view[source];
+    if (!owner?.live || owner.client !== client || owner.busy.has(source) || !page.nextAfter) return;
+    owner.busy.add(source);
+    try {
+      const next = await owner.client.tryOnSources(source, page.nextAfter, owner.controller.signal);
+      if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
+        [source]: { items: [...page.items, ...next.items.filter(item => !page.items.some(prior => prior.id === item.id))], nextAfter: next.nextAfter, loading: false, error: null } } });
+    } catch (error) {
+      if (owner.live) setPages(current => current.client !== client ? current : { ...current, rows: { ...current.rows,
+        [source]: { ...current.rows[source], error: agentWorkspaceError(error) } } });
+    } finally { owner.busy.delete(source); }
+  }
+  async function restore(items: readonly TryOnItem[]) {
+    const owner = lease.current, turn = selectionRevision.current;
+    if (!owner?.live || owner.client !== client) return;
+    const resolved = await Promise.all(items.map(item => owner.client.tryOnSource(item.source, item.id, owner.controller.signal)));
+    selectedTryOnItems(resolved);
+    if (resolved.some((item, index) => item.slot !== items[index]?.slot)) throw Error("AI_TRY_ON_SOURCE_CHANGED");
+    if (owner.live && selectionRevision.current === turn) setSelection({ binding, items: resolved });
+  }
+  return { pages: view, activeSource, selectedItems, activePage: view[activeSource],
+    changeSource: setActiveSource, more, restore,
+    cancelRestore() { selectionRevision.current++; },
+    toggle(item: TryOnSourceItem) {
+      if (!lease.current?.live || lease.current.client !== client) return;
+      selectionRevision.current++;
+      setSelection(current => ({ binding, items: toggleTryOnGarment(current.binding === binding ? current.items : [], item) }));
+    },
+    refresh() { setRevision(value => value + 1); },
+  };
+}
