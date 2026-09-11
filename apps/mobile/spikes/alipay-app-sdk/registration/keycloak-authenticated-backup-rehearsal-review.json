@@ -1,0 +1,80 @@
+{
+  "scope": "local-synthetic-keycloak-only",
+  "serverModified": false,
+  "cloudBuilds": 0,
+  "checks": {
+    "databaseNoPublishedPorts": true,
+    "databasePasswordNotInDockerConfig": true,
+    "tcpConnectionWithoutPasswordRejected": true,
+    "loopbackOnly": true,
+    "masterInitiallyHasNoAccounts": true,
+    "keycloakStoppedBeforeBootstrap": true,
+    "snapshotTableNamesBounded": true,
+    "backupCustomFormat": true,
+    "authenticatedBackupRoundTrip": true,
+    "restoreIsolatedTmpfs": true,
+    "allIdentityTablesOwnersAclAndSequencesRestored": true,
+    "sourceIdentitySnapshotUnchangedByBackup": true,
+    "malformedSecretFrameRejected0": true,
+    "malformedSecretFrameRejected1": true,
+    "malformedSecretFrameRejected2": true,
+    "malformedSecretFrameRejected3": true,
+    "bootstrapSecretNotLogged": true,
+    "bootstrapExitZero": true,
+    "bootstrapSecretNotInDockerConfig": true,
+    "originalUserAndMainClientPreserved": true,
+    "temporaryAdminAuthenticated": true,
+    "targetInitiallyAbsent": true,
+    "createDisabledClient": true,
+    "oneClientCreated": true,
+    "enableExactClient": true,
+    "clientReadback": true,
+    "publicExportHasNoSecret": true,
+    "exactRegistrationCheckerPasses": true,
+    "originalIdentitiesStillPreserved": true,
+    "oneTemporaryAdmin": true,
+    "temporaryAdminDeleted": true,
+    "noNewAdminTokens": true,
+    "temporaryServiceUserRemoved": true,
+    "oldAdminTokenRejected": true
+  },
+  "restoreDifferences": {
+    "tables": [],
+    "metadata": []
+  },
+  "syntheticIdentityBackup": {
+    "encryptedBytes": 246100,
+    "tableCount": 100,
+    "plaintextWrittenToHost": false,
+    "realServerBackup": false
+  },
+  "temporaryAdminTokenHttpStatus": 200,
+  "registrationIssues": [],
+  "syntheticClientAttributes": {
+    "realm_client": "false",
+    "backchannel.logout.session.required": "true",
+    "post.logout.redirect.uris": "ido-alipay-spike-release://oauth/callback",
+    "pkce.code.challenge.method": "S256",
+    "backchannel.logout.revoke.offline.tokens": "false"
+  },
+  "oldTokenStatusAfterDeletion": 401,
+  "status": "local-recovery-registration-revocation-passed",
+  "allCreatedResourcesRemoved": true,
+  "elapsedSeconds": 62.8,
+  "observedAt": "2026-09-11T13:11:21.426890+00:00",
+  "rehearsalSourceSha256": "b9e586b0f0e406e4de33b3ef2e9d6ea44d79e3f814f8ab183a4cbb72192edc65",
+  "helperSourceSha256": {
+    "keycloak-maintenance-start.sh": "176c06e2e35e2b878c24e7fc4f4e0f7a28486494ca2785151d05d99386cc5c7b",
+    "identity-backup-cipher.mjs": "dae757c27c624c07262b0706625410f3721fd53ac38a33773f6c8da4a2da603e"
+  },
+  "images": {
+    "keycloak": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+    "postgres": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94"
+  },
+  "limitations": [
+    "synthetic realm, not a backup of staging",
+    "no shared-supervisor maintenance/recovery rehearsal",
+    "server credential-store decryption and actual identity backup not exercised",
+    "no device login or payment acceptance"
+  ]
+}
