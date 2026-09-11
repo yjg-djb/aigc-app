@@ -1,0 +1,11 @@
+{
+  "scope": "Existing IPA embedded public distribution certificate only",
+  "buildId": "541fa3b3-5c09-4dda-8458-854618d91ff3",
+  "appleTeamIdentifier": "MGYGWUY59K",
+  "certificatePortalId": "ST9A6B7KK5",
+  "sha256": "d80d8eb4c715c65475e5f00863d103a087d8f34fb89e55afa732730985d3e2df",
+  "publicCertificateMetadata": "subject=C=US,O=Shenzhen Fengchuang Zhituo Technology Co.\\, Ltd.,OU=MGYGWUY59K,CN=iPhone Distribution: Shenzhen Fengchuang Zhituo Technology Co.\\, Ltd. (MGYGWUY59K),UID=MGYGWUY59K\r\nserial=05124298A73CDDE2819C98B3490FCE67\r\nnotBefore=Aug 18 03:18:11 2026 GMT\r\nnotAfter=Aug 18 03:18:10 2027 GMT\r\nsha256 Fingerprint=D8:0D:8E:B4:C7:15:C6:54:75:E5:F0:08:63:D1:03:A0:87:D8:F3:4F:B8:9E:55:AF:A7:32:73:09:85:D3:E2:DF",
+  "privateKeyRead": false,
+  "networkUsed": false,
+  "signingChanged": false
+}
