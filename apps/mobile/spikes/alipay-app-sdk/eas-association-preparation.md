@@ -1,6 +1,14 @@
 # 支付宝独立 EAS 关联准备
 
-2026-09-11。当前仅方案，账户写入、上传和构建均为 0。桌面描述文件已通过应用、设备、证书和 CMS 内容签名的本地核对，详见 `ios-profile-source-review.json`。
+2026-09-11。用户再次要求“继续下一步”后，独立 EAS 项目与应用标识已创建并读回核验。描述文件上传被自动审批阻止，正在等待用户对该文件及 EAS 目的地的明确许可。当前完成两项账户写入，描述文件上传、源码上传和构建均为 0。此前桌面文件本地检查见 `ios-profile-source-review.json`；该历史回执的 0 次账户写入不表示本轮最新状态。
+
+## 本轮已完成
+
+- 现有 EAS 会话实时核对账户 `ido_pp`、Team 与分发证书公开元数据成功；未请求 P12、证书密码或私有签名字段。
+- 新项目 ID：`2e54de31-0c1b-4e76-ac1d-a10085bd8ac2`，精确 fullName `@ido_pp/ido-alipay-spike-release`，归属原账户。
+- EAS Apple App Identifier ID：`794de908-ef95-46b4-a57b-a29ea2b618b6`，精确 Bundle ID 与 Team 匹配。未修改 Apple 门户。
+- 关联执行器：`ops/mobile-candidate/alipay-eas-association.cjs`，默认 `read`，每次只执行指定步骤；每项创建后重新查询核验。新 profile、iOS credentials、build credentials 尚未创建。
+- 本轮再次尝试已有固定主机密钥的 SSH 连接，22 端口仍超时。服务器维护任务也确认没有新增的已核验管理通道；不将公开 Discovery 就绪或历史用户计数当作管理授权。服务器未修改。
 
 ## 精确对象
 
@@ -27,7 +35,7 @@
 
 ## 已核对的实现接口与边界
 
-本机现有 EAS CLI `21.5.0` 的 GraphQL 类型和实现支持上述分开的对象操作：`createApp`、`createAppleAppIdentifier`、`createIosAppCredentials`、`createAppleProvisioningProfile`、`createIosAppBuildCredentials`。本轮只读代码，没有调用这些 mutation。
+本机现有 EAS CLI `21.5.0` 的 GraphQL 类型和实现支持上述分开的对象操作：`createApp`、`createAppleAppIdentifier`、`createIosAppCredentials`、`createAppleProvisioningProfile`、`createIosAppBuildCredentials`。本轮已调用并读回前两项；其余仍待后续执行。
 
 后续请求与响应只选择必要字段。CLI 通用 `AppleDistributionCertificateFragment` 包含 `certificateP12` 和 `certificatePassword`，不能将其用于本次只需 ID 关联的元数据检查，也不能用包含它的通用构建凭据返回片段。本次准备已发现该行为，实际关联实现应使用最小字段 projection。
 

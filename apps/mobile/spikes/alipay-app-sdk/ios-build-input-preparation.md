@@ -8,7 +8,7 @@
 - 用户已将 `IDO_Alipay_Release_AdHoc.mobileprovision` 下载到桌面。实际文件的 Team、完整 application-identifier、唯一设备与唯一分发证书均匹配；设备完整值仅在本机与 B30/EAS 记录比较，不写入公开回执。`get-task-allow=false`，有效期至 `2027-08-18T03:18:10Z`。见 [本机检查回执](ios-profile-source-review.json)。
 - CMS 内容签名已验证。独立 Apple 根证书下载返回 HTTP 403，故完整 Apple 信任链与吊销状态尚未验证；此项本机检查不等于新 IPA 安装或真机验收。
 - UI/UX 任务对已安装 B30 IPA 的公开证书核对：Portal ID `ST9A6B7KK5`，序列号 `05124298A73CDDE2819C98B3490FCE67`，SHA-256 `D80D8EB4C715C65475E5F00863D103A087D8F34FB89E55AFA732730985D3E2DF`。新描述文件中的分发证书已匹配该指纹。私钥未读取；后续 EAS 关联仍需核对云端记录。
-- EAS 18:21 的只读记录：`@ido_pp/ido-alipay-spike-release` 项目和对应 Apple identity 尚不存在。Apple 用户后来创建 App ID，不代表 EAS 已关联该身份；`eas.project.json` 仍保留 null。
+- EAS 18:21 的只读记录当时显示独立项目与身份不存在；用户后续要求继续后已创建并读回项目 `2e54de31-0c1b-4e76-ac1d-a10085bd8ac2` 与匹配 Bundle ID/Team 的身份记录。描述文件上传仍待明确外发授权，因此凭据关联尚未完成，`eas.project.json` 继续保留 null。最新状态见 [EAS 关联回执](eas-association-review.json)。
 - Workbench 只读查询确认目标 realm 存在，但 `ido-alipay-spike` / `ido-alipay-spike-release` 均不存在。见 [单客户端公开审核计划](registration/staging-release-review.json)。没有服务端写入。
 
 ## 组合源码输入
