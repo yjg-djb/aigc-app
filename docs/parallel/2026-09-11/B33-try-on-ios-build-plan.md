@@ -4,6 +4,8 @@
 
 ## 支付完成条件核对
 
+支付任务后续同步用户首期范围：先打通支付宝，微信和其他支付后续完善。本轮支付验收前提仅指支付宝闭环完成，微信不再作为阻塞项。该同步不代表支付宝已验收，也不启动上传或构建；当前继续保留 `05582f80` UI/试穿基线，由支付任务负责支付宝接入和隔离验证准备。
+
 - 已核对支付任务的 `docs/parallel/2026-09-10/支付宝服务器部署接续.md`、`alipay-staging-progress.json`，以及其独立整合目录的 `Alipay-post-private-image-acceptance.json`。服务端支付宝签名与健康检查有通过记录，但记录明确 `realPaymentExecuted=false`、`realDevicePaymentAccepted=false`；退款执行未开放。
 - 支付任务记录明确 iOS 原生接入未完成；独立 Android 验证应用已有本地编译证据，仍缺平台登记和真机支付验收。不能将服务器就绪或 APK 编译成功当成 iPhone 支付全流程完成。
 - 当前待打包主 App 的 `alipay-app-sdk`、`wechat-open-sdk` 均为 `spike-required`；`physicalPaymentAdapter` 实际返回 `registry-not-approved`，没有可用的支付宝/微信原生拉起实现。

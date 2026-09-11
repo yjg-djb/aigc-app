@@ -106,6 +106,8 @@
   "buildApproval": "conditional-on-payment-completion",
   "paymentCompletionGate": {
     "status": "not-met",
+    "requiredProviders": ["alipay"],
+    "wechatBlocksThisBuild": false,
     "mainMobileSdkApproved": false,
     "iosNativePaymentImplemented": false,
     "realDevicePaymentAccepted": false,
