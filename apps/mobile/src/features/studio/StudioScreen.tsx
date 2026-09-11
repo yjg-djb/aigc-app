@@ -187,8 +187,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
         {localPreview ? <><Image blurRadius={24} source={heroSource} resizeMode="cover" style={styles.heroBackdrop} />
         <View style={styles.heroBackdropTint} />
-        <Image source={heroSource} resizeMode="cover" style={styles.heroImage} />
-        <View style={styles.heroShade} /></> : liveImage ? <Image onError={result.preview ? result.onImageError : modelPreview.preview ? modelPreview.onImageError : designPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : modelPreview.preview ? aiCopy.model : aiCopy.design} source={{ uri: liveImage.dataUri }} resizeMode={result.preview ? "contain" : "cover"} style={styles.heroImage} /> : !selectedModel ? <Image accessibilityLabel={aiCopy.modelReference} source={heroSource} resizeMode="cover" style={styles.heroImage} /> : null}
+        <Image source={heroSource} resizeMode="contain" style={styles.heroImage} />
+        <View style={styles.heroShade} /></> : liveImage ? <Image onError={result.preview ? result.onImageError : modelPreview.preview ? modelPreview.onImageError : designPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : modelPreview.preview ? aiCopy.model : aiCopy.design} source={{ uri: liveImage.dataUri }} resizeMode="contain" style={styles.heroImage} /> : !selectedModel ? <Image accessibilityLabel={aiCopy.modelReference} source={heroSource} resizeMode="contain" style={styles.heroImage} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <View style={styles.heroTop}>
           <CanvasActionButton label="切换数字人" onPress={() => setPickerOpen(true)} icon="user" />

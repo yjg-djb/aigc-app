@@ -78,6 +78,10 @@ vi.mock("../src/features/profile/ProfileScreen", () => ({ ProfileScreen: stub("p
 vi.mock("../src/features/profile/ProfileDestinations", () => ({ ProfileDestinations: stub("profileDestination") }));
 vi.mock("../src/features/studio/StudioScreen", () => ({ StudioScreen: stub("studio") }));
 vi.mock("../src/shared/ui/BottomEntryBar", () => ({ BottomEntryBar: stub("bar") }));
+vi.mock("../src/shared/ui/AppSafeArea", () => ({ AppSafeArea: ({ children, ...props }: { children: ReactNode; bottomBackgroundColor: string }) => {
+  harness.props.safeArea = props;
+  return children;
+} }));
 vi.mock("../src/shared/ui/NavigationStatusNotice", () => ({ NavigationStatusNotice: stub("notice") }));
 
 import App from "../App";
@@ -106,12 +110,24 @@ it("hides navigation for the native keyboard and restores it after back-dismiss 
   expect(view.container.querySelector('[data-screen="create"]')).not.toBeNull();
   act(() => emitKeyboard(true));
   expect(view.container.querySelector('[data-screen="bar"]')).toBeNull();
+  expect(harness.props.safeArea?.bottomBackgroundColor).toBe("#F2F2F2");
   expect(view.container.querySelector('[data-screen="create"]')).not.toBeNull();
   act(() => emitKeyboard(false));
   expect(view.container.querySelector('[data-screen="bar"]')).not.toBeNull();
+  expect(harness.props.safeArea?.bottomBackgroundColor).toBe("#FFFFFF");
   expect(view.container.querySelector('[data-screen="create"]')).not.toBeNull();
   view.unmount();
   expect([...keyboardListeners.values()].every(listeners => listeners.size === 0)).toBe(true);
+});
+
+it("keeps the bottom safe area white with the navigation across all five main pages", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  for (const entry of ["discover", "create", "studio", "market", "profile"]) {
+    invoke("bar", "onSelect", entry);
+    expect(view.container.querySelector('[data-screen="bar"]')).not.toBeNull();
+    expect(harness.props.safeArea?.bottomBackgroundColor).toBe("#FFFFFF");
+  }
 });
 
 it("opens login for My and returns to My only after a verified account", async () => {

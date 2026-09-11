@@ -448,7 +448,8 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     : null;
 
   return (
-    <LoginRedirectContext.Provider value={() => requestSignIn()}><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}>
+    <LoginRedirectContext.Provider value={() => requestSignIn()}><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}
+      bottomBackgroundColor={!activeRoute && !keyboardVisible ? colors.surface : immersive ? colors.ink : colors.canvas}>
       <StatusBar
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : colors.canvas}

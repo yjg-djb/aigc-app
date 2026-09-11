@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -17,19 +17,22 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
   const open = mode !== null;
   const [rendered, setRendered] = useState(open);
   const [availableHeight, setAvailableHeight] = useState(0);
-  const progress = useRef(new Animated.Value(0)).current;
-  const lastMode = useRef<"half" | "full">("half");
-  if (mode) lastMode.current = mode;
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const measured = availableHeight > 0 && headerHeight > 0 && contentHeight > 0;
+  const [progress] = useState(() => new Animated.Value(0));
+  const [lastMode, setLastMode] = useState<"half" | "full">(mode ?? "half");
+  if (mode && mode !== lastMode) setLastMode(mode);
   useEffect(() => {
     if (open) setRendered(true);
-    // Measure the feed's bounds, which end above the main navigation, before sliding the panel.
-    if (!availableHeight) { if (!open) setRendered(false); return; }
+    // Fit the measured rows before sliding from the feed's lower edge, above main navigation.
+    if (!measured) { if (!open) setRendered(false); return; }
     const animation = Animated.timing(progress, { toValue: open ? 1 : 0,
       duration: reduced ? 0 : open ? motion.standardNavigation : motion.quickFeedback, useNativeDriver: true });
-    animation.start(({ finished }) => { if (finished && !open) { setRendered(false); setAvailableHeight(0); } });
+    animation.start(({ finished }) => { if (finished && !open) { setRendered(false); setAvailableHeight(0); setHeaderHeight(0); setContentHeight(0); } });
     return () => animation.stop();
-  }, [open, availableHeight, progress, reduced]);
-  const full = (mode ?? lastMode.current) === "full";
+  }, [open, measured, progress, reduced]);
+  const full = (mode ?? lastMode) === "full";
   useEffect(() => {
     if (!open) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -39,7 +42,8 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
     return () => subscription.remove();
   }, [open, full, onChangeMode, onClose]);
   const heightRatio = full ? layout.sheetMaxHeight : layout.isLargeText || layout.isShortScreen ? layout.compactSheetMaxHeight : "55%";
-  const sheetHeight = Math.round(availableHeight * parseFloat(heightRatio) / 100);
+  const maxHeight = Math.round(availableHeight * parseFloat(heightRatio) / 100);
+  const sheetHeight = measured ? Math.min(maxHeight, Math.ceil(headerHeight + contentHeight)) : maxHeight;
   if (!rendered) return null;
   return <View testID="related-products-bounds" style={styles.root} pointerEvents={open ? "auto" : "none"}
       onAccessibilityEscape={() => full ? onChangeMode("half") : onClose()}
@@ -47,14 +51,14 @@ export function RelatedProductsSheet({ mode, productIds, onChangeMode, onClose, 
       <Pressable testID="related-products-dismiss" accessibilityRole="button" accessibilityLabel="关闭关联商品"
         style={StyleSheet.absoluteFill} onPress={onClose} />
       <Animated.View testID={`related-products-${full ? "full" : "half"}`}
-        pointerEvents={open ? "auto" : "none"} style={[styles.sheet, { height: sheetHeight,
+        pointerEvents={open ? "auto" : "none"} style={[styles.sheet, { height: sheetHeight, opacity: measured ? 1 : 0,
           transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] }) }] }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={full ? "收起关联商品为半屏" : "展开关联商品为全屏"}
           accessibilityState={{ expanded: full }} onPress={() => onChangeMode(full ? "half" : "full")} style={styles.handleTarget}><View style={styles.handle} /></Pressable>
-        <View style={styles.header}><Text accessibilityRole="header" style={styles.title}>{copy.related}</Text>
+        <View testID="related-products-header" onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)} style={styles.header}><Text accessibilityRole="header" style={styles.title}>{copy.related}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="关闭关联商品" onPress={onClose} style={styles.close}><AppIcon name="close" color={colors.ink} size={18} /></Pressable>
         </View>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} onContentSizeChange={(_, height) => setContentHeight(height)}>
           <ContentRelatedProducts showHeading={false} productIds={productIds} onOpenProduct={id => { onClose(); onOpenProduct(id); }} />
         </ScrollView>
       </Animated.View>

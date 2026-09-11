@@ -1,15 +1,23 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const device = vi.hoisted(() => ({ os: "android", statusHeight: 32, modal: {} as Record<string, unknown> }));
+type LayoutEvent = { nativeEvent: { layout: { y: number; height: number } } };
+const device = vi.hoisted(() => ({ os: "android", statusHeight: 32, modal: {} as Record<string, unknown>, layouts: {} as Record<string, (event: LayoutEvent) => void> }));
 vi.mock("react-native", async importOriginal => ({
   ...await importOriginal<object>(),
   Platform: { get OS() { return device.os; }, select: (values: { android?: unknown; default?: unknown }) => values.android ?? values.default },
   StatusBar: { get currentHeight() { return device.statusHeight; } },
-  SafeAreaView: ({ style, children }: { style: unknown; children?: ReactNode }) => <div data-testid="safe-window" style={Object.assign({}, ...[style].flat(Infinity).filter(Boolean))}>{children}</div>,
+  SafeAreaView: ({ style, children, onLayout }: { style: unknown; children?: ReactNode; onLayout?: (event: LayoutEvent) => void }) => {
+    if (onLayout) device.layouts.window = onLayout;
+    return <div data-testid="safe-window" style={Object.assign({}, ...[style].flat(Infinity).filter(Boolean))}>{children}</div>;
+  },
+  View: ({ style, children, testID, onLayout }: { style: unknown; children?: ReactNode; testID?: string; onLayout?: (event: LayoutEvent) => void }) => {
+    if (onLayout && testID) device.layouts[testID] = onLayout;
+    return <div data-testid={testID} style={Object.assign({}, ...[style].flat(Infinity).filter(Boolean))}>{children}</div>;
+  },
   Modal: ({ visible = true, children, ...props }: { visible?: boolean; children?: ReactNode; [key: string]: unknown }) => {
     device.modal = props;
     return visible ? <section role="dialog">{children}</section> : null;
@@ -17,7 +25,7 @@ vi.mock("react-native", async importOriginal => ({
 }));
 import { AppModal } from "../src/shared/ui/AppModal";
 import { AppSafeArea } from "../src/shared/ui/AppSafeArea";
-afterEach(() => { cleanup(); device.os = "android"; device.statusHeight = 32; });
+afterEach(() => { cleanup(); device.os = "android"; device.statusHeight = 32; device.layouts = {}; });
 
 it.each([24, 32, 44])("reserves the actual Android status height %i in a separate modal window", height => {
   device.statusHeight = height;
@@ -35,6 +43,27 @@ it("keeps one inset per root and modal, leaves iOS insets to its native safe-are
   const view = render(<AppSafeArea><AppModal visible transparent><span>样式参考</span></AppModal></AppSafeArea>);
   for (const area of view.getAllByTestId("safe-window")) expect(area.style.paddingTop).toBe("0px");
   expect(device.modal.transparent).toBe(true);
+});
+
+it("colors only the measured bottom inset, retaining top color and content across resize and keyboard changes", () => {
+  device.os = "ios";
+  const view = render(<AppSafeArea style={{ backgroundColor: "#111111" }} bottomBackgroundColor="#FFFFFF"><input aria-label="draft" defaultValue="保留输入" /></AppSafeArea>);
+  const input = view.getByLabelText("draft");
+  const layout = (height: number, top: number, bottom: number) => act(() => {
+    device.layouts.window!({ nativeEvent: { layout: { y: 0, height } } });
+    device.layouts["safe-area-content"]!({ nativeEvent: { layout: { y: top, height: height - top - bottom } } });
+  });
+  layout(844, 59, 34);
+  expect(view.getByTestId("safe-area-bottom").style.height).toBe("34px");
+  expect(view.getByTestId("safe-area-bottom").style.backgroundColor).toBe("rgb(255, 255, 255)");
+  expect(view.getByTestId("safe-window").style.backgroundColor).toBe("rgb(17, 17, 17)");
+  layout(390, 0, 21);
+  expect(view.getByTestId("safe-area-bottom").style.height).toBe("21px");
+  layout(667, 20, 0);
+  expect(view.getByTestId("safe-area-bottom").style.height).toBe("0px");
+  view.rerender(<AppSafeArea style={{ backgroundColor: "#111111" }} bottomBackgroundColor="#111111"><input aria-label="draft" defaultValue="保留输入" /></AppSafeArea>);
+  expect(view.getByLabelText("draft")).toBe(input);
+  expect(view.getByTestId("safe-area-bottom").style.backgroundColor).toBe("rgb(17, 17, 17)");
 });
 
 it("routes every feature/shared modal through the inset boundary", () => {

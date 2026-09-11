@@ -26,6 +26,7 @@ export const colors = {
   inverseControl: "rgba(255,255,255,0.14)",
   glass: "rgba(255,255,255,0.92)",
   darkGlass: "rgba(17,17,17,0.82)",
+  relatedProductGlass: "rgba(17,17,17,0.30)",
   inverse: "#FFFFFF",
   signal: "#B7B7B7",
   info: "#2563EB",
