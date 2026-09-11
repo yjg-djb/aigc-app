@@ -1,4 +1,5 @@
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import { resolveSpikeConfiguration } from "../../configuration.cjs";
 import publicInput from "../../spike.public.json";
 import { createMobileOidcAdapter } from "../../../../src/platform/auth/mobileOidcAdapter.ts";
@@ -23,5 +24,5 @@ const credentials = createRegistrationCredentialStore({
 export const spikeSession = createMobileOidcAdapter(configuration, { ...credentials, isCredentialStoreAvailable: () => SecureStore.isAvailableAsync() });
 export const spikeApi = createMobileApiClient({
   configuration: resolveMobileApiConfiguration({ apiBaseUrl: scope.apiBaseUrl ?? undefined }),
-  metadata: { platform: "android", version: "0.1.0-alipay-spike" }, sessionProvider: spikeSession,
+  metadata: { platform: Platform.OS === "ios" ? "ios" : Platform.OS === "android" ? "android" : "unknown", version: "0.1.0-alipay-spike" }, sessionProvider: spikeSession,
 });

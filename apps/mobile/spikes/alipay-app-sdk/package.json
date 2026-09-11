@@ -20,7 +20,9 @@
     "prebuild:ios": "expo prebuild --platform ios --no-install",
     "export:android": "expo export --platform android",
     "verify:android-assembly": "node scripts/verify-android-assembly.mjs",
-    "verify:ios-assembly": "node scripts/verify-ios-assembly.mjs"
+    "verify:ios-assembly": "node scripts/verify-ios-assembly.mjs",
+    "check:ios-build-input": "node scripts/check-ios-build-input.mjs",
+    "eas-build-pre-install": "node scripts/check-ios-build-input.mjs"
   },
   "packageManager": "pnpm@11.9.0",
   "main": "index.ts",
