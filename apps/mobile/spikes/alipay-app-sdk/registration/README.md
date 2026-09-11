@@ -2,6 +2,8 @@
 
 本目录只准备公开配置与离线核对，不创建或修改身份服务、支付宝应用、商户、账号和订单。`oidc-clients.draft.json` 的两个客户端默认禁用，`remoteVerified=false`；不能把文件存在或离线核对通过当作登录已开通。
 
+2026-09-11 用户在 Workbench 执行只读查询，实际候选 realm 存在、两个精确 client 查询结果为空。[本次 staging Release 单客户端审核计划](staging-release-review.json) 已绑定现有 Issuer/API，仍默认禁用、未应用。当前只推进 `ido-alipay-spike-release`，Development 客户端继续留作后续；不重建 realm/用户，也不把直接数据库写入作为注册途径。管理通道尚未确认，若恢复它需要停服/bootstrap，须单独准备并协调具体维护方案。
+
 ## 身份服务登记
 
 在已经批准使用、且保留原用户 subject/账号映射的同一身份域中，分别审查并登记两个客户端。不要把此文件当成完整 realm 导入，不要重新创建用户。
@@ -21,7 +23,13 @@ node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs check devel
 node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs check release-evidence <公开客户端配置.json>
 ```
 
-核对工具只读本地 JSON，不联网、不更新服务端，也不改 `spike.public.json`；返回 `configurationMatches` 只表示上述字段一致。通配或跨包回调、未强制 S256、错误 audience、密码/implicit 流程、额外角色 scope 和私密字段会阻止通过。还须通过真实 Discovery/JWKS、设备登录→刷新→退出→换号及服务端 `/me` 账号匹配，才能将该 profile 的 `oidcRegistrationVerified` 设为 true。
+核对工具只读本地 JSON，不联网、不更新服务端，也不改 `spike.public.json`；返回 `configurationMatches` 只表示上述字段一致。通配或跨包回调、未强制 S256、错误 audience、密码/implicit 流程、额外角色 scope、认证流程覆盖、未经审核的 attributes 和私密字段会阻止通过。真实导出带额外默认属性时也应停下逐项审查，不能先删除这些字段再假装导出通过。
+
+额外元数据仅接受精确的 `attributes.realm_client='false'`：这是固定 [Keycloak 26.7.0 表示转换代码](https://github.com/keycloak/keycloak/blob/26.7.0/server-spi-private/src/main/java/org/keycloak/models/utils/ModelToRepresentation.java#L839) 自动附带的普通客户端标识，不启用授权流程。其他额外属性仍拒绝。
+
+`oidcRegistrationVerified` 只表示：通过已认证的管理通道核对了指定真实 Issuer 上的精确客户端、公开登记配置，并验证该 Issuer 的 Discovery/JWKS 与 API 地址。未完成这些检查时保持 false；草案和离线通过不能改变该值。登记核验完成后可设 true，用于准备首次可登录的独立二进制。该标志**不表示**真机登录或支付验收通过，避免先要求真机通过又禁止首次构建/登录的循环。
+
+设备登录→刷新→退出→换号及服务端 `/api/account` 账号匹配另行记录实际二进制证据；在此之前设备验收保持未完成。构建与真实资金动作仍分别按具体授权执行。
 
 ## 支付宝登记与签名
 

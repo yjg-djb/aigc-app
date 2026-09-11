@@ -19,6 +19,8 @@ SOURCE_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".cjs", ".mjs", ".json", ".cts"
 ROOT_FILES = {"App.tsx", "index.ts", "app.config.mjs", "configuration.cjs", "configuration.d.cts",
               "buildConfiguration.cjs", "metro.config.cjs", "package.json", "eas.json", "eas.project.json",
               "spike.public.json", "tsconfig.json"}
+ISOLATED_AUTH = {MOBILE + "src/platform/auth/mobileOidcAdapter.ts",
+                 MOBILE + "src/platform/auth/oidcAdapterContract.ts"}
 
 
 def require(condition, message):
@@ -86,6 +88,9 @@ def prepare(repo, payment_commit, client_commit, output):
     require({SPIKE + name for name in ROOT_FILES} <= data.keys(), "missing spike runtime input")
     for name in ("package.json", "tsconfig.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"):
         add(MOBILE + name, client_commit)
+    # Keep the reviewed compatibility policy in the source receipt even when an
+    # individual payment screen does not import the health preflight decoder.
+    add(MOBILE + "src/shared/api/runtimeCompatibility.ts", client_commit)
 
     checked = set()
     while unchecked := set(data) - checked:
@@ -96,7 +101,9 @@ def prepare(repo, payment_commit, client_commit, output):
             for ref in REFERENCES.findall(data[path].decode()):
                 resolved = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref))
                 require(resolved.startswith(MOBILE), "relative dependency escapes mobile source")
-                commit = payment_commit if resolved.startswith(SPIKE) else client_commit
+                # The payment candidate adds the isolated OIDC factory while
+                # retaining the reviewed client's native-phone challenge contract.
+                commit = payment_commit if resolved.startswith(SPIKE) or resolved in ISOLATED_AUTH else client_commit
                 candidates = {resolved}
                 for suffix in SOURCE_SUFFIXES:
                     for platform in ("", ".ios", ".android", ".native"):
@@ -147,6 +154,7 @@ def prepare(repo, payment_commit, client_commit, output):
     generated(".easignore", ignores, "source-only EAS upload exclusion")
     manifest = {"format": "ido-alipay-ios-build-input-v1", "paymentSourceCommit": payment_commit,
                 "sharedClientSourceCommit": client_commit, "projectDirectory": SPIKE.rstrip("/"),
+                "isolatedAuthSourcePaths": sorted(ISOLATED_AUTH),
                 "requiredSchema": "0119_display_try_on_candidate", "files": records,
                 "preparedSourceOnly": True, "buildAuthorized": False, "uploaded": False,
                 "pending": ["isolated Apple/EAS identity", "live OIDC registration", "specific build approval"]}

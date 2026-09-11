@@ -44,10 +44,27 @@ function checkOidcRegistration(environment, value) {
   for (const [key, wanted] of Object.entries(expected.attributes)) {
     if (value.attributes?.[key] !== wanted) issues.push(key === 'pkce.code.challenge.method' ? 'pkce-s256-required' : 'logout-callback-mismatch');
   }
+  // Keycloak 26.7.0 ModelToRepresentation adds realm_client to all exports;
+  // this public application must be false. Other extra settings need review:
+  // they can enable device/CIBA/token-exchange despite top-level code-only flags.
+  if (!value.attributes || typeof value.attributes !== 'object' || Array.isArray(value.attributes)
+    || Object.entries(value.attributes).some(([key, val]) => !Object.hasOwn(expected.attributes, key)
+      && !(key === 'realm_client' && val === 'false'))) {
+    issues.push('unreviewed-client-attributes');
+  }
+  if (Object.hasOwn(value, 'authenticationFlowBindingOverrides')
+    && (!value.authenticationFlowBindingOverrides || typeof value.authenticationFlowBindingOverrides !== 'object'
+      || Array.isArray(value.authenticationFlowBindingOverrides) || Object.keys(value.authenticationFlowBindingOverrides).length !== 0)) {
+    issues.push('authentication-flow-override-not-accepted');
+  }
+  if (Object.hasOwn(value, 'authorizationServicesEnabled') && value.authorizationServicesEnabled !== false) {
+    issues.push('authorization-services-not-accepted');
+  }
   const mappers = value.protocolMappers;
   const expectedMapper = expected.protocolMappers[0];
   if (!Array.isArray(mappers) || mappers.length !== 1 || mappers[0]?.protocol !== expectedMapper.protocol
     || mappers[0]?.protocolMapper !== expectedMapper.protocolMapper
+    || mappers[0]?.consentRequired !== false
     || Object.entries(expectedMapper.config).some(([key, wanted]) => mappers[0]?.config?.[key] !== wanted)
     || Object.entries(mappers[0]?.config ?? {}).some(([key, val]) => !Object.hasOwn(expectedMapper.config, key) && val !== '' && val !== 'false')) {
     issues.push('api-audience-mapper-mismatch');

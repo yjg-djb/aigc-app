@@ -246,6 +246,57 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     return this.operations.changeIdentity(() => this.performSignIn());
   }
 
+  /** Development integration seam; no endpoint or production flag is enabled here.
+   * The approved challenge adapter must obtain a code from the full identity flow.
+   */
+  signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<StoredMobileSessionSummary> {
+    return this.operations.changeIdentity(async () => {
+      await requireCredentialStorage(this.credentials);
+      const previous = await readSession(this.credentials);
+      const configuration = configuredOidc(this.configuration);
+      const discovery = await loadVerifiedDiscovery(this.configuration);
+      const redirectUri = exactRedirectUri(this.configuration);
+      const cancelled = () => {
+        if (signal.aborted) throw new MobileSessionError("USER_CANCELLED", "登录已取消。", { kind: "cancelled" });
+      };
+      cancelled();
+      const request = new AuthRequest({ clientId: configuration.clientId, redirectUri,
+        responseType: ResponseType.Code, scopes: [...OIDC_SCOPES], usePKCE: true, codeChallengeMethod: CodeChallengeMethod.S256 });
+      // Generates PKCE without promptAsync or browser navigation.
+      await request.makeAuthUrlAsync(discovery);
+      cancelled();
+      if (!request.codeChallenge || !request.codeVerifier) throw new MobileSessionError("AUTHORIZATION_FAILED", "无法创建安全登录请求。", { kind: "protocol" });
+      const code = await authorize(request.codeChallenge, signal);
+      cancelled();
+      if (!/^[\x21-\x7e]{1,4096}$/u.test(code)) throw new MobileSessionError("AUTHORIZATION_FAILED", "身份服务未返回有效授权码。", { kind: "protocol" });
+      let token: TokenResponse;
+      try {
+        token = await exchangeCodeAsync({ clientId: configuration.clientId, redirectUri, code,
+          extraParams: { code_verifier: request.codeVerifier } }, discovery);
+      } catch { throw new MobileSessionError("TOKEN_EXCHANGE_FAILED", "登录未完成，请重新尝试。", { kind: "server" }); }
+      const stored = storedSessionFromTokenResponse(token, `native-oidc-session:${request.state}`);
+      if (signal.aborted) {
+        await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
+          token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
+        cancelled();
+      }
+      try {
+        const summary = await this.credentials.writeStoredMobileSession(stored, previous);
+        if (signal.aborted) {
+          if (previous) await this.credentials.writeStoredMobileSession(previous, stored);
+          else await clearMatchingSession(this.credentials, stored);
+          await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
+            token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
+          cancelled();
+        }
+        return summary;
+      } catch (error) {
+        if (error instanceof MobileSessionError) throw error;
+        throw new MobileSessionError("CREDENTIAL_WRITE_FAILED", "登录凭据无法安全保存，请重新登录。", { kind: "authentication", sessionInvalidated: true });
+      }
+    });
+  }
+
   async readAccessSession(): Promise<MobileApiAccessSession | null> {
     const session = await this.operations.observe(() => readSession(this.credentials));
     return session ? Object.freeze({ accessToken: session.accessToken, sessionBinding: session.sessionBinding }) : null;
@@ -394,7 +445,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     const configuration = configuredOidc(this.configuration);
     const discovery = await loadVerifiedDiscovery(this.configuration);
     let browserSessionEnded: boolean | null = null;
-    if (session.idToken) {
+    if (session.idToken && !session.sessionBinding.startsWith("native-oidc-session:")) {
       const logoutUrl = new URL(discovery.endSessionEndpoint);
       logoutUrl.search = new URLSearchParams({
         client_id: configuration.clientId,

@@ -22,6 +22,17 @@ test('two disabled registration drafts use the fixed isolated callbacks and neve
   }
 });
 
+test('staging review targets only the absent Release client and retains disabled, unverified state', () => {
+  const review = JSON.parse(readFileSync(new URL('../registration/staging-release-review.json', import.meta.url), 'utf8'));
+  assert.equal(review.status, 'review-only-not-applied');
+  assert.equal(review.issuer, 'https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867');
+  assert.equal(review.apiBaseUrl, 'https://staging.fcztcx.com/mobile-candidate/app-api');
+  assert.equal(review.accountPath, '/api/account');
+  assert.deepEqual(review.registration, createOidcRegistrationPlan().registrations[1]);
+  assert.equal(review.registration.client.enabled, false); assert.equal(review.registrationVerified, false);
+  assert.equal(review.serverWrites, 0); assert.equal(review.deviceAcceptance, false);
+});
+
 test('wildcard, cross-profile, password/implicit, confidential and wider audience exports are rejected', () => {
   const original = { ...createOidcRegistrationPlan().registrations[0].client, enabled: true };
   const changes = [
@@ -56,6 +67,42 @@ test('rejected private material and malformed exports never appear in the public
   assert.equal(JSON.stringify(result).includes(value.secret), false);
   assert.equal(checkOidcRegistration('development', null).configurationMatches, false);
   assert.throws(() => checkOidcRegistration('production', value));
+});
+
+test('extra authorization flows and unreviewed client attributes cannot pass a code-only registration check', () => {
+  const original = { ...createOidcRegistrationPlan().registrations[1].client, enabled: true };
+  assert.equal(checkOidcRegistration('release-evidence', { ...original,
+    authenticationFlowBindingOverrides: {}, authorizationServicesEnabled: false }).configurationMatches, true);
+  const changes = [
+    value => { value.authenticationFlowBindingOverrides = { browser: 'synthetic-alternate-flow' }; },
+    value => { value.authenticationFlowBindingOverrides = []; },
+    value => { value.authenticationFlowBindingOverrides = null; },
+    value => { value.attributes['oauth2.device.authorization.grant.enabled'] = 'true'; },
+    value => { value.attributes['oidc.ciba.grant.enabled'] = 'true'; },
+    value => { value.attributes['standard.token.exchange.enabled'] = 'true'; },
+    value => { value.attributes['unreviewed-setting'] = 'false'; },
+    value => { value.authorizationServicesEnabled = true; },
+    value => { value.protocolMappers[0].consentRequired = true; },
+  ];
+  for (const change of changes) {
+    const value = structuredClone(original); change(value);
+    const result = checkOidcRegistration('release-evidence', value);
+    assert.equal(result.configurationMatches, false); assert.equal(result.remoteVerified, false);
+    assert.equal(JSON.stringify(result).includes('synthetic-alternate-flow'), false);
+  }
+});
+
+test('Keycloak 26.7.0 representation metadata is accepted only for a non-realm client', () => {
+  // Shape follows the pinned server ModelToRepresentation, not a live export.
+  const value = { ...createOidcRegistrationPlan().registrations[1].client, enabled: true,
+    id: 'synthetic-server-generated-id', authenticationFlowBindingOverrides: {},
+    authorizationServicesEnabled: false };
+  value.attributes.realm_client = 'false';
+  assert.deepEqual(checkOidcRegistration('release-evidence', value), { configurationMatches: true, remoteVerified: false, issues: [] });
+  for (const invalid of ['true', false, null, '', 'FALSE']) {
+    value.attributes.realm_client = invalid;
+    assert.equal(checkOidcRegistration('release-evidence', value).configurationMatches, false);
+  }
 });
 
 test('registration CLI checks a local public export and redacts malformed or oversized input', () => {

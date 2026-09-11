@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "status": "review-only-not-applied",
+  "issuer": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "accountPath": "/api/account",
+  "host": "ido-staging-app-01",
+  "realm": "ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  "registration": {
+    "environment": "release-evidence",
+    "applicationId": "com.fcztcx.spike.alipay.release",
+    "callback": "ido-alipay-spike-release://oauth/callback",
+    "client": {
+      "clientId": "ido-alipay-spike-release",
+      "protocol": "openid-connect",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "bearerOnly": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "ido-alipay-spike-release://oauth/callback"
+      ],
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email"
+      ],
+      "optionalClientScopes": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "ido-alipay-spike-release://oauth/callback"
+      },
+      "protocolMappers": [
+        {
+          "name": "app-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "ido-app-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  },
+  "existenceEvidence": {
+    "source": "user Workbench screenshot of ops/mobile-candidate/alipay-oidc-readonly.py",
+    "observedDate": "2026-09-11",
+    "realmFound": true,
+    "clients": [],
+    "serverModified": false
+  },
+  "applyPrerequisites": [
+    "authenticated management channel for the existing realm",
+    "fresh exact client existence check and shared environment coordination",
+    "review realm browser flow, basic/profile/email scopes and existing account mapping",
+    "create only this client; review and enable; re-read actual public client settings",
+    "verify live issuer Discovery/JWKS and API account authentication boundary"
+  ],
+  "preserve": [
+    "ido-mobile",
+    "ido-alipay-spike",
+    "realm",
+    "users",
+    "subject mappings",
+    "existing roles and signing keys"
+  ],
+  "prohibitedAutomaticActions": [
+    "stop identity service",
+    "bootstrap admin",
+    "realm import",
+    "direct database write"
+  ],
+  "rollback": "Disable/remove only the newly created isolated client after checking no active acceptance session; retain original realm/users/main client.",
+  "registrationVerified": false,
+  "deviceAcceptance": false,
+  "serverWrites": 0
+}
