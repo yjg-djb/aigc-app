@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-09-11T11:09:19.308868+00:00",
+  "scope": "Local isolated Alipay iOS profile and source preparation; not IPA/device acceptance",
+  "profile": {
+    "fileName": "IDO_Alipay_Release_AdHoc.mobileprovision",
+    "sha256": "b481dc838e74fba167d84cbe54709eff568a15e52f05672a0c88b16d0b3e51b5",
+    "name": "IDO Alipay Release AdHoc",
+    "uuid": "cccb3773-c097-4fea-963b-fc1ad74a229c",
+    "createdAt": "2026-09-11T10:56:15Z",
+    "expiresAt": "2027-08-18T03:18:10Z",
+    "applicationIdentifier": "MGYGWUY59K.com.fcztcx.spike.alipay.release",
+    "deviceCount": 1,
+    "deviceUdidIncluded": false,
+    "certificateCount": 1,
+    "distributionCertificateSha256": [
+      "d80d8eb4c715c65475e5f00863d103a087d8f34fb89e55afa732730985d3e2df"
+    ],
+    "entitlementKeys": [
+      "application-identifier",
+      "com.apple.developer.team-identifier",
+      "get-task-allow",
+      "keychain-access-groups"
+    ],
+    "checks": {
+      "exactApplicationIdentifier": true,
+      "exactTeam": true,
+      "onlyPreviouslyRegisteredDevice": true,
+      "onlyPreviouslyUsedDistributionCertificate": true,
+      "notDevelopment": true,
+      "notEnterprise": true,
+      "notExpired": true
+    },
+    "cmsSignatureValid": true,
+    "appleTrustChainChecked": false,
+    "appleRevocationChecked": false,
+    "buildsStarted": 0,
+    "uploads": 0,
+    "trustChainCheckNote": "Signature checked using SignedCms.CheckSignature(true). Independent Apple root download returned HTTP 403; trust chain and revocation not verified."
+  },
+  "source": {
+    "paymentCommit": "77a24817860d2d75e61ee601eb24ea4c5eb0604b",
+    "sharedClientCommit": "05582f80e0e60cde09dc7d303db281baa1ea48f1",
+    "manifestSha256": "4b87382311234936fe18553aecd5acfebffa05f6751c0b2fb68624379963eb21",
+    "fileCount": 97,
+    "allFileHashesMatch": true,
+    "threeFrozenImportersByteEquivalent": true,
+    "typecheckPassed": true,
+    "typecheckRuntime": "TypeScript 6.0.3; Node 24.19.0",
+    "oidcRegistrationVerified": false,
+    "easProjectBound": false,
+    "sourceUploaded": false,
+    "nativeBuildStarted": false
+  },
+  "privateSigningMaterialRead": false,
+  "serverWrites": 0,
+  "accountMutations": 0,
+  "sourceUploads": 0,
+  "buildsStarted": 0
+}
