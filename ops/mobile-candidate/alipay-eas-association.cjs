@@ -114,14 +114,18 @@ async function profilesRead(accountId, identifierId) {
       id appleProvisioningProfiles(appleAppIdentifierId:$identifier) { ${profileFields} }
     } } }`, { account: accountId, team: target.team, identifier: identifierId });
   assert.equal(d.appleTeam.byAppleTeamIdentifier.id, target.teamId);
-  return d.appleTeam.byAppleTeamIdentifier.appleProvisioningProfiles;
+  const profiles = d.appleTeam.byAppleTeamIdentifier.appleProvisioningProfiles;
+  report.profileMetadata = profiles;
+  checkpoint();
+  return profiles;
 }
 function checkProfile(p, accountId, identifierId) {
   assert.equal(p.appleUUID.toLowerCase(), target.profileUuid);
   assert.equal(p.account.id, accountId); assert.equal(p.appleTeam?.id, target.teamId);
   assert.equal(p.appleAppIdentifier.id, identifierId); assert.equal(p.appleAppIdentifier.bundleIdentifier, target.bundle);
   assert(Date.parse(p.expiration) > Date.now());
-  assert.equal(p.status, 'ACTIVE');
+  // EAS GraphQL returns lowercase; Apple's separate Developer Portal API uses ACTIVE.
+  assert.equal(p.status, 'active');
 }
 async function credentialsRead(projectId, identifierId) {
   const d = await query(`query AlipayCredentials($name:String!,$identifier:String!) {
