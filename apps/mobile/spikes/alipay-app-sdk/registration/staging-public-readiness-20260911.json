@@ -1,0 +1,78 @@
+{
+  "scope": "public-payment-service-preflight-only",
+  "status": "passed",
+  "checkedAt": "2026-09-11T12:38:20.396Z",
+  "target": {
+    "environment": "release-evidence",
+    "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "oidcIssuer": "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867"
+  },
+  "requiredClient": {
+    "applicationId": "com.fcztcx.spike.alipay.release",
+    "clientId": "ido-alipay-spike-release",
+    "redirectUri": "ido-alipay-spike-release://oauth/callback",
+    "audience": "ido-app-api",
+    "publicClient": true,
+    "pkceMethod": "S256"
+  },
+  "probes": [
+    {
+      "name": "api-health",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": "e1572db2-6e2e-4176-a130-66942b79619f"
+    },
+    {
+      "name": "api-readiness",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": "7570d020-3e19-4679-ace5-5a178a2f1c30"
+    },
+    {
+      "name": "anonymous-account",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 401,
+      "requestId": "7d3643b7-7511-4e11-b97f-435514f65884"
+    },
+    {
+      "name": "reported-payment-and-refund-config",
+      "status": "passed",
+      "code": "GENERIC_PAYMENT_FLAGS_REPORTED"
+    },
+    {
+      "name": "oidc-discovery",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": null
+    },
+    {
+      "name": "oidc-jwks",
+      "status": "passed",
+      "code": "PUBLIC_PROBE_PASSED",
+      "httpStatus": 200,
+      "requestId": null
+    }
+  ],
+  "observed": {
+    "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+    "apiContractVersion": "2026-09-05-b80",
+    "databaseSchemaVersion": "0119_display_try_on_candidate",
+    "paymentConfigured": true,
+    "refundConfigured": true
+  },
+  "pending": [
+    "expected-deployment-source-and-payment-routes",
+    "isolated-client-registration-and-api-issuer-audience-binding",
+    "real-login-refresh-logout-and-account-switch",
+    "merchant-and-apk-signing-registration",
+    "device-wallet-payment-query-and-refund"
+  ],
+  "clientRegistrationVerified": false,
+  "alipayRuntimeVerified": false,
+  "paymentAuthorized": false,
+  "productionEligible": false
+}

@@ -1,0 +1,54 @@
+{
+  "scope": "local-synthetic-keycloak-only",
+  "serverModified": false,
+  "cloudBuilds": 0,
+  "checks": {
+    "loopbackOnly": true,
+    "masterInitiallyHasNoAccounts": true,
+    "keycloakStoppedBeforeBootstrap": true,
+    "bootstrapSecretNotLogged": true,
+    "bootstrapExitZero": true,
+    "bootstrapSecretNotInDockerConfig": true,
+    "originalUserAndMainClientPreserved": true,
+    "temporaryAdminAuthenticated": true,
+    "targetInitiallyAbsent": true,
+    "createDisabledClient": true,
+    "oneClientCreated": true,
+    "enableExactClient": true,
+    "clientReadback": true,
+    "publicExportHasNoSecret": true,
+    "exactRegistrationCheckerPasses": true,
+    "originalIdentitiesStillPreserved": true,
+    "oneTemporaryAdmin": true,
+    "temporaryAdminDeleted": true,
+    "noNewAdminTokens": true,
+    "temporaryServiceUserRemoved": true,
+    "oldAdminTokenRejected": true
+  },
+  "temporaryAdminTokenHttpStatus": 200,
+  "registrationIssues": [],
+  "syntheticClientAttributes": {
+    "realm_client": "false",
+    "backchannel.logout.session.required": "true",
+    "post.logout.redirect.uris": "ido-alipay-spike-release://oauth/callback",
+    "pkce.code.challenge.method": "S256",
+    "backchannel.logout.revoke.offline.tokens": "false"
+  },
+  "oldTokenStatusAfterDeletion": 401,
+  "status": "local-recovery-registration-revocation-passed",
+  "allCreatedResourcesRemoved": true,
+  "elapsedSeconds": 56.0,
+  "observedAt": "2026-09-11T12:40:59.742732+00:00",
+  "rehearsalSourceSha256": "940874021ef54520aabc5699131aeb29f48b6344f7faa6126f1ffd77337278b0",
+  "images": {
+    "keycloak": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+    "postgres": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94"
+  },
+  "limitations": [
+    "synthetic realm, not a backup of staging",
+    "local PostgreSQL uses isolated trust authentication",
+    "no shared-supervisor maintenance/recovery rehearsal",
+    "no production credential injection or database backup/restore acceptance",
+    "no device login or payment acceptance"
+  ]
+}

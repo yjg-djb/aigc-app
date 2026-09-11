@@ -25,7 +25,7 @@ node apps/mobile/spikes/alipay-app-sdk/scripts/oidc-registration.mjs check relea
 
 核对工具只读本地 JSON，不联网、不更新服务端，也不改 `spike.public.json`；返回 `configurationMatches` 只表示上述字段一致。通配或跨包回调、未强制 S256、错误 audience、密码/implicit 流程、额外角色 scope、认证流程覆盖、未经审核的 attributes 和私密字段会阻止通过。真实导出带额外默认属性时也应停下逐项审查，不能先删除这些字段再假装导出通过。
 
-额外元数据仅接受精确的 `attributes.realm_client='false'`：这是固定 [Keycloak 26.7.0 表示转换代码](https://github.com/keycloak/keycloak/blob/26.7.0/server-spi-private/src/main/java/org/keycloak/models/utils/ModelToRepresentation.java#L839) 自动附带的普通客户端标识，不启用授权流程。其他额外属性仍拒绝。
+额外服务器属性只接受三个精确值：`realm_client='false'`、`backchannel.logout.session.required='true'`、`backchannel.logout.revoke.offline.tokens='false'`。第一个来自固定 [Keycloak 26.7.0 表示转换代码](https://github.com/keycloak/keycloak/blob/26.7.0/server-spi-private/src/main/java/org/keycloak/models/utils/ModelToRepresentation.java#L839)；后两个由该版 [setupClientDefaults](https://github.com/keycloak/keycloak/blob/26.7.0/services/src/main/java/org/keycloak/protocol/oidc/OIDCLoginProtocolFactory.java#L545) 在未配置 backchannel URL 时自动设置，并已在本机同版镜像创建合成客户端时观察到。它们分别控制后端退出的 session 标识要求与离线令牌撤销，本客户端仍不允许 backchannel URL 或 offline_access scope。任何不同值、布尔值代替字符串、其他额外属性仍拒绝；不将未审核属性删掉后伪装成通过。
 
 `oidcRegistrationVerified` 只表示：通过已认证的管理通道核对了指定真实 Issuer 上的精确客户端、公开登记配置，并验证该 Issuer 的 Discovery/JWKS 与 API 地址。未完成这些检查时保持 false；草案和离线通过不能改变该值。登记核验完成后可设 true，用于准备首次可登录的独立二进制。该标志**不表示**真机登录或支付验收通过，避免先要求真机通过又禁止首次构建/登录的循环。
 

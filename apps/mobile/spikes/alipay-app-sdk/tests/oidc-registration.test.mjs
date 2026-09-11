@@ -133,3 +133,30 @@ test('registration CLI checks a local public export and redacts malformed or ove
     rmSync(actual, { recursive: true, force: true });
   }
 });
+
+test('Keycloak-created backchannel defaults require exact values and never permit a backchannel URL or offline scope', () => {
+  const original = { ...createOidcRegistrationPlan().registrations[1].client, enabled: true };
+  Object.assign(original.attributes, {
+    realm_client: 'false',
+    'backchannel.logout.session.required': 'true',
+    'backchannel.logout.revoke.offline.tokens': 'false',
+  });
+  assert.deepEqual(checkOidcRegistration('release-evidence', original), {
+    configurationMatches: true, remoteVerified: false, issues: [],
+  });
+  for (const [key, expected] of Object.entries(original.attributes).filter(([key]) => key.startsWith('backchannel.'))) {
+    for (const invalid of [expected === 'true' ? 'false' : 'true', true, false, null, '', expected.toUpperCase()]) {
+      const value = structuredClone(original);
+      value.attributes[key] = invalid;
+      assert.equal(checkOidcRegistration('release-evidence', value).configurationMatches, false);
+    }
+  }
+  for (const change of [
+    value => { value.attributes['backchannel.logout.url'] = 'https://unreviewed.invalid/logout'; },
+    value => { value.attributes['backchannel.logout.url'] = ''; },
+    value => { value.optionalClientScopes = ['offline_access']; },
+  ]) {
+    const value = structuredClone(original); change(value);
+    assert.equal(checkOidcRegistration('release-evidence', value).configurationMatches, false);
+  }
+});

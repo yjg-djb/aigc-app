@@ -10,6 +10,7 @@
 - UI/UX 任务对已安装 B30 IPA 的公开证书核对：Portal ID `ST9A6B7KK5`，序列号 `05124298A73CDDE2819C98B3490FCE67`，SHA-256 `D80D8EB4C715C65475E5F00863D103A087D8F34FB89E55AFA732730985D3E2DF`。新描述文件中的分发证书已匹配该指纹。私钥未读取；后续 EAS 关联仍需核对云端记录。
 - EAS 独立项目 `2e54de31-0c1b-4e76-ac1d-a10085bd8ac2`、匹配 Bundle ID/Team 的身份、新描述文件与已有分发证书关联均已完成并读回。用户已明确允许该 profile 上传至 `ido_pp`。云端文件 SHA-256 与本机原件相同，详见 [EAS 关联回执](eas-association-review.json)。仓库默认 Development 的 `eas.project.json` 保留 null；后续 Release 源码输入使用本次核验项目 ID。
 - Workbench 只读查询确认目标 realm 存在，但 `ido-alipay-spike` / `ido-alipay-spike-release` 均不存在。见 [单客户端公开审核计划](registration/staging-release-review.json)。没有服务端写入。
+- 20:10–20:14 CST 已恢复 SSH 并重新只读确认客户端仍不存在；同版本机管理恢复、单 client 登记和立即撤销演练完成。现行共享源码的公开服务预检通过，但服务器维护包和真实 client 登记仍未完成，见 [现场检查与演练边界](registration/management-recovery-preparation.md)。
 
 ## 组合源码输入
 

@@ -1,5 +1,12 @@
 const { resolveSpikeConfiguration } = require('../configuration.cjs');
 const environments = ['development', 'release-evidence'];
+// Pinned Keycloak 26.7.0 representation and setupClientDefaults values.
+// These are exact optional server defaults, not permission to accept arbitrary attributes.
+const reviewedServerAttributes = Object.freeze({
+  realm_client: 'false',
+  'backchannel.logout.session.required': 'true',
+  'backchannel.logout.revoke.offline.tokens': 'false',
+});
 
 function registrationFor(environment) {
   const scope = resolveSpikeConfiguration({ environment, apiBaseUrl: null, oidcIssuer: null, oidcRegistrationVerified: false, alipay: null });
@@ -44,12 +51,12 @@ function checkOidcRegistration(environment, value) {
   for (const [key, wanted] of Object.entries(expected.attributes)) {
     if (value.attributes?.[key] !== wanted) issues.push(key === 'pkce.code.challenge.method' ? 'pkce-s256-required' : 'logout-callback-mismatch');
   }
-  // Keycloak 26.7.0 ModelToRepresentation adds realm_client to all exports;
-  // this public application must be false. Other extra settings need review:
-  // they can enable device/CIBA/token-exchange despite top-level code-only flags.
+  // Keycloak adds ordinary-client metadata and two backchannel defaults when
+  // no backchannel URL is configured. A URL, offline scope or changed default
+  // still fails its own exact check; extra grant settings remain unreviewed.
   if (!value.attributes || typeof value.attributes !== 'object' || Array.isArray(value.attributes)
     || Object.entries(value.attributes).some(([key, val]) => !Object.hasOwn(expected.attributes, key)
-      && !(key === 'realm_client' && val === 'false'))) {
+      && !(Object.hasOwn(reviewedServerAttributes, key) && val === reviewedServerAttributes[key]))) {
     issues.push('unreviewed-client-attributes');
   }
   if (Object.hasOwn(value, 'authenticationFlowBindingOverrides')
