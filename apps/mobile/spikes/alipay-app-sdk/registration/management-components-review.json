@@ -1,0 +1,67 @@
+{
+  "format": "ido-alipay-management-components-review-v1",
+  "status": "components-tested-not-a-server-maintenance-entrypoint",
+  "executionReady": false,
+  "serverMaintenanceAdapterImplemented": false,
+  "sourceFiles": {
+    "ops/mobile-candidate/identity-maintenance-flow.py": {
+      "sha256": "9bcc5e77a23cd531e1c60e7c0c0b3256b8f65c64ef533d12383b82be785b6425",
+      "bytes": 6156
+    },
+    "ops/mobile-candidate/inspect-alipay-maintenance-runtime.py": {
+      "sha256": "e6be99fbfda309c665d0b78a6d8bfa7c85b01c7163261d9bffbfd6acebef500a",
+      "bytes": 6076
+    },
+    "ops/mobile-candidate/keycloak-private-registration.mjs": {
+      "sha256": "67f338570e65bf62a5954c914230b662c6e2019704dd8ba2b8050c13f33d4946",
+      "bytes": 9429
+    },
+    "ops/mobile-candidate/keycloak-private-server-start.sh": {
+      "sha256": "62bafce5e0999da5b71907126a67b26d99890c8c68e4cc85a09f959acaaa2772",
+      "bytes": 590
+    },
+    "ops/mobile-candidate/rehearse-alipay-keycloak-local.py": {
+      "sha256": "c0302cc9b127c9a7baa3980a97bd904d2d1ed22a9912aae0f79e44a6291b9135",
+      "bytes": 21368
+    },
+    "ops/mobile-candidate/rehearse-alipay-oidc-login.py": {
+      "sha256": "f98b2099a100adc714af291ed2cad195a472bc5d49055b01b2cbf0e31f04e518",
+      "bytes": 895
+    },
+    "ops/mobile-candidate/rehearse-alipay-oidc-login.mjs": {
+      "sha256": "92dbdd0b8f20646acf9cfb17ab9b47f5e4dd4ab2266c0615d61c92d8a13f9d45",
+      "bytes": 7263
+    },
+    "apps/mobile/spikes/alipay-app-sdk/registration/oidcRegistration.cjs": {
+      "sha256": "ae39e6726dd93d8376e91f32a0fc5aeec0335f4283d30ce6dc167ed103f05352",
+      "bytes": 5340
+    },
+    "apps/mobile/spikes/alipay-app-sdk/configuration.cjs": {
+      "sha256": "19359e21a4bb36841d947ffb265f93c4d5e6d45bd56c2b43c0311eea1126080a",
+      "bytes": 2893
+    }
+  },
+  "validation": {
+    "nodeTestsPassed": 22,
+    "maintenanceFailureTestsPassed": 14,
+    "mobileGuardrailsPassed": true,
+    "stagingBuildBindingPassed": true,
+    "targetedEslintPassed": true,
+    "syntheticChromiumLoginPassed": true,
+    "syntheticPrivateAdminRevocationPassed": true
+  },
+  "live": {
+    "runtimeReadOnlyAuditPassed": true,
+    "serverModified": false,
+    "clientRegistrationVerified": false,
+    "deviceAcceptance": false,
+    "realPaymentVerified": false
+  },
+  "remaining": [
+    "bind the existing shared lease, durable stages and current lifecycle to the sequencing operations",
+    "implement exact server credential/backup/owned-resource adapters and interrupted-operation recovery",
+    "complete and approve a concrete maintenance window before server writes",
+    "register the exact client and verify the real API account mapping",
+    "bind final Release input and obtain permission for its build, then device/payment acceptance"
+  ]
+}

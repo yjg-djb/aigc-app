@@ -12,13 +12,15 @@ BASE=REPO/'.tmp'
 BASE.mkdir(exist_ok=True)
 KC='sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a'
 PG='sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94'
+NODE='sha256:ff75f81e9eef0002bbe3f50580e47e1d37a2d11f7ef044f0909afeef23bfdc97'
 RUN='ido-alipay-rehearsal-'+secrets.token_hex(6)
 LABEL='io.ido.alipay-local-rehearsal='+RUN
 REALM='alipay-local-rehearsal'
 REPORT={'scope':'local-synthetic-keycloak-only','serverModified':False,'cloudBuilds':0,'checks':{}}
-owned=[]; attachments=[]; net=None; stage='start'
+owned=[]; attachments=[]; net=None; stage='start'; public_files=[]; public_dirs=[]
 admin_name='alipay-recovery-'+secrets.token_hex(12)
 database_password=secrets.token_hex(32)
+synthetic_password=secrets.token_hex(32)
 
 def docker(*args,data=None,timeout=60,binary=False):
     r=subprocess.run(['docker','--host','npipe:////./pipe/docker_engine',*args],input=data.encode('utf8') if isinstance(data,str) else data,capture_output=True,timeout=timeout)
@@ -112,7 +114,9 @@ try:
     fixture_dir=BASE/(RUN+'-import'); fixture_dir.mkdir()
     fixture=fixture_dir/(REALM+'-realm.json')
     fixture.write_text(json.dumps({'realm':REALM,'enabled':True,'roles':{'realm':[{'name':'consumer'}]},
-      'users':[{'username':'synthetic-user','enabled':True,'realmRoles':['consumer']}],
+      'users':[{'username':'synthetic-user','enabled':True,'email':'synthetic@example.invalid','emailVerified':True,
+                'firstName':'Synthetic','lastName':'Fixture','realmRoles':['consumer'],
+                'credentials':[{'type':'password','value':synthetic_password,'temporary':False}]}],
       'clients':[{'clientId':'ido-mobile','enabled':True,'publicClient':True,'standardFlowEnabled':True,'redirectUris':['synthetic://callback']}]}),encoding='utf8')
     net=docker('network','create','--label',LABEL,RUN)
     pgargs=['-i','--tmpfs','/var/lib/postgresql/data:rw','-e','POSTGRES_USER=keycloak','-e','POSTGRES_DB=keycloak',
@@ -179,58 +183,67 @@ try:
     check('bootstrapExitZero',docker('inspect','--format','{{.State.ExitCode}}',bootstrap)=='0')
     cfg=docker('inspect','--format','{{json .Config.Env}} {{json .Config.Cmd}}',bootstrap)
     check('bootstrapSecretNotInDockerConfig',secret not in cfg and database_password not in cfg)
-    start_private(kc,database_password+'\n'); ready()
-    check('originalUserAndMainClientPreserved',target_snapshot()==before)
-    log('offline-recovery-complete-original-identities-preserved')
-    stage='client-registration'
-    token_path='/realms/master/protocol/openid-connect/token'
-    token_request={'grant_type':'client_credentials','client_id':admin_name,'client_secret':secret}
-    status,auth=api(token_path,'POST',token_request,form=True)
-    REPORT['temporaryAdminTokenHttpStatus']=status
-    check('temporaryAdminAuthenticated',status==200)
-    token=auth['access_token']; expires=int(auth['expires_in']); issued=time.monotonic()
-    admin='/admin/realms/'+REALM
-    payload=json.loads((REPO/'apps/mobile/spikes/alipay-app-sdk/registration/staging-release-review.json').read_text(encoding='utf8'))['registration']['client']
-    status,existing=api(admin+'/clients?clientId=ido-alipay-spike-release',token=token)
-    check('targetInitiallyAbsent',status==200 and existing==[])
-    check('createDisabledClient',api(admin+'/clients','POST',payload,token)[0]==201)
-    status,rows=api(admin+'/clients?clientId=ido-alipay-spike-release',token=token)
-    check('oneClientCreated',status==200 and len(rows)==1 and rows[0]['enabled'] is False)
-    client_id=rows[0]['id']; payload['enabled']=True
-    check('enableExactClient',api(admin+'/clients/'+client_id,'PUT',payload,token)[0]==204)
-    status,export=api(admin+'/clients/'+client_id,token=token)
-    check('clientReadback',status==200)
-    # Local synthetic client export only; no credential-bearing fields may leave memory.
-    check('publicExportHasNoSecret',not any(k in export for k in ['secret','registrationAccessToken','credentials','privateKey']))
-    checker="const fs=require('node:fs');const c=require('./apps/mobile/spikes/alipay-app-sdk/registration/oidcRegistration.cjs');process.stdout.write(JSON.stringify(c.checkOidcRegistration('release-evidence',JSON.parse(fs.readFileSync(0,'utf8')))));"
-    result=subprocess.run(['node','-e',checker],cwd=REPO,input=json.dumps(export),capture_output=True,text=True,timeout=15,check=True)
-    validation=json.loads(result.stdout)
-    REPORT['registrationIssues']=validation['issues']
-    REPORT['syntheticClientAttributes']=export.get('attributes',{})
-    REPORT['checks']['exactRegistrationCheckerPasses']=validation['configurationMatches']
-    check('originalIdentitiesStillPreserved',target_snapshot()==before)
-    stage='temporary-admin-revocation'
-    status,admins=api('/admin/realms/master/clients?clientId='+admin_name,token=token)
-    check('oneTemporaryAdmin',status==200 and len(admins)==1)
-    check('temporaryAdminDeleted',api('/admin/realms/master/clients/'+admins[0]['id'],'DELETE',token=token)[0]==204)
-    check('noNewAdminTokens',api(token_path,'POST',token_request,form=True)[0] in (400,401))
+    stage='private-management-server'
+    private_wrapper=(REPO/'ops/mobile-candidate/keycloak-private-server-start.sh').read_text(encoding='utf8')
+    private=create('private-kc',['-i','--network',RUN,'--network-alias','private-keycloak',*dbargs,
+        '--entrypoint','/bin/bash',KC,'-c',private_wrapper])
+    start_private(private,database_password+'\n')
+    check('privateManagementNoPublishedPorts',not json.loads(docker('inspect','--format','{{json .HostConfig.PortBindings}}',private)))
+    check('privateManagementPasswordNotInDockerConfig',database_password not in docker('inspect','--format','{{json .Config}}',private))
+    ready_script="const until=Date.now()+180000; while(true){try{let r=await fetch('http://127.0.0.1:8080/realms/alipay-local-rehearsal/.well-known/openid-configuration',{signal:AbortSignal.timeout(3000)});if(r.status===200)break;}catch{} if(Date.now()>until)process.exit(1);await new Promise(r=>setTimeout(r,1000));}"
+    probe=create('private-ready',['--network','container:'+private,'--cap-drop','ALL','--security-opt','no-new-privileges',
+        '--read-only','--user','1000:1000','--entrypoint','node',NODE,'--input-type=module','-e',ready_script])
+    docker('start','-a',probe,timeout=195)
+    check('privateManagementReady',docker('inspect','--format','{{.State.ExitCode}}',probe)=='0')
+    peer_script="try{await fetch('http://private-keycloak:8080/realms/alipay-local-rehearsal/.well-known/openid-configuration',{signal:AbortSignal.timeout(3000)});process.exit(1);}catch{process.exit(0);}"
+    peer=create('private-peer',['--network',RUN,'--entrypoint','node',NODE,'--input-type=module','-e',peer_script])
+    docker('start','-a',peer,timeout=10)
+    check('privateManagementUnreachableFromNetworkPeer',docker('inspect','--format','{{.State.ExitCode}}',peer)=='0')
+    check('originalKeycloakStillStopped',docker('inspect','--format','{{.State.Running}}',kc)=='false')
+    stage='private-client-registration-and-revocation'
+    # Mount only a fresh directory containing three public modules, never the repository.
+    public_dir=BASE/(RUN+'-public'); public_dir.mkdir(); public_dirs.append(public_dir)
+    for relative in ['ops/mobile-candidate/keycloak-private-registration.mjs',
+            'apps/mobile/spikes/alipay-app-sdk/registration/oidcRegistration.cjs',
+            'apps/mobile/spikes/alipay-app-sdk/configuration.cjs']:
+        destination=public_dir/relative
+        for parent in reversed(destination.parents):
+            if parent.is_relative_to(public_dir) and not parent.exists():
+                parent.mkdir(); public_dirs.append(parent)
+        destination.write_bytes((REPO/relative).read_bytes()); public_files.append(destination)
+    operator=create('private-operator',['-i','--network','container:'+private,'--cap-drop','ALL',
+        '--security-opt','no-new-privileges','--read-only','--user','1000:1000',
+        '--mount','type=bind,source='+str(public_dir)+',target=/candidate,readonly','--entrypoint','node',NODE,
+        '/candidate/ops/mobile-candidate/keycloak-private-registration.mjs','--run-private-management',REALM,admin_name])
+    receipt=json.loads(docker('start','-a','-i',operator,data=secret+'\n',timeout=180))
+    REPORT['privateRegistration']=receipt
+    check('privateOperatorExitZero',docker('inspect','--format','{{.State.ExitCode}}',operator)=='0')
+    check('privateClientRegisteredAndAdminRevoked',receipt['status']=='private-registration-revoked'
+        and receipt['clientRegistered'] and receipt['clientSafe'] and receipt['adminRevoked'] and not receipt['handoffRequired'])
     check('temporaryServiceUserRemoved',sql("SELECT count(*) FROM user_entity WHERE realm_id=(SELECT id FROM realm WHERE name='master');")=='0')
-    status,_=api(admin+'/clients/'+client_id,token=token)
-    REPORT['oldTokenStatusAfterDeletion']=status
-    if status not in (401,403):
-        check('boundedTokenLifetime',0<expires<=120)
-        log('waiting-for-issued-management-token-expiry')
-        while time.monotonic()<issued+expires+2: time.sleep(2)
-        status,_=api(admin+'/clients/'+client_id,token=token)
-    check('oldAdminTokenRejected',status in (401,403))
-    token=secret=auth=token_request=None
+    check('originalUserAndMainClientPreserved',target_snapshot()==before)
+    docker('stop','--time','20',private)
+    check('privateManagementStoppedBeforeOriginalRestart',docker('inspect','--format','{{.State.Running}}',private)=='false')
+    start_private(kc,database_password+'\n'); ready()
+    check('originalIdentityRestartsAfterPrivateManagement',target_snapshot()==before)
+    stage='synthetic-authorization-code-login'
+    import importlib.util
+    login_spec=importlib.util.spec_from_file_location('synthetic_oidc_login',REPO/'ops/mobile-candidate/rehearse-alipay-oidc-login.py')
+    login=importlib.util.module_from_spec(login_spec); login_spec.loader.exec_module(login)
+    subject=sql("SELECT id FROM user_entity WHERE username='synthetic-user' AND realm_id=(SELECT id FROM realm WHERE name='alipay-local-rehearsal');")
+    REPORT['syntheticBrowserLogin']=login.verify(origin,synthetic_password,subject)
+    check('syntheticBrowserLoginPassed',REPORT['syntheticBrowserLogin']['authorizationCodeS256Login'])
+    secret=None
     REPORT.pop('failedDockerOperation',None); REPORT.pop('fixtureError',None)
-    REPORT['status']='local-recovery-registration-revocation-passed' if validation['configurationMatches'] else 'local-registration-readback-rejected'
+    REPORT['status']='local-recovery-registration-revocation-passed'
     log(REPORT['status'])
 except Exception as error:
     REPORT['status']='local-rehearsal-failed'
     REPORT['failedStage']=stage
     REPORT['errorType']=type(error).__name__
+    if stage=='synthetic-authorization-code-login' and re.fullmatch('[A-Z0-9_]{1,80}',getattr(error,'check','')):
+        REPORT['failedLoginCheck']=error.check
+        if hasattr(error,'diagnostics'): REPORT['syntheticLoginDiagnostics']=error.diagnostics
 finally:
     cleanup=[]
     for cid in reversed(owned):
@@ -249,13 +262,15 @@ finally:
     for process in attachments:
         try: process.wait(timeout=5)
         except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=5)
+    for path in public_files: path.unlink()
+    for path in reversed(public_dirs): path.rmdir()
     REPORT['allCreatedResourcesRemoved']=all(cleanup) and len(cleanup)==len(owned)+(1 if net else 0)
     REPORT['elapsedSeconds']=round(time.monotonic()-started,1)
     REPORT['observedAt']=datetime.datetime.now(datetime.timezone.utc).isoformat()
     REPORT['rehearsalSourceSha256']=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     REPORT['helperSourceSha256']={name:hashlib.sha256((REPO/'ops/mobile-candidate'/name).read_bytes()).hexdigest()
-        for name in ('keycloak-maintenance-start.sh','identity-backup-cipher.mjs')}
-    REPORT['images']={'keycloak':KC,'postgres':PG}
+        for name in ('keycloak-maintenance-start.sh','identity-backup-cipher.mjs','keycloak-private-server-start.sh','keycloak-private-registration.mjs','rehearse-alipay-oidc-login.py','rehearse-alipay-oidc-login.mjs')}
+    REPORT['images']={'keycloak':KC,'postgres':PG,'nodeOperator':NODE}
     REPORT['limitations']=['synthetic realm, not a backup of staging','no shared-supervisor maintenance/recovery rehearsal','server credential-store decryption and actual identity backup not exercised','no device login or payment acceptance']
     (BASE/'alipay-admin-local-rehearsal-result.json').write_text(json.dumps(REPORT,indent=2)+'\n',encoding='utf8')
     print(json.dumps(REPORT,indent=2),flush=True)
