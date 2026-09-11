@@ -1,0 +1,112 @@
+{
+  "sourceCommit": "05582f80e0e60cde09dc7d303db281baa1ea48f1",
+  "preparedAt": "2026-09-11T09:12:46.325Z",
+  "manifest": "docs/parallel/2026-09-11/B33-mobile-upload-manifest.json",
+  "manifestSha256": "42047b0ce26a82469b9855711fdedb276e4e09f8aa91d4ee62568018354a0a1a",
+  "fileCount": 658,
+  "totalBytes": 11796426,
+  "zipSha256": "db3624d846e4152ba09a7af25a681f6c5dec8cb64450930ca28c779d4ed881cf",
+  "zipBytes": 9795044,
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "projectFullName": "@ido_pp/ai-personalization-mobile",
+  "platform": "ios",
+  "profile": "internal-release",
+  "distribution": "internal",
+  "bundleIdentifier": "com.fcztcx.mobile",
+  "version": "0.1.0",
+  "registeredEnabledDevices": 1,
+  "latestBuildVersion": "5",
+  "latestBuildId": "541fa3b3-5c09-4dda-8458-854618d91ff3",
+  "expectedNextBuildVersion": "6",
+  "buildNumberIsRemoteAutoIncrement": true,
+  "existingSigningOnly": true,
+  "remoteSigningVerified": false,
+  "requestedBuildJobs": 1,
+  "retryRequiresNewApproval": true,
+  "sourceAndEasCopyMatchSealedInput": true,
+  "gitBlobsVerified": true,
+  "checks": {
+    "sealedSource": true,
+    "offlineCliGuard": true,
+    "iosExport": true,
+    "buildGuardTests": 25
+  },
+  "priorSameSourceChecks": {
+    "mobileTypes": true,
+    "guardrails": true,
+    "stagingBinding": true,
+    "componentTests": 74,
+    "tryOnClientTests": 11,
+    "mobileContracts": 901,
+    "visualDomCases": 10,
+    "evidence": "B32-try-on-ui-integration.md"
+  },
+  "hermes": {
+    "bytes": 2978643,
+    "sha256": "1c02a3c9402d4cb82674c4da4d1fa1868850e56ce514b80746b8ca4507409928",
+    "requiredStringsPresent": [
+      "/api/ai/try-on/sources",
+      "0119_display_try_on_candidate",
+      "try_on"
+    ]
+  },
+  "icon": {
+    "sha256": "1f3b833d76e81e50357948a20cf5671feb1cc9ce32c618fde52fe3020e37b990",
+    "changed": false
+  },
+  "backend": {
+    "checkedAt": "2026-09-11T09:11:57.458Z",
+    "base": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "credentialsUsed": false,
+    "modelCalls": 0,
+    "publicSchemaReady": true,
+    "companionReady": true,
+    "genericAiWorkerVerified": false,
+    "authenticatedGenerationVerified": false,
+    "realPhoneAccepted": false,
+    "items": [
+      {
+        "path": "/api/health",
+        "httpStatus": 200,
+        "ok": true,
+        "expectedSchemaVersion": "0119_display_try_on_candidate",
+        "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+        "apiContractVersion": "2026-09-05-b80",
+        "runtimeMode": "staging"
+      },
+      {
+        "path": "/api/health/ready",
+        "httpStatus": 200,
+        "ok": true,
+        "status": "ready",
+        "expectedSchemaVersion": "0119_display_try_on_candidate",
+        "databaseSchemaVersion": "0119_display_try_on_candidate",
+        "schemaCompatible": true,
+        "workerReleaseCompatible": null,
+        "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+        "agentApp": {
+          "ok": true,
+          "status": "ready",
+          "schema": "0119_display_try_on_candidate",
+          "worker": {
+            "failed": false,
+            "stale": false,
+            "lastSuccessAt": 1789117916667
+          }
+        }
+      },
+      {
+        "path": "/api/account",
+        "httpStatus": 401
+      }
+    ]
+  },
+  "nativeGallerySupported": false,
+  "uiOrNativeConfigChanged": false,
+  "buildApproval": "pending",
+  "uploaded": false,
+  "binaryBuilt": false,
+  "paidModelCalls": 0,
+  "serverChanged": false,
+  "deviceFlowTested": false
+}
