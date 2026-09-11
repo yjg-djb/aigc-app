@@ -103,7 +103,17 @@
   },
   "nativeGallerySupported": false,
   "uiOrNativeConfigChanged": false,
-  "buildApproval": "pending",
+  "buildApproval": "conditional-on-payment-completion",
+  "paymentCompletionGate": {
+    "status": "not-met",
+    "mainMobileSdkApproved": false,
+    "iosNativePaymentImplemented": false,
+    "realDevicePaymentAccepted": false,
+    "paymentTaskId": "01a08173-d469-7ee1-aeea-c38cce9dfb4b",
+    "paymentTaskConfirmedIncomplete": true,
+    "paymentTaskPublicHealthCheckedAt": "2026-09-11T17:20:48.0085090+08:00",
+    "sourceMustBeResealedIfPaymentCodeChanges": true
+  },
   "uploaded": false,
   "binaryBuilt": false,
   "paidModelCalls": 0,

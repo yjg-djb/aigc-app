@@ -1,6 +1,14 @@
 # B33：现有 UI 的系统模特试穿 iPhone 测试包准备
 
-状态：等待用户针对本次上传和一次新 iOS 云构建明确允许。准备工作不代表构建批准；未上传、未创建云任务、未构建 IPA/APK。
+状态：用户已提出条件式构建要求——先核对「IDO｜后续功能开发」的支付是否跑通，支付完成后与 UI/试穿汇总构建。当前核对证据尚不满足该前提，继续保留本地准备；未上传、未创建云任务、未构建 IPA/APK。
+
+## 支付完成条件核对
+
+- 已核对支付任务的 `docs/parallel/2026-09-10/支付宝服务器部署接续.md`、`alipay-staging-progress.json`，以及其独立整合目录的 `Alipay-post-private-image-acceptance.json`。服务端支付宝签名与健康检查有通过记录，但记录明确 `realPaymentExecuted=false`、`realDevicePaymentAccepted=false`；退款执行未开放。
+- 支付任务记录明确 iOS 原生接入未完成；独立 Android 验证应用已有本地编译证据，仍缺平台登记和真机支付验收。不能将服务器就绪或 APK 编译成功当成 iPhone 支付全流程完成。
+- 当前待打包主 App 的 `alipay-app-sdk`、`wechat-open-sdk` 均为 `spike-required`；`physicalPaymentAdapter` 实际返回 `registry-not-approved`，没有可用的支付宝/微信原生拉起实现。
+- 支付任务已回复确认上述卡点仍未解除，没有已验收可直接合并的移动端支付提交。其 2026-09-11 17:20:48（北京时间）只读复核记录 `Alipay-prebuild-public-health.json` 显示：当前 0119 / `d8a7f8118552913513b1ddb9043ed67d14c65fc0` 服务就绪，支付宝 `configured=true`、`workerReady=true`；仍不构成钱包支付、返回和服务端订单确认的端到端验收。该记录位于支付任务 `.tmp/alipay-ai-integration/docs/parallel/2026-09-11/`。
+- 只有支付前提满足并汇总对应已验收移动端改动后，才可执行用户本次条件式构建要求；如果源码改变，需要重新封存上传清单，不能继续使用本节下方旧的 05582f80 输入。此次核对没有改 UI、调用支付或生成模型、操作服务器或构建安装包。
 
 ## 固定方案
 
