@@ -1,0 +1,98 @@
+{
+  "format": "ido-ios-internal-release-artifact-completion-v3",
+  "observedAt": "2026-09-11T02:05:49.284Z",
+  "sourceCommit": "c9af18868a59d173ddef2a2643849ce6f097a18a",
+  "sourceManifest": {
+    "path": "docs/parallel/2026-09-11/B30-mobile-upload-manifest.json",
+    "sha256": "e4ce88a30ee4859a91ae5662479e829483883a819e2e5053dfd5842837792694"
+  },
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "buildId": "541fa3b3-5c09-4dda-8458-854618d91ff3",
+  "buildUrl": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/541fa3b3-5c09-4dda-8458-854618d91ff3",
+  "artifactUrl": "https://expo.dev/artifacts/eas/3EcBnLbUdlLStQ78EzoRPCCD8AQjppjubhECzLCThnE.ipa",
+  "profile": "internal-release",
+  "cloudStatus": "FINISHED",
+  "completedAt": "2026-09-11T02:02:31.220Z",
+  "bundle": {
+    "CFBundleIdentifier": "com.fcztcx.mobile",
+    "CFBundleVersion": "5",
+    "CFBundleShortVersionString": "0.1.0",
+    "MinimumOSVersion": "16.4"
+  },
+  "artifact": {
+    "path": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\b30\\ios-artifacts\\ido-internal-release-0.1.0-5.ipa",
+    "bytes": 16672059,
+    "sha256": "56ebcfb4f7f98a3038a68467061f01b17cf5e28f613e2472c39298c9a6704f0f"
+  },
+  "registeredDeviceCount": 1,
+  "embeddedDeviceListMatchesEas": true,
+  "userConfirmedPreviouslyRegisteredIphone": true,
+  "profileExpiresAt": "2027-08-18T03:18:10+00:00",
+  "cmsSignatureVerifiedWithEmbeddedSigner": true,
+  "appleTrustChainVerified": false,
+  "macosCodeSigningVerified": false,
+  "icon": {
+    "sourceSha256": "1f3b833d76e81e50357948a20cf5671feb1cc9ce32c618fde52fe3020e37b990",
+    "packagedIconsUnchangedFromInspectedBuild4": true,
+    "files": [
+      {
+        "path": "Payload/AI.app/AppIcon60x60@2x.png",
+        "sha256": "12e39cb03e9848d6a076a671dd61c4c926e4c598a0aac2311de838acf5bce8a9"
+      },
+      {
+        "path": "Payload/AI.app/AppIcon76x76@2x~ipad.png",
+        "sha256": "0c4f306262ed1fcec826035f4c32d653b3186e8207f46c8b0439f063158ef395"
+      }
+    ]
+  },
+  "packagedHermes": {
+    "bytes": 2948099,
+    "sha256": "0ba62f566d17eb72b5985e56a0c4ba78e8ee17af5024f45bd17cf1c6d4817fc4",
+    "environmentStringsVerified": true,
+    "designerBindingStringsPresent": true,
+    "runtimeExecutionVerified": false
+  },
+  "checks": {
+    "mobileTypes": true,
+    "config": true,
+    "guardrails": true,
+    "stagingBinding": true,
+    "componentTests": 187,
+    "buildGuardTests": 25,
+    "sealedSource": true,
+    "localIosHermesExport": true,
+    "windowsIpaStaticInspection": true
+  },
+  "layoutUnchanged": true,
+  "layoutBaseline": "7dafa4bf",
+  "newBuildsCreatedThisTurn": 1,
+  "uploaded": true,
+  "binaryBuilt": true,
+  "appInstalled": false,
+  "deviceFlowTested": false,
+  "paidModelCalls": 0,
+  "serverChanged": false,
+  "backendRolloutOwnedBy": "01a086ee-e6f3-7042-b720-5e6da5467b01",
+  "backendRolloutConfirmed": false,
+  "limitations": [
+    "Physical iPhone installation and end-to-end generation remain unverified.",
+    "Backend 0117 rollout is owned by the AI task and has not yet been confirmed to this task.",
+    "No new native SDK capability or model allowance was enabled by this build."
+  ],
+  "evidence": [
+    {
+      "path": ".tmp/b30/ios-artifacts/windows-static-review.json",
+      "sha256": "bb8053237b4581ca269f2b0022a839fda279724a531d31db48ba780cb619954f"
+    },
+    {
+      "path": ".tmp/b30/ios-artifacts/packaged-icon-check.json",
+      "sha256": "e79fc67a98cd2ad2a837ea529c7d95c76eae97b9e1844e1ab01ca489e1ba0cd3"
+    },
+    {
+      "path": ".tmp/b30/ios-artifacts/ido-internal-release-0.1.0-5.ipa.download.json",
+      "sha256": "b253be8b553a50406b6208aaacc9115aa83d3eb76e263f21aa4e4f32aed124cb"
+    }
+  ],
+  "privateSigningMaterialIncluded": false,
+  "deviceUdidsIncluded": false
+}

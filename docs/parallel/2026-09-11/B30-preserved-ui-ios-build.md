@@ -21,3 +21,17 @@
 目标为既有 `ido_pp/ai-personalization-mobile` 的 `ios / internal-release`，继续使用原 AD_HOC 签名和用户之前安装 IDO 的 iPhone。上传入口只更新为本次固定清单及摘要，其他守卫保持不变。
 
 截至本记录生成时，后端上线结果待 AI 任务回传，尚未上传或新建本轮云构建。本地导出和自动测试不证明真实 iPhone 安装成功，也不证明真实模型创作及展示已完成；不能把合成边界或原模板算作生成结果。
+
+## 构建交付结果
+
+用户授权范围内的一次构建已完成，自动审批允许执行固定源码上传。EAS 将远程 buildNumber 从 4 增至 5，复用原 AD_HOC 签名及 1 台登记设备，仅创建一个云构建。辅助 fingerprint 上传被既有守卫拒绝属于非致命附加上传，源码及 IPA 构建成功，没有重试构建。
+
+- 构建：`541fa3b3-5c09-4dda-8458-854618d91ff3`，`0.1.0 (5)`，2026-09-11 10:02:31（北京时间）完成。
+- 安装入口：https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/541fa3b3-5c09-4dda-8458-854618d91ff3
+- 本地 IPA：`.tmp/b30/ios-artifacts/ido-internal-release-0.1.0-5.ipa`，16,672,059 字节，SHA-256 `56ebcfb4f7f98a3038a68467061f01b17cf5e28f613e2472c39298c9a6704f0f`。
+- 包标识、版本、回调 scheme、有效期和描述文件设备名单核验通过，名单与现有 EAS 唯一启用 iPhone 相同；CMS 数学签名核验通过。
+- 包内 Hermes 含本次设计师入口及 0117 兼容字符串，API/OIDC 为原固定 staging 地址。该检查不代替执行验证。
+- 包内 iPhone/iPad 图标与此前已查看、用户确认的 build 4 图标字节完全一致，没有改 Logo。
+- 摘要见 `B30-ios-artifact-completion.json`。
+
+尚未在真实 iPhone 安装或运行；Windows 静态检查不验证完整 Apple 代码签名信任链。后台任务已告知 API/OIDC 地址计划不变，但仍在处理 SSH 连接，尚未向本任务确认 0117 部署。其新增测试额度由后台任务持有，本任务没有执行真实 AI 调用。用户安装前可直接使用上述链接，线上全流程应在后台任务确认上线后按其验收步骤运行。
