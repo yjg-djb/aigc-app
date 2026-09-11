@@ -20,3 +20,9 @@
 继续准备独立 EAS 项目绑定/构建配置、隔离 Apple App ID 和匹配 AD_HOC 描述文件的具体方案，描述文件须包含上述目标 iPhone。对应凭据是否已经存在仍需只读核对；若要创建或修改，在实际执行前获得该操作所需授权。不要复用主包专用上传清单/签名守卫。
 
 Swift/Archive、签名后的 IPA 与真机支付验证仍未完成；主 App 保持 `05582f80` UI/试穿基线。本记录不是构建、签名变更或真实支付许可。
+
+## 支付任务后续固定候选
+
+支付任务回传提交 `819d2a66`，位于 `C:/Users/pp/.codex/worktrees/0d1f/app-ui-opt`，范围仅 `apps/mobile/spikes/alipay-app-sdk/` 的 17 个文件。其 `ios-acceptance.md` 与 `ios-local-verification.json` 记录 72 项本机契约/配置测试、TypeScript、ESLint、CNG/autolinking 通过，主 App 自动链接排除隔离模块；这是来源任务报告，本任务未重复执行验证。该候选尚未 Swift 编译、IPA 构建或真机支付验收，不合入消费者主包。
+
+后续独立验证目标为 `com.fcztcx.spike.alipay.release`。先补齐隔离 Apple/EAS 身份与测试登录登记，形成可审阅的固定构建输入，再按用户逐次许可规则办理该次独立验证包构建。首期仅支付宝，微信和其他支付不作为前置；本条候选登记不改变主包源码、签名或构建状态，不重复查询设备。
