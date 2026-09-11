@@ -1,0 +1,87 @@
+{
+  "checkedAt": "2026-09-11T10:21:48.279Z",
+  "scope": "EAS metadata only; not Apple Developer Portal",
+  "accountName": "ido_pp",
+  "bundles": [
+    {
+      "bundleIdentifier": "com.fcztcx.mobile",
+      "result": {
+        "ok": true,
+        "data": {
+          "account": {
+            "byName": {
+              "id": "ff47538a-d93b-4ba0-a79d-0fdf3a72e1b6",
+              "appleAppIdentifiers": [
+                {
+                  "id": "cbab1a6a-9cd3-4c2d-b856-0fa8a5540084",
+                  "bundleIdentifier": "com.fcztcx.mobile",
+                  "__typename": "AppleAppIdentifier"
+                }
+              ],
+              "__typename": "Account"
+            },
+            "__typename": "AccountQuery"
+          }
+        }
+      }
+    },
+    {
+      "bundleIdentifier": "com.fcztcx.spike.alipay.release",
+      "result": {
+        "ok": true,
+        "data": {
+          "account": {
+            "byName": {
+              "id": "ff47538a-d93b-4ba0-a79d-0fdf3a72e1b6",
+              "appleAppIdentifiers": [],
+              "__typename": "Account"
+            },
+            "__typename": "AccountQuery"
+          }
+        }
+      }
+    }
+  ],
+  "projects": [
+    {
+      "fullName": "@ido_pp/ai-personalization-mobile",
+      "result": {
+        "ok": true,
+        "data": {
+          "app": {
+            "byFullName": {
+              "id": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+              "__typename": "App"
+            },
+            "__typename": "AppQuery"
+          }
+        }
+      }
+    },
+    {
+      "fullName": "@ido_pp/ido-alipay-spike-release",
+      "result": {
+        "ok": false,
+        "codes": [
+          "EXPERIENCE_NOT_FOUND"
+        ],
+        "networkError": false
+      }
+    },
+    {
+      "fullName": "@ido_pp/ido-alipay-spike",
+      "result": {
+        "ok": false,
+        "codes": [
+          "EXPERIENCE_NOT_FOUND"
+        ],
+        "networkError": false
+      }
+    }
+  ],
+  "applePortalChecked": false,
+  "privateSigningMaterialRead": false,
+  "credentialMutations": 0,
+  "sourceUploads": 0,
+  "buildsStarted": 0
+}

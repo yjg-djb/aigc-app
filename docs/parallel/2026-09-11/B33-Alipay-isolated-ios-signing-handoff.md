@@ -26,3 +26,16 @@ Swift/Archive、签名后的 IPA 与真机支付验证仍未完成；主 App 保
 支付任务回传提交 `819d2a66`，位于 `C:/Users/pp/.codex/worktrees/0d1f/app-ui-opt`，范围仅 `apps/mobile/spikes/alipay-app-sdk/` 的 17 个文件。其 `ios-acceptance.md` 与 `ios-local-verification.json` 记录 72 项本机契约/配置测试、TypeScript、ESLint、CNG/autolinking 通过，主 App 自动链接排除隔离模块；这是来源任务报告，本任务未重复执行验证。该候选尚未 Swift 编译、IPA 构建或真机支付验收，不合入消费者主包。
 
 后续独立验证目标为 `com.fcztcx.spike.alipay.release`。先补齐隔离 Apple/EAS 身份与测试登录登记，形成可审阅的固定构建输入，再按用户逐次许可规则办理该次独立验证包构建。首期仅支付宝，微信和其他支付不作为前置；本条候选登记不改变主包源码、签名或构建状态，不重复查询设备。
+
+## 18:21 EAS 身份专项只读查询
+
+2026-09-11 18:21:48（北京时间），通过已安装 EAS CLI 的现有认证会话，仅向 Expo GraphQL 发出身份元数据 query。结果保存在 [B33-Alipay-eas-identity-read.json](B33-Alipay-eas-identity-read.json)：
+
+- `ido_pp` 账户内主包 `com.fcztcx.mobile` 登记存在，作为同账户查询对照。
+- 对 `com.fcztcx.spike.alipay.release` 的精确 Bundle ID 查询成功返回空数组；EAS 账户尚无这个 Apple App Identifier 登记，不能取得该身份的已关联构建描述文件。
+- `@ido_pp/ai-personalization-mobile` 项目存在；按隔离候选两个 slug 精确查询 `@ido_pp/ido-alipay-spike-release` 与 `@ido_pp/ido-alipay-spike`，均返回 `EXPERIENCE_NOT_FOUND`。未枚举其他任意项目名。
+- 以上是 EAS 记录，不证明 Apple Developer Portal 内 App ID 或描述文件不存在。尝试只读浏览器访问标识符页面时超时，恢复后也未取得 Apple 页面；本次未获得可用的 Apple 门户会话。公开读取两个资源入口均重定向至 Apple 登录。
+
+需用户在 [Apple Identifiers](https://developer.apple.com/account/resources/identifiers/list) 登录并选择团队 `MGYGWUY59K`，只读搜索 `com.fcztcx.spike.alipay.release`；再在 [Apple Profiles](https://developer.apple.com/account/resources/profiles/list) 核对是否已有绑定该 App ID、包含原 iPhone 的有效 AD_HOC 描述文件。先核对存在性，当前不创建或修改。支付任务可据结果明确后续仅需关联既有记录，还是另行申请创建隔离 App ID/描述文件及 EAS 项目。
+
+本轮没有导出证书、私钥或设备 UDID，没有 Apple/EAS 身份写入、源码上传或构建；主移动基线继续为 `05582f80`。
