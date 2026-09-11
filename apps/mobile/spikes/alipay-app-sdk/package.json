@@ -8,7 +8,7 @@
     "productionEligible": false,
     "kind": "isolated-device-app",
     "platformsImplemented": [
-      "android"
+      "android", "ios"
     ],
     "evidencePath": "README.md"
   },
@@ -17,8 +17,10 @@
     "typecheck": "tsc -p tsconfig.json",
     "start": "expo start --dev-client",
     "prebuild": "expo prebuild --platform android --no-install",
+    "prebuild:ios": "expo prebuild --platform ios --no-install",
     "export:android": "expo export --platform android",
-    "verify:android-assembly": "node scripts/verify-android-assembly.mjs"
+    "verify:android-assembly": "node scripts/verify-android-assembly.mjs",
+    "verify:ios-assembly": "node scripts/verify-ios-assembly.mjs"
   },
   "packageManager": "pnpm@11.9.0",
   "main": "index.ts",

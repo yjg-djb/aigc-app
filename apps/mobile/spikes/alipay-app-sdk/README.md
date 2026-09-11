@@ -1,6 +1,6 @@
-# B1 支付宝 Android 独立验证工程
+# B1 支付宝独立验证工程
 
-状态：`spike-required`，`productionEligible=false`。这是首批 Android 自有 Expo Module，iOS 后续单独实现。主 App 的支付适配器继续禁用；本工程不作为真实付款、退款或 Release 真机验收证据。
+状态：`spike-required`，`productionEligible=false`。Android 自有 Expo Module 已有历史编译证据；2026-09-11 新增 iOS 模块、AppDelegate subscriber 与 CNG 配置源码，尚未 Swift 编译/Archive/真机验证，见 [iOS 接入卡片与验收计划](ios-acceptance.md)。主 App 的支付适配器继续禁用；本工程不作为真实付款、退款或 Release 真机验收证据。
 
 ## SDK 卡片（2026-09-09）
 
