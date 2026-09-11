@@ -36,4 +36,10 @@
 
 下一次二进制准备还需确认隔离 Bundle ID 的 Apple 签名及两个隔离 OIDC public client 的注册；当前 `spike.public.json` 的未核验状态保持原样，不把公开探针成功当作登录/商户登记完成。
 
+## 2026-09-11 签名与登录交接结果
+
+- 源码候选提交 `819d2a66`；UI/UX 任务的只读签名交接提交 `3241e03d`（`docs/parallel/2026-09-11/B33-Alipay-isolated-ios-signing-handoff.md`）。既有团队下已登记并启用目标 iPhone；既有描述文件精确绑定主包 `com.fcztcx.mobile`，不能用于 `com.fcztcx.spike.alipay.release`。隔离 Apple App ID、AD_HOC 描述文件及 EAS 项目绑定没有已核验记录，这不代表门户中一定不存在。
+- 服务器任务确认没有两个隔离登录客户端的登记成功回执；冻结部署模板只有 `ido-mobile`。未查询实际管理接口，不能据此断言当前服务器未动态注册。还需核验实际客户端与精确回调，沿用既有用户 subject 映射。
+- 下一次单包目标先固定为 Release 验证包 `com.fcztcx.spike.alipay.release`，只覆盖支付宝。独立签名与登录登记准备齐备后，再提交包含精确源码、公开配置、上传范围及目标设备的一次构建申请；不复用主包专用签名守卫，也不把本次代码交接当作构建许可。
+
 回滚：撤回本次隔离工程 iOS 文件和插件配置；主 App 的原生依赖、SDK registry、支付门禁及 UI 基线不变。升级时一次只改 SDK 版本与哈希，并重跑上述矩阵。
