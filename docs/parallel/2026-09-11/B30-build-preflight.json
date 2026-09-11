@@ -1,0 +1,47 @@
+{
+  "sourceCommit": "c9af18868a59d173ddef2a2643849ce6f097a18a",
+  "preparedAt": "2026-09-11T01:56:52.007Z",
+  "manifest": "docs/parallel/2026-09-11/B30-mobile-upload-manifest.json",
+  "manifestSha256": "e4ce88a30ee4859a91ae5662479e829483883a819e2e5053dfd5842837792694",
+  "fileCount": 650,
+  "totalBytes": 11738655,
+  "zipSha256": "50652f523020fe594f9730b1dc7218a2ef6dbd592c13cb37a81a41632905d777",
+  "zipBytes": 9777854,
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "platform": "ios",
+  "profile": "internal-release",
+  "registeredEnabledDevices": 1,
+  "existingBuildVersion": "4",
+  "sourceAndEasCopyMatchSealedInput": true,
+  "gitBlobsVerified": true,
+  "layoutBaseline": "7dafa4bf",
+  "layoutUnchanged": true,
+  "checks": {
+    "mobileTypes": true,
+    "config": true,
+    "guardrails": true,
+    "stagingBinding": true,
+    "componentTests": 187,
+    "buildGuardTests": 25,
+    "sealedSource": true,
+    "localIosHermesExport": true
+  },
+  "priorSameSourceChecks": {
+    "nodeContracts": 901,
+    "runtimeCompatibilityTests": 52,
+    "evidence": "B28-runtime-compatibility.md"
+  },
+  "hermes": {
+    "bytes": 2948045,
+    "sha256": "2b922c5505596bb4cc1009382ed2b33e731643c2c17ba1511adaf0e4ff48e2a5"
+  },
+  "icon": {
+    "sha256": "1f3b833d76e81e50357948a20cf5671feb1cc9ce32c618fde52fe3020e37b990"
+  },
+  "backendRolloutPending": true,
+  "uploaded": false,
+  "binaryBuilt": false,
+  "paidModelCalls": 0,
+  "serverChanged": false,
+  "deviceFlowTested": false
+}
