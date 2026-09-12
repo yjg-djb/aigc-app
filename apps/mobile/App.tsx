@@ -101,6 +101,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const session = useMobileSession();
   const signingOut = session.operation === "sign-out";
   const keyboardVisible = useKeyboardVisible();
+  const [keyboardVerticalOffset, setKeyboardVerticalOffset] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [creationReference, setCreationReference] = useState<CreateTemplate>();
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
@@ -451,12 +452,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
 
   return (
     <LoginRedirectContext.Provider value={() => requestSignIn()}><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}
+      onContentWindowTopChange={Platform.OS === "ios" ? setKeyboardVerticalOffset : undefined}
       bottomBackgroundColor={!activeRoute && !keyboardVisible ? colors.surface : immersive ? colors.ink : colors.canvas}>
       <StatusBar
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : colors.canvas}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
+      <KeyboardAvoidingView keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
           <ScreenFocusContext.Provider value={!activeRoute}>{mainScreen}</ScreenFocusContext.Provider>
         </View>

@@ -26,6 +26,7 @@ const harness = vi.hoisted(() => {
     };
   }
   return {
+    os: "ios",
     createSession,
     session: createSession("signed-out", null),
     props: {} as Record<string, Record<string, unknown>>,
@@ -40,6 +41,14 @@ function stub(name: string) { return (props: Record<string, unknown>) => {
   harness.props[name] = { ...props, focused: useContext(ScreenFocusContext) };
   return createElement("div", { "data-screen": name });
 }; }
+vi.mock("react-native", async original => ({
+  ...await original<object>(),
+  Platform: { get OS() { return harness.os; }, select: <T,>(values: { ios?: T; android?: T; default?: T }) => (harness.os === "ios" ? values.ios : values.android) ?? values.default },
+  KeyboardAvoidingView: ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => {
+    harness.props.keyboardAvoidance = props;
+    return children;
+  },
+}));
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({
   MobileSessionProvider: ({ children }: { children: ReactNode }) => children,
   useMobileSession: () => harness.session,
@@ -98,13 +107,51 @@ function invoke(screen: string, name: string, ...args: unknown[]) {
 }
 async function link(url: string) { act(() => { nativeEvents.url?.({ url }); }); await flush(); }
 beforeEach(() => {
+  harness.os = "ios";
   harness.session = harness.createSession("signed-out", null);
   harness.props = {}; harness.data.clear(); harness.writeGate = null; harness.consumeGate = null;
   harness.readCount = 0; harness.gateAt = 0;
   nativeEvents.initialUrl = null;
   Keyboard.visible = false;
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+it.each([
+  { windowHeight: 844, top: 59, bottom: 34, keyboardHeight: 346 },
+  { windowHeight: 896, top: 62, bottom: 34, keyboardHeight: 301 },
+  { windowHeight: 667, top: 20, bottom: 0, keyboardHeight: 260 },
+  { windowHeight: 390, top: 0, bottom: 21, keyboardHeight: 210 },
+])("keeps the compact composer above the iOS keyboard using measured window coordinates: $top/$keyboardHeight", async ({ windowHeight, top, bottom, keyboardHeight }) => {
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "create");
+  const canvas = view.container.querySelector('[data-screen="create"]');
+  const restingStyle = harness.props.keyboardAvoidance?.style;
+  invoke("safeArea", "onContentWindowTopChange", top);
+  act(() => emitKeyboard(true));
+  const offset = harness.props.keyboardAvoidance?.keyboardVerticalOffset as number;
+  expect(harness.props.keyboardAvoidance?.behavior).toBe("padding");
+  // RN's padding KAV uses local frame.y + height - (keyboard.screenY - offset).
+  // The composer occupies the final 44 pt of that content. DOM tests do not run Yoga.
+  const contentHeight = windowHeight - top - bottom;
+  const keyboardTop = windowHeight - keyboardHeight;
+  const padding = Math.max(0, contentHeight - (keyboardTop - offset));
+  const composerBottom = top + contentHeight - padding;
+  expect(composerBottom).toBe(keyboardTop);
+  expect(composerBottom - 44).toBeGreaterThanOrEqual(top);
+  expect(view.container.querySelector('[data-screen="bar"]')).toBeNull();
+  act(() => emitKeyboard(false));
+  expect(view.container.querySelector('[data-screen="create"]')).toBe(canvas);
+  expect(view.container.querySelector('[data-screen="bar"]')).not.toBeNull();
+  expect(harness.props.keyboardAvoidance?.style).toEqual(restingStyle);
+});
+
+it("leaves Android's existing height avoidance in charge without adding the iOS offset", async () => {
+  harness.os = "android";
+  render(<App />); await flush();
+  expect(harness.props.safeArea?.onContentWindowTopChange).toBeUndefined();
+  expect(harness.props.keyboardAvoidance?.behavior).toBe("height");
+  expect(harness.props.keyboardAvoidance?.keyboardVerticalOffset).toBe(0);
+});
 
 it("hides navigation for the native keyboard and restores it after back-dismiss without changing the current page", async () => {
   const view = render(<App />); await flush();

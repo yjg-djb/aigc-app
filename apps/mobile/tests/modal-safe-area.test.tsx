@@ -1,11 +1,11 @@
 import { act, cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { forwardRef, useImperativeHandle, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 type LayoutEvent = { nativeEvent: { layout: { y: number; height: number } } };
-const device = vi.hoisted(() => ({ os: "android", statusHeight: 32, modal: {} as Record<string, unknown>, layouts: {} as Record<string, (event: LayoutEvent) => void> }));
+const device = vi.hoisted(() => ({ os: "android", statusHeight: 32, windowTop: 59, modal: {} as Record<string, unknown>, layouts: {} as Record<string, (event: LayoutEvent) => void> }));
 vi.mock("react-native", async importOriginal => ({
   ...await importOriginal<object>(),
   Platform: { get OS() { return device.os; }, select: (values: { android?: unknown; default?: unknown }) => values.android ?? values.default },
@@ -14,10 +14,11 @@ vi.mock("react-native", async importOriginal => ({
     if (onLayout) device.layouts.window = onLayout;
     return <div data-testid="safe-window" style={Object.assign({}, ...[style].flat(Infinity).filter(Boolean))}>{children}</div>;
   },
-  View: ({ style, children, testID, onLayout }: { style: unknown; children?: ReactNode; testID?: string; onLayout?: (event: LayoutEvent) => void }) => {
+  View: forwardRef<{ measureInWindow: (callback: (x: number, y: number) => void) => void }, { style: unknown; children?: ReactNode; testID?: string; onLayout?: (event: LayoutEvent) => void }>(({ style, children, testID, onLayout }, ref) => {
+    useImperativeHandle(ref, () => ({ measureInWindow: callback => callback(0, device.windowTop) }));
     if (onLayout && testID) device.layouts[testID] = onLayout;
     return <div data-testid={testID} style={Object.assign({}, ...[style].flat(Infinity).filter(Boolean))}>{children}</div>;
-  },
+  }),
   Modal: ({ visible = true, children, ...props }: { visible?: boolean; children?: ReactNode; [key: string]: unknown }) => {
     device.modal = props;
     return visible ? <section role="dialog">{children}</section> : null;
@@ -80,4 +81,20 @@ it("routes every feature/shared modal through the inset boundary", () => {
     }
   };
   inspect("apps/mobile/src/features"); inspect("apps/mobile/src/shared");
+});
+
+it("reports the content's window position independently of local layout and never pads or remounts its children", () => {
+  device.os = "ios";
+  const measured = vi.fn();
+  const view = render(<AppSafeArea bottomBackgroundColor="#FFFFFF" onContentWindowTopChange={measured}><input defaultValue="保留草稿" /></AppSafeArea>);
+  const input = view.getByRole("textbox");
+  const content = view.getByTestId("safe-area-content");
+  const before = content.getAttribute("style");
+  for (const top of [59, 62, 20, 0]) {
+    device.windowTop = top;
+    act(() => device.layouts["safe-area-content"]!({ nativeEvent: { layout: { y: 0, height: 751 } } }));
+    expect(measured).toHaveBeenLastCalledWith(top);
+    expect(view.getByRole("textbox")).toBe(input);
+    expect(content.getAttribute("style")).toBe(before);
+  }
 });
