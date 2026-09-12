@@ -26,3 +26,9 @@
 AI 续作任务 `01a09607-712f-73b2-a7b7-dfa1b8266249` 持有生成、模特、作品图片和试穿链路；本任务仅修改 App.tsx 的键盘属性和 AppSafeArea 测量。合并时保留 B36 既有图片 transport 注册和 btoa-free 编码，不用旧基线覆盖。
 
 获准新包后在登记 iPhone 检查：点击输入栏、中文/英文键盘切换、连续输入多行、点击上方/下滑关闭、再次聚焦。输入栏应完整在键盘上方、主导航不跟随上移，关闭后原布局和草稿恢复。若仍有遮挡，应记录当前键盘和窗口尺寸继续排查，不以本地检查代替通过结论。
+
+## 图片兼容修复合并回执
+
+键盘修复提交为 `a1c8369f5b460f2534bca2ee2250564a2e8a988a`。随后接收 AI 任务提交 `ce3ce0768801a04408fb33f57cbf05f108bfe4ac`，在本分支合并为 `2a98bb7d0`：以 `assertNotAborted` 替代私图链路三处原生运行时缺失的 `throwIfAborted` 调用。取消时仍拒绝图片；无 reason 的原生信号映射为 REQUEST_CANCELLED，现代信号保留原 reason。
+
+已复核合并差异仅为 helper 导入及调用，保留 B36 无 btoa 编码、取消清理和图片错误处理。集成后 native-private-image-abort / ai-private-result 两文件共 52 项通过（本分支包含额外编码边界回归），移动端 TypeScript 和两项 guardrail 通过。没有新构建，也未宣称现有手机包已更新或全流程已通过。旧作品到期、视觉要求未通过及生成残留任务仍由 AI 任务继续处理，见其 AI-native-image-abort-fix.md 及只读证据。
