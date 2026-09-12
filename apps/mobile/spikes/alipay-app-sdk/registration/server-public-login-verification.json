@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-09-12T09:24:57.254Z",
+  "clientId": "ido-alipay-spike-release",
+  "callback": "ido-alipay-spike-release://oauth/callback",
+  "authenticated": false,
+  "tokensRequested": false,
+  "paymentCalls": 0,
+  "authorize": {
+    "httpStatus": 200,
+    "loginFormPresent": true
+  },
+  "missingPkce": {
+    "httpStatus": 302,
+    "loginFormPresent": false,
+    "redirect": {
+      "expectedCallback": true,
+      "error": "invalid_request",
+      "mentionsChallenge": true,
+      "codePresent": false,
+      "stateMatches": true
+    }
+  },
+  "invalidRedirect": {
+    "httpStatus": 400,
+    "loginFormPresent": false
+  },
+  "passed": true
+}

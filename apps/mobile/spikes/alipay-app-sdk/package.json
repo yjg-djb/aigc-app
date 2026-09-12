@@ -1,0 +1,51 @@
+{
+  "name": "@mobile-spikes/alipay-app-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "mobileSpike": {
+    "capabilityId": "alipay-app-sdk",
+    "productionEligible": false,
+    "kind": "isolated-device-app",
+    "platformsImplemented": [
+      "android", "ios"
+    ],
+    "evidencePath": "README.md"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "expo start --dev-client",
+    "prebuild": "expo prebuild --platform android --no-install",
+    "prebuild:ios": "expo prebuild --platform ios --no-install",
+    "export:android": "expo export --platform android",
+    "verify:android-assembly": "node scripts/verify-android-assembly.mjs",
+    "verify:ios-assembly": "node scripts/verify-ios-assembly.mjs",
+    "check:ios-build-input": "node scripts/check-ios-build-input.mjs",
+    "eas-build-pre-install": "node scripts/check-ios-build-input.mjs"
+  },
+  "packageManager": "pnpm@11.9.0",
+  "main": "index.ts",
+  "dependencies": {
+    "expo": "57.0.10",
+    "expo-auth-session": "57.0.6",
+    "expo-dev-client": "57.0.10",
+    "expo-secure-store": "57.0.1",
+    "expo-web-browser": "57.0.2",
+    "react": "19.2.3",
+    "react-native": "0.86.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "typescript": "6.0.3"
+  },
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "./modules",
+      "searchPaths": [
+        "./node_modules",
+        "../../node_modules"
+      ]
+    }
+  }
+}

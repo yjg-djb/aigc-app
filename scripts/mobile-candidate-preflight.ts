@@ -99,7 +99,8 @@ export const readPublicHttps: PublicReader = async input => {
   });
 };
 
-function providerEndpoints(document: RecordValue, issuer: string): string {
+export function validatePublicOidcDiscovery(value: unknown, issuer: string): string {
+  const document = record(value);
   requireValue(document.issuer === issuer, "OIDC_ISSUER_MISMATCH");
   requireValue(Array.isArray(document.response_types_supported) && document.response_types_supported.includes("code"), "OIDC_CODE_REQUIRED");
   requireValue(Array.isArray(document.code_challenge_methods_supported) && document.code_challenge_methods_supported.includes("S256"), "OIDC_S256_REQUIRED");
@@ -109,7 +110,7 @@ function providerEndpoints(document: RecordValue, issuer: string): string {
   }
   return httpsUrl(document.jwks_uri);
 }
-function checkJwks(value: unknown): void {
+export function validatePublicOidcJwks(value: unknown): void {
   const keys = record(value).keys;
   requireValue(Array.isArray(keys) && keys.length > 0 && keys.length <= 64, "INVALID_JWKS");
   const seen = new Set<string>();
@@ -170,14 +171,14 @@ export async function runMobileCandidatePreflight(input: unknown, read: PublicRe
     const health = responses.get("api-health");
     requireValue(health, "HEALTH_PREREQUISITE_BLOCKED");
     const assessment = assessRuntimeReadiness({ health: decodeRuntimeHealth(health.body), readiness }, "protected-core");
-    requireValue(assessment.status === "ready", assessment.status === "blocked" ? assessment.blockers[0].code : "RUNTIME_NOT_READY");
+    requireValue(assessment.status === "ready", assessment.status === "blocked" ? assessment.blockers[0]?.code ?? "RUNTIME_NOT_READY" : "RUNTIME_NOT_READY");
   }, true);
   await probe("anonymous-account", `${target.apiBaseUrl}/api/account`, 401, () => {}, true);
   let jwksUrl: string | undefined;
   await probe("oidc-discovery", `${target.issuer}/.well-known/openid-configuration`, 200, body => {
-    jwksUrl = providerEndpoints(record(body), target.issuer);
+    jwksUrl = validatePublicOidcDiscovery(body, target.issuer);
   });
-  if (jwksUrl) await probe("oidc-jwks", jwksUrl, 200, checkJwks);
+  if (jwksUrl) await probe("oidc-jwks", jwksUrl, 200, validatePublicOidcJwks);
   else probes.push({ name: "oidc-jwks", status: "blocked", code: "DISCOVERY_PREREQUISITE_BLOCKED" });
   const configuration = resolveMobileOidcConfiguration({ issuer: target.issuer });
   requireValue(configuration.status === "configured", "INVALID_TARGET_URL");

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "platform": "windows-x64",
+  "java": {
+    "version": "17.0.20.1+1",
+    "archive": "OpenJDK17U-jdk_x64_windows_hotspot_17.0.20.1_1.zip",
+    "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.20.1%2B1/OpenJDK17U-jdk_x64_windows_hotspot_17.0.20.1_1.zip",
+    "sha256": "e53a79c3c3d86865bd7e787903884331068e71321714ffd44f145785affc7cb0",
+    "home": "jdk/jdk-17.0.20.1+1"
+  },
+  "commandLineTools": {
+    "version": "19.0",
+    "archive": "commandlinetools-win-13114758_latest.zip",
+    "url": "https://dl.google.com/android/repository/commandlinetools-win-13114758_latest.zip",
+    "officialSha1": "54a582f3bf73e04253602f2d1c80bd5868aac115",
+    "sha256": "98b565cb657b012dae6794cefc0f66ae1efb4690c699b78a614b4a6a3505b003"
+  },
+  "gradle": {
+    "version": "9.3.1",
+    "archive": "gradle-9.3.1-bin.zip",
+    "url": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip",
+    "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
+    "home": "gradle-dist/gradle-9.3.1"
+  },
+  "sdk": {
+    "compileSdk": 36,
+    "buildTools": "36.0.0",
+    "additionalBuildTools": ["35.0.0"],
+    "ndk": "27.1.12297006",
+    "cmake": "3.22.1",
+    "repository": "https://dl.google.com/android/repository/repository2-3.xml",
+    "license": "https://developer.android.com/studio/terms"
+  }
+}

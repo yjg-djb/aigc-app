@@ -13,6 +13,8 @@ Hard gates:
 - The service binds to server loopback only (`127.0.0.1:8787`).
 - The App PostgreSQL database and App OIDC provider remain authoritative.
 - Payment remains unconfigured; no deployment step may enable it implicitly.
+- Explicit Alipay activation uses the separate [server configuration guide](ALIPAY.md)
+  and `compose.alipay.yml` after merchant, target service and callback verification.
 - Mobile clients call this App API and never call PostgreSQL, Keycloak admin
   APIs, object storage credentials, or the Creative Agent directly.
 

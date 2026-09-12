@@ -1,0 +1,96 @@
+{
+  "scope": "local-synthetic-keycloak-only",
+  "serverModified": false,
+  "cloudBuilds": 0,
+  "checks": {
+    "databaseNoPublishedPorts": true,
+    "databasePasswordNotInDockerConfig": true,
+    "tcpConnectionWithoutPasswordRejected": true,
+    "loopbackOnly": true,
+    "masterInitiallyHasNoAccounts": true,
+    "keycloakStoppedBeforeBootstrap": true,
+    "snapshotTableNamesBounded": true,
+    "backupCustomFormat": true,
+    "authenticatedBackupRoundTrip": true,
+    "restoreIsolatedTmpfs": true,
+    "allIdentityTablesOwnersAclAndSequencesRestored": true,
+    "sourceIdentitySnapshotUnchangedByBackup": true,
+    "malformedSecretFrameRejected0": true,
+    "malformedSecretFrameRejected1": true,
+    "malformedSecretFrameRejected2": true,
+    "malformedSecretFrameRejected3": true,
+    "bootstrapSecretNotLogged": true,
+    "bootstrapExitZero": true,
+    "bootstrapSecretNotInDockerConfig": true,
+    "privateManagementNoPublishedPorts": true,
+    "privateManagementPasswordNotInDockerConfig": true,
+    "privateManagementReady": true,
+    "privateManagementUnreachableFromNetworkPeer": true,
+    "originalKeycloakStillStopped": true,
+    "privateOperatorExitZero": true,
+    "privateClientRegisteredAndAdminRevoked": true,
+    "temporaryServiceUserRemoved": true,
+    "originalUserAndMainClientPreserved": true,
+    "privateManagementStoppedBeforeOriginalRestart": true,
+    "originalIdentityRestartsAfterPrivateManagement": true,
+    "syntheticBrowserLoginPassed": true
+  },
+  "restoreDifferences": {
+    "tables": [],
+    "metadata": []
+  },
+  "syntheticIdentityBackup": {
+    "encryptedBytes": 246284,
+    "tableCount": 100,
+    "plaintextWrittenToHost": false,
+    "realServerBackup": false
+  },
+  "privateRegistration": {
+    "status": "private-registration-revoked",
+    "clientRegistered": true,
+    "clientSafe": true,
+    "adminRevoked": true,
+    "newAdminTokensRejected": true,
+    "oldAdminTokenRejected": true,
+    "targetCreated": true,
+    "targetRemovedOnFailure": false,
+    "handoffRequired": false
+  },
+  "syntheticBrowserLogin": {
+    "status": "synthetic-browser-login-verified",
+    "browser": "Chromium",
+    "authorizationCodeS256Login": true,
+    "missingPkceRejected": true,
+    "callbackStateVerified": true,
+    "accessAndIdTokenSignaturesVerified": true,
+    "issuerSubjectAndAudienceVerified": true,
+    "idTokenNonceVerified": true,
+    "authorizationCodeReplayRejected": true,
+    "realServerAccountVerified": false,
+    "nativeDeviceVerified": false
+  },
+  "status": "local-recovery-registration-revocation-passed",
+  "allCreatedResourcesRemoved": true,
+  "elapsedSeconds": 87.0,
+  "observedAt": "2026-09-11T14:04:57.823225+00:00",
+  "rehearsalSourceSha256": "c0302cc9b127c9a7baa3980a97bd904d2d1ed22a9912aae0f79e44a6291b9135",
+  "helperSourceSha256": {
+    "keycloak-maintenance-start.sh": "176c06e2e35e2b878c24e7fc4f4e0f7a28486494ca2785151d05d99386cc5c7b",
+    "identity-backup-cipher.mjs": "dae757c27c624c07262b0706625410f3721fd53ac38a33773f6c8da4a2da603e",
+    "keycloak-private-server-start.sh": "62bafce5e0999da5b71907126a67b26d99890c8c68e4cc85a09f959acaaa2772",
+    "keycloak-private-registration.mjs": "67f338570e65bf62a5954c914230b662c6e2019704dd8ba2b8050c13f33d4946",
+    "rehearse-alipay-oidc-login.py": "f98b2099a100adc714af291ed2cad195a472bc5d49055b01b2cbf0e31f04e518",
+    "rehearse-alipay-oidc-login.mjs": "92dbdd0b8f20646acf9cfb17ab9b47f5e4dd4ab2266c0615d61c92d8a13f9d45"
+  },
+  "images": {
+    "keycloak": "sha256:26939e1318d6f008fc2ee6e10cec1cf8f1ba8a21846c1bc81b91ed0506bc2a7a",
+    "postgres": "sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94",
+    "nodeOperator": "sha256:ff75f81e9eef0002bbe3f50580e47e1d37a2d11f7ef044f0909afeef23bfdc97"
+  },
+  "limitations": [
+    "synthetic realm, not a backup of staging",
+    "no shared-supervisor maintenance/recovery rehearsal",
+    "server credential-store decryption and actual identity backup not exercised",
+    "no device login or payment acceptance"
+  ]
+}

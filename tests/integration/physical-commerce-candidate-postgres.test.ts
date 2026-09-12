@@ -18,6 +18,7 @@ import { createAlipayRefundBusinessFixture } from "../fixtures/alipay-refund-bus
 import { createPhysicalCommerceCandidateScheduler } from "../../server/orchestration/physical-commerce-candidate-scheduler.ts";
 import { paymentFingerprint } from "../../server/context/payment.ts";
 import { createPostgresPhysicalCommercePaymentRepository } from "../../server/storage/postgres/physical-commerce-candidate-payment-repository.ts";
+import { registerAlipayServerRuntimeContracts } from "../fixtures/alipay-server-runtime-contracts.ts";
 
 const databaseUrl = process.env.PHYSICAL_D_DATABASE_URL ?? parallelPostgresUrl("physical-commerce", process.env);
 const suite = databaseUrl ? describe : describe.skip;
@@ -40,6 +41,7 @@ async function call(path: string, method = "GET", body?: unknown, key?: string, 
   return { status: response.status, data: await response.json() };
 }
 suite.sequential("physical commerce isolated PG and loopback HTTP (synthetic providers)", () => {
+  registerAlipayServerRuntimeContracts(() => ({ database, databaseUrl: databaseUrl!, principal, other, repository: repositories.payments, storeId }), order);
   beforeAll(async () => {
     database = createPostgresDatabase({ connectionString: databaseUrl!, applicationName: "physical-d-c255", maxConnections: 6 });
     await applyPostgresMigrations(database, postgresSchemaMigrations);

@@ -1,0 +1,398 @@
+{
+  "scope": "alipay-realm-public-configuration",
+  "host": "ido-staging-app-01",
+  "observedAt": "2026-09-11T13:06:11.209026+00:00",
+  "realmFound": true,
+  "enabled": true,
+  "browserFlow": "browser",
+  "flows": [
+    {
+      "alias": "browser",
+      "provider": "basic-flow",
+      "topLevel": true,
+      "builtIn": true
+    },
+    {
+      "alias": "Browser - Conditional 2FA",
+      "provider": "basic-flow",
+      "topLevel": false,
+      "builtIn": true
+    },
+    {
+      "alias": "Browser - Conditional Organization",
+      "provider": "basic-flow",
+      "topLevel": false,
+      "builtIn": true
+    },
+    {
+      "alias": "forms",
+      "provider": "basic-flow",
+      "topLevel": false,
+      "builtIn": true
+    },
+    {
+      "alias": "Organization",
+      "provider": "basic-flow",
+      "topLevel": false,
+      "builtIn": true
+    }
+  ],
+  "executions": [
+    {
+      "flow": "browser",
+      "authenticator": "auth-cookie",
+      "requirement": 2,
+      "priority": 10,
+      "subFlow": null
+    },
+    {
+      "flow": "browser",
+      "authenticator": "auth-spnego",
+      "requirement": 3,
+      "priority": 20,
+      "subFlow": null
+    },
+    {
+      "flow": "browser",
+      "authenticator": "identity-provider-redirector",
+      "requirement": 2,
+      "priority": 25,
+      "subFlow": null
+    },
+    {
+      "flow": "browser",
+      "authenticator": null,
+      "requirement": 2,
+      "priority": 26,
+      "subFlow": "Organization"
+    },
+    {
+      "flow": "browser",
+      "authenticator": null,
+      "requirement": 2,
+      "priority": 30,
+      "subFlow": "forms"
+    },
+    {
+      "flow": "Browser - Conditional 2FA",
+      "authenticator": "conditional-user-configured",
+      "requirement": 0,
+      "priority": 10,
+      "subFlow": null
+    },
+    {
+      "flow": "Browser - Conditional 2FA",
+      "authenticator": "conditional-credential",
+      "requirement": 0,
+      "priority": 20,
+      "subFlow": null
+    },
+    {
+      "flow": "Browser - Conditional 2FA",
+      "authenticator": "auth-otp-form",
+      "requirement": 2,
+      "priority": 30,
+      "subFlow": null
+    },
+    {
+      "flow": "Browser - Conditional 2FA",
+      "authenticator": "webauthn-authenticator",
+      "requirement": 3,
+      "priority": 40,
+      "subFlow": null
+    },
+    {
+      "flow": "Browser - Conditional 2FA",
+      "authenticator": "auth-recovery-authn-code-form",
+      "requirement": 3,
+      "priority": 50,
+      "subFlow": null
+    },
+    {
+      "flow": "Browser - Conditional Organization",
+      "authenticator": "conditional-user-configured",
+      "requirement": 0,
+      "priority": 10,
+      "subFlow": null
+    },
+    {
+      "flow": "Browser - Conditional Organization",
+      "authenticator": "organization",
+      "requirement": 2,
+      "priority": 20,
+      "subFlow": null
+    },
+    {
+      "flow": "forms",
+      "authenticator": "auth-username-password-form",
+      "requirement": 0,
+      "priority": 10,
+      "subFlow": null
+    },
+    {
+      "flow": "forms",
+      "authenticator": null,
+      "requirement": 1,
+      "priority": 20,
+      "subFlow": "Browser - Conditional 2FA"
+    },
+    {
+      "flow": "Organization",
+      "authenticator": null,
+      "requirement": 1,
+      "priority": 10,
+      "subFlow": "Browser - Conditional Organization"
+    }
+  ],
+  "scopes": [
+    {
+      "name": "basic",
+      "protocol": "openid-connect",
+      "mappers": [
+        {
+          "name": "auth_time",
+          "type": "oidc-usersessionmodel-note-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.session.note"
+          ]
+        },
+        {
+          "name": "sub",
+          "type": "oidc-sub-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "introspection.token.claim"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "protocol": "openid-connect",
+      "mappers": [
+        {
+          "name": "email",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "email verified",
+          "type": "oidc-usermodel-property-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "protocol": "openid-connect",
+      "mappers": [
+        {
+          "name": "birthdate",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "family name",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "full name",
+          "type": "oidc-full-name-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "id.token.claim",
+            "introspection.token.claim",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "gender",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "given name",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "locale",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "middle name",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "nickname",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "picture",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "profile",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "updated at",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "username",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "website",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        },
+        {
+          "name": "zoneinfo",
+          "type": "oidc-usermodel-attribute-mapper",
+          "configKeys": [
+            "access.token.claim",
+            "claim.name",
+            "id.token.claim",
+            "introspection.token.claim",
+            "jsonType.label",
+            "user.attribute",
+            "userinfo.token.claim"
+          ]
+        }
+      ]
+    }
+  ],
+  "targetClients": [],
+  "serverModified": false,
+  "registrationValidated": false,
+  "scopeConfigurationValuesVerified": false,
+  "effectiveLoginVerified": false,
+  "collectorSha256": "d42b9a900db8311d9c3997c5a72fac3953d8e1e39295765617bfb992b3d4d56a"
+}

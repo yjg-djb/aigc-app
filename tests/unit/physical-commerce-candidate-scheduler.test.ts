@@ -11,6 +11,16 @@ function setup() {
   return { scheduler, wxPayment, aliPayment, wxRefund, aliRefund };
 }
 it("disabled scheduler does not inspect worker policy", () => { expect(createPhysicalCommerceCandidateScheduler(null, { workerId: "" })).toBeNull(); });
+it("an Alipay-only runtime schedules exactly its collection and refund lanes", async () => {
+  const payment = vi.fn(async () => null), refund = vi.fn(async () => null);
+  const scheduler = createPhysicalCommerceCandidateScheduler({ payments: { alipay: { scheduler: { processNext: payment } } }, refunds: { alipay: { scheduler: { runOnce: refund } } } }, { workerId: "alipay-only" })!;
+  expect((await scheduler.runOnce()).results.map(item => item.lane)).toEqual(["alipay.payment", "alipay.refund"]);
+  expect(payment).toHaveBeenCalledTimes(1); expect(refund).toHaveBeenCalledTimes(1); expect(scheduler.state.lastCycleAt).toBeTypeOf("number");
+});
+it("missing collection/refund pairs never masquerade as a configured worker", () => {
+  expect(() => createPhysicalCommerceCandidateScheduler({ payments: {}, refunds: {} }, { workerId: "empty" })).toThrowError(expect.objectContaining({ code: "PHYSICAL_COMMERCE_WORK_PAIR_REQUIRED" }));
+  expect(() => createPhysicalCommerceCandidateScheduler({ payments: { alipay: { scheduler: { processNext: async () => null } } }, refunds: {} }, { workerId: "partial" })).toThrow();
+});
 it("a failed claim does not prevent other collection and refund work, and errors stay redacted", async () => {
   const s = setup(); s.wxPayment.mockRejectedValue(new Error("synthetic private diagnostic"));
   const result = await s.scheduler.runOnce();

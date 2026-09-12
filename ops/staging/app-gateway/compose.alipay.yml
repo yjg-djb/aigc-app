@@ -1,0 +1,13 @@
+# Explicit overlay only. The standard staging deployment does not mount payment material.
+services:
+  app-gateway:
+    environment:
+      ALIPAY_SERVER_CONFIG_PATH: /run/ido-alipay/merchant.json
+      APP_SCHEMA_VERSION: ${APP_SCHEMA_VERSION:?Use the schema recorded by the exact release}
+    volumes:
+      - type: bind
+        source: ${ALIPAY_SERVER_MATERIAL_DIRECTORY:?Use the verified external merchant material directory}
+        target: /run/ido-alipay
+        read_only: true
+        bind:
+          create_host_path: false

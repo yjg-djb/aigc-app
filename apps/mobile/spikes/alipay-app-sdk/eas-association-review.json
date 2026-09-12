@@ -1,0 +1,76 @@
+{
+  "checkedAt": "2026-09-11T11:58:22.546Z",
+  "scope": "Isolated Alipay EAS project and identity association",
+  "status": "cloud-association-verified-not-a-build",
+  "project": {
+    "id": "2e54de31-0c1b-4e76-ac1d-a10085bd8ac2",
+    "fullName": "@ido_pp/ido-alipay-spike-release",
+    "owner": "ido_pp"
+  },
+  "appleAppIdentifier": {
+    "id": "794de908-ef95-46b4-a57b-a29ea2b618b6",
+    "bundleIdentifier": "com.fcztcx.spike.alipay.release",
+    "team": "MGYGWUY59K"
+  },
+  "certificate": {
+    "id": "0eb37d46-bb00-423e-8741-1f2dd7d811ad",
+    "serial": "5124298A73CDDE2819C98B3490FCE67",
+    "expiresAt": "2027-08-18T03:18:10.000Z",
+    "team": "MGYGWUY59K"
+  },
+  "profileId": "fb7be4d6-bf4e-40de-8862-fae3e1ca0cfe",
+  "credentialsId": "f40c2c5f-bfac-4e0f-9a36-cb2fe4cb015c",
+  "buildCredentialsId": "b8f04365-b8c4-4a67-a5f0-02f6e690f142",
+  "completedMutations": [
+    {
+      "name": "create-isolated-project",
+      "status": "response-received"
+    },
+    {
+      "name": "register-isolated-eas-identifier",
+      "status": "response-received"
+    },
+    {
+      "name": "upload-reviewed-ad-hoc-profile",
+      "status": "response-received"
+    },
+    {
+      "name": "create-isolated-ios-credentials",
+      "status": "response-received"
+    },
+    {
+      "name": "associate-existing-certificate-and-profile",
+      "status": "response-received"
+    }
+  ],
+  "profileUploads": 1,
+  "sourceUploads": 0,
+  "buildsStarted": 0,
+  "privateSigningMaterialRead": false,
+  "serverWrites": 0,
+  "sshCheck": "port 22 timeout; existing host-key pin and restricted key used",
+  "oidcRegistrationVerified": false,
+  "executorSha256": "2b03459385d11d67dbe8b0c2169ffff30c593592761a374248f431fa4ac6f607",
+  "approvalBlock": null,
+  "localValidation": {
+    "nodeSyntax": true,
+    "eslint": true,
+    "mobileGuardrailScript": true,
+    "stagingBindingScript": true,
+    "advisory": "Existing OIDC adapter 512-line responsibility review retained; no mobile source changed in this association step."
+  },
+  "profile": {
+    "uuid": "cccb3773-c097-4fea-963b-fc1ad74a229c",
+    "sha256": "b481dc838e74fba167d84cbe54709eff568a15e52f05672a0c88b16d0b3e51b5",
+    "remoteStatus": "active",
+    "uploadedBytesMatchLocal": true,
+    "deviceAndCertificateMatchLocalReviewedProfile": true
+  },
+  "associationVerified": true,
+  "profileUploadExplicitlyAuthorized": true,
+  "notes": [
+    "Initial upload succeeded; post-upload read-back rejected an uppercase ACTIVE assumption. Read-only inspection showed EAS GraphQL active. Exact lowercase status check now passes. No duplicate upload.",
+    "One association approval timed out before execution; the permitted single retry succeeded.",
+    "Independent Apple trust chain/revocation and actual IPA installation remain unverified; this receipt proves EAS association and exact uploaded profile bytes only."
+  ]
+}

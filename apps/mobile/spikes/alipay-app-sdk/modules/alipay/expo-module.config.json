@@ -1,0 +1,5 @@
+{
+  "platforms": ["android", "apple"],
+  "apple": { "modules": ["IdoAlipayModule"], "appDelegateSubscribers": ["IdoAlipayAppDelegateSubscriber"] },
+  "android": { "modules": ["com.fcztcx.spike.alipay.IdoAlipayModule"] }
+}

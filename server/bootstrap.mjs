@@ -93,6 +93,8 @@ import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./
 import { createJsonLogger } from "./api/observability.ts";
 import { createApiServer, resolveApiListenHost } from "./api/server.ts";
 import { postgresSchemaMigrations } from "./storage/postgres/schema-migrations.ts";
+import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
+import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, "..");
@@ -441,6 +443,15 @@ const commerceRepository = postgresRuntime
   ? createPostgresCommerceRepository(postgresRuntime.database)
   : null;
 const commerceService = commerceRepository ? createCommerceService(commerceRepository) : null;
+const alipayConfiguration = loadAlipayServerConfiguration(process.env);
+if (alipayConfiguration && (!postgresRuntime || !configured.identity || PRESENTATION_DEMO_ENABLED)) {
+  throw Object.assign(new Error("支付宝服务端需要真实数据库和认证环境"), { code: "ALIPAY_SERVER_DATABASE_REQUIRED" });
+}
+const alipayRuntime = alipayConfiguration ? createAlipayServerRuntime({
+  database: postgresRuntime.database, merchant: { ...alipayConfiguration.options(), fetcher: globalThis.fetch, timeoutMs: 5000 }, workerId: `alipay-${process.pid}`,
+  alerts: { deploymentScope: DEPLOYMENT_SCOPE, providerCode: alertDeliveryEngine.state.providerCode || "unconfigured" },
+  maintenance: commerceRepository, authenticate: authenticateIdentity, readJsonBody, send,
+}) : null;
 const paymentRepository = postgresRuntime
   ? createPostgresPaymentRepository(postgresRuntime.database,{deploymentScope:DEPLOYMENT_SCOPE,providerCode:alertDeliveryEngine.state.providerCode||"unconfigured"})
   : null;
@@ -487,8 +498,9 @@ const dispatchApiRoute = createRouter([
     languageModel: DOUBAO_TEXT_MODEL,
     imageProvider: IMAGE_AI_PROVIDER,
     imageModel: selectedImageModel,
-    paymentConfigured: paymentGateway.configured,
-    refundConfigured: refundGateway.configured,
+    paymentConfigured: Boolean(alipayRuntime) || paymentGateway.configured,
+    refundConfigured: Boolean(alipayRuntime) || refundGateway.configured,
+    alipay: alipayRuntime?.snapshot() ?? { configured: false },
     alertDelivery: alertDeliveryEngine.state,
     objectStorage: { configured:productAssetStorage.configured,provider:productAssetStorage.provider },
     apiContractVersion: API_CONTRACT_VERSION,
@@ -519,7 +531,7 @@ const dispatchApiRoute = createRouter([
     send,
   })] : []),
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
-  ...(paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
+  ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
@@ -624,16 +636,18 @@ export async function startServer() {
         ? Number(workerRelease.fresh) > 0 && Number(workerRelease.incompatible) === 0
         : null;
       const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
+      const alipay = alipayRuntime?.snapshot() ?? null;
       const ok = (!postgresHealth || postgresHealth.reachable)
         && schemaCompatible !== false
         && workerReleaseCompatible !== false
-        && alertDeliveryCompatible;
+        && alertDeliveryCompatible
+        && (!alipay || alipay.workerReady);
       return {
         ok,
         status: !postgresHealth || postgresHealth.reachable
           ? schemaCompatible === false ? "schema_version_mismatch"
             : workerReleaseCompatible === false ? "worker_release_mismatch"
-              : !alertDeliveryCompatible ? "alert_delivery_unavailable" : "ready"
+              : !alertDeliveryCompatible ? "alert_delivery_unavailable" : alipay && !alipay.workerReady ? "alipay_worker_unavailable" : "ready"
           : "database_unavailable",
         details: {
           releaseSha: APP_RELEASE_SHA || null,
@@ -644,6 +658,7 @@ export async function startServer() {
           alertDelivery:alertDeliveryEngine.state,
           alertDeliveryRequired:REQUIRE_ALERT_DELIVERY,
           postgres: postgresHealth,
+          alipay,
         },
       };
     },
@@ -652,11 +667,13 @@ export async function startServer() {
       if (observabilityTimer) { clearInterval(observabilityTimer);observabilityTimer=null; }
       if (paymentQueryTimer) { clearInterval(paymentQueryTimer);paymentQueryTimer=null; }
       if (refundCommandTimer) { clearInterval(refundCommandTimer);refundCommandTimer=null; }
+      await alipayRuntime?.stop();
       await (postgresRuntime?.close() ?? Promise.resolve());
     },
   });
   try {
     await runtime.start();
+    alipayRuntime?.startWorkers();
     startInlineAiWorker();
     startObservabilityWorker();
     startPaymentQueryWorker();
@@ -678,7 +695,7 @@ export async function startServer() {
     imageProvider: IMAGE_AI_PROVIDER,
     imageConfigured: configured.image,
     postgresConfigured: configured.postgres,
-    paymentConfigured: paymentGateway.configured,
+    paymentConfigured: Boolean(alipayRuntime) || paymentGateway.configured,
     alertDeliveryReady: alertDeliveryEngine.state.ready,
     apiContractVersion: API_CONTRACT_VERSION,
     releaseSha: APP_RELEASE_SHA || null,

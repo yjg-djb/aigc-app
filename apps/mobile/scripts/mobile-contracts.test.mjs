@@ -4174,7 +4174,8 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(adapter, /TokenTypeHint\.RefreshToken/);
   assert.match(adapter, /error instanceof TokenError && error\.code === "invalid_grant"/);
   assert.match(adapter, /会话刷新暂时失败，本机凭据仍保留/);
-  assert.match(adapter, /this\.operations\.changeIdentity\(\(\) => clearStoredMobileSession\(\)\)/);
+  assert.match(adapter, /this\.operations\.changeIdentity\(\(\) => this\.credentials\.clearStoredMobileSession\(\)\)/);
+  assert.match(adapter, /mobileOidcAdapter = createMobileOidcAdapter\(mobileOidcConfiguration, \{/);
   assert.match(adapter, /this\.operations\.recover\(\(\) => this\.performRecovery\(\)\)/);
   assert.doesNotMatch(adapter, /clientSecret|console\.|\bfetch\s*\(/);
   assert.match(store, /expo-secure-store/);
@@ -4187,9 +4188,9 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.match(storeCore, /REFRESH_TOKEN_KEY/);
   assert.match(storeCore, /if \(!serializedMetadata\) \{\s*await clearSessionKeys\(\)/);
   assert.doesNotMatch(store + storeCore, /AsyncStorage|console\.|JSON\.stringify\(session\)/);
-  assert.match(adapter, /await writeStoredMobileSession\(session, previous\)/);
-  assert.match(adapter, /await clearMatchingSession\(previous\)/);
-  assert.match(adapter, /await clearMatchingSession\(session\)/);
+  assert.match(adapter, /await this\.credentials\.writeStoredMobileSession\(session, previous\)/);
+  assert.match(adapter, /await clearMatchingSession\(this\.credentials, previous\)/);
+  assert.match(adapter, /await clearMatchingSession\(this\.credentials, session\)/);
   assert.match(continuationStore, /PENDING_PROTECTED_LINK_KEY/);
   assert.match(continuationStore, /consumeProtectedLinkContinuation/);
   assert.match(continuationStore, /removeStoredContinuation\(\)/);

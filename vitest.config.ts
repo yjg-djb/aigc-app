@@ -23,6 +23,8 @@ export default defineConfig({
           'tests/contract/mobile-candidate-private-page.contract.test.mjs',
           'tests/unit/mobile-candidate-v3-input.test.mjs',
           'tests/unit/mobile-staging-build-binding.test.mjs',
+          'tests/unit/alipay-merchant-preflight.test.mjs',
+          'tests/unit/alipay-server-configuration.test.mjs',
           // Runs next in test:unit with its explicit native boundary and DOM renderer.
           'apps/mobile/tests/**',
           // Native aliases belong only to the separate PostgreSQL project.

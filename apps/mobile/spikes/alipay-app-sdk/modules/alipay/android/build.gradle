@@ -1,0 +1,36 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.fcztcx.spike'
+version = '0.1.0'
+
+android {
+  namespace 'com.fcztcx.spike.alipay'
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  implementation 'com.alipay.sdk:alipaysdk-android:15.8.42'
+}
+
+// Check the actual resolved binary; a declaration alone is not an artifact lock.
+tasks.register('verifyAlipaySdk') {
+  doLast {
+    def artifacts = configurations.releaseRuntimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll {
+      it.moduleVersion.id.group == 'com.alipay.sdk' && it.name == 'alipaysdk-android'
+    }
+    if (artifacts.size() != 1 || artifacts.first().moduleVersion.id.version != '15.8.42') {
+      throw new GradleException('Alipay SDK version mismatch')
+    }
+    def digest = java.security.MessageDigest.getInstance('SHA-256').digest(artifacts.first().file.bytes).encodeHex().toString()
+    if (digest != 'a6c301708b59a3a7cda843cf02e7b3b0b44afd96819f0a18890322e9868abf28') {
+      throw new GradleException('Alipay SDK artifact checksum mismatch')
+    }
+  }
+}
+tasks.named('preBuild').configure { dependsOn 'verifyAlipaySdk' }

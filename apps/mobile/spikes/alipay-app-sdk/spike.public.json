@@ -1,0 +1,7 @@
+{
+  "environment": "development",
+  "apiBaseUrl": null,
+  "oidcIssuer": null,
+  "oidcRegistrationVerified": false,
+  "alipay": null
+}

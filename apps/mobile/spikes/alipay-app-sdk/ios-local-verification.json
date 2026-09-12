@@ -1,0 +1,54 @@
+{
+  "scope": "alipay-only-ios-isolated-source-and-local-validation",
+  "checkedAt": "2026-09-11T18:07:38.5787768+08:00",
+  "sourceBase": "179ee653bc2d7bc6d3352be34d01856bb1752683",
+  "consumerUiBaseline": "05582f80e0e60cde09dc7d303db281baa1ea48f1",
+  "firstPhaseProviders": [
+    "alipay"
+  ],
+  "deferredProviders": [
+    "wechatpay",
+    "other-payment-methods"
+  ],
+  "ios": {
+    "sourceImplemented": true,
+    "sdkVersion": "15.8.30",
+    "sdkArchiveSha256": "9391ce3555c86321d19a67eaf6b8a04702582476a90e19e3b75e141a33d98e70",
+    "resolvedDownloadFilesVerified": 48,
+    "nativeCompilation": false,
+    "podBuildPhaseExecuted": false,
+    "ipaBuilt": false,
+    "deviceAccepted": false,
+    "realPaymentAccepted": false
+  },
+  "checks": {
+    "isolatedContractTestsPassed": 72,
+    "isolatedContractTestsFailed": 0,
+    "strictTypes": "passed",
+    "relevantLint": "passed",
+    "iosConfigProfiles": 2,
+    "expoIosAutolinking": "passed",
+    "subscriberResolved": true,
+    "consumerAutolinkingExcludesSpike": true,
+    "nodeArchitectureGuardrails": "passed",
+    "nodeStagingBindingGuardrails": "passed",
+    "pnpmWrapper": "blocked-by-11.19.0-vs-required-11.9.0",
+    "disabledChecks": false
+  },
+  "publicConfigurationChanged": false,
+  "registryApproved": false,
+  "serverWrites": 0,
+  "paymentsExecuted": 0,
+  "refundsExecuted": 0,
+  "buildsStarted": 0,
+  "uploads": 0,
+  "pending": [
+    "Apple signing/provisioning for the isolated Bundle ID",
+    "live OIDC registration confirmation for isolated clients",
+    "macOS CocoaPods/Swift/Archive validation after specific build permission",
+    "SDK privacy/license review",
+    "real-device wallet return and authoritative server order acceptance"
+  ],
+  "oidcCoordination": "AI task has no registration-success receipt for either isolated client; frozen template contains only ido-mobile, which does not rule out later dynamic registrations",
+  "evidence": "apps/mobile/spikes/alipay-app-sdk/ios-acceptance.md"
+}

@@ -26,6 +26,7 @@ import {
   type StoredMobileSessionSummary,
   type StoredSessionMatch,
 } from "./credentialStore.ts";
+import type { OidcAdapterConfiguration, OidcCredentialStore } from "./oidcAdapterContract.ts";
 import { mobileOidcConfiguration } from "./oidcContract.ts";
 import { createCredentialOperationCoordinator } from "./credentialOperationCoordinator.ts";
 import type { MobileApiAccessSession, MobileApiSessionProvider, MobileSessionRecoveryFailureKind } from "./sessionContract.ts";
@@ -86,11 +87,11 @@ export class MobileSessionError extends Error {
   }
 }
 
-function configuredOidc() {
-  if (mobileOidcConfiguration.status === "unavailable") {
-    throw new MobileSessionError("AUTH_CONFIGURATION_UNAVAILABLE", mobileOidcConfiguration.message, { kind: "configuration" });
+function configuredOidc(configuration: OidcAdapterConfiguration) {
+  if (configuration.status === "unavailable") {
+    throw new MobileSessionError("AUTH_CONFIGURATION_UNAVAILABLE", configuration.message, { kind: "configuration" });
   }
-  return mobileOidcConfiguration;
+  return configuration;
 }
 
 function supersededSession(cause?: StoredSessionConflictError): MobileSessionError {
@@ -101,9 +102,9 @@ function supersededSession(cause?: StoredSessionConflictError): MobileSessionErr
   });
 }
 
-async function clearMatchingSession(expected: StoredSessionMatch | null): Promise<void> {
+async function clearMatchingSession(credentials: OidcCredentialStore, expected: StoredSessionMatch | null): Promise<void> {
   try {
-    await clearStoredMobileSession(expected);
+    await credentials.clearStoredMobileSession(expected);
   } catch (cause) {
     if (cause instanceof StoredSessionConflictError) throw supersededSession(cause);
     throw cause;
@@ -127,8 +128,8 @@ function verifiedProviderEndpoint(value: string | undefined, name: string, issue
   }
 }
 
-async function loadVerifiedDiscovery(): Promise<VerifiedDiscovery> {
-  const configuration = configuredOidc();
+async function loadVerifiedDiscovery(config: OidcAdapterConfiguration): Promise<VerifiedDiscovery> {
+  const configuration = configuredOidc(config);
   let discovery: DiscoveryDocument;
   try {
     discovery = await fetchDiscoveryAsync(configuration.issuer);
@@ -154,8 +155,8 @@ async function loadVerifiedDiscovery(): Promise<VerifiedDiscovery> {
   };
 }
 
-function exactRedirectUri(): string {
-  const configuration = configuredOidc();
+function exactRedirectUri(config: OidcAdapterConfiguration): string {
+  const configuration = configuredOidc(config);
   const redirectUri = makeRedirectUri({ native: configuration.redirectUri });
   if (redirectUri !== configuration.redirectUri) {
     throw new MobileSessionError("AUTHORIZATION_FAILED", "当前二进制回调地址与身份服务注册值不一致。 ", { kind: "configuration" });
@@ -183,8 +184,8 @@ function storedSessionFromTokenResponse(
   };
 }
 
-async function requireCredentialStorage(): Promise<void> {
-  if (!(await isCredentialStoreAvailable())) {
+async function requireCredentialStorage(credentials: OidcCredentialStore): Promise<void> {
+  if (!(await credentials.isCredentialStoreAvailable())) {
     throw new MobileSessionError(
       "CREDENTIAL_STORAGE_UNAVAILABLE",
       "当前运行时不支持安全凭据存储，请使用已批准的 Development Build。",
@@ -193,10 +194,10 @@ async function requireCredentialStorage(): Promise<void> {
   }
 }
 
-async function readSession(): Promise<StoredMobileSession | null> {
+async function readSession(credentials: OidcCredentialStore): Promise<StoredMobileSession | null> {
   try {
-    await requireCredentialStorage();
-    return await readStoredMobileSession();
+    await requireCredentialStorage(credentials);
+    return await credentials.readStoredMobileSession();
   } catch (error) {
     if (error instanceof MobileSessionError) throw error;
     throw new MobileSessionError("SESSION_READ_FAILED", "无法读取安全会话；异常凭据已清理。", {
@@ -208,6 +209,13 @@ async function readSession(): Promise<StoredMobileSession | null> {
 }
 
 class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
+  private readonly configuration: OidcAdapterConfiguration;
+  private readonly credentials: OidcCredentialStore;
+  constructor(configuration: OidcAdapterConfiguration, credentials: OidcCredentialStore) {
+    this.configuration = configuration;
+    this.credentials = credentials;
+  }
+
   private readonly operations = createCredentialOperationCoordinator<{
     readonly accessToken: string;
     readonly summary: StoredMobileSessionSummary;
@@ -217,14 +225,14 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   });
 
   async readAccessToken(): Promise<string | null> {
-    const session = await this.operations.observe(() => readSession());
+    const session = await this.operations.observe(() => readSession(this.credentials));
     return session?.accessToken ?? null;
   }
 
   async readSummary(): Promise<StoredMobileSessionSummary> {
-    await requireCredentialStorage();
+    await requireCredentialStorage(this.credentials);
     try {
-      return await readStoredMobileSessionSummary();
+      return await this.credentials.readStoredMobileSessionSummary();
     } catch (error) {
       throw new MobileSessionError("SESSION_READ_FAILED", "无法读取安全会话；异常凭据已清理。", {
         cause: error,
@@ -243,11 +251,11 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
    */
   signInWithNativeChallenge(authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal): Promise<StoredMobileSessionSummary> {
     return this.operations.changeIdentity(async () => {
-      await requireCredentialStorage();
-      const previous = await readSession();
-      const configuration = configuredOidc();
-      const discovery = await loadVerifiedDiscovery();
-      const redirectUri = exactRedirectUri();
+      await requireCredentialStorage(this.credentials);
+      const previous = await readSession(this.credentials);
+      const configuration = configuredOidc(this.configuration);
+      const discovery = await loadVerifiedDiscovery(this.configuration);
+      const redirectUri = exactRedirectUri(this.configuration);
       const cancelled = () => {
         if (signal.aborted) throw new MobileSessionError("USER_CANCELLED", "登录已取消。", { kind: "cancelled" });
       };
@@ -273,10 +281,10 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
         cancelled();
       }
       try {
-        const summary = await writeStoredMobileSession(stored, previous);
+        const summary = await this.credentials.writeStoredMobileSession(stored, previous);
         if (signal.aborted) {
-          if (previous) await writeStoredMobileSession(previous, stored);
-          else await clearMatchingSession(stored);
+          if (previous) await this.credentials.writeStoredMobileSession(previous, stored);
+          else await clearMatchingSession(this.credentials, stored);
           await revokeMobileRefreshToken({ endpoint: discovery.revocationEndpoint, clientId: configuration.clientId,
             token: stored.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken });
           cancelled();
@@ -290,7 +298,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   async readAccessSession(): Promise<MobileApiAccessSession | null> {
-    const session = await this.operations.observe(() => readSession());
+    const session = await this.operations.observe(() => readSession(this.credentials));
     return session ? Object.freeze({ accessToken: session.accessToken, sessionBinding: session.sessionBinding }) : null;
   }
 
@@ -305,10 +313,10 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   private async performSignIn(): Promise<StoredMobileSessionSummary> {
-    await requireCredentialStorage();
-    const configuration = configuredOidc();
-    const discovery = await loadVerifiedDiscovery();
-    const redirectUri = exactRedirectUri();
+    await requireCredentialStorage(this.credentials);
+    const configuration = configuredOidc(this.configuration);
+    const discovery = await loadVerifiedDiscovery(this.configuration);
+    const redirectUri = exactRedirectUri(this.configuration);
     const request = new AuthRequest({
       clientId: configuration.clientId,
       redirectUri,
@@ -346,7 +354,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
     try {
       // SDK state remains the CSRF value. The local record has its own namespaced binding format.
       const sessionBinding = `oidc-session:${request.state}`;
-      return await writeStoredMobileSession(storedSessionFromTokenResponse(tokenResponse, sessionBinding));
+      return await this.credentials.writeStoredMobileSession(storedSessionFromTokenResponse(tokenResponse, sessionBinding));
     } catch (cause) {
       throw new MobileSessionError("CREDENTIAL_WRITE_FAILED", "登录凭据无法安全写入，本机未保留不完整会话。", {
         cause,
@@ -361,7 +369,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   private async performRecovery(expected?: MobileApiAccessSession): Promise<{ readonly accessToken: string; readonly summary: StoredMobileSessionSummary } | null> {
-    const previous = await readSession();
+    const previous = await readSession(this.credentials);
     if (expected && (!previous || previous.sessionBinding !== expected.sessionBinding)) throw supersededSession();
     if (!previous) return null;
     if (expected && previous.accessToken !== expected.accessToken) {
@@ -371,8 +379,8 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
         expiresAt: previous.expiresIn === null ? null : new Date((previous.issuedAt + previous.expiresIn) * 1_000).toISOString(),
       } };
     }
-    const configuration = configuredOidc();
-    const discovery = await loadVerifiedDiscovery();
+    const configuration = configuredOidc(this.configuration);
+    const discovery = await loadVerifiedDiscovery(this.configuration);
     let tokenResponse: TokenResponse;
     try {
       tokenResponse = await refreshAsync({
@@ -382,7 +390,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       }, discovery);
     } catch (error) {
       if (error instanceof TokenError && error.code === "invalid_grant") {
-        await clearMatchingSession(previous);
+        await clearMatchingSession(this.credentials, previous);
         throw new MobileSessionError("REFRESH_REJECTED", "登录会话已失效，本机旧凭据已清理，请重新登录。", {
           cause: error,
           kind: "authentication",
@@ -398,7 +406,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
 
     try {
       const session = storedSessionFromTokenResponse(tokenResponse, previous.sessionBinding, previous);
-      const summary = await writeStoredMobileSession(session, previous);
+      const summary = await this.credentials.writeStoredMobileSession(session, previous);
       return { accessToken: session.accessToken, summary };
     } catch (cause) {
       if (cause instanceof StoredSessionConflictError) throw supersededSession(cause);
@@ -424,9 +432,9 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   private async performSignOut(): Promise<MobileSessionOperationResult> {
-    const session = await readSession();
+    const session = await readSession(this.credentials);
     if (!session) {
-      await clearMatchingSession(null);
+      await clearMatchingSession(this.credentials, null);
       return {
         summary: { present: false, expiresAt: null, sessionBinding: null },
         browserSessionEnded: null,
@@ -434,8 +442,8 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       };
     }
 
-    const configuration = configuredOidc();
-    const discovery = await loadVerifiedDiscovery();
+    const configuration = configuredOidc(this.configuration);
+    const discovery = await loadVerifiedDiscovery(this.configuration);
     let browserSessionEnded: boolean | null = null;
     if (session.idToken && !session.sessionBinding.startsWith("native-oidc-session:")) {
       const logoutUrl = new URL(discovery.endSessionEndpoint);
@@ -474,7 +482,7 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
       throw new MobileSessionError("LOGOUT_FAILED", "身份服务未确认 Refresh Token 撤销，本机会话仍保留以便重试。 ", { kind: "server", retryable: true });
     }
 
-    await clearMatchingSession(session);
+    await clearMatchingSession(this.credentials, session);
     return {
       summary: { present: false, expiresAt: null, sessionBinding: null },
       browserSessionEnded,
@@ -483,11 +491,19 @@ class ApprovedMobileOidcAdapter implements MobileApiSessionProvider {
   }
 
   async clearLocalSession(): Promise<void> {
-    await this.operations.changeIdentity(() => clearStoredMobileSession());
+    await this.operations.changeIdentity(() => this.credentials.clearStoredMobileSession());
   }
 }
 
-export const mobileOidcAdapter = new ApprovedMobileOidcAdapter();
+/** Each app composition supplies exactly one credential owner and immutable OIDC registration. */
+export function createMobileOidcAdapter(configuration: OidcAdapterConfiguration, credentials: OidcCredentialStore) {
+  return new ApprovedMobileOidcAdapter(Object.freeze({ ...configuration }), Object.freeze({ ...credentials }));
+}
+
+export const mobileOidcAdapter = createMobileOidcAdapter(mobileOidcConfiguration, {
+  isCredentialStoreAvailable, readStoredMobileSession, readStoredMobileSessionSummary,
+  writeStoredMobileSession, clearStoredMobileSession,
+});
 
 export function describeMobileSessionError(error: unknown): string {
   if (error instanceof MobileSessionError || error instanceof MobileApiError) return error.message;

@@ -1,0 +1,13 @@
+{
+  "scope": "read-only-checker-with-reviewed-shared-source",
+  "sourceCommit": "05582f80e0e60cde09dc7d303db281baa1ea48f1",
+  "files": {
+    "apps/mobile/src/shared/api/runtimeReadinessRepository.ts": "d0970bf256a876519b4e4fa99e531676de01f871bae02100ec89578ff2aa8c45",
+    "apps/mobile/src/shared/api/runtimeReadinessTypes.ts": "f205c02185cbc229ad77236e953f78f3ab0c59694fda674c2e045706b25873e9",
+    "apps/mobile/src/shared/api/runtimeCompatibility.ts": "81d41f849c03a0e96fbe84f0945d25909769b85906d4b4d6a9fc4c919b021bcd",
+    "apps/mobile/src/platform/network/apiError.ts": "272b795cbe30cd34448482dd424a241a978de93200966d5d5e30ad36f5d6d11a"
+  },
+  "checkerOriginalSha256": "86f17202a6d5c54ed34875b0ba8275f4c77b4ce5b281d1dd5d9edb9f28539fb4",
+  "checkerResolvedSha256": "e1cdf988638c91bc6cc1b36751d5cc0de54d0ffb6bc988532d364e7e4afe2c14",
+  "transformation": "only import URLs; no validation or probe changes"
+}

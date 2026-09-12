@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-09-09T13:49:26.409651+00:00",
+  "sourceBaseCommit": "81a8e5cc",
+  "sourceIncludesThisChange": true,
+  "scope": "isolated Android native compilation and static APK review only",
+  "toolchainManifest": "apps/mobile/spikes/alipay-app-sdk/scripts/android-toolchain.json",
+  "moduleRelease": {
+    "task": ":fcztcx-spikes-alipay:compileReleaseKotlin",
+    "exitCode": 0,
+    "seconds": 338,
+    "actionableTasks": 50,
+    "alipayAarSha256": "a6c301708b59a3a7cda843cf02e7b3b0b44afd96819f0a18890322e9868abf28",
+    "moduleClassSha256": "9e3c4a8930816c827778ab0997f3406808216feed40b0e0bb105a0c2a5e24383"
+  },
+  "applicationRelease": {
+    "task": ":app:assembleRelease",
+    "exitCode": 0,
+    "seconds": 413,
+    "actionableTasks": 528,
+    "r8": "passed",
+    "resourceShrinking": "passed",
+    "lintVital": "passed",
+    "newArchitecture": true,
+    "nodeEnv": "production",
+    "dotenvAutoLoading": false,
+    "artifact": ".tmp/alipay-native/artifacts/ido-alipay-spike-release-0.1.0-2-arm64.apk",
+    "applicationId": "com.fcztcx.spike.alipay.release",
+    "versionName": "0.1.0",
+    "versionCode": 2,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "abi": "arm64-v8a",
+    "apkBytes": 21464205,
+    "apkSha256": "e684b3affcc64d814b6669678d6e3c3953f4879c0e7dfa89664155cc7eb86375",
+    "dexChecks": {
+      "IdoAlipay": true,
+      "Lcom/alipay/sdk/app/PayTask;": true,
+      "ExpoSecureStore": true,
+      "ExpoWebBrowser": true,
+      "DevLauncherActivity": false
+    },
+    "hermesSha256": "51dbeeda25cc099be760a899352776cfe36d52fff6f0b6fe1edf3a348dc24e23",
+    "elf": [
+      {
+        "file": "lib/arm64-v8a/libappmodules.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libc++_shared.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libexpo-modules-core.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libfbjni.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libgifimage.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libhermestooling.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libhermesvm.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libimagepipeline.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libjsi.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libnative-filters.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libnative-imagetranscoder.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libreactnative.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libstatic-webp.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      },
+      {
+        "file": "lib/arm64-v8a/libzstd-kmp.so",
+        "minimumLoadAlignment": 16384,
+        "relro": true
+      }
+    ]
+  },
+  "signing": {
+    "verified": true,
+    "scheme": "v2",
+    "kind": "CNG Android Debug test certificate",
+    "merchantRegistrationVerified": false,
+    "certificateSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c"
+  },
+  "manifestChecks": {
+    "debuggable": false,
+    "allowBackup": false,
+    "usesCleartextTraffic": false,
+    "otaEnabled": false,
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
+      "com.fcztcx.spike.alipay.release.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.ACCESS_WIFI_STATE",
+      "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
+    ],
+    "callbackScheme": "ido-alipay-spike-release",
+    "developmentLauncherPresent": false
+  },
+  "alignment": {
+    "zipalign16KB": "passed",
+    "all14Arm64LibrariesELF16KBAndRELRO": "passed",
+    "device16KB": "not_run"
+  },
+  "publicConfiguration": {
+    "environment": "release-evidence",
+    "apiBaseUrl": null,
+    "oidcIssuer": null,
+    "oidcRegistrationVerified": false,
+    "alipay": null
+  },
+  "publicConfigurationSha256": "fad6727b0ab8c4d47beeca5e2aa4b0231c9d2219c4f27a2d2a1df7ba63e132d7",
+  "sourceFingerprints": {
+    "apps/mobile/spikes/alipay-app-sdk/modules/alipay/android/build.gradle": "102fbd18d215aa96152b3f8c9f467cd6442d03a1a35a5058849f8c83b7fa0231",
+    "apps/mobile/spikes/alipay-app-sdk/modules/alipay/android/src/main/java/com/fcztcx/spike/alipay/IdoAlipayModule.kt": "bef078afabf6ce3a88ff891a41a9056c311af3afdd5a9743e298622fd95fba09",
+    "apps/mobile/spikes/alipay-app-sdk/src/platform/payments/spikePaymentRuntime.ts": "bdfd5c1c65fb402105b1629cf7670b28832c753c28149b4d5ff750e646100df8",
+    "apps/mobile/spikes/alipay-app-sdk/scripts/windows-build-paths.init.gradle": "d364ca7273e4667c32f3a295c445f878352860f61cd84ca3ae9d3c3be892a889"
+  },
+  "logs": {
+    "module-release-final.log": "f9392db47a3994f29fcab672870fb3c9b30fb3a06916f94a18421b114fa1ed24",
+    "app-release-short-paths.log": "580fe8ca03e085c267cfc07705b4acaa80e41c453f1c148672f68275d1084880",
+    "release-badging.txt": "e29618701bf31de99fbc5215a8b5ab8edc138ba6038d7b73b8b3f432bedcd8e8",
+    "release-manifest.txt": "3e26a49866edab1426b584950c2a535e010dc469c5f0e8709a068c7ea74c4cca",
+    "release-signature.txt": "8a333bbbc68d6087974497380c0bc256b60ddb220c217dbb3055a5069856141e",
+    "release-zipalign.txt": "d3a55c59bf54f32508eba922911610336eeba9390c969b8075dc73e14666052e"
+  },
+  "regression": {
+    "contractsPassed": 951,
+    "contractsFailed": 0,
+    "spikeStrictTypes": "passed",
+    "changedSourceLint": "passed",
+    "mobileGuardrails": "passed",
+    "stagingBinding": "passed"
+  },
+  "notYetVerified": [
+    "Development APK/device",
+    "Release installation/device",
+    "dedicated signing and OIDC registration",
+    "merchant registration",
+    "SDK complete privacy/license and capture review",
+    "real payment/refund",
+    "iOS"
+  ],
+  "productionEligible": false,
+  "sources": [
+    "https://docs.expo.dev/build-reference/infrastructure/",
+    "https://developer.android.com/tools/sdkmanager",
+    "https://developer.android.com/reference/tools/gradle-api/8.3/null/com/android/build/api/dsl/Cmake",
+    "https://developer.android.com/guide/practices/page-sizes"
+  ]
+}
