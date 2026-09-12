@@ -21,6 +21,10 @@
   "uiLayoutChanged": false,
   "realDeviceAcceptanceComplete": false,
   "productionEligible": false,
-  "aiExpiryAndQuotaChangeCompleted": false,
-  "aiNote": "AI task reports old runtime restored and healthy at revision151/opened after an uncommitted expiry attempt. It is continuing the approved v2 deployment. Extension, material restoration and plus20 calls per text/image/vision are not yet evidenced complete."
+  "aiExpiryAndQuotaChangeCompleted": true,
+  "aiServerReceiptAt": "2026-09-12T13:52:00Z",
+  "aiRemainingCalls": { "text": 27, "image": 28, "vision": 28 },
+  "aiAllowancesExpireAt": "2026-09-14T12:00:00Z",
+  "aiDefaultModelRestored": true,
+  "aiNote": "Server owner confirms revision161/opened, allowance increase preserved usage, default model catalog and original PNG readback passed. Evidence copied under B36-AI-*; no client/UI/build changes. Actual phone generation and single/multi-garment try-on remain unaccepted. Existing moderation probe expires 2026-09-13T09:17:31Z and requires genuine renewal for later generation."
 }
