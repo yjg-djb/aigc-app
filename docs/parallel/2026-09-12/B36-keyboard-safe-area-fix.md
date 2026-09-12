@@ -32,3 +32,9 @@ AI 续作任务 `01a09607-712f-73b2-a7b7-dfa1b8266249` 持有生成、模特、�
 键盘修复提交为 `a1c8369f5b460f2534bca2ee2250564a2e8a988a`。随后接收 AI 任务提交 `ce3ce0768801a04408fb33f57cbf05f108bfe4ac`，在本分支合并为 `2a98bb7d0`：以 `assertNotAborted` 替代私图链路三处原生运行时缺失的 `throwIfAborted` 调用。取消时仍拒绝图片；无 reason 的原生信号映射为 REQUEST_CANCELLED，现代信号保留原 reason。
 
 已复核合并差异仅为 helper 导入及调用，保留 B36 无 btoa 编码、取消清理和图片错误处理。集成后 native-private-image-abort / ai-private-result 两文件共 52 项通过（本分支包含额外编码边界回归），移动端 TypeScript 和两项 guardrail 通过。没有新构建，也未宣称现有手机包已更新或全流程已通过。旧作品到期、视觉要求未通过及生成残留任务仍由 AI 任务继续处理，见其 AI-native-image-abort-fix.md 及只读证据。
+
+## 生成诊断补充回执
+
+已读取 AI 任务 f45d 的 `AI-generation-quality-diagnostics.md`，对应服务端诊断提交 `fbf19e243`。它将输出校验失败纳入 node_failed 事件，只记录固定失败代码及布尔/数量摘要，不降低质量标准、不将失败图片交付。负责人报告 11 项工作流/逐资产回归、ruff/mypy 通过；此提交未合入本移动端分支、未部署，不能视为生成故障已恢复。
+
+负责人查明的待办：两条旧 held 失败受不可变政策和账务约束，需事务一致的人工失败裁决路径及独立审计，现有取消接口不适用；两张旧 completed 图片过期，其中一件缺明确服装部位；coat 会话虽文字准备完成但无 generation，发送文字和右上生成仍是独立操作。后续需由 AI 任务完成合法结算、正式来源素材和生成/试穿验证，不能靠隐藏错误、猜 slot、改旧回执或重复构建宣布通过。
