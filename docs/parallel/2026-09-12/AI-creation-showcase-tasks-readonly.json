@@ -1,0 +1,149 @@
+{
+  "status": "creation-showcase-readonly",
+  "revision": 161,
+  "grant": {
+    "text": {
+      "usedCalls": 4,
+      "maximumCalls": 30,
+      "dailyUserLimit": 30,
+      "remainingCalls": 26
+    },
+    "model": {
+      "imageUsed": 2,
+      "imageLimit": 30,
+      "visionUsed": 2,
+      "visionLimit": 30,
+      "imageRemaining": 28,
+      "visionRemaining": 28
+    },
+    "status": "ai-total30-grant-v1",
+    "applied": true,
+    "auditId": "27da26e7-181f-554e-8489-0f4ce675b06b",
+    "readOnly": true,
+    "replayed": true,
+    "expiresAt": "2026-09-14T12:00:00+00:00",
+    "planSha256": "b26c525be30c0cf3a4e280d280cec5b0ec1e09bf573288ead11e4ad79a25a91a",
+    "preservedSha256": "9116ecaf1f4c47374d500d3edd64f9e23214427c0644294a6a4327616726c7e8",
+    "paidCallsByOperator": 0,
+    "moderationBudgetChanged": false
+  },
+  "inspection": {
+    "readOnly": true,
+    "tasks": [
+      {
+        "id": "3017b59a-d2b7-4ed1-b7dd-0779e20598ad",
+        "status": "failed",
+        "version": 3,
+        "errorType": "PresentationQualityError",
+        "resultKeys": null,
+        "intermediateKeys": null,
+        "trace": [
+          {
+            "event": "task_received",
+            "stage": null,
+            "node": null,
+            "status": "queued"
+          },
+          {
+            "event": "presentation_running",
+            "stage": null,
+            "node": null,
+            "status": "running"
+          },
+          {
+            "event": "presentation_failed",
+            "stage": null,
+            "node": null,
+            "status": "failed"
+          }
+        ],
+        "imageQualityPassed": null,
+        "imageVisualFlags": {
+          "reviewed": null,
+          "passed": null
+        },
+        "validationPassed": null
+      },
+      {
+        "id": "0141d7bc-5fcc-469f-8815-22b55071d484",
+        "status": "failed",
+        "version": 3,
+        "errorType": "ProductionWorkflowError",
+        "resultKeys": [
+          "intent_agent",
+          "creative_agent"
+        ],
+        "intermediateKeys": [
+          "intent_agent",
+          "creative_agent"
+        ],
+        "trace": [
+          {
+            "event": "task_received",
+            "stage": null,
+            "node": null,
+            "status": "queued"
+          },
+          {
+            "event": "workflow_started",
+            "stage": null,
+            "node": null,
+            "status": "running"
+          },
+          {
+            "event": "node_started",
+            "stage": "intent",
+            "node": null,
+            "status": "running"
+          },
+          {
+            "event": "node_completed",
+            "stage": "intent",
+            "node": "intent",
+            "status": "completed"
+          },
+          {
+            "event": "node_started",
+            "stage": "creative",
+            "node": null,
+            "status": "running"
+          },
+          {
+            "event": "node_started",
+            "stage": "image",
+            "node": null,
+            "status": "running"
+          },
+          {
+            "event": "node_completed",
+            "stage": "creative",
+            "node": "creative",
+            "status": "completed"
+          },
+          {
+            "event": "workflow_failed",
+            "stage": null,
+            "node": null,
+            "status": "failed"
+          }
+        ],
+        "imageQualityPassed": null,
+        "imageVisualFlags": {
+          "reviewed": null,
+          "passed": null
+        },
+        "validationPassed": null
+      }
+    ],
+    "model": {
+      "id": "d8f91716-536a-5625-abbc-cb78a64c033c",
+      "assetId": "8cb65758-963d-5f73-bbae-3a31efd45704",
+      "state": "available",
+      "expiresAt": "2026-09-14T12:00:00+00:00",
+      "bytes": 1839859
+    }
+  },
+  "paidCalls": 0,
+  "databaseChanged": false,
+  "servicesChanged": false
+}

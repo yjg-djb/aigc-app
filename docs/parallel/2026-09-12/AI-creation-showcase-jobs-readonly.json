@@ -1,0 +1,509 @@
+{
+  "status": "creation-showcase-readonly",
+  "revision": 161,
+  "grant": {
+    "text": {
+      "usedCalls": 4,
+      "maximumCalls": 30,
+      "dailyUserLimit": 30,
+      "remainingCalls": 26
+    },
+    "model": {
+      "imageUsed": 2,
+      "imageLimit": 30,
+      "visionUsed": 2,
+      "visionLimit": 30,
+      "imageRemaining": 28,
+      "visionRemaining": 28
+    },
+    "status": "ai-total30-grant-v1",
+    "applied": true,
+    "auditId": "27da26e7-181f-554e-8489-0f4ce675b06b",
+    "readOnly": true,
+    "replayed": true,
+    "expiresAt": "2026-09-14T12:00:00+00:00",
+    "planSha256": "b26c525be30c0cf3a4e280d280cec5b0ec1e09bf573288ead11e4ad79a25a91a",
+    "preservedSha256": "9116ecaf1f4c47374d500d3edd64f9e23214427c0644294a6a4327616726c7e8",
+    "paidCallsByOperator": 0,
+    "moderationBudgetChanged": false
+  },
+  "inspection": {
+    "readOnly": true,
+    "jobs": [
+      {
+        "id": "3a3a5e0d-d525-5435-88d0-3b7737f6cc79",
+        "kind": "product",
+        "status": "processing",
+        "error_code": null,
+        "attempt_count": 1,
+        "provider_invoked": true,
+        "created_at": "2026-09-11T05:33:28.27338+00:00",
+        "agent": "creative",
+        "reason": "AI_AGENT_UPSTREAM_FAILED",
+        "confirmed_design": false,
+        "private_result": null,
+        "credits": [
+          {
+            "status": "reserved",
+            "credits": 1,
+            "providerInvoked": false,
+            "finalStatus": null
+          }
+        ]
+      },
+      {
+        "id": "15a20538-4a28-5eb2-8365-837f8b4a4b8d",
+        "kind": "scene",
+        "status": "processing",
+        "error_code": null,
+        "attempt_count": 1,
+        "provider_invoked": true,
+        "created_at": "2026-09-10T14:03:43.747192+00:00",
+        "agent": "display",
+        "reason": "AI_AGENT_UPSTREAM_FAILED",
+        "confirmed_design": false,
+        "private_result": null,
+        "credits": [
+          {
+            "status": "reserved",
+            "credits": 1,
+            "providerInvoked": false,
+            "finalStatus": null
+          }
+        ]
+      },
+      {
+        "id": "cde2f0db-7118-5d6f-84ab-37efc22c55f9",
+        "kind": "product",
+        "status": "completed",
+        "error_code": null,
+        "attempt_count": 1,
+        "provider_invoked": true,
+        "created_at": "2026-09-10T14:02:16.849438+00:00",
+        "agent": "creative",
+        "reason": null,
+        "confirmed_design": true,
+        "private_result": {
+          "state": "active",
+          "expiresAt": "2026-09-11T14:04:36.429+00:00",
+          "bytes": 320885,
+          "pathMatches": true
+        },
+        "credits": [
+          {
+            "status": "charged",
+            "credits": 1,
+            "providerInvoked": true,
+            "finalStatus": "completed"
+          }
+        ]
+      },
+      {
+        "id": "a23cf0db-8b7c-5937-8ad4-24c33bd701fd",
+        "kind": "product",
+        "status": "completed",
+        "error_code": null,
+        "attempt_count": 1,
+        "provider_invoked": true,
+        "created_at": "2026-09-10T12:02:51.989012+00:00",
+        "agent": "creative",
+        "reason": null,
+        "confirmed_design": true,
+        "private_result": {
+          "state": "active",
+          "expiresAt": "2026-09-11T12:04:26.081+00:00",
+          "bytes": 281441,
+          "pathMatches": true
+        },
+        "credits": [
+          {
+            "status": "charged",
+            "credits": 1,
+            "providerInvoked": true,
+            "finalStatus": "completed"
+          }
+        ]
+      }
+    ],
+    "taskColumns": [
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "generation_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "user_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "project_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "confirmation_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "scope_hash",
+        "type": "text"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "idempotency_key",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "intent_json",
+        "type": "text"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "request_body",
+        "type": "text"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "request_fingerprint",
+        "type": "text"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "design_reference_expires_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "state",
+        "type": "text"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "dispatch_token",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "dispatch_attempt",
+        "type": "integer"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "dispatch_worker",
+        "type": "text"
+      },
+      {
+        "table": "ai_display_agent_submissions",
+        "column": "task_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "generation_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "user_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "project_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "agent",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "scope_hash",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "request_fingerprint",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "claim_worker",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "next_check_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "reason",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "created_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "dispatch_expires_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_agent_app_tasks",
+        "column": "undelivered_policy",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "task_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "actor_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "action",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "from_status",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "to_status",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "reason",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "idempotency_key",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "created_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "expected_task_version",
+        "type": "integer"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "result_task_version",
+        "type": "integer"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "expected_generation_status",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "expected_generation_attempt_count",
+        "type": "integer"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "result_generation_status",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "request_fingerprint",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "receipt_version",
+        "type": "smallint"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "result_generation_attempt_count",
+        "type": "integer"
+      },
+      {
+        "table": "ai_manual_task_events",
+        "column": "result_generation_updated_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "generation_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "user_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "task_type",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "source_type",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "source_id",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "title",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "priority",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "status",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "assigned_to",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "reason",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "resolution",
+        "type": "text"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "created_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "updated_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "resolved_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_manual_tasks",
+        "column": "version",
+        "type": "integer"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "generation_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "user_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "project_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "scope_hash",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "idempotency_key",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "request_body",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "request_fingerprint",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "state",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "dispatch_token",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "dispatch_attempt",
+        "type": "integer"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "dispatch_worker",
+        "type": "text"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "task_id",
+        "type": "uuid"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "created_at",
+        "type": "timestamp with time zone"
+      },
+      {
+        "table": "ai_agent_submissions",
+        "column": "updated_at",
+        "type": "timestamp with time zone"
+      }
+    ]
+  },
+  "paidCalls": 0,
+  "databaseChanged": false,
+  "servicesChanged": false
+}

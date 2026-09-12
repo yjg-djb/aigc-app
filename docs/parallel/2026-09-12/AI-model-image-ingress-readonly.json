@@ -1,0 +1,105 @@
+{
+  "status": "image-ingress-readonly",
+  "logFiles": 2,
+  "statusCounts": {},
+  "recent": [],
+  "apiEvents": [
+    {
+      "timestamp": "2026-09-12T14:00:55.673Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 5.41,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:02:14.691Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 4.95,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:02:17.398Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 4.35,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:02:18.065Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 8.27,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:02:20.357Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 6.37,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:02:28.107Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 4.1,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:02:30.319Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 7.14,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:09:08.795Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 4.13,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:09:10.084Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 5.06,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:09:11.157Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 3.77,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:13:39.892Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 5.16,
+      "code": null
+    },
+    {
+      "timestamp": "2026-09-12T14:13:41.573Z",
+      "event": "http_request_completed",
+      "path": "/api/ai/system-models",
+      "statusCode": 200,
+      "durationMs": 4.93,
+      "code": null
+    }
+  ],
+  "paidCalls": 0
+}

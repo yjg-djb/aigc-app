@@ -1,6 +1,7 @@
 import type { AgentAsset, AgentImagePreview, AgentTask, SystemModel, TaskReference } from "./types.ts";
 import { invalid, record, timestamp, uuid } from "./validation.ts";
 import { decodeSystemModel } from "./decoder.ts";
+import { assertNotAborted } from "../../../platform/network/assertNotAborted.ts";
 
 const uuidPart = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 const imagePath = new RegExp(`^/api/ai/(?:private-results/${uuidPart}/content|display-results/${uuidPart}/assets/${uuidPart}/content|system-models/${uuidPart}/content|try-on/sources/(?:work|favorite|cart)/${uuidPart}/content|try-on/person-photos/${uuidPart}/content)$`, "u");
@@ -29,7 +30,7 @@ export function createImageReader(dependencies: {
   readonly read: (path: string, signal?: AbortSignal) => Promise<AgentImagePreview>;
   readonly assertSessionBinding: () => void;
 }) {
-  function live(signal?: AbortSignal) { dependencies.assertSessionBinding(); signal?.throwIfAborted(); }
+  function live(signal?: AbortSignal) { dependencies.assertSessionBinding(); assertNotAborted(signal); }
   function asset(task: AgentTask, id: string): AgentAsset {
     const found = task.assets.find(item => item.id === id);
     if (task.state !== "completed" || !found || Date.parse(found.expiresAt) <= Date.now()) return invalid("AI_AGENT_APP_IMAGE_UNAVAILABLE");

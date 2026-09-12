@@ -1,4 +1,5 @@
 import { MobileApiError } from "./apiError.ts";
+import { assertNotAborted } from "./assertNotAborted.ts";
 
 export const PRIVATE_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 export type PrivateImageResponse = { readonly dataUri: string; readonly expiresAt: string };
@@ -31,13 +32,13 @@ export async function readPrivateImage(response: Response, signal: AbortSignal):
   const stop = () => { cancellation.pending = reader.cancel().then(() => null, error => ({ error })); };
   signal.addEventListener("abort", stop, { once: true });
   try {
-    signal.throwIfAborted();
+    assertNotAborted(signal);
     if (response.status !== 200 || !type || !["image/png", "image/jpeg", "image/webp"].includes(type) || !lengthText || !/^[1-9]\d*$/u.test(lengthText) ||
       !Number.isSafeInteger(length) || length > PRIVATE_IMAGE_MAX_BYTES || !cache?.includes("no-store") || !cache.includes("private") ||
       !expiresAt || !/^\d{4}-\d{2}-\d{2}T/u.test(expiresAt) || !Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now()) throw invalid();
     const bytes = new Uint8Array(length); let offset = 0, chunks = 0;
     while (true) {
-      const item = await reader.read(); signal.throwIfAborted(); if (item.done) break;
+      const item = await reader.read(); assertNotAborted(signal); if (item.done) break;
       if (Object.prototype.toString.call(item.value) !== "[object Uint8Array]" || ++chunks > 1024 || item.value.byteLength > length - offset) throw invalid();
       bytes.set(item.value, offset); offset += item.value.byteLength;
     }
