@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFile, cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -64,6 +65,46 @@ test('actual Expo mod compiler outputs exact main callback twice without native 
   assert.equal(first.IdoAlipayCandidateId, candidate.id);
   assert.ok(first.CFBundleURLTypes.some(t => t.CFBundleURLSchemes.includes('fcztcx')));
   assert.ok(first.CFBundleURLTypes.some(t => t.CFBundleURLSchemes.includes('fcztcx-alipay-pay')));
+});
+
+test('only the exact unnamed Expo root entry can be split into login and owned payment entries', () => {
+  const config = createConfig(env);
+  const input = IOSConfig.Scheme.setScheme(config, {});
+  assert.deepEqual(input.CFBundleURLTypes, [{ CFBundleURLSchemes: ['fcztcx', 'fcztcx-alipay-pay', 'com.fcztcx.mobile'] }]);
+  const info = configureInfoPlist(input, config);
+  assert.deepEqual(info.CFBundleURLTypes, [{ CFBundleURLSchemes: ['fcztcx', 'com.fcztcx.mobile'] },
+    { CFBundleURLName: 'ido.alipay.payment', CFBundleURLSchemes: ['fcztcx-alipay-pay'] }]);
+  assert.deepEqual(configureInfoPlist(info, config), info);
+  for (const entry of [
+    { ...input.CFBundleURLTypes[0], CFBundleURLName: 'foreign' },
+    { ...input.CFBundleURLTypes[0], CFBundleURLRole: 'Editor' },
+    { CFBundleURLSchemes: [candidate.paymentScheme] },
+    { CFBundleURLSchemes: [candidate.loginScheme, candidate.paymentScheme, 'com.foreign.app'] },
+    { CFBundleURLName: 'ido.alipay.payment', CFBundleURLSchemes: [candidate.paymentScheme, 'foreign'] },
+  ]) assert.throws(() => configureInfoPlist({ CFBundleURLTypes: [entry] }, config), /ALIPAY_CALLBACK_CONFLICT/u);
+});
+
+test('actual Expo CLI introspection completes twice with a single owned payment scheme and unchanged login', () => {
+  const introspect = () => {
+    const result = spawnSync(process.execPath, [require.resolve('expo/bin/cli'), 'config', '--type', 'introspect', '--json'], {
+      cwd: mobileRoot, env: { ...process.env, ...env, EXPO_OFFLINE: '1', EXPO_NO_TELEMETRY: '1' },
+      encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024,
+    });
+    assert.equal(result.status, 0, result.stderr || result.error?.message);
+    const config = JSON.parse(result.stdout), info = config._internal.modResults.ios.infoPlist;
+    assert.deepEqual(config.scheme, [candidate.loginScheme, candidate.paymentScheme]);
+    assert.equal(info.IdoAlipayCandidateId, candidate.id);
+    assert.equal(info.IdoAlipayCandidateProductionEligible, false);
+    assert.equal(info.IdoAlipayCallbackScheme, candidate.paymentScheme);
+    const all = info.CFBundleURLTypes.flatMap(t => t.CFBundleURLSchemes);
+    assert.equal(all.filter(s => s === candidate.paymentScheme).length, 1);
+    assert.ok(all.includes(candidate.loginScheme));
+    assert.ok(all.includes(candidate.bundleId));
+    assert.deepEqual(info.CFBundleURLTypes.find(t => t.CFBundleURLSchemes.includes(candidate.paymentScheme)),
+      { CFBundleURLName: 'ido.alipay.payment', CFBundleURLSchemes: [candidate.paymentScheme] });
+    return info;
+  };
+  assert.deepEqual(introspect(), introspect());
 });
 
 test('runtime requires matching native candidate, API and platform, with no construction side effects', async () => {
