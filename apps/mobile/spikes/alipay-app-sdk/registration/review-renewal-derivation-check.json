@@ -1,0 +1,26 @@
+{
+  "scope": "local-public-review-renewal-derivation",
+  "status": "passed",
+  "checks": [
+    "same schema images and all previous integrations",
+    "same API flags review budget and model allowances",
+    "same six image ids",
+    "one fixed probe replacement only in each API entrypoint",
+    "every public payload fingerprint matches",
+    "deterministic repeat derivation",
+    "reject changed ai-deployment-manifest.json",
+    "reject changed runtime/linux-runtime-template.json",
+    "reject changed deploy.py",
+    "reject changed operations/api-start.mjs",
+    "reject changed release/34bcd68236c945dcaa6c181b1d505867/api-start.mjs"
+  ],
+  "serverChanged": false,
+  "moderationCalls": 0,
+  "runtimeSwitchImplemented": true,
+  "freshReviewAccepted": true,
+  "manifestSha256": "02bca2304040546906373e6e9dbe0e276a06017934975ebc1580c7b0cd1a04b5",
+  "sourceSha256": "9dd8eb95856dcb7b25416c428ea9ce2df32688c8aa7d2b5451906c1c756ae477",
+  "serverChangeScope": "This receipt describes local derivation checks; see server-maintenance-result.json for subsequent server execution.",
+  "serverPreflightPassed": true,
+  "serverRecoveryReceipt": "server-maintenance-result.json"
+}

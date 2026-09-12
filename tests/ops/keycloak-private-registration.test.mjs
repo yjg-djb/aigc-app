@@ -9,9 +9,10 @@ const adminName = 'alipay-recovery-' + 'b'.repeat(24);
 const secret = 'a'.repeat(64);
 const options = { realm: 'alipay-local-rehearsal', adminName, secret };
 
-function server({ failure, preexisting = false, revocationFails = false, oldTokenFails = true } = {}) {
+function server({ failure, preexisting = false, revocationFails = false, oldTokenFails = true, targetValue } = {}) {
   let target = preexisting ? { id: targetId, clientId: 'ido-alipay-spike-release', enabled: true } : undefined;
   let revoked = false;
+  if (targetValue) target = structuredClone(targetValue);
   const events = [];
   const request = async (path, method = 'GET', data) => {
     if (path.endsWith('/token')) {
@@ -111,4 +112,27 @@ test('secret frame requires exactly one ASCII secret followed by EOF', async () 
     await assert.rejects(readSecretFrame(Readable.from([Buffer.from(value)])));
   }
   await assert.rejects(readSecretFrame(Readable.from([Buffer.concat([Buffer.alloc(64, 0xe1), Buffer.from('\n')])])));
+});
+
+test('recovery observes the confirmed configuration and only revokes, never creates or enables', async () => {
+  const fixture = server();
+  await registerPrivate({ ...options, request: fixture.request });
+  for (const enabled of [true, false]) {
+    const s = server({ targetValue: { ...fixture.target(), enabled } });
+    const receipt = await registerPrivate({ ...options, request: s.request, reconcileOnly: true });
+    assert.equal(receipt.clientRegistered, enabled);
+    assert.equal(receipt.clientSafe, true); assert.equal(receipt.adminRevoked, true);
+    assert.deepEqual(s.events, ['token', 'revoke', 'token']);
+  }
+});
+
+test('recovery accepts absent target without creating it, and rejects mismatched existing target', async () => {
+  for (const preexisting of [false, true]) {
+    const s = server({ preexisting });
+    const receipt = await registerPrivate({ ...options, request: s.request, reconcileOnly: true });
+    assert.equal(receipt.clientRegistered, false);
+    assert.equal(receipt.clientSafe, !preexisting);
+    assert.equal(receipt.adminRevoked, true);
+    assert.deepEqual(s.events, ['token', 'revoke', 'token']);
+  }
 });

@@ -1,0 +1,212 @@
+{
+  "format": "ido-alipay-server-maintenance-result-v1",
+  "status": "server-integration-restored-real-device-acceptance-pending",
+  "lastServerObservationDate": "2026-09-12",
+  "host": "ido-staging-app-01",
+  "deliverySha256": "e05e05e36b3521583d35c2f80a22e645308b540ee5b8c4f6e6c9640ec5031022",
+  "maintenanceAuthorized": true,
+  "identityBackupRestoreVerified": true,
+  "clientId": "ido-alipay-spike-release",
+  "clientRegistered": true,
+  "temporaryAdministratorRevoked": true,
+  "oldAndNewAdministratorTokensRejected": true,
+  "originalDurableIdentityRowsPreserved": true,
+  "lastDiagnosticOwnedResourcesRemoved": true,
+  "runtimeRestored": true,
+  "startupFailure": {
+    "phase": "agent-host",
+    "dependency": "saved_review_acceptance",
+    "code": "AI_SAFETY_ACCEPTANCE_REQUIRED",
+    "dependencyConfirmed": true,
+    "specificAcceptanceFailureReasonConfirmed": true,
+    "reason": "review-acceptance-older-than-24-hours",
+    "acceptanceCompletedAt": "2026-09-10T08:59:32.352321+00:00",
+    "observedDatabaseNow": "2026-09-12T08:38:31.724238+00:00",
+    "scopeMatches": true,
+    "completedAllowProbe": true,
+    "freshWithin24Hours": false,
+    "usedCalls": 4,
+    "maximumCalls": 18,
+    "resolved": true
+  },
+  "latestPublicHealthCheck": {
+    "checkedAt": "2026-09-12T09:24:15.012Z",
+    "readOnly": true,
+    "serverMutated": false,
+    "probes": [
+      {
+        "path": "/mobile-candidate/app-api/api/health",
+        "httpStatus": 200,
+        "ok": true,
+        "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+        "expectedSchemaVersion": "0119_display_try_on_candidate",
+        "paymentConfigured": true,
+        "refundConfigured": true,
+        "alipay": {
+          "configured": true,
+          "provider": "alipay",
+          "contract": "alipay-server-v1",
+          "workerReady": true,
+          "stopping": false
+        }
+      },
+      {
+        "path": "/mobile-candidate/app-api/api/health/ready",
+        "httpStatus": 200,
+        "status": "ready",
+        "ok": true,
+        "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+        "expectedSchemaVersion": "0119_display_try_on_candidate",
+        "databaseSchemaVersion": "0119_display_try_on_candidate",
+        "schemaCompatible": true,
+        "alipay": {
+          "configured": true,
+          "provider": "alipay",
+          "contract": "alipay-server-v1",
+          "workerReady": true,
+          "stopping": false
+        }
+      },
+      {
+        "path": "/mobile-candidate/app-api/api/agent-runtime/api/v1/health/ready",
+        "httpStatus": 200,
+        "status": "ok"
+      },
+      {
+        "path": "/mobile-candidate/app-api/api/account",
+        "httpStatus": 401,
+        "code": "AUTHENTICATION_REQUIRED"
+      }
+    ],
+    "oidc": {
+      "httpStatus": 200,
+      "issuerMatches": true
+    },
+    "login": {
+      "httpStatus": 200,
+      "themeMarkersPresent": true
+    },
+    "loginImage": {
+      "httpStatus": 200,
+      "contentType": "image/png",
+      "bytes": 1447803,
+      "sha256": "0d6abd2dedba0fe2af86d1f502ab4fed8c063832fb22dec7e594484a552615d8",
+      "originalImageMatches": true
+    }
+  },
+  "currentSsh": "strict-host-key-verified-connected",
+  "sshSourceInvestigation": {
+    "userConfirmedAddedSource": "20.194.222.7/32",
+    "securityGroupAndKeyUpdated": true,
+    "strictSshReconnect": "connected-to-ido-staging-app-01",
+    "windowsDirectIpv4": "116.7.2.202",
+    "windowsDirectIpv4VerifiedBy": [
+      "checkip.amazonaws.com",
+      "ipv4.icanhazip.com"
+    ],
+    "windowsDefaultInterface": "WLAN",
+    "windowsDefaultGateway": "192.168.1.1",
+    "requestedAdditionalSource": "116.7.2.202/32",
+    "additionalSourceConfirmed": true
+  },
+  "nextStep": "Resume the Alipay release-test binary integration and real-device sign-in/payment acceptance. Current review proof expires at 2026-09-13T09:17:31.405983Z; do not auto-renew or reset any allowance. AI model allowance expiry is unchanged.",
+  "realUserLoginVerified": false,
+  "realPaymentVerified": false,
+  "newBinaryBuilt": false,
+  "latestUserWorkbenchEvidence": {
+    "source": "codex-clipboard-b9a9f30d-fe90-4535-9da0-5ea9ee9177c2.png",
+    "progressRevision": 138,
+    "componentInspectionExecuted": true,
+    "passed": [
+      "database_schema",
+      "task_prices",
+      "creative_agent",
+      "display_agent",
+      "identity_keys",
+      "oss_privacy",
+      "media_schema"
+    ],
+    "failed": {
+      "component": "saved_review_acceptance",
+      "code": "AI_SAFETY_ACCEPTANCE_REQUIRED"
+    },
+    "diagnosticCleanupConfirmed": true,
+    "admissionOpened": false,
+    "apiListenersStarted": false,
+    "apiWorkersStarted": false,
+    "modelPosts": 0,
+    "moderationPosts": 0
+  },
+  "reviewRecovery": {
+    "deliverySha256": "55590ac13674a1a2ee3c99defdabb6aa643de6eb200fb664e95eef67792fda2f",
+    "publicDeliveryInstalled": true,
+    "preflight": {
+      "status": "review-recovery-preflight-passed",
+      "observation": {
+        "maxCalls": 18,
+        "count": 4,
+        "otherCount": 4,
+        "oldAccepted": true,
+        "newState": null,
+        "newAllowed": false,
+        "newFresh": false,
+        "historySha256": "8510c6b4e9c56af555a7a201c5f4b24b31c81e0b0ba92730ff80c4031234595f",
+        "budgetsSha256": "8a8f66e130f038c686b52f832d8e98a3121fd7bc96cd4ce45ae24b79e318e171"
+      },
+      "moderationPosts": 0
+    },
+    "localBoundaryTestsPassed": 11,
+    "applyExecuted": true,
+    "moderationCalls": 1,
+    "runtimeSwitched": true,
+    "approvalReview": "user-explicitly-approved-fixed-image-destination-and-one-call; execution-allowed",
+    "firstDeliverySha256": "bb8ed62f94c55dfc476202c53a8fb7e2aca1b7cdb58a67f4319484dcb8f694c4",
+    "receipt": {
+      "acceptanceId": "ad55f6671b6a88bc2646533185037baab1804bab69c021ca786ffed43f689348",
+      "decision": "allow",
+      "modelCalls": 0,
+      "moderationPosts": 1,
+      "reviewId": "01A094E8-5C08-5778-9AE0-B989071EFBA8",
+      "scopeHash": "3c7e4d1958aa685771ea9b448481a43c300eb5a790f82bc6f3eee207deeee528",
+      "status": "ai-server-review-accepted"
+    },
+    "originalAuditPreserved": true,
+    "budgetBefore": 4,
+    "budgetAfter": 5,
+    "maximumCalls": 18,
+    "proofValidity": {
+      "completedAt": "2026-09-12T09:17:31.405983+00:00",
+      "validUntil": "2026-09-13T09:17:31.405983+00:00",
+      "databaseNow": "2026-09-12T09:26:04.282715+00:00",
+      "decision": "allow"
+    },
+    "finalStage": "opened",
+    "quotaVerifierCompatibilityFixed": true,
+    "secondRunInvokedReviewHelper": false,
+    "approvedScope": {
+      "image": "ai-digital-model-v1.png",
+      "imageSha256": "079c8876216e8e504ca8630082655f565ff44ccf033b45357a0b7e4648136847",
+      "recipient": "Aliyun Green image moderation, including its temporary OSS image upload",
+      "moderationEndpoint": "https://green-cip.cn-shenzhen.aliyuncs.com",
+      "maximumAdditionalCalls": 1,
+      "existingMaximumCalls": 18,
+      "alreadyUsedCalls": 4
+    }
+  },
+  "currentRuntime": {
+    "status": "ready",
+    "revision": 1334,
+    "template": "ab9acba7d4d9a40a8c8911dac3ccc6a8d3ec8dc2bf872039560ef4fc4f9645f0",
+    "pending": null,
+    "roles": [
+      "agent",
+      "api",
+      "app-db",
+      "edge",
+      "identity",
+      "identity-db"
+    ]
+  },
+  "deploymentProgressRevision": 149,
+  "publicAlipayLoginVerified": true
+}

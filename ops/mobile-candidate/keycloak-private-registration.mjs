@@ -52,7 +52,7 @@ export function loopbackTransport(fetcher = fetch) {
 /** Failure is a public receipt, never an exception containing HTTP bodies/tokens.
  * No pre-existing target client is modified. Unknown create results require handoff.
  */
-export async function registerPrivate({ realm, adminName, secret, request, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = () => Date.now() }) {
+export async function registerPrivate({ realm, adminName, secret, request, reconcileOnly = false, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = () => Date.now() }) {
   ensure(['alipay-local-rehearsal', 'ido-candidate-34bcd68236c945dcaa6c181b1d505867'].includes(realm));
   ensure(typeof adminName === 'string' && adminName.length === 40 && /^alipay-recovery-[a-f0-9]{24}$/.test(adminName)
     && typeof secret === 'string' && secret.length === 64 && /^[a-f0-9]{64}$/.test(secret));
@@ -87,7 +87,20 @@ export async function registerPrivate({ realm, adminName, secret, request, sleep
     const admins = await authorized(`/admin/realms/master/clients?clientId=${adminName}`);
     ensure(admins.status === 200 && admins.value?.length === 1 && admins.value[0].clientId === adminName && uuid(admins.value[0].id));
     adminId = admins.value[0].id;
-    ensure((await lookup()).length === 0);
+    const existing = await lookup();
+    if (reconcileOnly) {
+      // Recovery observes configuration and revokes its administrator; never retries a create.
+      ensure(existing.length <= 1);
+      if (existing.length === 1) {
+        ensure(uuid(existing[0].id));
+        const value = await readback(existing[0].id);
+        ensure(typeof value.enabled === 'boolean');
+        exact(value, value.enabled);
+        report.clientRegistered = value.enabled;
+      }
+      report.clientSafe = true;
+    } else {
+    ensure(existing.length === 0);
     report.clientSafe = true;
     uncertainCreate = true;
     report.clientSafe = false;
@@ -102,6 +115,7 @@ export async function registerPrivate({ realm, adminName, secret, request, sleep
     ensure((await authorized(`${root}/clients/${createdId}`, 'PUT', { ...client, enabled: true })).status === 204);
     exact(await readback(createdId), true);
     report.clientRegistered = true; report.clientSafe = true;
+    }
   } catch {
     // Delete only the ID observed after this successful create, never a guessed/pre-existing ID.
     if (createdId) {
@@ -159,11 +173,12 @@ export async function registerPrivate({ realm, adminName, secret, request, sleep
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    ensure(process.argv.length === 5 && process.argv[2] === '--run-private-management');
+    ensure(process.argv.length === 5 && ['--run-private-management', '--reconcile-and-revoke'].includes(process.argv[2]));
     const secret = await readSecretFrame(process.stdin);
-    const result = await registerPrivate({ realm: process.argv[3], adminName: process.argv[4], secret, request: loopbackTransport() });
+    const result = await registerPrivate({ realm: process.argv[3], adminName: process.argv[4], secret,
+      reconcileOnly: process.argv[2] === '--reconcile-and-revoke', request: loopbackTransport() });
     process.stdout.write(`${JSON.stringify(result)}\n`);
-    process.exitCode = result.status === 'private-registration-revoked' ? 0 : 1;
+    process.exitCode = result.adminRevoked && result.clientSafe ? 0 : 1;
   } catch {
     process.stdout.write('{"status":"private-registration-stopped","handoffRequired":true}\n');
     process.exitCode = 1;
