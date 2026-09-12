@@ -1,0 +1,507 @@
+{
+  "format": "alipay-ios-sealed-input-v1",
+  "sourceCommit": "04ccd007f368308f884f49620759fbd05423036d",
+  "sourceDirectory": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\alipay-ios-20260912\\input",
+  "projectDirectory": "apps/mobile/spikes/alipay-app-sdk",
+  "projectId": "2e54de31-0c1b-4e76-ac1d-a10085bd8ac2",
+  "bundleIdentifier": "com.fcztcx.spike.alipay.release",
+  "profile": "alipay-ios-release",
+  "version": "0.1.0",
+  "buildNumber": "2",
+  "files": [
+    {
+      "path": ".easignore",
+      "bytes": 98,
+      "sha256": "6895c87224432032b67ccd03698b84627274fa723f0cb09d4576bb024fb0683c"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 98,
+      "sha256": "6895c87224432032b67ccd03698b84627274fa723f0cb09d4576bb024fb0683c"
+    },
+    {
+      "path": "apps/mobile/package.json",
+      "bytes": 1051,
+      "sha256": "91526ca5614627784d82b00462dd2ac8c4beb46def44fcf15f28f4b9b519bc74"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/app.config.mjs",
+      "bytes": 1719,
+      "sha256": "5edace7b194ede5b5c7324916c44e46c757cfd10143baf87abb61949198c0340"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/App.tsx",
+      "bytes": 6088,
+      "sha256": "65313243d4cdb316dca2737a29260d204381cc9ec7418a70398c729f150eb539"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/buildConfiguration.cjs",
+      "bytes": 1960,
+      "sha256": "04a9ae4a0e185cd3561ce58ae3afb43071c222aeaa21c19742c7f34e78d4db16"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/configuration.cjs",
+      "bytes": 2893,
+      "sha256": "19359e21a4bb36841d947ffb265f93c4d5e6d45bd56c2b43c0311eea1126080a"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/configuration.d.cts",
+      "bytes": 583,
+      "sha256": "d26522d47faec1ecb47b9d6cf5173adb2a809cf975d1d67fc11be2c1fbac9f80"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/eas.json",
+      "bytes": 386,
+      "sha256": "cceded2ff5f0d4822a8b8513b051226c8d9b0caf466de99862b2107cb5ccfd81"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/eas.project.json",
+      "bytes": 83,
+      "sha256": "7f78f60db9634ab311625f463ce59d6b366eb0bad549e3b50549667049a45f51"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/index.ts",
+      "bytes": 99,
+      "sha256": "bd5900c3419fa39727c350ce6192b2ea699a37078d2432094cc84665d5069f06"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/metro.config.cjs",
+      "bytes": 582,
+      "sha256": "116072e9855a56cc733910938b1e70340ae7fb8617b92e10a914718a473dd7b8"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/android/build.gradle",
+      "bytes": 1170,
+      "sha256": "102fbd18d215aa96152b3f8c9f467cd6442d03a1a35a5058849f8c83b7fa0231"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/android/src/main/AndroidManifest.xml",
+      "bytes": 72,
+      "sha256": "343d5be1ac17cdd45d1a2f2ddc616c509290e655869125a9422a96d88aa66066"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/android/src/main/java/com/fcztcx/spike/alipay/IdoAlipayModule.kt",
+      "bytes": 3779,
+      "sha256": "bef078afabf6ce3a88ff891a41a9056c311af3afdd5a9743e298622fd95fba09"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/expo-module.config.json",
+      "bytes": 222,
+      "sha256": "48a63ddd42c72ed58c095cb1468125555d1640449396e5b70b1197495b4c5f89"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/ios/IdoAlipay.podspec",
+      "bytes": 1395,
+      "sha256": "5a9c7c1e242dfc153bd3058cfaa4edf738b369fe8b93f52c5b629a884ca2cbb6"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/ios/IdoAlipayAppDelegateSubscriber.swift",
+      "bytes": 297,
+      "sha256": "a791f6b51100ea09af78b1cb423f6fc2a160a2431ecafc2382819bae52af23b8"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/ios/IdoAlipayHandoff.swift",
+      "bytes": 4419,
+      "sha256": "be3e2de94f059bf2ddc7572f6b8a3c60c08bbeb77d1198796e52c446cd2226fe"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/ios/IdoAlipayModule.swift",
+      "bytes": 403,
+      "sha256": "edf6045cd38cfed5453da7998f406d07e4b759783e7157672410f3f1144913ae"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/ios/verify-sdk.mjs",
+      "bytes": 1669,
+      "sha256": "770a40daeadd86a28e73f8a44730d94428397eb101de6518a5c4b84a399b8a99"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/ios-sdk-lock.json",
+      "bytes": 7591,
+      "sha256": "3d62be29fa06565b97b56a684801333a0484c2c06ac309c1678a8120410ddc32"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/modules/alipay/package.json",
+      "bytes": 162,
+      "sha256": "d2f8fc4a419e69dc64e7e0240d64f7c11c1abad1004acdb8803b1768b1ec839e"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/package.json",
+      "bytes": 1492,
+      "sha256": "c7775adaaf6920bebf820771eb69d085ba029b0b246df7bf86f9c8444fde9f3e"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/plugins/configureDebugManifests.cjs",
+      "bytes": 1291,
+      "sha256": "ab6d4000ce63bbb6f621b2a3fd85790481c53f42fbacd19b9b69689f4d819210"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/plugins/spikePolicy.cjs",
+      "bytes": 4062,
+      "sha256": "784f6fe4ff86ebcbd5f7c4d4350fd1b6dbe340854bacbd9cf19191fdce10578e"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/plugins/withAlipaySpike.cjs",
+      "bytes": 1075,
+      "sha256": "f9d0ac64d3613e9110c8fd6c8848be252185a8bf3f5a2bb7db33d14c47a2f95d"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/scripts/check-ios-build-input.mjs",
+      "bytes": 633,
+      "sha256": "2fe12619ca982639d63ebcb26ed13993e6b17bc4925567827a9fcdb9ec082e56"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/spike.public.json",
+      "bytes": 511,
+      "sha256": "a8b0f5480e145144de1299de8338d6729da760de98ca15839a529de909c737e4"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/messages.ts",
+      "bytes": 1688,
+      "sha256": "e251c0531c27f0a167d42b10580ee15cb4f66e8c73c6e7de3128086b5b4b07e2"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/PaymentPanel.tsx",
+      "bytes": 2526,
+      "sha256": "547bd360d6cba0046732d69a992c0871031171296d0f48781d297fc27f642f78"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/platform/payments/createAlipaySpikeAdapter.ts",
+      "bytes": 5548,
+      "sha256": "b0b4c8afbdcf1507355ef88ffd520d2a761dede5cfa9797fcdafb0d00535fbab"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/platform/payments/nativeBridge.ts",
+      "bytes": 308,
+      "sha256": "44a86e3e88df1e52209ff2cabeecf39e4ac1781c318f5e56e178243fb1241d63"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/platform/payments/spikePaymentRuntime.ts",
+      "bytes": 1347,
+      "sha256": "bdfd5c1c65fb402105b1629cf7670b28832c753c28149b4d5ff750e646100df8"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/platform/privacy.ts",
+      "bytes": 169,
+      "sha256": "543967009fd2fa4fd9c17ef8909fcbcd97f39aeeb6728096f9b44b51fa5fa452"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/platform/registrationCredentialStore.ts",
+      "bytes": 1131,
+      "sha256": "ddffb6b74afc0c3d4b0f63c7590b1a9afe1d419947f3ad6c53c0205eb98e9e09"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/platform/spikeRuntime.ts",
+      "bytes": 2176,
+      "sha256": "7c18444a38a392b9b75364c7807db167db747d91d224d04aec8f46a0420eed07"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/styles.ts",
+      "bytes": 1147,
+      "sha256": "2964aadfa924197365800929e4ea2eb2447ab70705d37497d6331fc9d39f4cc2"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/ui.tsx",
+      "bytes": 537,
+      "sha256": "632c2c2fd263f69b7e5ac92492b2fe80ffb3033433a196c3dd523bf67181835e"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/src/workspace.ts",
+      "bytes": 6853,
+      "sha256": "8d7ca1bab221afae8a2c4f06a0785b50625eee3ad45b4be99b18643ec59a4972"
+    },
+    {
+      "path": "apps/mobile/spikes/alipay-app-sdk/tsconfig.json",
+      "bytes": 241,
+      "sha256": "4c05bc60ff70ea218bfc167a9d105f6122de0388dc335f7093bdb71e269530b0"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/paymentStatusPresentation.ts",
+      "bytes": 6777,
+      "sha256": "12dbbbb26b848817f48acce234aac1b2f74a90d1fa85f5dcc84142a1ac3777c7"
+    },
+    {
+      "path": "apps/mobile/src/features/commerce/useOrderPaymentStatus.ts",
+      "bytes": 4949,
+      "sha256": "23db66ce01469236cff219d1781df885486bdb1007272991cd92c4d9f5d0c496"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/accountReadState.ts",
+      "bytes": 2503,
+      "sha256": "3b0803fbe16cbc408edf3f923aee41230f273a7ca363d0e4745a9f895e8bbbf8"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/credentialOperationCoordinator.ts",
+      "bytes": 2331,
+      "sha256": "b4cde1df87880ac3872631786e6ffdb01cc697fb3242b9e83816cc1bad7fbdf3"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/credentialSessionStore.ts",
+      "bytes": 7790,
+      "sha256": "2514d033f738d6211eade92c29f999c5a88c4016410277e67b1ea511add845b5"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/credentialStore.ts",
+      "bytes": 972,
+      "sha256": "3324577235cbd46abd6ed191b93e25069900377fb03a549c10e95c63e8bdd685"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/mobileOidcAdapter.ts",
+      "bytes": 22723,
+      "sha256": "1140b1ae7cae779197a4d3cf80517c856043b0c43292a713750071f89be6c285"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/mobileSessionLifecycle.ts",
+      "bytes": 1655,
+      "sha256": "f052edc94ed961ff5814e4e54fe51bbc3d9f2ab674f68373d5a78111d9137f53"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/MobileSessionProvider.tsx",
+      "bytes": 19817,
+      "sha256": "7cd31316254f60f6ca817acc13611b7e0df14ff664631a6556ac65ab4b2a6b4c"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/oidcAdapterContract.ts",
+      "bytes": 654,
+      "sha256": "96d6aa5f3932e54b88e1182ba85b3a2622e50df099fff9c3545b2a1b01c70f6d"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/oidcContract.ts",
+      "bytes": 2566,
+      "sha256": "c4a57d1d75796903803ae8d4439dd848dccb1c6646c2c2e4c4032fde9194ebd5"
+    },
+    {
+      "path": "apps/mobile/src/platform/auth/sessionContract.ts",
+      "bytes": 1216,
+      "sha256": "ebbeb6ac79da5b126a1c940afffefcc690bfbe7c122cfc9defd3dab4f8215dbf"
+    },
+    {
+      "path": "apps/mobile/src/platform/network/apiClient.ts",
+      "bytes": 20406,
+      "sha256": "1da7760b584fb1dbce146bc8b678d9f99622a49d4039ebde65303bf3ae8cfe79"
+    },
+    {
+      "path": "apps/mobile/src/platform/network/apiError.ts",
+      "bytes": 1330,
+      "sha256": "272b795cbe30cd34448482dd424a241a978de93200966d5d5e30ad36f5d6d11a"
+    },
+    {
+      "path": "apps/mobile/src/platform/network/idempotencyKey.ts",
+      "bytes": 3439,
+      "sha256": "e539e791cb53a309c42ab1a51cb60f8cba9ee1123506950d941b317f12bcf1a4"
+    },
+    {
+      "path": "apps/mobile/src/platform/network/oidcRevocation.ts",
+      "bytes": 3097,
+      "sha256": "ab1d2dea2b0170bb17c919c09c731ff035408501c51ef46e624c4b0384f71f57"
+    },
+    {
+      "path": "apps/mobile/src/platform/network/privateImageResponse.ts",
+      "bytes": 3971,
+      "sha256": "5f2aa91a99102faac954cacb8929cf9a468943286b693d85b2ae3b5635ff8c4e"
+    },
+    {
+      "path": "apps/mobile/src/platform/network/requestLifetime.ts",
+      "bytes": 2456,
+      "sha256": "351a21a4abab6536975d54845516b7462b969b58053f70e43f6f26d6e73a281d"
+    },
+    {
+      "path": "apps/mobile/src/platform/payments/alipayAppAction.ts",
+      "bytes": 435,
+      "sha256": "a52a00d1d69c5bbe3645f23fb726839f28859108bc2cbe51bb581040268ddd18"
+    },
+    {
+      "path": "apps/mobile/src/platform/payments/physicalPaymentAdapter.ts",
+      "bytes": 1838,
+      "sha256": "786508e89b5192abae969fa11c282990e4a8555faa94ef6580dacc20410402bd"
+    },
+    {
+      "path": "apps/mobile/src/platform/payments/wechatpayAppAction.ts",
+      "bytes": 516,
+      "sha256": "e0da4ffa7a285dd4baac13a30622e56f35656d5a74d23e5bc4d5adec6f9912dc"
+    },
+    {
+      "path": "apps/mobile/src/platform/runtime/capabilityResult.ts",
+      "bytes": 479,
+      "sha256": "79e0c45b64bd2211cbfcf2969b90fd47f2d4069f19ef7667d416e842321706ad"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountEditingPolicy.ts",
+      "bytes": 888,
+      "sha256": "5858c2241e17633bb4678b4cd24225e74910ea8878e25782f414996adcd0289d"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountRights.ts",
+      "bytes": 4157,
+      "sha256": "fc68b3f38eb4e0edb6ef60ae5f8d601d1d76095da7bc1ea278c0a0796229e875"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountSessionRepository.ts",
+      "bytes": 13174,
+      "sha256": "9db1d681c8426d6c41c3be80c6c4c9d590300e6ec0639fb6b183168034da662d"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/accountWriteScope.ts",
+      "bytes": 2405,
+      "sha256": "39b28826b3b67ac53c0a0da09d9c5f7a721cf27ccecb7e44726e777a9546c81a"
+    },
+    {
+      "path": "apps/mobile/src/shared/account/mobileAccountSessionRepository.ts",
+      "bytes": 351,
+      "sha256": "0a35af928e514f65658a63db0b08f52fda62d472e395af173c64ebfa3f9855c5"
+    },
+    {
+      "path": "apps/mobile/src/shared/ai/agentClient/decoder.ts",
+      "bytes": 7978,
+      "sha256": "ab13938a091e1d2a8a261916280248e90d9ee1c1c8e151f0759a1949292f5daf"
+    },
+    {
+      "path": "apps/mobile/src/shared/ai/agentClient/images.ts",
+      "bytes": 4145,
+      "sha256": "f6d6aeb9135e7db72f83c46546812c16a0d8c91378ef09254b7240b93b4d4e3c"
+    },
+    {
+      "path": "apps/mobile/src/shared/ai/agentClient/tryOn.ts",
+      "bytes": 3720,
+      "sha256": "d4d6a864167aacb4c2742adbd2daa26ed1bf80f4ecaf17bf6b6b30d6de19c85e"
+    },
+    {
+      "path": "apps/mobile/src/shared/ai/agentClient/types.ts",
+      "bytes": 4559,
+      "sha256": "60864e88a35cf1181b5d60a95c3f898ff1601cd553865957140ba22cf0afaa18"
+    },
+    {
+      "path": "apps/mobile/src/shared/ai/agentClient/validation.ts",
+      "bytes": 3054,
+      "sha256": "5b7a562398955736052d9a05939856db00c323bb4bb566643808b3849b0aff7c"
+    },
+    {
+      "path": "apps/mobile/src/shared/api/mobileApi.ts",
+      "bytes": 1828,
+      "sha256": "f7a46c94a986fcac4b51e997aa0d0a65b9b607f1ea12a3a40d50384c2b4fe30c"
+    },
+    {
+      "path": "apps/mobile/src/shared/api/publicAssetUrl.ts",
+      "bytes": 1822,
+      "sha256": "aa52e1a3eb1f10f6f99a20b7235393379d3e1cbf3e877cd19e24cd154f3deab6"
+    },
+    {
+      "path": "apps/mobile/src/shared/api/runtimeCompatibility.ts",
+      "bytes": 1122,
+      "sha256": "81d41f849c03a0e96fbe84f0945d25909769b85906d4b4d6a9fc4c919b021bcd"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/commerceDecoder.ts",
+      "bytes": 15550,
+      "sha256": "90049a25bb919508059301a190aea452ada137aba0ca93dd22533ec0c49c7f94"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/commerceRepository.ts",
+      "bytes": 20474,
+      "sha256": "3c9334dc7988b6d46efcd76ae4a7eec6e2d80b706cc06fe7e664bd6ca253358c"
+    },
+    {
+      "path": "apps/mobile/src/shared/commerce/commerceTypes.ts",
+      "bytes": 5610,
+      "sha256": "32e85df17913c40c53f2b9ebefb08b39f0c79a29caacf69f5be951645c05063b"
+    },
+    {
+      "path": "apps/mobile/src/shared/config/mobileRuntime.ts",
+      "bytes": 2441,
+      "sha256": "11b41116fd37f51b6b58cbca05407f8a6f65671cef1af145bfff4b470ae4bf3c"
+    },
+    {
+      "path": "apps/mobile/src/shared/messages/zh-CN.ts",
+      "bytes": 30262,
+      "sha256": "819fa659e6c463a736c169b55a2c10e3e0d2fe58b08ffc135f93026054a6a75e"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/alipayActionDecoder.ts",
+      "bytes": 5998,
+      "sha256": "366360ecc54927dae3135b015965be11ec3f33947776b95a5d8c085e7217322e"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/alipayActionRepository.ts",
+      "bytes": 5615,
+      "sha256": "c6947bd8565083777b629c57ba830d618696d3dfc6ce242f4cfe3d464b54a8bf"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentConfirmationController.ts",
+      "bytes": 21562,
+      "sha256": "ceac082a50716e3b6a1f8209d03b31415a48e0c4e5ab55b502660a258302cc72"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentConfirmationState.ts",
+      "bytes": 4353,
+      "sha256": "e1dd7043eb4d29adf6fa1a852790058d48694ee605a05592efe9b2df54e76d54"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentDecoder.ts",
+      "bytes": 6071,
+      "sha256": "4e6fb750a1700504cd69240a2cda87cbfe5c87fa07a270709038bab54819072c"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentRecoveryOwner.ts",
+      "bytes": 1251,
+      "sha256": "7e0fe94a923b45456c074a60cc82da3b198332ad6fb68dfd44ff23e6e594010e"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentRepository.ts",
+      "bytes": 6812,
+      "sha256": "c7e7861d7e4775c143615d74dcb2942a87237e6c3ea72159ec60735001e42e16"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentRuntime.ts",
+      "bytes": 3183,
+      "sha256": "e7579c0d8363fb2eca95ca51512161110ec495b7afa80836a697f25ea2dc554a"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/paymentTypes.ts",
+      "bytes": 1685,
+      "sha256": "3c03aac17b655dc35d593e471894b8a98b4cc1299897a335bdf2a225a37903e4"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/wechatpayActionDecoder.ts",
+      "bytes": 3929,
+      "sha256": "4d925e8ae806cc5fb764d61b57c6aec98bd5019125902871a9b41b1c082be4b8"
+    },
+    {
+      "path": "apps/mobile/src/shared/payments/wechatpayActionRepository.ts",
+      "bytes": 4910,
+      "sha256": "37d5d3d2d7d51007a3678c42b440195e21571646d0975ed5333584ebd5140964"
+    },
+    {
+      "path": "apps/mobile/src/shared/theme/tokens.ts",
+      "bytes": 3541,
+      "sha256": "139d8a03c14083b004fd9e20a3d6cf584d8abbf22bb93a43605e38ed86c7e7ac"
+    },
+    {
+      "path": "apps/mobile/tsconfig.json",
+      "bytes": 261,
+      "sha256": "a5c266869e448f6ba86c9663547ef9dbfc491d3d214617eeda04a6a9112740c0"
+    },
+    {
+      "path": "package.json",
+      "bytes": 421,
+      "sha256": "b72226a5b0c85c763a60f7b6343c36cd3dc04dd9d90c904e1771c584ebb8830a"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "bytes": 166236,
+      "sha256": "e94d825f089f7059bbad798ef958f6801d3f563fb1a5ec7068bbbe8b235fb5ce"
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "bytes": 235,
+      "sha256": "a073257202c44f6e68dca8692db542f56c4f0933ebca1e837276837361d3eae0"
+    }
+  ],
+  "fileCount": 97,
+  "totalBytes": 541077,
+  "publicConfigChanges": [
+    "spike.public.json: verified OIDC and merchant for user-operated payment",
+    "eas.project.json: verified isolated project"
+  ],
+  "approval": "User 2026-09-12: 按交接文件继续，先构建支付宝真机验收包，验收后再推进整体体验包。",
+  "paymentByAgentAuthorized": false,
+  "buildsStarted": 0
+}

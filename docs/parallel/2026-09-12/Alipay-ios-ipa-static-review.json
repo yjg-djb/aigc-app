@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-09-12T10:26:14.705099+00:00",
+  "buildId": "1618dccd-f2af-4d7a-8770-cbd83956c0a8",
+  "bytes": 7757309,
+  "sha256": "709caf8cc15cbd5438e5bac87c3b7ea957c57e7b5ceeaa5e5755dfaad23dc159",
+  "installed": false,
+  "realLoginVerified": false,
+  "realPaymentVerified": false,
+  "macosCodesignVerified": false,
+  "appleTrustChainAndRevocationVerified": false,
+  "bundle": {
+    "CFBundleIdentifier": "com.fcztcx.spike.alipay.release",
+    "CFBundleDisplayName": "IDO 支付验收",
+    "CFBundleVersion": "2",
+    "CFBundleShortVersionString": "0.1.0",
+    "MinimumOSVersion": "16.4"
+  },
+  "urlSchemes": [
+    "ido-alipay-spike-release",
+    "com.fcztcx.spike.alipay.release",
+    "exp+ido-alipay-spike-release",
+    "ido-alipay-spike-release-pay"
+  ],
+  "httpsOnlyAtsVerified": true,
+  "profile": {
+    "uuid": "cccb3773-c097-4fea-963b-fc1ad74a229c",
+    "sha256": "b481dc838e74fba167d84cbe54709eff568a15e52f05672a0c88b16d0b3e51b5",
+    "deviceCount": 1,
+    "existingIphoneMatches": true,
+    "cmsSignatureValid": true,
+    "expiresAt": "2027-08-18T03:18:10",
+    "certificateSha256": "d80d8eb4c715c65475e5f00863d103a087d8f34fb89e55afa732730985d3e2df"
+  },
+  "hermes": {
+    "bytes": 1831885,
+    "sha256": "dd6d9ab8679a926e4b724dc5c2e97284396f017c7c48693fa4fbff68b218565a",
+    "version": 98,
+    "bindingStringsPresent": true,
+    "runtimeExecutionVerified": false
+  },
+  "alipayNativeSymbolsPresent": true,
+  "alipayResources": [
+    "Payload/IDO.app/AlipaySDK.bundle/"
+  ],
+  "status": "static-inspection-passed-device-acceptance-pending"
+}

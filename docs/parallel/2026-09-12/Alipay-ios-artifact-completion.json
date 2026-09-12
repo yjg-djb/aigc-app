@@ -1,0 +1,35 @@
+{
+  "status": "ipa-built-device-acceptance-pending",
+  "downloadedAt": "2026-09-12T10:25:34.092Z",
+  "buildId": "1618dccd-f2af-4d7a-8770-cbd83956c0a8",
+  "projectId": "2e54de31-0c1b-4e76-ac1d-a10085bd8ac2",
+  "platform": "IOS",
+  "profile": "alipay-ios-release",
+  "version": "0.1.0",
+  "buildNumber": "2",
+  "sourceCommit": "04ccd007f368308f884f49620759fbd05423036d",
+  "bytes": 7757309,
+  "sha256": "709caf8cc15cbd5438e5bac87c3b7ea957c57e7b5ceeaa5e5755dfaad23dc159",
+  "path": "C:\\Users\\pp\\.codex\\worktrees\\f53f\\app-ui-opt\\.tmp\\alipay-ios-20260912\\ido-alipay-acceptance-0.1.0-2.ipa",
+  "artifactUrl": "https://expo.dev/artifacts/eas/lIU1hfAyo3YVghj3_IKKo9vgLAOGDHdwgy8fOiS5xDE.ipa",
+  "cloudStatus": "FINISHED",
+  "completedAt": "2026-09-12T10:24:23.442Z",
+  "installationPage": "https://expo.dev/accounts/ido_pp/projects/ido-alipay-spike-release/builds/1618dccd-f2af-4d7a-8770-cbd83956c0a8",
+  "sourceManifestSha256": "0e01b29783eaa998b3ce24dc3dcd623530d06dcfc1059b24f4cb22089862167f",
+  "newCloudBuildCount": 1,
+  "existingDeviceMatches": true,
+  "staticInspectionPassed": true,
+  "mainUiChanged": false,
+  "mainSdkApproved": false,
+  "appInstalled": false,
+  "realLoginVerified": false,
+  "realPaymentVerified": false,
+  "expoDoctor": {
+    "passed": 19,
+    "total": 21,
+    "pending": [
+      "Metro custom resolver paths",
+      "newer patch versions"
+    ]
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "checkedAt": "2026-09-12T10:26:17.654Z",
+  "results": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "ok": true,
+      "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+      "expectedSchemaVersion": "0119_display_try_on_candidate",
+      "paymentConfigured": true,
+      "alipay": {
+        "configured": true,
+        "provider": "alipay",
+        "contract": "alipay-server-v1",
+        "workerReady": true,
+        "stopping": false
+      }
+    },
+    {
+      "path": "/api/health/ready",
+      "status": 200,
+      "ok": true,
+      "releaseSha": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+      "databaseSchemaVersion": "0119_display_try_on_candidate",
+      "expectedSchemaVersion": "0119_display_try_on_candidate",
+      "alipay": {
+        "configured": true,
+        "provider": "alipay",
+        "contract": "alipay-server-v1",
+        "workerReady": true,
+        "stopping": false
+      }
+    },
+    {
+      "path": "/api/account",
+      "status": 401,
+      "code": "AUTHENTICATION_REQUIRED"
+    }
+  ],
+  "eas": {
+    "app": {
+      "byFullName": {
+        "id": "2e54de31-0c1b-4e76-ac1d-a10085bd8ac2",
+        "iosAppCredentials": [
+          {
+            "id": "f40c2c5f-bfac-4e0f-9a36-cb2fe4cb015c",
+            "app": {
+              "id": "2e54de31-0c1b-4e76-ac1d-a10085bd8ac2",
+              "__typename": "App"
+            },
+            "appleTeam": {
+              "id": "98b46bfb-08c4-4e5d-a8bd-bedb810abfc9",
+              "appleTeamIdentifier": "MGYGWUY59K",
+              "__typename": "AppleTeam"
+            },
+            "appleAppIdentifier": {
+              "id": "794de908-ef95-46b4-a57b-a29ea2b618b6",
+              "bundleIdentifier": "com.fcztcx.spike.alipay.release",
+              "__typename": "AppleAppIdentifier"
+            },
+            "iosAppBuildCredentialsList": [
+              {
+                "id": "b8f04365-b8c4-4a67-a5f0-02f6e690f142",
+                "iosDistributionType": "AD_HOC",
+                "distributionCertificate": {
+                  "id": "0eb37d46-bb00-423e-8741-1f2dd7d811ad",
+                  "serialNumber": "5124298A73CDDE2819C98B3490FCE67",
+                  "developerPortalIdentifier": "ST9A6B7KK5",
+                  "validityNotBefore": "2026-08-18T03:18:11.000Z",
+                  "validityNotAfter": "2027-08-18T03:18:10.000Z",
+                  "appleTeam": {
+                    "id": "98b46bfb-08c4-4e5d-a8bd-bedb810abfc9",
+                    "appleTeamIdentifier": "MGYGWUY59K",
+                    "__typename": "AppleTeam"
+                  },
+                  "__typename": "AppleDistributionCertificate"
+                },
+                "provisioningProfile": {
+                  "id": "fb7be4d6-bf4e-40de-8862-fae3e1ca0cfe",
+                  "developerPortalIdentifier": null,
+                  "status": "active",
+                  "expiration": "2027-08-18T03:18:10.000Z",
+                  "appleTeam": {
+                    "id": "98b46bfb-08c4-4e5d-a8bd-bedb810abfc9",
+                    "appleTeamIdentifier": "MGYGWUY59K",
+                    "__typename": "AppleTeam"
+                  },
+                  "appleDevices": [
+                    {
+                      "id": "4f51dd9c-d3d7-489d-8bf1-46df5373da7e",
+                      "enabled": true,
+                      "__typename": "AppleDevice",
+                      "identifierSuffix": "F0201E"
+                    }
+                  ],
+                  "__typename": "AppleProvisioningProfile"
+                },
+                "__typename": "IosAppBuildCredentials"
+              }
+            ],
+            "__typename": "IosAppCredentials"
+          }
+        ],
+        "__typename": "App"
+      },
+      "__typename": "AppQuery"
+    }
+  },
+  "login": {
+    "status": 200,
+    "formPresent": true
+  },
+  "onlyExistingDevice": true
+}
