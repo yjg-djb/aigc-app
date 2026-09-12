@@ -9,7 +9,7 @@ const repository = path.resolve(__dirname, "..");
 const fixed = Object.freeze({
   projectId: "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
   manifest: "docs/parallel/2026-09-12/B35-mobile-upload-manifest.json",
-  manifestSha256: "NOT_YET_SEALED",
+  manifestSha256: "ec19b05892cfa178714cf62153a40c6c3dd24c6c089e0e127728bb800e841f2f",
   node: "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
 });
 const candidateEnvironment = Object.freeze({
