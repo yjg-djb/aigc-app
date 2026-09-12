@@ -3893,7 +3893,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   const paymentCard = await readFile(new URL("../src/features/commerce/OrderPaymentStatusCard.tsx", import.meta.url), "utf8");
   const paymentHook = await readFile(new URL("../src/features/commerce/useOrderPaymentStatus.ts", import.meta.url), "utf8");
   assert.match(paymentCard, /disabled=\{!wechat\.canBegin\}/);
-  assert.match(paymentCard, /disabled=\{!alipay\.canBegin\}/);
+  assert.match(paymentCard, /disabled=\{!alipay\.canBegin \|\| Boolean\(consent\?\.enabled && !consent\.accepted\)\}/);
   assert.match(paymentHook, /createPaymentConfirmationController/);
   assert.doesNotMatch(`${paymentCard}\n${paymentHook}`, /\.checkProvider\(|\bfetch\s*\(/);
   assert.doesNotMatch(orderDetail, /demoOrders|DemoCatalogProduct|本地演示订单|预计到达/);
@@ -4209,7 +4209,7 @@ test("routes approved OIDC and SecureStore only through the platform adapter and
   assert.doesNotMatch(account, /expo-auth-session|expo-secure-store|expo-web-browser/);
   assert.match(app, /<MobileSessionProvider><ConsumerSessionNavigation \/><\/MobileSessionProvider>/);
   assert.match(app, /const owner = session\.operation === "sign-out" \? "signing-out" : session\.sessionBinding/);
-  assert.match(app, /<PaymentSessionProvider key=\{owner \?\? "anonymous"\} binding=\{paymentRecoveryBinding\(session\)\}>\s*<ConsumerApp\b[^>]*\/>\s*<\/PaymentSessionProvider>/);
+  assert.match(app, /<AlipayCandidateSessionProvider key=\{owner \?\? "anonymous"\} binding=\{paymentRecoveryBinding\(session\)\}>\s*<ConsumerApp\b[^>]*\/>\s*<\/AlipayCandidateSessionProvider>/);
   assert.match(apiClient, /response\.headers\.get\("X-Request-Id"\)/);
   assert.match(apiClient, /response\.headers\.get\("X-Trace-Id"\)/);
   assert.match(mobileApi, /requestWithMetadata/);

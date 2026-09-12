@@ -3,6 +3,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners } from "./native-test-boundary";
 import type { useMobileSession } from "../src/platform/auth/MobileSessionProvider";
+vi.mock("../src/platform/payments/mainAlipayBridge.ts", () => ({ mainAlipayBridge: null }));
 
 type SessionFixture = ReturnType<typeof useMobileSession>;
 const harness = vi.hoisted(() => {
@@ -54,7 +55,8 @@ vi.mock("expo-secure-store", () => ({
   setItemAsync: async (key: string, value: string) => { await harness.writeGate; harness.data.set(key, value); },
   deleteItemAsync: async (key: string) => { harness.data.delete(key); },
 }));
-vi.mock("../src/shared/api/mobileApi", () => ({ registerPrivateImageTransport: () => undefined }));
+vi.mock("../src/shared/api/mobileApi", () => ({ registerPrivateImageTransport: () => undefined,
+  mobileApi: { request() { throw new Error("Navigation test must not request payment"); }, requestWithMetadata() { throw new Error("Navigation test must not create payment"); } } }));
 vi.mock("../src/platform/network/privateImageFetch", () => ({ privateImageFetch: () => undefined }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
 vi.mock("../src/features/create/CreateScreen", () => ({ CreateScreen: stub("create") }));

@@ -1,6 +1,6 @@
 # 支付宝主包绑定与接入交接
 
-2026-09-12 19:25。实现基线 6a4d2d9cc9acb46e217ff7ed02f3d6ebbfb6a7ae；可精确 cherry-pick 的代码提交为 `f0ea071fe1931461b57fe5bdcddc7a3b6d318b46`（五个代码/测试文件）。共享 Alipay-only runtime 工厂已经实现，主包原生候选尚未实现和启用。本次不启动构建。
+2026-09-12 20:01 更新。实现基线 6a4d2d9cc9acb46e217ff7ed02f3d6ebbfb6a7ae；共享 runtime 提交 `f0ea071fe1931461b57fe5bdcddc7a3b6d318b46` 和前期交接 `eef2afea2a118a55080d37821c0b6ef707c92be7` 已由真机优化窗口接收。ADR-0005 的单次主 App iPhone 内部候选例外已由用户明确接受；主包接入源码现已实现，验证见文末。本任务不启动构建。
 
 ## 配置差异
 
@@ -11,8 +11,8 @@
 | EAS project | 2e54de31-0c1b-4e76-ac1d-a10085bd8ac2 | e7b675bc-a14b-4ff1-9f91-4cfaf08562d3（app.config.mjs） |
 | 登录 client | ido-alipay-spike-release | ido-mobile（已有） |
 | 登录 callback | ido-alipay-spike-release://oauth/callback | fcztcx://oauth/callback（已有） |
-| 支付 scheme | ido-alipay-spike-release-pay | fcztcx-alipay-pay（拟议、未登记入主包） |
-| 原生 SDK | AlipaySDK-iOS 15.8.30 | 同一固定版本与 ios-sdk-lock 哈希（拟议） |
+| 支付 scheme | ido-alipay-spike-release-pay | fcztcx-alipay-pay（已由候选 config/plugin 配置，待新包） |
+| 原生 SDK | AlipaySDK-iOS 15.8.30 | 同一固定版本与 ios-sdk-lock 哈希（源码已锁定，待 Archive） |
 
 19:25:20 CST 对指定 staging realm 的只读 SQL 验证：两个登录 client 均 enabled/publicClient/standardFlowEnabled=true，directAccessGrantsEnabled=false，redirectUris 各仅包含表中精确地址。没有读取 client secret、用户、手机号或令牌，也没有修改服务器。这证明公开客户端和回调存在；新包完整登录生命周期仍须验收。
 
@@ -22,21 +22,21 @@
 
 Apple 门户主 App ID 与已安装主包不证明支付宝商户门户的主 Bundle ID 绑定已验证；目前没有该门户的主包绑定证据。独立包唤起不能替代主包绑定验收。
 
-## 代码边界与实施顺序
+## 已完成的接入
 
-1. 先审核 ADR-0005 的受限候选提案。当前 registry 的 alipay-app-sdk 为 spike-required；未经接受不能安装主包原生模块。提案不是 approved 的替代填写。
-2. 批准后由接入 owner 为精确候选范围实现门禁。原生源以独立包 `modules/alipay/ios` 三个 Swift 文件、podspec、verify-sdk.mjs、ios-sdk-lock.json 为基础，但不得直接引用整个 spike。当前 Swift `scheme` switch 和 `plugins/spikePolicy.cjs` 显式拒绝 com.fcztcx.mobile，必须用独立、受审查的主候选配置替换；不得把所有 Bundle ID 放行。SDK/Expo/RN 版本不升级。
-3. 主模块生命周期由 Expo AppDelegate subscriber 表达。通过 config plugin 输出独立 payment CFBundleURLTypes / IdoAlipayCallbackScheme、alipay/alipays 查询 scheme；不改生成的 ios/Android 工程。保留登录 scheme 与已有安全配置。
-4. `src/platform/payments` 承接 typed native bridge 与会话/隐私门槛；可复用独立包 createAlipaySpikeAdapter 的校验语义，但主包不能 import spikes。默认物理支付 adapter 继续不可用，只有匹配的 iOS 内部配置装配真实 adapter。
-5. 将 `createAlipayPaymentRuntime` 注入现有订单详情与 payment recovery owner。使用统一 authenticated client、相同 sessionBinding，不创建第二套账号/订单状态。原订单详情中的支付宝按钮接入真实 begin；微信不启用。隐私说明/同意沿用订单页区块或现有隐私机制，不新增测试子页。
-6. 配置失败应阻断候选构建或明确 unavailable；不能点击后才发现误绑定。候选负向测试至少覆盖 production/Android/过期/错误 Bundle ID/错误 scheme/错误商户回调/隐私拒绝/账号切换。最终 clean prebuild、Archive 与真机安装由统一窗口执行并审查。
+1. registry 保持 spike-required，附上已接受 ADR-0005 和精确候选清单。候选 ID 为 alipay-ios-internal-20260912-v1，2026-09-19T00:00:00.000Z 到期；源码路径/哈希、配置、Podspec、原生和 runtime 各自校验范围。单次云构建由 owner 的外部守卫约束。
+2. `apps/mobile/modules/alipay` 为独立、仅 Apple 平台的 owned module，固定 SDK 15.8.30。没有导入 spike、升级依赖或修改生成工程。原生仅认主 Bundle、精确回跳 scheme、候选 ID、staging 与期限；保留前台/隐私/单 pending、重复回跳去重以及只返回观察结果的行为。
+3. 候选 app.config 的 scheme 精确为 `["fcztcx", "fcztcx-alipay-pay"]`，以保留 Expo Scheme mod 输出的两个地址。plugin 设置 Info.plist 和严格 ATS；仅原生 subscriber 处理支付回跳，消费者路由不将它误判为非法商品链接。
+4. platform 中的 typed adapter 使用同一个 authenticated client、会话绑定和 PaymentSessionProvider；同意状态只在当前账号内存中保存，账号替换清空。构造 runtime 不发网络请求、不初始化支付宝 SDK。缺少 native candidate、环境不匹配或期限到达均不可发起支付。
+5. 现有订单详情按钮连接真实 begin，隐私说明和同意勾选放在原支付卡片；不新增页面。Checkout 保持原流程，只在候选环境使用正确的提交确认文案。微信仍关闭。钱包返回后重新读取服务端，6001/9000 都不会被当成已到账。
+6. 最终真实 Expo prebuild/Archive、Hermes 和新主包真机验收由统一窗口执行，源码测试不能替代它们。
 
-## 现有改动及验证
+## 验证与构建交付
 
-新增 `createAlipayPaymentRuntime` 仅提供单支付宝装配、精确 API callback 绑定、冻结公开商户配置。关闭时不访问依赖；没有原生准入、没有主 App 启用、没有网络请求或付款副作用。独立包 runtime 改为复用该装配。
+本次实现已通过：候选配置和 adapter Node 30 项；完整 mobile-contracts；全部页面 TSX 26 文件 210 项；mobile guardrail 单测 40 项；主包 TypeScript；默认 public config；staging build binding。lint 无本次新增错误，App.tsx 原有登录导航 effect warning 保留。UI 测试替换原生和网络边界，使用合成签名材料，没有触发网络付款。
 
-文件：apps/mobile/src/shared/payments/paymentRuntime.ts；apps/mobile/scripts/alipay-runtime.test.mjs；apps/mobile/scripts/mobile-contracts.test.mjs；apps/mobile/spikes/alipay-app-sdk/src/platform/payments/spikePaymentRuntime.ts；apps/mobile/spikes/alipay-app-sdk/tests/runtime-assembly.test.mjs。
+新增 package 验证命令 `pnpm --dir apps/mobile test:alipay-main-candidate` 已接入该包 verify。源码审核清单对 UTF-8 文本规范化 LF 后计算 SHA-256；SDK 二进制继续使用原始字节哈希。负向测试证明改动 Swift 源或添加 Android 实现后不能获得准入。
 
-已验证：相关 Node 217 项，服务端/runtime Vitest 合计 323 项，主包和 spike TypeScript，mobile guardrails、staging build binding、改动文件 lint；19:23 完整 mobile-contracts.test.mjs 再通过。没有新 IPA，没有把合成 native 测试当成实机。订单与收银台证据见 alipay-unpaid-device-acceptance.json。
+独立包订单与收银台证据见 alipay-unpaid-device-acceptance.json。没有新 IPA、没有真实付款，主包实际收银台和到账状态尚未验收。既有 ¥1400 订单已超过其 19:39 到期时间，不能拿旧签名重复唤起；新包验收时先读取服务端状态，再由用户按原购物流程选择可支付订单。
 
-主包构建 owner：真机优化窗口。本任务只交付精确代码提交、证据及提案。用户新提出的一次统一构建不由本任务消耗；如提案所需范围接受未被会话授权覆盖，应由 owner 就 ADR-0005 的具体范围一次说明并确认，不重复索取已给出的构建授权。
+主包构建 owner：真机优化窗口 01a0849e-ddb6-7fa0-8456-6a6ae156bfc5。候选和单次构建已获明确授权，无需重复确认；本任务交付精确源码提交，owner 在最终合并提交上封存并执行。三键、配置与二进制核验约定见 Alipay-main-build-owner-contract.md。

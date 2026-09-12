@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useAlipayConsent } from "../../platform/payments/useAlipayConsent.ts";
 import type { CommerceReadFailure, CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
 import type { CommerceAddress, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -92,6 +93,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
   readonly sessionBinding: string | null;
 }) {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const alipayCandidate = useAlipayConsent();
   const [selectedPriceVersionIds, setSelectedPriceVersionIds] = useState<ReadonlySet<string>>(() => new Set());
   const [cartVersionSelected, setCartVersionSelected] = useState(false);
   const [pendingPaymentAcknowledged, setPendingPaymentAcknowledged] = useState(false);
@@ -182,7 +184,7 @@ function CheckoutSessionContent({ addresses, authenticate, cart, onBack, onOpenO
             style={({ pressed }) => [styles.acknowledgement, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
           >
             <View style={[styles.checkbox, pendingPaymentAcknowledged && styles.checkboxChecked]}><Text style={[styles.checkboxText, pendingPaymentAcknowledged && styles.checkboxTextChecked]}>{pendingPaymentAcknowledged ? "已确认" : "未确认"}</Text></View>
-            <Text style={styles.acknowledgementText}>我已确认订单信息，支付暂未开放。</Text>
+            <Text style={styles.acknowledgementText}>{alipayCandidate?.enabled ? zhCN.paymentStatus.checkoutCandidateAcknowledgement : zhCN.paymentStatus.checkoutClosedAcknowledgement}</Text>
           </Pressable>
         ) : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={onRefreshAuthority} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.refreshText}>重新读取地址与购物车</Text></Pressable>

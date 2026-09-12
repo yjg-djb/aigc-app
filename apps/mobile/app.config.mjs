@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+const { candidateForBuild } = createRequire(import.meta.url)("./config/alipay-main-candidate.cjs");
 const ENVIRONMENTS = new Set(["development", "staging", "production"]);
 const IOS_IDENTIFIER = /^[A-Za-z][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)+$/;
 const ANDROID_IDENTIFIER = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
@@ -24,6 +26,8 @@ export function createConfig(environment = process.env) {
   const developmentClientEnabled = String(environment.MOBILE_DEVELOPMENT_CLIENT || "false").trim() === "true";
   const plugins = [["expo-secure-store", { configureAndroidBackup: true }]];
   if (developmentClientEnabled) plugins.unshift("expo-dev-client");
+  const alipayCandidate = candidateForBuild(environment);
+  if (alipayCandidate) plugins.push("./plugins/withAlipayMainCandidate.cjs");
 
   return {
     name: "AI 个性化平台",
@@ -31,14 +35,15 @@ export function createConfig(environment = process.env) {
     owner: "ido_pp",
     version: "0.1.0",
     icon: "./assets/ido-app-icon-v1.png",
-    scheme,
+    scheme: alipayCandidate ? [scheme, alipayCandidate.paymentScheme] : scheme,
     orientation: "portrait",
-    platforms: ["ios", "android"],
+    platforms: alipayCandidate ? ["ios"] : ["ios", "android"],
     newArchEnabled: true,
     jsEngine: "hermes",
     updates: { enabled: false },
     ios: {
       bundleIdentifier,
+      ...(alipayCandidate ? { appleTeamId: alipayCandidate.teamId } : {}),
       buildNumber: "1",
       supportsTablet: false,
       infoPlist: { ITSAppUsesNonExemptEncryption: false },
@@ -50,6 +55,7 @@ export function createConfig(environment = process.env) {
     plugins,
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
+      ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: false, expiresAt: alipayCandidate.expiresAt } } : {}),
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",

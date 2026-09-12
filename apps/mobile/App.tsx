@@ -12,7 +12,8 @@ import { LoginRedirectContext } from "./src/platform/navigation/LoginRedirect.ts
 import { AfterSalesScreen } from "./src/features/afterSales/AfterSalesScreen";
 import { CommerceFlowScreen } from "./src/features/commerce/CommerceFlowScreen";
 import { paymentRecoveryBinding } from "./src/features/commerce/paymentStatusPresentation.ts";
-import { PaymentSessionProvider } from "./src/shared/payments/PaymentSessionProvider.tsx";
+import { AlipayCandidateSessionProvider } from "./src/platform/payments/AlipayCandidateSessionProvider.tsx";
+import { isAlipayCandidateReturn } from "./src/platform/payments/alipayCallbackPolicy.ts";
 import { AddressCenterScreen } from "./src/features/commerce/AddressCenterScreen.tsx";
 import { initialCreatorDetailState } from "./src/features/content/CreatorDetailScreen";
 import { ContentFlowScreen } from "./src/features/content/ContentFlowScreen";
@@ -85,9 +86,9 @@ function ConsumerSessionNavigation() {
     initialUrlClaimed.current = true;
     return true;
   }, []);
-  return <PaymentSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
+  return <AlipayCandidateSessionProvider key={owner ?? "anonymous"} binding={paymentRecoveryBinding(session)}>
     <ConsumerApp loginNavigation={loginNavigation} linkReplayGuard={replayGuard} linkStorage={linkStorage} readInitialUrl={readInitialUrl} claimInitialUrl={claimInitialUrl} />
-  </PaymentSessionProvider>;
+  </AlipayCandidateSessionProvider>;
 }
 
 function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitialUrl, claimInitialUrl }: {
@@ -256,6 +257,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
 
   const handleIncomingUrl = useCallback(async (rawUrl: string) => {
     if (!mounted.current) return;
+    if (isAlipayCandidateReturn(rawUrl)) return;
     const decision = evaluateConsumerDeepLink(rawUrl);
     if (!decision.allowed) {
       if (decision.reason === "reserved-auth-callback") return;

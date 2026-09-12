@@ -114,6 +114,12 @@ export const zhCN = {
     invalidPage: "订单列表更新异常，请重新读取列表。",
   },
   paymentStatus: {
+    checkoutCandidateAcknowledgement: "我已确认订单信息，提交订单后再选择支付。",
+    checkoutClosedAcknowledgement: "我已确认订单信息，支付暂未开放。",
+    alipayPrivacy: "查看支付宝支付隐私说明",
+    alipayConsent: "我已阅读并同意支付宝支付服务隐私说明。",
+    alipayConsentRequired: "请先阅读并同意支付宝支付服务隐私说明。",
+    alipayPrivacyError: "暂时无法打开隐私说明，请稍后重试。",
     sectionTitle: "支付进度", accountTitle: "验证账号后查看支付进度", signInBody: "请先完成账号验证，再核对这笔订单。",
     unknownTitle: "支付状态尚未确认", unknownBody: "读取完成后显示这笔订单的支付状态。",
     paidTitle: "已确认支付", paidBody: "订单服务已确认收款，可以继续查看订单与配送进度。",

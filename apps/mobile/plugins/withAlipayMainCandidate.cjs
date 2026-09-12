@@ -1,0 +1,23 @@
+const { withInfoPlist } = require('expo/config-plugins');
+const { assertCandidateExpoConfig } = require('../config/alipay-main-candidate.cjs');
+
+function configureInfoPlist(info, config) {
+  const c = assertCandidateExpoConfig(config);
+  const types = info.CFBundleURLTypes ?? [], queries = info.LSApplicationQueriesSchemes ?? [];
+  if (!Array.isArray(types) || types.some(t => !Array.isArray(t.CFBundleURLSchemes))
+    || !Array.isArray(queries) || queries.some(q => typeof q !== 'string')
+    || types.some(t => t.CFBundleURLName !== 'ido.alipay.payment' && t.CFBundleURLSchemes.includes(c.paymentScheme))
+    || (info.IdoAlipayCallbackScheme && info.IdoAlipayCallbackScheme !== c.paymentScheme)) throw new Error('ALIPAY_CALLBACK_CONFLICT');
+  return { ...info, IdoAlipayCallbackScheme: c.paymentScheme, IdoAlipayCandidateId: c.id,
+    IdoAlipayCandidateExpiresAt: c.expiresAt, IdoAlipayCandidateEnvironment: c.environment,
+    IdoAlipayCandidateProductionEligible: false,
+    NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: false },
+    LSApplicationQueriesSchemes: [...new Set([...queries, 'alipay', 'alipays'])],
+    CFBundleURLTypes: [...types.filter(t => t.CFBundleURLName !== 'ido.alipay.payment'),
+      { CFBundleURLName: 'ido.alipay.payment', CFBundleURLSchemes: [c.paymentScheme] }],
+  };
+}
+module.exports = config => { assertCandidateExpoConfig(config); return withInfoPlist(config, mod => {
+  mod.modResults = configureInfoPlist(mod.modResults, config); return mod;
+}); };
+module.exports.configureInfoPlist = configureInfoPlist;

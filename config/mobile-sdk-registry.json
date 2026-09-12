@@ -126,6 +126,14 @@
       "status": "spike-required",
       "platforms": ["android", "ios"],
       "ownedModulePath": "modules/alipay",
+      "internalCandidateException": {
+        "id": "alipay-ios-internal-20260912-v1",
+        "adr": "docs/adr/ADR-0005-支付宝主包受限内部真机候选提案.md",
+        "manifest": "config/alipay-main-candidate.json",
+        "sourceAudit": "config/alipay-main-native-files.json",
+        "expiresAt": "2026-09-19T00:00:00.000Z",
+        "productionEligible": false
+      },
       "implementationPolicy": "Official native SDK behind an owned adapter unless an officially maintained compatible wrapper is approved.",
       "officialDocs": [
         "https://open.alipay.com/module/webApp"

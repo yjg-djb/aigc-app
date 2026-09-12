@@ -5,16 +5,18 @@
   "type": "module",
   "packageManager": "pnpm@11.9.0",
   "main": "expo/AppEntry",
+  "expo": { "autolinking": { "nativeModulesDir": "./modules" } },
   "scripts": {
     "start": "expo start --dev-client",
     "check:config": "node scripts/check-config.mjs",
     "test:contracts": "node --test scripts/mobile-contracts.test.mjs",
+    "test:alipay-main-candidate": "node --test scripts/alipay-main-candidate.test.mjs scripts/alipay-main-adapter.test.mjs",
     "typecheck": "tsc --noEmit",
     "verify:protected-deep-link": "node scripts/verify-protected-deep-link.mjs",
     "verify:app-staging": "node scripts/verify-app-staging.mjs",
     "verify:oidc-staging": "node scripts/verify-oidc-staging.mjs",
     "verify:agent-staging": "node scripts/verify-agent-staging.mjs",
-    "verify": "pnpm check:config && pnpm test:contracts && pnpm typecheck"
+    "verify": "pnpm check:config && pnpm test:contracts && pnpm test:alipay-main-candidate && pnpm typecheck"
   },
   "dependencies": {
     "expo": "57.0.10",

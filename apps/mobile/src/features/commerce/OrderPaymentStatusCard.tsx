@@ -1,4 +1,7 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useState } from "react";
+import { useAlipayConsent } from "../../platform/payments/useAlipayConsent.ts";
+import { openAlipayPrivacy } from "../../platform/payments/alipayPrivacy.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
@@ -14,6 +17,8 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
   const stackActions = fontScale >= 1.35 || width < 360;
   const binding = paymentReadBinding(session);
   const paymentSession = usePaymentSession();
+  const consent = useAlipayConsent();
+  const [privacyFailed, setPrivacyFailed] = useState(false);
   const payment = useOrderPaymentStatus(order.id, binding, paymentSession?.runtime, undefined, paymentSession?.owner);
   const wechat = presentOrderPayment(order, payment.state, { available: payment.wechatpayAvailable, provider: "wechatpay" });
   const alipay = presentOrderPayment(order, payment.state, { available: payment.alipayAvailable, provider: "alipay" });
@@ -30,10 +35,21 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
         {view.failureBody ? <Text style={styles.failure}>{view.failureBody}</Text> : null}
         {view.pauseBody ? <Text style={styles.meta}>{view.pauseBody}</Text> : null}
       </View>
+      {view.showPay && consent?.enabled ? <View style={styles.consent}>
+        <Pressable accessibilityRole="link" onPress={() => { setPrivacyFailed(false); void openAlipayPrivacy().catch(() => setPrivacyFailed(true)); }} style={styles.privacyLink}>
+          <Text style={styles.actionText}>{copy.alipayPrivacy}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel={copy.alipayConsent} accessibilityState={{ checked: consent.accepted, disabled: view.busy }}
+          disabled={view.busy} onPress={() => { consent.setAccepted(!consent.accepted); payment.read(); }} style={styles.consentRow}>
+          <View accessible={false} style={[styles.checkbox, consent.accepted && styles.checkboxSelected]}><Text style={styles.checkboxMark}>{consent.accepted ? "✓" : ""}</Text></View>
+          <Text style={styles.consentText}>{copy.alipayConsent}</Text>
+        </Pressable>
+        {privacyFailed ? <Text accessibilityRole="alert" style={styles.failure}>{copy.alipayPrivacyError}</Text> : null}
+      </View> : null}
       <View style={styles.actions}>
         {view.showPay ? <>
           <Action primary stacked={stackActions} disabled={!wechat.canBegin} label={payment.wechatpayAvailable ? copy.payWechat : `${copy.payWechat} · ${copy.channelUnavailable}`} onPress={() => payment.begin("wechatpay")} />
-          <Action stacked={stackActions} disabled={!alipay.canBegin} label={payment.alipayAvailable ? copy.payAlipay : `${copy.payAlipay} · ${copy.channelUnavailable}`} onPress={() => payment.begin("alipay")} />
+          <Action stacked={stackActions} disabled={!alipay.canBegin || Boolean(consent?.enabled && !consent.accepted)} label={payment.alipayAvailable || consent?.enabled ? copy.payAlipay : `${copy.payAlipay} · ${copy.channelUnavailable}`} onPress={() => payment.begin("alipay")} />
         </> : null}
         {view.canRetry ? <Action stacked={stackActions} label={copy.retryOriginal} onPress={payment.retry} /> : null}
         {view.canRead ? <Action stacked={stackActions} label={copy.read} onPress={payment.read} /> : null}
@@ -42,7 +58,7 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder }: { readonly ord
         {view.canRefreshOrder ? <Action stacked={stackActions} label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
       </View>
       {view.orderChanged ? <Text style={styles.meta}>{copy.orderChangedBody}</Text> : null}
-      {view.showPay && view.launchBody !== view.failureBody ? <Text style={styles.boundary}>{view.launchBody}</Text> : null}
+      {view.showPay && view.launchBody !== view.failureBody ? <Text style={styles.boundary}>{consent?.enabled && !consent.accepted ? copy.alipayConsentRequired : view.launchBody}</Text> : null}
     </View>
   );
 }
@@ -54,6 +70,12 @@ function Action({ label, onPress, stacked, disabled = false, primary = false }: 
   </Pressable>;
 }
 const styles = StyleSheet.create({
+  consent: { marginTop: spacing.sm },
+  privacyLink: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "flex-start", paddingVertical: spacing.xs },
+  consentRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
+  consentText: { ...typography.small, color: colors.secondaryInk, flex: 1 },
+  checkbox: { width: 24, height: 24, borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm, alignItems: "center", justifyContent: "center" },
+  checkboxSelected: { backgroundColor: colors.ink }, checkboxMark: { color: colors.inverse, fontWeight: "800" },
   card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, marginTop: spacing.sm },
   label: { ...typography.label, color: colors.muted },
   status: { marginTop: spacing.sm },

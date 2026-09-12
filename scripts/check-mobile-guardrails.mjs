@@ -2,6 +2,7 @@ import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { configuredPath, createImportResolver, isWithin, sourceImports } from "./mobile-guardrail-imports.mjs";
+import { admittedAlipayInternalSource } from "./mobile-alipay-candidate-admission.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const policyPath = path.join(root, "config", "mobile-architecture-policy.json");
@@ -239,6 +240,10 @@ if (await exists(mobileRoot)) {
     if (await exists(modulePath) && capability.status !== "approved") {
       const physicalModulePath = await realpath(modulePath);
       if (spikePath && isWithin(spikePath, modulePath) && isWithin(physicalSpikePath, physicalModulePath)) continue;
+      if (await admittedAlipayInternalSource(root, mobileRoot, capability)) {
+        warnings.push("alipay-app-sdk 仅获 ADR-0005 单次 iOS 内部候选例外，仍未 approved；生产/Android 支付不可用");
+        continue;
+      }
       violations.push(`${relativeName(modulePath)} 已进入生产移动端，但能力 ${capability.id} 尚未 approved`);
     }
   }
