@@ -18,9 +18,9 @@ let createSpikePaymentRuntime;
 try { ({ createSpikePaymentRuntime } = await import('../src/platform/payments/spikePaymentRuntime.ts')); } finally { hook.deregister(); }
 
 test('assembled Alipay runtime reaches the single-provider authenticated action route without WeChat configuration or native dispatch', async () => {
-  const input = alipayInput(), merchant = { ...alipayOptions(), notifyUrl: 'https://api.example.test/api/payments/provider-events/alipay' };
+  const input = alipayInput(), merchant = { ...alipayOptions(), notifyUrl: 'https://api.example.test/mobile-candidate/app-api/api/payments/provider-events/alipay' };
   const prepared = createAlipayAppOrderSigner(merchant).prepareIntent(input, 'Synthetic physical goods');
-  const scope = resolveSpikeConfiguration({ environment: 'development', apiBaseUrl: 'https://api.example.test', oidcIssuer: 'https://auth.example.test/realms/payment',
+  const scope = resolveSpikeConfiguration({ environment: 'development', apiBaseUrl: 'https://api.example.test/mobile-candidate/app-api', oidcIssuer: 'https://auth.example.test/realms/payment',
     oidcRegistrationVerified: true, alipay: { appId: merchant.appId, sellerId: merchant.sellerId, notifyUrl: merchant.notifyUrl, testPaymentAuthorized: true } });
   const binding = 'synthetic-assembled-alipay-session';
   const action = { version: 1, type: 'alipay_app', localPaymentId: input.localPaymentId, orderId: input.orderId, idempotencyKey: input.idempotencyKey,
@@ -30,7 +30,7 @@ test('assembled Alipay runtime reaches the single-provider authenticated action 
     send: (res, status, payload) => { assert.equal(status, 200); res.payload = payload; },
     candidate: { service: {}, actions: { async read(principal, orderId, key) { assert.equal(principal.accountId, 'synthetic-account');
       assert.equal(orderId, input.orderId); assert.equal(key, input.idempotencyKey); return { status: 'ready', action }; } } } });
-  const client = { async request(path, options) {
+  const client = { async requestWithMetadata() { throw new Error('Unexpected payment intent creation'); }, async request(path, options) {
     assert.equal(options.expectedSessionBinding, binding); assert.equal(options.auth, 'required');
     reads.push(path); const res = { setHeader() {} };
     assert.equal(await handler({ req: { method: 'GET' }, res, url: new URL(path, 'https://api.example.test') }), true);
