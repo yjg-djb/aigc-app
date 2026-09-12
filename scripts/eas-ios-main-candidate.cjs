@@ -24,9 +24,12 @@ function checkCandidateContext(ctx, profile, source, platform) {
   check(profile === "internal-release" && platform === "ios", "MAIN_CANDIDATE_PROFILE_DENIED");
   const expected = { ...base.publicEnvironment(profile), ...candidateEnvironment };
   check(canonical(ctx.env) === canonical(expected) && canonical(ctx.buildProfile.env) === canonical(expected), "MAIN_CANDIDATE_ENVIRONMENT_CHANGED");
-  const standard = base.publicEnvironment(profile);
-  base.checkContext({ ...ctx, env: standard, buildProfile: { ...ctx.buildProfile, env: standard } }, profile, source, platform);
   require(path.join(source, "config/alipay-main-candidate.cjs")).assertCandidateExpoConfig(ctx.exp);
+  const standard = base.publicEnvironment(profile);
+  // The candidate policy above validates the exact login + payment scheme pair.
+  // Retain all base identity/signing checks against its original login binding.
+  base.checkContext({ ...ctx, exp: { ...ctx.exp, scheme: "fcztcx" }, env: standard,
+    buildProfile: { ...ctx.buildProfile, env: standard } }, profile, source, platform);
 }
 module.exports = { checkCandidateContext, candidateEnvironment };
 
