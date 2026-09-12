@@ -1,0 +1,72 @@
+{
+  "checkedAt": "2026-09-12T12:29:50.493Z",
+  "fixCommit": "510045eaed21f100168f1a0dbb23657306e39e75",
+  "image": "sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df",
+  "pnpm": "11.9.0",
+  "command": "expo prebuild --clean --no-install --platform ios",
+  "dependencyInstallation": "pnpm install --frozen-lockfile --ignore-scripts",
+  "hashFormat": "sha256-utf8-lf",
+  "pluginHash": "a4812efe680e9023ec61e854e463cb1ef7ac165370ab03d7a2498f1563b3cbe2",
+  "pnpmLockHash": "0da846ab61b24630e1fbd81c6f634440e90f0c3e1c7e479ad2a8eafad1380e96",
+  "infoPlistIdenticalAcrossRuns": true,
+  "scope": "linux-local-clean-prebuild-only",
+  "node": "v24.19.0",
+  "expo": "57.0.10",
+  "configPlugins": "57.0.7",
+  "compiled": false,
+  "cloudBuildCreated": false,
+  "results": [
+    {
+      "run": 1,
+      "exitCode": 0,
+      "urlTypes": [
+        {
+          "CFBundleURLSchemes": [
+            "fcztcx",
+            "com.fcztcx.mobile"
+          ]
+        },
+        {
+          "CFBundleURLSchemes": [
+            "exp+ai-personalization-mobile"
+          ]
+        },
+        {
+          "CFBundleURLName": "ido.alipay.payment",
+          "CFBundleURLSchemes": [
+            "fcztcx-alipay-pay"
+          ]
+        }
+      ],
+      "infoPlist": "/work/ios/AI/Info.plist",
+      "candidate": "alipay-ios-internal-20260912-v1",
+      "productionEligible": false
+    },
+    {
+      "run": 2,
+      "exitCode": 0,
+      "urlTypes": [
+        {
+          "CFBundleURLSchemes": [
+            "fcztcx",
+            "com.fcztcx.mobile"
+          ]
+        },
+        {
+          "CFBundleURLSchemes": [
+            "exp+ai-personalization-mobile"
+          ]
+        },
+        {
+          "CFBundleURLName": "ido.alipay.payment",
+          "CFBundleURLSchemes": [
+            "fcztcx-alipay-pay"
+          ]
+        }
+      ],
+      "infoPlist": "/work/ios/AI/Info.plist",
+      "candidate": "alipay-ios-internal-20260912-v1",
+      "productionEligible": false
+    }
+  ]
+}

@@ -18,7 +18,7 @@ B35 的完整 Expo prebuild 把自动生成的根 scheme 条目误判成外部�
 - 固定归档逐文件 Git blob 校验和实际 EAS NoVcs 副本一致性通过。
 - 实际 EAS profile/schema、原 Bundle/签名约束与 8 项拒绝条件通过。
 - 对固定上传副本再次执行真实 Expo CLI introspection 两次，输出一致，副本未变化；Info.plist 结果 SHA-256 `7fee191b25fe50ff9643af7d6f0decae7bbae12a964676728ecb37bdbcb02c12`。
-- 完整 Linux clean prebuild 证据尚待支付任务交付，未以 introspection 代替该检查。
+- 完整 Linux clean prebuild 连续两次退出 0，Info.plist 全内容一致。证据为同目录 `alipay-main-clean-prebuild-receipt.json`、两次 `.txt` 日志和 `verify-alipay-main-clean-prebuild.mjs`。本任务另逐文件核对测试目录与 B36 的 plugin、candidate 配置及 JSON、app.config.mjs 和 pnpm-lock.yaml（规范 LF）完全一致。没有编译 IPA 或安装 Pods。
 
 ## 服务端及许可状态
 
