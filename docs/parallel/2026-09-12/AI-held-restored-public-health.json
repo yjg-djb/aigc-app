@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-09-12T17:52:37.177Z",
+  "base": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "credentialsUsed": false,
+  "modelCalls": 0,
+  "publicSchemaReady": true,
+  "companionReady": true,
+  "genericAiWorkerVerified": false,
+  "authenticatedGenerationVerified": false,
+  "realPhoneAccepted": false,
+  "items": [
+    {
+      "path": "/api/health",
+      "httpStatus": 200,
+      "ok": true,
+      "expectedSchemaVersion": "0120_agent_held_adjudication_candidate",
+      "releaseSha": "32d369afdcc02c95abc82968f3989b20093bcce7",
+      "apiContractVersion": "2026-09-05-b80",
+      "runtimeMode": "staging"
+    },
+    {
+      "path": "/api/health/ready",
+      "httpStatus": 200,
+      "ok": true,
+      "status": "ready",
+      "expectedSchemaVersion": "0120_agent_held_adjudication_candidate",
+      "databaseSchemaVersion": "0120_agent_held_adjudication_candidate",
+      "schemaCompatible": true,
+      "workerReleaseCompatible": null,
+      "releaseSha": "32d369afdcc02c95abc82968f3989b20093bcce7",
+      "agentApp": {
+        "ok": true,
+        "status": "ready",
+        "schema": "0120_agent_held_adjudication_candidate",
+        "worker": {
+          "failed": false,
+          "stale": false,
+          "lastSuccessAt": 1789235556573
+        }
+      }
+    },
+    {
+      "path": "/api/account",
+      "httpStatus": 401
+    }
+  ]
+}
