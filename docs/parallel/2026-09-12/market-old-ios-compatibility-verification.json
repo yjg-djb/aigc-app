@@ -1,0 +1,52 @@
+{
+  "observedAt": "2026-09-12T11:00:14.518605+00:00",
+  "baseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "evidence": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "requestId": "a94f6cd8-41c9-43bf-9637-167a3da09af0"
+    },
+    {
+      "path": "/api/health/ready",
+      "status": 200,
+      "requestId": "9d185c75-5788-4952-95c4-c8a65187d011"
+    },
+    {
+      "path": "/api/market/experience?limit=20",
+      "status": 200,
+      "requestId": "49020910-f177-480b-8d6c-504557068a1f"
+    },
+    {
+      "path": "/api/products?limit=20",
+      "status": 200,
+      "requestId": "71f6b61c-2007-4589-b910-2beaac6655ca"
+    }
+  ],
+  "serverRelease": "d8a7f8118552913513b1ddb9043ed67d14c65fc0",
+  "serverSchema": "0119_display_try_on_candidate",
+  "installedArtifactSource": "c9af18868a59d173ddef2a2643849ce6f097a18a",
+  "installedArtifactVersion": "0.1.0 (5)",
+  "oldClientAssessment": {
+    "status": "blocked",
+    "scope": "public-read",
+    "blockers": [
+      {
+        "code": "SCHEMA_NOT_VERIFIED",
+        "message": "API、就绪探针与数据库 schema 未与移动端已审核目标一致。"
+      }
+    ]
+  },
+  "currentSourceAssessment": {
+    "status": "ready",
+    "scope": "public-read"
+  },
+  "productCount": 8,
+  "marketItemCount": 5,
+  "sourceFixAlreadyPresent": "05582f80e0e60cde09dc7d303db281baa1ea48f1",
+  "verification": "Actual client repositories and decoders replayed against fresh public HTTPS response snapshots; not device execution.",
+  "serverModified": false,
+  "orderCreated": false,
+  "paymentExecuted": false,
+  "newBinaryBuilt": false
+}

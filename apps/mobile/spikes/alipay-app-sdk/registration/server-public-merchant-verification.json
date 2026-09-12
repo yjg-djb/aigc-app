@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-09-12T10:04:54.664706+00:00",
+  "host": "ido-staging-app-01",
+  "status": "matched-server-public-config-and-signer-policy",
+  "source": "/etc/ido-alipay-api/20260910-v1/merchant.json",
+  "merchant": {
+    "appId": "2021006197615874",
+    "sellerId": "2088451735216282",
+    "notifyUrl": "https://staging.fcztcx.com/mobile-candidate/app-api/api/payments/provider-events/alipay"
+  },
+  "signerPolicy": {
+    "maxAmountMinor": 200000,
+    "allowRefunds": false
+  },
+  "serverModified": false,
+  "paymentSigned": false,
+  "privateKeyRead": false
+}

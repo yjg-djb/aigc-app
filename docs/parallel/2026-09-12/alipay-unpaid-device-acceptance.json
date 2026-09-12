@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-09-12T11:18:03.360479Z",
+  "scope": "user-requested-order-readonly",
+  "orderNumber": "OD202609120000000001",
+  "status": "pending_payment",
+  "paymentStatus": "unpaid",
+  "amountMinor": 140000,
+  "currency": "CNY",
+  "paymentDueAt": "2026-09-12T11:39:24.082270Z",
+  "paymentAttempts": 1,
+  "attemptStatus": "pending",
+  "provider": "alipay",
+  "providerExpiresAt": "2026-09-12T11:39:00Z",
+  "serverModified": false,
+  "deviceEvidence": {
+    "mainAppOrderDetails": "user screenshot 19:09",
+    "independentAppOrderVisible": "user screenshot 19:11, Synthetic B",
+    "walletLaunch": "observed: user screenshot 19:16, Alipay cashier, IDO定制, CNY 1400.00",
+    "walletReturn": "observed: user screenshot 19:17, same order in acceptance app",
+    "cancelCallbackCode": "not observed; screenshots do not establish SDK callback code",
+    "unpaidAuthorityAfterReturn": "verified by scoped read-only PostgreSQL query at 19:18 CST",
+    "pendingAttemptPresentation": "observed: awaiting payment result, repeat launch disabled; matches pending attempt and unpaid order"
+  },
+  "userConstraint": "No real payment. Verify wallet launch, cancel and unpaid server authority only.",
+  "realSettlementAcceptance": "not performed",
+  "mainAppNativePaymentAcceptance": "not completed"
+}
