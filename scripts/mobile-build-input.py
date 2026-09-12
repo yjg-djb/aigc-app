@@ -115,9 +115,26 @@ def validate_project(files):
                 "unexpected build profile: " + name)
         require(profile.get("autoIncrement") is True, "expected remote version increment")
         env = profile["env"]
-        require(set(env) == {"MOBILE_ENV", "MOBILE_IOS_BUNDLE_ID", "MOBILE_ANDROID_APPLICATION_ID",
+        allowed_env = {"MOBILE_ENV", "MOBILE_IOS_BUNDLE_ID", "MOBILE_ANDROID_APPLICATION_ID",
                             "MOBILE_APP_SCHEME", "MOBILE_DEVELOPMENT_CLIENT", "EXPO_PUBLIC_API_BASE_URL",
-                            "EXPO_PUBLIC_API_TIMEOUT_MS", "EXPO_PUBLIC_OIDC_ISSUER"}, "unexpected profile environment")
+                            "EXPO_PUBLIC_API_TIMEOUT_MS", "EXPO_PUBLIC_OIDC_ISSUER"}
+        if "IDO_ALIPAY_MAIN_CANDIDATE" in env:
+            require(name == "internal-release"
+                    and env["IDO_ALIPAY_MAIN_CANDIDATE"] == "alipay-ios-internal-20260912-v1"
+                    and env.get("EAS_BUILD_PROFILE") == name and env.get("EAS_BUILD_PLATFORM") == "ios",
+                    "unexpected Alipay internal candidate profile")
+            candidate_path = "config/alipay-main-candidate.json"
+            require(candidate_path in files, "missing Alipay internal candidate manifest")
+            candidate = json.loads(files[candidate_path][0])
+            require(candidate.get("id") == env["IDO_ALIPAY_MAIN_CANDIDATE"]
+                    and candidate.get("status") == "accepted-internal-candidate-only"
+                    and candidate.get("productionEligible") is False
+                    and candidate.get("bundleId") == "com.fcztcx.mobile"
+                    and candidate.get("platform") == "ios" and candidate.get("environment") == "staging"
+                    and candidate.get("profile") == name and candidate.get("distribution") == "internal",
+                    "unaccepted Alipay internal candidate")
+            allowed_env |= {"IDO_ALIPAY_MAIN_CANDIDATE", "EAS_BUILD_PROFILE", "EAS_BUILD_PLATFORM"}
+        require(set(env) == allowed_env, "unexpected profile environment")
         require(env["MOBILE_ENV"] == "staging" and env["MOBILE_DEVELOPMENT_CLIENT"] == str(client).lower()
                 and env["MOBILE_IOS_BUNDLE_ID"] == env["MOBILE_ANDROID_APPLICATION_ID"] == "com.fcztcx.mobile"
                 and env["MOBILE_APP_SCHEME"] == "fcztcx", "unexpected App public identity")

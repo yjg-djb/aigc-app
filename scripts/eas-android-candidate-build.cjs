@@ -185,7 +185,7 @@ async function verifyArchive(file, manifest, tar) {
   requireThat(valid && seen.size === expected.size, "EAS_CANDIDATE_ARCHIVE_MISMATCH");
   return hash(readRegular(file));
 }
-function installBuildChecks(root, manifest, profile, source, nodeModulesTarget, platform = "android") {
+function installBuildChecks(root, manifest, profile, source, nodeModulesTarget, platform = "android", contextCheck = checkContext) {
   const originalLoad = Module._load, patched = new Set(), archives = new Map();
   const targets = new Map(["build/vcs/clients/noVcs.js", "build/build/android/build.js", "build/build/ios/build.js", "build/build/utils/repository.js", "build/uploads.js"]
     .map(file => [path.join(root, file), file]));
@@ -207,12 +207,12 @@ function installBuildChecks(root, manifest, profile, source, nodeModulesTarget, 
     });
     if (file.endsWith("/android/build.js")) wrap(exported, "createAndroidContextAsync", original => async function (ctx) {
       requireThat(platform === "android", "EAS_CANDIDATE_CONTEXT_MISMATCH");
-      checkContext(ctx, profile, source, platform); verifySource();
+      contextCheck(ctx, profile, source, platform); verifySource();
       return original.call(this, ctx);
     });
     if (file.endsWith("/ios/build.js")) wrap(exported, "createIosContextAsync", original => async function (ctx) {
       requireThat(platform === "ios", "EAS_CANDIDATE_CONTEXT_MISMATCH");
-      checkContext(ctx, profile, source, platform); verifySource();
+      contextCheck(ctx, profile, source, platform); verifySource();
       const result = await original.call(this, ctx);
       iosCredentials.checkTargets(result.targets); verifySource();
       return result;

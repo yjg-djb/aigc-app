@@ -163,6 +163,35 @@ class BuildInputTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "symlink/submodule"):
             KIT.source(self.repo, commit)
 
+    def test_alipay_candidate_is_exact_ios_internal_profile_only(self):
+        _, files = KIT.verify_bytes(self.data, self.result["sha256"])
+        candidate = {"id": "alipay-ios-internal-20260912-v1", "status": "accepted-internal-candidate-only",
+                     "productionEligible": False, "bundleId": "com.fcztcx.mobile", "platform": "ios",
+                     "environment": "staging", "profile": "internal-release", "distribution": "internal"}
+        eas = json.loads(files["eas.json"][0])
+        env = eas["build"]["internal-release"]["env"]
+        env.update({"IDO_ALIPAY_MAIN_CANDIDATE": candidate["id"], "EAS_BUILD_PROFILE": "internal-release", "EAS_BUILD_PLATFORM": "ios"})
+
+        def input_files():
+            return {**files, "eas.json": (json.dumps(eas).encode(), 0o100644),
+                    "config/alipay-main-candidate.json": (json.dumps(candidate).encode(), 0o100644)}
+
+        KIT.validate_project(input_files())
+        for key, bad in (("EAS_BUILD_PLATFORM", "android"), ("EAS_BUILD_PROFILE", "development"),
+                         ("IDO_ALIPAY_MAIN_CANDIDATE", "different")):
+            old = env[key]
+            env[key] = bad
+            with self.assertRaisesRegex(ValueError, "candidate profile"):
+                KIT.validate_project(input_files())
+            env[key] = old
+        candidate["productionEligible"] = True
+        with self.assertRaisesRegex(ValueError, "unaccepted"):
+            KIT.validate_project(input_files())
+        candidate["productionEligible"] = False
+        env["EXTRA_OVERRIDE"] = "not-allowed"
+        with self.assertRaisesRegex(ValueError, "unexpected profile environment"):
+            KIT.validate_project(input_files())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
