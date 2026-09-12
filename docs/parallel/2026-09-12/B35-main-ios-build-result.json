@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-09-12T12:18:18.372Z",
+  "buildId": "630d019e-e792-4b0d-9ba4-2a96fb7cbff7",
+  "projectId": "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
+  "status": "ERRORED",
+  "version": "0.1.0",
+  "buildNumber": "6",
+  "sourceCommit": "42ad3700cbf176e24fb9c3c26a65a6915a180bf2",
+  "manifestSha256": "ec19b05892cfa178714cf62153a40c6c3dd24c6c089e0e127728bb800e841f2f",
+  "createdAt": "2026-09-12T12:14:56.598Z",
+  "completedAt": "2026-09-12T12:15:32.247Z",
+  "failedPhase": "PREBUILD",
+  "error": "ALIPAY_CALLBACK_CONFLICT",
+  "ipaCreated": false,
+  "newCloudJobs": 1,
+  "retryAuthorized": false,
+  "uiLayoutChanged": false,
+  "fixRequired": "Recognize Expo-generated root callback entry in the exact internal candidate; validate full Expo CLI introspection and clean prebuild before requesting rebuild."
+}

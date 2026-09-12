@@ -57,9 +57,10 @@ if (require.main === module) {
     } else {
       const receipts = path.join(repository, ".tmp/b35"); fs.mkdirSync(receipts, { recursive: true });
       installSingleBuildGuard(cliRoot, { projectId: fixed.projectId, manifestSha256: fixed.manifestSha256, attemptFile: path.join(receipts, "build-attempt.json"), receiptFile: path.join(receipts, "build-receipt.json"), verifySource });
-      base.installStepFastGlobCompatibility(cliRoot);
       const guard = signing.installExistingIosCredentialsGuard();
       base.installBuildChecks(cliRoot, manifest, "internal-release", source, deps, "ios", checkCandidateContext);
+      // Resolve the known missing steps dependency before inspection wrappers.
+      base.installStepFastGlobCompatibility(cliRoot);
       Object.assign(process.env, env, { EAS_NO_VCS: "1", EAS_PROJECT_ROOT: source, EXPO_NO_DOTENV: "1", CI: "1" });
       process.chdir(source);
       process.argv = [process.execPath, guard.cliEntry, "build", "--platform", "ios", "--profile", "internal-release", "--non-interactive", "--freeze-credentials", "--no-wait"];
