@@ -222,6 +222,17 @@ if (['upload-boundary','archive-injection-cleanup'].includes(mode)) Module._load
       fs.writeFileSync(path.join(source,'unexpected.env'),'synthetic-private-canary');
       await rejects(()=>client.makeShallowCopyAsync(path.join(process.cwd(),'refused-copy')),'EAS_CANDIDATE_EXTRA_PATH');
       assert.equal(fs.existsSync(path.join(process.cwd(),'refused-copy')),false); checks++;
+    } else if (mode === 'archive-directory-format') {
+      const withoutTrailingSlash = { list: options => tar.list({ ...options, onentry(entry) {
+        if (entry.type === 'Directory') entry.path = entry.path.replace(/\/$/, '');
+        options.onentry(entry);
+      } }) };
+      await api.verifyArchive(archive,manifest,withoutTrailingSlash); checks++;
+      const unknownDirectory = { list: options => tar.list({ ...options, onentry(entry) {
+        if (entry.type === 'Directory') entry.path = 'project/unexpected';
+        options.onentry(entry);
+      } }) };
+      await rejects(()=>api.verifyArchive(archive,manifest,unknownDirectory),'EAS_CANDIDATE_ARCHIVE_MISMATCH');
     } else if (mode === 'archive-content') {
       fs.writeFileSync(path.join(copied,'injected'),'synthetic-private-canary');
       await tar.create({cwd:copied,file:archive,prefix:'project',gzip:true,portable:true},['.']);
@@ -267,6 +278,7 @@ describe("reviewed Android candidate launcher", () => {
   it("fixes both main profiles, project, package, candidate API and issuer before Android context", () => { expect(run("binding-context").checks).toBe(32); });
   it("uses actual fixed CLI shallow copy with pre-copy rejection", () => { expect(run("actual-cli-copy").checks).toBe(5); });
   it("checks actual tar file contents against every manifest byte digest", () => { expect(run("archive-content").checks).toBe(5); });
+  it("accepts tar directories without trailing slashes but rejects unknown directories", () => { expect(run("archive-directory-format").checks).toBe(5); });
   it("rejects files injected by the actual copy before the CLI can archive them", () => { expect(run("copy-injection").checks).toBe(4); });
   it("removes the owned original CLI tar and clone when tar creation injects an extra file", () => { expect(run("archive-injection-cleanup").checks).toBe(5); });
   it("checks actual CLI tar and metadata at the upload boundary without invoking uploads", () => { expect(run("upload-boundary").checks).toBe(11); });

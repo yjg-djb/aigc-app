@@ -170,7 +170,10 @@ async function verifyArchive(file, manifest, tar) {
   let valid = true;
   try { await tar.list({ file, strict: true, onentry(entry) {
     if (entry.type === "Directory") {
-      valid &&= entry.path === "project/" || [...expected.keys()].some(name => name.startsWith(entry.path)) && entry.path.endsWith("/");
+      // node-tar may omit the final directory's trailing slash. Accept only
+      // ancestors of expected files, with the same boundary in either form.
+      const directory = entry.path.endsWith("/") ? entry.path : `${entry.path}/`;
+      valid &&= directory === "project/" || [...expected.keys()].some(name => name.startsWith(directory));
       return;
     }
     const item = expected.get(entry.path), digest = createHash("sha256"); let bytes = 0;
