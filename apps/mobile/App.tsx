@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
+import type { TaskReference } from "./src/shared/ai/agentClient/index.ts";
 import type { CreateTemplate } from "./src/features/create/CreatePanels";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
 import { SignInPanel } from "./src/features/account/SignInPanel";
@@ -104,6 +105,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [keyboardVerticalOffset, setKeyboardVerticalOffset] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [creationReference, setCreationReference] = useState<CreateTemplate>();
+  const [confirmedStudioSource, setConfirmedStudioSource] = useState<TaskReference>();
   const [routeStack, setRouteStack] = useState<ConsumerRoute[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
     mobileApiConfiguration.status === "configured" ? [] : [...initialCartProductIds]
@@ -398,9 +400,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const mainScreen = activeEntry === "discover"
     ? <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />
     : activeEntry === "create"
-      ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount} />
+      ? <CreateScreen initialTemplate={creationReference} onComplete={() => pushRoute("created-product")} onOpenAccount={openAccount}
+          onDisplay={source => { setConfirmedStudioSource(source); navigateEntry("studio"); }} />
       : activeEntry === "studio"
-        ? <StudioScreen cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
+        ? <StudioScreen source={confirmedStudioSource} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
             onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
         : activeEntry === "market"
           ? <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />

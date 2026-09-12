@@ -179,6 +179,20 @@ it("keeps the bottom safe area white with the navigation across all five main pa
   }
 });
 
+it("opens the existing studio with the confirmed work and clears its source on account replacement", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "create");
+  const source = { id: order, accountId: "80000000-0000-4000-8000-000000000001", agent: "creative", projectId: order };
+  invoke("create", "onDisplay", source); await flush();
+  expect(view.container.querySelector('[data-screen="studio"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-screen="creation"]')).toBeNull();
+  expect(harness.props.studio?.source).toEqual(source);
+  harness.session = harness.createSession("authenticated", accountB); view.rerender(<App />); await flush();
+  invoke("bar", "onSelect", "studio");
+  expect(harness.props.studio?.source).toBeUndefined();
+});
+
 it("opens login for My and returns to My only after a verified account", async () => {
   const view = render(<App />); await flush();
   invoke("bar", "onSelect", "profile");

@@ -27,5 +27,5 @@ export function useDesignerSession(binding: string, template: DesignerTemplate, 
     return () => { ownsLease = false; current.suspend(); };
   }, [binding, current, active, revision, client, isActive]);
   return { ...(active ? state : { ...hidden, draft: state.draft, attributes: state.attributes }), active,
-    setDraft: current.setDraft, setAttributes: current.setAttributes, submit: current.submit, generate: current.generate, refresh: current.refresh };
+    setDraft: current.setDraft, setAttributes: current.setAttributes, submit: current.submit, refresh: current.refresh };
 }

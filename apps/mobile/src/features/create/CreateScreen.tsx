@@ -52,12 +52,12 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "voice" | "designer" | null;
 
-export function CreateScreen({ onComplete, onOpenAccount, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
+export function CreateScreen({ onComplete, onOpenAccount, onDisplay, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
-  return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} />;
+  return <CreationCanvas key={`${session.sessionBinding ?? "signed-out"}:${initialTemplate?.id ?? "default"}`} initialTemplate={initialTemplate} localPreview={creationUsesLocalPreview(mobileApiConfiguration)} onComplete={onComplete} onOpenAccount={onOpenAccount} onDisplay={onDisplay} />;
 }
 
-function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
+function CreationCanvas({ onComplete, onOpenAccount, onDisplay, localPreview, initialTemplate }: { onComplete: () => void; onOpenAccount: () => void; onDisplay?: (source: TaskReference) => void; localPreview: boolean; initialTemplate?: CreateTemplate }) {
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const [selectedTemplate, setSelectedTemplate] = useState<CreateTemplate>(initialTemplate ?? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]!);
@@ -134,9 +134,10 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     const text = (override ?? prompt).trim();
     if (!text || generating) return;
     if (!localPreview) {
-      if (session.status !== "authenticated") { onOpenAccount(); return; }
-      if (boundary.status !== "ready") { showNotice(boundary.body); return; }
-      void designer.submit(text);
+        if (session.status !== "authenticated") { onOpenAccount(); return; }
+        if (boundary.status !== "ready") { showNotice(boundary.body); return; }
+        if (canvasFailureHeld(live.task)) { showNotice(aiCopy.failureHeld); live.refresh(); return; }
+        void designer.submit(live.terms?.creative.priceVersion, text);
       return;
     }
     const userItem: CreateConversationItem = { id: `user-${Date.now()}`, role: "user", content: text, quote: quotedItem?.content };
@@ -188,7 +189,8 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
     if (!localPreview) {
       if (boundary.status !== "ready") { showNotice(boundary.body); return; }
       if (canvasPending(live.task) || live.busy) return;
-      void designer.generate(live.terms?.creative.priceVersion); return;
+      if (live.task?.state !== "completed" || !result.preview) return;
+      void live.confirm(onDisplay); return;
     }
     showNotice("本地交互演示已完成，未保存到服务端");
     scheduleTimeout("complete", onComplete, 160);
@@ -211,7 +213,7 @@ function CreationCanvas({ onComplete, onOpenAccount, localPreview, initialTempla
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
-            <CanvasActionButton label={localPreview ? "完成创作" : designer.uncertain ? aiCopy.resume : aiCopy.generate} busy={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
+            <CanvasActionButton label={localPreview ? "完成创作" : aiCopy.confirmDesign} busy={!localPreview && boundary.status === "ready" && liveBusy} onPress={completeCreation} icon="check" />
           </View>
           <View style={[styles.heroBottom, angleRailOpen && styles.heroBottomExpanded, keyboardVisible && styles.controlsHidden]}>
             <View accessibilityElementsHidden={angleRailOpen} importantForAccessibility={angleRailOpen ? "no-hide-descendants" : "auto"} style={[styles.heroBottomLeft, angleRailOpen && styles.heroBottomLeftHidden]}>

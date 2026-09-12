@@ -85,7 +85,7 @@ it("keeps the canvas browsable and redirects a signed-out save action to login",
   expect(view.getByRole("img", { name: zhCN.createCanvas.localReference })).toBeDefined();
   expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
   expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
+  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confirmDesign }));
   expect(account).toHaveBeenCalledTimes(1);
   expect(complete).not.toHaveBeenCalled();
   expect(state.request).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ it("never opens task tools and clears canvas input on account change", () => {
   const props = { onComplete: () => undefined, onOpenAccount: () => undefined };
   const view = render(<CreateScreen {...props} />);
   fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "仅属于 A 的描述" } });
-  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
+  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confirmDesign }));
   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("仅属于 A 的描述");
   state.status = "authenticated"; state.binding = "synthetic-session-account-B";

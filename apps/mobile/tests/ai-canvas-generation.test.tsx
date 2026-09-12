@@ -144,6 +144,10 @@ const studioProps = { cartIds: [], onAddToCart: vi.fn(), onCheckout: vi.fn(), on
 const creation = (onComplete = vi.fn(), onDisplay = vi.fn()) => <CreateScreen onComplete={onComplete} onDisplay={onDisplay} onOpenAccount={vi.fn()} />;
 const enterPrompt = (view: ReturnType<typeof render>, prompt = "极简灰色夹克") => fireEvent.change(view.getByLabelText("创作描述"), { target: { value: prompt } });
 const sendPrompt = (view: ReturnType<typeof render>) => fireEvent.keyDown(view.getByRole("textbox", { name: "创作描述" }), { key: "Enter" });
+function requestImage(view: ReturnType<typeof render>) {
+  if (view.queryByRole("textbox", { name: "创作描述" })) sendPrompt(view);
+  else fireEvent.click(view.getByRole("button", { name: canvasCopy.generate }));
+}
 async function finishCreative(h: ReturnType<typeof setup>) {
   const id = [...h.tasks.keys()][0]!; h.complete(id);
   h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -151,21 +155,51 @@ async function finishCreative(h: ReturnType<typeof setup>) {
   return id;
 }
 
-it("text sends only a real designer turn; the existing generation button separately creates the image", async () => {
+it("a submitted description lets the ready AI response start one image; the corner button only confirms it", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view); sendPrompt(view); await flush();
-  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1); expect(h.tasks.size).toBe(0);
+  expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1); expect(h.tasks.size).toBe(1);
   expect(view.getByText(readyDesign().reply)).toBeDefined(); expect(view.queryByText("选择一个设计方向")).toBeNull();
   expect(view.queryByText("真实场景与需求" )).toBeNull();
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
   const turn = writes().find(call => call[0].endsWith("/turns"))!;
   expect(turn[1].body).toMatchObject({ attributes: {} });
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); expect(h.tasks.size).toBe(1);
+  const generation = writes().find(call => call[0].endsWith("/generate"))!;
+  expect(generation[1].idempotencyKey).toBe(turn[1].idempotencyKey);
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
+  await finishCreative(h);
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(1);
+  expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
   expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
+});
+
+it("only enters studio after authoritative confirmation and recovers a lost confirmation with the same key", async () => {
+  const h = setup(), onDisplay = vi.fn(), onComplete = vi.fn();
+  const handler = harness.request.getMockImplementation()!;
+  let loseConfirmation = true;
+  harness.request.mockImplementation(async (path: string, options: MobileApiRequestOptions) => {
+    const response = await handler(path, options);
+    if (path.endsWith("/confirm") && loseConfirmation) { loseConfirmation = false; throw Error("lost confirmation receipt"); }
+    return response;
+  });
+  const view = render(creation(onComplete, onDisplay)); await flush(); enterPrompt(view); sendPrompt(view); await flush();
+  const id = await finishCreative(h);
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(onDisplay).not.toHaveBeenCalled(); expect(onComplete).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  const confirms = writes().filter(call => call[0].endsWith("/confirm"));
+  expect(confirms).toHaveLength(2);
+  expect(confirms[0]![1].idempotencyKey).toBe(confirms[1]![1].idempotencyKey);
+  expect(onDisplay).toHaveBeenCalledTimes(1);
+  expect(onDisplay.mock.calls[0]![0]).toMatchObject({ id, accountId: harness.accountId });
+  expect(onComplete).not.toHaveBeenCalled();
+  expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
 });
 
 it("switches templates without leaking another product's conversation or image and restores its draft", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view, "熔岩模板的设计");
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); await finishCreative(h);
+  requestImage(view); await flush(); await finishCreative(h);
   enterPrompt(view, "熔岩模板未发送的修改"); const count = writes().length;
   fireEvent.click(view.getByRole("button", { name: "切换模板" })); fireEvent.click(view.getByText("极昼冰川滑雪服")); await flush();
   expect(view.queryByAltText(canvasCopy.design)).toBeNull(); expect(view.queryByText("熔岩模板的设计")).toBeNull();
@@ -202,8 +236,7 @@ it("generates from the original creation canvas, prevents a double submit and au
   const view = render(creation(onComplete, onDisplay)); await flush();
   expect(writes()).toHaveLength(0); expect(view.getByTestId("create-hero")).toBeDefined();
   expect(view.queryByText(copy.title.creative)).toBeNull();
-  enterPrompt(view); const generate = view.getByRole("button", { name: canvasCopy.generate });
-  fireEvent.click(generate); fireEvent.click(generate); await flush();
+  enterPrompt(view); sendPrompt(view); sendPrompt(view); await flush();
   expect(h.tasks.size).toBe(1); expect(writes().filter(call => call[0].endsWith("/generate"))).toHaveLength(1);
   expect(view.queryByText(canvasCopy.queued)).toBeNull(); expect(view.getByTestId("canvas-generation-spinner")).toBeDefined(); expect(view.getByText("极简灰色夹克")).toBeDefined(); expect(view.getByTestId("create-hero")).toBeDefined();
   await finishCreative(h);
@@ -223,7 +256,7 @@ it("generates from the original creation canvas, prevents a double submit and au
 
 it("keeps observing a work awaiting review and displays its approved result without another submission", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const id = [...h.tasks.keys()][0]!;
   h.tasks.set(id, { ...h.tasks.get(id)!, state: "needs_review" });
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
@@ -237,7 +270,7 @@ it("keeps observing a work awaiting review and displays its approved result with
 
 it("restores a design in studio and one Generate click saves and queues try-on, then shows its model result in place", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const creativeId = await finishCreative(h), before = writes().length;
   view.rerender(<StudioScreen {...studioProps} />); await flush();
   expect(view.getByTestId("studio-hero")).toBeDefined(); expect(writes()).toHaveLength(before);
@@ -245,7 +278,7 @@ it("restores a design in studio and one Generate click saves and queues try-on, 
   expect(view.getByRole("button", { name: "系统模特 A" })).toBeDefined();
   fireEvent.change(view.getByLabelText(canvasCopy.scene), { target: { value: "自然光摄影棚" } });
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); requestImage(view); await flush();
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
   const display = [...h.drafts.values()].find(draft => draft.command.agent === "display")!;
   expect(display.command.body.input).toMatchObject({ mode: "try_on", modelId: uuid(50), items: [{ source: "work", id: creativeId, slot: "top" }], scene: "自然光摄影棚" });
@@ -273,20 +306,22 @@ it("restores a design in studio and one Generate click saves and queues try-on, 
 it.each(["save", "submit"])("recovers a lost %s receipt through the designer session without replaying it after remount", async lost => {
   const h = setup(); h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
   const view = render(creation()); await flush(); enterPrompt(view);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const saved = writes().at(-1)!, count = writes().length;
   view.unmount(); const restored = render(creation()); await flush(); expect(writes()).toHaveLength(count);
   if (lost === "save") {
     expect(h.tasks.size).toBe(0);
-    fireEvent.click(restored.getByRole("button", { name: canvasCopy.generate })); await flush();
+    expect(restored.getByText(readyDesign().reply)).toBeDefined();
     expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(1);
-  } else expect([...h.tasks.keys()][0]).toBe(saved[1].idempotencyKey);
-  expect(h.tasks.size).toBe(1);
+  } else {
+    expect([...h.tasks.keys()][0]).toBe(saved[1].idempotencyKey);
+    expect(h.tasks.size).toBe(1);
+  }
 });
 
 it("clears private pixels on background and account replacement; late image receipts cannot reappear", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); await finishCreative(h);
+  requestImage(view); await flush(); await finishCreative(h);
   expect(view.getByAltText(canvasCopy.design)).toBeDefined(); const count = writes().length;
   act(() => { AppState.currentState = "background"; nativeEvents.activity.forEach(callback => callback("background")); }); await flush();
   expect(view.queryByAltText(canvasCopy.design)).toBeNull();
@@ -302,14 +337,13 @@ it("clears private pixels on background and account replacement; late image rece
 
 it.each(["save", "submit"])("does not replace a new design intent with an older completed work after a lost %s receipt", async lost => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view, "第一件设计");
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); await finishCreative(h);
+  requestImage(view); await flush(); await finishCreative(h);
   h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
-  enterPrompt(view, "第二件设计"); fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  enterPrompt(view, "第二件设计"); requestImage(view); await flush();
   const original = writes().at(-1)!, count = writes().length;
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
-  expect(writes()).toHaveLength(count);
-  if (lost === "save") { fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush(); }
-  else expect([...h.tasks.keys()][1]).toBe(original[1].idempotencyKey);
+  expect(writes()).toHaveLength(count + (lost === "save" ? 1 : 0));
+  expect([...h.tasks.keys()][1]).toBe(original[1].idempotencyKey);
   expect(h.tasks.size).toBe(2);
   expect(writes().filter(call => call[0].endsWith("/turns"))).toHaveLength(2);
 });
@@ -317,7 +351,7 @@ it.each(["save", "submit"])("does not replace a new design intent with an older 
 
 it("recovers a rejected private-image read without submitting or charging another generation", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   h.controls.imageFailure = true; await finishCreative(h);
   expect(view.getByText(canvasCopy.imageError)).toBeDefined();
   expect(view.queryByAltText(canvasCopy.design)).toBeNull();
@@ -335,7 +369,7 @@ it("recovers a rejected private-image read without submitting or charging anothe
 
 it("stops waiting for an upstream failure held in review and never automatically retries the paid command", async () => {
   const h = setup(), view = render(creation()); await flush(); enterPrompt(view);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const id = [...h.tasks.keys()][0]!;
   h.tasks.set(id, { ...h.tasks.get(id)!, state: "needs_review", reason: "AI_AGENT_UPSTREAM_FAILED", canCancel: false });
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
@@ -345,14 +379,14 @@ it("stops waiting for an upstream failure held in review and never automatically
   const reads = harness.request.mock.calls.length, count = writes().length;
   await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
   expect(harness.request.mock.calls).toHaveLength(reads); expect(writes()).toHaveLength(count);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  enterPrompt(view, "修改为灰色夹克"); requestImage(view); await flush();
   expect(writes()).toHaveLength(count);
   // Authoritative resolution releases the hold; only a fresh user action may generate again.
   const held = h.tasks.get(id)!;
   h.tasks.set(id, { ...held, state: "failed", billing: { ...held.billing, state: "released" } });
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
   expect(writes()).toHaveLength(count);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   expect(h.tasks.size).toBe(2);
 });
 
@@ -384,7 +418,7 @@ it("keeps one outfit across all existing tabs, replaces matching slots, and gene
   fireEvent.click(view.getByRole("button", { name: `${canvasCopy.selectDesign} · 另一件上衣` })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，3件" })).toBeDefined();
   expect(writes()).toHaveLength(0);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); requestImage(view); await flush();
   const draft = [...h.drafts.values()][0]!;
   expect(draft.command.body.input).toMatchObject({ mode: "try_on", modelId: uuid(50), items: [
     { source: "cart", id: uuid(105), slot: "top" }, { source: "favorite", id: uuid(102), slot: "bottom" }, { source: "cart", id: uuid(103), slot: "outerwear" },
@@ -412,7 +446,7 @@ it("keeps an explicit no-model choice and never falls back to legacy single-garm
   fireEvent.click(view.getByRole("button", { name: canvasCopy.noModel }));
   expect(view.getByRole("button", { name: canvasCopy.noModel }).getAttribute("aria-selected")).toBe("true");
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   expect(writes()).toHaveLength(0); expect(view.getByText(canvasCopy.unavailable)).toBeDefined();
 });
 
@@ -420,7 +454,7 @@ it("clears studio result/source pixels on background and discards another accoun
   const h = setup(); h.sources.work.push(garment("work", 121, "上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const id = [...h.tasks.keys()][0]!; h.complete(id); h.image.expiresAt = new Date(Date.now() + 60_000).toISOString();
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined();
@@ -448,7 +482,7 @@ it.each(["save", "submit"])("restores a lost try-on %s receipt without another c
   const h = setup(); h.sources.work.push(garment("work", 131, "上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   h.controls.loseSave = lost === "save"; h.controls.loseSubmit = lost === "submit";
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!, count = writes().length;
   view.unmount(); const restored = render(<StudioScreen {...studioProps} />); await flush();
   expect(writes()).toHaveLength(count); expect(restored.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
@@ -460,7 +494,7 @@ it.each(["save", "submit"])("restores a lost try-on %s receipt without another c
 it("does not let an older finished outfit override an explicit new creation source", async () => {
   const h = setup(); h.sources.work.push(garment("work", 141, "旧上衣"), garment("work", 142, "新上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   h.complete([...h.tasks.keys()][0]!); const count = writes().length; view.unmount();
   const restored = render(<StudioScreen {...studioProps} source={{ version: 1, agent: "creative", accountId: harness.accountId, id: uuid(142), projectId: uuid(142) }} />); await flush();
   expect(restored.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }).getAttribute("aria-selected")).toBe("true");
@@ -471,7 +505,7 @@ it("keeps a new model choice when an old outfit restoration finishes late", asyn
   const h = setup(); h.sources.work.push(garment("work", 151, "上衣"));
   h.models.push({ id: uuid(51), title: "系统模特 B", contentPath: `/api/ai/system-models/${uuid(51)}/content` });
   const view = render(<StudioScreen {...studioProps} />); await flush();
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   h.complete([...h.tasks.keys()][0]!); view.unmount();
   const handler = harness.request.getMockImplementation()!; let finish!: () => void;
   const hold = new Promise<void>(resolve => { finish = resolve; });
@@ -505,13 +539,13 @@ it("unlocks a definitively rejected outfit, ignores that draft on refresh and su
   const h = setup(); h.sources.work.push(garment("work", 171, "原上衣"), garment("work", 172, "新上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   h.controls.rejectSubmit = "AI_TRY_ON_SLOT_CHANGED";
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   expect(h.tasks.size).toBe(0); const rejectedId = [...h.drafts.keys()][0]!;
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
   const replacement = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }) as HTMLButtonElement;
   expect(replacement.disabled).toBe(false); fireEvent.click(replacement);
   h.controls.rejectSubmit = "";
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   expect(h.tasks.size).toBe(1); const task = [...h.tasks.values()][0]!;
   expect(task.id).not.toBe(rejectedId); expect(task.tryOn?.items).toEqual([{ source: "work", id: uuid(172), slot: "top" }]);
 });
@@ -520,7 +554,7 @@ it("does not unlock an unknown transport error merely because it contains a sour
   const h = setup(); h.sources.work.push(garment("work", 181, "原上衣"), garment("work", 182, "新上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   h.controls.rejectSubmit = "AI_TRY_ON_SLOT_CHANGED"; h.controls.rejectKind = "network";
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!;
   const replacement = view.getByRole("button", { name: `${canvasCopy.selectDesign} · 新上衣` }) as HTMLButtonElement;
   expect(replacement.disabled).toBe(true); fireEvent.click(replacement);
@@ -534,7 +568,7 @@ it.each([false, true])("keeps the original outfit after a lost submit then an ad
   const h = setup(); h.sources.work.push(garment("work", 191, "原上衣"), garment("work", 192, "新上衣"));
   let view = render(<StudioScreen {...studioProps} />); await flush();
   h.controls.rejectSubmit = "REQUEST_FAILED"; h.controls.rejectKind = "network";
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.generate })); await flush();
+  requestImage(view); await flush();
   const original = [...h.drafts.values()][0]!, count = writes().length;
   if (remount) { view.unmount(); view = render(<StudioScreen {...studioProps} />); await flush(); }
   expect(writes()).toHaveLength(count);

@@ -1,6 +1,5 @@
 import type { DesignerAttributes, DesignerClient, DesignerSession, DesignerTemplate } from "../../shared/ai/designerClient/index.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
-import { aiCanvasCopy } from "../../shared/messages/aiCanvas.ts";
 import { designerSessionCopy as copy } from "../../shared/messages/designerSession.zh-CN.ts";
 import { agentWorkspaceError } from "../agents/useAgentWorkspace.ts";
 
@@ -32,6 +31,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     draft: "", attributes: defaults, generationTaskId: null };
   let lease: { client: DesignerClient; active: boolean } | null = null;
   let pending: Pending | null = null;
+  let imageIntent: { turnId: string; priceVersion: string; attributes: DesignerAttributes } | null = null;
   const currentCommand = (): Pending | null => pending;
   let dirtyAttributes = false, reading = false, restored = false, attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -72,8 +72,11 @@ export function createDesignerSessionController(binding: string, template: Desig
     if (!owner?.active || state.busy || reading) return;
     stopTimer(); if (reset) attempt = 0;
     reading = true;
-    try { await read(owner); }
-    catch (error) { if (owner.active && lease === owner) update({ loading: false, error: errorMessage(error) }); }
+    try { await read(owner); await generateReadyTurn(owner); }
+    catch (error) { if (owner.active && lease === owner) {
+      if (rejected(error)) { pending = null; imageIntent = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
+      update({ loading: false, uncertain: !!pending, error: pending ? copy.unknown : errorMessage(error) });
+    } }
     finally { if (owner.active && lease === owner) { reading = false; schedule(owner); } }
   }
   async function readySession(owner: NonNullable<typeof lease>) {
@@ -84,15 +87,34 @@ export function createDesignerSessionController(binding: string, template: Desig
     const session = await owner.client.create(template, state.attributes, command.key); assertOwner(owner);
     receive(session); return session;
   }
-  async function sendTurn(owner: NonNullable<typeof lease>, message: string, attributes: DesignerAttributes) {
+  async function sendTurn(owner: NonNullable<typeof lease>, message: string, attributes: DesignerAttributes, priceVersion: string) {
     const session = await readySession(owner); assertOwner(owner);
     const command: Pending = { kind: "turn", key: key(), version: session.version }; pending = command;
+    imageIntent = { turnId: command.key, priceVersion, attributes };
     update({ uncertain: true });
     const updated = await owner.client.turn(session, { idempotencyKey: command.key, expectedVersion: session.version, message, attributes }); assertOwner(owner);
     // A validated 202 proves admission even before the worker advances the version.
     pending = null; if (sameAttributes(state.attributes, attributes)) dirtyAttributes = false; receive(updated);
     if (state.draft.trim() === message.trim()) update({ draft: "" });
     return updated;
+  }
+  async function generateReadyTurn(owner: NonNullable<typeof lease>) {
+    const intent = imageIntent, session = state.session;
+    if (!intent || pending || !session || waiting(session)) return;
+    // Only the explicit submitted turn owns this continuation. Restoring a ready
+    // session alone never manufactures a new paid request.
+    imageIntent = null;
+    if (session.status !== "idle" || session.design?.status !== "ready_to_generate"
+      || session.messages.filter(message => message.role === "user").at(-1)?.id !== intent.turnId
+      || state.draft.trim() || !sameAttributes(state.attributes, intent.attributes)) return;
+    const command: Pending = { kind: "generate", key: intent.turnId, version: session.version };
+    pending = command; update({ uncertain: true, generationTaskId: command.key });
+    // The admitted user turn is persisted by the server. Reuse its UUID for the
+    // generation; receipt recovery must never allocate a second generation key.
+    const task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: command.version,
+      expectedPriceVersion: intent.priceVersion }); assertOwner(owner);
+    pending = null; update({ generationTaskId: task.id, uncertain: false });
+    await read(owner);
   }
   async function waitForDesign(owner: NonNullable<typeof lease>) {
     for (let n = 0; n < 8 && waiting(state.session); n++) {
@@ -115,7 +137,7 @@ export function createDesignerSessionController(binding: string, template: Desig
     try { await operation(owner); }
     catch (error) {
       if (owner.active && lease === owner) {
-        if (rejected(error)) pending = null;
+        if (rejected(error)) { pending = null; imageIntent = null; update({ generationTaskId: state.session?.latestGeneration?.id ?? null }); }
         const command = currentCommand();
         update({ uncertain: !!command, error: command ? copy.unknown : errorMessage(error),
           ...(command?.kind === "generate" ? { generationTaskId: command.key } : {}) });
@@ -130,34 +152,19 @@ export function createDesignerSessionController(binding: string, template: Desig
       lease = { client, active: true }; reading = false; restored = false; attempt = 0;
       update({ loading: true, busy: false }); void refresh();
     },
-    suspend() { if (lease) lease.active = false; lease = null; stopTimer(); reading = false; update({ busy: false }); },
+    suspend() { if (lease) lease.active = false; lease = null; imageIntent = null; stopTimer(); reading = false; update({ busy: false }); },
     setDraft(draft: string) { update({ draft }); },
     setAttributes(attributes: DesignerAttributes) { dirtyAttributes = true; update({ attributes }); },
     refresh,
-    submit(override?: string) {
+    submit(priceVersion: string | undefined, override?: string) {
       const message = (override ?? state.draft).trim(), attributes = state.attributes;
       if (!message) return Promise.resolve();
-      return run(async owner => { if (waiting(state.session)) return; await sendTurn(owner, message, attributes); });
-    },
-    generate(priceVersion: string | undefined) {
-      // Only this explicit click may chain a pending text draft into a new image request.
-      const message = state.draft.trim(), attributes = state.attributes;
       return run(async owner => {
         if (!priceVersion) throw Object.assign(Error("Missing price"), { code: "AI_AGENT_APP_PRICE_CHANGED" });
-        if (waiting(state.session)) { await waitForDesign(owner); }
         if (waiting(state.session)) return;
-        if (message) await sendTurn(owner, message, attributes);
-        else if (state.session?.design && !sameAttributes(attributes, state.session.attributes)) await sendTurn(owner, copy.attributesChanged, attributes);
-        const session = await waitForDesign(owner);
-        if (!session?.design) { update({ error: state.error ?? aiCanvasCopy.descriptionRequired }); return; }
-        if (session.status !== "idle" || session.design.status !== "ready_to_generate") return;
-        // New edits made while waiting must not be silently omitted from an image command.
-        if (state.draft.trim() || !sameAttributes(state.attributes, attributes)) return;
-        const command: Pending = { kind: "generate", key: key(), version: session.version }; pending = command;
-        update({ uncertain: true });
-        const task = await owner.client.generate(session, { idempotencyKey: command.key, expectedVersion: session.version, expectedPriceVersion: priceVersion }); assertOwner(owner);
-        pending = null; update({ generationTaskId: task.id, uncertain: false });
-        await read(owner);
+        await sendTurn(owner, message, attributes, priceVersion);
+        await waitForDesign(owner);
+        await generateReadyTurn(owner);
       });
     },
   };
