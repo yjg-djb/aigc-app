@@ -8,8 +8,8 @@ const { installSingleBuildGuard } = require("./eas-ios-single-build.cjs");
 const repository = path.resolve(__dirname, "..");
 const fixed = Object.freeze({
   projectId: "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3",
-  manifest: "docs/parallel/2026-09-12/B35-mobile-upload-manifest.json",
-  manifestSha256: "ec19b05892cfa178714cf62153a40c6c3dd24c6c089e0e127728bb800e841f2f",
+  manifest: "docs/parallel/2026-09-12/B36-mobile-upload-manifest.json",
+  manifestSha256: "195a7913be6e6aeaec319aa74cb171fbe8d12b4070272d166e4ebfba83605dfa",
   node: "C:/Users/pp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
 });
 const candidateEnvironment = Object.freeze({
@@ -43,7 +43,7 @@ if (require.main === module) {
     check(/^[a-f0-9]{64}$/.test(fixed.manifestSha256) && hash(bytes) === fixed.manifestSha256, "MAIN_CANDIDATE_MANIFEST_CHANGED");
     const manifest = base.checkManifest(JSON.parse(bytes));
     const source = path.resolve(manifest.sourceDirectory), deps = path.join(repository, "apps/mobile/node_modules");
-    check(manifest.projectId === fixed.projectId && source === path.join(repository, ".tmp/device-ui-build-b35/source"), "MAIN_CANDIDATE_SOURCE_CHANGED");
+    check(manifest.projectId === fixed.projectId && source === path.join(repository, ".tmp/device-ui-build-b36/source"), "MAIN_CANDIDATE_SOURCE_CHANGED");
     const verifySource = () => base.verifyTree(source, manifest, deps);
     verifySource();
     const cliRoot = base.verifyCliSources(); signing.verifyInstalledIosCli(); base.verifyStepFastGlobCompatibility(cliRoot);
@@ -55,7 +55,7 @@ if (require.main === module) {
     if (mode === "--check") {
       console.log(JSON.stringify({ status: "offline-main-candidate-verified", sourceCommit: manifest.sourceCommit, files: manifest.fileCount, bytes: manifest.totalBytes, uploaded: false, binaryBuilt: false }));
     } else {
-      const receipts = path.join(repository, ".tmp/b35"); fs.mkdirSync(receipts, { recursive: true });
+      const receipts = path.join(repository, ".tmp/b36"); fs.mkdirSync(receipts, { recursive: true });
       installSingleBuildGuard(cliRoot, { projectId: fixed.projectId, manifestSha256: fixed.manifestSha256, attemptFile: path.join(receipts, "build-attempt.json"), receiptFile: path.join(receipts, "build-receipt.json"), verifySource });
       const guard = signing.installExistingIosCredentialsGuard();
       base.installBuildChecks(cliRoot, manifest, "internal-release", source, deps, "ios", checkCandidateContext);
