@@ -48,3 +48,17 @@ AI 任务因许可只来自协作工具转述再次被自动审批拒绝。根�
 浏览器 inventory 重试能列出 Edge，但两次 listTabs 均 nodeRepl.fetch request failed，无法读取已有云控制台；没有改动浏览器、系统网络、防火墙或安全组。当前需恢复 SSH 连接或可检查的云控制台会话，再按已批准固定载荷继续。上传许可没有因网络超时而失效，不应重复向用户索取相同许可。
 
 AI 任务已暂停远程写入，后续本地引导源码为其 ops/agent-experience/install-held-package.py（4324字节，SHA256 fb28e33ed6d48dc17230f7fe73257d74894cff68278c1f42c1459ad41abb7746）。它不属于 ZIP 的四个成员；执行前须读取并向同样自动审批如实申明经 SSH stdin 执行，不能称为 ZIP 已上传成员。安装后依次运行 switch-held-runtime.py 的 --check 和 --apply，不在网络失败时重复启动或调用模型。
+
+## 2026-09-13 连接恢复与实际执行
+
+独立排查任务核对安全组 SSH 来源白名单不含当前公网 IPv4 14.31.17.39。用户增加仅该 /32 到 TCP22 的规则后，原固定 known_hosts、原密钥及严格校验下 hostname 成功返回 ido-staging-app-01。浏览器通信故障仍独立未恢复。
+
+根任务按同一直接许可上传两份原始哈希载荷，上传脚本 exit0，两个 uploaded 回执齐全。完整审阅安装引导及运维脚本后，通过同样自动审批执行安装，exit0，镜像 ID 与批准值一致；安装回执 servicesChanged=false、databaseChanged=false、paidCalls=0。
+
+首次 --check exit0：文字 used4/limit30，imageUsed2/30，visionUsed2/30，截止 2026-09-14T12:00:00Z，revoked=false。随后唯一一次 --apply 输出 revision162 至167，最终 revision168、exit1、UPDATE_COMMAND_FAILED。尚未得到 held-runtime-opened 成功回执，不能称服务已恢复；revision 顺序仅提示可能已结算，仍需读取权威状态确认。
+
+已通知 AI 任务只读诊断服务启动错误、两任务结算与安全进度，准备前向恢复；禁止重复 apply、回滚已结算账务或启动付费生成。根任务本地执行封装为 .tmp/run-approved-held.py，仅 install/check/apply 三种固定操作。没有执行安装包构建或模型调用。
+
+后续根任务及 AI 任务各自只读核对进度：revision168、forward-repair-required，outcomes 两条均 failed/released、各1积分，时间分别为 2026-09-12T16:46:16.372Z 和 .393Z；备份恢复演练 restoreRehearsalPassed=true。服务 ActiveState=failed，运行时 stopped，资源只保留原数据库卷，容器已清理。本次启动日志最后错误是 DOCKER_INSPECT_INVALID；它是容器检查阶段错误，尚不等于实际根因。正式 GET 和实际 AI 验收尚未发生。
+
+随后本地定位到固定7文件overlay遗漏公共接口启动配置：原 agent-app-api-configuration.mjs 不接受0120，bootstrap.mjs 未选择 heldAppRuntimeMigrations。即使 Agent host 已识别新schema，startAgentAppExperience 的前置公共配置校验仍会拒绝启动。AI任务正在补齐配置/捕获标志/公共schema gate及回归，根任务已审阅该方向；修复尚未安装，不应将本地差异视为服务恢复。
