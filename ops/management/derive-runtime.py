@@ -7,7 +7,7 @@ import re
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
 BEFORE = '/srv/ido-mobile-candidate-v1/management-restartable-20260913-v1'
-AFTER = '/srv/ido-mobile-candidate-v1/management-20260913-v1'
+AFTER = '/srv/ido-mobile-candidate-v1/management-20260913-v2'
 PARENT = '902d24743268e19712343bf7e79cad4b1cc678065115ce4498b7eaec5810d2ff'
 INSTALLER = '5a8357e322f467c64afc478c76cb12c588e4330c38ff0a5f8b373bb5690918ec'
 SOURCE_SCHEMA = '0121_display_try_on_v2_candidate'
@@ -101,6 +101,27 @@ def derive(read, *, api_image, source_commit, identity, web_files, edge, edge_de
     files[f'release/{ID}/remote-edge.mjs'] = edge
     services['edge']['volumes'].append({'type': 'bind', 'source': AFTER + '/management-web',
         'target': '/candidate-management-web', 'read_only': True, 'bind': {'create_host_path': False}})
+    # The supervisor previously knew only single-file launchers. A directory
+    # mount must be verified member-by-member, never skipped or treated as a tar
+    # launcher. Keep the ordinary mount checks unchanged for all other mounts.
+    web_specs = {name: spec(raw) for name, raw in sorted(web_files.items())}
+    marker = b'        spec = expected.get(PurePosixPath(mount["source"]).name)'
+    require(files['runtime/linux-start.py'].count(marker) == 1)
+    branch = f'''        if mount["source"] == {str(AFTER + '/management-web')!r}:
+            require(service.get("labels", {{}}).get("io.ido.mobile-candidate-role") == "edge"
+                    and mount == {{"type": "bind", "source": {str(AFTER + '/management-web')!r},
+                        "target": "/candidate-management-web", "read_only": True,
+                        "bind": {{"create_host_path": False}}}}, "START_MANAGEMENT_WEB_MOUNT_INVALID")
+            matches = [m for m in container.get("Mounts", []) if m.get("Destination") == "/candidate-management-web"]
+            require(len(matches) == 1 and matches[0].get("Type") == "bind" and matches[0].get("RW") is False
+                    and matches[0].get("Source") == mount["source"], "START_MANAGEMENT_WEB_INSPECT_MISMATCH")
+            for name, pinned in {web_specs!r}.items():
+                target = "/candidate-management-web/" + name
+                raw = command(["container", "cp", identifier + ":" + target, "-"])
+                result.append(verify_copied_file(raw, target, pinned))
+            continue
+'''.encode()
+    files['runtime/linux-start.py'] = files['runtime/linux-start.py'].replace(marker, branch + marker)
     for name in ['operations/api-start.mjs', f'release/{ID}/api-start.mjs']:
         require(files[name].count(SOURCE_SCHEMA.encode()) == 1)
         files[name] = files[name].replace(SOURCE_SCHEMA.encode(), TARGET_SCHEMA.encode())

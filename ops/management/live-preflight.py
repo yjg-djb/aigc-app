@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 ID = '34bcd68236c945dcaa6c181b1d505867'
-RUNTIME = Path('/srv/ido-mobile-candidate-v1/management-restartable-20260913-v1')
+RUNTIME = Path('/srv/ido-mobile-candidate-v1/management-20260913-v2')
 ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C', 'LC_ALL': 'C'}
 
 
@@ -16,7 +16,7 @@ def inspect():
     if sys.platform != 'linux' or os.geteuid() != 0 or socket.gethostname().split('.')[0] != 'ido-staging-app-01':
         raise ValueError('MANAGEMENT_WRONG_TARGET')
     raw = (RUNTIME / 'ai-deployment-manifest.json').read_bytes()
-    if hashlib.sha256(raw).hexdigest() != '902d24743268e19712343bf7e79cad4b1cc678065115ce4498b7eaec5810d2ff':
+    if hashlib.sha256(raw).hexdigest() != 'd814700ff464f393686a180b83a0bd6765cc3c3ee8230eef6f293a73909fb150':
         raise ValueError('MANAGEMENT_RUNTIME_CHANGED')
     manifest = json.loads(raw)
     for name, expected in manifest['files'].items():
@@ -57,7 +57,7 @@ def inspect():
       'managementTablePresent',to_regclass('public.management_accounts') IS NOT NULL)""")
     ledger = app.pop('ledger')
     ledger_sha = hashlib.sha256(json.dumps(ledger, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-    if ledger_sha != '4fb37166d5da4a40cff27e15982fe67dedf47089739b4905e24eb9c02a908b87':
+    if ledger_sha != 'd32b1572d10abf8d002824148d194a2d19a78e458f3a31d328e38a261a71c049':
         raise ValueError('MANAGEMENT_SOURCE_LEDGER_CHANGED')
     identity = sql('identity-db', 'keycloak', 'keycloak', """SELECT json_build_object(
       'managementRealms',(SELECT count(*) FROM realm WHERE name IN('ido-store','ido-platform')),

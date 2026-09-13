@@ -15,8 +15,8 @@ CONTROL = Path('/srv/ido-mobile-candidate-v1/management-restart-control-20260913
 CONTROL_PIN = '3832b80020c7c9a8ca1b0fb193e3f82abf0cafacff9fabe21b2f31a0ee36a559'
 ZIP = Path('/home/ecs-user/ido-management-candidate-20260913-a510a52/management-public-candidate-a510a52.zip')
 ZIP_SHA = 'e0a7be3c507bf65c498fd9cabf06d57546e942d1d33a964f1259a0a492f9e2b3'
-MANIFEST = 'ea48b99fc5937db9e67ec9046fd7a82af2f48d1ac00b866e7ef399a8add913a0'
-INSTALLER = 'a306e6f1d5d96423613f0781a55e6d031eeb61274a08832dbe71ad1bb26b94c9'
+MANIFEST = 'd814700ff464f393686a180b83a0bd6765cc3c3ee8230eef6f293a73909fb150'
+INSTALLER = '24f0e324591576f8eebf5c5cab9b4ccedef35b4aa62e11e2703f360896a97c43'
 
 
 def require(value):
@@ -103,7 +103,7 @@ def run(derive, edge_descriptor):
             'apiSourceCommit': manifest['apiSourceCommit'], 'firstAccountPlanSha256': sha(first_raw),
             'newReviewAcceptanceId': manifest['managementRestartableBaseline']['acceptanceId'],
             'serviceSwitches': 0, 'databaseMigrations': 0, 'accountsCreated': 0, 'admissionOpen': False, 'deploymentReady': False}
-        C.write_new(C.BASE / 'management-candidate-preparation-20260913-v2.json', C.canonical(receipt))
+        C.write_new(C.BASE / 'management-candidate-preparation-20260913-v3.json', C.canonical(receipt))
         return receipt
     finally:
         if op.progress:
