@@ -13,7 +13,7 @@ it("keeps logout in management and prevents self registration", async () => {
   const identity = await import("../../src/app/services/identity");
   await identity.signIn();
   expect(oidc.init).toHaveBeenCalledWith(expect.objectContaining({ pkceMethod: "S256" }));
-  expect(oidc.login).toHaveBeenCalledWith({ redirectUri: window.location.href });
+  expect(oidc.login).toHaveBeenCalledWith({ redirectUri: window.location.href, acr: { essential: true, values: ["2"] } });
   await expect(identity.signUp()).rejects.toThrow("不开放自助注册");
   expect(oidc.register).not.toHaveBeenCalled();
   await identity.signOut();

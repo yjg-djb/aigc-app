@@ -9,7 +9,8 @@ it("management imports use separate user directories without APP account mapping
   expect(client).toMatchObject({clientId:`ido-${domain}`,publicClient:true,directAccessGrantsEnabled:false,serviceAccountsEnabled:false,implicitFlowEnabled:false});expect(client.attributes["pkce.code.challenge.method"]).toBe("S256");
   expect(client.redirectUris.every((url:string)=>new URL(url).pathname===`/manage/${domain}`||new URL(url).pathname===`/manage/${domain}/*`)).toBe(true);
   expect(client.protocolMappers.some((m:{name:string})=>m.name==="legacy account id")).toBe(false);
-  expect(client.protocolMappers.find((m:{protocolMapper:string})=>m.protocolMapper==="oidc-audience-mapper").config["included.client.audience"]).toBe(`ido-${domain}-api`);
+  expect(client.protocolMappers.find((m:{protocolMapper:string})=>m.protocolMapper==="oidc-audience-mapper").config["included.custom.audience"]).toBe(`ido-${domain}-api`);
+  expect(client.attributes).toMatchObject({"minimum.acr.value":"2","default.acr.values":"2","acr.loa.map":"{\"1\":1,\"2\":2}"});
   expect(realm.requiredActions.find((a:{alias:string})=>a.alias==="CONFIGURE_TOTP")).toMatchObject({enabled:true,defaultAction:true});
  }
 });

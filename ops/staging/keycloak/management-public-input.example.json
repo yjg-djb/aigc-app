@@ -1,0 +1,5 @@
+{
+  "identityBaseUrl": "https://identity.example.test/auth",
+  "managementOrigin": "https://manage.example.test",
+  "consumerIssuer": "https://identity.example.test/auth/realms/consumer"
+}

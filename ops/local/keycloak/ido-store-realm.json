@@ -203,6 +203,9 @@
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
+        "minimum.acr.value": "2",
+        "default.acr.values": "2",
+        "acr.loa.map": "{\"1\":1,\"2\":2}",
         "post.logout.redirect.uris": "http://127.0.0.1:5186/manage/store##http://localhost:5186/manage/store",
         "oauth2.device.authorization.grant.enabled": "false",
         "oidc.ciba.grant.enabled": "false"
@@ -223,7 +226,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "ido-store-api",
+            "included.custom.audience": "ido-store-api",
             "access.token.claim": "true",
             "lightweight.claim": "false",
             "introspection.token.claim": "true"

@@ -145,6 +145,7 @@ export async function signIn(loginHint?: string) {
   await ensureInitialized();
   return identity.login({
     redirectUri: window.location.href,
+    ...(selectedIdentity.management ? { acr: { essential: true, values: ["2"] } } : {}),
     ...(loginHint?.trim() ? { loginHint:loginHint.trim() } : {}),
   });
 }

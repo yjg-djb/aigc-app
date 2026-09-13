@@ -1,0 +1,129 @@
+// @vitest-environment node
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
+import { resolve, join, sep } from 'node:path';
+import { pbkdf2Sync, randomBytes, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CANDIDATE_IMAGES, createMobileCandidatePackage } from '../../scripts/mobile-candidate-package.ts';
+import { candidateOidcClient } from '../../scripts/mobile-candidate-oidc.ts';
+import { createManagementIdentityProvider } from '../../server/engines/management-identity.ts';
+import { createJwtIdentityProvider } from '../../server/engines/identity-provider.ts';
+import { managementKeycloakLogin } from '../fixtures/management-keycloak-login.ts';
+
+const enabled = process.env.MANAGEMENT_KEYCLOAK_TEST === 'local-disposable-only';
+const execute = promisify(execFile);
+describe.skipIf(!enabled).sequential('independent management realms with real Keycloak', () => {
+  const owner = randomUUID(), name = `ido-management-identity-${owner}`;
+  const consumerRealm = `ido-candidate-${owner.replaceAll('-','')}`;
+  const password = `Aa1!${randomBytes(28).toString('hex')}`;
+  let directory: string, container: string|undefined, origin: string;
+  const sessions: Record<string, { secret:string; token:string; refresh:string }> = {};
+  const environment: NodeJS.ProcessEnv = {};
+  const docker = async (args:string[]) => (await execute('docker',args,{timeout:30000,maxBuffer:1048576})).stdout.trim();
+  // Real Keycloak rejects a previously consumed TOTP. Wait for a fresh interval instead of relaxing replay protection.
+  const nextOtp = () => new Promise(resolve=>setTimeout(resolve,30000-Date.now()%30000+1200));
+  const providers = () => ({ consumer:createJwtIdentityProvider({issuer:`${origin}/realms/${consumerRealm}`,audience:'ido-app-api',
+    jwksUrl:`${origin}/realms/${consumerRealm}/protocol/openid-connect/certs`}),
+    store:createManagementIdentityProvider(environment,'store')!, platform:createManagementIdentityProvider(environment,'platform')! });
+  beforeAll(async () => {
+    if(process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT)throw Error('LOCAL_DOCKER_CONTEXT_REQUIRED');
+    const [context]=JSON.parse(await docker(['context','inspect']));
+    if(!/^(?:npipe:\/\/\/\/\.\/pipe\/|unix:\/\/\/)/u.test(context.Endpoints?.docker?.Host ?? ''))throw Error('LOCAL_DOCKER_CONTEXT_REQUIRED');
+    await mkdir(resolve('.tmp/management-check'),{recursive:true});
+    directory = await mkdtemp(join(resolve('.tmp/management-check'),'identity-'));
+    const user = () => {
+      const salt = randomBytes(16);
+      return { id: randomUUID(), username:'management-verifier', enabled:true, emailVerified:true, email:'verifier@staging.invalid', firstName:'Synthetic', lastName:'Verifier',
+        credentials:[{ type:'password', credentialData:JSON.stringify({algorithm:'pbkdf2-sha256',hashIterations:27500}),
+          secretData:JSON.stringify({salt:salt.toString('base64'),value:pbkdf2Sync(password,salt,27500,32,'sha256').toString('base64')}) }] };
+    };
+    for (const domain of ['store','platform']) {
+      const realm=JSON.parse(await readFile(new URL(`../../ops/local/keycloak/ido-${domain}-realm.json`,import.meta.url),'utf8'));
+      // Test-only transport override; original production/local policy and all login flows remain intact.
+      realm.sslRequired='none'; realm.users=[user()]; delete realm.smtpServer;
+      await writeFile(join(directory,`${realm.realm}-realm.json`),JSON.stringify(realm),{flag:'wx'});
+    }
+    const consumer={...createMobileCandidatePackage(owner.replaceAll('-','')).realm,users:[{...user(),requiredActions:[]}]};
+    await writeFile(join(directory,`${consumer.realm}-realm.json`),JSON.stringify(consumer),{flag:'wx'});
+    container=await docker(['run','--detach','--pull=never','--name',name,'--label',`io.ido.management-identity-test=${owner}`,
+      '--memory','1g','--publish','127.0.0.1::8080','--mount',`type=bind,source=${directory},target=/opt/keycloak/data/import,readonly`,
+      CANDIDATE_IMAGES.keycloak,'start-dev','--import-realm','--hostname-strict=false']);
+    const port=await docker(['port',container,'8080/tcp']);
+    if(!/^127\.0\.0\.1:[0-9]+$/u.test(port))throw Error('LOOPBACK_REQUIRED');
+    origin=`http://${port}`;
+    const until=Date.now()+90000;
+    while(true){
+      const [state]=JSON.parse(await docker(['inspect','--format','{{json .State}}',container]).then(value=>`[${value}]`));
+      if(!state.Running){
+        await writeFile(resolve('.tmp/management-check/identity-startup.log'),await docker(['logs','--tail','100',container]));
+        throw Error('KEYCLOAK_EXITED_DURING_STARTUP');
+      }
+      try{const r=await fetch(`${origin}/realms/ido-platform/.well-known/openid-configuration`,{signal:AbortSignal.timeout(3000)});await r.body?.cancel();if(r.status===200)break;}catch{/* owned service starting */}
+      if(Date.now()>until){
+        await writeFile(resolve('.tmp/management-check/identity-startup.log'),await docker(['logs','--tail','100',container]));
+        throw Error('KEYCLOAK_START_TIMEOUT');
+      }
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    Object.assign(environment,{OIDC_ISSUER_URL:`${origin}/realms/${consumer.realm}`,OIDC_AUDIENCE:'ido-app-api',OIDC_CLIENT_ID:'ido-mobile'});
+    for(const domain of ['store','platform']) Object.assign(environment,{[`${domain.toUpperCase()}_OIDC_ISSUER_URL`]:`${origin}/realms/ido-${domain}`,
+      [`${domain.toUpperCase()}_OIDC_AUDIENCE`]:`ido-${domain}-api`,[`${domain.toUpperCase()}_OIDC_CLIENT_ID`]:`ido-${domain}`,
+      [`${domain.toUpperCase()}_OIDC_JWKS_URL`]:`${origin}/realms/ido-${domain}/protocol/openid-connect/certs`});
+  },120000);
+  afterAll(async()=>{
+    if(container){
+      const [item]=JSON.parse(await docker(['inspect',container]));
+      if(item.Id!==container || item.Config.Labels['io.ido.management-identity-test']!==owner)throw Error('CONTAINER_OWNERSHIP_UNVERIFIED');
+      await docker(['rm','--force',container]);
+    }
+    if(directory && directory.startsWith(resolve('.tmp/management-check')+sep))await rm(directory,{recursive:true});
+  },30000);
+  for(const domain of ['store','platform'] as const){
+    it(`${domain}: enroll OTP, issue a signed independent token, reject password-only and incorrect OTP`,async()=>{
+      const login=managementKeycloakLogin(`${origin}/realms/ido-${domain}`,domain,password);
+      const enrolled=await login();
+      expect(enrolled.authorized).toBe(true);
+      expect(enrolled.tokens).toBeDefined();
+      const principal=await providers()[domain].authenticate(`Bearer ${enrolled.tokens!.access_token}`);
+      expect(principal.assuranceLevel).toBe('aal2');
+      sessions[domain]={secret:enrolled.secret!,token:enrolled.tokens!.access_token,refresh:enrolled.tokens!.refresh_token};
+      expect((await login(enrolled.secret,'missing')).authorized).toBe(false);
+      expect((await login(enrolled.secret,'incorrect')).authorized).toBe(false);
+      await nextOtp();
+      const result=await login(enrolled.secret);
+      expect(result.authorized).toBe(true);
+      expect((await providers()[domain].authenticate(`Bearer ${result.tokens!.access_token}`)).assuranceLevel).toBe('aal2');
+      await nextOtp();
+      expect((await login(enrolled.secret,'valid',true)).authorized).toBe(false);
+    },90000);
+  }
+  it('rejects real tokens in every other verifier and cross-client refresh',async()=>{
+    const all=providers();
+    const consumer=await candidateOidcClient(`${origin}/realms/${consumerRealm}`).login('management-verifier',password);
+    sessions.consumer={secret:'',token:consumer.access_token,refresh:consumer.refresh_token};
+    const ids=new Set<string>();
+    for(const domain of ['consumer','store','platform'] as const){
+      ids.add((await all[domain].authenticate(`Bearer ${sessions[domain].token}`)).accountId);
+      for(const other of ['consumer','store','platform'] as const)if(domain!==other)
+        await expect(all[other].authenticate(`Bearer ${sessions[domain].token}`)).rejects.toMatchObject({statusCode:401});
+      if(domain==='consumer')continue;
+      const response=await fetch(`${origin}/realms/ido-${domain}/protocol/openid-connect/token`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({grant_type:'refresh_token',client_id:`ido-${domain==='store'?'platform':'store'}`,refresh_token:sessions[domain].refresh})});
+      expect([400,401]).toContain(response.status);await response.body?.cancel();
+    }
+    expect(ids.size).toBe(3);
+  });
+  it('rejects direct password grant and callbacks into APP or the other management system',async()=>{
+    for(const domain of ['store','platform']){
+      const endpoint=`${origin}/realms/ido-${domain}/protocol/openid-connect`;
+      const direct=await fetch(`${endpoint}/token`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({grant_type:'password',client_id:`ido-${domain}`,username:'management-verifier',password})});
+      expect(direct.status).toBe(400);await direct.body?.cancel();
+      for(const path of ['/','/manage',`/manage/${domain==='store'?'platform':'store'}`]){
+        const response=await fetch(`${endpoint}/auth?${new URLSearchParams({client_id:`ido-${domain}`,redirect_uri:`http://127.0.0.1:5186${path}`,response_type:'code',scope:'openid',code_challenge_method:'S256',code_challenge:'a'.repeat(43)})}`,{redirect:'manual'});
+        expect(response.status).toBe(400);await response.body?.cancel();
+      }
+    }
+  });
+});
