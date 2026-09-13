@@ -178,7 +178,7 @@ export async function manageIdentity() {
 export async function signOut() {
   const identity = requireIdentity();
   await ensureInitialized();
-  return identity.logout({ redirectUri:window.location.origin + (selectedIdentity.management ? "/manage" : "") });
+  return identity.logout({ redirectUri:window.location.origin + (selectedIdentity.domain ? `/manage/${selectedIdentity.domain}` : "") });
 }
 
 export function onAuthStateChange(callback: (session: AuthSession | null) => void) {

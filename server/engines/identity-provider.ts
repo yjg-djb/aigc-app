@@ -1,6 +1,7 @@
 import { createHash, verify,type KeyObject } from "node:crypto";
 import { createIdentityKeySetLoader } from "./identity-jwks.ts";
 import { selectIdentityVerificationKey } from "./identity-verification-key.ts";
+import { managementAccountId, type ManagementDomain } from "../context/management-account.ts";
 
 import type {
   AccountRole,
@@ -46,6 +47,7 @@ export interface JwtIdentityProviderOptions {
   readonly issuer: string;
   readonly audience: string;
   readonly authorizedParty?: string;
+  readonly accountDomain?: ManagementDomain;
   readonly jwksUrl?: string;
   readonly fetch?: typeof globalThis.fetch;
   readonly cacheTtlMs?: number;
@@ -187,13 +189,14 @@ export function createJwtIdentityProvider(options: JwtIdentityProviderOptions): 
       const displayName = firstTextClaim(claims.user_metadata?.display_name,claims.user_metadata?.full_name,claims.name,claims.preferred_username,email?.split("@")[0]) ?? "用户";
       const avatarUrl = firstTextClaim(claims.user_metadata?.avatar_url,claims.picture);
       return {
-        accountId:accountIdForSubject(claims.account_id || claims.sub),
+        accountId:options.accountDomain ? managementAccountId(options.accountDomain,issuer,claims.sub) : accountIdForSubject(claims.account_id || claims.sub),
+        ...(options.accountDomain ? { accountDomain:options.accountDomain } : {}),
         subject:claims.sub,
         issuer,
         email,
         displayName:displayName.slice(0,40),
         avatarUrl:avatarUrl?.slice(0,2048) ?? null,
-        role:resolveRole(claims),
+        role:options.accountDomain === "store" ? "merchant" : options.accountDomain === "platform" ? "admin" : resolveRole(claims),
         assuranceLevel:resolveAal(claims),
         // Token issuance/refresh is not evidence of a new user authentication.
         authenticationMethods:resolveMethods(claims.amr,claims.auth_time),

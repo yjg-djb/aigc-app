@@ -54,7 +54,7 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
     return access;
   }
   return {
-    async getStoreApplication(principal: IdentityPrincipal) { await prepare(principal);return { store:await repository.findOwnedStore(principal.accountId) }; },
+    async getStoreApplication(principal: IdentityPrincipal) { await prepare(principal);return { store:await repository.findOwnedStore(principal.accountId,false) }; },
     async submitStoreApplication(principal: IdentityPrincipal,body: unknown) {
       await prepare(principal);
       return repository.submitStoreApplication(principal.accountId,normalizeStoreApplication(record(body)));

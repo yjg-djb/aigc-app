@@ -1,3 +1,4 @@
+import { storeAccountPredicate } from "./management-store-scope.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import { createHash } from "node:crypto";
 
@@ -253,11 +254,11 @@ async function executeTaskItem(executor: QueryExecutor,storeId: string,taskId: s
   return afterState;
 }
 
-export function createPostgresMerchantCatalogRepository(database: Database): MerchantCatalogRepository {
+export function createPostgresMerchantCatalogRepository(database: Database, independentAccounts = false): MerchantCatalogRepository {
   return {
     ensurePrincipal(principal) { return database.run(tx=>ensureActor(tx,principal)); },
-    async findOwnedStore(accountId) {
-      const row=first(await database.query<JsonObject>("select * from stores where owner_id=$1::uuid order by created_at desc limit 1",[accountId]));
+    async findOwnedStore(accountId, managed = true) {
+      const row=first(await database.query<JsonObject>(`select * from stores where ${storeAccountPredicate(independentAccounts && managed,"stores.id","stores.owner_id","$1::uuid")} order by created_at desc limit 1`,[accountId]));
       return row ? store(row) : null;
     },
     submitStoreApplication(accountId,input) {
@@ -333,7 +334,7 @@ export function createPostgresMerchantCatalogRepository(database: Database): Mer
       });
     },
     async updateStoreProfile(storeId,ownerId,patch) {
-      const row=first(await database.query<JsonObject>(`update stores set name=$3,description=$4,logo_url=$5,profile_version=profile_version+1,updated_at=now() where id=$1::uuid and owner_id=$2::uuid and status='active' returning *`,[storeId,ownerId,patch.name,patch.description,patch.logo_url]));
+      const row=first(await database.query<JsonObject>(`update stores set name=$3,description=$4,logo_url=$5,profile_version=profile_version+1,updated_at=now() where id=$1::uuid and ${storeAccountPredicate(independentAccounts,"stores.id","stores.owner_id","$2::uuid")} and status='active' returning *`,[storeId,ownerId,patch.name,patch.description,patch.logo_url]));
       if (!row) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_PROFILE_CONFLICT");
       return store(row);
     },

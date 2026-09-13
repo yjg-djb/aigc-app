@@ -96,7 +96,11 @@ import { normalizeProductAsset } from "./context/product-assets.ts";
 import { AI_GENERATION_RECOVERY_INTERVAL_MS,aiGenerationStaleBefore,aiGuideStaleBefore,deriveAiGenerationLeaseSeconds,requireAiImageProvider,requireAiImageTimeoutMs } from "./context/ai-generation.ts";
 import { loadObservabilityWorkerConfiguration,loadRefundInventoryRemediationAlertSchedulerConfiguration } from "./context/observability.ts";
 import { createJwtIdentityProvider } from "./engines/identity-provider.ts";
-import { createManagementIdentityProvider, requiresManagementIdentity, authenticateManagementIdentity } from "./engines/management-identity.ts";
+import { createManagementIdentityProvider, managementRequestDomain, authenticateManagementIdentity } from "./engines/management-identity.ts";
+import { managementAccountMigration } from "./storage/postgres/management-account-migration.ts";
+import { createPostgresManagementAccountRepository } from "./storage/postgres/management-account-repository.ts";
+import { createManagementAccountService } from "./orchestration/management-account-service.ts";
+import { createManagementAccountRoutes } from "./api/routes/management-account-routes.ts";
 import { requirePlatformAdmin as assertPlatformAdmin } from "./context/account.ts";
 import { createPostgresRuntime, loadPostgresRuntimeConfiguration } from "./bootstrap.ts";
 import { API_CONTRACT_VERSION, apiContracts, assertUniqueApiContracts } from "./api/contracts.ts";
@@ -132,8 +136,10 @@ const POSTGRES_RUNTIME_CONFIGURATION = String(process.env.DATABASE_URL || "").tr
   ? loadPostgresRuntimeConfiguration(process.env)
   : null;
 const MANAGEMENT_SUPERVISION_ENABLED = process.env.MANAGEMENT_SUPERVISION_ENABLED === "true";
+const MANAGEMENT_ACCOUNTS_ENABLED = process.env.MANAGEMENT_ACCOUNTS_ENABLED === "true";
+if (MANAGEMENT_ACCOUNTS_ENABLED && !MANAGEMENT_SUPERVISION_ENABLED) throw new Error("独立管理账号要求先启用监管迁移");
 const postgresRuntime = POSTGRES_RUNTIME_CONFIGURATION
-  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION,MANAGEMENT_SUPERVISION_ENABLED ? [...postgresSchemaMigrations,platformSupervisionMigration] : postgresSchemaMigrations)
+  ? createPostgresRuntime(POSTGRES_RUNTIME_CONFIGURATION,MANAGEMENT_SUPERVISION_ENABLED ? [...postgresSchemaMigrations,platformSupervisionMigration,...(MANAGEMENT_ACCOUNTS_ENABLED?[managementAccountMigration]:[])] : postgresSchemaMigrations)
   : null;
 const PORT = Number(process.env.API_PORT || 8787);
 const HOST = resolveApiListenHost(process.env.API_HOST);
@@ -199,7 +205,8 @@ const identityProvider = configured.identity
     })
   : null;
 
-const managementIdentityProvider = createManagementIdentityProvider(process.env);
+const storeIdentityProvider = createManagementIdentityProvider(process.env,"store");
+const platformIdentityProvider = createManagementIdentityProvider(process.env,"platform");
 const selectedImageModel = IMAGE_AI_PROVIDER === "doubao" ? DOUBAO_IMAGE_MODEL : OPENAI_IMAGE_MODEL;
 
 async function readLocalDb() {
@@ -280,9 +287,11 @@ function localDemoPrincipal() {
 
 async function authenticateIdentity(req) {
   const authorization=String(req.headers.authorization||"");
-  if (requiresManagementIdentity(req.url,req.headers["x-ido-identity-scope"])) {
-    const principal = await authenticateManagementIdentity(managementIdentityProvider,authorization);
-    if (platformSupervisionRepository) await platformSupervisionRepository.assertAccess(principal.accountId);
+  const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"]);
+  if (domain) {
+    const principal = await authenticateManagementIdentity(domain==="store"?storeIdentityProvider:platformIdentityProvider,authorization);
+    if (!managementAccountRepository) throw Object.assign(new Error("独立管理账号目录尚未启用"),{statusCode:503,code:"MANAGEMENT_ACCOUNTS_NOT_CONFIGURED",expose:true});
+    await managementAccountRepository.assertAccess(principal);
     return principal;
   }
   const explicitDemo=PRESENTATION_DEMO_ENABLED&&req.headers["x-zdy-presentation-demo"]==="1";
@@ -439,14 +448,15 @@ const accountService = postgresRuntime
   ? createAccountService(createPostgresAccountRepository(postgresRuntime.database))
   : null;
 const platformGovernanceRepository = postgresRuntime
-  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database)
+  ? createPostgresPlatformGovernanceRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
   : null;
 const platformSupervisionRepository = postgresRuntime ? createPostgresPlatformSupervisionRepository(postgresRuntime.database) : null;
+const managementAccountRepository = MANAGEMENT_ACCOUNTS_ENABLED && postgresRuntime ? createPostgresManagementAccountRepository(postgresRuntime.database) : null;
 const merchantCatalogService = postgresRuntime && platformGovernanceRepository
-  ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database),platformGovernanceRepository)
+  ? createMerchantCatalogService(createPostgresMerchantCatalogRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED),platformGovernanceRepository)
   : null;
 const productGovernanceRepository = postgresRuntime
-  ? createPostgresProductGovernanceRepository(postgresRuntime.database)
+  ? createPostgresProductGovernanceRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
   : null;
 const productGovernanceService = productGovernanceRepository && platformGovernanceRepository
   ? createProductGovernanceService(productGovernanceRepository,platformGovernanceRepository)
@@ -461,7 +471,7 @@ const aiGenerationService = createAiGenerationService(
   providerAiEngine,
 );
 const commerceRepository = postgresRuntime
-  ? createPostgresCommerceRepository(postgresRuntime.database)
+  ? createPostgresCommerceRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
   : null;
 const commerceService = commerceRepository ? createCommerceService(commerceRepository) : null;
 const alipayConfiguration = loadAlipayServerConfiguration(process.env);
@@ -486,7 +496,7 @@ const contentCommunityService = postgresRuntime && platformGovernanceRepository
   ? createContentCommunityService(createPostgresContentRepository(postgresRuntime.database,{publicationGovernanceEnabled:MANAGEMENT_SUPERVISION_ENABLED}),platformGovernanceRepository)
   : null;
 const afterSalesRepository = postgresRuntime
-  ? createPostgresAfterSalesRepository(postgresRuntime.database)
+  ? createPostgresAfterSalesRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
   : null;
 const afterSalesService = afterSalesRepository
   ? createAfterSalesService(afterSalesRepository,refundGateway,platformGovernanceRepository || undefined)
@@ -495,7 +505,7 @@ const refundCommandScheduler = afterSalesRepository
   ? createRefundCommandScheduler(afterSalesRepository,refundGateway)
   : null;
 const settlementService = postgresRuntime
-  ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database))
+  ? createSettlementService(createPostgresSettlementRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED))
   : null;
 const platformGovernanceService = platformGovernanceRepository
   ? createPlatformGovernanceService(platformGovernanceRepository)
@@ -510,6 +520,7 @@ const orderService = createOrderService({
   orderRepository,
 });
 const dispatchApiRoute = createRouter([
+  ...(managementAccountRepository && platformGovernanceRepository ? [createManagementAccountRoutes({service:createManagementAccountService(managementAccountRepository,platformGovernanceRepository,{store:String(process.env.STORE_OIDC_ISSUER_URL||"").replace(/\/+$/u,""),platform:String(process.env.PLATFORM_OIDC_ISSUER_URL||"").replace(/\/+$/u,"")}),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementOperationsAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   ...(MANAGEMENT_SUPERVISION_ENABLED && platformSupervisionRepository && platformGovernanceRepository ? [createPlatformSupervisionRoutes({service:createPlatformSupervisionService(platformSupervisionRepository,platformGovernanceRepository),authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(platformGovernanceRepository ? [createManagementAiAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
@@ -541,7 +552,7 @@ const dispatchApiRoute = createRouter([
     readJsonBody,
     send,
   })] : []),
-  ...(postgresRuntime ? [createManagementDashboardRoutes({service:createManagementDashboardService(createPostgresManagementDashboardRepository(postgresRuntime.database)),authenticate:authenticateIdentity,send})] : []),
+  ...(postgresRuntime ? [createManagementDashboardRoutes({service:createManagementDashboardService(createPostgresManagementDashboardRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)),authenticate:authenticateIdentity,send})] : []),
   ...(merchantCatalogService ? [createMerchantCatalogRoutes({
     service:merchantCatalogService,
     authenticate:authenticateIdentity,
@@ -580,7 +591,7 @@ const dispatchApiRoute = createRouter([
 async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url, `http://${req.headers.host}`);
-  if (requiresManagementIdentity(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
+  if (managementRequestDomain(req.url,req.headers["x-ido-identity-scope"])) await authenticateIdentity(req);
   if (await dispatchApiRoute({ req, res, url })) return;
   return send(res, 404, { message: "接口不存在" });
 }

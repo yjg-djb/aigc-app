@@ -1,3 +1,4 @@
+import { storeAccountPredicate } from "./management-store-scope.ts";
 import type { Database } from "../../core/database.ts";
 import type { ManagementDashboardRepository, ManagementMetric } from "../../context/management-dashboard.ts";
 import { merchantCatalogError } from "../../context/merchant-catalog.ts";
@@ -11,14 +12,14 @@ const definitions = [
   ["licenses", "有效 IP 授权", "本店 active 授权且当前数据库时间在 starts_at（含）至 expires_at（不含）内"],
 ] as const;
 
-export function createPostgresManagementDashboardRepository(database: Database): ManagementDashboardRepository {
+export function createPostgresManagementDashboardRepository(database: Database, independentAccounts = false): ManagementDashboardRepository {
   return {
     readMerchant(accountId, storeId) {
       return database.run(async tx => {
         // Resolve ownership in the database, including when a caller supplies a store ID.
         // The lock keeps revocation/disable from racing the snapshot in this transaction.
         const stores = await tx.query<{ id: string }>(
-          "select id from stores where owner_id=$1::uuid and status='active' and ($2::uuid is null or id=$2::uuid) order by id for share",
+          `select id from stores where ${storeAccountPredicate(independentAccounts,"stores.id","stores.owner_id","$1::uuid")} and status='active' and ($2::uuid is null or id=$2::uuid) order by id for share`,
           [accountId, storeId],
         );
         if (!stores.rows.length) throw merchantCatalogError("没有该店铺的管理权限或店铺已停用", 403, "ACTIVE_STORE_REQUIRED");

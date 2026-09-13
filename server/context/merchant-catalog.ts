@@ -244,7 +244,7 @@ export interface ProductImportPreflight {
 
 export interface MerchantCatalogRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
-  findOwnedStore(accountId: string): Promise<MerchantStore | null>;
+  findOwnedStore(accountId: string, managed?: boolean): Promise<MerchantStore | null>;
   submitStoreApplication(accountId: string,input: StoreApplicationInput): Promise<MerchantStore>;
   listStoreApplications(actorId:string,query:StoreGovernanceQueueQuery):Promise<StoreGovernanceQueuePage>;
   findStore(storeId: string): Promise<MerchantStore | null>;

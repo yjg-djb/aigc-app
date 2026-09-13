@@ -18,6 +18,7 @@ const Governance = lazy(() => import("../admin/PlatformAdminCenterPage").then(m 
 const PolicyEditor = lazy(() => import("./PolicyEditor").then(m => ({ default: m.PolicyEditor })));
 const AiTasks = lazy(() => import("./AiTaskList").then(m => ({ default: m.AiTaskList })));
 const Users = lazy(() => import("./UserManagement").then(m => ({ default: m.UserManagement })));
+const Accounts = lazy(() => import("./ManagementAccounts").then(m => ({ default: m.ManagementAccounts })));
 const Publications = lazy(() => import("./PublicationReview").then(m => ({ default: m.PublicationReview })));
 const ContentSafety = lazy(() => import("../content/ContentSafetyPanel").then(m => ({ default: m.ContentSafetyPanel })));
 const StoreProfile = lazy(() => import("./StoreProfile").then(m => ({ default: m.StoreProfile })));
@@ -31,7 +32,7 @@ export function ManagementEntry() {
   const location = useLocation();
   const scope = location.pathname.split("/")[2];
   const login = async () => { try { await signIn(); } catch (e) { setError(e instanceof Error ? e.message : "登录失败"); } };
-  if (scope !== "store" && scope !== "platform") return <main className="p-10"><h1>IDO 管理入口</h1><p className="mt-6 flex gap-6"><Link to="/manage/store">店铺管理</Link><Link to="/manage/platform">平台管理</Link></p></main>;
+  if (scope !== "store" && scope !== "platform") return <main className="p-10"><h1>IDO 管理入口</h1><p className="mt-6 flex gap-6"><a href="/manage/store">店铺管理账号登录</a><a href="/manage/platform">平台管理账号登录</a></p></main>;
   if (!isIdentityConfigured) return <main className="p-10" role="alert">管理后台身份服务尚未配置，请联系部署管理员。</main>;
   if (!ready) return <p className="p-10" role="status">正在验证登录状态…</p>;
   if (!session) return <main className="mx-auto max-w-lg p-10"><h1 className="text-2xl font-bold">IDO · {scope === "store" ? "店铺管理" : "平台管理"}</h1><p className="my-5">使用已授权账号登录{scope === "platform" ? "，平台操作需要双重验证" : "，仅管理本店资源"}。</p>{error && <p role="alert">{error}</p>}<button className="min-h-11 rounded-lg bg-slate-900 px-6 text-white" onClick={() => void login()}>登录管理后台</button></main>;
@@ -59,6 +60,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
   const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
+    ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
     ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "评论 · 举报 · 申诉"]] : []),
     ...(permitted("platform.after_sales.read") ? [["after-sales", "售后处理与争议"]] : []),
@@ -93,7 +95,9 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "ai" && <AiTasks />}
           {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
           {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} />}
-          {section === "users" && <Users canRoles={permitted("platform.roles.manage")} canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
+          {section === "users" && <Users canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
+          {section === "store-accounts" && <Accounts key="store" domain="store" canManage={permitted("platform.roles.manage")} />}
+          {section === "platform-accounts" && <Accounts key="platform" domain="platform" canManage={permitted("platform.roles.manage")} />}
           {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
           {section === "after-sales" && <AfterSales role="platform" onBack={back} />}

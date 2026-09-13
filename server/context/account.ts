@@ -9,6 +9,7 @@ export interface AuthenticationMethod {
 }
 
 export interface IdentityPrincipal {
+  readonly accountDomain?: "consumer" | "store" | "platform";
   readonly accountId: string;
   readonly subject: string;
   readonly issuer: string;

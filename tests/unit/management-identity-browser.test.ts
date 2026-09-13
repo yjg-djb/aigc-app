@@ -7,9 +7,9 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); 
 
 it("keeps logout in management and prevents self registration", async () => {
   window.history.replaceState({}, "", "/manage/platform/users");
-  vi.stubEnv("VITE_MANAGEMENT_OIDC_URL", "https://login.example.test");
-  vi.stubEnv("VITE_MANAGEMENT_OIDC_REALM", "ido");
-  vi.stubEnv("VITE_MANAGEMENT_OIDC_CLIENT_ID", "ido-management");
+  vi.stubEnv("VITE_PLATFORM_OIDC_URL", "https://login.example.test");
+  vi.stubEnv("VITE_PLATFORM_OIDC_REALM", "ido");
+  vi.stubEnv("VITE_PLATFORM_OIDC_CLIENT_ID", "ido-management");
   const identity = await import("../../src/app/services/identity");
   await identity.signIn();
   expect(oidc.init).toHaveBeenCalledWith(expect.objectContaining({ pkceMethod: "S256" }));
@@ -17,7 +17,7 @@ it("keeps logout in management and prevents self registration", async () => {
   await expect(identity.signUp()).rejects.toThrow("不开放自助注册");
   expect(oidc.register).not.toHaveBeenCalled();
   await identity.signOut();
-  expect(oidc.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/manage` });
+  expect(oidc.logout).toHaveBeenCalledWith({ redirectUri: `${window.location.origin}/manage/platform` });
 });
 
 it("marks authenticated management requests for the dedicated verifier", async () => {
@@ -26,9 +26,9 @@ it("marks authenticated management requests for the dedicated verifier", async (
   const { sendApiRequest } = await import("../../src/app/services/httpTransport");
   await sendApiRequest("/api/merchant/store", undefined, "management-token");
   expect(fetcher).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ headers: expect.objectContaining({
-    Authorization: "Bearer management-token", "X-IDO-Identity-Scope": "management",
+    Authorization: "Bearer management-token", "X-IDO-Identity-Scope": "store",
   }) }));
   window.history.replaceState({}, "", "/");
   await sendApiRequest("/api/merchant/store", undefined, "app-token");
-  expect(fetcher.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "management" }) }));
+  expect(fetcher.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ headers: expect.not.objectContaining({ "X-IDO-Identity-Scope": "store" }) }));
 });
