@@ -37,3 +37,20 @@
 新 API 候选需同时包含本修复和上一提交的订单过期任务。此前 `18d9` 上传镜像、以及中间 `8e9c` 本地镜像均不包含此项格式修复，不应拿来替代最终候选。
 
 平台后台尚未切换上线，两个管理 realm、`ido-platform-admin` 仍未创建。双库在线备份恢复演练不替代正式切换的静默与最终备份。支付终态审计收尾、受管切换执行器、真实账号激活和 APP 联调验收仍待完成。
+
+## 已完成的新候选与上传阻断
+
+源码固定为 `a510a52c08cd51b2e69dc367523cf200d86aea96`。API 镜像已构建，并在 network=none、read-only、cap-drop=ALL 容器中逐文件复核 429 个源码文件与升级计划。镜像为 `sha256:addae3c782c690b80f7a1cb4468e750e58733593f9a966bfa588803ce1e19563`，源码清单 SHA-256 为 `5b12ff80ad5345bfc49022410f599f7695e258ebb031ae88edb442a09c0b4579`。
+
+本机文件位于 `.tmp/management-check/`：
+
+| 文件 | 字节数 | SHA-256 |
+| --- | ---: | --- |
+| management-api-a510a52.tar.gz | 83,542,762 | `19dac10c7badd4320b08b0b365ed420c5f999ccc926de311941fdd060daeabf8` |
+| management-public-candidate-a510a52.zip | 3,462,746 | `e0a7be3c507bf65c498fd9cabf06d57546e942d1d33a964f1259a0a492f9e2b3` |
+
+另有配套 `management-delivery-a510a52.json`。运行清单 SHA-256 为 `0357b5433321ffbfcfe75f61fcec56c12f5fe84d2c0251f4466035703417d9ab`，安装器 SHA-256 为 `d9340858931dbbd9a3efe20a56f532ef283dab93ec1cfb67c0998275ac9273fc`。新包 89 项，80 个运行清单文件；`FIRST_PLATFORM_ACCOUNT.json` 与前次上传包逐字节相同，没有重新生成用户 subject，也没有加入密码。
+
+目标：`ecs-user@47.115.73.81:/home/ecs-user/ido-management-candidate-20260913-a510a52/`。独立目录和用途标记已创建，但随后 SCP 上传被自动审批拒绝，理由为约 87 MB 内部镜像、候选包与部署元数据缺少对本次具体载荷、IP 和目录的明确发送授权。
+
+未更换通道或间接绕过。当前新文件仍仅在本地；未加载新镜像、解压、迁移、创建账号或切换服务。已经准备 `verify-staged-upload-a510a52.py`，后续取得授权并上传后可核查服务器文件哈希、ZIP 路径、运行清单及首个账号的无凭据边界。本机完整校验回执为 `candidate-a510a52-local-receipt.json`。
