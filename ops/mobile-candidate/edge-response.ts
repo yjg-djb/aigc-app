@@ -1,0 +1,36 @@
+import type { IncomingMessage } from "node:http";
+import { AI_PRIVATE_RESULT_MAX_BYTES } from "../../server/context/ai-private-result.ts";
+
+/** The same exact private-image routes own both the byte budget and cache policy. */
+function isPrivateImage(route: { service: string; path: string }, method: string | undefined) {
+  const path = route.path.split("?", 1)[0]!;
+  return method === "GET" && route.service === "api"
+    && /^\/api\/ai\/(?:private-results\/[a-f0-9-]{36}\/content|display-results\/[a-f0-9-]{36}\/assets\/[a-f0-9-]{36}\/content|system-models\/[a-f0-9-]{36}\/content|agent-media\/content)$/u.test(path);
+}
+export function candidateEdgeCacheControl(route: { service: string; path: string }, method: string | undefined) {
+  return isPrivateImage(route, method) ? "private, no-store" : "no-store";
+}
+/** Only authenticated private-image routes need the backend's image byte/read budgets. */
+export function candidateEdgeResponsePolicy(route: { service: string; path: string }, method: string | undefined) {
+  const image = isPrivateImage(route, method);
+  return { maxBytes: image ? AI_PRIVATE_RESULT_MAX_BYTES : 1_048_576, timeoutMs: image ? 30_000 : 8_000 };
+}
+
+/** Shares a byte budget across concurrent responses in the existing 128 MiB edge container. */
+export function createEdgeResponseCollector(maxBufferedBytes = 24 * 1024 * 1024) {
+  let buffered = 0;
+  return async (incoming: IncomingMessage, maxBytes: number) => {
+    const parts: Buffer[] = []; let size = 0, released = false;
+    const release = () => { if (!released) { released = true; buffered -= size; } };
+    try {
+      const length = incoming.headers["content-length"];
+      if (length !== undefined && (!/^\d+$/u.test(length) || Number(length) > maxBytes)) throw Error("CANDIDATE_EDGE_RESPONSE_LIMIT");
+      for await (const value of incoming) {
+        const part = Buffer.isBuffer(value) ? value : Buffer.from(value);
+        if (size + part.length > maxBytes || buffered + part.length > maxBufferedBytes) throw Error("CANDIDATE_EDGE_RESPONSE_LIMIT");
+        size += part.length; buffered += part.length; parts.push(part);
+      }
+      return { bytes: Buffer.concat(parts, size), release };
+    } catch (cause) { release(); incoming.destroy(); throw cause; }
+  };
+}

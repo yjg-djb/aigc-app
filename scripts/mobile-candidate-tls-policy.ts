@@ -4,6 +4,7 @@ import { candidateForwardingHeaders } from "./mobile-candidate-forwarding-header
 
 export const CANDIDATE_API_PREFIX = "/mobile-candidate/app-api";
 export const CANDIDATE_AUTH_PREFIX = "/mobile-candidate/auth";
+export const CANDIDATE_AGENT_PREFIX = `${CANDIDATE_API_PREFIX}/api/agent-runtime`;
 export function candidateTlsOrigin(value: string) {
   const url = new URL(value);
   if (!/^https:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/u.test(value) || url.origin !== value || Number(url.port) > 65535)
@@ -25,7 +26,7 @@ export function createTlsCandidatePackage(id: string, origin: string) {
         KC_PROXY_TRUSTED_ADDRESSES: "${CANDIDATE_PROXY_ADDRESS:?required}" },
     } } }, realm: { ...pack.realm, sslRequired: "all" } };
 }
-export function candidateProxyRoute(raw: string, id: string) {
+export function candidateProxyRoute(raw: string, id: string, agentRuntime = false) {
   const realm = candidateNames(id).realm;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("#") || raw.length > 8192) throw Error("CANDIDATE_TLS_PATH_REJECTED");
   const [path] = raw.split("?", 1);
@@ -34,6 +35,13 @@ export function candidateProxyRoute(raw: string, id: string) {
   if (/[\\%;]/u.test(decoded) || [...decoded].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
     || decoded.split("/").some(part => part === "." || part === "..") || decoded.includes("//") || decoded !== path)
     throw Error("CANDIDATE_TLS_PATH_REJECTED");
+  for (const agentPrefix of [CANDIDATE_AGENT_PREFIX, "/mobile-candidate/agent-api"]) {
+    if (path === agentPrefix || path.startsWith(`${agentPrefix}/`)) {
+      if (agentRuntime && /^\/api\/v1\/(?:health\/(?:live|ready)|mobile-contract\/(?:manifest|schemas)|production\/(?:tasks(?:\/[^/]+)*|submissions\/[^/]+)|tasks(?:\/[^/]+)*|presentations(?:\/[^/]+)*)$/u.test(path.slice(agentPrefix.length)))
+        return { service: "agent" as const, path: raw.slice(agentPrefix.length) };
+      throw Error("CANDIDATE_TLS_PATH_REJECTED");
+    }
+  }
   if (path.startsWith(`${CANDIDATE_API_PREFIX}/api/`)) return { service: "api" as const, path: raw.slice(CANDIDATE_API_PREFIX.length) };
   if (path.startsWith(`${CANDIDATE_AUTH_PREFIX}/realms/${realm}/`) || path.startsWith(`${CANDIDATE_AUTH_PREFIX}/resources/`))
     return { service: "identity" as const, path: raw };

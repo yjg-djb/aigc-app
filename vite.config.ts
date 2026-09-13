@@ -18,11 +18,13 @@ function figmaAssetResolver() {
 }
 
 export default defineConfig(({ command, mode }) => {
-  const fileEnv = loadEnv(mode, process.cwd(), '')
+  const managementBuild = process.env.MANAGEMENT_WEB_BUILD === '1'
+  const fileEnv = managementBuild ? {} : loadEnv(mode, process.cwd(), '')
   const configuredRuntimeMode = process.env.VITE_APP_RUNTIME_MODE || fileEnv.VITE_APP_RUNTIME_MODE
   resolveRuntimeMode(configuredRuntimeMode, mode, command === 'build')
 
   return {
+    ...(managementBuild ? { envDir: false as const, base: '/manage/', publicDir: false as const } : {}),
     server: {
       proxy: {
         '/api': 'http://127.0.0.1:8787',
@@ -44,6 +46,7 @@ export default defineConfig(({ command, mode }) => {
     build: {
       manifest: true,
       rollupOptions: {
+        ...(managementBuild ? { input: path.resolve(__dirname, 'management.html') } : {}),
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined
