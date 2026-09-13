@@ -25,6 +25,11 @@ import { createCatalogRoutes } from "./api/routes/catalog-routes.mjs";
 import { createPublicCatalogRoutes } from "./api/routes/public-catalog-routes.ts";
 import { createAccountRoutes } from "./api/routes/account-routes.ts";
 import { createMerchantCatalogRoutes } from "./api/routes/merchant-catalog-routes.ts";
+import { createManagementDashboardRoutes } from "./api/routes/management-dashboard-routes.ts";
+import { createManagementAiAuthorization } from "./api/routes/management-ai-authorization.ts";
+import { createPlatformAuthorizer } from "./orchestration/platform-authorizer.ts";
+import { createManagementDashboardService } from "./orchestration/management-dashboard-service.ts";
+import { createPostgresManagementDashboardRepository } from "./storage/postgres/management-dashboard-repository.ts";
 import { createProductGovernanceRoutes } from "./api/routes/product-governance-routes.ts";
 import { createCreationRoutes } from "./api/routes/creation-routes.mjs";
 import { createFavoriteRoutes } from "./api/routes/favorite-routes.mjs";
@@ -489,6 +494,7 @@ const orderService = createOrderService({
   orderRepository,
 });
 const dispatchApiRoute = createRouter([
+  ...(platformGovernanceRepository ? [createManagementAiAuthorization({authenticate:authenticateIdentity,authorize:createPlatformAuthorizer(platformGovernanceRepository).authorize})] : []),
   createSystemRoutes(async () => ({
     ok: true,
     runtimeMode: APP_RUNTIME_MODE,
@@ -517,6 +523,7 @@ const dispatchApiRoute = createRouter([
     readJsonBody,
     send,
   })] : []),
+  ...(postgresRuntime ? [createManagementDashboardRoutes({service:createManagementDashboardService(createPostgresManagementDashboardRepository(postgresRuntime.database)),authenticate:authenticateIdentity,send})] : []),
   ...(merchantCatalogService ? [createMerchantCatalogRoutes({
     service:merchantCatalogService,
     authenticate:authenticateIdentity,

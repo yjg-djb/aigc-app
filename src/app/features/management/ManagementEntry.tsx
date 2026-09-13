@@ -1,0 +1,85 @@
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useAuthSession } from "../auth/useAuthSession";
+import { isIdentityConfigured, requestMfa, signIn, signOut } from "../../services/identity";
+import { getMerchantStore } from "../merchant/api";
+import { getPlatformAccess } from "../admin/api";
+import type { MerchantStore } from "../merchant/types";
+import type { PlatformAccess } from "../admin/types";
+import { ManagementOverview } from "./ManagementOverview";
+
+const Products = lazy(() => import("../../components/StoreProductManagerPage").then(m => ({ default: m.StoreProductManagerPage })));
+const MerchantOrders = lazy(() => import("../../components/MerchantOrderManagementPage").then(m => ({ default: m.MerchantOrderManagementPage })));
+const Settlements = lazy(() => import("../after-sales/MerchantSettlementPage").then(m => ({ default: m.MerchantSettlementPage })));
+const StoreReview = lazy(() => import("../../components/PlatformStoreReviewPage").then(m => ({ default: m.PlatformStoreReviewPage })));
+const ProductReview = lazy(() => import("../../components/PlatformProductReviewPage").then(m => ({ default: m.PlatformProductReviewPage })));
+const PlatformOrders = lazy(() => import("../../components/PlatformOrderManagementPage").then(m => ({ default: m.PlatformOrderManagementPage })));
+const Governance = lazy(() => import("../admin/PlatformAdminCenterPage").then(m => ({ default: m.PlatformAdminCenterPage })));
+const PolicyEditor = lazy(() => import("./PolicyEditor").then(m => ({ default: m.PolicyEditor })));
+const AiTasks = lazy(() => import("./AiTaskList").then(m => ({ default: m.AiTaskList })));
+
+export function ManagementEntry() {
+  const { session, ready } = useAuthSession({ cloudModeEnabled: true, presentationDemo: false });
+  const [error, setError] = useState("");
+  const location = useLocation();
+  const scope = location.pathname.split("/")[2];
+  const login = async () => { try { await signIn(); } catch (e) { setError(e instanceof Error ? e.message : "登录失败"); } };
+  if (scope !== "store" && scope !== "platform") return <main className="p-10"><h1>IDO 管理入口</h1><p className="mt-6 flex gap-6"><Link to="/manage/store">店铺管理</Link><Link to="/manage/platform">平台管理</Link></p></main>;
+  if (!isIdentityConfigured) return <main className="p-10" role="alert">管理后台身份服务尚未配置，请联系部署管理员。</main>;
+  if (!ready) return <p className="p-10" role="status">正在验证登录状态…</p>;
+  if (!session) return <main className="mx-auto max-w-lg p-10"><h1 className="text-2xl font-bold">IDO · {scope === "store" ? "店铺管理" : "平台管理"}</h1><p className="my-5">使用已授权账号登录{scope === "platform" ? "，平台操作需要双重验证" : "，仅管理本店资源"}。</p>{error && <p role="alert">{error}</p>}<button className="min-h-11 rounded-lg bg-slate-900 px-6 text-white" onClick={() => void login()}>登录管理后台</button></main>;
+  return <ManagementConsole key={`${session.user.id}:${session.assuranceLevel}:${scope}`} scope={scope} />;
+}
+
+function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
+  const [store, setStore] = useState<MerchantStore | null>(null);
+  const [access, setAccess] = useState<PlatformAccess | null>(null);
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const location = useLocation(), navigate = useNavigate();
+  const section = location.pathname.split("/")[3] || "overview", base = `/manage/${scope}`;
+  useEffect(() => {
+    let active = true;
+    const load = async () => { try {
+      if (scope === "store") { const result = await getMerchantStore(); if (!result) throw new Error("当前账号没有可管理的营业店铺"); if (active) setStore(result); }
+      else { const result = await getPlatformAccess(); if (active) setAccess(result); }
+      if (active) setReady(true);
+    } catch (e) { if (active) setError(e instanceof Error ? e.message : "权限验证失败"); } };
+    void load(); return () => { active = false; };
+  }, [scope, revision]);
+  const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["products", "商品 · 规格 · 素材模板"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+    ["overview", "平台看板"],
+    ...(permitted("platform.merchant.read") ? [["stores", "店铺审核与管理"]] : []),
+    ...(permitted("platform.catalog.read") ? [["products", "商品审核"]] : []),
+    ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
+    ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
+    ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"]] : []),
+    ["governance", "规则 · 任务 · 审计"],
+  ];
+  const back = () => navigate(base);
+  const reload = () => { setReady(false); setError(""); setStore(null); setAccess(null); setRevision(value => value + 1); };
+  const changed = async () => { reload(); };
+  const authenticateAgain = async () => { try { await requestMfa(); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
+  return <div className="min-h-screen bg-slate-50 text-slate-900">
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
+    {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button>{scope === "platform" && <button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>完成双重验证</button>}</div></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : <div className="grid min-h-[calc(100vh-96px)] md:grid-cols-[240px_1fr]">
+      <nav aria-label={scope === "store" ? "店铺管理导航" : "平台管理导航"} className="border-r border-slate-200 bg-white p-4">{entries.map(([id, label]) => <Link key={id} aria-current={section === id ? "page" : undefined} to={`${base}/${id}`} className={`mb-2 block rounded-lg px-4 py-3 text-sm ${section === id ? "bg-slate-900 text-white" : "hover:bg-slate-100"}`}>{label}</Link>)}<p className="mt-8 px-4 text-xs leading-6 text-slate-500">{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</p></nav>
+      <main className="min-w-0 p-4 md:p-6"><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
+        {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} /> : scope === "store" && store ? <>
+          {section === "products" && <Products store={store} onBack={back} onChanged={changed} />}
+          {section === "orders" && <MerchantOrders store={store} onBack={back} />}
+          {section === "settlements" && <Settlements onBack={back} />}
+        </> : scope === "platform" ? <>
+          {section === "stores" && <StoreReview onBack={back} />}
+          {section === "products" && <ProductReview onBack={back} onChanged={changed} />}
+          {section === "orders" && <PlatformOrders onBack={back} />}
+          {section === "rights" && <PolicyEditor />}
+          {section === "ai" && <AiTasks />}
+          {section === "governance" && <Governance onBack={back} />}
+        </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}
+      </Suspense></main>
+    </div>}
+  </div>;
+}
